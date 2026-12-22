@@ -207,7 +207,7 @@ async def list_collections(access: CollectionAccessSvc, ctx: Auth) -> Any:
     "/collections/{name}",
     status_code=status.HTTP_201_CREATED,
     response_model=RAGMessageResponse,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def create_collection(
     name: str,
@@ -234,7 +234,6 @@ async def create_collection(
     "/collections/{name}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def drop_collection(
     name: str,
@@ -398,7 +397,6 @@ async def list_filter_values(
     "/collections/{name}/documents/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def delete_document(
     name: str,
@@ -423,7 +421,6 @@ async def delete_document(
     "/collections/{name}/ingest",
     response_model=RAGIngestResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def ingest_file(
     name: str,
@@ -530,7 +527,6 @@ async def download_rag_document(
     "/documents/{doc_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
 )
 async def delete_rag_document(
     doc_id: str,
@@ -542,6 +538,27 @@ async def delete_rag_document(
     """Delete a document from SQL, vector store, and file storage."""
     doc = await access.writable_document(ctx, doc_id)
     await rag_doc_svc.delete_document(str(doc.id), ingestion_service)
+
+
+@router.post(
+    "/documents/{doc_id}/retry-pictures",
+    response_model=RAGRetryResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def retry_pictures(
+    doc_id: str,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+) -> Any:
+    """Retry missing picture descriptions using the indexed original's saved settings.
+
+    Requires document edit access. The worker reuses cached descriptions and
+    refreshes the searchable chunks only when more pictures were described.
+    """
+    tracked = await access.writable_document(ctx, doc_id)
+    doc = await rag_doc_svc.retry_ingestion(str(tracked.id), pictures_only=True)
+    return RAGRetryResponse(id=str(doc.id), status="processing", message="Picture retry queued")
 
 
 @router.post(

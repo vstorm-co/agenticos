@@ -280,6 +280,17 @@ async def test_listing_hides_platform_directories_but_keeps_legitimate_nested_na
     assert [e.path for e in (await fs.call("list", "public")).entries] == ["public/skills"]
 
 
+async def test_large_container_file_can_be_read_past_a_signed_32_bit_offset(fs):
+    if fs.kind != "service":
+        return
+    offset = 3 * 1024**3 - 4
+    with (fs.root / "large.bin").open("wb") as stream:
+        stream.seek(offset)
+        stream.write(b"tail")
+    result = await fs.call("read", "large.bin", offset=offset, count=4)
+    assert result.eof and base64.b64decode(result.data) == b"tail"
+
+
 async def test_storage_limit_and_invalid_decoded_chunk_never_modify_existing_data(fs, monkeypatch):
     await fs.call("create", "file")
     await fs.call("write", "file", data=b64(b"safe"))

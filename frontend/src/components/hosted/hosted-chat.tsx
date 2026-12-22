@@ -41,6 +41,7 @@ import {
 import { useChanged } from "@/hooks/use-changed";
 import { useDictation } from "@/hooks/use-dictation";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
+import { useOnScreenKeyboard } from "@/hooks/use-on-screen-keyboard";
 import { useVoiceSession } from "@/hooks/use-voice-session";
 import { dictateOnPage, type DictationSend } from "@/lib/dictation-api";
 import { MediaSurfaceContext, type MediaSurface } from "@/lib/generated-media";
@@ -86,6 +87,8 @@ interface Turn {
    * turn is over.
    */
   live?: boolean;
+  /** How far the live turn had got when the current model request began. */
+  mark?: { parts: number; lastPart: number | null };
 }
 
 /**
@@ -108,6 +111,14 @@ export function fold(said: readonly Turn[], type: string, data: Record<string, n
           at: message.at,
           parts: [{ id: `h${index}`, type: "text", content: message.text }],
         }),
+      );
+    case "model_request_start":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, mark: markOf(turn.parts) } : turn,
+      );
+    case "response_replaced":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, parts: rewound(turn.parts, turn.mark) } : turn,
       );
     case "text_delta":
       return intoLive(said, (parts) => extend(parts, "text", String(payload.content)));
@@ -219,6 +230,19 @@ function offered(transport: VoiceTransport): VoiceReadiness {
 /** Now, as the turn records it. Its own function so a test can hold it still. */
 function now(): string {
   return new Date().toISOString();
+}
+
+function markOf(parts: MessagePart[]): NonNullable<Turn["mark"]> {
+  const content = parts.at(-1)?.content;
+  return { parts: parts.length, lastPart: content === undefined ? null : content.length };
+}
+
+function rewound(parts: MessagePart[], mark: Turn["mark"]): MessagePart[] {
+  if (mark === undefined) return [];
+  const kept = parts.slice(0, mark.parts);
+  const last = kept.at(-1);
+  if (last?.content === undefined || mark.lastPart === null) return kept;
+  return [...kept.slice(0, -1), { ...last, content: last.content.slice(0, mark.lastPart) }];
 }
 
 /** Append to the trailing part of this kind, or open one. */
@@ -380,6 +404,7 @@ function suppliedFromUrl(allowed: string[]): Record<string, string> {
  * itself would be one nobody could turn off.
  */
 export function HostedChat({ config }: { config: HostedPageConfig }) {
+  useOnScreenKeyboard();
   const t = useTranslations("hosted");
   const tDictation = useTranslations("hosted.dictation");
   const tVoice = useTranslations("hosted.voice");
@@ -787,7 +812,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
     // a hex on both the client field and the server, so interpolating it here is
     // safe.
     <div
-      className="mx-auto flex h-dvh max-w-3xl flex-col px-4"
+      className="h-app-view mx-auto flex max-w-3xl flex-col px-4 pb-[var(--safe-bottom)]"
       style={{ "--hosted-accent": config.accent } as CSSProperties}
     >
       <header className="flex items-center gap-3 border-b py-3">
@@ -965,11 +990,11 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                   aria-label={t("placeholder")}
                   disabled={closed !== null}
                   rows={2}
-                  className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0"
+                  className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0 max-sm:text-base"
                 />
                 <div
                   data-hosted-composer-controls
-                  className="flex shrink-0 items-center justify-end gap-0.5"
+                  className="flex shrink-0 items-center justify-end gap-0.5 max-sm:[&_button]:size-11"
                 >
                   {config.allow_files && (
                     <>
@@ -1121,7 +1146,7 @@ function HostedTurn({
       </div>
       <div
         className={cn(
-          "max-w-[88%] flex-1 space-y-2 overflow-hidden sm:max-w-[85%]",
+          "max-w-[88%] min-w-0 flex-1 space-y-2 overflow-hidden sm:max-w-[85%]",
           isUser && "flex flex-col items-end",
         )}
       >

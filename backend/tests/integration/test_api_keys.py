@@ -36,6 +36,7 @@ from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services import rate_limit
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.platform_mcp import PlatformApi, platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -278,7 +279,11 @@ class TestMembershipEnds:
         member = await _join(db, organization, OrgRoleName.MEMBER)
         key = await _issue(db, organization, member, Perm.AGENTS_VIEW, role="member")
 
-        await MemberService(db).remove(organization.id, member.id, owner.id)
+        await MemberService(db).remove(
+            organization.id,
+            member.id,
+            AuthContext(user_id=owner.id, organization_id=organization.id, role="owner"),
+        )
         db.add(
             OrganizationMember(
                 organization_id=organization.id, user_id=member.id, role=OrgRoleName.ADMIN
@@ -325,7 +330,9 @@ class TestAudit:
     ) -> None:
         owner = await _person(db)
         organization = await _organization(db, owner)
-        key = await _issue(db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT)
+        key = await _issue(
+            db, organization, owner, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT, Perm.AGENTS_CREATE
+        )
 
         async with client() as http:
             created = await http.post(
@@ -640,6 +647,34 @@ class TestAdministration:
         assert accepted.json()["filename"] == "notes.txt"
         assert refused.status_code == 403
 
+        # The upload's state is read back the same way, by the same keys (#3986).
+        file_id = accepted.json()["id"]
+        async with client() as http:
+            polled = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(runner))
+            unpolled = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(reader))
+
+        assert polled.status_code == 200
+        assert polled.json()["read_status"] == "ready"
+        assert unpolled.status_code == 403
+
+    @pytest.mark.security
+    async def test_a_key_reads_no_file_of_its_issuer_s_other_organization(
+        self, db: AsyncSession, client: Client
+    ) -> None:
+        """Codex on #3991: the issuer may open it, but the key was issued elsewhere."""
+        owner = await _person(db)
+        home = await _issue(db, await _organization(db, owner), owner, Perm.AGENTS_RUN)
+        elsewhere = await _issue(db, await _organization(db, owner), owner, Perm.AGENTS_RUN)
+        upload = {"file": ("notes.txt", b"hello", "text/plain")}
+
+        async with client() as http:
+            sent = await http.post(_url("/files/upload"), headers=_bearer(elsewhere), files=upload)
+            file_id = sent.json()["id"]
+            own = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(elsewhere))
+            other = await http.get(_url(f"/files/{file_id}/info"), headers=_bearer(home))
+
+        assert (own.status_code, other.status_code) == (200, 404)
+
     @pytest.mark.security
     async def test_a_key_changes_roles_only_when_issued_for_roles_manage(
         self, db: AsyncSession, client: Client
@@ -801,9 +836,9 @@ class TestTheAssistantsCredential:
         assert minted is not None
         caller = await service.authenticate(minted)
         # Everything the member holds, except minting keys: no key manages keys.
-        assert caller.context.permissions == {
+        assert PrincipalService.effective_permissions(caller.context) == {
             perm: scope
-            for perm, scope in ctx.permissions.items()
+            for perm, scope in PrincipalService.effective_permissions(ctx).items()
             if perm is not Perm.API_KEYS_CREATE
         }
         rows = (await db.execute(select(ApiKey))).scalars().all()
@@ -836,7 +871,7 @@ class TestTheAssistantsCredential:
         assert key.source_agent_id == agent_id
         assert caller.context.source_conversation_id == conversation.id
         assert caller.context.subject_id == member.id
-        assert not caller.context.has(Perm.API_KEYS_CREATE)
+        assert not PrincipalService.holds(caller.context, Perm.API_KEYS_CREATE)
 
     @pytest.mark.security
     async def test_only_a_run_credential_names_its_agent_on_me_permissions(
@@ -959,7 +994,7 @@ class TestThePlatformServerAsAnAgentsBinding:
         assert "refused" in created
         refusal = json.loads(refusals[0])["error"]
         assert refusal["status"] == 403
-        assert refusal["details"]["required"] == ["agents:edit"]
+        assert refusal["details"]["required"] == ["agents:create"]
 
 
 class TestWorkAKeyAskedForEarlier:

@@ -265,13 +265,20 @@ class PersonalDataExport(BaseModel):
         description=(
             "What the agents did to answer those turns, with the arguments sent and "
             "what came back - a transcript without them says an agent did something "
-            "and not what."
+            "and not what. A call the agent's author hid is left out, or carries "
+            "`[REDACTED]` for its result, as the chat showed it."
         )
     )
     memberships: list[dict[str, Any]] = Field(
         description="Which organizations they belong to, as what, and since when."
     )
     ratings: list[dict[str, Any]] = Field(description="Answers they marked good or bad.")
+    reactions: list[dict[str, Any]] = Field(
+        default_factory=list, description="The emoji they put on chat messages."
+    )
+    run_outcomes: list[dict[str, Any]] = Field(
+        default_factory=list, description="Outcomes they reported for runs after the runs ended."
+    )
     case_verdicts: list[dict[str, Any]] = Field(
         description="Eval scores they passed or failed by hand, with the note they left."
     )
@@ -425,4 +432,9 @@ class PersonalDataPurge(BaseModel):
     )
     case_proposals: int = Field(
         description="Proposed dataset cases drafted from their conversations, deleted undecided.",
+    )
+    table_authorship: int = Field(
+        default=0,
+        description="Table records, record changes and comments that named them as the writer "
+        "or among the people a comment named, now a former member's.",
     )

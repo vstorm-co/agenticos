@@ -17,6 +17,7 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
+from app.db.locks import LockScope
 from app.repositories.conversation import ToolCallArgs, VisualCallSummary
 from app.schemas.visual import VisualPublish
 from app.services import visual as visuals
@@ -438,6 +439,7 @@ class TestPublish:
         kwargs = publish.await_args.kwargs
         assert kwargs["agent_id"] == agent
         assert kwargs["owner_user_id"] == ctx.user_id
+        assert kwargs["publisher"] is ctx
         # The run that drew it: `publish_with` reads its environment off that run,
         # so a drawing made in staging never updates the default app.
         assert kwargs["run_id"] == drawn_in
@@ -463,6 +465,53 @@ class TestPublish:
             )
         assert publish.await_args.kwargs["title"] == "Our flow"
         assert b"<title>Our flow</title>" in publish.await_args.kwargs["data"]
+
+    async def test_a_new_app_takes_a_free_name_made_from_its_title(self) -> None:
+        """Saved with only a title, it becomes a new app: the name is made from the
+        title and steps past ones the agent already has, so a second drawing of the
+        same title never becomes a version of the first."""
+        agent = uuid.uuid4()
+        calls = {"d": ToolCallArgs("d", "draw", {"kind": "svg", "content": SVG}, agent)}
+        taken = {"flight-lab-how-a-plane-turns", "flight-lab-how-a-plane-turns-2"}
+        order: list[str] = []
+
+        async def existing(_db: Any, *, name: str, **_: Any) -> object | None:
+            order.append(name)
+            return object() if name in taken else None
+
+        async def lock(_db: Any, scope: LockScope, subject: uuid.UUID) -> None:
+            order.append(f"lock {scope.name} {subject}")
+
+        conversation_read, repo = self._patches(calls)
+        with (
+            conversation_read,
+            repo,
+            patch(
+                "app.services.artifact.artifact_repo.get_by_identity",
+                new=AsyncMock(side_effect=existing),
+            ),
+            patch("app.services.artifact.hold_subject", new=AsyncMock(side_effect=lock)),
+            patch(
+                "app.services.visual.artifacts.publish_with",
+                new=AsyncMock(return_value=self._published()),
+            ) as publish,
+        ):
+            await VisualService(MagicMock()).publish(
+                _ctx(), uuid.uuid4(), "d", VisualPublish(title="Flight lab · How a płane turns")
+            )
+        assert publish.await_args.kwargs["name"] == "flight-lab-how-a-plane-turns-3"
+        # #3959 review: two saves of one title found the same free name together;
+        # the agent's names are locked before the first lookup.
+        assert order[0] == f"lock ARTIFACT_NAMES_PER_AGENT {agent}"
+        assert publish.await_args.kwargs["title"] == "Flight lab · How a płane turns"
+
+    def test_a_name_from_a_title_is_a_valid_app_name(self) -> None:
+        from app.services.artifact import name_from_title, valid_name
+
+        assert name_from_title("Zażółć gęślą jaźń") == "zazolc-gesla-jazn"
+        assert name_from_title("· · ·") == "visual"
+        long = name_from_title("word " * 40)
+        assert len(long) <= 64 and valid_name(long)
 
     async def test_a_key_with_no_person_is_refused(self) -> None:
         with pytest.raises(AuthorizationError):
@@ -595,6 +644,27 @@ class TestDocuments:
         assert "body.scrollHeight" in size
         assert "watch.observe(document.body)" in runtime
 
+    def test_a_drawing_says_when_its_height_follows_the_persons_input(self) -> None:
+        # A list opened in the drawing grows it; the console keeps its scale and
+        # makes room rather than shrinking everything to the old height.
+        runtime = visuals.VISUAL_RUNTIME
+        assert 'addEventListener("pointerdown", input, true)' in runtime
+        assert 'addEventListener("keydown", input, true)' in runtime
+        assert "var byInput = Date.now() - lastInput < 2000;" in runtime
+        # Once: the frame growing in answer must not count as the person's again.
+        assert "if (byInput) lastInput = 0;" in runtime
+
+    def test_a_drawing_eases_in_rather_than_snapping_onto_the_page(self) -> None:
+        # A canvas a script makes fades in; what streams in eases in by the
+        # browser's own animation, leaving no class or style in the markup.
+        assert 'node.nodeName === "CANVAS"' in visuals.VISUAL_RUNTIME
+        frame = visuals._FRAME_PATH.read_text("utf-8")
+        assert "callbacks: { afterNodeAdded: arrive }" in frame
+        assert "node.animate(" in frame
+        assert 'matchMedia("(prefers-reduced-motion: reduce)")' in frame
+        # The console keeps its placeholder up until the streaming page shows something.
+        assert "drawn: painted()" in frame
+
     async def test_the_frame_carries_the_templates_and_is_read_once(self, monkeypatch) -> None:
         monkeypatch.setattr(visuals, "_frame", None)
         first = await visuals.frame_document()
@@ -629,6 +699,7 @@ class TestSharedThread:
             tool_name=name,
             tool_id=None,
             presentation_kind=None,
+            ui_visibility=None,
             args=args,
             status=status,
             result=result,
@@ -765,7 +836,7 @@ class TestTheIndex:
             created_at=datetime(2026, 10, 16, tzinfo=UTC),
         )
         with patch(
-            "app.services.visual.visual_repo.recent", new=AsyncMock(return_value=[row])
+            "app.services.visual.visual_repo.recent", new=AsyncMock(return_value=[(row, None)])
         ) as recent:
             listed = await VisualService(MagicMock()).recent(ctx, limit=6)
         assert recent.await_args.kwargs == {
@@ -775,16 +846,58 @@ class TestTheIndex:
         }
         assert listed.items[0].has_thumbnail is True
 
+    async def test_one_agent_s_hidden_drawings_ask_its_author_once(self) -> None:
+        from datetime import UTC, datetime
+
+        agent = uuid.uuid4()
+        rows = [
+            (
+                SimpleNamespace(
+                    id=uuid.uuid4(),
+                    conversation_id=uuid.uuid4(),
+                    tool_call_id=call_id,
+                    agent_id=agent,
+                    title=call_id,
+                    kind="svg",
+                    revision_of=None,
+                    artifact_id=None,
+                    thumbnail_path=None,
+                    created_at=datetime(2026, 10, 16, tzinfo=UTC),
+                ),
+                "private",
+            )
+            for call_id in ("a", "b")
+        ]
+        author = AsyncMock(return_value=True)
+        with (
+            patch("app.services.visual.visual_repo.recent", new=AsyncMock(return_value=rows)),
+            patch(
+                "app.services.agent_registry.AgentRegistryService.may_see_hidden_calls", new=author
+            ),
+        ):
+            listed = await VisualService(MagicMock()).recent(_ctx(), limit=6)
+        assert [item.title for item in listed.items] == ["a", "b"]
+        assert author.await_count == 1
+
     async def test_a_key_with_no_person_has_no_recent_drawings(self) -> None:
         assert (await VisualService(MagicMock()).recent(_ctx(user=False), limit=6)).items == []
 
     async def test_a_thumbnail_is_read_only_by_its_person(self) -> None:
         ctx = _ctx()
-        mine = SimpleNamespace(user_id=ctx.user_id, thumbnail_path="media/t")
+        mine = SimpleNamespace(
+            user_id=ctx.user_id,
+            thumbnail_path="media/t",
+            conversation_id=uuid.uuid4(),
+            tool_call_id="d",
+        )
         theirs = SimpleNamespace(user_id=uuid.uuid4(), thumbnail_path="media/t")
         storage = MagicMock(load=AsyncMock(return_value=PNG))
         with (
             patch("app.services.visual.get_file_storage", return_value=storage),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
+            ),
             patch("app.services.visual.visual_repo.get", new=AsyncMock(side_effect=[mine, theirs])),
         ):
             assert await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4()) == PNG
@@ -797,9 +910,19 @@ class TestTheIndex:
             patch(
                 "app.services.visual.visual_repo.get",
                 new=AsyncMock(
-                    return_value=SimpleNamespace(user_id=ctx.user_id, thumbnail_path=None)
+                    return_value=SimpleNamespace(
+                        user_id=ctx.user_id,
+                        thumbnail_path=None,
+                        conversation_id=uuid.uuid4(),
+                        tool_call_id="d",
+                    )
                 ),
             ),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
+            ),
+            patch("app.services.visual_render.available", return_value=False),
             pytest.raises(NotFoundError),
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
@@ -898,25 +1021,41 @@ class TestThumbnailDrawnOnDemand:
             patch(
                 "app.services.visual.visual_repo.get", new=AsyncMock(return_value=self._row(ctx))
             ),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
+            ),
             patch("app.services.visual_render.available", return_value=False),
             pytest.raises(NotFoundError),
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
 
-    async def test_a_drawing_that_will_not_render_has_no_thumbnail(self) -> None:
+    @pytest.mark.parametrize("failure", ["unavailable", "timeout"])
+    async def test_a_drawing_that_will_not_render_has_no_thumbnail(self, failure: str) -> None:
+        from app.services import visual_render
+
         ctx = _ctx()
+        call = ToolCallArgs("d", "draw", {"title": "P", "kind": "svg", "content": SVG})
+        refused = (
+            visual_render.RenderUnavailableError("no browser")
+            if failure == "unavailable"
+            else TimeoutError()
+        )
         with (
             patch(
                 "app.services.visual.visual_repo.get", new=AsyncMock(return_value=self._row(ctx))
             ),
             patch(
                 "app.services.visual.conversation_repo.tool_call_in_conversation",
-                new=AsyncMock(return_value=None),
+                new=AsyncMock(return_value=call),
             ),
             patch("app.services.visual_render.available", return_value=True),
+            patch("app.services.visual_render.render_png", new=AsyncMock(side_effect=refused)),
+            patch("app.services.visual.visual_repo.update", new=AsyncMock()) as update,
             pytest.raises(NotFoundError),
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
+        update.assert_not_awaited()
 
     def test_svg_aspect_reads_the_view_box(self) -> None:
         assert visuals.svg_aspect('<svg viewBox="0 0 200 100">') == 0.5

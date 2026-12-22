@@ -57,6 +57,7 @@ from app.schemas.workflow import (
     WorkflowDraftCheck,
     WorkflowDraftUpdate,
     WorkflowEntryInputSchema,
+    WorkflowExpressionResult,
     WorkflowInputSchema,
     WorkflowLastRun,
     WorkflowList,
@@ -73,6 +74,7 @@ from app.schemas.workflow import (
     WorkflowVersionRestore,
 )
 from app.services.access import TABLE, WORKFLOW, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.file_storage import delete_files_best_effort
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
@@ -99,6 +101,7 @@ from app.workflows.graph.model import (
     jsonb_value_fits,
 )
 from app.workflows.graph.validate import derive_scopes, graph_size_problems, validate_graph
+from app.workflows.nodes import _expr
 from app.workflows.nodes._triggers import WebhookTriggerConfig
 from app.workflows.nodes.core_input._handler import TriggerInputConfig, effective_input_schema
 from app.workflows.python_actions import (
@@ -324,7 +327,10 @@ def _without_pins(graph: WorkflowGraph) -> WorkflowGraph:
     """The graph as a version freezes it: data pinned for testing stays in the draft."""
     return graph.model_copy(
         update={
-            "nodes": tuple(node.model_copy(update={"pinned_output": None}) for node in graph.nodes)
+            "nodes": tuple(
+                node.model_copy(update={"pinned_output": None, "pin_digest": None})
+                for node in graph.nodes
+            )
         }
     )
 
@@ -413,7 +419,18 @@ class WorkflowRegistryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def node_catalog(self) -> NodeCatalog:
+    @staticmethod
+    def check_expression(expression: str) -> WorkflowExpressionResult:
+        """Parse using the same restricted language as publication, without reading any output."""
+        try:
+            _expr.check(expression)
+        except _expr.ExpressionError as exc:
+            return WorkflowExpressionResult(error=str(exc))
+        return WorkflowExpressionResult(error=None)
+
+    async def node_catalog(
+        self, *, definition_id: str | None = None, compact: bool = False
+    ) -> NodeCatalog:
         """Every registered node, for the editor's palette.
 
         Deployment-wide and gated by `Perm.WORKFLOWS_VIEW` alone - like
@@ -432,15 +449,17 @@ class WorkflowRegistryService:
                 description=definition.description,
                 kind=definition.kind,
                 config_schema=definition.config_schema.model_json_schema()
-                if definition.config_schema
+                if not compact and definition.config_schema
                 else None,
                 input_schema=definition.input_schema.model_json_schema()
-                if definition.input_schema
+                if not compact and definition.input_schema
                 else None,
                 output_schema=definition.output_schema.model_json_schema()
-                if definition.output_schema
+                if not compact and definition.output_schema
                 else None,
-                ports=[
+                ports=[]
+                if compact
+                else [
                     NodeCatalogPort(
                         id=port.id,
                         label=port.label,
@@ -458,6 +477,7 @@ class WorkflowRegistryService:
                 exclusive_branches=definition.exclusive_branches,
             )
             for definition in definitions
+            if definition_id is None or definition.id == definition_id
         ]
         return NodeCatalog(items=items, total=len(items))
 
@@ -472,14 +492,14 @@ class WorkflowRegistryService:
             AuthorizationError: The caller lacks `workflows:create`.
             AlreadyExistsError: The handle and every numbered variant are taken.
         """
-        if not ctx.has(Perm.WORKFLOWS_CREATE):
+        if not PrincipalService.holds(ctx, Perm.WORKFLOWS_CREATE):
             raise AuthorizationError(
                 message="You cannot create workflows",
                 details={"required": [Perm.WORKFLOWS_CREATE.value]},
             )
         if data.template_id in ("publicApi", "markdownNotes"):
             required = {Perm.TABLES_CREATE, Perm.TABLES_VIEW, Perm.TABLES_EDIT}
-            if not all(ctx.has(permission) for permission in required):
+            if not all(PrincipalService.holds(ctx, permission) for permission in required):
                 raise AuthorizationError(
                     message="This template needs permission to create and edit tables",
                     details={"required": sorted(permission.value for permission in required)},
@@ -529,7 +549,7 @@ class WorkflowRegistryService:
         self, ctx: AuthContext, data: WorkflowPreparationCreate
     ) -> WorkflowPreparationRead:
         """Create reviewed resources atomically; no execution or publication."""
-        if not ctx.has(Perm.WORKFLOWS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.WORKFLOWS_EDIT):
             raise AuthorizationError(message="Preparing a workflow requires workflows:edit")
         async with self.db.begin_nested():
             table = None
@@ -1071,7 +1091,7 @@ class WorkflowRegistryService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             shared_ids=shared or [],
             **({"only_ids": member_ids} if project_id is not None else {}),
             skip=skip,

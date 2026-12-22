@@ -40,18 +40,32 @@ endpoint, 524 of them - to produce a list that is the same every time. On prod i
 was the largest single cost of serving a request (#2226). The flattened list is
 kept per route list, and a list that grows (a test adding a route) is flattened
 again.
+
+**Lifespan dependencies, past Logfire.** Since 0.166 FastAPI resolves the app's
+dependencies once at startup, calling `solve_dependencies` with `request=None`.
+Logfire replaces that function to record each request's arguments, and its
+replacement reads `request.scope` unguarded, so every instrumented app failed to
+start (#4038, pydantic/logfire#3027). `solve_lifespan_dependencies` sends the
+startup call, which has no request to record, straight to FastAPI and leaves every
+request to Logfire. The fix upstream is pydantic/logfire#3028; when a release
+carries it, `tests/test_otel_route_details.py` says so and this part goes.
 """
 
 import logging
 from collections.abc import Iterable
 from typing import Any
 
+import fastapi.routing
+from fastapi.dependencies.utils import SolvedDependency
+from fastapi.dependencies.utils import solve_dependencies as _fastapi_solve_dependencies
 from opentelemetry.instrumentation.fastapi import (
     _flatten_routes as _upstream_flatten_routes,
 )
 from opentelemetry.instrumentation.fastapi import (
     _get_route_details as _upstream_route_details,
 )
+from starlette.requests import Request
+from starlette.websockets import WebSocket
 
 from app.core.logging import redact_secret_paths
 
@@ -113,3 +127,29 @@ def patch_route_details() -> None:
     # through. `route_details` above takes and returns what that one does.
     instrumentation._get_route_details = route_details  # ty: ignore[invalid-assignment]
     logger.debug("otel_route_details_patched")
+
+
+def patch_lifespan_dependencies() -> None:
+    """Route FastAPI's request-less startup resolution around Logfire's patch.
+
+    Runs after `logfire.instrument_fastapi`, which is what replaces
+    `fastapi.routing.solve_dependencies`; FastAPI reads that module global on every
+    call, so wrapping it is the whole of it. `fastapi.dependencies.utils` keeps the
+    unpatched original. Idempotent for the same reason as `patch_route_details`.
+    """
+    instrumented = fastapi.routing.solve_dependencies
+    if getattr(instrumented, "__module__", None) == __name__:
+        return
+
+    async def solve_lifespan_dependencies(
+        *, request: Request | WebSocket | None, **kwargs: Any
+    ) -> SolvedDependency:
+        if request is None:
+            return await _fastapi_solve_dependencies(request=None, **kwargs)
+        return await instrumented(request=request, **kwargs)
+
+    # FastAPI types the global as its own full keyword signature; this forwards the
+    # same keywords untouched rather than restating a private signature that moves
+    # between releases.
+    fastapi.routing.solve_dependencies = solve_lifespan_dependencies  # ty: ignore[invalid-assignment]
+    logger.debug("logfire_lifespan_dependencies_patched")

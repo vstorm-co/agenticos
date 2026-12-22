@@ -21,6 +21,37 @@ import { cn } from "@/lib/utils";
 
 import { matchSuggestions, SuggestionList, type Suggestion } from "./template-suggest";
 
+/**
+ * Hit-test the synced text layer. Native controls may only expose the position
+ * before or after the entire control, especially for wrapped textarea lines.
+ */
+export function templateOffsetAt(
+  box: HTMLInputElement | HTMLTextAreaElement,
+  x: number,
+  y: number,
+): number | undefined {
+  const copy = box.parentElement?.querySelector<HTMLElement>("[data-template-backdrop]");
+  if (!copy) return;
+  const previous = box.style.pointerEvents;
+  const layer = copy.style.pointerEvents;
+  try {
+    box.style.pointerEvents = "none";
+    copy.style.pointerEvents = "auto";
+    const position = document.caretPositionFromPoint?.(x, y);
+    const range = position ? null : document.caretRangeFromPoint?.(x, y);
+    const node = position?.offsetNode ?? range?.startContainer;
+    const offset = position?.offset ?? range?.startOffset;
+    if (!node || offset === undefined || !copy.contains(node)) return;
+    const prefix = document.createRange();
+    prefix.selectNodeContents(copy);
+    prefix.setEnd(node, offset);
+    return Math.min(prefix.toString().length, box.value.length);
+  } finally {
+    box.style.pointerEvents = previous;
+    copy.style.pointerEvents = layer;
+  }
+}
+
 interface TemplateBoxProps {
   id: string;
   value: string;
@@ -34,6 +65,10 @@ interface TemplateBoxProps {
   suggestions: readonly Suggestion[];
   disabled?: boolean;
   placeholder?: string;
+  /** The most characters the box takes. */
+  maxLength?: number;
+  /** What the suggestion list is called, when it is not the earlier steps' values. */
+  suggestionsLabel?: string;
   invalid: boolean;
   onChange: (value: string) => void;
   onBlur: FocusEventHandler;
@@ -68,6 +103,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
       suggestions,
       disabled,
       placeholder,
+      maxLength,
+      suggestionsLabel,
       invalid,
       onChange,
       onBlur,
@@ -114,6 +151,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
       const at = caret as number;
       const start = (writing as { start: number }).start;
       const next = completePlaceholder(value, at, start, suggestion.text);
+      // The box's own limit refuses typing past it; a pick past it is refused alike.
+      if (maxLength !== undefined && next.text.length > maxLength) return;
       // Text that does not change renders nothing to place the caret after.
       if (next.text === value) own.current?.setSelectionRange(next.caret, next.caret);
       else placeCaret.current = next.caret;
@@ -152,7 +191,8 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
             "bg-card text-foreground pointer-events-none absolute inset-0 overflow-hidden rounded-lg border-[1.5px] border-transparent px-3",
             multiline
               ? // A box several lines tall reserves its scrollbar's room; the copy the same.
-                "[scrollbar-gutter:stable] py-2 text-sm break-words whitespace-pre-wrap"
+                // Size and line height match the textarea's, or the caret drifts off the text.
+                "[scrollbar-gutter:stable] py-2 text-base leading-relaxed break-words whitespace-pre-wrap md:text-sm"
               : "flex items-center py-1 text-base whitespace-pre md:text-sm",
             disabled && "opacity-50",
           )}
@@ -185,6 +225,7 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
           value={value}
           disabled={disabled}
           placeholder={placeholder}
+          maxLength={maxLength}
           aria-invalid={invalid}
           className={cn(
             "selection:bg-primary/20 caret-foreground relative bg-transparent text-transparent enabled:hover:bg-transparent",
@@ -205,7 +246,15 @@ export const TemplateBox = forwardRef<HTMLInputElement & HTMLTextAreaElement, Te
           }}
           onScroll={follow}
         />
-        {open && <SuggestionList id={listId} suggestions={matches} active={shown} onPick={pick} />}
+        {open && (
+          <SuggestionList
+            id={listId}
+            suggestions={matches}
+            active={shown}
+            label={suggestionsLabel}
+            onPick={pick}
+          />
+        )}
       </div>
     );
   },

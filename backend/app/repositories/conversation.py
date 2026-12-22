@@ -39,7 +39,14 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
+from app.db.models.agent_run import (
+    AgentRun,
+    ApprovalStatus,
+    PartialReason,
+    RunStatus,
+    RunSurface,
+    ToolApproval,
+)
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelMessageSource, ChannelSession
@@ -341,27 +348,6 @@ async def get_guardrail_revision(db: AsyncSession, conversation_id: UUID) -> int
     return await db.scalar(
         select(Conversation.guardrail_revision).where(Conversation.id == conversation_id)
     )
-
-
-async def words_of(
-    db: AsyncSession, conversation_id: UUID, *, author_user_id: UUID, limit: int
-) -> list[str]:
-    """What one member wrote in a conversation, newest first, as they wrote it.
-
-    `content` only: `model_content` is the turn as the model received it, with a
-    briefing about each attached file added by this deployment.
-    """
-    rows = await db.scalars(
-        select(Message.content)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "user",
-            Message.author_user_id == author_user_id,
-        )
-        .order_by(Message.ordinal.desc())
-        .limit(limit)
-    )
-    return list(rows)
 
 
 def with_work_status(work_status: WorkStatusFilter | None) -> tuple[ColumnElement[bool], ...]:
@@ -1703,6 +1689,7 @@ async def fork_conversation(
                     tool_name=call.tool_name,
                     tool_id=call.tool_id,
                     presentation_kind=call.presentation_kind,
+                    ui_visibility=call.ui_visibility,
                     args=call.args,
                     result=call.result,
                     status=call.status,
@@ -1930,13 +1917,14 @@ async def recent_tool_calls(
 
 
 class ToolCallArgs(NamedTuple):
-    """A recorded call's name and arguments, and the agent and run whose turn made it."""
+    """A recorded call's name, arguments and visibility, and the agent and run that made it."""
 
     tool_call_id: str
     tool_name: str
     args: dict[str, Any]
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    ui_visibility: str | None = None
 
 
 def _tool_named(names: Collection[str]) -> ColumnElement[bool]:
@@ -2030,6 +2018,7 @@ async def tool_call_in_conversation(
             ToolCall.args,
             Message.agent_id,
             Message.run_id,
+            ToolCall.ui_visibility,
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(
@@ -2210,6 +2199,22 @@ async def get_message_by_id(db: AsyncSession, message_id: UUID) -> Message | Non
     return await db.get(Message, message_id)
 
 
+async def last_answer_before(
+    db: AsyncSession, conversation_id: UUID, ordinal: int
+) -> Message | None:
+    """The newest agent answer written before the turn holding `ordinal`."""
+    return await db.scalar(
+        select(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.ordinal < ordinal,
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(1)
+    )
+
+
 async def get_messages_by_conversation(
     db: AsyncSession,
     conversation_id: UUID,
@@ -2361,6 +2366,50 @@ class RunOutcome(NamedTuple):
     duration_ms: int | None
     started_at: datetime | None = None
     error: str | None = None
+
+
+class CallDecision(NamedTuple):
+    """How an approved tool call was let run: its approval row, and by what (#3959 review)."""
+
+    approval_id: UUID
+    decided_via: str
+    plan_approval_id: UUID | None
+
+
+async def call_decisions(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    run_ids: Collection[UUID],
+    tool_call_ids: Collection[str],
+) -> dict[tuple[UUID, str | None], CallDecision]:
+    """The approved decision behind each of these runs' gated calls, by run and call id.
+
+    One query for a page of messages. A call that was never gated has none, and a
+    call decided more than once - parked again after a resume - takes its latest.
+    """
+    rows = await db.execute(
+        select(
+            ToolApproval.run_id,
+            ToolApproval.tool_call_id,
+            ToolApproval.id,
+            ToolApproval.decided_via,
+            ToolApproval.plan_approval_id,
+        )
+        .where(
+            ToolApproval.organization_id == organization_id,
+            ToolApproval.run_id.in_(list(run_ids)),
+            ToolApproval.tool_call_id.in_(list(tool_call_ids)),
+            # A delegate numbers its own calls; its rows are not the transcript's.
+            ToolApproval.subagent_name.is_(None),
+            ToolApproval.status == ApprovalStatus.APPROVED.value,
+        )
+        .order_by(ToolApproval.created_at)
+    )
+    return {
+        (run_id, call_id): CallDecision(approval_id, decided_via, plan_id)
+        for run_id, call_id, approval_id, decided_via, plan_id in rows.tuples()
+    }
 
 
 async def run_outcomes(db: AsyncSession, run_ids: Collection[UUID]) -> dict[UUID, RunOutcome]:
@@ -2809,7 +2858,7 @@ async def create_message(
     )
 
     if message.guardrail_refused:
-        await _invalidate_refused_history(db, conversation_id, message.ordinal)
+        await _invalidate_history_from(db, conversation_id, message.ordinal)
     return message
 
 
@@ -2954,9 +3003,35 @@ async def link_message_to_run(
     )
 
 
-async def _invalidate_refused_history(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
-) -> None:
+async def forget_history_from_file(db: AsyncSession, file_id: UUID) -> None:
+    """Drop a checkpoint that covers the message this file was sent with (#3986).
+
+    A document parser connection can settle a file after its turn: the checkpoint
+    saved then holds the "still being read" briefing, and only the transcript path
+    adds what the read came to. The revision moves too, so a run in flight cannot
+    store a checkpoint built before the read settled (Codex on #3991).
+    """
+    await _forget_history_from(
+        db,
+        Message.id == select(ChatFile.message_id).where(ChatFile.id == file_id).scalar_subquery(),
+    )
+
+
+async def forget_history_from_message(db: AsyncSession, message_id: UUID) -> None:
+    """`forget_history_from_file` for a message whose files are linked only now: an
+    API or channel turn records them with its transcript, after the model answered."""
+    await _forget_history_from(db, Message.id == message_id)
+
+
+async def _forget_history_from(db: AsyncSession, sent_as: ColumnElement[bool]) -> None:
+    sent = (
+        await db.execute(select(Message.conversation_id, Message.ordinal).where(sent_as))
+    ).one_or_none()
+    if sent is not None:
+        await _invalidate_history_from(db, sent.conversation_id, sent.ordinal)
+
+
+async def _invalidate_history_from(db: AsyncSession, conversation_id: UUID, ordinal: int) -> None:
     covered = Conversation.summary_ordinal >= ordinal
     await db.execute(
         sql_update(Conversation)
@@ -2980,7 +3055,7 @@ async def _mark_refused(db: AsyncSession, predicate: ColumnElement[bool]) -> Non
     for conversation_id, ordinal in rows.all():
         earliest[conversation_id] = min(earliest.get(conversation_id, ordinal), ordinal)
     for conversation_id, ordinal in earliest.items():
-        await _invalidate_refused_history(db, conversation_id, ordinal)
+        await _invalidate_history_from(db, conversation_id, ordinal)
 
 
 async def mark_run_messages_refused(db: AsyncSession, *, run_id: UUID) -> None:
@@ -3040,6 +3115,34 @@ async def delete_message(db: AsyncSession, message_id: UUID) -> bool:
         await db.flush()
         return True
     return False
+
+
+async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
+    """The rows one answer is drawn from: every segment its run wrote for the same agent.
+
+    A run that calls tools between texts writes several assistant rows, and the
+    console shows them as one answer. Anything other than a run's answer is itself.
+    """
+    if message.role != "assistant" or message.run_id is None:
+        return [message]
+    rows = await db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id == message.conversation_id,
+            Message.run_id == message.run_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not_distinct_from(message.agent_id),
+        )
+        .order_by(Message.ordinal)
+    )
+    return list(rows)
+
+
+async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
+    """Delete a message, and the checkpoint that would still replay it to the model."""
+    await _invalidate_history_from(db, message.conversation_id, message.ordinal)
+    await db.delete(message)
+    await db.flush()
 
 
 async def get_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall | None:
@@ -3162,6 +3265,7 @@ async def create_tool_call(
     mcp_connection_id: UUID | None = None,
     tool_id: str | None = None,
     presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+    ui_visibility: str | None = None,
     mcp_app: Mapping[str, Any] | None = None,
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
@@ -3172,7 +3276,12 @@ async def create_tool_call(
     reloaded conversation read the one call somebody has to decide about as a
     step that ran (#601). `complete_tool_call` closes the row whichever way the
     call ends - a resume, a rejection replayed, or an expiry.
+
+    A `private` call that parks is stored `redacted`: the person asked to decide
+    had to see the call, so it stays shown once decided.
     """
+    if ui_visibility == "private" and status in ("awaiting_approval", "awaiting_answer"):
+        ui_visibility = "redacted"
     tool_call = ToolCall(
         message_id=message_id,
         tool_call_id=tool_call_id,
@@ -3183,6 +3292,7 @@ async def create_tool_call(
         mcp_connection_id=mcp_connection_id,
         tool_id=tool_id,
         presentation_kind=presentation_kind,
+        ui_visibility=ui_visibility,
         mcp_app=dict(mcp_app) if mcp_app is not None else None,
         script_calls=script_calls,
     )

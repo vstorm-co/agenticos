@@ -13,6 +13,7 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities.charts._spec import (
     ChartSeries,
+    ChartSources,
     ChartSpec,
     ChartStyle,
     ChartType,
@@ -41,6 +42,10 @@ class ChartSeriesInput(BaseModel):
     )
     label: str | None = Field(default=None, description="Legend label (defaults to key).")
     color: str | None = Field(default=None, description="Hex color override, e.g. '#6366f1'.")
+    sources: ChartSources | None = Field(
+        default=None,
+        description="One source for the series, or one per value in order, null if unknown.",
+    )
     x_values: list[str | float] | None = Field(
         default=None,
         description=(
@@ -131,6 +136,12 @@ class ChartsToolset(FunctionToolset[AgentDepsT]):
         `series=[{"key": "A", "values": [4.1, 2.8], "x_values": [2.0, 3.5]},
                  {"key": "B", "values": [1.2, 3.9], "x_values": [1.1, 4.7]}]`.
 
+        If you know where the numbers came from, add `sources` to a series.
+        Use one source for the series, or one entry per value in order, with
+        null for gaps. For example, `"sources":[{"name":"Q1 report, p. 3",
+        "retrieved_at":"2026-04-03T11:00:00Z"}]`. Omit unknown timestamps.
+        Use only verified origins and times that may be shared with the reader.
+
         Args:
             chart_type: `line` for a trend over time, `bar` to compare
                 categories, `area` for a running total, `pie` for shares of a
@@ -165,6 +176,12 @@ class ChartsToolset(FunctionToolset[AgentDepsT]):
             )
         for s in series:
             expected = s.x_values if s.x_values is not None else x_values
+            if s.sources is not None and len(s.sources) not in {1, len(s.values)}:
+                return steer(
+                    ctx,
+                    f"Series {s.key!r} needs one source or {len(s.values)} entries, "
+                    "one per value. Use null for unknown sources.",
+                )
             if len(s.values) != len(expected):
                 return steer(
                     ctx,
@@ -179,7 +196,10 @@ class ChartsToolset(FunctionToolset[AgentDepsT]):
                 title=title,
                 data=_rows(x_values, series, x_key),
                 x_key=x_key,
-                series=[ChartSeries(key=s.key, label=s.label, color=s.color) for s in series],
+                series=[
+                    ChartSeries(key=s.key, label=s.label, color=s.color, sources=s.sources)
+                    for s in series
+                ],
                 style=style or ChartStyle(),
             )
         except ValidationError as exc:

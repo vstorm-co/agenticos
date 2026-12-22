@@ -1,5 +1,5 @@
 ---
-source_sha: "6f569f108f8c"
+source_sha: "802cad62b263"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -369,6 +369,8 @@ diesen, legen Sie jenen an.
 
 ## Gmail (~1 Minute, und nirgends ein Secret) { #gmail-1-minute-and-no-secret-anywhere }
 
+Stelle das **Zeichenlimit für den Nachrichtentext** (`event_config.body_limit`) auf 1 bis 20.000 ein. Der Standardprompt enthält 2.000 Zeichen der auslösenden Nachricht. Mehr Text verbraucht mehr Budget. Für Inline-Felder gelten eigene Grenzen. Da die Nachricht von Dritten stammt, können Ereignisse auch bei Ausführung als Ersteller keine persönlichen Integrationskonten verwenden.
+
 Gmail wird abgefragt, die Einrichtung ist also ein Zustimmungsbildschirm und sonst
 nichts.
 
@@ -435,8 +437,12 @@ Gmail, die Einrichtung ist also wieder ein Zustimmungsbildschirm.
 1. **Registrieren Sie eine App** im Microsoft Entra Admin Center: eine
    Web-Redirect-URI `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`, ein
    Client-Secret und die delegierten Microsoft-Graph-Berechtigungen `Mail.Read`,
-   `Mail.Read.Shared` und `offline_access`. Keine davon braucht die Zustimmung
-   eines Administrators.
+   `Mail.Read.Shared`, `Mail.ReadWrite`, `Mail.ReadWrite.Shared` und
+   `offline_access`. Keine davon braucht die Zustimmung eines Administrators. Die
+   beiden `ReadWrite`-Berechtigungen sind für den Workflow-Schritt [Nachricht
+   markieren](reference/workflow-nodes.md#outlook-message-mark). Eine Verbindung,
+   die vor ihnen hergestellt wurde, liest weiter und wird neu verbunden, um
+   Schreiben zu erlauben.
 2. **Speichern Sie sie in Vault** als Secret **Microsoft OAuth app**
    (`microsoft_oauth_app`): die Tenant-ID oder -Domain, die Client-ID und den Wert
    des Secrets. `organizations` als Tenant nur für eine als mehrinstanzenfähig

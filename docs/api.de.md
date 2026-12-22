@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "3ff259f55dd7"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -402,7 +402,7 @@ Einen im Web-Chat der Konsole gestellten Run setzt ebenfalls der Server fort, we
 Person seine letzte offene Freigabe entscheidet, und sein Fortschritt erreicht den Chat
 als laufender Turn. Sobald die Freigabe gespeichert ist, läuft der Worker
 bei einem Proxy-Timeout weiter. Wer den Chatlauf gestartet hat, kann ihn während der Fortsetzung stoppen. Andere Leser können ihre Live-Ansicht schließen. Einen Aufruf, den eine MCP-App angefordert hat, setzt
-weiterhin die App fort.
+weiterhin die App fort. Auch die Entscheidung eines Schlüssels über einen solchen Run setzt nichts fort; setzt die Person ihn nicht fort, wird der Run 15 Minuten nach dieser Entscheidung beendet.
 
 `continues_in_chat` sagt das: Es steht auf `ApprovalRead`, auf `AgentRunRead` (Einzelabruf) und im
 Ergebnis eines Fortsetzens und einer Antwort. Auf `POST /agents/{id}/run` ist es
@@ -658,7 +658,7 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 nach `seq`, der Position, die eine Zeile beim Schreiben im Log erhielt. Einschränken
 lässt sich mit `node_instance_id` (ein Schritt), `outcome` (ein Port oder `error`; wiederholt, um einen von mehreren zu treffen, und eine
 Zeile, die über mehrere Ports ging, passt zu jedem davon), `run`
-(eine Run-ID oder ihre ersten 4 oder mehr Zeichen), `q` (Text in der Nachricht) und dem
+(eine Run-ID, ihre ersten 4 oder mehr Zeichen oder `last` für den neuesten Run, der eine Zeile schrieb), `q` (Text in der Nachricht) und dem
 Zeitfenster `from` (einschließlich) und `to` (ausschließlich); `include_test=true` nimmt
 die Zeilen von Test-Runs hinzu. `skip` und `limit` blättern - `limit` höchstens 100 -,
 und `total` zählt alle passenden Zeilen, ein Client blättert also, bis `skip` ihn erreicht.
@@ -843,7 +843,8 @@ der API in `$BASE`. Erstellen Sie den Schlüssel unter **Einstellungen → API**
 ihn einmal.
 
 **Ein Dokument in eine Wissensbasis legen und sie durchsuchen** — ein Schlüssel
-mit `collections:view` und `collections:edit` (die Vorlage _Wissen einspeisen_).
+mit `collections:view`, `collections:edit` und `collections:create` (die Vorlage
+_Wissen einspeisen_).
 Das Einlesen läuft im Hintergrund, eine Suche direkt nach dem Hochladen findet das
 Dokument also womöglich noch nicht; `GET /api/v1/kb/$KB_ID/documents` zeigt seinen
 Status, und `GET /api/v1/kb/$KB_ID/ingestion` antwortet `complete`, sobald keines
@@ -934,6 +935,11 @@ Zwei WebSocket-Endpunkte, für zwei Zielgruppen.
 Beide streamen Token, sobald sie eintreffen (ein Agent mit Ausgabe-Guardrail streamt
 Schritt für Schritt, siehe [Guardrails](reference/capabilities.md#guardrails)), und
 beide erzeugen einen gewöhnlichen Run, mit derselben Buchführung wie alles andere.
+
+Ersetzt ein späterer Versuch die gerade streamende Antwort, senden beide
+`response_replaced`: Verwerfen Sie, was die Anfrage seit `model_request_start`
+gestreamt hat. Die Frames stehen unter
+[den Frames des Sockets](channels.md#the-raw-websocket).
 
 Ein dritter, **`/api/v1/ws/events`**, hört nur zu. Über ihn
 [hält eine offene Konsole mit Änderungen von anderswo Schritt](console.md#changes-made-elsewhere):

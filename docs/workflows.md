@@ -15,7 +15,7 @@ no walkthrough.
 
 ## Creating and duplicating a workflow { #creating-and-duplicating-a-workflow }
 
-**New workflow** asks for a name and who can use it, using the same audience picker as agent creation: everyone, only you, or selected people and departments. Choose its starting trigger, optionally add a description and tags, then press **Create**. Selecting a trigger never creates a workflow by itself. **Workflow templates** is a separate category gallery; choosing a template opens this form with its name and description prefilled.
+**New workflow** asks for a name and who can use it, using the same audience picker as agent creation: everyone, only you, or selected people and departments. Choose its starting trigger, optionally add a description and tags, then press **Create**. Selecting a trigger never creates a workflow by itself. **Workflow templates**, in the page's **More actions** menu with **Import** and **Runs**, is a separate category gallery; choosing a template opens this form with its name and description prefilled. An empty list offers **Start from a template** beside **New workflow**.
 
 To change who can access an existing workflow, open it and choose **More → Settings → Access**. Under **General access**, choose **Only people with access** or **Everyone in the organization**. If you can edit the workflow, you can also add or remove grants for people and groups here. Switching to private keeps explicit grants. People whose role only reaches shared workflows can lose access; roles that reach all workflows retain it. Sharing also controls access to past runs; it does not pause schedules or disable webhooks.
 
@@ -40,6 +40,10 @@ of a published version.
 
 ### Templates, exporting and importing { #templates-exporting-and-importing }
 
+Export keeps table filters, including their column IDs. If you select a different table
+during import, check each filter against its columns before publishing. A malformed resource
+reference in a step reports its position and type.
+
 The templates with tables are **Public API → table** and **Markdown notebook**. The server prepares a table and a fully configured draft in one transaction. Templates start private; an explicit audience applies to both the workflow and its table. No account, API key or table selection is needed. The first fetches a sample post from [JSONPlaceholder](https://jsonplaceholder.typicode.com/) and saves its title and body; the second writes a Markdown note. Later runs reuse the table and upsert the same example record. Creating them requires permission to create and edit tables. **Starter** and **Two-step sequence** remain small local examples.
 
 **Await a reply** starts a private manual workflow against a connected Gmail or
@@ -60,6 +64,8 @@ keeps matching, pause/correction, cancellation and deadline semantics.
 Run history fills the available page area by default, without an expansion control. The catalog fills the available page area. Pagination appears only when there is another page. File import has a labelled upload area that accepts a file picker or a dropped JSON file.
 
 Run history keeps pagination at the bottom of its panel. A run detail uses a compact summary, a canvas that fills the workspace and one side panel with Steps, Output and available files. Click a step to inspect its recorded data. File and pasted-JSON imports have separate tabs; pasted JSON has a code field and a format action that reports invalid JSON without discarding it.
+
+Use **Cancel run** on an active row in either run history. A workflow editor can cancel any of its runs. The person who started the run can cancel it while they still have permission to run the workflow. In the editor, open **Active runs** to see each eligible run’s ID and source before choosing **Cancel run**. This works for runs started outside the editor and after you close the canvas overlay.
 
 **Export workflow**, under **More**, opens a selectable resource bundle. Choose linked definitions, then use ZIP to include selected knowledge-base originals or parsed text. The workflow list's **Import** reviews those dependencies before creating private drafts. Missing bindings are shown before import and in its receipt; published delegate versions must be chosen under their destination agent.
 
@@ -343,7 +349,12 @@ Any other parameter - a number, a choice, a switch, a list typed as JSON - is it
 own control, and **Data** beside it takes the value from an earlier step instead.
 **Data** lists only the values reachable here that carry a compatible type, grouped
 by step, each with the kind of value it holds, and says **No compatible upstream
-outputs** when there are none. The parameter then shows what it reads - *Run an
+outputs** when there are none.
+
+It is a searchable tree: steps start folded, except the
+ones the field already reads from or a template names, and a search opens the
+matches. A nested field opens with its arrow. A text parameter's preview keeps its
+line breaks and folds long text behind **Show more**. The parameter then shows what it reads - *Run an
 agent › text* - and **×** goes back to a typed value.
 
 A required parameter with no value yet is a validation problem, flagged on the step
@@ -389,18 +400,34 @@ A step that is off, connected or not, is not checked for its inputs or its setti
 it reads neither. Switching it back on is a change to publish, and publishing checks
 them then.
 
-A step that is off with no connection at all is set aside: it can sit beside the
-workflow or inside a loop - a **Combine lists** holding test data, say - without
-being reachable. A run ignores it, and it does not count towards the run's step
-limit. Connect it to anything and it must be reachable again. Any step can be set
-aside, even one that decides the way, such as **If**: with no connection it has no
-way to choose. Only the trigger and a loop's **Loop item** and **Loop result**
-always stay on.
+You can set aside a single step or a group of steps, even inside a loop.
+Switch all of them off and disconnect the group from every active step.
+You can keep the connections within the group and any saved bindings.
+**Test draft** and published runs skip these steps, including **If** and
+**Combine lists**. They do not count toward the run's step limit. Once you
+connect the group to an active step, the steps must be reachable again.
+Triggers, **Loop item** and **Loop result** must always stay on.
 
 
 A switched-off step may keep its saved error policy and file or table bindings even when the resource is no longer accessible. It reads none of them; switching it back on checks them again. A step set aside appears as **Switched off** in the run's Steps tab without an execution row. Connect it to a trigger before using **Test step**.
 
 ### A step's data, test data and testing one step { #a-steps-data-pinning-and-testing-one-step }
+
+Search either pane by field name or path. In **Record**, move between rows to read long
+values in full. Drag the handle in a heading for the whole output or drop a field at the
+cursor in a text box. In **Data** and placeholders, `records.0.fields.number` selects a
+column of the first row.
+
+For a calculation, choose **Expression** beside **Data**, pick the source step and enter
+`records[0].fields.number + 1`. The path starts at the selected output. The editor checks
+syntax as you type. In **List records**, pick a sort column or enter a unique column label.
+An empty sort key uses `created_at`.
+
+**Test draft** checks the branch from the selected trigger. **Test step** checks the portion
+needed for the test. Publishing still checks the full workflow. If a previous result exceeds
+64,000 bytes or the combined results would exceed 262,144 bytes, review the steps listed
+before confirming. They may run again, including writes. Changing pins or switching steps
+off during a test affects the next run.
 
 Editing a workflow, the dialog puts a step's parameters between two panes. **Input**
 shows what one earlier step handed on, the nearest first; when there are more, its
@@ -416,10 +443,13 @@ can be dragged too; a step that nothing leads to says **Not connected yet**. A t
 shows its first 50 rows until **Show more** lays out the rest, and a cell cut to its
 column shows the whole value on hover.
 
-A column or a field of **Input** can be dragged onto a parameter, which then reads
-it from that step, as if it were picked from **Data** - into text, as a placeholder.
-A field that does not fit is refused with the reason: a type the parameter does not
-take, or a step that does not always run before this one.
+In **Input** and **Output**, drag a field or use its copy button to copy a
+reference such as `{{Manual trigger.payload.thread_id}}`. Paste it into a
+compatible parameter, such as the value of an `eq` filter. The step reads the
+current value on each run. You can use **Output** in a later step. A step
+cannot read its own result. In a list, copy or drag the cell you want.
+`{{Lookup.records.1.fields.name}}` reads the second row in the current order.
+If the row is missing, the value is null. A required field can reject it.
 
 Inside a free-form value,
 such as a mapping's `values` or a trigger's `payload`, the type is the one the run
@@ -427,12 +457,19 @@ showed. **Data** offers free-form values to any parameter too, with **Field insi
 it** for the path. Holding a dragged field near the top or bottom of the form scrolls
 it, so a parameter out of view can be reached.
 
-**Keep as test data** keeps the output on the step, and **Set test data** types some
-in as a JSON object of at most 64,000 bytes. A test run hands test data on instead of
+**Pin step** keeps the output on the step, and **Edit pinned data** types some
+in as a JSON object of at most 64,000 bytes. A test run hands pinned data on instead of
 running the step, so a slow model call or a write to a live system is made once and
-reused. A step that decides the route never keeps test data, and publishing strips
-it all: a published version always runs its steps. A pin icon marks the card, and
-**Remove test data** takes it away.
+reused. A step that decides the route cannot be pinned, and publishing strips
+every pin: a published version always runs its steps. A pin icon marks the card, and
+**Unpin step** takes it away. **Pin step** and **Unpin step** are also in the step's
+right-click menu. Pinning or unpinning does not mark the draft as changed.
+
+When a pinned step's settings change after it was pinned, **Edited since pinned**
+shows under the card, in the step's dialog and in the pin popover, because the pinned
+data may no longer match what the step would make. Nothing is unpinned for you. Moving,
+renaming or switching the step off does not count, and pins made before this check
+existed never warn.
 
 **Test step** runs the step alone, and is the pane's main button while there is no
 data yet. The run keeps only the step and the steps leading to it, and each of those
@@ -451,7 +488,7 @@ step names a real thing your organization has:
 
 | Picker | What it pins |
 |---|---|
-| **Agent** and **Version** | An agent, by its face and description, then one of its published versions, with the live one marked and each one's date and release note. Changing the agent clears the pinned version, because a version belongs to one agent. The step's card then shows the agent's face and "name · v3" |
+| **Agent** and **Version** | An agent, by its face and description, then one of its published versions, with the live one marked and each one's date and release note, or **Always the live version**. Changing the agent clears the pinned version, because a version belongs to one agent. The step's card then shows the agent's face and "name · v3", or "name · live" |
 | **Table** and **Columns** | A [virtual table](virtual-tables.md), then the columns the step reads — scoped to that table's current schema |
 | **Secret** | A [vault](secrets.md) secret, by reference. A step stores the secret's id, never its value |
 | **MCP server** and **Tool** | One of the organization's [MCP servers](mcp.md), with its service's mark, then one of the tools it listed when last tested. Choosing it needs the right to edit the workflow - by role or by a grant on it, as publishing the step does - not `mcp:manage`; only a member who manages servers can test one or add another |
@@ -491,7 +528,7 @@ cases, and trying them needs `workflows:edit`, like testing the draft.
 
 ### Catalog agents { #an-agent-configured-in-the-step }
 
-**Run an agent** selects a published agent from the catalog. Choosing it pins its current published version; the version picker can choose an older one. A published workflow keeps that immutable pin. For an existing incomplete step, **Use published version** fills the missing pin before testing. Create or edit agents in the Agent Builder.
+**Run an agent** selects a published agent from the catalog. Choosing it pins its current published version; the version picker can choose an older one, or **Always the live version**. A pinned version is immutable: a published workflow keeps running it. **Always the live version** runs whichever version is live when the step runs, the one the agent's default environment serves. If that version cannot run, the step fails with the reason and never falls back to an older one. The run card shows "live (v4)", the version that answered. For an existing incomplete step, **Use published version** fills the missing pin before testing. Create or edit agents in the Agent Builder.
 
 Older graphs containing an agent configured inside a step remain executable. The editor preserves that configuration until you deliberately replace it with a catalog agent. New inline agents cannot be built in workflows. **Max cost (USD)** still caps an execution alongside the other applicable budgets.
 
@@ -520,12 +557,30 @@ step. Hover a card and choose **+ Log**: a **LOG** strip docks outside the card'
 side, the step's output handles move to the strip's outer edge, and each output that
 is logged has a bar. Remove the quick log to stop logging that step.
 
-The **message** is a template of 1 to 500 characters, `{{step}} → {{outcome}}` by
-default. It can use `{{step}}`, the step's name, and `{{outcome}}`, the output the
-step left by. It can also use the step's output fields by their path, such as
-`{{record.id}}`, and `{{error.code}}` and `{{error.message}}` for a failure. A
-reference that does not resolve renders empty, and so does a list index: paths go
-through objects only.
+The **message** is a template of 1 to 500 characters,
+`{{step}} → {{outcome}}: {{output}}{{error}}` by default, so a line shows what the step
+handed on or why it failed. It can use:
+
+| Reference | Writes |
+|---|---|
+| `{{step}}` | The step's name |
+| `{{outcome}}` | The output the step left by, or `error` |
+| `{{output}}`, `{{output.record.id}}` | The step's whole output as compact JSON, or one field of it |
+| `{{input}}`, `{{input.prompt}}` | What the step was called with, or one field of it |
+| `{{error}}` | The error message of a failed step |
+| `{{error.code}}`, `{{error.message}}` | The error's code or message |
+
+A bare path such as `{{record.id}}` reads the output, as `{{output.record.id}}` does.
+A step whose output has a field named `output` or `input` reads it through the root,
+as `{{output.output}}`. A reference that does not resolve renders empty, and so does a
+list index: paths go through objects only. The input is known when the step finishes
+or fails in its own try; a loop's closing line and a result that arrived late have no
+input, so `{{input}}` writes nothing there. A line is cut at 2,000 characters.
+
+Typing `{{` in the message lists `step`, `outcome`, `output`, `input` and `error`;
+keep typing and the step's own fields appear, each with what it holds. **{ }** beside
+the message inserts one of the five at the cursor. A reference the step cannot have is
+underlined.
 
 **Outputs** picks which outcomes write a line. By default every output does; tick
 fewer to log only those, and remove the quick log to log nothing. A quick log is not
@@ -542,7 +597,7 @@ No line is written for a step that was skipped, switched off or never started, o
 that a [retry from the failed step](#running-a-workflow) reused instead of running.
 A log never changes a run: a message that cannot be written is dropped and the run
 goes on as it would have. A test run writes its lines too, marked as a test, and a
-line from a step that handed on pinned test data is marked as pinned.
+line from a pinned step is marked as pinned.
 
 Lines are kept with their run and removed with it when history retention removes the
 run (see [Workflow settings](#workflow-settings)). Read them on the
@@ -815,8 +870,29 @@ and a branch the run did not take fades. A failed step shows its error under its
 card and shakes once. A connection says how many items went along it when the step
 before handed on a list, and a bar at the bottom says how the run stands, with
 **Open run** for its page. While the run goes on, the square beside **Test draft** stops
-it, with no question asked. The canvas keeps the run once it ends; the next edit
-hides it and leaves a bar saying the graph changed since, still with **Open run**. A step that waited and went on counts one try, not two. **Test draft** waits while an edit is still saving, and says why it cannot
+it, with no question asked. The canvas keeps the run once it ends, and editing the
+draft keeps its step states: a step edited since the run, or added, shows none, and
+the bar says **Draft changed since last run**, still with **Open run**. Moving a card,
+renaming it or pinning data does not count as an edit.
+
+When a test run fails, the bar offers **Continue**. It starts a test run of the
+current draft from the failed step: the steps before it that you have not changed
+since hand on what they output in the failed run, reading **Reused**, and the failed
+step and everything after it run. So you fix a step and go on from it without running
+the earlier ones again.
+
+Steps that decide the route - a branch, a loop, an approval,
+a decision - run again, so an approval asks again and a decision may take another
+way. A failure inside a loop continues from the loop.
+
+A loop before the failed step
+runs its whole body again for every item, so an email, a request or a table write
+inside it happens again; an edit inside a loop's body counts as an edit to the loop. **Continue** is not offered when
+the trigger itself failed or the run's input holds a file. **Test draft** always runs
+from the start, and **Retry from failed step** reruns the failed run's own version. In
+the runs list a continued run reads **Draft (test) · continued from** its step.
+
+A step that waited and went on counts one try, not two. **Test draft** waits while an edit is still saving, and says why it cannot
 run while the draft has problems.
 
 **Runs** in the editor's header, and the runs icon on a workflow's card, open its
@@ -883,13 +959,18 @@ took, iteration by iteration, sit alongside.
 The list holds the steps that started, in the order they started. Failures remain
 visible even if a step failed before starting. Other steps that never started stay
 on the canvas; skipped steps appear faded. Clicking a loop step's row shows its
-input and output in that iteration. A run still going
-refreshes itself every couple of seconds, and **Cancel run** stops it, and withdraws the timers its waiting steps had queued. Its **Files** list what its steps stored - a download, a rendered page, a script's output - each one downloadable.
+input and output in that iteration.
+
+A run in progress refreshes every few seconds. **Cancel run** prevents further steps from being dispatched and withdraws queued work such as timers. Already-started external work may continue, including sandbox jobs. The cancelled run lists steps with outstanding attempts and refreshes while any attempt is in progress. It keeps the steps visible if their outcome is uncertain.
+
+Use **Files** to download what the run stored, such as a rendered page or a script's output.
 
 When a workflow agent asks you a question, open **Answer** from
 [Inbox](console.md#the-inbox) under **All** or **Urgent**. The link opens the run
 and focuses the waiting step's answer form. If several steps are waiting, each
-has its own entry.
+has its own entry. You are also notified: the person a question is put to gets a
+**Workflow approvals and questions** notification that names the agent and the
+workflow and opens the run.
 
 A run waiting on an [**Ask for approval**](reference/workflow-nodes.md#human-approval)
 step shows in **Inbox** for its approver and in the **Approvals** tab of Activity.
@@ -897,6 +978,15 @@ Select **Review proposal** to open the document and decide from the review dialo
 Markdown opens as formatted text. When the step allows editing, select **Edit**
 to change the Markdown, or edit a plain-text proposal directly. Use
 **Restore original** or **Show changes** before approving your version.
+
+While a run waits on a person, its page says so. In the step list a waiting step
+reads **Waiting for a decision** or **Waiting for an answer** under its time.
+**Waiting on your decision**, above the canvas, lists what you may decide there:
+the request of an **Ask for approval** step or of a write through
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call), and a tool call that an
+agent step's agent stopped on. That last one is the agent's own approval, decided
+by the people the agent's approval settings allow, so it is also in the
+**Approvals** tab. Questions keep their answer form below.
 
 The step then hands on `final`, `original` and `edited`, so
 a later step sends what the person approved. A decider the step does not name sees
@@ -925,7 +1015,9 @@ linked. **Runs** on the workflows list shows every workflow's runs together. On 
 run's page, clicking a step shows its **Input** and **Output** from that run. The lines a step's
 [quick log](#quick-log) wrote show under the step.
 
-**Retry from failed step** starts a new run with the same version and input. It reuses completed steps and the completed calls of a Python block, so it need not repeat their writes. Loops run again and reuse successful steps for each item. A Resume link is generated anew: an old run's link cannot wake this run.
+**Retry from failed step** starts a new run with the same version and input. It reuses completed steps and the completed calls of a Python block, so it need not repeat their writes. Loops run again and reuse successful steps for each item. A Resume link is generated anew: an old run's link cannot wake this run. A reused step reads **Reused**, never **Running**, with the time it took in the run that ran it and a link to that run; the run's summary counts the reused steps. A step that handed on pinned data in a test run reads **Pinned**.
+
+A failed **Run an agent** step shows **Open agent run**, which opens the agent's own run with every model and tool call up to the failure, and an **Error reference** to quote when asking about it.
 
 **Debug in editor** pins
 what each step outside a loop handed on in that run onto the draft's steps, so a
@@ -957,8 +1049,11 @@ stopped is marked **Finished after the run stopped**, and a retry reuses it.
 **Logs**, under **More** in the editor's header, lists what the workflow's quick logs
 wrote across its runs, newest first: when, the step, its outcome and the message. Narrow
 the lines by **Step**, **Outcome** and **Written** (the last hour, day, week or 30
-days), search the message, and turn on **Include test runs**, which are left out until
-you do. To see one run's lines, paste its id into **Run**, or type the first few
+days), and search the message. Test runs are listed by default, since a quick log
+is most useful while testing: the **Test runs** switch beside the search hides them.
+**Last run only** shows the lines of the newest run that wrote any, and follows a new
+run as it starts. Alerts count real runs only, whatever the page shows. To see one
+run's lines, paste its id into **Run**, or type the first few
 characters of it (at least four); **Show only this run** on a line fills it in, and
 **See in Logs** on a run's page opens the log filtered to that run. A line opens the run
 that wrote it. In the run view, each step's own lines sit under it, in the order they
@@ -1012,6 +1107,13 @@ other trigger has a door of its own. A test run of the draft takes any trigger, 
 **Manual** is the trigger a person starts with **Test draft**; **API request** is the one a system calls, and **Trigger** shows its endpoint and a sample request. Give either its **Input fields** and a run asks for what it needs: **Test draft** and **Start a run** show a form with one box per field instead of the JSON, typed as the
 field is, and an API call whose input does not fit is refused with the fields that
 are wrong. See [core.input](reference/workflow-nodes.md#core-input).
+
+Where there are no input fields, the dialog asks for JSON. A mistake names its line, its
+column and how to fix it, and **Format JSON** tidies what you typed. With fields, each
+box shows its type. The dialog starts with the input of your last test. **Keep this input
+for test runs** pins it to the trigger, so **Test draft** then starts at once with the
+kept values. It asks again when the kept input holds a file or the server refuses it.
+**Change test input** in the pinned steps popover opens the dialog again.
 
 For nested objects and arrays, configure an optional JSON Schema Draft 2020-12
 `input_schema` on **Manual**, **API request** or **Called by a workflow** instead
@@ -1157,6 +1259,19 @@ and start nothing, a hidden box catches scripts, and each form takes at most
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` answers a minute. See
 [trigger.form](reference/workflow-nodes.md#trigger-form).
 
+On a Form trigger, use **From the form's link** to read the query parameter with
+the field's name. **Filled in from the link** lets the visitor edit the value.
+**From the link, without a box** submits it without showing the field. A hidden
+field must be optional. The form omits invalid hidden values.
+
+For example, `/f/<link>?offer=review&utm_source=newsletter` passes an offer
+and a campaign tag. Anyone can edit a link. Treat these values like any other
+answer from a visitor.
+
+A [published page](artifacts.md#public-form) can declare the form and send to it from its
+public link or an embed. Its values pass the same checks and count against the same
+allowance, the run starts as the same member, and its `source` names the page.
+
 ### From GitHub { #from-github }
 
 A **GitHub** trigger starts the workflow when something happens in one repository:
@@ -1189,6 +1304,8 @@ member who published the workflow.
 **Check for new mail every**, in the step's mailbox block, changes that pace (1, 5,
 15, 30 or 60 minutes). It is a setting of the mailbox and applies to every trigger on
 it.
+
+**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections. Google asks you to choose an account even if you are signed in to only one.
 
 **Sender contains** reads the sender's address, never the display name: `@acme.com`
 matches that domain exactly and not its subdomains, a full address matches that
@@ -1357,6 +1474,13 @@ The runs page says such a run was started by **A page**, and **Started by** filt
 on it; over the API its `triggered_by` is `app`. The run also records the page and the
 version the member was looking at, and a retry keeps them. The page reads back only the
 run's status, its answer and the first line of an error.
+
+The steps read that page as `source`, beside `payload` in the trigger's output:
+`{"kind": "page", "page_id": "...", "version": 3}`, so a step names it as
+`{{Manual.source.page_id}}`. The server writes it from what the run recorded, never from
+the page's input, so a page cannot pass for another one. A run that no page started has
+no `source` (`null`). A run a [public page sent to its form](artifacts.md#public-form)
+records its page the same way.
 
 ### When another workflow fails { #when-another-workflow-fails }
 

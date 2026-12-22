@@ -288,7 +288,10 @@ describe("the other two confirmations on the page", () => {
     // could reach, and one no guard reported until #395 read a call's arguments.
     await mount();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Remove document" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for handbook.pdf" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove document" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Remove handbook.pdf?");

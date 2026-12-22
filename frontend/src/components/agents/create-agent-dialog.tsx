@@ -31,7 +31,7 @@ import { useTranslations } from "next-intl";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import { MAX_AGENT_CATEGORIES, MAX_AGENT_TAGS } from "@/lib/agent-labels";
-import { DescribeWithArchitect } from "@/components/authoring/describe-with-architect";
+import { DescribeWithAgenticOS } from "@/components/authoring/describe-with-agenticos";
 
 /** What the backend will accept, so a longer name is refused before it is sent. */
 const MAX_NAME = 128;
@@ -174,7 +174,9 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
       <DialogContent className={cn(DIALOG_FORM, DIALOG_COLUMN)}>
         <DialogHeader>
           <DialogTitle>{t("newAgent")}</DialogTitle>
-          <DialogDescription>{t("startsAsDraftNothing")}</DialogDescription>
+          <DialogDescription className="max-md:sr-only">
+            {t("startsAsDraftNothing")}
+          </DialogDescription>
         </DialogHeader>
         {/* `min-h-0` because a flex child refuses to shrink without it, which is
             how the body grows past the dialog's own ceiling instead of scrolling
@@ -260,7 +262,7 @@ export function CreateAgentDialog({ open, onOpenChange, onCreated }: CreateAgent
           <p className="text-muted-foreground mr-auto hidden text-xs sm:block">
             {t("startsWithRecommended", { count: starter.length })}
           </p>
-          <DescribeWithArchitect onAsked={() => onOpenChange(false)} />
+          <DescribeWithAgenticOS onAsked={() => onOpenChange(false)} />
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel2")}
           </Button>

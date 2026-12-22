@@ -28,7 +28,7 @@ export function TaskBoardButton({
   const existing = boards.data?.find(
     (board) => board.scope_kind === scope && (!scopeId || board.scope_id === scopeId),
   );
-  if (!existing && !can(Perm.tablesCreate)) return null;
+  if (!existing && (!can(Perm.tablesCreate) || !can(Perm.tablesEdit))) return null;
   return (
     <Button
       variant="outline"

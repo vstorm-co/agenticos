@@ -255,8 +255,11 @@ class TestPersistUserTurnOrgScope:
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
             patch(
-                "app.services.agent.member_repo.get",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id", AsyncMock(return_value=_user())
             ),
             patch("app.services.agent.ProjectService.check_can_start", new=allowed),
         ):
@@ -294,7 +297,10 @@ class TestPersistUserTurnOrgScope:
         with (
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
-            patch("app.services.agent.member_repo.get", new=AsyncMock(return_value=membership)),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=membership),
+            ),
             pytest.raises(refusal),
         ):
             await persist_user_turn(

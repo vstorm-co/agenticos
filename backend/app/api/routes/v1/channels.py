@@ -18,6 +18,7 @@ from app.api.deps import (
     OrgChannelBotSvc,
     require,
 )
+from app.api.public_api import ASSISTANT
 from app.core.permissions import Perm
 from app.schemas.channel_binding_request import (
     ChannelBindingRequestList,
@@ -53,7 +54,9 @@ router = APIRouter()
 
 
 @router.get(
-    "/bots", response_model=ChannelBotList, dependencies=[Depends(require(Perm.CHANNELS_MANAGE))]
+    "/bots",
+    response_model=ChannelBotList,
+    dependencies=[ASSISTANT, Depends(require(Perm.CHANNELS_MANAGE))],
 )
 async def list_bots(
     service: OrgChannelBotSvc,
@@ -191,14 +194,19 @@ async def get_teams_app_package(bot_id: UUID, service: OrgChannelBotSvc) -> Any:
     response_model=TeamsConversationList,
     dependencies=[Depends(require(Perm.AGENTS_VIEW))],
 )
-async def list_teams_conversations(service: OrgChannelBotSvc) -> Any:
-    """Where a trigger can post its answer: the Teams channels and group chats the
-    organization's bots are in (#1985)."""
+async def list_teams_conversations(
+    service: OrgChannelBotSvc,
+    ctx: Auth,
+    agent_id: UUID | None = Query(None, description="Only this agent's own bot's conversations"),
+) -> Any:
+    """Where a routine can post its answer (#1985, #3854).
+
+    The Teams channels the organization's bots are in, and the group chats where
+    the caller talks to the bot through a linked account.
+    """
+    rows = await service.teams_conversations(user_id=ctx.user_id, agent_id=agent_id)
     return TeamsConversationList(
-        items=[
-            TeamsConversationRead.model_validate(row, from_attributes=True)
-            for row in await service.teams_conversations()
-        ]
+        items=[TeamsConversationRead.model_validate(row, from_attributes=True) for row in rows]
     )
 
 
@@ -373,7 +381,12 @@ async def list_role_mappings(bot_id: UUID, service: DiscordRoleMappingSvc, ctx: 
     """Every Discord server role this bot maps to a group. Requires `members:manage` as well."""
     rows = await service.list_mappings(ctx, bot_id)
     items = [
-        DiscordRoleMappingRead.model_validate(mapping).model_copy(update={"group_name": name})
+        DiscordRoleMappingRead.model_validate(mapping).model_copy(
+            update={
+                "group_name": name,
+                "custom_role_name": mapping.custom_role.name if mapping.custom_role else None,
+            }
+        )
         for mapping, name in rows
     ]
     return DiscordRoleMappingList(items=items, total=len(items))
@@ -396,7 +409,10 @@ async def create_role_mapping(
     """
     mapping, group_name = await service.create(ctx, bot_id, data)
     return DiscordRoleMappingRead.model_validate(mapping).model_copy(
-        update={"group_name": group_name}
+        update={
+            "group_name": group_name,
+            "custom_role_name": mapping.custom_role.name if mapping.custom_role else None,
+        }
     )
 
 

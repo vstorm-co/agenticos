@@ -6,8 +6,9 @@
  * current value and an `onChange` that writes the appropriate ref/id, plus
  * `disabled` and a field-scoped `error`:
  *
- * - `AgentVersionPicker` (`AgentVersionRef {agent_id, version_id}`) — two-step;
- *   changing the agent clears the pinned version.
+ * - `AgentVersionPicker` (`AgentVersionRef {agent_id, version_id}` or
+ *   `{agent_id, follow_live: true}` for the agent's live version) — two-step;
+ *   changing the agent pins its current version.
  * - `CollectionPicker` — reused as-is from the agents domain (a multi-select over
  *   `collection_ids`); re-exported so this barrel is the one place to import from.
  * - `TableColumnPicker` (`TableIORef`) — table then column, scoped to the table's

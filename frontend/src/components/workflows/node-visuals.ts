@@ -39,6 +39,7 @@ import {
   Mail,
   MessageSquareText,
   MessagesSquare,
+  Pencil,
   Play,
   Repeat,
   Reply,
@@ -53,6 +54,7 @@ import {
   Siren,
   Split,
   TableProperties,
+  Tag,
   Terminal,
   type LucideIcon,
   Ungroup,
@@ -205,7 +207,9 @@ const BY_CATEGORY: Record<string, NodeIcon> = {
 const PLATFORM_MARKS: Record<string, NodeIcon> = {
   slack: brandMark("slack"),
   mattermost: brandMark("mattermost"),
+  whatsapp: brandMark("whatsapp"),
   telegram: brandMark("telegram"),
+  teams: brandMark("microsoftteams"),
   // An app's group in the picker, which holds its trigger and its MCP actions.
   ...APP_MARKS,
 };
@@ -216,9 +220,11 @@ const PLATFORM_MARKS: Record<string, NodeIcon> = {
  */
 const OPERATION_ICONS: Record<string, NodeIcon> = {
   "message.send": Send,
+  "message.update": Pencil,
   "messages.read": MessageSquareText,
   "members.list": Users,
   "channels.find": Search,
+  "message.mark": Tag,
 };
 
 /** Where a step sorts within its group: a platform's operations in their own order. */
@@ -268,6 +274,7 @@ export const PICKER_SECTIONS = [
       "slack",
       "mattermost",
       "telegram",
+      "whatsapp",
       "mcp",
       "http",
       "email",

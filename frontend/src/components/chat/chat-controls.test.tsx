@@ -1,4 +1,5 @@
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ const state = vi.hoisted(() => ({
   query: "",
   openPage: vi.fn(),
   personalHarness: null as "claude_code" | "codex" | null,
+  hidesToolCalls: false,
 }));
 
 vi.mock("@/hooks/use-shell", () => ({
@@ -96,6 +98,8 @@ vi.mock("@/hooks/use-agents", () => ({
         personal_coding_harness: state.personalHarness,
         personal_model_key: state.personalModel,
         published_model: state.publishedModel,
+        hides_tool_calls: state.hidesToolCalls,
+        can_view_configuration: false,
       },
     ],
   }),
@@ -161,6 +165,7 @@ beforeEach(() => {
   state.query = "";
   state.openPage = vi.fn();
   state.personalHarness = null;
+  state.hidesToolCalls = false;
 });
 
 describe("the page's tips", () => {
@@ -195,21 +200,34 @@ describe("the chat controls trigger", () => {
     expect(document.querySelector("[data-chat-settings-trigger]")).toBe(found);
   });
 
-  it("stays open under the page tour's caption, and closes on an outside click otherwise", async () => {
+  it("stays open under a tour or coding account dialog and closes on other outside clicks", async () => {
     // The tour walks the popover's sections: its caption sits outside the popover,
     // and closing on it left the next stop pinned to a section that had gone.
-    render(<ChatControls onModelProfileChange={vi.fn()} />);
-    const caption = document.createElement("div");
-    caption.className = "driver-popover";
-    caption.style.pointerEvents = "auto";
-    document.body.appendChild(caption);
+    render(
+      <>
+        <ChatControls onModelProfileChange={vi.fn()} />
+        <button type="button" className="driver-popover">
+          Next tip
+        </button>
+        <div data-coding-account-connect>
+          <button type="button">Connect account</button>
+        </div>
+        <button type="button">Outside</button>
+      </>,
+    );
     await userEvent.click(trigger());
+    const caption = screen.getByText("Next tip");
     await userEvent.click(caption);
     expect(screen.getByText("Changes are saved automatically")).toBeInTheDocument();
 
-    caption.remove();
-    await userEvent.keyboard("{Escape}");
+    caption.classList.remove("driver-popover");
+    await userEvent.click(screen.getByText("Connect account"));
+    expect(screen.getByText("Changes are saved automatically")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Outside"));
     expect(screen.queryByText("Changes are saved automatically")).toBeNull();
+    await userEvent.click(trigger());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Chat controls" })).toBeNull();
   });
 
   it("is one icon, titled 'Chat controls' when the agent's model could not be read", () => {
@@ -362,6 +380,21 @@ describe("the approval mode", () => {
     await openControls();
 
     expect(screen.getByRole("radio", { name: /Ask about everything/ })).toBeEnabled();
+  });
+
+  it("does not offer asking about everything on an agent that hides calls from this person", async () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    state.hidesToolCalls = true;
+    await openControls();
+
+    const askAll = screen.getByRole("radio", { name: /Ask about everything/ });
+    expect(askAll).toBeDisabled();
+    expect(askAll).toHaveAttribute("title", en.chat.controls.askAllLocked);
+    expect(screen.getByText(en.chat.controls.askAllLocked)).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Follow the agent/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("marks the trigger as overridden once the mode is not the agent's", async () => {
@@ -590,6 +623,8 @@ describe("main chat composition", () => {
     );
     expect(screen.queryByText("Current context usage")).toBeNull();
     await userEvent.click(trigger());
+    // A closed row until asked, like the menu's other sections.
+    await userEvent.click(screen.getByText("Usage"));
     expect(screen.getByText("Current context usage")).toBeVisible();
   });
 

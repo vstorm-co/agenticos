@@ -110,6 +110,18 @@ or rolls back the backend by hand checks out that release's tag as well
 `scripts/quickstart.sh` sets one up, downloads that release's `docker-compose.yml`
 instead ([Install](install.md)).
 
+The host updater carries a new pin with its release. It refuses an image that
+differs from the release's lock, a release that changes the service's volumes,
+ports or user, and a live project exporter left on another version
+([operator guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Retained state stays on the host across the change:
+moving between 0.3.0 and 0.4.0 with retained containers kept a named
+workspace's files, its persistent home and a retained Browser profile in both
+directions. Session tokens issued before the service was recreated are refused
+afterwards; the platform keeps only session ids and reattaches with the
+connection's own token.
+
 A moving tag broke this before (#2484). A cached `sandboxd:0.2` served an older
 API than the client spoke, and every command failed as `sandboxd session '…' is
 gone`, although the session was alive. The platform now tells the two apart. When
@@ -566,7 +578,7 @@ What holds:
 - no network at all unless the runtime asks for one, and both shipped runtimes do;
 - 2 CPUs, 512 processes and a 64 MiB `tmpfs` at `/tmp` per sandbox, plus
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) on every command and
-  `SANDBOXD_MAX_READ_BYTES` (8 MiB) on every read;
+  `SANDBOXD_MAX_READ_BYTES` (100 MiB in Compose) on every read;
 - `SANDBOXD_SANDBOX_UID: 10001` — a sandbox runs as an unprivileged user rather
   than as root, and every file an agent writes is owned by that uid on the host. It
   **has to be the service's own uid**: opening a session `chown`s the workspace to
@@ -705,7 +717,7 @@ A file that cannot be read after the download has started is left out and named,
 with the host's reason, in a `NOT-INCLUDED.txt` in the zip's top folder
 (`_NOT-INCLUDED.txt` if the folder has a file of that name). That is a file deleted
 since the listing, or one larger than the host's own read limit
-(`SANDBOXD_MAX_READ_BYTES`, 8 MiB by default). If the host stops answering, or the
+(`SANDBOXD_MAX_READ_BYTES`, 100 MiB in Compose by default). If the host stops answering, or the
 files grow past the byte limit after the listing, the stream stops, and the download
 is incomplete and will not open.
 
@@ -869,10 +881,10 @@ An authorized browser viewer fits an idle page to the actual panel width, height
 
 A retained sandbox desktop requires a conversation-, user-, agent- or project-scoped container-backed executor. Existing run-lifetime desktops using ephemeral run/channel executors keep their original per-run factory and cannot be opened manually between runs. End and idle expiry close the owned view and control session; they do not destroy a shared daemon or workspace container, whose lifecycle follows its own configuration. Owned browser contexts and separate E2B desktops are disposed.
 
-A retained private Docker desktop can keep a separate [Project files
-path](projects.md#what-an-agent-gets-in-a-project) after its agent run ends. The first
-actual Project tool may prepare that desktop. Its file requests never extend idle
-expiry; ending the environment revokes the path.
+A private Docker desktop can keep its own [project file path](projects.md#what-an-agent-gets-in-a-project)
+after an agent run ends. A command in the agent workspace can prepare this desktop.
+Direct project file tools work without opening it. File access leaves the idle
+deadline unchanged. Ending the desktop revokes the path.
 
 ## State after browser and desktop sleep
 

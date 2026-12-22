@@ -129,8 +129,8 @@ export default function AgentsPage() {
     tags,
   });
   const { can } = usePermissions();
-  const canEdit = can(Perm.agentsEdit);
-  const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canEdit });
+  const canCreate = can(Perm.agentsCreate);
+  const { ceiling, known: ceilingKnown } = useAgentCeiling({ enabled: canCreate });
   const atLimit = isAtAgentLimit(ceiling);
   const tLimit = useTranslations("agentLimit");
   // Which agents need a look over the last thirty days - read only by whoever may see runs.
@@ -215,7 +215,11 @@ export default function AgentsPage() {
     categoryOptions.length > 0 || tagOptions.length > 0 || categories.length > 0 || tags.length > 0;
 
   const galleryControls = (
-    <div data-tour="agents-filters" className="flex min-w-0 flex-wrap items-center gap-2">
+    <div
+      data-phone-search
+      data-tour="agents-filters"
+      className="flex min-w-0 flex-wrap items-center gap-2"
+    >
       <SearchInput
         value={query}
         onChange={setQuery}
@@ -265,7 +269,7 @@ export default function AgentsPage() {
         title={t("agents")}
         description={t("agentConfigurationNotCode")}
         secondaryActions={
-          canEdit ? (
+          canCreate ? (
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -287,21 +291,22 @@ export default function AgentsPage() {
           ) : undefined
         }
         actions={
-          canEdit ? (
+          canCreate ? (
             <Button
+              data-phone-create
               data-tour="agents-new"
               disabled={!ceilingKnown || atLimit}
               aria-describedby={atLimit ? AGENT_LIMIT_NOTICE_ID : undefined}
               onClick={() => setCreateOpen(true)}
             >
               <Plus className="h-4 w-4" />
-              {t("newAgent")}
+              <span className="max-md:sr-only">{t("newAgent")}</span>
             </Button>
           ) : undefined
         }
       />
 
-      {canEdit && atLimit ? (
+      {canCreate && atLimit ? (
         <AgentLimitNotice ceiling={ceiling} id={AGENT_LIMIT_NOTICE_ID} />
       ) : null}
 
@@ -341,7 +346,7 @@ export default function AgentsPage() {
               description={
                 filtersActive
                   ? t("noAgentHereMatches")
-                  : canEdit
+                  : canCreate
                     ? !ceilingKnown
                       ? undefined
                       : atLimit
@@ -355,8 +360,9 @@ export default function AgentsPage() {
                       label: t("clearFilters"),
                       onClick: clearFilters,
                     }
-                  : canEdit && ceilingKnown && !atLimit
+                  : canCreate && ceilingKnown && !atLimit
                     ? {
+                        repeatsPageCreate: true,
                         label: (
                           <>
                             <Plus className="h-3.5 w-3.5" />
@@ -369,12 +375,12 @@ export default function AgentsPage() {
               }
             />
           ) : (
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {visible.map((agent) => (
                 <AgentCard
                   key={agent.id}
                   agent={agent}
-                  canEdit={canEdit}
+                  canCreate={canCreate}
                   attention={attention.get(agent.id)}
                   busy={busyId === agent.id}
                   actions={{

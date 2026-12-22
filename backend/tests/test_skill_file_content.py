@@ -34,15 +34,15 @@ def test_text_nul_needs_binary_encoding() -> None:
 def test_exact_file_limit_and_both_decoded_size_guards() -> None:
     raw = b"a" * MAX_SKILL_FILE_BYTES
     assert decode_skill_file(encode_skill_file(raw).content) == raw
-    with pytest.raises(ValueError, match="8 MiB"):
+    with pytest.raises(ValueError, match="100 MiB"):
         encode_skill_file(raw + b"a")
-    with pytest.raises(ValueError, match="8 MiB"):
+    with pytest.raises(ValueError, match="100 MiB"):
         decode_skill_file(raw.decode() + "a")
     # One extra byte can share the maximum encoded length, so decoded length
     # remains a separate check rather than trusting the base64 character bound.
-    with pytest.raises(ValueError, match="8 MiB"):
+    with pytest.raises(ValueError, match="100 MiB"):
         decode_skill_file(base64.b64encode(raw + b"a").decode(), "base64")
-    with pytest.raises(ValueError, match="8 MiB"):
+    with pytest.raises(ValueError, match="100 MiB"):
         decode_skill_file("A" * (4 * ((MAX_SKILL_FILE_BYTES + 2) // 3) + 4), "base64")
 
 

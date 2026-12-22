@@ -123,7 +123,7 @@ export default function SkillsPage() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const tGallery = useTranslations("skills.gallery");
 
-  const canCreate = can(Perm.skillsEdit);
+  const canCreate = can(Perm.skillsCreate);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || selectedCategories.length > 0 || groupId !== null;
@@ -160,9 +160,9 @@ export default function SkillsPage() {
       }
       actions={
         canCreate ? (
-          <Button data-tour="skills-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="skills-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newSkill")}
+            <span className="max-md:sr-only">{t("newSkill")}</span>
           </Button>
         ) : undefined
       }
@@ -188,7 +188,7 @@ export default function SkillsPage() {
   // Rendered even on an empty result, unlike the grid: a search or a chip that
   // matched nothing has to leave the reader something to clear.
   const controls = (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
       <SearchInput
         value={query}
         onChange={(next) => {
@@ -316,7 +316,7 @@ export default function SkillsPage() {
 
       {/* Above the list, because it is a decision somebody has to make and the
           list is a thing to browse. Absent entirely when nothing is waiting. */}
-      <ProposedChanges canEdit={canCreate} />
+      <ProposedChanges />
 
       <ListCard
         layout="grid"
@@ -368,6 +368,7 @@ export default function SkillsPage() {
               cta={
                 canCreate && !isFiltering
                   ? {
+                      repeatsPageCreate: true,
                       label: (
                         <>
                           <Plus className="h-3.5 w-3.5" />

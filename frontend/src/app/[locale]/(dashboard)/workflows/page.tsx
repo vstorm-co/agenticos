@@ -7,7 +7,6 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import Link from "next/link";
 import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -158,7 +157,11 @@ export default function WorkflowsPage() {
     );
 
   const statusControls = (
-    <div data-tour="workflows-list" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <div
+      data-phone-search
+      data-tour="workflows-list"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+    >
       <SearchInput
         className="min-w-0 flex-1 md:flex-none max-md:[&_input]:h-11"
         value={queryParam ?? ""}
@@ -247,35 +250,28 @@ export default function WorkflowsPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        secondaryActions={
-          <>
-            <Button variant="outline" asChild>
-              <Link href={ROUTES.WORKFLOW_ALL_RUNS}>
-                <Activity className="h-4 w-4" />
-                {t("allRuns")}
-              </Link>
-            </Button>
-            {canCreate && (
-              <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <Upload className="h-4 w-4" />
-                {t("importWorkflow")}
-              </Button>
-            )}
-            {canCreate && (
-              <Button
-                variant="outline"
-                onClick={() => setTemplatesOpen(true)}
-                disabled={create.isPending}
-              >
-                <Library className="size-4" />
-                {t("templateLibrary")}
-              </Button>
-            )}
-          </>
-        }
+        // One action in the header; the rest wait behind the page menu, and the
+        // empty list offers a template beside a blank workflow itself.
+        menu={[
+          canCreate && {
+            kind: "item",
+            label: t("templateLibrary"),
+            icon: Library,
+            onSelect: () => setTemplatesOpen(true),
+            disabled: create.isPending,
+          },
+          canCreate && {
+            kind: "item",
+            label: t("importWorkflow"),
+            icon: Upload,
+            onSelect: () => setImportOpen(true),
+          },
+          { kind: "link", label: t("allRuns"), icon: Activity, href: ROUTES.WORKFLOW_ALL_RUNS },
+        ]}
         actions={
           canCreate && (
             <Button
+              data-phone-create
               onClick={() => {
                 setInitial(undefined);
                 setCreateOpen(true);
@@ -284,7 +280,7 @@ export default function WorkflowsPage() {
               data-tour="workflows-new"
             >
               <Plus className="h-4 w-4" />
-              {t("newWorkflow")}
+              <span className="max-md:sr-only">{t("newWorkflow")}</span>
             </Button>
           )
         }
@@ -321,10 +317,40 @@ export default function WorkflowsPage() {
                   ? t("createFirst")
                   : t("nobodyHasShared")
             }
+            alternative={
+              canCreate
+                ? {
+                    label: (
+                      <>
+                        <Library className="size-4" aria-hidden />
+                        {t("startFromTemplate")}
+                      </>
+                    ),
+                    onClick: () => setTemplatesOpen(true),
+                  }
+                : undefined
+            }
+            cta={
+              canCreate
+                ? {
+                    repeatsPageCreate: true,
+                    label: (
+                      <>
+                        <Plus className="size-4" aria-hidden />
+                        {t("newWorkflow")}
+                      </>
+                    ),
+                    onClick: () => {
+                      setInitial(undefined);
+                      setCreateOpen(true);
+                    },
+                  }
+                : undefined
+            }
           />
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {list.visible.map((workflow) => (
                 <WorkflowCard
                   key={workflow.id}

@@ -23,6 +23,1332 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A **Git for GitHub** capability (`github_git`) gives an agent `git_clone`, `git_fetch` and `git_push` in its sandbox, as the person talking to it, through the GitHub connection they made for themselves on the MCP servers page. A whole branch moves in one call and the code never passes through the model, instead of the model repeating every file through the GitHub tools. The token reaches git only through the call's environment, scoped to `https://github.com/`, never in a shared workspace and never in a routine, scheduled or triggered. It is inside the sandbox while git runs, so give the connection a fine-grained token limited to the repositories involved. `push_approval: protected_branches` lets pushes of ordinary branches go ahead while protected branches and force pushes still ask.
 
+## [1.131.0] - 2026-12-21
+
+### Added
+
+- Choose Inter, Serif or Mono for agent replies, including steps and tables,
+  in **Appearance**. Inter is the default. The browser remembers your choice
+  on this device.
+- Choose WorldRouter in a model profile to list models with your vault key.
+  The picker keeps routing suffixes. Set token prices on the profile to use
+  a spending limit. See [Models](docs/models.md).
+
+### Changed
+
+- Select a file card, a file link from the agent or a changed file in
+  chat to read it in the **Files** side panel. The download button
+  saves the file without opening the panel.
+- Image and App previews show a single sweep of light while loading.
+  Documents shows rows while it loads the workspace list.
+- Use the chat's `@` menu in App comments. Pick a person or agent by name
+  or avatar and see the selection in the comment.
+- App cards show the title and status or version. Select a card to preview
+  the document in the side panel or use its link to open that version in full.
+- Health Vietnam lists 12 read-only tools. The catalog now explains which
+  personal information to leave out of requests.
+- [Project file checks](docs/projects.md#what-a-check-costs) stay off by
+  default. The guide reports how much time they added to model requests in
+  tests with stored files and sandboxd. (#4229)
+
+### Fixed
+
+- Show drawing progress once above the graphic in chat. Open the tools
+  from the top-right corner and keep the text close to the drawing.
+- Highlight SVG and HTML syntax in the drawing panel's **Code** tab.
+- Keep Markdown reports and theme-aware HTML in sync with the reader's light
+  or dark theme, from the first preview to the full page and public links.
+  Readers can still choose a different theme for the open app.
+- The account drawer shows the server commands for granting and revoking
+  deployment admin access. The old buttons reported success without
+  changing the account's access.
+- When `PROJECT_STALE_FILE_NOTICES` is enabled, a shared file check limits
+  content reads to 1 MiB in total. It skips unbounded reads, including shell
+  fallbacks. See [Project files](docs/projects.md#when-a-shared-file-changes-during-a-run).
+  (#4263)
+- The host updater checks the sandboxd image against the release's client,
+  keeps the project filesystem network and checks that the service retains
+  its volumes, ports and user. Preparation pins the sandboxd image and its
+  optional exporter by digest. The new image starts only when the update
+  is applied. (#3546)
+
+### Upgrading
+
+- On hosts using the updater, run `deploy/updater/install.py` again and
+  restart `agenticos-updater`. With live project files, set
+  `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's sandboxd image before
+  preparing the update. If you edit `backend/.env`, prepare the update again.
+
+## [1.130.0] - 2026-12-21
+
+### Added
+
+- Watch an agent write an App in chat. Click its card to open or close the
+  preview, or reopen it from Files. Select the title in the preview panel
+  to switch between Apps in the same chat. The panel links to editing,
+  comments and sharing. The agent can publish directly using its built-in
+  instructions without first loading the page design skill.
+- Switch between editing and previewing App drafts. Select text to comment
+  on a passage, open highlighted threads in previews and see the date and
+  local time on each comment and reply. Press Enter to post a comment or
+  reply and Shift+Enter to start a new line.
+- Style slide text, add shapes and edit chart data in the slide editor.
+  Switch between column, bar, line and area charts and export them to PPTX.
+- Insert images, PDFs, video and audio in App documents, pages and slides.
+  Choose a preview, a file card or a link. In the HTML editor, click text
+  to edit it or select a numbered slide in a custom presentation.
+  Attachments share a limit of 5 GiB and 10,000 files per organization.
+  Draft histories share a separate limit of 1 GiB across up to 10,000 Apps.
+- **Soft** is the default in light and dark modes. In dark mode, the sidebar
+  and message box use lighter shades of gray than the page. Choose **Deep**,
+  **Contrast** or **Classic** under **Appearance → Shades** in the account menu.
+  Your device keeps an existing shade selection, theme and style.
+- Choose an offer or adjust an allocation in chat. Reopen the conversation
+  with your choices intact or save them in a private App draft. Chat
+  remembers table sorting and the Code or Preview tab on this device.
+  Charts can include a source and retrieval time for each value.
+- Write Markdown documents and edit slides in Apps. Embed interactive
+  Visuals, use a shared App as a template and import or export DOCX and
+  PPTX files. Link values from Tables and freeze them for a report.
+- Edit drafts together and publish changes when ready. Share with readers,
+  commenters and editors. Discuss a selection, mention people or ask an
+  agent for suggestions, then review each change separately.
+
+- In the main chat, agents can choose a sortable table, an adjustable
+  split or an expandable preview without a format request. They also get
+  guidance on when to use their chart, drawing and app tools.
+
+- On iPhone, start a chat, dictate, call or open Inbox and Agents from a Home
+  Screen widget. Reopen either of your two recent chats from a second widget.
+  Hiding notification previews also hides this list.
+
+- On phones, follow a streaming reply or scroll up to pause. Listen to a
+  reply with an installed voice and minimize a live call without hanging up.
+  Main chat also shows images beside their captions and previews simple
+  HTML and interactive time or budget splits inside answers.
+
+- Phone buttons and menu rows respond to a press with a soft tint.
+  A check marks the current model and the open page in the sidebar.
+
+- On phones, close a sheet from the right and go back from the left.
+  Drag a panel down by its handle or title to close it. When you
+  go back from a detail page, the list brings the row you opened back into
+  view. An agent's public profile puts **Open in chat** within thumb reach.
+
+- On phones, swipe through prompt suggestions, read long replies from the
+  beginning and open recent conversations from any screen. Creation moves to
+  the lower corner and dialog actions have larger touch targets.
+
+- On phones, swipe through Explore, open settings and workflow steps from
+  a bottom sheet, and browse agents, projects, workflows and knowledge bases
+  in compact lists. Run history cards show duration and cost. Expand log
+  messages and API fields individually.
+
+- On phones, browse tables, documents, background work, evaluations and
+  workflow runs in compact lists. Expand Recent in Documents to see the
+  latest files.
+
+- On phones, tables open as record cards unless a saved view or link selects
+  another format. Switch to the grid for inline edits. Open search from the toolbar and add records
+  with the floating button. Details, filters and sorting open from below.
+
+- Chat groups progress updates with their tool calls. Expand the work line
+  to review them in order. Stopped runs label unfinished text separately.
+
+- On phones, the menu starts in **Chat** mode. Choose **Developer** to see
+  the full navigation. The app and mobile browser each remember the choice.
+  Open the menu to see your conversations, notifications and
+  guided setup. On iPhone, Photos and Files open at half height.
+
+### Fixed
+
+- Highlight the whole App card when opening its preview. On phones, the
+  preview uses the full width and keeps controls clear of the status bar
+  and home indicator. The **More** menu keeps related links together, and
+  empty lists use the same illustrations on desktop and mobile.
+- Limit DOCX and PPTX exports to six per member and thirty per organization
+  each minute. Reject excess requests before reading the document or slides.
+- Give members and public links separate attachment download limits of
+  512 MiB per organization per minute. A stopped download releases the
+  unused part of its reservation.
+- Keep attachments when using a published App as a template or saving a
+  private copy after an edit conflict. The new App stores its own files.
+- Stream App attachments in chunks so seeking in a video reads only the
+  requested bytes. Limit downloads to 1 GiB per organization per minute
+  and 16 concurrent transfers per API worker. Reserve capacity for other
+  organizations and signed-in readers.
+- Chat previews update in place as the agent writes. The cursor follows
+  the text and scrolling up pauses automatic scrolling. Chats without a
+  known participant reserve a neutral circle for the avatar.
+- Cards in Apps and chat show a scriptless preview when the screenshot
+  renderer is missing. Loading placeholders disappear as the page opens.
+  Draft toolbar buttons stay in place when switching to preview.
+
+- Count only listed files in the chat workspace and show the location picker
+  when there is a choice. Resume reading after stopping a paused answer.
+- Check App edit access before processing uploads. Limit requests to six per
+  member and thirty per organization per minute.
+- In Apps, the back arrow leaves the editor, comments start collapsed
+  and avatars open threads next to the text. Publishing waits for the
+  current save. The sharing menu offers View, Comment and Edit.
+- Interactive answers open in preview with compact controls for the
+  formatted source and a menu for saving the selection.
+- On iPhone, the Files picker follows the system appearance so filenames
+  stay legible when the console uses a different theme. Copying a reply
+  on a phone shows a checkmark in place of the copy button.
+
+- On phones, tap the chat title to choose who answers. Search long lists by
+  agent or workflow name and description. Open model and approval settings
+  from `+` and return to your attachments without losing the draft.
+  Overview and Activity show one month at a time for custom date ranges.
+  Inbox shows the next action on each suggestion. Swipe back between settings
+  and admin sections. App controls use labelled actions and guided setup
+  shows answers without a typing delay.
+
+- On iPhone, the microphone uses iOS speech recognition when the agent
+  has no server dictation provider. The composer keeps attachments available
+  while typing. The model and approval controls return with the keyboard down.
+
+- On phones, return to a list from the top bar. Project folders start closed,
+  graph groups can be dismissed, and document actions fit beside their status.
+
+- On phones, swipe right from a free area on any page to open the menu.
+  The Inbox filter uses the full width and the page loading bar stays
+  hidden. The area behind the iPhone keyboard follows the active theme.
+
+- On phones, collapsing a long update keeps it in view. Reply gestures
+  stay on the message, account options fit the screen and guided setup
+  respects the status bar. The iPhone keyboard and Inbox move together.
+
+- On phones, use the floating menu to switch chats. Inbox fades as the
+  keyboard rises. Swipe a message to reply or hold it for the action sheet.
+
+- Swipe right from the greeting to reveal the phone menu. The page follows
+  your finger even on a slow drag. The greeting and composer now move with
+  the keyboard, and plain typing avoids copying the draft to read the caret.
+  Appearance and language choices open inside the account menu on phones.
+  If the app cannot confirm AI consent, you can retry after ten seconds.
+
+- Agents with **Date and time** enabled now receive the weekday alongside
+  the date and time in their configured time zone.
+
+### Upgrading
+
+- Apply `0492_artifact_workspace.py` before using the new Apps editor.
+  Existing read grants keep discussions hidden.
+- Apply `0499_artifact_files.py` to store files in Apps.
+
+## [1.129.0] - 2026-12-19
+
+### Security
+
+- A voice call now checks access each time the agent calls a tool. Disabling a
+  capability or an integration tool, removing an account, replacing a bound
+  secret or withdrawing access to an MCP server stops the call from using the
+  affected tools. A tool that now needs approval asks the person on the call.
+  Changes can only narrow access during a call. See
+  [When access changes during a call](docs/voice.md#when-access-changes-during-a-call). (#3581)
+
+### Added
+
+- Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
+  Taiwan wording) for the console, notifications, desktop app and widgets.
+  The desktop app uses the system script or region to pick the initial
+  language. Both use system fonts and keep product terms and legal
+  documents in English. (#4249)
+- A workflow started from a published page reads that page as `source` beside `payload` - `{kind: "page", page_id, version}`, written by the server and never taken from the page's input - so a step can tell which page started the run (`{{Manual.source.page_id}}`).
+- A published page can declare one form with the new `form` argument of `publish_artifact`: a bound workflow that starts from a published Form trigger. On the page's public link and in its embeds, `agenticos.submit(values)` (`AO.submit` in the page kit) sends values to that form through the page around the frame, with the form's own fields, trap field and per-minute limit; the run starts as the form's publisher and records the page. The page's own policy keeps `connect-src 'none'`, and the visitor sees what was sent.
+- The workflow step **Send an email** can attach up to five files of the run, such as a PDF an earlier step rendered, at most 10 MB together. A file the run may not read stops the step before anyone is mailed.
+- A **Form** trigger's field can take its value from the form's link: **From the form's link** on the field's row fills it from the query parameter of the same name, into the box for the visitor to change or, for a field that is not required, without a box at all. A page that links to the form can so hand on what it already knows, such as a result or a campaign tag, without asking the visitor to type it again. A hidden value that does not fit its field is left out. Fields declare it as `from_link` (`never`, `prefill`, `hidden`); every existing field stays `never`. See [From a form](docs/workflows.md#from-a-form).
+- Choose Cheaper Inference in a model profile and list chat models with
+  a vault key. Set the profile's token prices to use a dollar budget.
+- Send a Google Gemini profile's requests through Google's Interactions API.
+  Choose **Interactions API** under the profile's API. It is stateless: each
+  request sends the conversation with `store=false`. Standard
+  generation stays the default. (#3582)
+- A custom OpenAI-compatible endpoint is sent back the tool call ids its
+  server wrote. Each id is stored with a short suffix from its response, so a
+  server that numbers every response's calls from `call_0` can no longer make
+  two calls share an id. Other providers still have a reused id renamed
+  `call_0_r2`. See
+  [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
+- Tell an agent which shared project files changed or were deleted since it
+  read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
+  the run checks up to 20 project files it read or wrote. Files deferred by
+  the 1 MiB read limit get priority on the next check. Notices include
+  the project ID and the tool for reading the file again.
+  The setting is off by default. (#3578)
+- Audit entries for publishing and removing a personal MCP template now
+  include its full key. Existing searches by template slug still work. (#4233)
+
+### Fixed
+
+- Code Mode keeps sequential tools in order across approval checkpoints with
+  Pydantic AI Harness 0.81 and 0.82. The compatibility checks now run
+  when the checkpoint adapter, input guardrails or loop guard change. (#4262)
+- A run that falls back to Anthropic or Bedrock, or a parked run resumed on
+  one of them, is no longer refused for a tool call id they do not accept. A
+  reused id is renamed `call_0_r2` instead of `call_0~2`, and ids already stored
+  with other characters, or longer than Bedrock allows, are replaced in what
+  those providers are sent. Stored histories keep their ids. (#4232)
+- A run on OpenRouter is charged the cost OpenRouter reports for each request
+  instead of a price from the bundled snapshot. With your own provider key
+  (BYOK), that is OpenRouter's fee plus the upstream inference cost. A model the
+  snapshot does not list is now priced rather than left partial. A request
+  without a reported cost, a profile's custom token prices and decision profiles
+  are priced as before. See
+  [the cost a run is charged](docs/governance.md#a-cost-that-could-not-be-measured-says-so).
+  (#4207)
+- A page that imports three.js now draws in `preview_artifact`, thumbnails and
+  PDF export: the renderer serves the library set with the same
+  `Access-Control-Allow-Origin: *` as the real route, so module scripts are no
+  longer refused from the page's opaque origin.
+- Recover from closed idle PostgreSQL connections when checking out from the
+  database and vector pools. (#4250)
+
+### Upgrading
+
+- Migration `0497_interactions_model_api` lets a model profile store the
+  `interactions` API. A downgrade past it is refused while any profile uses
+  that API; move those profiles to another API first.
+
+## [1.128.0] - 2026-12-19
+
+### Added
+
+- Each shareable resource type has its own create permission: `agents:create`, `collections:create`, `skills:create`, `context:create`, `secrets:create`, `artifacts:create`, `datasets:create`, `event_sources:create` and `projects:create`, beside the existing `tables:create` and `workflows:create`. Creating, importing, cloning, installing a solution or promoting a specialist now checks it instead of `<resource>:edit`. Every built-in role holds it exactly where it holds the matching `edit`, so nobody's access changes. The console hides create controls by the new permissions, and the role matrix lists them.
+- Custom roles: Owner and Admin define an organization's own roles on the Roles page, from any permission in the catalog at any scope, and give them to members, invitations, directory and Discord mappings and the deployment's default role. A custom role stays strictly below the person defining it and can never hold `roles:manage`, `members:manage` or `org:delete`. Roles are defined and custom roles are given only by a signed-in person in their own name, never through an API key, an MCP client or impersonation. A change reaches everyone holding the role from their next request and is audited with the permissions before and after. A role somebody holds, a pending invitation offers or a mapping or the default hands out cannot be deleted. `GET`, `POST /roles/custom` and `PATCH`, `DELETE /roles/custom/{role_id}` manage them, and `GET /roles/catalog` lists them beside the built-in ones.
+- Directory and Discord role mappings take a `priority`: Admin takes precedence. Among the remaining mappings the highest priority wins and the built-in precedence breaks ties, with a custom role after the built-in ones.
+- `api_keys:view` lists everybody's API keys and connected applications, and `api_keys:revoke` revokes them, so a role can review every key without being able to revoke one. Everybody still sees and revokes their own.
+
+### Changed
+
+- **Model profiles take `models:manage`.** Owners, Admins and Builders keep creating, editing and deleting profiles and listing models from custom endpoints. A custom role can manage models separately from sandbox hosts and sync integrations.
+- **`api_keys:manage` is replaced by `api_keys:view` and `api_keys:revoke`.** Owner and Admin hold both, so nothing changes for them. A client reading `api_keys:manage` from `GET /me/permissions` should read the two new permissions.
+- Who decides workflow approvals, who decides a page's requests, which roles a page's data disclosure names and who receives approval emails are now found by the permission a role holds rather than by a list of role names, so a custom role holding `approvals:decide` or `artifacts:edit` at scope `all` is included.
+
+### Fixed
+
+- A member deactivated during a run no longer keeps acting through it: exporting a vault key to a coding agent, handing over Codex or ChatGPT plan credentials, a personal coding session's project access, searching project chats, and bringing agents into a chat or passing the turn now all check that the account is still active (#3863, #3866).
+- A run started with an API key no longer acts as a deployment administrator in project tools unless the key has the deployment-admin scope (#3864).
+- A published page's owner who left the organization or was deactivated no longer edits the page, or reads its data, through their runs (#3865).
+- A telephone call loses an administrator's revoked app-admin flag at its next heartbeat, as a call from the console already did (#3867).
+- Removing a member deletes the direct grants they received in that organization, so a widget, hosted page or channel binding they published no longer lends that access, and inviting them back restores none of it (#3868).
+- An administrator impersonating a member can no longer make that member leave the organization (#3869).
+- A member who leaves an organization can no longer add to or delete from the personal knowledge base they made in it, and its queued uploads and syncs stop instead of embedding on the organization's key. They can still read it (#3870).
+- A Viewer with an edit grant on a knowledge base can delete it, delete its documents and ingest into it from the `/rag` routes, as the console already allowed (#3871).
+- A routine whose creator can no longer run its agent is disabled with that reason, instead of being blocked at every run as a source problem (#3872).
+- A web chat run whose last pending call was approved or rejected with an API key is ended by the stranded-run sweep, with the chat told, instead of waiting for approval indefinitely (#3941).
+- Workflow dispatch, recurring runs and delegated tools use the member's current authority. A deployment administrator's interactive access no longer silently carries over to background work.
+- Knowledge syncs recheck the account access of the person who bound the source. Personal App tasks are filtered by the key's scopes.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0492_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+- Migration `0493_sync_source_created_by.py` records who binds a sync source. Rebind existing sources to enable the membership check for them. The migration cannot infer who originally bound them.
+
+- Migration `0494_create_permissions` adds `<resource>:create` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `<resource>:edit`, so existing keys keep creating what they created before. Narrow a key afterwards if it should edit but no longer create. A client that decided whether to show a create control from `<resource>:edit` in `GET /me/permissions` should read `<resource>:create` instead.
+- Migration `0495_custom_roles` adds the `custom_roles` table, a `custom_role_id` beside the role on memberships, invitations, directory and Discord mappings and the deployment default, and a `priority` on directory and Discord mappings. No data moves. Downgrading refuses while custom roles exist: move everyone to a built-in role and delete them first.
+- Migration `0496_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`. Existing keys keep working for Owners, Admins and Builders while their roles allow model management.
+
+## [1.127.0] - 2026-12-18
+
+### Security
+
+- Operators can restrict remote MCP servers by deployment and organization,
+  including personal workspaces. Set [`MCP_SERVER_POLICY_FILE`](docs/mcp.md#enforce-server-access)
+  to apply changes to existing connections and subsequent tool calls. (#4195)
+
+### Added
+
+- Use bf16.ai as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
+- **Outlook workflows** can mark a message as unread before moving it. Enable
+  **Mark as unread** on **Mark a message**. Existing workflows keep their
+  previous behaviour.
+- Hide an MCP server tool's calls from people who may not configure its agent,
+  as already possible for built-in tools. The eye beside each tool in the
+  server's settings, or `tool_ui_visibility` on an organization MCP binding,
+  keyed by the server's tool name, chooses who sees the calls. A server cannot
+  change the setting, and the MCP Apps page of a hidden call opens only for
+  the agent's configurers. (#4159)
+- Teams workflow steps can send an Adaptive Card with a logo, status, comparison, expandable details and a link. After a reply, Update a message can replace that card with a compact confirmation in the same thread.
+
+- Project ZIP exports can keep empty folders. Select a folder to copy its
+  structure and select each file separately. Map a sandbox during import,
+  then confirm a separate file transfer to use it. After import, you can
+  replace an existing agent or workflow draft with the private copy after
+  reviewing the destination. Published versions stay live. (#4160)
+
+### Changed
+
+- A skill bound to a published agent that was deleted, or whose pinned version
+  or followed fork was deleted, no longer disappears silently. The agent is
+  told which skill is missing and why, chat shows a notice that names the skill
+  to people who may view it, and other surfaces log `bound_skill_unavailable`.
+  The run still continues without it. (#3572)
+- Text the agent's publisher did not write can no longer override the agent's
+  instructions. Project instructions, skills, injected context files, the
+  person's details and their local instruction files go to the model as the
+  user's request. MCP server instructions and the list of delegates go as
+  information only. The agent's instructions and the exposure's instructions
+  stay the system prompt. The run manifest names each source and its level,
+  never its text. A realtime voice call is unchanged. See
+  [instruction authority](docs/security.md#instruction-authority). (#3562)
+- Project chat menus hide Rename, Archive, Restore, and Delete from teammates
+  who did not start the chat. A refused deletion reports that the action failed
+  (#4211).
+- Gmail routines can include up to 20,000 characters from the incoming
+  message. The default stays at 2,000 characters per event (#4209).
+- A channel's name, purpose, topic and members, and the names, labels and
+  addresses of connected accounts, now go to the model as information only,
+  outside the system prompt. A placeholder such as `{channel_name}` in a
+  binding's text stays as written and refers to that value. The brief a model
+  writes for a dynamic specialist reaches the specialist as the user's request,
+  below a fixed platform frame, instead of as its system prompt. The run
+  manifest records these sources and their levels, and keeps no channel
+  details. (#4153)
+- Gmail thread and message reads accept `format`, `metadataHeaders` and
+  `fields`. Fetch headers first and request the body of just the message
+  you need (#4210).
+- When you connect a personal MCP account from the Agent Builder or chat,
+  the form now submits every requested credential field and the version of
+  the server definition you reviewed. This fixes rejected connections to
+  servers that require several credentials. (#4194)
+- A voice call no longer sends an MCP server's instructions to the realtime
+  model, because a realtime session has no channel for information-only text
+  yet. The server's tools stay available in the call. Project instructions,
+  skills, context files, the person's details and account labels stay in the
+  call's instructions. See
+  [voice conversations](docs/voice.md#what-a-call-can-use). (#4184)
+- Workflow editors and authorized starters can cancel active runs from history
+  or the editor. Cancelled run details show step attempts still awaiting a
+  result and warn that already-started sandbox work may continue.
+
+### Fixed
+
+- Fix desktop Microsoft sign-in when the console and API use separate origins (#4196).
+- One unreadable file in a run's materialised skills no longer discards every
+  skill's proposed edit for that turn; only that file is left out. (#3572)
+- Worker runs link to their traces, and each chat turn on a shared connection has its own trace. A run parked and resumed continues its original trace; a run parked before this change, which saved no parent, links to the trace of its resumed part. (#4102)
+- Workspace `read_file` returns the extracted text beside an uploaded PDF when
+  available, so the next model request carries the requested lines as text.
+
+- MCP managers can now publish and withdraw personal server templates without
+  the audit entry blocking the change. (#4193)
+
+### Upgrading
+
+- Review `openai_codex` Vault secrets before upgrading. An ownerless secret
+  shared with the whole organization can now fund model calls from API keys,
+  MCP, public and open channels, and background jobs. Keep personal sign-ins
+  private. Team and private secrets still require a signed-in person (#4059).
+- An agent that relied on an MCP server's instructions as commands now treats
+  them as information. Move any instruction the agent must follow into the
+  agent's own instructions. A run paused before the upgrade keeps its earlier
+  turns as they were sent, and states each skill it read again at the new level
+  when it continues.
+- An agent that relied on an MCP server's instructions in voice calls should
+  copy the rules it needs into its own instructions.
+
+## [1.126.0] - 2026-12-16
+
+### Added
+
+- MCP managers can publish personal servers for their organization. Servers
+  can ask each person for several credentials. The connection
+  form shows the destination and header names. Replacing the destination or
+  mapping requires fresh authorization.
+- Find agents and apps in Explore, filter by department and pin shortcuts to
+  the sidebar. Search agents by name or description in chat (#4152).
+- App owners can let visitors run one approved workflow through a public link
+  or embed. Set limits for starts, uploads and retention, and choose whether
+  visitors can preview and download their own results. Existing links remain
+  view-only by default.
+- Configure a Project destination for an internal App workflow. Adding a file can now start a task, group files by a workflow result and retry delivery without running the workflow again.
+- Copy standalone table schemas in resource bundles and optionally include
+  their live records in a ZIP. Imported tables are private. Choose published
+  agent specifications and workflow graphs when exporting a bundle (#4160).
+
+- Include App source and declared dependencies in project bundles. Copies open
+  privately with inactive queries and actions until an editor restores the reviewed version.
+
+- Copy a project with its instructions, selected files and linked agent and workflow drafts. Review resource mappings before creating a private copy.
+- Hide a tool's calls from people who may not configure its agent. In the
+  Builder, set **Shown in chat** on a tool, or `ui_visibility` in the spec's
+  `tool_overrides`, to show its calls in full, without their result, or not at
+  all. The model still reads every result, and the agent's configurers still
+  see every call, marked with a badge. The setting applies in chat, stored
+  transcripts, the API, the website widget, channels, voice calls and the
+  personal data export. (#3570)
+
+### Changed
+
+- Traces identify agents by name and, with full content enabled, record the initiating member's UUID as `user.id`. Anonymous and agent-only runs omit it. The API ignores incoming trace context and omits outgoing HTTP baggage.
+- The `compaction_started` and `compaction_finished` frames carry a `reason`:
+  `threshold` when the history reached the trigger, `context_overflow` when the
+  provider refused a request as too long. The console does not show it yet.
+- **Ask about everything** on an agent that hides some of its tool calls is
+  now only for people who may view the agent's configuration, because every
+  approval card would name a hidden call to everyone reading the
+  conversation. For anybody else the choice is unavailable with the reason
+  beside it, and a request for it is refused with
+  `ASK_ALL_NEEDS_CONFIGURATION` instead of running. A parked run continues on
+  the access of the person who turned it on, whoever approves its card, and
+  stays parked, saying why in its chat, if they have lost it. (#4167)
+
+### Fixed
+
+- Update Vite to 8.2.6 in the frontend test toolchain to address GHSA-p4f5-76q4-ffq7.
+- A correction sent to a running agent now reaches the model through Pydantic
+  AI's message queue, as a request of its own. On a run that continued a stored
+  history, the correction was written into a message that history already held,
+  so it was missing from what the run recorded as its new messages. (#3569)
+- An asynchronous API run (`Prefer: respond-async`) of an agent with an
+  `output_schema` returns its answer as `structured`, as the synchronous call
+  does. Previously the field was always null.
+- Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
+- HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
+- A run links to the Logfire project selected when the agent was built. Environment tokens without known project names and agent tokens with missing slugs no longer produce misleading links.
+- API, channel, schedule and workflow runs that compact their history partway
+  through keep every tool call they made. Before, the calls made before the
+  compaction were missing from the run's transcript and from what it handed to
+  a workflow step or a channel. An approval left open across a compaction is
+  still settled once. A provider that reuses a tool call id across the
+  compaction no longer has a later call recorded with an earlier call's result.
+- A hidden tool call waiting for an approval now shows as redacted in the
+  live chat and in a channel's progress once its approval card names it, and
+  stays redacted when it runs after the decision, as the stored transcript
+  already showed it. Before, the call was missing live while its approval card
+  named it. A call that runs without a card stays hidden. (#4165)
+
+### Upgrading
+
+- Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
+- Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
+- Migration `0491_tool_call_ui_visibility` adds a nullable
+  `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
+
+## [1.125.0] - 2026-12-16
+
+### Added
+
+- Choose a Google account when connecting a Gmail mailbox in Workflows.
+  **Use another account** now asks which account to use even if the browser
+  has only one active Google session.
+- Chat continues Markdown lists with Shift+Enter, adjusts indentation with Tab
+  and Shift+Tab, and highlights fenced code as you type. A draft stays editable
+  until you choose a recipient. Cmd+Z or Ctrl+Z restores cleared text in an
+  empty composer. (#4114, #4115)
+- Use Straitly as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
+- Teams, Slack, Telegram and WhatsApp messages can include links and reply buttons. Workflows can wait for a choice and use its value in the next step. Agents with Follow-ups can attach buttons to their answers. WhatsApp now has a Send a message step for customers with an open messaging window.
+- Dependabot proposes Pydantic AI Harness together with Pydantic AI, its graph and Skills, since the four only move as one tuple. A new CI check runs the platform's Code Mode, guardrail, Skills and delegation contracts against the locked tuple and the newest one the lock allows, and names the tuple it tested. `make test-agent-frameworks` runs the same tests locally.
+
+### Changed
+
+- The agent builder starts Knowledge search and Past conversations with Never ask. Existing approval choices stay in place.
+- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
+  now also compacts a request the provider refuses as too long, and sends it
+  once more instead of failing the turn. A summary request counts towards the
+  run's request limit. Compaction still starts at the same share of the window
+  as before. Channel metadata stays on the request that compacts.
+
+### Fixed
+
+- The chat agent picker keeps your selection when a refresh fails and lets
+  you retry loading the list. Answered questions show readable labels, wrap
+  long answers and keep keyboard focus inside the card. (#4116)
+- A browse step traces to the agent's own Logfire project and keeps its
+  `content: none` setting. It was sent to the deployment's project with the
+  browse goal and the page it read.
+- A system reminder, a completion check and a run review now trace to the
+  agent's own Logfire project and keep its `content: none` setting. They were
+  sent to the deployment's project with their prompts and answers included.
+
+### Security
+
+- FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,
+  GHSA-97m6-p7v2-w9h7, GHSA-j4mm-jcg5-fw93, GHSA-8wrm-97hg-3347,
+  GHSA-6gh9-rqmj-453h, GHSA-g3qv-ccc3-7v63, GHSA-4wv4-fj64-gpmg,
+  GHSA-39xr-fv37-m88f, GHSA-cvh9-vvj6-7pf6, GHSA-6755-568w-5m9m and
+  GHSA-jqv4-p99g-86r2. None of them reaches AgenticOS. Its MCP server uses its
+  own OAuth provider and serves tools only. It runs inside the API app rather
+  than through `run()`, and every request to it carries a bearer token. It
+  connects to MCP servers over Streamable HTTP. It does not use OpenAPI tools,
+  proxies or mounted servers, MCP resources, per-user session state,
+  multi-round-trip requests or `fastmcp dev apps`.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.80 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue. Restart the run instead.
+
+## [1.124.0] - 2026-12-15
+
+### Added
+
+- Activity groups RAG requests and metered conversation summaries under
+  Runs. Export the filtered model calls as CSV without prompts or results.
+- Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
+- When a guardrail or another capability replaces a model response while it
+  streams, chat, embeds, hosted pages and channel replies drop the replaced
+  text, reasoning and tool previews and show the replacement. The saved turn
+  keeps only the replacement. Socket clients receive a new `response_replaced`
+  frame that tells them to discard what the request streamed.
+- The run's request waterfall marks a response whose stream ended before the
+  provider's final event as incomplete. It also marks a response that a later
+  attempt replaced, and lists what a fallback or a retry tried first by model,
+  outcome and exception class.
+- Knowledge base editors can retry missing picture descriptions on a finished
+  document. The worker reuses saved descriptions and keeps the previous index
+  if the retry cannot recover any more pictures.
+- Workflow parameters can calculate values from earlier outputs. The editor
+  suggests paths into lists and checks expression syntax as you type.
+- Search workflow inputs and outputs, read one record at a time and drag an
+  entire output into a parameter. List records can sort by column name.
+- Chat shows an animated notice when the agent summarises older messages to
+  stay within its context limit. Bots show the same activity in editable
+  replies and in Slack's native progress timeline.
+
+### Fixed
+
+- Knowledge base search aligns its button with the query field. Document
+  actions sit beside their status when space allows.
+- Workflow export keeps filters on List records, record checks and table
+  triggers. Invalid resource references identify the affected step.
+- Workflow tests check the selected branch or step without blocking on
+  disconnected work. The editor warns before repeating steps with large
+  results and explains when changes apply to the next test.
+- Publishing points to the step and field behind a broken binding. List
+  slices work in expressions, dropping a field respects the insertion
+  point and starting a draft test keeps the canvas in place.
+- Editing a workflow note highlights the card once and keeps the text clear
+  of the resize handle.
+- Editing a cell keeps the column width stable. The person picker truncates
+  long labels and keeps its arrow and focus outline inside the cell.
+- **Retry** in chat reuses your saved message and attachments. If an agent fails
+  after another agent hands it the turn, Retry addresses the agent that failed.
+  A model provider returning HTTP 404 now prompts you to check the profile or
+  choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
+
+### Changed
+
+- An unattended run whose agent carries on rather than waits, and an isolated
+  eval, no longer end parked on an approval or a question that reached the end of
+  a step some other way than through the agent's own approval check - from an MCP
+  server, say, or a delegate at any depth. It is refused inside the run, in the
+  same words the run's own refusals use, and an unattended run counts it among
+  the calls it held back. A call the system finishes later still waits for it,
+  and chats, operator-assisted routines and every other run park as before.
+- **Approve everything** in web chat now approves every tool call you can authorize,
+  including imports into knowledge bases, sharing and deletion. Select it again
+  after upgrading. The browser remembers it across chats for your account and
+  organization. Each approval still appears in the audit history.
+- A model profile's fallbacks are sent their own settings, such as temperature,
+  token limit and caching, under the agent's `model_settings`. Before, every
+  fallback received the primary profile's settings. A Bedrock Nova profile in a
+  chain no longer narrows caching for the other profiles in it.
+- Fallbacks no longer retry a refusal or an answer cut off at `max_tokens` on
+  another provider. A profile that would silently ignore a setting the request
+  depends on, such as `stop_sequences`, is skipped before anything is sent.
+- The budget is checked before each fallback profile is tried, so an exhausted
+  budget stops the chain. A response the provider rejected after counting its
+  tokens is charged to the budget. A response a fallback served is priced at
+  that fallback provider's rates, and the run's manifest records each attempt
+  under its own model.
+- Tables shows your private task board first, even when it is empty. The other
+  tables still appear in order of their latest change. Search and filters apply
+  to every table, including your board.
+- AgenticOS and Architect now use AgenticOS MCP to select projects and work
+  with their files. Projects no longer appears in the capability picker.
+- Structured answers are validated by Pydantic AI's own JSON Schema check.
+  Patterns are matched in linear time, so a crafted answer can no longer stall
+  a run, and a model sent back to fix its answer is told every problem at once.
+  A run that spends its retries still stores only that the answer did not match
+  its schema, never the answer itself.
+- Publishing an agent, or a workflow with an `agent.run`, `ai.prompt` or
+  `ai.extract` step or a Python script action bound to one, refuses an answer
+  format the validator cannot check: a pattern with a lookaround or a
+  backreference, a `$ref` outside the schema, a `$schema` below the root, or
+  `unevaluatedProperties` beside `patternProperties`.
+
+### Security
+
+- The bundled agent framework moves to Pydantic AI 2.80 and harness 0.80, which
+  fix GHSA-985j-fggj-xw7r, GHSA-h696-j8vf-685g, GHSA-hhg5-78fg-8wp7 and
+  GHSA-7rc6-jpf2-2wcw. The first two reach AgenticOS: a value a code execution
+  or a deferred tool returns is no longer turned back into a file the next model
+  request fetches, and an MCP App page receives only the arguments the model
+  sent, never one added on the way. fastmcp stays at 4.2.6: Pydantic AI caps it
+  below that for MCP servers started as local processes, which AgenticOS never
+  starts.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.77 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue.
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
+- An agent version or workflow version published before this release whose
+  answer format uses one of those constructs keeps running, including a
+  workflow step's own agent spec that first runs after the upgrade and a script
+  action checked again when it is called. Only that keyword is left unchecked,
+  and the rest of the schema is still enforced. A `not` or an `if` around it is
+  also left unchecked, a `oneOf` around it is checked as `anyOf`, a `contains`
+  around it loses its `maxContains`, and `unevaluatedProperties` and
+  `unevaluatedItems` are left unchecked, so an answer the stored schema allowed
+  is never refused.
+  Each run lists the unchecked keyword in its manifest and logs `output_schema_relaxed` with the agent,
+  version and schema path. Republish with a supported schema to enforce it
+  again.
+
+## [1.123.2] - 2026-12-15
+
+### Fixed
+
+- A project's Tasks tab reserves the board toolbar and full-width lanes while
+  the project, board and records load, including when you open a direct link.
+- The agent sidebar now shows the latest turn in each chat. An earlier failure
+  can no longer turn a later answer red. Other chats still show their own alerts.
+- Chat reuses the workspace summary for the Files button and reads file
+  locations when you open the panel. It also checks for remote preference
+  changes once a minute while the tab is active. Long replies with repeated
+  tool calls take less work to render as new text arrives.
+- Chat keeps tool results when a partial history arrives and shows a new approval
+  request when a resumed run pauses again. A step with no recorded result no
+  longer says it was interrupted.
+- A follow-up sent with Send now keeps the same rounded bubble as your other
+  messages during a reply and when you reopen the chat.
+- Reopening a chat shows the available text immediately. Checking a missing
+  reply reconnects to the live turn and reads the saved chat without sending
+  the question twice. If the server loses a turn before saving its reply, the
+  chat can show recent step names and marks their results as unavailable.
+- Your reactions now use your profile avatar color. The project Files tab
+  starts with the uploads folder collapsed and remembers which folders you
+  opened when you switch project tabs. Project confirmations now appear
+  near the bottom of the screen so they leave the New chat button accessible.
+- Browser tabs warn before a reload would discard a queued follow-up.
+  Queued messages pause if a recovered stream ends without an outcome.
+  After reconnecting, chat keeps follow-ups in order and offers Send now
+  only when the connection can deliver it to the running task.
+- Project settings group instructions and details above the shared workspace
+  with one Save button. The unsaved changes bar sits in the center of the
+  settings column on wide screens.
+- Test draft can run while a disconnected group of disabled steps stays on
+  the canvas. Those steps keep their wires and settings. Active steps still
+  have to supply every value that another active step reads.
+- A temporary network or server error during a large project or chat upload retries the affected part up to three times. The final request still requires confirmation before the console reports success.
+- Python with actions now compresses large checkpoints before the next call.
+  Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage
+  limit. A script that exceeds either bound stops before dispatching that call.
+- The `table.record.query` and `table.record.exists` steps can filter by an earlier step's value.
+  In the editor, a comma in a text filter stays part of that value.
+  You can copy or drag field references from Input and Output, including
+  individual cells in a list of records.
+  MCP shows how to bind a filter and includes incoming bindings when you read
+  a saved step. Looking up one step type loads only its matching definitions.
+- The project file tool warns when it cannot read the complete listing.
+
+## [1.123.1] - 2026-12-14
+
+### Fixed
+
+- Project and chat uploads now continue after a successful session refresh. The console resends only the rejected part and keeps the original destination and progress.
+- Agents can list, read and write project files without opening a desktop. The Sandboxes panel identifies shared project sessions, and a failed listing reports the HTTP status when available.
+- Task boards keep every card inside its column when you scroll through a long list or load more tasks.
+- In chat questions, the focus outline stays visible at the top and bottom of the answer list.
+
+## [1.123.0] - 2026-12-14
+
+### Added
+
+- Activity now shows RAG model calls. Filter by operation and open a request to inspect text, images, vectors, usage and errors.
+- Agents can import original project files into a knowledge base by path, select a PDF parser when creating the base and check indexing progress. In a private or project chat, an agent can inspect a CSV header and import the file into a table in batches without sending its records to the model. Both imports require approval.
+- **Deployment → File limits** lets administrators set an ordinary per-file limit and separate project, chat and knowledge base totals. Each total defaults to 3072 MiB. Chats follow the project setting until unlinked.
+- Upload files larger than 100 MiB directly to a sandboxd project or conversation in 8 MiB parts. Keep the tab open to track progress. In chat, the draft contains a path. Sharing with a project requires confirmation.
+- The MCP catalog includes LogBrew (#4032). Agents using Keenable can supply an optional search objective (#4037).
+
+### Changed
+
+- New projects automatically select the organization's default sandbox when available. Choose Files for database storage, Container for a specific connection or Computer for a personal desktop folder. Folder uploads retain their paths. Project members can search, select and move several files together.
+- The model picker shows the Vault key below the provider and model. Confirm a key change before it affects other agents. The console uses compact desktop buttons and displays tables as cards. Knowledge bases support selecting documents for parsing and indexing, with a side-by-side preview. The running sandboxes panel fills the available height.
+- AgenticOS uses the current project for project task boards, detects CSV separators and can reuse a mapped column as the record key. Tool search and schema responses now point to the exact workflow fields and dataset checks an agent needs.
+
+### Fixed
+
+- A pending approval stays above the composer without resizing the chat. The decision no longer produces an extra toast. The mobile usage ring stays inside the composer. Inbox approvals have rounded corners, table cards align even without edits, and the Runs list keeps one status badge for test runs.
+- Switch an existing Gmail or Outlook mailbox connection to another account after confirmation (#4047). Personal coding operations record their parent run so a task can return its archive (#4036).
+- The API can start with FastAPI 0.168.0 and Logfire 6.2.0. The dependency check at startup runs outside request instrumentation. Request traces are unchanged (#4038, #4039, #4050).
+
+### Upgrading
+
+- Apply `0467_pending_embed_files.py`. Public pages keep the 5 MiB default. Each page can hold 100 pending files totaling up to 100 MiB (`EMBED_MAX_PENDING_UPLOAD_MB`). Unattached page uploads expire after 24 hours. Visitors should resend files left in a draft across the upgrade.
+- Apply `0465_single_file_limit.py` and `0466_conversation_upload_bytes.py` with the other migrations. Existing files stay in place. Check the new 3072 MiB totals before adding files to larger resources. Set a total to 0 for no application quota. Direct container uploads need Python 3 and enough host disk space. Chat uploads count even if a command later deletes their files.
+- Apply `0464_rag_model_calls.py` before restarting the API and workers. New RAG activity can contain document text and images. Review the Runs retention period and database capacity. An exchange larger than 16 MiB is marked incomplete.
+- Apply `0463_file_storage_limits.py` before starting the API and workers. Existing projects keep their storage. Clients that need database storage for new projects should specify `backend: state`.
+- Review upload settings on public pages and reverse proxies. File uploads now default to 100 MiB, including table CSV imports (previously 5 GiB). The bundled Nginx template allows 105 MiB with framing. Compose sets `SANDBOXD_MAX_READ_BYTES` to 104857600. Check remote sandbox hosts separately. The encoded database workspace defaults to 160 MiB. Use a container for larger projects.
+
+## [1.122.0] - 2026-12-14
+
+### Changed
+
+- The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
+
+### Fixed
+
+- On phones, chat gives answers the full width between the margins. Inbox scrolls one item at a time and folds away as the keyboard opens. Sending a message dismisses the keyboard. On iPhone the header stays in place during both transitions. A swipe to open the menu can start farther from the left edge without triggering a reply.
+- The mobile outbox lists each chat with waiting, paused or refused messages. Open a chat online to send its waiting messages.
+- Approval activities open the matching request for review after unlock. The app retries failed lock-screen updates. Android opens the selected attachment picker directly, and a picker error leaves the draft available for another try.
+- Adjacent workflow and dataset controls have separate touch targets. On narrow screens, Tidy up is in the zoom menu. WebViews with a native Base64 decoder use it for attachments.
+
+## [1.121.0] - 2026-12-13
+
+### Added
+
+- People react to chat messages with emoji - an agent's answer or a teammate's words - from six offered on every message or eighteen more, and see who reacted by face. Reactions are social and never count as a rating; the agent that wrote an answer reads the reactions on it at the start of its next turn. Every message is now a bubble, an agent's in a light tint of its avatar's colour and your own in soft grey, on a plain background; the time appears where the conversation resumes rather than under each message. On a desktop, pointing at a message offers the reactions, **Reply** and **⋯** (copy, regenerate, make a skill, fork, rate, add to a dataset, report, and the time and cost); on a phone a long press opens them and a sideways pull replies. Ratings are asked for under the latest answer as **Was this helpful?** or from **⋯**, and feed dashboards, evals and datasets as before. `PUT` and `DELETE /conversations/{id}/messages/{message_id}/reactions/{emoji}` add and remove one, each message read and run transcript carries `reactions`, Activity's run detail shows them beside the ratings, and a person's data export lists theirs.
+
+- Tables have a **Calendar** view. It lays the records out on a month, a week or a day by a date or date-and-time column, spans a record to its end column, titles it and colours it by a single-select. Dragging a record to another day moves its dates through the normal record update, so a change someone made meanwhile shows the conflict notice; **+** on a day adds a record there. Other tables' calendars, **My tasks** and **Agent runs** can be drawn under the records, each read with the viewer's own access, and an agent run opens a card with **Run now** for whoever manages the routine. A drag made while a newly chosen start or end column is still loading moves the dates in the columns they were read from. `GET /tables/{id}/views/{view_id}/calendar` reads a range of up to 62 days and names the columns its records' `date_field` and `end_field` came from, narrowed by the view's filters and search or by `filters` and `search` given in their place, as a filter changed on screen but not saved does. A record can be opened by link with `?record=` on its table's address.
+
+- Tables have a **Timeline** view. It draws each record as a bar from a start to an end column over weeks, months or quarters, with a line for today. Rows group by a single-select or a link column and collapse; a row shows its owner and status, a bar its progress. A bar whose status option is coloured yellow is amber, as at risk. A record with only an end is a marker, and a yes/no column can make a marker draw a release line. Dragging a bar or one of its edges, or the arrow keys, change its dates through the normal record update, with the same conflict notice as the calendar. A **Blocked by** link column to the same table draws arrows from each blocker's end and marks a record that starts too early; nothing moves on its own. Records with no end are listed under the rows. `GET /tables/{id}/views/{view_id}/timeline` reads a range of up to 400 days, and takes `filters` and `search` as the calendar does.
+
+- The platform's MCP server operates most of the console, for an AI client and for the AgenticOS agent: list and decide approvals; create, change and delete table views and choose a table's default; archive, restore and import into tables; delete tasks; change projects, their files and links; share agents, projects, apps, tables, workflows, skills, knowledge bases, context files and datasets with people and groups; list, archive and restore apps, agents and workflows; set an agent's budget in its draft; remove knowledge documents and sources; manage groups and roles; hand over a catalog service's sign-in link; list chat apps and linked chat accounts; and read a person's agenda, up to seven of their own days, a week across a clock change included, which names what it leaves out (meetings, tasks overdue from before, a part capped or not readable) in `not_covered`. `docs/mcp.md` lists each tool with the permission it needs.
+
+- A workflow an agent started is no longer forgotten when the agent stops waiting. When `run_workflow` or `get_workflow_run` ends its wait with the run still going, or held for an approval or an answer, the person the agent acts for is told in their notifications when the run ends, with a link to it, and the agent is told it can end its turn. The platform MCP server's `run_workflow` asks for the same by default (`notify_when_done`), and `POST /workflow-runs` takes it for any caller. The notification names how the run ended, never its output or error.
+
+- The platform's MCP server also reaches the rest of Tables: estimate, start, stop and follow a column's agent fill and keep or review its unsure cells (`estimate_column_fill`, `start_column_fill`, `stop_column_fill`, `get_column_fill`, `list_cells_to_review`, `keep_filled_cell`); list and restore a record's revisions; preview a column's type change (`preview_column_type_change`); import a project's CSV file in the background and follow or stop it (`import_project_file_into_table`, `get_table_import`, `stop_table_import`); read and complete a sprint; and read a calendar or timeline view as a person sees it (`read_calendar_view`, `read_timeline_view`). Starting a fill, restoring a revision, completing a sprint and importing a file always ask, and no approved plan covers a fill.
+
+- The assistant window sends the path of the console page behind it with every message, so "this table" means the open one. The model is told it is context from the console, read through the person's own access; a frame whose page is not a plain console path is refused.
+
+- An agent with the platform's tools can show a plan before a request that needs several platform writes, with `propose_plan`: each object, new, changed, reused or removed, with the exact call it will make and the weekly cost. The operator instructions (`OPERATOR.md`, not yet any organization's default) tell the AgenticOS agent to do so; nothing forces it. A plan nobody priced says its weekly cost is not estimated rather than showing nothing. One approval from the chat's own person then stands in for each covered step's exact call in that run, once, one step at a time in the plan's order; a step that fails, is refused or imports only part of its rows stops the plan, and the remaining steps ask again. Deletions, publishes, removals, changes to roles, visibility, credentials or spend, a changed argument and a step whose ids come from an earlier step (`awaits`) still ask. The chat shows the plan as a card, then as one receipt per approved plan, ticked off only by a call with the step's tool and arguments; it says the changes ran under the plan only for those the record says did. Its undo archives a table the plan made only while nobody has changed it since, checked on the server (`POST /tables/{id}/archive?unchanged_since=`), and otherwise says who did. The queue marks such calls approved with the plan.
+
+- **Tables** opens on a home listing every table; **Filters** narrows it to Mine, Organization, Agents, Projects or Shared with me, each counted. **Start with** makes a note, calendar, roadmap, CRM or meeting-notes table with its columns and views in one step, or opens your own task board. **Recent** lists tables by their latest change, a record write included, with what each belongs to, its views, its size and who changed it last. **Agents** counts the tables that belong to an agent you can see, and says so when it is empty. New API: `scope` and `sort=last_change` on `GET /tables`, `GET /tables/templates`, `template` on `POST /tables`.
+
+- An agent's own run can no longer decide an approval through any route: its credential is refused with the link to the queue, so a person decides. A person's own key or MCP sign-in decides as in the console.
+
+- A table record has an activity history and comments, over the API and MCP. `GET .../records/{id}/revisions` lists each change with who or what made it, a person, an agent, a key or a workflow, and `POST .../revisions/{n}/restore` puts an earlier revision back as a new one. `GET .../linked-from` lists the records of other tables that link to it and the projects holding its table, as far as the caller can see. Anyone who can view a table can comment on its records and answer a thread; `@`-mentioned members who can open the table are notified, and the notice leaves their inbox if they lose access. `list_record_comments` and `comment_on_record` do the same over MCP.
+- A table record opens as a page of its own, from **Open as page** in its panel: its fields with the rich text document last, each saved against the record's revision with the same conflict notice, then its comments with replies and `@` mentions, its activity with **Restore**, and what links to it. A mention's notification opens the page at its comment, and **Open as row** goes back to the table.
+- A record's document has live blocks in its `/` menu. **Linked view of a table** shows another table's rows as a table, list, board or calendar, through a saved view and narrowed to the records linking to this one if you like; **Chart from a table** counts records or sums a number column per value of another column; **Mention a record** links a record's page. Blocks are fenced `table-view` and `table-chart` Markdown, read with the reader's own access; a reader who may not open the table sees a placeholder, and a block the console does not know stays code.
+- **Ask an agent to write here** in a record document's `/` menu runs an agent you choose, as you, with the record as data, and shows its answer as a suggestion: **Insert** saves it in your name and the record's activity names the agent that drafted it, **Discard** writes nothing. The API is `POST /api/v1/tables/{table_id}/records/{record_id}/drafts`, and accepting is a record update with `drafted_by_run_id`.
+- **Import large CSV files into a table**, up to 5 GiB a file by default. A file over 10 MB is sent to the server in parts and imported there in the background, so a file of gigabytes no longer has to fit in the browser. The import says beforehand how many more records the table takes, retries a part that fails, picks up an upload left unfinished, and goes on after the window or the tab is closed; the table shows its progress with **Stop**, and afterwards what it added, updated and refused, row by row. New API: `/tables/{id}/imports`, with parts sent by `PUT .../parts/{index}`; `TABLES_MAX_IMPORT_BYTES` (5 GiB) caps one file, and `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB) what one organization's imports hold in file storage at once.
+- A record comment can ask an agent: **Mention** lists agents beside members, and the agent named with `@` runs as the commenter and reads the record and the thread as data. Its answer is not posted by itself: only the commenter sees it, in the thread, until they choose **Post answer**, which posts it as the agent, or **Discard**. The page shows the agent answering, or why it could not. Through the API a new comment takes `ask_agent_id` and answers with the run request to poll in `asked`; `GET .../comments/answers` lists the answers waiting for the caller, and `POST` or `DELETE .../comments/answers/{request_id}` posts or discards one; an API key reaches them only when issued for `agents:run`, and an answer is listed only to the credential that asked for it. Since the thread may be written by members with less access, every write of an asked agent, through the platform's tools or any MCP server it is bound to, a comment included, waits for the commenter's approval, and the commenter's own reads (agenda, chat accounts, waiting approvals, project files) are not offered to it; agents it delegates to are held the same way. `list_pending_approvals`, `list_project_files`, `read_project_file`, `list_app_versions` and `list_chat_apps` are no longer offered in a group, project or shared chat either, nor to a delegate of such a chat.
+- The Tables home search also finds pages: records whose title matches, in tables with a document column, listed under **Pages** above the matching tables and opening as their page. The API is `GET /api/v1/tables/pages?search=`.
+
+- Deleting an account now also stops naming the person as the writer of table records, their changes and comments, which name a former member instead, and drops them from the people a comment mentioned.
+
+- `repeat_task` makes a task repeat over MCP: it creates a routine of the chosen agent that, on a cron or an interval, creates a fresh `planned` copy of the task with its title, description, board and assignees, optionally due some days later. The routine names the task by its id alone and calls the new `copy_task`, which copies the task on the server and returns only the copy's id, so nothing typed into the task becomes the routine's prompt; each occurrence's copy has its own external id, an hourly one's included, so a retried occurrence does not make a second one. A routine's prompt may name `{{occurrence_id}}`, which each fire replaces with the id of that occurrence. `POST /api/v1/tasks/{id}/copy` makes the same copy over HTTP.
+- Tables have an **Automatic number** column type (`autonumber`): each new record takes the table's next number, shown after an optional prefix such as `AOS-431`, never written by anyone and never given twice. Adding the column numbers the records already there, oldest first. See [automatic numbers](docs/virtual-tables.md#automatic-numbers).
+- Any kanban board can be split into rows by a second column (a choice, a person or an agent), mark a lane holding more cards than its limit, and total a number column per lane and row, all set in **View settings** and saved in the view's `kanban` block. A move between rows writes both columns in one update against the record's revision. A card shows what an agent assigned to it is doing for you, or that it waits on you.
+- A **Sprints** table template makes a backlog with numbered keys, points, epics, people and agents, and a linked table of sprints, with five views. A kanban board can run in sprints (`kanban.sprint`): it shows the running sprint's day, points done, burndown from the records' status history and each person's share, lists only that sprint's records, and **Complete sprint** moves unfinished work to the next sprint or the backlog record by record, reporting any record changed since it was read. New routes: `GET /tables/{id}/views/{view_id}/sprint` and `POST .../sprint/complete`.
+- A column's type can be changed from its header menu, **Change type**, which offers only the types its values convert to and shows, before anything is saved, how many values are rewritten, a few examples and how many do not convert; **Columns** shows the same preview. Values that do not convert are emptied only when confirmed, each kept in its record's history, and a required column is never emptied. A date and time column can now become a date, the day each value falls on in the person's time zone. Over the API, `POST /tables/{id}/schema/preview` reads the same body as `PUT /tables/{id}/schema`, which gains `clear_unconvertible` and `time_zone`.
+
+- A table column can be filled by an agent. **Fill with an agent** in the column's header menu sets a published agent, an instruction and the columns it reads; the agent reads them as data and answers one cell at a time with a value of the column's type, how sure it is and its sources. It runs by hand or by itself when a record is added or a column it reads changes, and each cell is asked as whoever wanted it - the member who pressed **Start** or whose change queued the record - within their budget and access, never as the member who set the column up; a change by someone who may not run the agent waits for a **Start**. The dialog estimates the cost first, a strip shows progress and **Stop**, each filled cell carries a mark with the agent's note and sources, and a person's edit always wins. Cells the agent was unsure of are marked for review, and the member whose change or **Start** began the fill gets one **Cells to review** notification a day per column; it opens a list of those cells and the ones that failed, each kept as it is with **Keep** or opened to correct, with **Fill the empty cells again** below. A fill writes at most 500 cells, a table's fills 2,000 a day. API: `POST /tables/{id}/columns/{column_id}/fill` (with `dry_run` for the estimate), `POST .../fill/stop`, `GET .../fill`, `GET .../fill/review` and `POST .../fill/review/{record_id}/accept`; records carry `cell_meta`. See [columns an agent fills](docs/virtual-tables.md#agent-columns).
+- Four system variables give an agent the person's current state in its instructions: `{{automations}}` (this agent's routines and watches the person set up, with schedule, next run, state and a last error), `{{waiting_for_user}}` (approvals, unread Inbox cards, tasks due today or overdue), `{{user_connections}}` (personal and organization accounts and MCP servers, with their state) and `{{user_role}}` (role and permissions). A run reads only those its own agent's instructions name, as the person and under their permissions, and only where the person alone reads the answer; a group chat, a shared or project chat, a visitor, an API key and an event trigger get a line saying the state is not shown there. The operator prompt candidate ends with all four.
+- What came of a run can be reported after it ended: `POST /runs/{run_id}/outcomes` takes a label, a verdict (`good`, `bad` or `neutral`), an optional value, note and time, and agents get the platform tool `report_run_outcome`. Reporting needs `runs:view` and `agents:run`, so a read-only key cannot write one. A label reported again replaces the earlier report, and a run holds at most 20 labels. A `bad` outcome counts as a down-rating in Improve's evidence, its label and note read as the comment, and becomes the note of a case kept from that answer when nobody commented on it; a `good` one counts as an up-rating. The run's detail in Activity lists its outcomes, and a person's data export and erasure cover the notes they reported.
+- The morning briefing says more when **Daily briefing & suggestions** is on: once a day, even without watch findings, it counts how the person's routines, watches, triggers and schedules ended overnight (finished, failed, stopped by a budget), what waits for them (approvals, agent questions, runs that left a gated step in their answer for them to finish) and how many things their agents newly remembered about them, with a link to **Settings → Memory** to review or undo each. The chat-app message carries counts only; what was remembered stays in the console.
+- A person can rewrite a part of a draft in their own chat with **Edit**: their version replaces the agent's in the card and in Copy. Where the agent keeps personal memory and memory maintenance is on, the edit is read once for a lasting writing preference - tone, length, greeting, sign-off - which the agent then remembers as a `preference` in the person-agent relationship, one subject per aspect, so a learned sign-off does not dispute a learned length; an edit that only fixes this draft's facts teaches nothing, nor does one an administrator makes while impersonating the person, and the edited text is not kept, however the job that reads it ends.
+- Memory settles more of itself. The consolidation sweep lets the newest of an agent's conflicting claims supersede the older ones when it names the run, conversation or message it came from and is strictly newer; the older ones stay in history as superseded. A person's word is never overruled, and an unsourced change stays disputed. Automatic memory also records the last day a quote states for a fact - a deadline, a dated event - and stops reading it after that day; a fact already over is not recorded.
+- An hourly cost breaker. An agent with a monthly budget may spend `budget.hourly_percent` of it - 10% by default, so $10 an hour on a $100 month - in one clock hour of unattended work; past it its routines, watches, triggers, schedules and table cells stop with "Agent hourly budget exhausted" until the hour ends. The owner and the agent's budget-alert audience hear once that hour. The hour counts what was spent in it: a run that waited for a decision across the hour brings its earlier cost to its own and the monthly caps, not to the new hour. Chats, channels, the API and workflow steps are not held. The Builder's **Hourly share of the monthly budget** sets the share; a budget that keeps the default stores as before.
+- An agent can carry on when nobody is there to approve a call. The spec's `unattended_approval: continue` - the Builder's **Wait for approval when nobody is following** switch, off - refuses a gated call at once in a routine, a watch, an event trigger, a schedule or a table cell, and the agent finishes the rest and puts what the call would have sent or saved in its answer. No card waits and nothing is replayed. Agents made from a template or with **New agent**, AgenticOS included, start that way; an agent whose spec does not say keeps waiting as before. Chats, channels, the API and workflow steps always wait.
+- A platform binding can let some tools that always ask run freely in a conversation with the person the agent runs for: their own routines and watches (create, change, run now, repeat, delete), draft and connection tests, their profile, settling an Inbox case, running an agent or a workflow, project files, record imports, knowledge documents and syncs, and edits to a skill or a Context file. Publishing accepts `never` on these; the Builder offers the switch. They still ask in routines, triggers, workflow steps, group chats, API calls and delegates, and deleting somebody else's routine still asks. Publishing, sharing, visibility, roles, organization settings, evaluations and improvement always ask. The AgenticOS template, and new agents made from it, set all of them to run freely and confirm skill, Context file, deletion and workflow changes in chat unless clearly asked.
+- Settings put what matters first. **Notifications** start with a choice of **Everything**, **What needs me** (the inbox keeps every event; email and the phone only for what waits on you or broke) or **Custom**, which shows the switches per event and channel; `PUT /notifications/preferences` writes a preset's pairs in one transaction, and a refused pair writes none. **Account & security** leads with two-step verification, the password as one row and the sessions, and folds the rest under **More account settings**; **Profile** folds the console preferences into one card that says how many differ from the organization's; **Forget me** moved to **Memory**.
+
+- Workflows can post to Microsoft Teams as a Teams bot. `teams.message.send` posts a message to a team channel the bot is in, optionally as a reply in a thread, and returns the message's id; `teams.message.update` replaces the text of a message the bot posted. A send is never retried: a post Teams took without answering fails with `CHANNEL_SEND_UNCERTAIN` and one it returned no id for with `CHANNEL_SENT_WITHOUT_ID`, both telling the person to check the channel first. A workflow still cannot be started by a Teams bot.
+
+- Workflows can mark a message in the organization's Outlook mailbox. The **Mark a message** step (`outlook.message.mark`) adds categories, optionally marks the message read and optionally moves it to a folder, so people can see and filter which mail a workflow handled. It keeps the categories a message already has, a category added by someone else at the same moment included, and a retry adds nothing twice. It looks the folder up before changing anything, and a move that fails after the categories changed says which changes were made. It does not create Outlook's master categories or their colours: create those once in Outlook. A category Outlook does not know shows without a colour.
+
+- **Turn a notification channel on or off for every event at once.** In
+  **Settings → Notifications**, each channel's column header (In app, Email,
+  Push and the selected chat platform) opens a menu showing how many events have
+  the channel on, with **Turn on for all events** and **Turn off for all events**.
+  The change covers every page in one step, and the toast offers **Undo**, which
+  restores each event's previous choice. Alerts that always arrive, and the
+  budget, approval and usage e-mails in the **Agent activity** card, are left as
+  they are. The API is `PUT /notifications/preferences`, which sets several
+  `(event_type, channel)` pairs in one transaction and refuses the whole request
+  if any pair cannot be switched.
+
+- PyMuPDF and LiteParse read headings from a tagged PDF's structure tree, as Word, LibreOffice and Chrome export one: a line the tree names `H1` to `H6` is a heading at that level, and in LiteParse the tree's headings replace the ones it judges by font size. A PDF whose tree names no heading keeps the outline (PyMuPDF) or LiteParse's own headings.
+
+- Text printed in red or orange reads as a warning, `**⚠ Contains peanuts**`, and a highlighter's colour filled behind a line reads as `==highlighted==`, in both parsers' Markdown output. Blue headings and shaded boxes are left alone.
+
+- PyMuPDF nests list items by their indent and reads Word's Courier `o` and its Wingdings and Symbol bullets as bullets.
+
+- PyMuPDF reads a list whose bullets the page draws, as Chrome prints discs, circles and squares, and one whose bullet shares the item's line, and writes numbered items as an ordered list (`1.`, `1)`), nested under their parent's text. Chrome's lists came out as plain paragraphs, and every numbered item as `1\.`.
+
+- A picture's description carries the link drawn over it, as `<image_description link="…">`, and a tagged PDF's alternative text for the picture goes to the describing model as a hint. A description is kept for the picture and that text together, so the same picture under other alternative text is described again.
+
+- A Word document's hyperlinks to web addresses are kept as Markdown links.
+
+- A parsing benchmark in `evals/parsing/`: 126 made-up PDFs, from prose and tables to scans, broken files and hostile drawings, read by PyMuPDF and LiteParse with and without OCR and scored on their words, order, headings, lists and tables, without a model. `make eval-parsing` writes the report; the `parsing-eval` CI job fails a change on a crash or a score below `baseline.json`. See the parsing benchmark page.
+
+- Atlara is a model provider: an OpenAI-compatible profile with a vault key, `https://api.atlara.ai/v1` or your own endpoint, and the models the key lists. Like the other gateways it bills its own rates, so a run with a dollar cap needs the profile's prices set.
+
+### Changed
+
+- AgenticOS has a new identity, "Blobby A": a pale blue character with a violet fold and an orange sun stands in for the first A of the name. The console's sidebar writes the name as that logo (the collapsed rail and every other mark show the character alone, in a light and a dark variant), and the favicon, home-screen icon, link preview, email header, desktop and phone app icons, menu-bar icon, documentation header and home page, README banner and figures, presentations and the repository's social card all use it. The source files, palette and usage notes live in `brand/`; `frontend/scripts/gen-logo.ts` copies them where each surface reads them. A deployment with its own name or logo keeps its own mark.
+
+- **A denser, calmer console.** On a computer, buttons and filters on a page are 32 px high with 13 px text and page titles are 20 px; dialogs, forms and phones keep 40 px. Table rows are shorter. A page's own list lies on the page instead of inside a second frame, the console's frame meets the sidebar with one line, and resting cards lose their shadow. The sidebar's rows are shorter, **Finish setup** is a plain row, the version number moved to the account menu, and the current page stays in view as the list loads. Workflows keep **New workflow** in the header and move templates, Import and Runs into the page menu; an empty workflows list offers **Start from a template** beside **New workflow**, and an empty event sources list offers its first source. A task board says whose tasks it holds, and its Next step reads **Next: person** or **Next: agent**. On a phone an Inbox row keeps one control, its menu, and two lines of preview, and the chat's top bar has a background and the conversation's title.
+- **Drawings come in smoothly and keep their corners free.** Before a line of a drawing arrives, its box stands at the size it will be drawn at with a light passing over it; the outline stays until something on the page shows - a 3D scene that is all script stays covered until it runs - and then fades over it. What streams in eases into place, and a canvas a script makes fades in. A drawing's actions and zoom sit in a row under it, shown on hover or keyboard focus, instead of floating over its corner where they covered the drawing's own buttons; opened beside the chat, the zoom is in the panel's header.
+
+- **The `visual-design` skill gives each drawing its own direction.** Instead of one neutral look for everything, the agent picks a register for the subject - quiet and exact for a diagram or a tool, editorial for an explainer, a lit world of its own for a scene or a game, colour and type for a poster, playful for children - and the templates are working wiring, not layouts to repeat.
+
+- **A long answer ends with its actions.** Under an agent's answer taller than about a screen, the row repeats Copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them, so nobody scrolls back up to act on it.
+
+- **The chat workspace's tabs are a rail of icons down its right edge.** Each panel heads itself with its title, where it is and its tools; who drives a browser or desktop, with **Take over** or **Hand it back** named in it, sits in a bar under the page; and Files opens on tiles that peek at each file, with a chip per top folder and **Show as a list** for the tree.
+
+- **An agent's state is a ring around its face.** In the chat list's Agents section and its folded rail, an arc in the agent's own colour turns while it works, an amber ring breathes while it waits for you, a red ring marks a stop and a green tick an unopened answer, in place of a coloured dot; the line under its name shimmers while it works, and an idle agent's face is left bare.
+
+- **Save to Apps asks only for a title.** A new app's name is made from it and steps past names the agent already has (`-2`, `-3`), so two drawings with the same title become two apps rather than versions of one; a drawing saved before updates its app. `name` on `POST /conversations/{id}/visuals/{visual_id}/publish` is now optional.
+
+- **A long paste sent on its own is the request.** Over 2,000 characters a paste is still attached as `pasted-<date>.txt`, but sent with nothing typed beside it the agent is asked to do what it says, not to "Analyze the attached file(s)" - an agent handed a long brief analysed it instead of doing it.
+
+- **The folded chat list keeps only New chat** above the faces; search, filters and the board return when it opens.
+
+- A project's page is tidier. The Chats table fits its owner, agents, activity and people columns to what they hold and gives the title the rest. The Tasks tab is a board and nothing else: **New task** replaces **New chat** in the header, and **Triggers** and the table's own actions are in the saved view's **…** menu. **Add existing resources** is a compact picker with the kinds as tabs beside the search and **Added** on what the project already holds. On **Files**, selecting **Project files** lists the top folder beside the tree, with a path to walk back up.
+- The work above an answer reads as one line. While the agent works it names the step happening now in plain words - *Reading notes.md*, *Publishing Bill splitter* - with the seconds beside it, and changes at each step instead of counting actions. Once the turn ends it says what the work left behind - *Published Bill splitter in 35s · 4 steps*, *Wrote notes.md*, *Made an image* - or, when it left nothing, how long it took. Either opens onto the steps.
+- The starter agent and the Architect read a web page with `web_fetch` without asking, and the starter agent's browser no longer asks before opening, clicking, typing or selecting. The agent judges each browser step itself and hands a sign-in, a captcha or a step that commits the person - paying, sending, deleting, accepting terms - to the person, who takes over the browser and hands it back. `named_pages_without_approval`, which released only a page whose address the person had typed, is removed with the check behind it; a stored binding that still sets it loads as before and the key is ignored. An untouched copy of either agent takes the change by itself; an edited one through **Review built-in update**.
+- The chat menu (⋯) folds what a conversation has used into one closed **Usage** row, like the rows above it, showing the context share and the cost; opening it shows every reading.
+- Model pickers save a choice by themselves: in the Builder, knowledge bases, onboarding, memory maintenance, the other settings that pick a model, and the chat, picking a model, key, API or region saves it at once, with no **Add model** to press after. An endpoint or a name of the model's own still waits for the button.
+- The chat sidebar's **Agents** also lists the agents you made and edited in the last two weeks, drafts included, and gives every agent a dot: pale green when it is ready, a hollow ring on a greyed face for a draft. Clicking an idle agent opens your last chat with it (a draft opens its builder), and the section updates the moment a chat turn starts or ends. `GET /agents/presence` returns `draft` and `last_conversation_id` for each agent.
+- The Tables list reads like the other lists such as **Activity**: filters and the count in one strip, rows edge to edge under a pinned header, what a table belongs to as an icon and a name, and its size aligned right.
+- A record's comment box is at the top of its thread, newest thread first, and typing `@` names a member or an agent from the chat's own menu; the **Mention** button is gone. **Activity** shows a select's values in their options' colours, and people and agents as their badges.
+- The AgenticOS starter agent runs commands in its own sandbox without asking; it still asks before driving the screen or starting a coding agent. The Architect still asks before `execute`. An existing starter agent gets it as other built-in updates arrive; an edited copy through **Review built-in update**.
+- Detail pages are shorter: who a table, agent, project, collection, workflow, dataset or skill is for (private, a department, the organization) is a small mark on the corner of its icon, named on hover, a table no longer counts its records in the header, the page's help sits at the end of its summary, and the summary is one line with the rest on hover or a tap. On a table, the saved-view actions (new view, share, rename, delete) are one **⋯** menu beside the view picker, **Group by** is in **View settings** only, and **Columns** moves into the table's **⋯** menu, so the toolbar keeps to one row. In Table, a column's header drags onto another to move it, or its menu's **Move left** and **Move right** do; a calendar's day lists its records as rows with their time.
+
+- The morning briefing counts a run that went on without a step it needed a person for with the night, as *skipped a step that needed you*, not under **Waiting for you**: nothing is left to approve.
+- A new organization starts with **Daily briefing & suggestions**, read-only monitoring and memory maintenance on. They no longer need a model before they can be switched on: nothing that calls a model runs until one is chosen, and until then the morning briefing tells whoever may choose it, once a day in the console and in chat apps, with a link to **AI & services**. Existing organizations keep their settings.
+
+- **Admin → System** now holds the job queue: Background jobs is a section below the service checks, which became a grid of tiles, instead of a tab of its own. `/admin/background-jobs` redirects there.
+- A new organization lets its schedule routines trust their agent: **Routines may trust their agent** under **Budget and approvals** is on by default, so a routine whose agent gains a tool keeps running instead of stopping for a new review. Choosing it for a routine still takes `approvals:decide`; existing organizations keep their setting.
+
+- The AI Architect is off by default. A new organization gets only **AgenticOS**, which has the same platform tools; no look at the console installs the Architect any more, and **Organization → AI & services → AI Architect** switches it on, which installs it. An organization that already has an Architect keeps it. **Create with AgenticOS** in the new-agent dialog, **Make an agent of this** and **Make a skill of this** under a chat turn, and the agent cards of suggestions and setup proposals now open a new AgenticOS chat with the request written into the message box, not sent. Slack's App Home button reads **Ask AgenticOS**. `POST /assistant/install` still installs the Architect explicitly; `GET /assistant` reads `disabled` with no agent until it is switched on, and `PATCH /assistant` with `enabled: true` installs it.
+- Fewer toasts. Signing in, creating an account and signing out no longer say so, nor do pausing or resuming a trigger or an eval suite, sharing a table view or making it private, following an app, dismissing or reopening a knowledge-gap topic, or deciding an approval or a workflow approval: each shows on screen already.
+- The model card on an agent's **Build** tab folds its pricing until custom prices are set, and its header no longer repeats the name of the model shown under it. **Limits** puts the budget and step figures in one row and its switches in a list beside their labels.
+- **Settings → Memory** has one row of tabs, **Memories**, **Objects** and **Notes**, with the personal or organization scope and the add button beside them. Scope, view and the memories' own sub-view were three stacked rows.
+- In the phone app, the sign-in page's server switch is a chip naming the server with a chevron, and a saved server on the start screen is a row with its initial, name, address and a chevron, so it reads as the way back in.
+- A sprint board's header reads at a glance: the sprint's days as ticks, the points done as a large figure with a bar, a burndown against the plan that says how far ahead or behind it is, and each person's share with a bar.
+- Kanban cards drop their column of field labels: options show as their coloured chips, a number beside its column's name ("5 Points"), a date behind a calendar and text as a muted line. A board keyed by a generated number leads each card with its first text, under the key in small type.
+- Dragging a kanban card is smooth: the lifted card follows the pointer without re-rendering the board, a card held at the board's edge keeps scrolling it, faster nearer the edge, and in the phone app a tick marks each lane it enters and the drop.
+- **Tables** no longer opens on a row of templates: **New table** asks first whether to start blank, from your task board or from a template. The list of tables uses the console's list table, with each row opening its table.
+- A table's views have one bar: the format, search, filter, sort and view settings, with the saved view at its end. Only the open format is named, the others are icons. A column fill's progress is a quiet line over the records instead of a framed banner.
+- A calendar's month draws a record that spans several days as one bar across them, three bars stacked in a week with **N more** on a day for the rest. A new calendar is coloured by the table's first single-select column, and an option with no colour of its own takes one by its place in the column, so a calendar coloured by it no longer reads grey. The saved view's sharing toggle beside the view picker is an icon.
+- A timeline's bars take their status option's colour, the one its chip shows, outlined so a short bar still reads as one, and a title too long for its bar is written after it instead of cut to a letter. The header has two rows: the weeks, months or quarters, and under them the days with weekends shaded, the weeks or the months, drawn as a grid down the bars. Today is a red line with its day marked in the header.
+- A record's own page reads as a document: one surface with the record's name as its title (a numbered record's first text, its key in the breadcrumb), its fields as quiet property rows that show a field's box only when pointed at, the document, then **Comments**, **Activity** and **Linked from** as sections of the same page instead of separate cards. **Linked from** and an empty comment list no longer draw an empty state.
+- The inbox reads at a glance: each suggestion shows one line of detail that unfolds when pressed, and an approval request unfolds its call's arguments from the request itself instead of a **Details** button. Actions sit level with the title at every width, so on a phone each entry is one compact row with its actions in the corner rather than a line of full-size buttons under it.
+- Lists say less when there is little to say. A list with nothing in it yet drops its "0 …" count, a list that fits on one page drops its "1–3 of 3" pager, and a short list on a phone reaches the bottom of the screen instead of ending halfway down. A project's page keeps one button beside its name, **New chat**, with **Automate task updates** and **Share** under "…" on a phone; a project named with an emoji shows it once, as its avatar; its tabs drop their icons on a phone; Workflow runs shows its filters only once there is a run to filter; and the task board puts Columns and Triggers under "…" on a phone, with search, filter, sort and view settings on one row.
+- On a phone each channel bot is one compact block: its name with its actions under "…", then how it receives messages and the agent answering, without the column labels and the row of five icons.
+- Deployment administration on a phone: Background jobs counts its five states in one row, a large count shortened (38.8K, exact on hover), and All organizations puts the kind filter behind a button beside search instead of a second "All organizations" select; a list's footer no longer leaves an empty strip when its pager has nothing to show.
+- A waiting approval in Activity and on a workflow run unfolds its arguments from the request itself, as in the inbox, instead of from a separate Details button.
+
+- LiteParse is updated from 2.21.5 to 2.23.3. On the parsing benchmark it reads a page mixing Chinese, Japanese, Arabic and Hebrew better (content F1 0.93 to 0.97) and regresses nowhere. OCR still runs on the bundled Tesseract or an OCR server: LiteParse's own OCRia-nano models are not downloaded or used.
+
+- A new knowledge base starts with **Describe images** and **Read scanned pages (OCR)** on, so a diagram's labels and a scan's words reach the index without anyone looking for the switches. The model that reads them is not chosen for you: Create waits, with the reason under the picker, until one is chosen or both are turned off. A base created through the API without an ingestion configuration still reads neither.
+
+- The built-in image description prompt asks for everything a picture shows, small details included: all its text word for word, every value of a chart or table with its label and unit, how a diagram's parts connect, and what a photo shows, most important first. It replaces a prompt that asked the model to be concise, and a knowledge base still holding that prompt word for word gets the new one; a prompt somebody wrote stays.
+
+- A picture's description reaches the index up to the knowledge base's chunk size (2,500 characters by default) instead of being cut at 1,500, so the details at the end of a long description stay searchable. The built-in prompt asks the model to keep within 4,000 characters, which is what the preview shows.
+
+- The assistant's bubble is a small card: its name and × on top, the whole sentence across its width rather than clipped to a line between the buttons, and **Not now** beside its action underneath.
+
+- Search moved from the Knowledge page into each knowledge base, as a **Search** tab beside Documents: it searches that base the way an agent bound to it would, and a result opens its document. The Knowledge page keeps its bases and Integrations; an old `/rag?tab=search` link opens the bases.
+
+- A knowledge base's document list is numbered in pages of 20, with the same pager as the console's other server-paged lists, in place of Load more. The table's card counts the whole collection, and a deletion that empties the last page steps back to the one before.
+
+- Opening a knowledge base document from its list opens the window files are added through, for that one file: the original beside the chunks its index holds, with a JSON view of the records and its state in the header. A stored file can still be parsed and indexed there; parsed text imported without its file keeps a text-only view.
+
+- The conversation list in Chats starts open instead of folded to its rail; folding it is still remembered for each account.
+
+- One rule decides which link addresses reach indexed text (`http`, `https`, `mailto`, at most 2048 characters), and every Markdown page is held to it before chunking, including Docling's, LlamaParse's and an uploaded `.md` file's: a link to any other address keeps its label.
+
+### Fixed
+
+- **Removing a member, deleting an account or deleting an organization now deletes the subscription sign-ins it leaves behind.** The job that deletes them from the subscription gateway was never registered with the worker, so each one failed as soon as a worker took it, and the sign-ins stayed in the gateway.
+- **The legacy time zone names a browser can still report are accepted**, such as `Asia/Saigon` and `Asia/Calcutta`. The container image's system time zone data no longer includes these aliases, so saving one in onboarding or the profile was refused with "Not an IANA time zone". The backend now ships the full IANA database as a fallback.
+- **Personal integration accounts stay out of chats others read.** A project chat, a chat shared at all (to edit, to view or by a public link), an agent answering a record comment, filling a table column or drafting into a record no longer reach the person's own Gmail, Outlook or other personal accounts, nor browse signed in as them; only a private conversation does. Organization accounts are unchanged.
+- **Personal and group memory stay out of a chat shared to view or by link**, as they already did for a project chat and a chat shared for editing: answers there no longer recall what the agent knows about the person or their groups.
+- A table block naming a saved view the reader cannot see shows that a view is there, instead of every record of its table.
+- An App an agent publishes in a chat shows a small picture of the page under the answer, with its name, the version published in that turn and a button to open it in a new tab. It showed a grey sketch on a deployment with no page renderer, which is most of them.
+- A page an agent writes and publishes as an App in one turn shows once, as the App. The turn also showed the page's file card above the answer and listed the same file under **Changed 1 file**; files the turn already shows as cards are no longer listed again under the answer.
+- A visual moved to the side panel leaves one line in the answer, with **Show here**, instead of an empty space as tall as the drawing.
+- A new chat appears in the chat list with its agent's face: it is listed once its first run is stored, instead of showing the AgenticOS mark for a moment.
+- Settings › Memory scrolls once: the list scrolls inside its card, and the page no longer gains a second, empty scroll as long as every memory.
+- An approval's Details shows a command or script as a code block with its lines kept, instead of wrapping it in a narrow value column.
+- Application updates on the Deployment page say how this deployment is updated: the connected host updater, an updater that does not respond, a deployment pipeline, the desktop app for a workspace it runs on a computer, or not connected, with the exact install commands. A refused update names its reason (for example not enough disk space) instead of a code. A pipeline deploy no longer disconnects the updater: `make prod` and `scripts/deploy.sh` keep its overlay when `backend/.env` sets `UPDATE_STATE_DIR`, and the helper refuses to recreate the services with a proxy other than `PROXY` in `backend/.env`. Diagnostics shows its opt-out setting on a line of its own.
+- Tables, and the other views that mint an id in the browser, load on a deployment served over plain HTTP from a host other than `localhost`, such as a LAN address. The browser offers `crypto.randomUUID` only on HTTPS and `localhost`, so the Tables page failed with **This section failed to load**; the console now falls back to `crypto.getRandomValues` everywhere, and a lint rule refuses a new direct call. That error page shows the console's own blob, which blinks and follows the pointer, instead of the desktop app's.
+- The phone and desktop apps open on the chat, as signing in on the web does, instead of the dashboard.
+
+- **Tool history in shared chats.** Follow-up turns in the console can use earlier
+  tool arguments and results from the transcript and reuse available tools that
+  succeeded earlier. New calls use the current participant's access and approvals.
+
+- **Agents see a slow workflow run through instead of giving up on it.**
+  `get_workflow_run` now waits for the run, as `run_workflow` does, and a run still
+  going says how long it has run, so waiting is no longer read as a loop. A run
+  waiting for an approval, an answer or someone's attention is reported at once, so
+  the agent tells the person instead of polling. (#3726)
+
+- Seven notifications that already arrive as push (test finished, test questions
+  ready, improvement session finished, suite result re-evaluated, an eval suite
+  failed, a promotion went past its evals, a change went live for your agent) now
+  have a push switch in
+  **Settings → Notifications**, so their push can be turned off.
+
+- Changing pages in the event preferences no longer scrolls the list out from
+  under the pager, or past the search box and the column headers.
+
+- LiteParse finds the punctuation after a linked word in one pass: a word ending in tens of thousands of closing parentheses was recounted once for each and held an ingest worker for seconds.
+
+- PyMuPDF stops leaving out fills painted over a same-coloured fill once that has taken a million comparisons on a page, and keeps the rest as drawn: a page of thousands of disjoint fills in one colour held an ingest worker for seconds before its tables were looked for.
+
+- An escaped link opener in an uploaded document - `\[label](page.html)` or `\![chart](chart.png)` - is kept as literal text instead of losing its address as if it were an unsafe link.
+
+- A table written inside a fenced code block in a page LiteParse read keeps every column; it is an example, not a table to tidy.
+
+- PyMuPDF bounds the work of holding a page's highlighter-coloured fills against its tables, and of holding its tables against the lines that may leave them: a page of thousands of each held an ingest worker for seconds. Past the bound a page has no highlights, and its tables are not checked for leaving lines.
+
+- The knowledge base walkthrough has a stop for the Search tab.
+
+- A link in a heading PyMuPDF takes from a tagged PDF's structure tree keeps its address, instead of the heading being written as plain words.
+
+- LiteParse stops gathering a tagged page's heading words past the page's million-item bound and keeps the headings LiteParse wrote: thousands of headings naming one long marked run held an ingest worker for seconds.
+
+- A link address longer than 2,048 characters is refused before it is read: a Word document whose thousands of hyperlinks share one oversized target held an ingest worker for seconds while the same target was scanned for each.
+
+- PyMuPDF stops matching a page's pictures to its tagged figures at the page's million-comparison bound: a file of a thousand pictures under tens of thousands of figure tags held an ingest worker for seconds, and past the bound its pictures are described without alt text.
+
+- LiteParse's table tidying joins two columns only when one is a header over nothing and the other values under no header. It joined any two columns no row filled both of, so a sparse table's blank-headed credit column moved under Debit.
+
+- A tagged PDF's heading read by LiteParse goes to the line LiteParse wrote as a heading when an earlier paragraph repeats its words, instead of to that paragraph. LiteParse's figure alternative text is cut to 500 characters where it is read, as PyMuPDF's is.
+
+- PyMuPDF stops matching box-like paths to the text lines around them at the page's million-comparison bound, and skips paths too tall to sit behind a line: a page of thousands of tall boxes over thousands of lines held an ingest worker for seconds.
+
+- A knowledge base document's preview shows a picture whose description tag carries a link, instead of the tag as text.
+
+- Clicking Next and then Previous in a knowledge base's documents before the first page loads ends on the page clicked last.
+
+- A knowledge base's Sync tab scrolls inside its card, so a long list of sources or an open run log is no longer cut off at the bottom.
+
+- LiteParse no longer marks words as highlighted, or as a warning, under a fill or in a colour whose alpha is zero: a fully transparent yellow box over a line painted nothing, yet its words were indexed between `==`.
+
+- A tagged PDF's alternative text is cut to its 500 characters where it is read, once. A figure's `/Alt` of megabytes was hashed whole into the cache key of every picture it applied to, holding an ingest worker for seconds per picture.
+
+- A picture's tag carries its link only when the link is at most 300 characters. The tag is embedded whole, and a longer address took a chunk past what the chunk bound allowed for, which a model with a small input limit refused.
+
+- LiteParse's search for drawn figures stops at a page's million-comparison bound: a PDF of thousands of curved shapes and lines no longer holds an ingest worker for minutes after the parse.
+
+- A knowledge base document opened by somebody who may only read the base, or from a chat citation, offers no Parse or Index the API would refuse.
+
+- Deleting a knowledge base document after opening one no longer reports a failure for a deletion that succeeded, and a page of the documents list emptied from another session moves to the last page that still has documents.
+
+- A knowledge base's documents scroll inside their card, as Activity's and the user list's do: the tabs above and the pager below stay in view, instead of the whole page scrolling away from them.
+
+- Matching a PDF page's pictures to the links drawn over them stops at the page's million-comparison bound, as its text marks already did: a file of a thousand pictures under two hundred thousand links no longer holds an ingest worker for minutes.
+
+- LiteParse's borderless tables lose the empty columns it guessed and get a header it set apart from its values back over them, so a members column no longer reads as a header over nothing beside a column of unnamed numbers. The parsing benchmark now scores each table cell in its column, an empty one holding its place.
+
+- LiteParse gives a tagged PDF's figure alt text to pictures only when they stand in one column or one row. Pictures in a grid got it in row order, though the tree may list them column by column, so two of them could be described with each other's hint.
+
+- PyMuPDF keeps a drawn figure's labels with it when the PDF groups several in one text block, such as a schematic's `RS` beside `0.1 V`, and places the figure where it sits on the page even when the file draws it after the text below it. A row of a title block stays text.
+
+- A table cell's line breaks, which the parsers write as `<br>`, show as line breaks in the parse preview, chat and wherever else the console renders Markdown, instead of as the tag itself. Any other HTML still shows as text.
+
+- PyMuPDF no longer cuts text out of a table or a callout box that a web page draws with rounded corners. Chrome draws such a frame as a filled ring and each corner in several curves, so the box was read as a drawing and the text inside it was dropped as its labels.
+
+- LiteParse keeps a table whose cells are shaded, or merged across rows, as a table. Chrome prints both, and such a table was described as a picture, its text gone from the index.
+
+- PyMuPDF refuses a file that is not a PDF it can read (empty, damaged, an HTML page or a picture saved as `.pdf`) or one locked by a password with a message naming the file. An HTML page saved as `.pdf` used to crash ingestion with a bare `AssertionError`, and the library's messages named the file by its path on the worker.
+
+- PyMuPDF reads text drawn twice over itself once. Tools that fake bold or a shadow that way had every word indexed twice.
+
+- PyMuPDF spends at most a million comparisons per page matching headings, links, notes, bullets and highlights to its lines, and LiteParse as many matching a page's words to its links and highlights. A PDF with thousands of tagged headings or links on one page took minutes to parse; past the bound those marks are not matched and the lines read as plain text.
+
+- PyMuPDF reads a page in reading order when its file draws it otherwise: bottom line first, or each word as an object of its own in the order a design tool placed them. Such a page came out with its lines reversed or one word per paragraph in random order.
+
+- PyMuPDF drops zero-width spaces, word joiners, byte order marks and soft hyphens inside words, joins a word hyphenated at a line's end (U+2010 or a soft hyphen), reads a heading set in spaced-out letters as words, and joins a word around a space that does not move the pen, as PyMuPDF's own HTML writer draws a zero-width space. Each used to split the word in the index, so a search for it missed.
+
+- LiteParse reads a page turned by its `/Rotate` as it is shown. It read the page as stored, its lines reversed (half a turn) or its words in columns (a quarter).
+
+- LiteParse no longer writes `<u>` around text over a table cell's border or a ruling under a line.
+
+- LiteParse's OCR reads the Tesseract language packs the image installs. It used to ignore them and download `tessdata_best` from GitHub on first use, so a deployment without internet access failed to OCR every scan, and one with access fetched a model other than the one installed.
+
+- A code chip or a highlight drawn behind words of running text, as a web page's PDF has many, is no longer described as a picture. LiteParse sent each one to the image model and PyMuPDF dropped their words; a 112-page export of our capability reference went from 163 (LiteParse) and 231 (PyMuPDF) pictures to 11 and 7.
+
+### Security
+
+- The backend audit excepts four orjson advisories (PYSEC-2026-4403 to 4406) that have no fixed release: orjson arrives only through Mirage, which serializes what its mounts read with it. Track #4029 for the upstream fix and the removal of the named exception; any other advisory still fails the audit.
+- **A member may write at most 20 record comments a minute**, beside the table write limit, since each comment can notify every reader it names.
+- **A member may write into memory at most 30 times a minute**: creating, correcting, restoring or sharing a claim or a note, personal or shared. Each write keeps a revision and an audit entry, so without a rate one script could grow the database without end.
+- **A memory note keeps its 50 newest earlier versions, and a person's own notes hold at most 5,000,000 characters per organization, their history included.** Each edit kept the whole earlier body and each new note took up to 100,000 characters without a total, so one member could fill the database. Creating, correcting or restoring a note past the allowance is refused until a note is deleted, which frees its history with it.
+
+### Upgrading
+
+- A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.
+- Migration `backend/alembic/versions/0429_calendar_timeline_views.py` lets a saved table view be a calendar or a timeline. Downgrading is refused while such a view exists: remove those views first.
+- Migration `backend/alembic/versions/0430_tool_approval_plan.py` records a tool call that ran under an approved plan (`tool_approvals.decided_via = 'plan'` and `plan_approval_id`). Downgrading is refused while such a row exists.
+- Migration `backend/alembic/versions/0432_record_last_change_index.py` indexes each table's records by their latest change, for the Tables home. It is built inside the upgrade's transaction, so writes to table records wait for it on a large deployment.
+- Migration `backend/alembic/versions/0433_record_history_source.py` adds `virtual_table_record_history.source`, what made each change. Earlier rows stay empty; downgrading drops the column.
+- Migration `backend/alembic/versions/0434_record_comments.py` adds `record_comments`, comments and replies on table records. Downgrading drops every comment.
+- Migration `backend/alembic/versions/0435_table_number_counters.py` adds `virtual_table_counters` for automatic number columns. Downgrading is refused while any table has or ever had one, since its history keeps the column: delete such tables first.
+- Migration `backend/alembic/versions/0436_table_column_fills.py` adds `virtual_table_records.cell_meta`, `table_column_fills` and the `table_cells_review` notification type. Downgrading drops fills and filled-cell marks and deletes those notifications.
+- Migration `backend/alembic/versions/0437_memory_objects_and_history.py` adds audience-scoped memory identities, shared notes, claim revisions and evidence. Downgrading drops them.
+- Migration `backend/alembic/versions/0438_memory_source_agreement.py` tracks agreement on a memory claim apart from the Gmail event it first came from. Downgrading drops those columns.
+- Migration `backend/alembic/versions/0439_memory_workflow_sources.py` binds memory evidence to workflow deliveries. Downgrading deletes evidence that came from a workflow delivery.
+- Migration `backend/alembic/versions/0440_memory_note_revisions.py` adds `memory_note_revisions` and per-note opt-in to maintenance. Downgrading drops the revisions.
+- Migration `backend/alembic/versions/0441_memory_inbox_and_objects.py` adds memory aliases, backfill checkpoints and memory Inbox rules and decisions. Downgrading drops them.
+- Migration `backend/alembic/versions/0442_memory_consolidation_cursor.py` adds a consolidation checkpoint per memory scope. Downgrading drops it, and the next sweep starts from the beginning.
+- Migration `backend/alembic/versions/0443_memory_policy.py` stores dated relations, workflow authority and memory Inbox shadow outcomes. Downgrading drops them.
+- Migration `backend/alembic/versions/0444_memory_claim_supersedes_idx.py` indexes memory claim corrections so erasing a claim finds what references it.
+- Migration `backend/alembic/versions/0445_manual_shared_memory_notes.py` marks personal notes people wrote themselves and allows organization notes with no personal original. Downgrading drops the mark, and is refused while an organization note with no personal original exists.
+- Migration `backend/alembic/versions/0446_run_outcome_reports.py` adds `run_outcome_reports`, the outcomes reported for runs. Downgrading it drops the reports.
+- Migration `backend/alembic/versions/0447_morning_briefing.py` adds `organization_members.briefed_at` (nullable) and `agent_runs.held_back_calls` (default 0). Existing members read as never briefed, so the first morning after the upgrade covers the last 20 hours. Downgrading drops both columns.
+- Migration `backend/alembic/versions/0448_memory_claim_confirmed_at.py` adds `memory_claims.confirmed_at` (nullable): the latest time a source repeated a claim's value, so a delivery dated before it that arrives late becomes a dispute instead of replacing the value. Existing claims read as never repeated. Downgrading drops the column.
+- Migration `backend/alembic/versions/0449_record_comment_answers.py` adds `record_comment_answers`, whether the person who asked an agent in a record's comments posted or discarded its answer, and an index on the record a queued agent run was asked from. Nothing is backfilled. Downgrading drops both, so answers already decided appear again to their askers.
+- Migration `backend/alembic/versions/0450_fill_cells_run_as_writer.py` turns each queued cell of a running agent fill into `{"record", "user", "key"}`, naming who it is asked as; cells already queued keep the member their fill ran as. Downgrading keeps only the record ids, which then run as the fill's own member.
+- Migration `backend/alembic/versions/0451_record_history_retype.py` lets a record's history mark the rows a column's type change rewrote as `retype`, so a restore no longer replays a value in the column's old type; rows written before it stay `update`. Downgrading turns `retype` rows back into `update`.
+- Migration `backend/alembic/versions/0452_routines_trust_agent_on.py` makes a new organization's routines trust their agent by default. Existing organizations keep their setting.
+- Migration `backend/alembic/versions/0453_proactivity_on_by_default.py` turns the briefing and read-only watches on for a new organization by default. Existing organizations keep their settings.
+- Migration `backend/alembic/versions/0454_message_reactions.py` adds `message_reactions`, the emoji people put on chat messages. Downgrading drops every reaction.
+
+- The Outlook connection now also asks for the delegated Microsoft Graph permissions `Mail.ReadWrite` and `Mail.ReadWrite.Shared`. Add both to the Entra app registration behind the `microsoft_oauth_app` secret. An Outlook connection made before this release keeps polling, and its triggers keep working, but **Mark a message** fails with `OUTLOOK_WRITE_NOT_GRANTED` until somebody with `mcp:manage` reconnects the mailbox from the step's panel and accepts the new permission.
+
+- Migration `backend/alembic/versions/0455_image_prompt_exhaustive.py` replaces
+  the old built-in image description prompt with the new one in every knowledge base
+  that still holds the old text word for word. Other prompts, and the configuration
+  each document was read with, are unchanged.
+- Migration `backend/alembic/versions/0456_table_imports.py` adds `table_imports`, background CSV imports into tables. Their file parts are stored under each organization's media. Downgrading drops the table; stored parts of unfinished imports stay until the organization's media is purged.
+- Migration `backend/alembic/versions/0457_tables_review_guards.py` adds `table_fill_attempts`, one row per cell a column fill takes, for the daily limit, and `table_imports.targets`, each mapped column's type when an import starts. Downgrading drops both and turns imports stopped as `changed` into `failed`.
+- Migration `backend/alembic/versions/0458_tool_approval_call_id.py` adds `tool_approvals.tool_call_id`, the transcript call each approval decided. Earlier rows have none, so their plan receipts claim nothing about how a call was let run. Downgrading drops the column.
+- Migration `backend/alembic/versions/0459_workflow_run_notify.py` adds `workflow_runs.notify_when_done`, false for every existing run. Downgrading drops the column, and runs then end without telling anyone they were marked for.
+
+## [1.120.0] - 2026-12-10
+
+### Added
+
+- **Two more document parsers: a vision model and a Markdown server.** A collection can
+  read through a vision model behind an OpenAI-compatible API, such as dots.ocr,
+  olmOCR or a Qwen-VL on vLLM, which reads each page as a picture and suits scans,
+  handwriting and complex layouts, or through any server answering the documented
+  [Markdown contract](docs/file-processing.md#markdown-http), such as MinerU or Marker.
+  Both are *Document parser* service connections beside Docling Serve, with a Test
+  that checks the address, the key and, for a vision model, that the model is served.
+- **Organizations choose what reads chat attachments.** Under organization settings,
+  *Reading chat attachments* is the built-in reader, a document parser connection or
+  none, and an agent can choose its own under **Build**. A parser connection reads in
+  the background: the file's chip says it is being read and Send waits for it. An
+  agent with a workspace that opens originals gets the file without waiting for the
+  built-in reader. See [Who reads an attachment](docs/file-processing.md#who-reads-an-attachment).
+- Chats accept code, logs and other plain text (`.log`, `.jsonl`, `.go`, `.rs`,
+  `.java`, `.c`, `.cpp` and more), and operators can list further extensions in
+  `CHAT_EXTRA_UPLOAD_EXTENSIONS`, stored for agents with a workspace without being read.
+- **An App can ask an existing agent to do something.** A page may declare one of its
+  agent's subagents as an action; the person confirms, and the agent runs as them with
+  the request and the App task's files. Every agent run of a task continues one
+  conversation in the task's Project. The agent's questions appear above the page and
+  answering them continues the same run, and the files it presented open or download
+  from where they are kept. See [an agent as an action](docs/artifacts.md#agent-actions).
+- **Continue a failed test run from the failed step.** The canvas run bar offers
+  **Continue**: a test run of the current draft that starts at the failed step, where
+  the unchanged steps before it hand on what they output in the failed run. Steps that
+  decide the route run again, and a loop before the failed step runs its whole body
+  again, side effects included. The run bar keeps its step states after an edit, says
+  **Draft changed since last run**, and shows no state on a step edited since.
+- **Always the live version** in a **Run an agent** step follows the agent's live
+  version at run time, and fails with the reason instead of falling back when it cannot
+  run. The run card names the version that answered.
+- **Reused** and **Pinned** step states in the run view, with the original run's time
+  and link for a reused step, and **Open agent run** with an error reference on a failed
+  agent step.
+- **Keep this input for test runs** in the test dialog pins the input on the trigger,
+  so **Test draft** starts with it. The dialog prefills from the last test, shows each
+  field's type, explains JSON mistakes with their line and column, and formats JSON.
+- **Edited since pinned** warns when a pinned step's settings change after it was
+  pinned. **Pin step** and **Unpin step** are in the step's right-click menu.
+- **Quick Log values.** Messages can use `{{output}}`, `{{input}}` and `{{error}}`, and
+  new quick logs write the step's output or error by default. The message editor lists
+  the values on `{{` and has an insert button. The Logs page shows test runs by default,
+  has a **Test runs** switch and a **Last run only** filter.
+- **Floo** is in the MCP server catalog, under Development: an agent can create, deploy
+  and manage Floo web apps with their hosting, Postgres, auth, scheduled jobs and storage.
+  It connects with a Floo API key.
+
+### Changed
+
+- **A channel's live status speaks the sender's language.** While the agent works, the
+  message it is writing says what it is doing - "Searching the web…", "Preparing the
+  answer…", a browse that needs a person, the elapsed time, Slack's "is thinking…",
+  Discord's "On it." - in the linked member's console language, as the rating card and
+  the commands already do. French is translated; other languages fall back to English.
+- **Data** on a step's parameter is a searchable tree with steps folded until needed,
+  and a text value's preview keeps its line breaks and folds long text.
+- Pinned data is now named **Pin step**, **Unpin step** and **Edit pinned data**.
+- New quick logs write each step's output into their lines by default. Log lines are
+  read by the people who can read the run, so the audience does not change; existing
+  quick logs keep their message.
+- The workflow **Logs** page includes test runs unless its **Test runs** switch is
+  off, so a saved Logs link without `test=0` now shows test lines too. Alert links
+  name `test=0`; the API still leaves test runs out unless `include_test` is set.
+
+### Fixed
+
+- **The Mac disk images are notarized too.** The app inside was notarized, but the
+  `.dmg` around it was only signed, so Gatekeeper rejected the download itself as
+  "Unnotarized Developer ID". Releases now notarize and staple each disk image before
+  publishing it.
+- With **Tool search** on and search running locally (`keywords`, `local_bm25`, or `auto` on a model without native tool search), the description of `search_tools` now tells the model to look for a tool by the action it performs, such as "search documents", and then to call that tool with the user's question. Before, a model told to search the knowledge base often sent its question to `search_tools` and got an unrelated tool or nothing back, so it searched again or answered without the knowledge base.
+- **Download** and **Open** on a file card in a chat no longer answer "No such file"
+  for a file that is there. The card named the file as the agent's sandbox saw it
+  (`/workspace/report.pdf`) and the workspace listing named it `report.pdf`; the
+  server now matches the two the way the console does, so cards in earlier
+  conversations download too. A file in a workspace too deep or too large for its
+  listing is read from the sandbox host instead of being called missing, a refused
+  download no longer stays on the card once the file can be read, and an agent can
+  no longer present a file outside the workspace's own folders, such as `/tmp`, as
+  a card that could never be opened. Until its listing has answered, a card shows a
+  placeholder instead of flashing "deleted or moved" when a turn ends.
+- **SharePoint and OneDrive sources download their files again on tenants that
+  refuse pre-authenticated URLs.** A sync listed the library and then failed every
+  file with *SharePoint answered HTTP 401*: it fetched each file from the
+  `tempauth` address Graph hands out, which a tenant can already refuse and
+  Microsoft retires for every tenant on 1 April 2027. Files now come from Graph's
+  `contentStream`, with the app's token, and the worker no longer connects to the
+  tenant's `*.sharepoint.com` hosts. The OneDrive / SharePoint **Read file** and
+  Word **Read document** tools read the same way.
+- A right-button drag on the canvas no longer opens the step picker in Windows browsers.
+- A refused run names the step instead of its id.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0429_document_parser_readers.py` adds the
+  reading state to `chat_files`, the attachment reader to `organizations` and a
+  `model` column to `service_connections`, and renames `docling_connection_id` to
+  `parser_connection_id` in every stored ingestion configuration. A client that sends
+  `docling_connection_id` must send `parser_connection_id`. Downgrading moves
+  collections on a vision model or Markdown server back to PyMuPDF and deletes those
+  connections.
+- New settings: `CHAT_ATTACHMENT_READ_WAIT_SECONDS` (120), `CHAT_ATTACHMENT_READ_MAX_PAGES`
+  (300), `CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS` (1800), `CHAT_ATTACHMENT_READS_PER_MINUTE`
+  (20), `CHAT_ATTACHMENT_ORG_READS_PER_MINUTE` (60) and `CHAT_EXTRA_UPLOAD_EXTENSIONS`
+  (empty). The defaults need no change.
+- Migration `backend/alembic/versions/0430_app_task_conversation.py` adds
+  `conversation_id` to `app_tasks`, the conversation an App task's agent runs continue.
+- Migration `backend/alembic/versions/0431_node_attempt_stand_in.py` adds `node_attempts.stand_in` and
+  `workflow_runs.reused_node_ids`, both nullable, with no backfill.
+
+## [1.119.0] - 2026-12-10
+
+### Added
+
+- **Releases can submit the iPhone app to App Store review.** With the repository
+  variable `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release whose app sources
+  changed since the version on the App Store is processed, attached to a new App Store
+  version with release notes and submitted; it goes live once Apple approves it. A
+  version still in review or a rejection holds later releases in TestFlight, and a
+  manual **App release** run with `app_store` submits anyway. The app now declares
+  standard encryption only, so no export compliance question blocks a submission.
+- **Remove headers and footers** for LiteParse, in a knowledge base's **Edit** dialog and as `liteparse_remove_headers_footers` in the collection's configuration and in an upload's override, on by default. It removes running headers and footers by the same rule as PyMuPDF; off, every line stays.
+- **Maximum picture size** is a new setting for a knowledge base, in a knowledge base's **Edit** dialog and as `image_description.max_image_area_percent` in the collection's configuration and in an upload's override. A picture drawn over more than this share of its page (90% by default; 100 keeps every picture), such as a full-page background or a scan behind its own text, is not described. A page with no text of its own keeps such a picture, so an export that is one image per page, or a scan read with OCR off, is still described. The upload preview lists such pictures as too large, and each picture PyMuPDF does not describe on its own with its reason.
+- PyMuPDF reads more of a PDF's structure. In Markdown output, headings come from the PDF's outline (bookmarks) as `#` headings, bold and italic text is `**bold**` and `*italic*`, and highlighted text is `==highlighted==`. In both outputs, a line that starts with a bullet glyph is a list item, and a footnote linked to its reference moves right after the paragraph that cites it, as `[^1]` and `[^1]: note` in Markdown and `[1]` in plain text. Text set in the Symbol font, such as Greek letters and µ written by Word or LibreOffice, reads as the characters the page shows instead of Latin letters or unreadable codes. A PDF without an outline gets no headings; font sizes are not used to guess them.
+- PyMuPDF keeps a PDF's web links in Markdown output as `[text](address)`, so an agent can give the address to the user. Only `http`, `https` and `mailto` addresses are written; a link inside a table or a heading keeps its text only.
+
+### Fixed
+
+- LiteParse no longer loses body text near the top of a page. Its own header and footer removal also dropped lines such as "Hall B, doors open 08:30" under each day's heading, and the first lines of a page; it is no longer used.
+- Running headers and footers are found line by line for PyMuPDF and LiteParse, so a header that sits in one text block with the page's first heading is found too. A line counts when its text repeats, or differs only in the page number, on at least 70% of the pages or of the odd or even pages. The first page each one is on keeps it, so a name that only a running header carries, such as a hotel's in its handbook, stays in the document once. Before, a number anywhere in the line was ignored, so a top line such as "Day 1 - 13 May" could count as a header.
+- PyMuPDF reads a table exported from Word with its real columns. A shaded cell that Word paints twice, once inset by the cell margin, made a six-column table come out with eighteen. A text block that runs across two tables, or from one table into the next, no longer indexes the second table's values twice, once in the table and once as loose lines.
+- LiteParse keeps the line breaks inside a table cell as `<br>`, so a cell holding a multi-line SQL statement or a wrapped address no longer reads as one run of words. A cell is changed only where its lines hold exactly the text LiteParse read for it; the text itself never changes.
+- PyMuPDF describes what a page shows rather than only a picture's stored bytes. A photo pasted over part of a diagram, an arrow or label drawn on a screenshot, a white box hiding part of a picture and a clip path cropping it are rendered as the page shows them; pictures overlapping one another, such as a screenshot with an inset zoom, are described once as one picture; a picture hidden under another, placed twice or cut away is not described. A line drawing stored as black ink with a transparency mask is no longer sent to the model as a black box, and a gradient bar with its title over it is described with the title.
+- PyMuPDF no longer takes a frame around a section of text for a drawn figure. A bordered box exported as a one-column table, a heading row over its paragraphs, was rendered as a picture and its heading and paragraphs left the text. Parts of one drawing whose areas overlap, such as boxes fanning out from an order code, are one figure instead of several overlapping ones.
+- LiteParse describes figures a page draws out of lines and shapes (wiring diagrams, flow charts, org charts, charts) as pictures, by the same rule as PyMuPDF: a box's name goes with its figure and leaves the text, while paragraphs and frames around text stay. Overlapping pictures, such as a screenshot with an inset zoom, are described once as one picture. LiteParse exposes no clip paths, so a picture covered or cropped by another is still described as stored.
+- LiteParse writes a PDF's web links in Markdown output on the words they cover. Its own link output dropped some links and put others on the line above, such as `[and lifts on every](…)` for a link on "step-free entrance plan"; links are now placed from the page's link annotations, and a paragraph whose words cannot be matched to its text keeps its text without links. A full stop or comma after a link stays outside it, as in GitHub's links. Only `http`, `https` and `mailto` addresses are written.
+- A PDF's typeset ligatures read as their letters, so `ﬂoor` and `Konﬁguration` read `floor` and `Konfiguration`: in a PyMuPDF knowledge base, where a search for them now finds the passage, and in the text of a PDF attached to a chat, read from a connected account's files or extracted by a workflow's document step. `ß`, umlauts and `œ` are letters, not ligatures, and stay as they are.
+- A link's address no longer goes into a chunk's embedding or its keyword score: `[the pricing page](https://…)` is embedded and scored as `the pricing page`, and Markdown backslash escapes such as `1\. Step` are dropped from the embedded text too. The stored chunk and its citation keep the address. Keyword scoring applies to every chunk at once; a chunk stored before keeps its embedding until the collection is re-ingested.
+- A member of several organizations can attach files in chat again. The console's
+  upload proxy dropped the selected organization, so with no personal or default
+  organization every attachment was refused with 400 (#3989).
+
+### Upgrading
+
+- Re-ingest a PyMuPDF collection with tables exported from Word, and a LiteParse collection with tables whose cells hold several lines, to get the fixed tables.
+- Re-ingest a PyMuPDF collection that describes pictures to get the pictures as the page shows them and the text of framed sections back. Full-page pictures are no longer described; set **Maximum picture size** to 100 to keep describing them.
+- Re-ingest a PyMuPDF collection to get headings, emphasis, lists, footnotes, Symbol-font characters and ligatures as letters in its text.
+- Re-ingest PyMuPDF and LiteParse collections to apply the new header and footer rule. A running header or footer now stays on the first page it appears on; switch **Remove headers and footers** off to keep every line.
+- Re-ingest a collection with links in its text to leave link addresses out of its embeddings, and a PyMuPDF or LiteParse collection to get its web links.
+
+## [1.118.1] - 2026-12-09
+
+### Changed
+
+- The iPhone app is on the App Store as [AgenticOS by Vstorm](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). The README's download buttons and the mobile guide link to it; Android remains a development build.
+
+### Fixed
+
+- Mac release builds sign the desktop widget with the Developer ID certificate again. In 1.118.0 the widget's temporary keychain was left out of the keychain search list, so `codesign` found no identity and the release shipped without Mac installers.
+
+## [1.118.0] - 2026-12-09
+
+### Added
+
+- Every desktop release also carries its installers under version-free names, such as `AgenticOS_aarch64.dmg` and `AgenticOS_x64-setup.exe`, so `https://github.com/vstorm-co/agenticos/releases/latest/download/<name>` always serves the newest version. The README opens with download buttons for macOS, Windows and Linux that use these links.
+
+### Changed
+
+- The Mac app is signed with the Developer ID of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog or a trip to **Privacy & Security → Open Anyway**. The first update from 1.117.0 or earlier changes the app's signing identity, so macOS asks once more for Screen Recording and Microphone access. The install script and the Homebrew tap now check releases against the Developer ID certificate.
+
+### Upgrading
+
+- Mac desktop users who installed 1.117.0 or earlier grant Screen Recording and Microphone again after the first update, because the release certificate changed to Developer ID. `scripts/install_macos.sh` reads the pin from `main`, so it refuses to install a self-signed release (1.117.0 or earlier) by tag; download such a DMG from its release page instead.
+
+## [1.117.0] - 2026-12-09
+
+### Added
+
+- A routine can have its agent's Teams bot post each answer into a Teams group chat, not only a team channel. Under **Also post the answer to Teams** the creator sees the group chats the agent's bot is in that Teams lists their linked account in. A group chat is private to its people, so only the routine's creator can choose one. The post stops when somebody else changes anything but the routine's pause, and Teams is asked again before every post, so a creator who left the chat stops it too. `GET /channels/teams-conversations` takes `agent_id` and lists the caller's own group chats with the channels.
+- A workflow waiting on a person now tells them on the channels they chose. Approvals of **Ask for approval** and **Call an MCP tool** steps, and questions an agent step asks, are a new **Workflow approvals and questions** notification (`workflow_input_requested`), with its own switches for in-app, email, push and linked chats in **Settings > Notifications**; before, a step's approval reached the console only. A tool call an agent step's agent stops on notifies the agent's approval audience as before, and the notification now names the workflow it waits in.
+- A workflow run's page shows what it waits on: a waiting step reads **Waiting for a decision** or **Waiting for an answer**, and **Waiting on your decision** lists the step approvals and the agent steps' tool calls the reader may decide, with the same controls as the Approvals tab. `GET /workflow-approvals` takes `workflow_run_id`, `GET /approvals` takes `run_id` (repeatable), and a waiting step's read carries `waiting_agent_run_id`.
+
+### Changed
+
+- A routine posts into Teams only through its own agent's bot. The picker lists that bot's conversations, and choosing another agent's bot's channel is refused as not found. Routines that already post elsewhere keep posting until their Teams target is changed.
+- The **Run as me** hint says that turning it off runs the routine as the agent, with only the agent's own access. While a routine runs as you and posts into Teams, the Teams field warns that an answer can carry your memory and your own connections into the chat.
+
+### Fixed
+
+- A button pressed in a chat to approve, reject or answer continues the run in the thread's own queue. Before, the run continued beside the thread's queue, so a message sent meanwhile started a second turn that met the busy workspace and was refused with "This conversation's workspace has an active writer or an unresolved revert."; it now waits for the continued run. The press is still acknowledged at once.
+- A run refused while it is being prepared, such as one that finds the conversation's workspace busy, is recorded as failed with the reason straight away. Before, a chat turn committed it as running, and every later message in the thread was refused until the stale-run sweep ended it a few minutes later.
+- A run or workflow step that answers in a structured output schema resumes after it pauses for an approval or a question. Building the agent wrote a title and description into the step's schema, so the resumed run no longer matched the configuration recorded when it paused and was refused with `HISTORY_DESTINATION_CHANGED`. A run that paused on an earlier version still carries the changed schema and has to be started again.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0428_workflow_input_notices.py` allows the new notification type in `notifications` and `notification_preferences`. Downgrading deletes those notifications and preferences.
+
+## [1.116.0] - 2026-12-09
+
+### Added
+
+- A message can be reported from the flag under it: an agent's answer, or a message a teammate wrote. The report form asks for a reason and an optional note. For a teammate's message it can also block the author. Reporting goes through `POST /conversations/{id}/messages/{message_id}/report`. See [reported messages](docs/governance.md#reported-messages).
+- **Members → Reports** lists reported messages for people whose role holds `members:manage`, filtered by status. **Dismiss** closes a report. **Remove message** deletes the message for everyone and closes every open report about it. These go through `GET /content-reports` and `POST /content-reports/{id}/dismiss` or `/remove-content`. Each new report sends a `content_reported` notification that never quotes the message, and the notification can be turned off per channel in Settings → Notifications.
+- Blocking a member folds their messages to one line for the person who blocked them, in every chat of the organization, with **Show** to open one. **Settings → Account & security → Blocked members** lists blocks with **Unblock** (`GET /users/me/blocks`, `DELETE /users/me/blocks/{user_id}`). The blocked member is not told.
+- The phone app asks once per account, before the first message, for consent to send messages to the AI providers and models the organization configured, and names them. The consent is stored on the account (`GET /users/me/ai-processing`, `POST /users/me/ai-processing/consent`). The web console and the desktop app do not ask.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0427_content_reports.py` creates the `content_reports` and `member_blocks` tables, adds `users.ai_processing_consented_at`, and allows the `content_reported` notification type. Downgrading deletes `content_reported` notifications and preferences, and drops the reports and blocks.
+- Reports are rate limited by `RATE_LIMIT_ARTIFACT_SHARE_REQUESTS_PER_HOUR`, 10 an hour per person by default, the same allowance as requests to share a page.
+
 ## [1.115.0] - 2026-12-08
 
 ### Added
@@ -24343,7 +25669,26 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...HEAD
+[1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
+[1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
+[1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
+[1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
+[1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
+[1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
+[1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
+[1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
+[1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
+[1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1
+[1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0
+[1.122.0]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...v1.122.0
+[1.121.0]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...v1.121.0
+[1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0
+[1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
+[1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
+[1.118.0]: https://github.com/vstorm-co/agenticos/compare/v1.117.0...v1.118.0
+[1.117.0]: https://github.com/vstorm-co/agenticos/compare/v1.116.0...v1.117.0
+[1.116.0]: https://github.com/vstorm-co/agenticos/compare/v1.115.0...v1.116.0
 [1.115.0]: https://github.com/vstorm-co/agenticos/compare/v1.114.0...v1.115.0
 [1.114.0]: https://github.com/vstorm-co/agenticos/compare/v1.113.0...v1.114.0
 [1.113.0]: https://github.com/vstorm-co/agenticos/compare/v1.112.0...v1.113.0

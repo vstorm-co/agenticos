@@ -32,6 +32,8 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// The locale-aware router wraps next/navigation's, which this file mocks in part.
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   // The header's "?" reads the path to decide whether this page has tips.
@@ -271,6 +273,7 @@ describe("the agents gallery filter", () => {
       expect(screen.getAllByRole("button", { name: "New agent" })).toHaveLength(2),
     );
     const create = screen.getAllByRole("button", { name: "New agent" });
+    expect(create.filter((button) => button.hasAttribute("data-phone-create"))).toHaveLength(1);
     await userEvent.click(create[create.length - 1]!);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

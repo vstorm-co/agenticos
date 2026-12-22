@@ -18,7 +18,7 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.project import ProjectCreate, ProjectUpdate
@@ -79,7 +79,7 @@ class _Access:
 
 
 def _service(project: MagicMock | None, *held: Perm) -> ProjectService:
-    service = ProjectService(MagicMock())
+    service = ProjectService(MagicMock(scalar=AsyncMock(return_value=None)))
     service.workspaces = MagicMock(
         project_files=AsyncMock(return_value=None),
         project_bytes=AsyncMock(return_value=b"data"),
@@ -147,7 +147,7 @@ class TestWhoMaySeeAndChangeIt:
 
 
 class TestCreatingAndChanging:
-    async def test_explicit_automatic_selection_pins_an_available_sandbox(self) -> None:
+    async def test_automatic_selection_pins_an_available_sandbox_by_default(self) -> None:
         created = _project()
         service = _service(None)
         host = MagicMock(id=uuid.uuid4())
@@ -157,10 +157,7 @@ class TestCreatingAndChanging:
             patch.object(module.project_repo, "create", AsyncMock(return_value=created)) as create,
             patch.object(module, "record_audit", AsyncMock()),
         ):
-            assert (
-                await service.create(_ctx(), ProjectCreate(name="Launch", backend="auto"))
-                is created
-            )
+            assert await service.create(_ctx(), ProjectCreate(name="Launch")) is created
         assert create.await_args.kwargs["backend"] == "service"
         assert create.await_args.kwargs["visibility"] == "private"
         # On that host: a new organization default must not open it an empty one.
@@ -408,7 +405,7 @@ class TestListing:
         ):
             page = await service.list_projects(_ctx(), search="lau")
 
-        assert listed.await_args.kwargs["see_all"] is True
+        assert listed.await_args.kwargs["view_scope"] is Scope.ALL
         first, second, third = page.items
         assert first.has_unread_chats and not second.has_unread_chats
         assert (third.default_agent_id, third.default_agent_name) == (None, None)
@@ -417,10 +414,12 @@ class TestListing:
         assert (second.default_agent_id, second.default_agent_name) == (None, None)
         # Runnable, not merely visible: a new chat starts with it.
         assert accessible.await_args_list[2].args[3] is Perm.AGENTS_RUN
+        assert first.can_edit_task_board is None
         assert first.shared_groups == ["Finance"]
         assert (second.chat_count, second.can_use, second.default_agent_name) == (0, False, None)
 
-    async def test_one_project_reads_the_same_way(self) -> None:
+    @pytest.mark.parametrize("usable", [False, True])
+    async def test_one_project_reads_the_same_way(self, usable: bool) -> None:
         project = _project(sandbox_connection_id=uuid.uuid4())
         service = _service(None)
         with (
@@ -430,13 +429,22 @@ class TestListing:
                 AsyncMock(return_value={project.sandbox_connection_id: "Local sandbox"}),
             ),
             patch.object(module.project_repo, "chat_activity", AsyncMock(return_value={})),
+            patch.object(
+                module, "may_edit_board_table", AsyncMock(return_value=True)
+            ) as edit_board,
             patch.object(module, "groups_sharing", AsyncMock(return_value={project.id: []})),
-            patch.object(module, "accessible_ids", AsyncMock(side_effect=[set(), set(), set()])),
+            patch.object(
+                module,
+                "accessible_ids",
+                AsyncMock(side_effect=[{project.id} if usable else set(), set(), set()]),
+            ),
             patch.object(module.agent_repo, "get_many", AsyncMock(return_value={})),
         ):
             read = await service.read(_ctx(), project)
         assert (read.name, read.chat_count, read.can_edit) == ("Launch", 0, False)
 
+        assert read.can_edit_task_board is usable
+        assert edit_board.await_count == int(usable)
         assert read.sandbox_connection_name == "Local sandbox"
 
 
@@ -902,10 +910,7 @@ def test_file_paths_cannot_contain_control_characters() -> None:
         project_path("a\x00b")
 
 
-@pytest.mark.parametrize("backend", [None, "state"])
-async def test_a_project_defaults_to_stored_files_even_when_a_sandbox_is_available(
-    backend: str | None,
-) -> None:
+async def test_explicit_stored_files_even_when_a_sandbox_is_available() -> None:
     created = _project(backend="state")
     service = _service(None)
     connections = MagicMock(ensure_local_connection=AsyncMock())
@@ -914,11 +919,7 @@ async def test_a_project_defaults_to_stored_files_even_when_a_sandbox_is_availab
         patch.object(module.project_repo, "create", AsyncMock(return_value=created)) as create,
         patch.object(module, "record_audit", AsyncMock()),
     ):
-        request = (
-            ProjectCreate(name="Notes")
-            if backend is None
-            else ProjectCreate(name="Notes", backend="state")
-        )
+        request = ProjectCreate(name="Notes", backend="state")
         await service.create(_ctx(), request)
     assert create.await_args.kwargs["backend"] == "state"
     assert create.await_args.kwargs["sandbox_connection_id"] is None
@@ -963,12 +964,9 @@ async def test_project_sandbox_selection_refuses_inactive_unavailable_and_unauth
             )
         with pytest.raises(BadRequestError):
             await service.create(_ctx(), ProjectCreate(name="Build", backend="service"))
-        with (
-            patch.object(module.AuthContext, "has", return_value=False),
-            pytest.raises(AuthorizationError),
-        ):
+        with pytest.raises(AuthorizationError):
             await service.create(
-                _ctx(),
+                _ctx(OrgRoleName.VIEWER),
                 ProjectCreate(name="Build", backend="service", sandbox_connection_id=host.id),
             )
 

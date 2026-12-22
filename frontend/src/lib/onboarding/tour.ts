@@ -96,6 +96,9 @@ export const WORKSPACE_DETAIL = "workspace-detail";
 /** A table's detail view, `/tables/<id>`, collapsed to one identity the same way. */
 export const TABLE_DETAIL = "table-detail";
 
+/** One record opened as a page, `/tables/<id>/records/<record>`: "?"-only, like its table. */
+export const TABLE_RECORD = "table-record";
+
 /**
  * One workflow's runs, `/workflows/<id>/runs`, collapsed the same way. Not
  * `/workflows/runs` - every workflow's runs - which is a page of its own.
@@ -196,7 +199,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "deployment-console-navigation",
     page: "/admin/settings",
     target: "deployment-console-navigation",
-    activate: "deployment-identity-tab",
+    activate: ["deployment-identity-tab", "deployment-console-expand"],
     optional: true,
   },
   {
@@ -227,26 +230,28 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "personal-console-navigation",
     page: SETTINGS_DETAIL,
     target: "personal-console-navigation",
-    activate: "personal-console-navigation-open",
+    activate: ["personal-console-expand", "personal-console-navigation-open"],
     optional: true,
   },
   {
     id: "personal-console-catalogs",
     page: SETTINGS_DETAIL,
     target: "personal-console-catalogs",
+    activate: "personal-console-expand",
     optional: true,
   },
   {
     id: "personal-console-notices",
     page: SETTINGS_DETAIL,
     target: "personal-console-notices",
+    activate: "personal-console-expand",
     optional: true,
   },
   {
     id: "deployment-chat-costs",
     page: "/admin/settings",
     target: "deployment-chat-costs",
-    activate: "deployment-identity-tab",
+    activate: ["deployment-identity-tab", "deployment-console-expand"],
     optional: true,
   },
   {
@@ -478,6 +483,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "chat-plan", page: ROUTES.CHAT, target: "chat-plan", optional: true },
   // Only where an agent has drawn something in the conversation on screen.
   { id: "chat-visual", page: ROUTES.CHAT, target: "chat-visual", optional: true },
+  {
+    id: "chat-choice",
+    page: ROUTES.CHAT,
+    target: "chat-choice",
+    permission: Perm.artifactsCreate,
+    optional: true,
+  },
   { id: "chat-mcp-app", page: ROUTES.CHAT, target: "chat-mcp-app", optional: true },
   { id: "chat-environments", page: ROUTES.CHAT, target: "chat-environments", optional: true },
   {
@@ -527,14 +539,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.AGENTS,
     target: "agents-templates",
     activate: "page-secondary-actions",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   {
     id: "agents-new",
     page: ROUTES.AGENTS,
     target: "agents-new",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   { id: "agents-filters", page: ROUTES.AGENTS, target: "agents-filters" },
@@ -822,7 +834,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-new",
     page: ROUTES.SKILLS,
     target: "skills-new",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   {
@@ -830,7 +842,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-import",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
   },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
@@ -839,7 +851,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-gallery",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   { id: "skills-list", page: ROUTES.SKILLS, target: "skills-list", permission: Perm.skillsView },
@@ -914,7 +926,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-new-fork",
     page: SKILL_DETAIL,
     target: "skill-new-fork",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     optional: true,
   },
   {
@@ -1003,7 +1015,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "context-new",
     page: ROUTES.CONTEXT,
     target: "context-new",
-    permission: Perm.contextEdit,
+    permission: Perm.contextCreate,
     inTour: true,
   },
   {
@@ -1043,7 +1055,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "datasets-new",
     page: ROUTES.DATASETS,
     target: "datasets-new",
-    permission: Perm.datasetsEdit,
+    permission: Perm.datasetsCreate,
     inTour: true,
   },
   {
@@ -1146,6 +1158,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
   { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
   {
+    id: "workflow-run-approvals",
+    page: WORKFLOW_RUN_DETAIL,
+    target: "workflow-run-approvals",
+    optional: true,
+  },
+  {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,
     target: "workflow-run-questions",
@@ -1163,13 +1181,19 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
-  // Published artifacts - pages agents wrote. Nothing to create here (a run
-  // publishes one), so a single describing stop on the list, view-gated.
+  { id: "explore", page: ROUTES.EXPLORE, target: "explore" },
   {
     id: "artifacts-list",
     page: ROUTES.ARTIFACTS,
     target: "artifacts-list",
     permission: Perm.artifactsView,
+  },
+  {
+    id: "app-create",
+    page: ROUTES.ARTIFACTS,
+    target: "app-create",
+    permission: Perm.artifactsCreate,
+    optional: true,
   },
   // Grouping by department (#2124): only where the organization has groups.
   {
@@ -1291,7 +1315,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "knowledge-new",
     page: ROUTES.RAG,
     target: "knowledge-new",
-    permission: Perm.collectionsEdit,
+    permission: Perm.collectionsCreate,
     inTour: true,
   },
   {
@@ -1346,8 +1370,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.connectionsManage,
   },
 
-  // The collection detail, entered from the Knowledge list. Three tabs since
-  // #939, so each stop selects its own: the header and the stats strip are above
+  // The collection detail, entered from the Knowledge list. Its tabs each have a
+  // stop that selects its own tab: the header and the stats strip are above
   // them and need no `activate`, and the three sections below do.
   { id: "kb-header", page: KB_DETAIL, target: "kb-header", permission: Perm.collectionsView },
   {
@@ -1357,6 +1381,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "kb-tab-documents",
     permission: Perm.collectionsView,
     inTour: true,
+  },
+  {
+    id: "kb-search",
+    page: KB_DETAIL,
+    target: "kb-search",
+    activate: "kb-tab-search",
+    permission: Perm.collectionsView,
   },
   {
     id: "kb-ingestion",
@@ -1420,6 +1451,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   {
+    id: "tables-start-with",
+    page: ROUTES.TABLES,
+    target: "tables-start-with",
+    permission: Perm.tablesCreate,
+    inTour: true,
+  },
+  {
     id: "tables-catalog",
     page: ROUTES.TABLES,
     target: "tables-catalog",
@@ -1458,6 +1496,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "page-secondary-actions",
   },
   { id: "table-view-tabs", page: TABLE_DETAIL, target: "table-view-tabs" },
+  // A record opened as a page. Ungated for the same reason as the table's own
+  // steps: anyone who can open the table can comment and read its history.
+  { id: "table-record-comments", page: TABLE_RECORD, target: "record-comments" },
+  { id: "table-record-activity", page: TABLE_RECORD, target: "record-activity" },
 
   { id: "orgs-new", page: ROUTES.ORGS, target: "orgs-new" },
 
@@ -1485,7 +1527,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-proactivity-model",
     activate: ["org-tab-assistant", "org-proactivity-expand"],
     permission: Perm.budgetsManage,
-    anyPermission: [Perm.connectionsManage],
+    anyPermission: [Perm.modelsManage],
     optional: true,
   },
   {
@@ -1529,8 +1571,26 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.budgetsManage,
     optional: true,
   },
+  // Reported messages: the tab and its list exist only for `members:manage`.
+  {
+    id: "org-reports",
+    page: ORG_MEMBERS,
+    target: "org-reports",
+    activate: "org-tab-reports",
+    permission: Perm.membersManage,
+  },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },
+  // The organization's own roles: the list is everybody's to read, defining one
+  // is Owner's and Admin's (`roles:manage`), and the button renders only for them.
+  { id: "org-custom-roles", page: ORG_ROLES, target: "org-custom-roles" },
+  {
+    id: "org-custom-roles-new",
+    page: ORG_ROLES,
+    target: "org-custom-roles-new",
+    permission: Perm.rolesManage,
+    optional: true,
+  },
   {
     id: "org-retention",
     page: ORG_RETENTION,
@@ -1569,7 +1629,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "vault-new",
     page: ROUTES.VAULT,
     target: "vault-new",
-    permission: Perm.secretsEdit,
+    permission: Perm.secretsCreate,
     inTour: true,
   },
   {
@@ -1708,7 +1768,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "projects-new",
     page: ROUTES.PROJECTS,
     target: "projects-new",
-    permission: Perm.projectsEdit,
+    permission: Perm.projectsCreate,
+  },
+  {
+    id: "projects-import",
+    page: ROUTES.PROJECTS,
+    target: "projects-import",
+    permission: Perm.projectsCreate,
   },
   {
     id: "projects-list",
@@ -1740,7 +1806,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "remote-agents-register",
     page: ROUTES.REMOTE_AGENTS,
     target: "remote-agents-register",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
   },
 
   {
@@ -1753,7 +1819,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "event-sources-create",
     page: ROUTES.EVENT_SOURCES,
     target: "event-sources-create",
-    permission: Perm.eventSourcesEdit,
+    permission: Perm.eventSourcesCreate,
   },
   {
     id: "event-sources-deliveries",
@@ -1864,6 +1930,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // written something - and an unmarked step waits four seconds for an element
   // an empty store never mounts (#1594).
   { id: "memory-views", page: SETTINGS_DETAIL, target: "memory-views", optional: true },
+  {
+    id: "memory-create-claim",
+    page: SETTINGS_DETAIL,
+    target: "memory-create-claim",
+    optional: true,
+  },
+  { id: "memory-create-note", page: SETTINGS_DETAIL, target: "memory-create-note", optional: true },
   { id: "my-memory", page: SETTINGS_DETAIL, target: "my-memory", optional: true },
   // Optional too: the section renders only where something is on record about the person.
   { id: "my-claims", page: SETTINGS_DETAIL, target: "my-claims", optional: true },
@@ -1933,6 +2006,7 @@ export function pageKey(path: string): string {
   if (path.startsWith(`${ROUTES.SETTINGS}/`)) return SETTINGS_DETAIL;
   if (path.startsWith(`${ROUTES.DOCUMENTS}/`)) return WORKSPACE_DETAIL;
   if (path.startsWith(`${ROUTES.PROJECTS}/`)) return PROJECT_DETAIL;
+  if (/^\/tables\/[^/]+\/records\/[^/]+/.test(path)) return TABLE_RECORD;
   if (path.startsWith(`${ROUTES.TABLES}/`)) return TABLE_DETAIL;
   if (path.startsWith(`${ROUTES.ARTIFACTS}/`)) return ARTIFACT_DETAIL;
   if (/^\/workflows\/[^/]+\/runs\/[^/]+$/.test(path)) return WORKFLOW_RUN_DETAIL;

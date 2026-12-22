@@ -607,6 +607,27 @@ class TestThinking:
         assert responses[-1]["parts"][0]["tool_name"] == "final_result"
         assert payload["requests"][0]["input_tokens"] > 0
 
+    async def test_a_run_told_not_to_keep_its_messages_keeps_only_its_cost(self, recorded_manifest):
+        """Material that must not outlive its job - a person's edited draft - leaves no
+        copy in the run's manifest, which still says what the run cost."""
+        get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
+        with get_slug, limits, version, profiles, create, finish as finish_run:
+            await ProactiveThinker(_session()).think(
+                _ctx(),
+                feature="nightly",
+                output_type=NightlyReading,
+                instructions="Read.",
+                prompt='{"edited": "Hi Anna"}',
+                keep_messages=False,
+            )
+
+        assert finish_run.await_args.kwargs["status"] == RunStatus.COMPLETED.value
+        kwargs = recorded_manifest.await_args.kwargs
+        assert kwargs["truncated"] is True
+        assert "Hi Anna" not in json.dumps(kwargs["payload"])
+        assert "transcript" not in kwargs["payload"]
+        assert "messages" not in kwargs["payload"]
+
     async def test_a_watch_reads_through_the_tools_it_is_given_before_answering(self):
         from pydantic_ai.toolsets import FunctionToolset
 
@@ -829,6 +850,7 @@ def _user(**overrides):
     values = {
         "id": USER,
         "is_active": True,
+        "is_app_admin": False,
         "locale": "pl",
         "time_zone": "Europe/Warsaw",
         "job_title": None,
@@ -872,6 +894,52 @@ def test_memory_extraction_requires_one_verbatim_user_quote(evidence: str) -> No
     else:
         with pytest.raises(ModelRetry, match="Copy evidence exactly"):
             extraction.require_grounded_claims(found, utterances)
+
+
+@pytest.mark.parametrize(
+    ("value", "effective_date", "quote", "error"),
+    [
+        (38, "2026-01-01", "Atlas had 38 employees from 2026-01-01.", None),
+        (38, None, "Atlas had 138 employees.", "exact scalar"),
+        (38, None, "Atlas reported 38.5 FTEs.", "exact scalar"),
+        (True, None, "The normalized flag is true.", None),
+        (False, None, "The normalized flag is true.", "exact scalar"),
+        ("Atlas", None, "This project belongs to Atlas.", None),
+        (38, "2026-01-02", "Atlas had 38 employees from 2026-01-01.", "explicit ISO date"),
+    ],
+)
+def test_memory_extraction_checks_typed_annotations_against_the_evidence(
+    value: str | int | bool,
+    effective_date: str | None,
+    quote: str,
+    error: str | None,
+) -> None:
+    found = extraction._Extraction.model_validate(
+        {
+            "claims": [
+                {
+                    "statement": quote,
+                    "evidence": quote,
+                    "value": value,
+                    "effective_date": effective_date,
+                }
+            ]
+        }
+    )
+    if error is None:
+        assert extraction.require_grounded_claims(found, [quote]) is found
+    else:
+        with pytest.raises(ModelRetry, match=error):
+            extraction.require_grounded_claims(found, [quote])
+
+
+def test_automatic_note_rejects_a_patch_without_an_exact_anchor_or_quote() -> None:
+    note = {"action": "update", "name": "handoff", "content": "New steps", "evidence": "True quote"}
+    with pytest.raises(ValidationError, match="exact previous block"):
+        extraction._Extraction.model_validate({"note": note})
+    patch = extraction._Extraction.model_validate({"note": {**note, "before": "Old steps"}})
+    with pytest.raises(ModelRetry, match="note evidence"):
+        extraction.require_grounded_claims(patch, ["Different source text"])
 
 
 def test_memory_extraction_accepts_an_empty_result() -> None:
@@ -1001,6 +1069,15 @@ class TestTheNightlyLook:
             "replace",
         ]
         return made, setup["thinker"], dict(zip(names, started, strict=True))
+
+    async def test_lost_membership_before_the_nightly_model_call_skips_the_reading(self) -> None:
+        with patch(
+            f"{NIGHTLY}.PrincipalService.for_deferred_member", new=AsyncMock(return_value=None)
+        ) as refresh:
+            made, thinker, _ = await self._look(requests=[_request("Plan my week")])
+        refresh.assert_awaited_once_with(organization_id=ORG, user_id=USER)
+        assert made == 0
+        thinker.think.assert_not_awaited()
 
     async def test_a_quiet_week_with_first_messages_written_costs_nothing(self):
         made, thinker, _ = await self._look(starters=["a"], requests=())
@@ -1560,7 +1637,11 @@ class TestRolePacks:
         create = AsyncMock()
         with (
             patch(
-                f"{PACK}.member_repo.get_active",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
             ),
             patch.object(ProactiveThinker, "starter_agent", new=AsyncMock(return_value=_agent())),
@@ -1582,7 +1663,11 @@ class TestRolePacks:
     async def test_nothing_is_installed_for_an_unknown_pack_a_leaver_or_no_starter(self, missing):
         with (
             patch(
-                f"{PACK}.member_repo.get_active",
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=_user()),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(
                     return_value=None if missing == "member" else MagicMock(role="member")
                 ),
@@ -2016,6 +2101,8 @@ class TestMemoryMaintenanceAllowance:
     [
         ("tr", "Watch'larınızdan 7 yeni bulgu:", "…ve 2 bulgu daha."),
         ("uk", "Нові результати ваших спостережень (7):", "…і ще 2."),  # noqa: RUF001 - Ukrainian Cyrillic
+        ("zh-hans", "你的监视有 7 条新发现：", "…还有 2 条。"),  # noqa: RUF001 - Chinese full-width punctuation
+        ("zh-hant", "你的監視有 7 條新發現：", "…還有 2 條。"),  # noqa: RUF001 - Chinese full-width punctuation
     ],
 )
 def test_localized_briefing_keeps_the_count_and_console_link(

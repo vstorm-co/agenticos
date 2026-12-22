@@ -384,6 +384,23 @@ describe("what people said about it", () => {
     expect(screen.getByText("Rated down 2 times")).toBeVisible();
     expect(screen.getByText("wrong currency")).toBeVisible();
   });
+
+  it("shows the emoji people put on a turn, without letting this page change them", () => {
+    serve({
+      items: [
+        turn({
+          id: "m-1",
+          reactions: [{ emoji: "🎉", count: 2, mine: false, people: ["Ada", "Marek"] }],
+        }),
+      ],
+    });
+
+    renderTimeline();
+
+    const chip = screen.getByRole("button", { name: "🎉 2: Ada, Marek" });
+    expect(chip).toBeVisible();
+    expect(chip).toBeDisabled();
+  });
 });
 
 describe("adding an answer to a dataset", () => {

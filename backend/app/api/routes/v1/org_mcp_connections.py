@@ -5,12 +5,9 @@ here belongs to the organization, is gated on `mcp:manage`, and is the
 only kind an agent spec can bind: a published agent whose reach depended on
 whose session ran it would be neither reviewable nor reproducible.
 
-Every route carries a `require(...)` gate, per-resource ones included. That is
-not a break with the rule those gates follow elsewhere - it is the same rule.
-A gate is wrong on a route whose answer a resource grant could widen, because a
-role check cannot see the grant; an MCP connection has no grants and no owner to
-share it with, so `mcp:manage` is the whole of the decision. The
-provider-credential routes next door are gated the same way for the same reason.
+The route gate requires MCP management. The service applies its scope to
+individual connections. Shared templates have no individual owner and
+require a scope that reaches organization-visible resources.
 
 The credential is write-only, like a provider key: it goes in, it is sealed for
 this organization, and nothing here ever returns it.
@@ -30,6 +27,8 @@ from app.schemas.mcp_connection import (
     GithubOAuthStart,
     McpConnectionRead,
     McpConnectionTestResult,
+    McpFieldTemplate,
+    McpFieldTemplateRead,
     McpOAuthStartResult,
     McpToolCallList,
     McpToolRead,
@@ -42,6 +41,42 @@ from app.schemas.mcp_connection import (
 )
 
 router = APIRouter()
+
+
+@router.put(
+    "/templates/{slug}",
+    response_model=McpFieldTemplateRead,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def publish_personal_server(
+    slug: str,
+    data: McpFieldTemplate,
+    service: McpConnectionSvc,
+    ctx: Auth,
+    revision: str | None = None,
+) -> Any:
+    """Publish a personal server in this organization's gallery.
+
+    Requires at least SHARED scope on MCP management. For edits, supply the
+    current field revision.
+    """
+    return await service.publish_template(ctx, slug, data, revision)
+
+
+@router.delete(
+    "/templates/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def withdraw_personal_server(
+    slug: str, revision: str, service: McpConnectionSvc, ctx: Auth
+) -> Any:
+    """Withdraw the definition and revoke the corresponding personal field grants.
+
+    Requires at least SHARED scope on MCP management.
+    """
+    await service.publish_template(ctx, slug, None, revision)
 
 
 @router.get(

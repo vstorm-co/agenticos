@@ -85,6 +85,56 @@ describe("starting a chat in a project", () => {
   });
 });
 
+describe("the project a chat is in, behind the `+`", () => {
+  it("is named on its row and marked on the `+`, to change before the chat starts", async () => {
+    const onProject = vi.fn();
+    render(
+      <ComposerSheet
+        onAttach={vi.fn()}
+        onProject={onProject}
+        project={{ name: "Q1 launch", open: vi.fn() }}
+      />,
+    );
+    expect(screen.getAllByTestId("composer-project-mark").length).toBeGreaterThan(0);
+    await userEvent.click(deskPlus());
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Project: Q1 launch/ }));
+    expect(onProject).toHaveBeenCalledOnce();
+  });
+
+  it("opens the project once the chat has started in it", async () => {
+    const open = vi.fn();
+    render(<ComposerSheet onAttach={vi.fn()} project={{ name: "Q1 launch", open }} />);
+    await userEvent.click(deskPlus());
+    const row = await screen.findByRole("menuitem", { name: /Project: Q1 launch/ });
+    expect(row).toHaveTextContent("Open its files and instructions");
+    await userEvent.click(row);
+    expect(open).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the main chat's `+`", () => {
+  it("marks the project the chat is in, and names it on hover", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} project={{ name: "Q1 launch", open: vi.fn() }} />
+      </MainChatContext.Provider>,
+    );
+    const plus = screen.getByRole("button", { name: "Add to message" });
+    expect(plus).toHaveAttribute("title", "Project: Q1 launch");
+    expect(screen.getByTestId("composer-project-mark")).toBeInTheDocument();
+  });
+
+  it("marks nothing outside a project", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} />
+      </MainChatContext.Provider>,
+    );
+    expect(screen.getByRole("button", { name: "Add to message" })).not.toHaveAttribute("title");
+    expect(screen.queryByTestId("composer-project-mark")).toBeNull();
+  });
+});
+
 describe("the phone composer's sheet", () => {
   it("opens from its `+` and closes on the action picked", () => {
     const onAttach = vi.fn();
@@ -128,7 +178,7 @@ describe("the phone composer's sheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("is a full-width sheet up from the bottom edge, clear of the home indicator", () => {
+  it("fills the phone width and reserves only the home inset left above the keyboard", () => {
     render(<ComposerSheet onAttach={vi.fn()} onVoice={vi.fn()} />);
 
     fireEvent.click(phonePlus());
@@ -136,7 +186,7 @@ describe("the phone composer's sheet", () => {
     expect(screen.getByRole("dialog")).toHaveClass(
       "inset-x-0",
       "bottom-[max(0px,calc(100dvh-var(--app-height,100dvh)))]",
-      "pb-[var(--safe-bottom)]",
+      "pb-[max(0px,calc(var(--safe-bottom)-var(--keyboard-lift,0px)))]",
     );
   });
 

@@ -41,5 +41,5 @@ services:
     environment:
       # This replica answers nothing a browser reaches, so its own ceilings are
       # the ML ones. Raise them here without raising them on the console.
-      - ML_MAX_UPLOAD_SIZE_MB=${ML_MAX_UPLOAD_SIZE_MB:-25}
+      - ML_MAX_UPLOAD_SIZE_MB=${ML_MAX_UPLOAD_SIZE_MB:-100}
       - RATE_LIMIT_ML_PER_MINUTE=${RATE_LIMIT_ML_PER_MINUTE:-30}

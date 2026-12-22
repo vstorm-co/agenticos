@@ -41,7 +41,7 @@ export default function DatasetsPage() {
   const { can, isLoading: isLoadingPermissions } = usePermissions();
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Dataset | null>(null);
-  const canCreate = can(Perm.datasetsEdit);
+  const canCreate = can(Perm.datasetsCreate);
   const isFiltering = search.trim() !== "";
 
   const header = (
@@ -50,9 +50,9 @@ export default function DatasetsPage() {
       description={t("pageDescription")}
       actions={
         canCreate ? (
-          <Button data-tour="datasets-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="datasets-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newDataset")}
+            <span className="max-md:sr-only">{t("newDataset")}</span>
           </Button>
         ) : undefined
       }
@@ -82,6 +82,7 @@ export default function DatasetsPage() {
         controls={
           isFiltering || total > 0 ? (
             <SearchInput
+              phoneDock
               value={query}
               onChange={(next) => {
                 setQuery(next);
@@ -117,13 +118,17 @@ export default function DatasetsPage() {
             }
             cta={
               canCreate && !isFiltering
-                ? { label: t("newDataset"), onClick: () => setCreateOpen(true) }
+                ? {
+                    repeatsPageCreate: true,
+                    label: t("newDataset"),
+                    onClick: () => setCreateOpen(true),
+                  }
                 : undefined
             }
           />
         ) : (
           <div className="flex flex-1 flex-col gap-4">
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {datasets.map((dataset) => (
                 <DatasetCard
                   key={dataset.id}

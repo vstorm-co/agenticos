@@ -7,15 +7,21 @@ has written yet is one anybody who may create skills could accept.
 """
 
 import uuid
+from collections.abc import AsyncIterator
+from unittest.mock import MagicMock
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api import deps
+from app.core.config import settings
 from app.core.exceptions import NotFoundError
 from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import SkillProposal
+from app.main import app
 from app.schemas.resource_usage import ProposalDecision
 from app.services.skill_proposal import SkillProposalService
 from tests.integration.test_authoring import _member, _owner
@@ -109,3 +115,41 @@ async def test_each_member_reads_and_decides_only_the_changes_to_skills_they_may
         "bobs-skill",
         "brand-new",
     ]
+
+
+@pytest.mark.security
+async def test_an_operator_can_decide_only_the_granted_skill_over_http(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await _owner(db)
+    reviewer = await _member(db, owner, OrgRoleName.OPERATOR)
+    allowed = await _skill_with_change(db, owner, "allowed")
+    hidden = await _skill_with_change(db, owner, "hidden")
+    db.add(
+        ResourceGrant(
+            organization_id=owner.organization_id,
+            subject_user_id=reviewer.user_id,
+            resource_type="skill",
+            resource_id=allowed.skill_id,
+            level=GrantLevel.EDIT.value,
+        )
+    )
+    await db.flush()
+
+    async def session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, session)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: reviewer)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_redis, lambda: MagicMock())
+    path = f"{settings.API_V1_STR}/skill-changes"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        listing = await client.get(path)
+        assert [row["id"] for row in listing.json()["items"]] == [str(allowed.id)]
+        assert (await client.get(f"{path}/{allowed.id}")).status_code == 200
+        assert (await client.get(f"{path}/{hidden.id}")).status_code == 404
+        for action in ("apply", "discard"):
+            denied = await client.post(f"{path}/{hidden.id}/{action}", json={"revision": 1})
+            assert denied.status_code == 404
+        result = await client.post(f"{path}/{allowed.id}/discard", json={"revision": 1})
+        assert result.status_code == 200 and result.json()["status"] == "discarded"

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -80,7 +80,23 @@ function heard(element: Element | null | undefined): string {
   return (copy?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
+const screenSize = vi.hoisted(() => ({ narrow: false }));
+vi.mock("@/hooks/use-narrow-screen", () => ({ useNarrowScreen: () => screenSize.narrow }));
 describe("the canvas toolbar", () => {
+  it("opens a labelled step from the phone index", async () => {
+    screenSize.narrow = true;
+    try {
+      seed({ ...node("a"), label: "Receive message" }, { ...node("b"), label: "Prepare response" });
+      render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+      await userEvent.click(screen.getByRole("button", { name: "Steps" }));
+      const sheet = screen.getByRole("dialog", { name: "Steps" });
+      expect(sheet).toHaveAttribute("data-mobile-presentation", "sheet");
+      await userEvent.click(within(sheet).getByRole("button", { name: "Prepare response" }));
+      expect(store.getState().editingNodeId).toBe("b");
+    } finally {
+      screenSize.narrow = false;
+    }
+  });
   it("adds a step from Add step, and opens the settings of one that has any", async () => {
     seed(node("a"));
     render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
@@ -110,7 +126,11 @@ describe("the canvas toolbar", () => {
     const pill = screen
       .getAllByRole("button", { name: /Finish setup/ })
       .find((button) => button.getAttribute("aria-haspopup") === "dialog");
-    await userEvent.click(pill as HTMLElement);
+    if (!pill) throw new Error("Missing setup menu");
+    act(() => store.getState().revealProblems());
+    expect(pill).toHaveAccessibleName(/\d+ problems?/);
+    expect(pill).toHaveClass("text-destructive");
+    await userEvent.click(pill);
     const [first] = await screen.findAllByRole("button", { name: /gone.step/ });
     await userEvent.click(first as HTMLElement);
     expect(store.getState().editingNodeId).toBe("u");
@@ -311,6 +331,41 @@ describe("the canvas menu", () => {
     release(pane, 0, 100, 100);
     expect(screen.queryByPlaceholderText("Search steps")).toBeNull();
     release(pane, 2, 101, 100);
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
+  it("opens nothing when the context menu comes after the release of a drag, as on Windows", () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 190, clientY: 160 });
+    expect(screen.queryByPlaceholderText("Search steps")).toBeNull();
+  });
+
+  it("opens the picker when the context menu comes after the release of a click, as on Windows", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 101, 100);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 101, clientY: 100 });
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
+  it("does not let a drag's press swallow a context menu asked for later with the keyboard", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    // No context menu followed that drag; the next click is a left one.
+    fireEvent.mouseDown(pane, { button: 0, clientX: 300, clientY: 300 });
+    fireEvent.contextMenu(pane, { clientX: 400, clientY: 400 });
     expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
   });
 

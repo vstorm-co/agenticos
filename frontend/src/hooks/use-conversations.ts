@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api-client";
 import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { readConversation, readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
+import type { MobilePushPreferences } from "@/lib/mobile/notifications";
 import { setUrlParam } from "@/lib/utils";
 import {
   useAgentSelectionStore,
@@ -161,6 +162,47 @@ function listParams(query: ConversationQuery): string {
 
 /** What a transcript read answers when the conversation is gone, not the caller's, or no id at all. */
 const UNREADABLE: ReadonlySet<number> = new Set([403, 404, 422]);
+
+/** A sidebar page can contain nothing but archived threads, API runs or older favourites. */
+export function useWidgetConversations(
+  userId: string | undefined,
+  prefs: MobilePushPreferences | undefined,
+) {
+  const org = useOrgStore((s) => s.activeOrgId);
+  const generation = useAuthStore((s) => s.sessionGeneration);
+  const enabled = !!userId && prefs?.hide_previews === false;
+  const muted = prefs?.muted_conversations ?? [];
+  const { data, isError } = useQuery<ConversationListResponse>({
+    queryKey: qk.conversations.widget(org, userId, generation, muted),
+    enabled,
+    gcTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const params = listParams({
+        ...DEFAULT_QUERY,
+        view: "active",
+        hideApi: true,
+        favouritesFirst: false,
+      });
+      const hidden = new Set(muted);
+      const items: Conversation[] = [];
+      // Only a page full of muted rows warrants another read. Bound the total
+      // work by the preference list, even if the server repeats a page.
+      let skip = 0;
+      do {
+        const page = await apiClient.get<ConversationListResponse>(
+          `/conversations?${params}&skip=${skip}`,
+          { signal, organizationId: org },
+        );
+        items.push(...page.items.filter((row) => !hidden.has(row.id)));
+        skip += page.items.length;
+        if (page.items.length < PAGE_SIZE || skip >= page.total) break;
+      } while (items.length < 2 && skip < hidden.size + 2);
+      return { items, total: items.length };
+    },
+  });
+  return enabled && !isError ? data?.items : undefined;
+}
 
 export function useConversations(query: Partial<ConversationQuery> = {}, enabled = true) {
   const tErrors = useTranslations("errors");
@@ -581,9 +623,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           apiClient.get<ConversationMessagesResponse>(transcriptPath(id)),
         );
       } catch {
-        // The turn is saved whatever this read did; the transcript keeps what it
-        // shows, and the next saved turn reads it again.
-        return;
+        // Keep the transcript. A manual check reports the failure and offers another try.
+        return false;
       }
       if (
         ticket !== rereadRef.current ||
@@ -609,6 +650,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         response.cost,
         keepsEarlier ? previous.hasEarlierMessages : page.hasEarlier,
       );
+      return true;
     },
     [setCurrentMessages, conversationApi, tenant, stillSameTenant],
   );
@@ -918,7 +960,11 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         }
         toast.success(t("conversationDeleted"));
       } catch (err) {
-        const message = getErrorMessage(err, tErrors, t("failedDeleteConversation"));
+        const fallback = t("failedDeleteConversation");
+        const message =
+          err instanceof ApiError && err.status === 404
+            ? fallback
+            : getErrorMessage(err, tErrors, fallback);
         setError(message);
         toast.error(message);
       }

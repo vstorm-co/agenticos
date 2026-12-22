@@ -13,6 +13,8 @@ import nl from "./nl.json";
 import pt from "./pt.json";
 import uk from "./uk.json";
 import vi from "./vi.json";
+import zhHans from "./zh-hans.json";
+import zhHant from "./zh-hant.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -168,6 +170,8 @@ describe.each([
   ["pt.json", pt],
   ["uk.json", uk],
   ["vi.json", vi],
+  ["zh-hans.json", zhHans],
+  ["zh-hant.json", zhHant],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -520,7 +524,7 @@ it.each([en, pl, de, tr])(
   (catalog) => {
     const messages = new Map(entries(catalog));
     for (const key of [
-      "chat.homeInbox.openInbox",
+      "chat.homeInbox.position",
       "agents.buildSummary.variables",
       "agents.buildSummary.voice",
       "agents.buildSummary.starters",
@@ -618,5 +622,130 @@ describe("Vietnamese catalogue", () => {
     expect(vi.desktop.blobby.lines.byte["1"]).toBe("Mã thoát 0.");
     expect(vi.artifacts.embedSnippet).toContain("embed");
     expect(vi.notifications.kind.routineBudgetPaused).toContain("budget");
+  });
+});
+
+describe.each([
+  ["Simplified", zhHans],
+  ["Traditional", zhHant],
+] as const)("%s Chinese catalogue", (_script, chinese) => {
+  it("covers the current English catalogue, except the legal documents, without removed keys", () => {
+    const sourceKeys = new Set(entries(en).map(([key]) => key));
+    const translatedKeys = new Set(entries(chinese).map(([key]) => key));
+    expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
+    // The legal documents stay in English, as in Ukrainian: only the cookie banner is
+    // translated, because a contract translated without a lawyer is worse than none.
+    expect(
+      [...sourceKeys].filter((key) => !key.startsWith("legal.") && !translatedKeys.has(key)),
+    ).toEqual([]);
+    expect([...translatedKeys].filter((key) => key.startsWith("legal.")).sort()).toEqual(
+      entries(uk)
+        .map(([key]) => key)
+        .filter((key) => key.startsWith("legal."))
+        .sort(),
+    );
+  });
+
+  it("preserves every caller argument, rich-text tag, selector and exact count", () => {
+    const translated = new Map(entries(chinese));
+    const mismatches = entries(en).flatMap(([key, message]) => {
+      const value = translated.get(key);
+      if (value === undefined) return [];
+      return JSON.stringify(icuContract(message)) === JSON.stringify(icuContract(value))
+        ? []
+        : [key];
+    });
+    expect(mismatches).toEqual([]);
+  });
+
+  it("writes Chinese without the plural categories Chinese does not have", () => {
+    // CLDR gives Chinese the single category `other`; `=N` branches stay for exact counts.
+    const foreignCategories = (nodes: MessageFormatElement[]): string[] =>
+      nodes.flatMap((node) => {
+        if (node.type === TYPE.tag) return foreignCategories(node.children);
+        if (node.type !== TYPE.plural && node.type !== TYPE.select) return [];
+        const own =
+          node.type === TYPE.plural
+            ? Object.keys(node.options).filter((key) => !key.startsWith("=") && key !== "other")
+            : [];
+        return [...own, ...Object.values(node.options).flatMap((o) => foreignCategories(o.value))];
+      });
+    const offenders = entries(chinese)
+      .filter(([, value]) => foreignCategories(parse(value)).length > 0)
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it("separates Latin words and numbers from Chinese in message text", () => {
+    const missingSpace = (nodes: MessageFormatElement[]): boolean =>
+      nodes.some((node) => {
+        if (node.type === TYPE.tag) return missingSpace(node.children);
+        if (node.type === TYPE.select || node.type === TYPE.plural) {
+          return Object.values(node.options).some((option) => missingSpace(option.value));
+        }
+        if (node.type !== TYPE.literal) return false;
+        return node.value
+          .split(/`[^`]*`/)
+          .some((text) => /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(text));
+      });
+    const offenders = entries(chinese)
+      .filter(([key]) => !key.startsWith("legal."))
+      .filter(([, value]) => missingSpace(parse(value)))
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("Simplified Chinese catalogue", () => {
+  it("translates readable labels while keeping the product's own nouns in English", () => {
+    expect(zhHans.agents.signingSecret).toBe("签名密钥");
+    expect(zhHans.pages.runs.systemPrompt).toBe("系统 prompt");
+    expect(zhHans.tables.cells.true).toBe("是");
+    expect(zhHans.tables.cells.false).toBe("否");
+    expect(zhHans.desktop.blobby.lines.byte["1"]).toBe("退出码 0。");
+    expect(zhHans.artifacts.embedSnippet).toBe("embed 代码");
+  });
+
+  it("formats counts with the actual number", () => {
+    const t = createTranslator({
+      locale: "zh-hans",
+      messages: { inboxCount: zhHans.nav.inboxCount },
+    });
+    expect(t("inboxCount", { count: 1 })).toBe("1 项待处理");
+    expect(t("inboxCount", { count: 12 })).toBe("12 项待处理");
+  });
+
+  it("holds the legal consent controls in Chinese", () => {
+    const t = createTranslator({ locale: "zh-hans", messages: zhHans.legal });
+    expect(t("acceptAll")).toBe("全部接受");
+    expect(t("savePreferences")).toBeTruthy();
+  });
+});
+
+describe("Traditional Chinese catalogue", () => {
+  it("uses Taiwan wording and traditional characters, not converted Simplified wording", () => {
+    expect(zhHant.agents.signingSecret).toBe("簽名金鑰");
+    expect(zhHant.pages.runs.systemPrompt).toBe("系統 prompt");
+    expect(zhHant.tables.cells.true).toBe("是");
+    expect(zhHant.tables.cells.false).toBe("否");
+    expect(zhHant.artifacts.embedSnippet).toBe("embed 程式碼");
+    expect(zhHant.nav.inboxCount).toContain("項待處理");
+    expect(createTranslator({ locale: "zh-hant", messages: zhHant.legal })("acceptAll")).toBe(
+      "全部接受",
+    );
+  });
+
+  it("holds no Simplified-only character or mainland term", () => {
+    // Characters that exist only in Simplified, and the mainland words OpenCC leaves behind.
+    const simplified =
+      /[这个为们来时间书门东车见长风马鸟鱼龙网页]|賬|許可權|默認|訪問|構建|計算機|控制檯|信息/;
+    const offenders = entries(zhHant)
+      .filter(([, value]) => simplified.test(value))
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+
+  it("agrees with the Simplified catalogue on which messages exist", () => {
+    expect(entries(zhHant).map(([key]) => key)).toEqual(entries(zhHans).map(([key]) => key));
   });
 });

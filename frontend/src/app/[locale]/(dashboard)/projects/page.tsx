@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Plus } from "lucide-react";
+import { ImportResourceDialog } from "@/components/portability/resource-import-dialog";
+import { Upload, Lock, Plus } from "lucide-react";
 import { ProjectIcon as FolderKanban } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -34,6 +35,8 @@ import { Perm } from "@/types/permissions";
  */
 export default function ProjectsPage() {
   const t = useTranslations("projects");
+  const tp = useTranslations("portability");
+  const [importOpen, setImportOpen] = useState(false);
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -47,18 +50,26 @@ export default function ProjectsPage() {
     limit: PAGE_SIZE,
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
-  const canCreate = can(Perm.projectsEdit);
+  const canCreate = can(Perm.projectsCreate);
   const isSearching = search.trim() !== "";
 
   const header = (
     <PageHeader
       title={t("title")}
       description={t("pageDescription")}
+      secondaryActions={
+        canCreate ? (
+          <Button data-tour="projects-import" variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="size-4" />
+            {tp("importProjectTitle")}
+          </Button>
+        ) : undefined
+      }
       actions={
         canCreate ? (
-          <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="projects-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newProject")}
+            <span className="max-md:sr-only">{t("newProject")}</span>
           </Button>
         ) : undefined
       }
@@ -79,6 +90,9 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       {header}
+      {importOpen && (
+        <ImportResourceDialog open={importOpen} onOpenChange={setImportOpen} rootKind="project" />
+      )}
       <ListCard
         layout="grid"
         fill
@@ -90,6 +104,7 @@ export default function ProjectsPage() {
         controls={
           isSearching || total > 0 ? (
             <SearchInput
+              phoneDock
               value={query}
               onChange={(next) => {
                 setQuery(next);
@@ -124,7 +139,7 @@ export default function ProjectsPage() {
           />
         ) : (
           <>
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {projects.map((project) => (
                 <ProjectCard key={project.id} project={project} />
               ))}

@@ -99,11 +99,11 @@ describe("the workflow logs widget", () => {
     );
     expect(screen.getByRole("link", { name: "Inbox triage" })).toHaveAttribute(
       "href",
-      "/workflows/wf-1/logs",
+      "/workflows/wf-1/logs?test=0",
     );
     expect(screen.getByRole("link", { name: "Refunds" })).toHaveAttribute(
       "href",
-      "/workflows/wf-2/logs",
+      "/workflows/wf-2/logs?test=0",
     );
     expect(screen.getByText("· Charge ·")).toBeVisible();
     expect(screen.getByText("· 3h ago")).toBeVisible();

@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 250 });
   vi.mocked(apiClient.post).mockResolvedValue({ id: "c-1" });
 });
-it("resets pagination when the search, type or organization changes", async () => {
+it("resets pagination when the search or organization changes", async () => {
   const { result, rerender } = renderHook(
     ({ filters }: { filters: MemoryClaimFilters }) => useMyClaims(filters),
     { wrapper: Wrapper, initialProps: { filters: {} } },
@@ -31,30 +31,19 @@ it("resets pagination when the search, type or organization changes", async () =
   act(() => result.current.showPage(100));
   await waitFor(() =>
     expect(apiClient.get).toHaveBeenCalledWith(
-      "/memory/claims/mine?limit=100&skip=100&history=false",
+      "/memory/claims/mine?limit=100&skip=100&history=true",
     ),
   );
-  rerender({ filters: { q: "invoice", kind: "decision" } });
+  rerender({ filters: { q: "invoice" } });
   await waitFor(() =>
     expect(apiClient.get).toHaveBeenCalledWith(
-      "/memory/claims/mine?limit=100&skip=0&history=false&q=invoice&kind=decision",
+      "/memory/claims/mine?limit=100&skip=0&history=true&q=invoice",
     ),
   );
   expect(result.current.skip).toBe(0);
   act(() => result.current.showPage(100));
   act(() => useOrgStore.setState({ activeOrgId: "org-2" }));
   await waitFor(() => expect(result.current.skip).toBe(0));
-});
-it("shows history from its first page and retains the selected scope", async () => {
-  const { result } = renderHook(() => useMyClaims({ scope: "profile" }), { wrapper: Wrapper });
-  await waitFor(() => expect(result.current.page).toBeDefined());
-  act(() => result.current.showPage(100));
-  act(() => result.current.setHistory(true));
-  await waitFor(() =>
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/memory/claims/mine?limit=100&skip=0&history=true&scope=profile",
-    ),
-  );
 });
 it("reports a refused correction or retraction without claiming success", async () => {
   const { result } = renderHook(() => useMyClaims(), { wrapper: Wrapper });
@@ -79,20 +68,10 @@ it("waits for accepted changes and refreshes the memory store", async () => {
 const PAGE = { items: [], total: 250 };
 
 describe("useMyClaims", () => {
-  it("reads the live claims, and the history when asked", async () => {
+  it("reads the claims together with what they replaced", async () => {
     const { result } = renderHook(() => useMyClaims(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.page).toEqual(PAGE));
-    expect(apiClient.get).toHaveBeenCalledWith(
-      "/memory/claims/mine?limit=100&skip=0&history=false",
-    );
-
-    act(() => result.current.setHistory(true));
-
-    await waitFor(() =>
-      expect(apiClient.get).toHaveBeenCalledWith(
-        "/memory/claims/mine?limit=100&skip=0&history=true",
-      ),
-    );
+    expect(apiClient.get).toHaveBeenCalledWith("/memory/claims/mine?limit=100&skip=0&history=true");
   });
 
   it("posts a correction and a retraction", async () => {
@@ -131,19 +110,16 @@ describe("useMyClaims", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
   });
 
-  it("pages, and starts a different list from its first page", async () => {
+  it("pages through the claims", async () => {
     const { result } = renderHook(() => useMyClaims(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.page).toBeDefined());
 
     act(() => result.current.showPage(100));
     await waitFor(() =>
       expect(apiClient.get).toHaveBeenCalledWith(
-        "/memory/claims/mine?limit=100&skip=100&history=false",
+        "/memory/claims/mine?limit=100&skip=100&history=true",
       ),
     );
-    act(() => result.current.setHistory(true));
-
-    await waitFor(() => expect(result.current.skip).toBe(0));
   });
 });
 

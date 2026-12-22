@@ -5,14 +5,12 @@ import { toolLookupName } from "@/lib/tool-identity";
 import {
   AppWindow,
   ArrowUp,
-  Code2,
   CornerDownRight,
   Copy,
   PanelRightOpen,
   Pencil,
   RotateCw,
   Shapes,
-  TriangleAlert,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,6 +27,7 @@ import {
 import { toast } from "sonner";
 
 import { Button, IconButton } from "@/components/ui";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { partialArgs, type PartialField } from "@/lib/partial-args";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -134,15 +133,44 @@ export function useConversationOnScreen(): string | null {
   return useContext(ConversationVisuals).conversationId;
 }
 
+/**
+ * Whether a call still stands to show a revision: not failed, and not finished
+ * by a refusal that drew nothing.
+ */
+function mayShow(call: ToolCall): boolean {
+  if (call.status === "error") return false;
+  return !(call.status === "completed" && call.result !== undefined && !drewVisual(call.result));
+}
+
+/**
+ * The ids of drawings a later call of the same turn revises, which the revision
+ * stands in for: the agent fixing what its drawing reported is one picture to
+ * the reader, not two.
+ */
+function useRevisedInTurn(calls: ToolCall[]): ReadonlySet<string> {
+  const streamed = useVisualStreamStore((state) => state.args);
+  return useMemo(() => {
+    const revised = new Set<string>();
+    for (const call of calls) {
+      if (toolLookupName(call) !== REVISE || !mayShow(call)) continue;
+      const fields = fieldsOf(streamed[call.id]);
+      const base =
+        call.args.visual_id ?? (fields.visual_id?.complete ? fields.visual_id.value : undefined);
+      if (typeof base === "string") revised.add(base);
+    }
+    return revised;
+  }, [calls, streamed]);
+}
+
 /** A turn's drawings, each a panel under the message where the turn made it. */
 export function TurnVisuals({ calls }: { calls: ToolCall[] }) {
-  if (calls.length === 0) return null;
+  const revised = useRevisedInTurn(calls);
+  const shown = calls.filter((call) => !revised.has(call.id));
+  if (shown.length === 0) return null;
   return (
-    // More air around a drawing than between two lines of a turn: it is the
-    // largest thing in the answer, and text set 8px under it read as its caption.
     <ChatWorkspaceBoundary>
-      <div className="flex w-full min-w-0 flex-col gap-6 py-2.5">
-        {calls.map((call) => (
+      <div className="flex w-full min-w-0 flex-col gap-6 py-1">
+        {shown.map((call) => (
           <VisualPanel key={call.id} call={call} />
         ))}
       </div>
@@ -156,8 +184,6 @@ interface Shown {
   content: string;
   height: number;
   done: boolean;
-  /** The title of the visual this one revises; null for a drawing. */
-  revisionOf: string | null;
   /** The ids this visual is built from, itself first - for the app it was saved as. */
   lineage: string[];
   /** Each picture the visual uses, by name, and the call that brought it. */
@@ -198,11 +224,9 @@ function useShown(call: ToolCall, known: KnownCalls): Shown | null | "missing" {
     if (arrived) {
       const visual = resolveVisual(call, known);
       if (visual === null) return revision ? "missing" : null;
-      const base = revision ? known.get(String(call.args.visual_id)) : undefined;
       return {
         ...visual,
         done: call.status === "running" || call.status === "completed",
-        revisionOf: base ? (resolveVisual(base, known)?.title ?? null) : null,
         lineage: lineageOf(call, known),
       };
     }
@@ -211,7 +235,7 @@ function useShown(call: ToolCall, known: KnownCalls): Shown | null | "missing" {
       const id = fields.visual_id?.complete ? fields.visual_id.value : undefined;
       const base = typeof id === "string" ? known.get(id) : undefined;
       const visual = base ? resolveVisual(base, known) : null;
-      return visual ? { ...visual, done: false, revisionOf: visual.title, lineage: [] } : null;
+      return visual ? { ...visual, done: false, lineage: [] } : null;
     }
     const drawing = streamedDrawing(fields);
     if (drawing.kind === null) return null;
@@ -221,7 +245,6 @@ function useShown(call: ToolCall, known: KnownCalls): Shown | null | "missing" {
       content: drawing.content,
       height: drawing.height ?? DEFAULT_HEIGHT,
       done: false,
-      revisionOf: null,
       lineage: [],
       images: {},
     };
@@ -300,25 +323,16 @@ function useVisualImages(
   return { uris, ready: missing.length === 0 || gaveUp };
 }
 
-/**
- * Where the zoom sits: over the drawing's bottom right corner, shown only while
- * the pointer is on the card or a zoom button has focus, so it covers nothing
- * the rest of the time.
- */
-const ZOOM_CORNER =
-  "border-border bg-background/90 absolute right-2 bottom-2 rounded-full border shadow-sm backdrop-blur opacity-0 transition-opacity group-hover/visual:opacity-100 focus-within:opacity-100";
-
 /** How many of a drawing's errors the panel lists; the first few say what broke. */
 const SHOWN_ERRORS = 3;
 
 /**
- * Saving publishes an app, which `artifacts:edit` decides: offered only to whoever
- * has it. A component of its own so that a thread shared by link, read signed
- * out, never asks for the reader's permissions.
+ * Select the operation from the saved visual's lineage. Keeping this component
+ * separate avoids loading permissions for signed-out readers of shared threads.
  */
 function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void }) {
   const t = useTranslations("chat.visuals");
-  const mayPublish = usePermissions().can(Perm.artifactsEdit);
+  const mayPublish = usePermissions().can(update ? Perm.artifactsEdit : Perm.artifactsCreate);
   if (!mayPublish) return null;
   const label = update ? t("updateApp") : t("saveToApps");
   return (
@@ -339,11 +353,11 @@ function VisualPanel({ call }: { call: ToolCall }) {
     shown !== null && shown !== "missing" && shown.done,
   );
   const saved = useSavedVisualsStore((state) => state.saved);
-  const [code, setCode] = useState(false);
   const workspace = useVisualWorkspace(call.id);
+  const [codeSelected, setCodeSelected] = useState(false);
+  const code = workspace.open && codeSelected;
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [fullZoom, setFullZoom] = useState(1);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [stalled, setStalled] = useState(false);
@@ -355,12 +369,9 @@ function VisualPanel({ call }: { call: ToolCall }) {
   const reported = useRef(false);
   const thumbnailed = useRef(false);
 
-  if (call.status === "error") return null;
-  // Finished without drawing - the tool refused it - is no visual, whatever the
-  // arguments held; a result still on its way is not a refusal yet.
-  if (call.status === "completed" && call.result !== undefined && !drewVisual(call.result)) {
-    return null;
-  }
+  // Failed, or finished without drawing - the tool refused it - is no visual,
+  // whatever the arguments held; a result still on its way is not a refusal yet.
+  if (!mayShow(call)) return null;
   const streaming =
     call.status === "pending" || (shown !== null && shown !== "missing" && !shown.done);
   if (shown === null) {
@@ -383,13 +394,9 @@ function VisualPanel({ call }: { call: ToolCall }) {
   const savedHere = saved[call.id];
   const label = unfinished
     ? t("unfinished")
-    : !shown.done
-      ? toolLookupName(call) === REVISE
-        ? t("revising")
-        : t("drawing")
-      : shown.revisionOf !== null
-        ? t("revisionOf", { title: shown.revisionOf })
-        : null;
+    : !shown.done && toolLookupName(call) === REVISE
+      ? t("revising")
+      : null;
 
   const reload = () => {
     setStalled(false);
@@ -434,15 +441,24 @@ function VisualPanel({ call }: { call: ToolCall }) {
 
   const actions = (
     <>
-      <IconButton
-        aria-label={code ? t("showVisual") : t("showCode")}
-        title={code ? t("showVisual") : t("showCode")}
-        onClick={() => setCode((value) => !value)}
-      >
-        {code ? <Shapes className="size-3.5" /> : <Code2 className="size-3.5" />}
-      </IconButton>
+      {errors.length > 0 && onCompose && !streaming && (
+        // What the drawing reported already went to the turn that drew it;
+        // this hands it to the composer for a person who wants it fixed.
+        <IconButton
+          aria-label={t("fixIt")}
+          title={`${t("renderError")}: ${errors[0]}`}
+          onClick={() => {
+            workspace.close();
+            onCompose(
+              t("fixItPrompt", { title: shown.title, id: call.id, errors: errors.join("\n") }),
+            );
+          }}
+        >
+          <Wrench className="text-destructive size-3.5" />
+        </IconButton>
+      )}
       {done && shown.kind === "svg" && (
-        <IconButton aria-label={t("copyImage")} title={t("copyImage")} onClick={copyImage}>
+        <IconButton aria-label={t("copyImage")} onClick={copyImage}>
           <Copy className="size-3.5" />
         </IconButton>
       )}
@@ -457,44 +473,36 @@ function VisualPanel({ call }: { call: ToolCall }) {
       {done && conversationId !== null && (
         <SaveToApps update={app !== undefined} onSave={() => setSaving(true)} />
       )}
-      <IconButton
-        data-tour="chat-visual-workspace"
-        aria-label={t("openWorkspace")}
-        title={t("openWorkspace")}
-        onClick={() => workspace.show()}
-      >
-        <PanelRightOpen className="size-3.5" />
-      </IconButton>
     </>
   );
 
   return (
-    // No card around it (#2302): a drawing is part of the answer, so it sits in
-    // the transcript the way a paragraph does, and what names it - the title,
-    // its state, what can be done with it - is a quiet line underneath.
-    <div data-tour="chat-visual" className="group/visual w-full min-w-0">
+    <div
+      data-tour="chat-visual"
+      role="figure"
+      aria-label={shown.title}
+      className="relative w-full max-w-2xl min-w-0"
+    >
       <VisualWorkspace
         layerRef={workspaceRef}
         visualId={call.id}
         title={shown.title}
         content={shown.content}
+        language={streaming && !unfinished ? null : shown.kind}
         code={code}
-        onCodeChange={setCode}
-        actions={
-          <>
-            {done && (
-              <VisualDownload
-                title={shown.title}
-                kind={shown.kind}
-                content={content}
-                workspaceRef={workspaceRef}
-              />
-            )}
-            {done && conversationId !== null && (
-              <SaveToApps update={app !== undefined} onSave={() => setSaving(true)} />
-            )}
-          </>
+        onCodeChange={setCodeSelected}
+        actions={actions}
+        subtitle={
+          savedHere && (
+            <Link
+              href={savedHere.url}
+              className="text-muted-foreground hover:text-foreground block truncate text-xs hover:underline"
+            >
+              {t("savedBadge", { version: savedHere.version })}
+            </Link>
+          )
         }
+        zoomControls={!code && <VisualZoom zoom={zoom} onZoom={setZoom} />}
         dialogs={
           saving &&
           conversationId !== null && (
@@ -511,7 +519,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
         }
       >
         {stalled ? (
-          <div className="bg-foreground/[0.04] text-muted-foreground flex flex-col items-center gap-2 rounded-xl px-3 py-10 text-sm">
+          <div className="bg-foreground/[0.04] text-muted-foreground relative flex flex-col items-center gap-2 rounded-xl px-3 py-10 text-sm">
             {t("stalled")}
             <button
               type="button"
@@ -540,7 +548,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
               done={done}
               height={shown.height}
               aspect={shown.kind === "svg" ? svgAspect(shown.content) : null}
-              zoom={workspace.open ? fullZoom : zoom}
+              zoom={workspace.open ? zoom : 1}
               fill={workspace.open}
               onError={onError}
               onRendered={onRendered}
@@ -555,8 +563,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
               }
             />
             {!workspace.open && (
-              // A tap anywhere on the preview, on a phone; the toolbar's own
-              // button is the one keyboards and screen readers reach.
+              // Phones also open the panel with a tap anywhere on the preview.
               <button
                 type="button"
                 aria-hidden
@@ -565,67 +572,29 @@ function VisualPanel({ call }: { call: ToolCall }) {
                 className="absolute inset-0 md:hidden"
               />
             )}
-            {!code && (
-              <VisualZoom
-                zoom={workspace.open ? fullZoom : zoom}
-                onZoom={workspace.open ? setFullZoom : setZoom}
-                className={cn(ZOOM_CORNER, !workspace.open && "hidden md:flex")}
-              />
-            )}
           </div>
         )}
       </VisualWorkspace>
-      <div className="text-muted-foreground mt-1.5 flex min-h-8 min-w-0 items-center gap-1.5 text-xs">
-        <Shapes className="size-3.5 shrink-0" aria-hidden />
-        <span className="text-foreground/80 min-w-0 truncate font-medium">{shown.title}</span>
-        {label !== null && (
-          <span className={cn("min-w-0 truncate", !shown.done && !unfinished && "shimmer-text")}>
-            {label}
-          </span>
-        )}
-        {savedHere && (
-          <Link
-            href={savedHere.url}
-            className="bg-foreground/[0.06] text-foreground hover:bg-foreground/10 shrink-0 rounded-full px-2 py-0.5 font-medium"
-          >
-            {t("savedBadge", { version: savedHere.version })}
-          </Link>
-        )}
-        {/* Shown on hover and focus where there is a pointer to hover with;
-            always on a touch screen, where there is not. */}
-        <div
-          hidden={workspace.open}
-          className="ml-auto flex shrink-0 items-center transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover/visual:opacity-100 md:has-[[data-state=open]]:opacity-100"
-        >
-          {actions}
-        </div>
-      </div>
-      {errors.length > 0 && (
-        <div className="bg-destructive/[0.06] mt-2 flex items-start gap-2 rounded-xl px-3 py-2 text-xs">
-          <TriangleAlert className="text-destructive mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="text-foreground font-medium">{t("renderError")}</p>
-            {errors.map((message) => (
-              <p key={message} className="text-muted-foreground font-mono break-all">
-                {message}
-              </p>
-            ))}
-          </div>
-          {onCompose && !streaming && (
-            <button
-              type="button"
-              onClick={() =>
-                onCompose(
-                  t("fixItPrompt", { title: shown.title, id: call.id, errors: errors.join("\n") }),
-                )
-              }
-              className="text-foreground hover:bg-foreground/[0.06] inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium"
-            >
-              <Wrench className="size-3.5" aria-hidden />
-              {t("fixIt")}
-            </button>
+      {/* Keep the opener mounted so closing the workspace can return focus here. */}
+      <IconButton
+        type="button"
+        hidden={workspace.open}
+        data-tour="chat-visual-workspace"
+        aria-label={t("openWorkspace")}
+        onClick={() => workspace.show()}
+        className="bg-background/85 border-foreground/10 hover:bg-background absolute top-2 right-2 z-10 rounded-full border shadow-sm backdrop-blur-sm"
+      >
+        <PanelRightOpen className="size-4" />
+      </IconButton>
+      {label !== null && (
+        <p
+          className={cn(
+            "text-muted-foreground mt-1 truncate text-xs",
+            !unfinished && "shimmer-text",
           )}
-        </div>
+        >
+          {label}
+        </p>
       )}
       {followUp !== null && (
         <FollowUpRequest
@@ -746,10 +715,21 @@ function VisualCard({
   );
 }
 
+/** Reserve the frame at its starting height until the first content arrives. */
 function DrawingPlaceholder({ label }: { label: string }) {
   return (
-    <div className="bg-foreground/[0.03] flex h-32 w-full items-center justify-center rounded-xl">
-      <span className="shimmer-text text-muted-foreground text-sm">{label}</span>
+    <div
+      data-drawing-placeholder
+      role="status"
+      aria-label={label}
+      className="motion-safe:animate-in motion-safe:fade-in-0"
+    >
+      <div
+        className="bg-foreground/[0.03] relative w-full overflow-hidden rounded-xl"
+        style={{ height: DEFAULT_HEIGHT }}
+      >
+        <PreviewSkeleton className="rounded-xl bg-transparent" />
+      </div>
     </div>
   );
 }

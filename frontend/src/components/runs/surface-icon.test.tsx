@@ -30,6 +30,7 @@ describe("SurfaceIcon", () => {
     "eval",
     "follow_ups",
     "proactive",
+    "table",
   ])("draws a decorative mark for %s", (surface) => {
     const { container } = render(<SurfaceIcon surface={surface} />);
     const mark = container.querySelector("svg");

@@ -111,6 +111,7 @@ function serve(
                   is_active: true,
                   secret_id: null,
                   requires_key: false,
+                  model: null,
                   price_per_million_tokens: null,
                   created_at: "2026-07-01T00:00:00Z",
                   updated_at: null,
@@ -160,7 +161,7 @@ describe("KnowledgeIntegrations", () => {
   it.each([
     ["embedding", "ollama", "Embedding server"],
     ["ocr", "liteparse", "OCR server (LiteParse)"],
-    ["document_parser", "docling", "Document parser (Docling)"],
+    ["document_parser", "docling", "Document parser"],
   ] satisfies [ServiceConnectionKind, ServiceConnectionStyle, string][])(
     "labels %s by its own service kind",
     async (kind, provider, label) => {
@@ -173,6 +174,7 @@ describe("KnowledgeIntegrations", () => {
         base_url: "http://service:5001",
         secret_id: null,
         requires_key: false,
+        model: null,
         price_per_million_tokens: null,
         is_active: true,
         created_at: "2026-11-26T12:00:00Z",

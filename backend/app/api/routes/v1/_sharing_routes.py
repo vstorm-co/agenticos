@@ -31,6 +31,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Auth, DBSession, SharingSvc
+from app.api.public_api import ASSISTANT
 from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.schemas.resource_grant import (
@@ -62,6 +63,7 @@ def build_sharing_router(
     *,
     resource_type: ResourceType,
     load: ResourceLoader,
+    platform_tools: bool = False,
 ) -> APIRouter:
     """Five sharing endpoints for one resource type.
 
@@ -73,8 +75,11 @@ def build_sharing_router(
     Args:
         resource_type: Which permissions govern it, and the key stored on grants.
         load: How to fetch one row of it for the caller, inside their organization.
+        platform_tools: Whether the platform's own tools may call these routes, so an
+            agent operating the platform can share as its person could. Never for a
+            type that holds a credential.
     """
-    router = APIRouter()
+    router = APIRouter(dependencies=[ASSISTANT] if platform_tools else [])
 
     async def _resolve(db: AsyncSession, resource_id: UUID, ctx: AuthContext) -> Any:
         return await load(db, resource_id, ctx)
@@ -126,6 +131,7 @@ def build_sharing_router(
                 group_id=data.subject_group_id,
                 level=GrantLevel(data.level),
                 confirmed=data.confirmed,
+                discussion=data.discussion,
             )
         else:
             # `ResourceGrantUpsert` guarantees exactly one subject, so with no
@@ -138,6 +144,7 @@ def build_sharing_router(
                 subject_user_id=data.subject_user_id,
                 level=GrantLevel(data.level),
                 confirmed=data.confirmed,
+                discussion=data.discussion,
             )
         if isinstance(grant, Deferred):
             return _requested(grant)

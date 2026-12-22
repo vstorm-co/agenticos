@@ -30,7 +30,7 @@ from app.agents.spec import (
 )
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -91,7 +91,8 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
     """An owner's schedule over a sandbox agent, reviewed as the console creates it.
 
     `read_file` and `ls` read, `execute` changes something and runs freely, and
-    the agent asks before `write_file`.
+    the agent asks before `write_file`. The organization keeps trusting the agent
+    off, as one made before it defaulted on does, so each test switches it on.
     """
     load_builtins()
     user = User(email=f"{uuid4()}@example.com", hashed_password="x")
@@ -102,6 +103,7 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
         slug=f"acme-{uuid4()}",
         created_by_user_id=user.id,
         chat_may_waive_approvals=True,
+        routines_may_trust_agent=False,
     )
     db.add(org)
     await db.flush()
@@ -1626,7 +1628,7 @@ async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
             db,
             organization_id=world.org.id,
             user_id=user_id,
-            see_all=False,
+            view_scope=Scope.SHARED,
             shared_ids=shared,
             trigger_ids=[world.trigger.id, uuid4()],
         )
@@ -1647,7 +1649,7 @@ async def test_bulk_readiness_reads_only_the_routines_the_caller_may_see(
             db,
             organization_id=world.org.id,
             user_id=stranger,
-            see_all=True,
+            view_scope=Scope.ALL,
             shared_ids=[],
             trigger_ids=[],
         )

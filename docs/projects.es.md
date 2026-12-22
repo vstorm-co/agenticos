@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "abc23bedee41"
+source_sha: "6913d1ea78c2"
 ---
 
 # Proyectos { #projects }
@@ -25,6 +25,12 @@ predeterminado solo decide dónde empieza un chat.
 ## Tabla de tareas y seguimiento automático { #task-table-and-automatic-tracking }
 
 **Task table** crea o abre directamente la tabla compartida de tareas del proyecto. El menú contiguo de opciones ofrece **Seguimiento automático del proyecto**: revisa el agente de origen y sus recursos y, después, publica expresamente un rastreador privado e inicia su rutina programada. El rastreador utiliza la misma tabla del proyecto; abrir el menú o la tabla no publica ningún agente ni inicia ninguna rutina.
+
+Para crear un tablero de tareas necesitas `tables:create` y `tables:edit`.
+Para configurar el seguimiento automático debes poder usar el proyecto,
+crear y publicar agentes, crear tablas y editar el tablero del proyecto.
+Puedes recibir el permiso de edición para ese tablero en concreto.
+AgenticOS vuelve a comprobarlo al publicar.
 
 ## Planificar trabajo continuo con Architect { #planning-ongoing-work-with-architect }
 
@@ -70,14 +76,21 @@ Dos formas de entrar:
   predeterminado ya elegidos.
 - El menú **+** del campo de mensaje ofrece **Trabajar en un proyecto** antes del
   primer mensaje, y también `@`: un proyecto elegido ahí empieza el chat en él en
-  lugar de escribir su nombre en el mensaje. La etiqueta junto al selector de agent muestra el proyecto; su
-  **×** empieza el chat fuera de él.
+  lugar de escribir su nombre en el mensaje. Una vez elegido, el **+** lleva un
+  punto y su menú nombra el proyecto; elegirlo de nuevo cambia el proyecto o
+  empieza el chat fuera de él.
 
-Un chat se queda en el proyecto en el que empezó. La etiqueta de un chat existente
-lleva de vuelta al proyecto.
+Un chat se queda en el proyecto en el que empezó. En un chat existente, el menú
+**+** nombra el proyecto y lo abre.
 
-La capability **Projects** busca proyectos accesibles, selecciona un ID devuelto y
-lee o escribe sus archivos. AgenticOS y Architect la incluyen. En una conversación
+AgenticOS y Architect usan la conexión integrada de AgenticOS MCP para buscar
+un proyecto, seleccionarlo durante la ejecución y trabajar con sus archivos.
+Si un agente personalizado usaba Projects, activa las herramientas necesarias
+en la conexión MCP y revisa las aprobaciones. La actualización no añade conexiones.
+Usa `agenticos_inspect_current_project_csv` para comprobar la cabecera de un CSV
+y `agenticos_present_project_file` para mostrar un archivo en el chat.
+
+En una conversación
 privada vinculada de Mattermost o Slack puedes pedir usar el proyecto XYZ: el agente
 lo busca y selecciona mediante herramientas; el nombre no concede acceso. Los
 remitentes no vinculados y salas con audiencia no verificada no reciben contexto
@@ -100,7 +113,7 @@ explícitas de archivos del proyecto siempre usan el proyecto.
 
 | Área | Valor predeterminado y efecto |
 |---|---|
-| Contexto del proyecto | Archivos compartidos e instrucciones de referencia; se mantienen las reglas del agente y la plataforma |
+| Contexto del proyecto | Archivos compartidos e instrucciones de referencia, enviados en el nivel `user` por debajo de las reglas del agent y de la plataforma ([autoridad de las instrucciones](security.md#instruction-authority)) |
 | Workspace del agente | Predeterminado para archivos generales y comandos; conserva las herramientas configuradas |
 | Ejecutor del proyecto | Destino adicional para trabajar directamente con archivos de proyectos con sandbox |
 | Solo almacenar archivos | Herramientas de archivos sin shell; no hay ejecutor del proyecto |
@@ -138,11 +151,11 @@ propietario. Reiniciar el exportador invalida los handles NFS: la ejecución se 
 hasta recuperar explícitamente el sistema de archivos del sandbox, conservando su
 workspace propio sin sustituirlo silenciosamente por uno vacío.
 
-Para un escritorio de Computer use conservado por conversación en un workspace Docker
-privado con montaje, la interfaz recibe una ruta de entorno independiente e inmutable
-desde el primer uso. La primera herramienta real de archivos o ejecución del proyecto
-puede preparar el escritorio; ver el chat o iniciar un modelo no lo hace. `PROJECT_DIR`
-indica esa misma ruta antes de abrir una aplicación gráfica desde la shell.
+El agente puede listar, leer y escribir archivos compartidos del proyecto sin iniciar
+su escritorio. En un espacio privado de Docker que monta los archivos del proyecto
+y conserva el escritorio entre turnos, el primer comando en el espacio del agente
+puede preparar el escritorio. La terminal y las aplicaciones gráficas usan la misma
+ruta fija del proyecto en `PROJECT_DIR`.
 
 Terminar la ejecución revoca su concesión independiente, mientras un editor abierto en
 el escritorio activo puede seguir guardando mediante la ruta del entorno. Cada solicitud
@@ -161,8 +174,8 @@ de revertir; la migración lo impide mientras quede un registro de recurso de es
 Vuelve a abrir el escritorio después de actualizar o revertir, en vez de reactivar su
 ruta anterior.
 
-`transfer_project_file` sigue disponible como copia explícita opcional de bytes para
-un resultado separado u otro destino compatible. Admite binarios de hasta 8 MiB y
+`agenticos_transfer_project_file` sigue disponible como copia explícita opcional de bytes para
+un resultado separado u otro destino compatible. Admite binarios de hasta 100 MiB y
 devuelve rutas, tamaño y recibo SHA-256. Un destino existente necesita su
 `expected_sha256` actual. A diferencia del montaje en vivo, esta copia no propaga
 cambios posteriores; el hash no bloquea transaccionalmente escrituras shell normales.
@@ -190,11 +203,11 @@ Tras la limpieza se rechazan nuevas operaciones de archivos y comandos. Las oper
 remotas ya admitidas conservan los plazos de cancelación y vida útil del proveedor;
 la limpieza no garantiza que hayan terminado.
 
-Los proyectos nuevos usan **Solo almacenar archivos** por defecto: los archivos
-compartidos y las instrucciones no necesitan un contenedor en ejecución, aunque la
-organización tenga un sandbox disponible. Si el proyecto necesita su propio entorno
-de ejecución, elige explícitamente una conexión registrada o la selección automática
-en **Sandbox del proyecto**.
+Los proyectos nuevos empiezan con **Contenedor → Automático**. Elige una conexión activa para usar un host concreto o **Archivos** para guardar archivos sin shell. **Ordenador** usa una carpeta personal en la aplicación de escritorio. Los proyectos existentes conservan su almacenamiento hasta que se trasladen.
+
+Para subir archivos de varios gigabytes, elige una conexión sandboxd con espacio suficiente. Los [límites de subida](file-processing.md#size-limits) se aplican al proyecto compartido. Cambiar el destino de ejecución no mueve los archivos. Puedes seguir trabajando en la pestaña durante la subida.
+
+En el chat del proyecto, usa `ensure_task_board` con `scope` igual a `project`. AgenticOS añade el ID del proyecto actual si se omite. Si falla, revisa el acceso o pregunta al usuario antes de elegir un tablero privado.
 
 La selección automática conserva la conexión elegida al crear el proyecto; si no hay ninguna, almacena archivos. Elegir una conexión requiere `connections:view` y una conexión
 activa de tu organización. Los ajustes muestran su nombre y entorno de ejecución.
@@ -209,7 +222,7 @@ del proyecto; los archivos existentes siguen disponibles para lectura. Un fallo
 mantiene seleccionado el origen. Los ajustes muestran el progreso. Solo una
 activación verificada retira el origen; la limpieza del contenedor remoto es duradera.
 
-Límites: 10 000 entradas, 64 MiB por archivo y 1 GiB total; elimina antes los enlaces
+Límites: 10 000 entradas, 100 MiB por archivo; elimina antes los enlaces
 simbólicos. No se copian paquetes instalados ni procesos en ejecución. El destino de
 archivos almacenados también debe respetar el límite de tamaño de la plataforma.
 
@@ -242,6 +255,9 @@ el sitio.
 - El menú **…** de un archivo o carpeta permite cambiar el nombre, mover o
   eliminar. Arrastra un elemento a una carpeta o a **Archivos del proyecto** para
   moverlo a la raíz. Nunca se sobrescribe un destino existente.
+- Selecciona **Archivos del proyecto** para ver la carpeta raíz junto al árbol.
+  Abre allí una carpeta para ver su contenido o un archivo para leerlo; la ruta
+  sobre la lista lleva de vuelta hacia arriba.
 - **Editar archivo** abre archivos de texto UTF-8 completos de hasta 1 MiB.
   Guarda los cambios o confirma que quieres descartarlos antes de cerrar. Si el
   archivo cambió desde que lo abriste, se rechaza el guardado; vuelve a abrirlo.
@@ -265,6 +281,88 @@ La consola de escritorio envía los archivos arrastrados a los mismos destinos q
 aplicación web. Al soltarlos sobre un archivo se usa su carpeta; el espacio vacío de
 cualquiera de los dos paneles usa la raíz del proyecto. Blobby y el Dock conservan su
 función de adjuntar al chat.
+
+### Cuando un archivo compartido cambia durante un run { #when-a-shared-file-changes-during-a-run }
+
+Otro miembro, una App u otro run puede cambiar un archivo del proyecto mientras
+un agente trabaja con él. Un despliegue que establece
+`PROJECT_STALE_FILE_NOTICES` ([configuración](configuration.md#agent-workspaces))
+informa al agente de estos cambios:
+
+- Antes de cada solicitud al modelo, el run comprueba los archivos del proyecto
+  que leyó o escribió en el proyecto seleccionado. Registra los 20 más recientes
+  y lee hasta 1 MiB en cada comprobación. Los archivos que no cupieron tienen
+  prioridad en la siguiente comprobación. Si un archivo supera 1 MiB, el agente
+  detectará cambios de contenido cuando vuelva a caber dentro del límite.
+- Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
+  leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
+  agente no se notifican.
+- El aviso indica el ID del proyecto, la ruta y la herramienta para volver
+  a leer el archivo. Así se distingue de otro con la misma ruta en el workspace
+  del agente. Un delegado que comparte el workspace registra sus propias
+  lecturas. La comprobación también funciona con las herramientas del proyecto
+  sin Sandbox.
+- Un run que perdió el acceso al proyecto no notifica nada y vuelve a comprobar
+  en la siguiente solicitud.
+
+Limitaciones:
+
+- El registro pertenece a un solo run. Un run reanudado más tarde, en cualquier
+  worker, empieza con un registro vacío, así que no notifica nada que cambiara
+  antes de reanudarse. Escribir un archivo cambiado sigue exigiendo volver a
+  leerlo.
+- Solo se registran las herramientas de archivos del proyecto y las operaciones
+  de archivos a través del proyecto seleccionado. Un archivo leído con un
+  comando de shell o a través de `PROJECT_DIR` no.
+- El aviso identifica el workspace del proyecto seleccionado. Su autoridad no
+  supera la del usuario. Al mover el proyecto a otro almacenamiento se inicia
+  un registro nuevo.
+- Cada comprobación lee las rutas registradas o abre el workspace remoto una
+  vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
+  el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
+  por defecto, por los motivos de la sección siguiente.
+- Cada comprobación lee un máximo de 1 MiB de contenido en total. Si un
+  archivo crece por encima del límite restante, se puede volver a intentar
+  en la siguiente comprobación. En sandboxd se requiere una lectura nativa
+  con una respuesta sin comprimir de tamaño conocido. Cuando la lectura
+  requiere comandos del intérprete, se omite el contenido, pero se sigue
+  avisando de los archivos eliminados.
+
+#### Cuánto cuesta una comprobación { #what-a-check-costs }
+
+La comprobación se ejecuta antes de cada solicitud al modelo, así que su tiempo
+se suma a cada paso de un run. La tabla da el tiempo p95 por comprobación,
+medido con el harness
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 series de 200 comprobaciones en un portátil Apple M1 Pro. Postgres y sandboxd
+0.3.0 se ejecutaron en la máquina virtual de Docker Desktop en el mismo
+portátil, y las propias comprobaciones de sandboxd elevaron la carga media por
+encima de 6. Lee los tiempos como una estimación máxima para esa configuración.
+El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
+archivo de sandboxd. El valor por defecto no depende de ese caso.
+
+| Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
+|---|---|---|
+| 1 archivo de 4 KiB | 111 ms | 30 ms |
+| 5 archivos de 4 KiB | 142 ms | 27 ms |
+| 20 archivos de 4 KiB | 348 ms | 22 ms |
+| 20 archivos de 4 KiB, uno cambiado | 392 ms | 24 ms |
+| 20 archivos de 50 KiB | 391 ms | 78 ms |
+| 1 archivo de 4 KiB junto a un archivo no registrado de 50 MiB | - | 178 ms |
+
+- En un proyecto sandboxd, el tiempo crece con el número de archivos
+  registrados, porque cada archivo es una solicitud al servicio de sandbox. Un
+  servicio remoto añade a cada una su tiempo de red.
+- En un proyecto almacenado, la plataforma carga solo los archivos registrados
+  que caben en el presupuesto de 1 MiB, y la memoria del proceso de la API no
+  crece. Aun así, Postgres lee en cada comprobación todo el workspace almacenado
+  del proyecto. Con un archivo de 50 MiB al lado, Postgres dedica a esto unos
+  145 de los 178 ms.
+
+Un despliegue que activa la opción acepta estos tiempos en cada solicitud al
+modelo. El valor por defecto sigue desactivado hasta que una comprobación de 20
+archivos sandboxd tarde 50 ms o menos y un archivo grande no registrado añada
+10 ms o menos a la comprobación de un proyecto almacenado.
 
 ## Workflow runs { #workflow-runs }
 
@@ -395,6 +493,11 @@ los nombres al pasar el ratón; quien lo tiene abierto ahora mismo va primero, c
 un punto verde. Un chat fuera de un proyecto sigue siendo de su
 autor, como en el resto de la consola.
 
+Al continuar un chat en la consola, el agente puede usar los argumentos y
+resultados anteriores del historial. Puede volver a usar una herramienta que
+funcionó antes y sigue disponible. Las llamadas nuevas se rigen por el acceso
+del participante actual y las reglas de aprobación vigentes.
+
 Un chat de un proyecto no se comparte por separado, ni por enlace ni con una
 persona: se lee a través del proyecto, así que comparte el proyecto.
 
@@ -446,6 +549,32 @@ La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existe
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Copiar un proyecto { #copy-a-project }
+
+Para previsualizar e importar un paquete de proyecto, necesita el permiso `projects:create`. Durante la importación, el sistema comprueba por separado los permisos de cada recurso vinculado que decida crear o reutilizar.
+
+Puede vincular recursos que pueda ver y elegir uno de los flujos de trabajo vinculados como punto de entrada. Después de la importación, necesita `projects:edit` para cambiar los vínculos o el punto de entrada. Para restaurar archivos y carpetas de un ZIP, necesita `projects:use` en el proyecto nuevo.
+
+Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Elija ZIP y seleccione hasta 500 archivos y carpetas. Seleccione una carpeta como `reports/` para conservarla aunque esté vacía. Seleccione sus archivos por separado. La API acepta las mismas rutas en `project_paths`. Revise primero el contenido porque puede incluir información privada.
+
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Puede copiar las aplicaciones y tablas compatibles, vincular las existentes u omitirlas. Las copias de las aplicaciones son privadas. Para activar las acciones y consultas, revise y restaure la versión con los vínculos. Los permisos, las credenciales y el historial de ejecuciones se quedan en el proyecto original.
+
+Con permiso para ver conexiones, puede asignar un destino al entorno aislado de origen. La importación mantiene los archivos en el almacenamiento. Revise después el destino sugerido y confirme la transferencia de archivos. Compruebe el entorno de ejecución en los ajustes del proyecto. Los clientes de la API usan el identificador de `reused` en una solicitud independiente a `POST /projects/{project_id}/workspace-move`.
+
+Para recuperar un agente o flujo, elige **Restaurar un borrador existente** después de importar. Elige la copia privada y un destino que puedas editar. Confirma su nombre para sustituir todos los cambios sin publicar. Quienes tengan acceso al borrador podrán ver el resultado. Las versiones publicadas, los ajustes del flujo y los permisos se mantienen. Revisa las dependencias reasignadas antes de publicar. Los clientes de la API leen el borrador importado y envían su grafo a `PATCH /workflows/{id}/draft` o su especificación con el nombre y la descripción del destino a `PUT /agents/{id}/draft`. En ambos casos envía la `expected_revision` del destino. Si otra persona ha guardado cambios, revisa el nuevo borrador antes de volver a intentarlo.
+
+Active la opción de versiones publicadas para exportar las configuraciones de agentes y los grafos de flujos publicados. El proyecto conserva su configuración actual. Si inicia la exportación desde un agente o flujo, publíquelo primero.
+
+Los responsables pueden copiar esquemas independientes en tablas privadas
+nuevas. En ZIP, seleccione **Table records** para incluir hasta 10 000 filas
+actuales dentro del límite de 4 MiB del manifiesto. Revise los datos antes de
+compartirlos. Con numeración automática solo se copia el esquema. Asigne las
+tablas con vínculos, personas, agentes, texto enriquecido, plantillas o relleno
+automático a tablas existentes. Las copias tienen nuevos identificadores de
+columnas y opciones. Revise los vínculos de los flujos antes de publicarlos.
+Las celdas vacías se mantienen vacías. Si un registro usa una opción archivada,
+sustitúyala antes de exportar los registros o copie solo el esquema.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

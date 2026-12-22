@@ -1,4 +1,18 @@
-import type { CostByDay } from "@/types/runs";
+import type { CostByDay, CostSummary } from "@/types/runs";
+
+function startsMonth(instant: number): boolean {
+  const date = new Date(instant);
+  return instant === Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+}
+
+/** The API accepts a month boundary and the date picker sends its last millisecond. */
+export function hasPartialMonthSpend(spend: CostSummary): boolean {
+  if (!Number(spend.window_retained_usd)) return false;
+  if (!spend.from_date || !startsMonth(Date.parse(spend.from_date))) return true;
+  if (!spend.to_date) return false;
+  const end = Date.parse(spend.to_date);
+  return !startsMonth(end) && !startsMonth(end + 1);
+}
 
 /** One bar: the day it is, as the caller labels it, and what was spent on it. */
 export interface SpendPoint {

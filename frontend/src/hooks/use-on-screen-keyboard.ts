@@ -7,6 +7,9 @@ export const APP_HEIGHT = "--app-height";
 /** The visual viewport may pan without scrolling the layout viewport. */
 export const APP_TOP = "--app-top";
 const KEYBOARD_TRANSITION_MS = 1000;
+// Below this, a form's fixed title and actions can consume all the space
+// for its fields. Safari's layout viewport stays tall behind the keyboard.
+const SHORT_VIEWPORT_HEIGHT = 540;
 /** Set on `<html>` while somebody types on a touch keyboard. */
 export const TYPING = "data-typing";
 
@@ -21,7 +24,7 @@ function opensAKeyboard(target: EventTarget | null): boolean {
 }
 
 /** Reveal the field and its controls using an existing internal scroller only. */
-function revealWithinShell(field: HTMLElement, viewport: VisualViewport): void {
+function revealWithinShell(field: HTMLElement, viewportTop: number, height: number): void {
   const anchor = field.closest<HTMLElement>("[data-keyboard-anchor]") ?? field;
   for (
     let parent = anchor.parentElement;
@@ -34,9 +37,15 @@ function revealWithinShell(field: HTMLElement, viewport: VisualViewport): void {
     )
       continue;
     const container = parent.getBoundingClientRect();
-    const top = Math.max(container.top, viewport.offsetTop);
-    const bottom = Math.min(container.bottom, viewport.offsetTop + viewport.height);
     const bounds = anchor.getBoundingClientRect();
+    const start = Math.max(container.top, viewportTop);
+    const end = Math.min(container.bottom, viewportTop + height);
+    // Keep the focus ring and some context above the keyboard in a sheet.
+    const inset = parent.matches('[data-mobile-presentation="sheet"]')
+      ? Math.min(16, Math.max(0, (end - start - bounds.height) / 2))
+      : 0;
+    const top = start + inset;
+    const bottom = end - inset;
     // An oversized editor still owns caret scrolling. Do not drag its enclosing
     // page back and forth trying to fit a rectangle that cannot fit.
     if (bounds.height > bottom - top) return;
@@ -70,38 +79,80 @@ export function useOnScreenKeyboard(): void {
     let settleUntil: number | null = null;
     let revealed: { field: HTMLElement; height: number; top: number } | null = null;
     const touch = window.matchMedia?.("(pointer: coarse)").matches === true;
+    let restHeight = 0;
+    let atRest = false;
+    let underlay: HTMLElement | null = null;
+    const releaseUnderlay = () => {
+      if (!underlay) return;
+      underlay.removeAttribute("data-keyboard-underlay");
+      underlay.style.removeProperty("--chat-rest-height");
+      root.style.setProperty(APP_HEIGHT, "100dvh");
+      underlay = null;
+    };
+    const resetRest = () => {
+      releaseUnderlay();
+      restHeight = 0;
+      root.style.removeProperty("--keyboard-rest-height");
+      root.style.removeProperty("--keyboard-fade");
+      root.removeAttribute("data-keyboard-returning");
+    };
+    let restTimer: ReturnType<typeof setTimeout> | undefined;
     const fit = () => {
       if (!viewport) return;
+      if (underlay && !underlay.isConnected) releaseUnderlay();
       // In layout pixels: a pinch-zoom (a trackpad's on a Mac, two fingers on a
       // phone) shrinks the visual viewport by its scale, and the shell followed
       // it - the console cut off at the height of the zoomed-in fragment. A
       // keyboard shrinks it at a scale of 1, so that still makes room.
-      const height = `${Math.round(viewport.height * viewport.scale)}px`;
+      const nativeResize = root.dataset.shell === "ios";
+      // NativeKeyboardResize animates WKWebView's frame. During a lift dvh
+      // can trail that frame, so the floating editor uses the window edge.
+      const visibleHeight = nativeResize ? window.innerHeight : viewport.height;
+      const layoutHeight = underlay ? visibleHeight : visibleHeight * viewport.scale;
+      const height = nativeResize && !underlay ? "100dvh" : `${Math.round(layoutHeight)}px`;
       if (root.style.getPropertyValue(APP_HEIGHT) !== height)
         root.style.setProperty(APP_HEIGHT, height);
+      // Switch the scroll container before measuring the focused field.
+      root.toggleAttribute("data-short-viewport", layoutHeight < SHORT_VIEWPORT_HEIGHT);
+      // Follow both opening and interactive dismissal, even when focus
+      // changes before the first frame of the keyboard animation.
+      if (restHeight && !nativeResize) {
+        const fade = String(Math.min(1, Math.max(0, (restHeight - layoutHeight) / 110)));
+        if (root.style.getPropertyValue("--keyboard-fade") !== fade)
+          root.style.setProperty("--keyboard-fade", fade);
+      }
       // Safari can pan only the visual viewport, leaving scrollY at zero.
       // Move the shell into that visible rectangle instead of repeatedly trying
       // to scroll a layout viewport which has not moved. Do not follow pinch zoom.
-      const top = `${touch && viewport.scale === 1 ? viewport.offsetTop : 0}px`;
+      const offset = touch && viewport.scale === 1 && !nativeResize ? viewport.offsetTop : 0;
+      const top = `${offset}px`;
       if (root.style.getPropertyValue(APP_TOP) !== top) root.style.setProperty(APP_TOP, top);
       if (viewport.scale === 1 && window.scrollY !== 0) window.scrollTo(0, 0);
       // A short viewport can also overflow the shell's own scroll containers.
       // Reveal once per focus/viewport geometry, never repeat an impossible
       // correction for a field taller than the visible area on every frame.
       const active = document.activeElement;
+      // UIKit can report the destination for one frame mid-dismissal.
+      const restored =
+        restHeight > 0 && !root.hasAttribute(TYPING) && Math.round(layoutHeight) >= restHeight;
+      if (restored && (!underlay || atRest)) resetRest();
+      atRest = restored;
       if (
         touch &&
         viewport.scale === 1 &&
         opensAKeyboard(active) &&
-        active instanceof HTMLElement
+        active instanceof HTMLElement &&
+        // The dock is already pinned to the visible viewport. Measuring all
+        // of its ancestors during every native resize forces WebKit to lay out.
+        !active.closest("[data-chat-composer-region]")
       ) {
         if (
           revealed?.field !== active ||
-          revealed.height !== viewport.height ||
-          revealed.top !== viewport.offsetTop
+          revealed.height !== visibleHeight ||
+          revealed.top !== offset
         ) {
-          revealed = { field: active, height: viewport.height, top: viewport.offsetTop };
-          revealWithinShell(active, viewport);
+          revealed = { field: active, height: visibleHeight, top: offset };
+          revealWithinShell(active, offset, visibleHeight);
         }
       } else revealed = null;
     };
@@ -121,12 +172,45 @@ export function useOnScreenKeyboard(): void {
     // keystroke or for as long as an editor remains focused.
     const settle = () => {
       if (!viewport) return;
+      if (root.dataset.shell === "ios" && !underlay) {
+        resized();
+        return;
+      }
       settleUntil = performance.now() + KEYBOARD_TRANSITION_MS;
       fit();
       resized();
     };
     const focused = (event: FocusEvent) => {
       if (touch && opensAKeyboard(event.target)) {
+        clearTimeout(restTimer);
+        // The floating editor follows the native keyboard edge. Keep its
+        // backdrop in place through dismissal, including a quick refocus.
+        const dock =
+          viewport && root.dataset.shell === "ios" && event.target instanceof HTMLElement
+            ? event.target.closest("[data-floating-editor]")?.closest("[data-chat-dock]")
+            : null;
+        const scroller =
+          dock?.parentElement?.querySelector<HTMLElement>(":scope > [data-chat-scroller]") ?? null;
+        if (scroller !== underlay) {
+          releaseUnderlay();
+          if (scroller) {
+            underlay = scroller;
+            scroller.style.setProperty(
+              "--chat-rest-height",
+              `${scroller.getBoundingClientRect().height}px`,
+            );
+            scroller.setAttribute("data-keyboard-underlay", "");
+          }
+        }
+        // Keep the original height through a field switch and through
+        // dismissal. Focus can change well before the keyboard starts moving.
+        root.removeAttribute("data-keyboard-returning");
+        if (viewport && !restHeight) {
+          const rest =
+            root.dataset.shell === "ios" ? window.innerHeight : viewport.height * viewport.scale;
+          restHeight = Math.round(rest);
+          root.style.setProperty("--keyboard-rest-height", `${restHeight}px`);
+        }
         root.setAttribute(TYPING, "");
         settle();
       }
@@ -134,11 +218,16 @@ export function useOnScreenKeyboard(): void {
     const blurred = () => {
       if (!root.hasAttribute(TYPING)) return;
       root.removeAttribute(TYPING);
+      if (restHeight) {
+        root.setAttribute("data-keyboard-returning", "");
+        restTimer = setTimeout(resetRest, KEYBOARD_TRANSITION_MS);
+      }
       settle();
     };
 
     fit();
     viewport?.addEventListener("resize", resized);
+    window.addEventListener("resize", resized);
     // iOS can reveal the old caret position after its resize event. The shell
     // already fits the keyboard then, so this late page pan must be undone too.
     viewport?.addEventListener("scroll", resized);
@@ -146,6 +235,9 @@ export function useOnScreenKeyboard(): void {
     document.addEventListener("focusin", focused);
     document.addEventListener("focusout", blurred);
     return () => {
+      clearTimeout(restTimer);
+      resetRest();
+      window.removeEventListener("resize", resized);
       viewport?.removeEventListener("resize", resized);
       viewport?.removeEventListener("scroll", resized);
       window.removeEventListener("scroll", resized);
@@ -154,6 +246,7 @@ export function useOnScreenKeyboard(): void {
       document.removeEventListener("focusout", blurred);
       root.style.removeProperty(APP_HEIGHT);
       root.style.removeProperty(APP_TOP);
+      root.removeAttribute("data-short-viewport");
       root.removeAttribute(TYPING);
     };
   }, []);

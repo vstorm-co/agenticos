@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -24,19 +24,17 @@ test.describe("Chat on a phone", () => {
     const size = await input.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
 
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const hints = page.locator("[data-chat-welcome-hints]");
     await expect(hints).toBeVisible();
     await input.tap();
     await expect(input).toBeFocused();
-    await expect(hints).toBeVisible();
+    // The starters step aside while the keyboard is up, leaving room for the message.
+    await expect(hints).toBeHidden();
     const composer = page.locator(".composer-box");
     const before = await composer.boundingBox();
     if (!before) throw new Error("Expected the live composer on screen");
     await input.pressSequentially("one");
-    await expect(hints).toBeHidden();
     expect((await composer.boundingBox())?.y).toBeCloseTo(before.y, 0);
     await input.press("Enter");
     await input.pressSequentially("two");
@@ -63,6 +61,34 @@ test.describe("Chat on a phone", () => {
     await expect(menu.getByRole("button", { name: "Voice input", exact: true })).toHaveCount(0);
   });
 
+  test("presses the attachment button and rows softly and respects reduced motion", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "motion-storage",
+        JSON.stringify({ state: { motion: "system" }, version: 0 }),
+      );
+    });
+    await page.goto("/chat");
+    await expect(seededChatAgent(page)).toBeVisible();
+    const add = page.getByRole("button", { name: "Add to message" });
+    await add.hover();
+    await page.mouse.down();
+    await expect(add).toHaveCSS("scale", "0.91");
+    await page.mouse.up();
+    const menu = page.getByRole("dialog", { name: "Add to message" });
+    const file = menu.getByRole("button", { name: "Attach file", exact: true });
+    await file.hover();
+    await page.mouse.down();
+    await expect(file).toHaveCSS("scale", "0.982");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(file).toHaveCSS("scale", "none");
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await expect(menu).toBeVisible();
+  });
+
   test("keeps dictation and model selection available with either Call or Send", async ({
     page,
   }) => {
@@ -70,24 +96,19 @@ test.describe("Chat on a phone", () => {
       route.fulfill({ json: { available: true, transport: "webrtc", unavailable: null } }),
     );
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const composer = page.locator(".composer-box");
     const call = composer.getByRole("button", { name: "Start a voice call" });
     const microphone = composer.getByRole("button", { name: "Voice input" });
     const checkModelInSettings = async () => {
       await expect(composer.locator("[data-chat-model]")).toBeHidden();
-      await page
-        .locator("[data-phone-chat-bar]")
-        .getByRole("button", { name: "Chat controls", exact: true })
-        .tap();
-      const settings = page.getByRole("dialog", { name: "Chat controls", exact: true });
-      await settings.getByText("Settings", { exact: true }).tap();
+      await composer.getByRole("button", { name: "Add to message", exact: true }).tap();
+      const settings = page.getByRole("dialog", { name: "Add to message", exact: true });
+      await expect(settings.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
       await settings.getByRole("button", { name: "Model", exact: true }).tap();
       const model = page.getByRole("dialog", { name: "Model", exact: true });
       await expect(model).toBeVisible();
-      await model.getByRole("button", { name: "Close", exact: true }).tap();
+      await model.getByRole("button", { name: "Back", exact: true }).tap();
       await settings.getByRole("button", { name: "Close", exact: true }).tap();
     };
     await expect(call).toBeVisible();

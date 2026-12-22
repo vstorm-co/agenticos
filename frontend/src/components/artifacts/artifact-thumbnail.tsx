@@ -1,12 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { useArtifactThumbnail } from "@/hooks/use-artifacts";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useArtifactThumbnail, useThumbnailFrame } from "@/hooks/use-artifacts";
+import { slideCover } from "@/types/artifact-slides";
 import { cn } from "@/lib/utils";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 
-function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
+const SlideThumbnail = lazy(async () => ({ default: (await import("./slide-canvas")).Thumbnail }));
+
+/** Whether the element has come near the viewport once: a preview starts no work before. */
+export function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const element = ref.current;
@@ -21,6 +25,40 @@ function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
     return () => observer.disconnect();
   }, [ref, seen]);
   return seen;
+}
+
+/** The document has a separate authorization check. Keep its scripts, forms,
+ * storage and navigation disabled even when the App itself is interactive. */
+function ThumbnailFrame({
+  artifactId,
+  versionId,
+  title,
+}: {
+  artifactId: string;
+  versionId: string;
+  title: string;
+}) {
+  const view = useThumbnailFrame(artifactId, versionId);
+  const [loaded, setLoaded] = useState(false);
+  if (view.isError) return <div data-unavailable className="bg-muted h-full" />;
+  return (
+    <div inert aria-hidden className="pointer-events-none relative h-full overflow-hidden">
+      {view.data && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- load only removes the placeholder. The thumbnail has no input handlers.
+        <iframe
+          sandbox=""
+          referrerPolicy="no-referrer"
+          tabIndex={-1}
+          scrolling="no"
+          title={title}
+          src={view.data.url}
+          onLoad={() => setLoaded(true)}
+          className="absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.333333] border-0 [background-color:Canvas]"
+        />
+      )}
+      {!loaded && <PreviewSkeleton className="rounded-none" />}
+    </div>
+  );
 }
 
 /** A cached image: opening a listing never runs every App's scripts again. */
@@ -41,13 +79,26 @@ export function ArtifactThumbnail({
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const loading =
     (seen && query.isPending) || (image !== null && decoded !== image && failedImage !== image);
-  const line = cn(
-    "bg-muted rounded",
-    loading && "motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]",
-  );
+  const fallback =
+    seen &&
+    !query.isError &&
+    query.data?.state === "unavailable" &&
+    query.data.retryable === false &&
+    (!versionId || query.data.version_id === versionId)
+      ? query.data.version_id
+      : null;
+  const cover =
+    fallback && query.data?.first_slide && slideCover.safeParse(query.data.first_slide).data;
+  const line = "bg-muted rounded";
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
-      {image && failedImage !== image ? (
+      {cover ? (
+        <Suspense fallback={<PreviewSkeleton className="rounded-none" />}>
+          <SlideThumbnail page={cover} />
+        </Suspense>
+      ) : fallback ? (
+        <ThumbnailFrame key={fallback} artifactId={artifactId} versionId={fallback} title={title} />
+      ) : image && failedImage !== image ? (
         <Image
           src={image}
           alt=""
@@ -82,7 +133,7 @@ export function ArtifactThumbnail({
           </div>
         </div>
       )}
-      {loading && <PreviewSkeleton />}
+      {loading && <PreviewSkeleton className="rounded-none" />}
     </div>
   );
 }

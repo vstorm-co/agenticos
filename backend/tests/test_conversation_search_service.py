@@ -58,6 +58,22 @@ def db(monkeypatch) -> MagicMock:
 
 
 class TestWhatMayBeReached:
+    async def test_no_message_sources_needs_no_channel_membership_check(self, db):
+        assert (
+            await service.readable_message_conversations(
+                db, message_ids=set(), organization_id=ORG, user_id=PERSON
+            )
+            == {}
+        )
+        service.channel_membership.confirmed_participant_threads.assert_not_awaited()
+
+    async def test_destination_check_reads_the_organizations_conversation(self, db, monkeypatch):
+        shared = AsyncMock(return_value=True)
+        monkeypatch.setattr(search_repo, "destination_is_shared", shared)
+
+        assert await service.destination_is_shared(organization_id=ORG, conversation_id=THREAD)
+        shared.assert_awaited_once_with(db, organization_id=ORG, conversation_id=THREAD)
+
     async def test_the_search_confirms_channel_membership_before_it_queries(self, db, monkeypatch):
         """Having spoken in a channel is a claim, not access: somebody removed from
         it kept reading everything said afterwards until the claim was checked

@@ -10,7 +10,7 @@ engine's own reading order and the text it laid out. Both write the tokens
 """
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol
 
 from app.services.rag._blocks import BlockKind, read_blocks, strip_control_characters
@@ -186,7 +186,7 @@ def _free_occurrence(line: str, needle: str, taken: Sequence[tuple[int, int]]) -
     return None
 
 
-def _item_lines(page: ParsedPage) -> dict[int, int] | None:
+def item_lines(page: ParsedPage) -> dict[int, int] | None:
     """The line of `page.text` each text item sits on, or `None` when one cannot be found.
 
     The items come in the order the engine wrote its rows, so a cursor moves down
@@ -221,7 +221,7 @@ def _item_lines(page: ParsedPage) -> dict[int, int] | None:
     return found
 
 
-def _block_items(page: ParsedPage, block: LayoutBlock) -> list[int]:
+def block_items(page: ParsedPage, block: LayoutBlock) -> list[int]:
     """The text items a block was read from; a table declares none, so its box decides."""
     if block.text_item_indices or block.bbox is None:
         return list(block.text_item_indices)
@@ -244,7 +244,7 @@ def _figure_anchors(page: ParsedPage, wanted: Sequence[str]) -> dict[str, int | 
     blocks = page.blocks or []
     figures = [block.id for block in blocks if block.kind == "figure" and block.id in wanted]
     anchors: dict[str, int | None] = dict.fromkeys(wanted)
-    item_line = _item_lines(page)
+    item_line = item_lines(page)
     if item_line is None:
         return anchors
     last_line = page.text.count("\n")
@@ -253,7 +253,7 @@ def _figure_anchors(page: ParsedPage, wanted: Sequence[str]) -> dict[str, int | 
         lines = (
             []
             if block.kind == "figure"
-            else [item_line[i] for i in _block_items(page, block) if i in item_line]
+            else [item_line[i] for i in block_items(page, block) if i in item_line]
         )
         spans.append((min(lines), max(lines)) if lines else None)
 
@@ -273,7 +273,12 @@ def _figure_anchors(page: ParsedPage, wanted: Sequence[str]) -> dict[str, int | 
 
 
 def text_with_tokens(
-    page: ParsedPage, images: Sequence[PlacedImage], tokens: Mapping[str, str]
+    page: ParsedPage,
+    images: Sequence[PlacedImage],
+    tokens: Mapping[str, str],
+    *,
+    placed: Mapping[int | None, Sequence[str]] | None = None,
+    gone: Collection[int] = (),
 ) -> str:
     """A LiteParse text page with a token for each picture, between its lines.
 
@@ -286,21 +291,27 @@ def text_with_tokens(
         page: The parsed page.
         images: The pictures extracted from this page.
         tokens: The token to write for each picture id; one with none is not placed.
+        placed: More tokens, by the line they follow: -1 before the first, `None`
+            after the last. They go after the pictures anchored to the same line.
+        gone: The lines of `page.text` to leave out.
     """
     anchors = _figure_anchors(page, [image.id for image in images if image.id in tokens])
-    after: dict[int, list[str]] = {}
-    tail: list[str] = []
+    after: dict[int | None, list[str]] = {}
     for name, line in anchors.items():
-        (tail if line is None else after.setdefault(line, [])).append(tokens[name])
+        after.setdefault(line, []).append(tokens[name])
+    for line, more in (placed or {}).items():
+        after.setdefault(line, []).extend(more)
     paragraphs = list(after.get(-1, []))
     group: list[str] = []
     for number, line in enumerate(page.text.split("\n")):
-        group.append(line)
+        if number not in gone:
+            group.append(line)
         if number in after:
-            paragraphs.append("\n".join(group))
+            if group:
+                paragraphs.append("\n".join(group))
             paragraphs.extend(after[number])
             group = []
     if group:
         paragraphs.append("\n".join(group))
-    paragraphs.extend(tail)
+    paragraphs.extend(after.get(None, []))
     return _PARAGRAPH.join(paragraphs)

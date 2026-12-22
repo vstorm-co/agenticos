@@ -9,6 +9,7 @@ import pytest
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
+from app.services.authz import PrincipalService
 from app.services.integrations import authority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -49,7 +50,7 @@ async def test_runtime_resolves_the_frozen_versions_author_not_the_consumer(
     member = AsyncMock(
         return_value=AuthContext(user_id=author, organization_id=org, role="builder")
     )
-    monkeypatch.setattr(authority, "decider_context", member)
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", member)
     result = await authority.run_author(
         AsyncMock(),
         organization_id=org,
@@ -82,7 +83,7 @@ async def test_removed_run_version_or_membership_cannot_keep_a_shared_credential
             else SimpleNamespace(published_by_user_id=uuid4())
         ),
     )
-    monkeypatch.setattr(authority, "decider_context", AsyncMock(return_value=None))
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", AsyncMock(return_value=None))
     with pytest.raises(AuthorizationError):
         await authority.run_author(
             AsyncMock(),
@@ -96,7 +97,7 @@ async def test_removed_run_version_or_membership_cannot_keep_a_shared_credential
 async def test_a_direct_internal_call_still_requires_a_live_binding_author(monkeypatch):
     org, person = uuid4(), uuid4()
     member = AsyncMock(return_value=AuthContext(user_id=person, organization_id=org, role="owner"))
-    monkeypatch.setattr(authority, "decider_context", member)
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", member)
     result = await authority.run_author(
         AsyncMock(), organization_id=org, person_id=person, agent_run_id=None, workflow_run_id=None
     )
@@ -261,3 +262,22 @@ async def test_slack_knowledge_binding_checks_selected_histories_before_saving(m
             {"connection_id": str(identifier), "channels": ["D1"]}, "slack", None, ctx
         )
     check.assert_awaited_once_with(row, ("D1",), organization_id=org)
+
+
+async def test_a_departed_knowledge_source_creator_cannot_open_an_account(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.authz import PrincipalService
+    from app.services.integrations import IntegrationService
+    from app.services.mcp_connection import McpConnectionService
+
+    service = IntegrationService(AsyncMock())
+    monkeypatch.setattr(service, "account", AsyncMock())
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", AsyncMock(return_value=None))
+    opened = AsyncMock()
+    monkeypatch.setattr(McpConnectionService, "integration_access_token", opened)
+    with pytest.raises(AuthorizationError, match="creator is no longer authorized"):
+        await service.source_token(
+            organization_id=uuid4(), connection_id=uuid4(), provider="microsoft", person_id=uuid4()
+        )
+    opened.assert_not_awaited()

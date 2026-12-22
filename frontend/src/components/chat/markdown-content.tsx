@@ -15,6 +15,8 @@ export interface MarkdownContentProps {
    * paired with the output it produced. An answer's own code blocks never pass it.
    */
   bareCode?: boolean;
+  /** Only the agent's text in the main conversation offers local previews. */
+  conversationAnswer?: boolean;
   /**
    * Draw an image as a link rather than loading it.
    *
@@ -29,11 +31,8 @@ export interface MarkdownContentProps {
   inertLinks?: boolean;
   /** Document media: render direct video links with playback controls. */
   documentMedia?: boolean;
-  /**
-   * The text is still arriving: each word is wrapped so it fades in as it
-   * lands. Off once the turn ends, so a finished answer is plain markup.
-   */
-  streaming?: boolean;
+  /** Defer expensive diagrams until settled. Only local setup copy animates word by word. */
+  streaming?: boolean | "replay";
   /** Highlight unresolved template variables when inspecting recorded prompts. */
   highlightVariables?: boolean;
 }
@@ -72,28 +71,12 @@ const MarkdownContentImpl = dynamic(() => loadRenderer().then((m) => m.MarkdownC
   loading: MarkdownFallback,
 });
 
-export const MarkdownContent = memo(function MarkdownContent({
-  content,
-  onCiteClick,
-  bareCode,
-  inertImages,
-  inertLinks,
-  documentMedia,
-  streaming,
-  highlightVariables,
-}: MarkdownContentProps) {
+export const MarkdownContent = memo(function MarkdownContent(props: MarkdownContentProps) {
   return (
-    <PendingMarkdown.Provider value={{ content, showLinkDestinations: Boolean(inertLinks) }}>
-      <MarkdownContentImpl
-        content={content}
-        onCiteClick={onCiteClick}
-        bareCode={bareCode}
-        inertImages={inertImages}
-        inertLinks={inertLinks}
-        documentMedia={documentMedia}
-        streaming={streaming}
-        highlightVariables={highlightVariables}
-      />
+    <PendingMarkdown.Provider
+      value={{ content: props.content, showLinkDestinations: Boolean(props.inertLinks) }}
+    >
+      <MarkdownContentImpl {...props} />
     </PendingMarkdown.Provider>
   );
 });

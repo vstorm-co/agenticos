@@ -17,7 +17,8 @@ part-end events and its enqueued messages say nothing a reader of the panel
 needs, and every frame pushed is a WebSocket write.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal, TypedDict
 
 from pydantic_ai.messages import (
     AgentStreamEvent,
@@ -33,6 +34,7 @@ from pydantic_ai.messages import (
     ThinkingPartDelta,
 )
 
+from app.agents.deps import AgentDeps
 from app.agents.subagent_events import (
     SubagentEvent,
     SubagentTextDelta,
@@ -40,6 +42,8 @@ from app.agents.subagent_events import (
     SubagentToolCall,
     SubagentToolResult,
 )
+from app.core.tool_identity import ToolIdentity
+from app.services.tool_visibility import DelegationStamp, shown_as
 
 UNNAMED_TOOL = "unknown"
 """What a tool result is attributed to when the part does not name one.
@@ -62,14 +66,19 @@ class FrameLabels:
     task_id: str
     subagent: str
     depth: int
+    hidden: DelegationStamp = field(default_factory=DelegationStamp)
+    """The delegation's stamp (:func:`~app.services.tool_visibility.delegation_stamp`)."""
 
 
-def frame_for(event: AgentStreamEvent, labels: FrameLabels) -> SubagentEvent | None:
+def frame_for(
+    event: AgentStreamEvent, labels: FrameLabels, deps: AgentDeps | None = None
+) -> SubagentEvent | None:
     """The frame this delegation event becomes, or `None` if it becomes nothing.
 
     `None` is the common case rather than an error: a run emits far more events
     than a delegation panel can use, and forwarding the rest would cost a socket
-    write each to show a reader nothing.
+    write each to show a reader nothing. `deps` is the delegate's own, whose
+    tool identities say which of its tools its author hid.
     """
     if isinstance(event, PartStartEvent):
         return _from_part(event.part, labels)
@@ -80,19 +89,38 @@ def frame_for(event: AgentStreamEvent, labels: FrameLabels) -> SubagentEvent | N
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             tool_name=event.part.tool_name,
             tool_call_id=event.part.tool_call_id,
+            **_stamp(deps, event.part.tool_name, event.part.tool_call_id),
         )
     if isinstance(event, FunctionToolResultEvent):
         return SubagentToolResult(
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             tool_name=event.part.tool_name or UNNAMED_TOOL,
             tool_call_id=event.tool_call_id,
             ok=event.part.outcome == "success",
+            **_stamp(deps, event.part.tool_name, event.tool_call_id),
         )
     return None
+
+
+class _Stamp(TypedDict, total=False):
+    ui_visibility: Literal["redacted", "private"]
+    agent_id: str
+
+
+def _stamp(deps: AgentDeps | None, name: str, call_id: str) -> _Stamp:
+    if deps is None:
+        return {}
+    identity = deps.tool_identities.get(call_id, deps.tool_definitions.get(name, ToolIdentity()))
+    shown = shown_as(identity.ui_visibility)
+    if shown is None:
+        return {}
+    return {"ui_visibility": shown, "agent_id": str(deps.agent_id)}
 
 
 def _from_part(part: ModelResponsePart, labels: FrameLabels) -> SubagentEvent | None:
@@ -106,6 +134,7 @@ def _from_part(part: ModelResponsePart, labels: FrameLabels) -> SubagentEvent | 
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             delta=part.content,
         )
     if isinstance(part, ThinkingPart) and part.content:
@@ -113,6 +142,7 @@ def _from_part(part: ModelResponsePart, labels: FrameLabels) -> SubagentEvent | 
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             delta=part.content,
         )
     return None
@@ -125,6 +155,7 @@ def _from_delta(delta: ModelResponsePartDelta, labels: FrameLabels) -> SubagentE
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             delta=delta.content_delta,
         )
     if isinstance(delta, ThinkingPartDelta) and delta.content_delta:
@@ -132,6 +163,7 @@ def _from_delta(delta: ModelResponsePartDelta, labels: FrameLabels) -> SubagentE
             task_id=labels.task_id,
             subagent=labels.subagent,
             depth=labels.depth,
+            **labels.hidden,
             delta=delta.content_delta,
         )
     return None

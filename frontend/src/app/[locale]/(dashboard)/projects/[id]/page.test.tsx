@@ -92,6 +92,14 @@ describe("project loading layout", () => {
     },
   );
 
+  it("reserves the task toolbar and lanes on a direct link before project data arrives", async () => {
+    tab = "tasks";
+    await mount(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Tasks" });
+    expect(panel.querySelector(".border-b .h-9")).toBeInTheDocument();
+    expect(panel.querySelectorAll(".grid-flow-col .w-80")).toHaveLength(6);
+  });
+
   it("preserves the header and tabs while the files fill the same two-pane grid", async () => {
     const params = Promise.resolve({ id: "p-1" });
     const { container, rerender } = await mount(<ProjectPage params={params} />);
@@ -140,7 +148,7 @@ it("opens a project on Chats while keeping explicit Files links", async () => {
   expect(await screen.findByRole("tab", { selected: true })).toHaveTextContent("Files");
 });
 
-it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", async (count) => {
+it.each([0, 12])("counts %s chats in the tab without a separate count toolbar", async (count) => {
   tab = "chats";
   project = {
     id: "p-1",
@@ -169,9 +177,11 @@ it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", a
     expect(trigger.querySelector("svg")).toHaveClass("size-4", "shrink-0");
     expect(trigger.querySelector("svg")).not.toHaveClass("mr-1.5");
   }
-  expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
+  if (count > 0) expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
   expect(chatsTab).toHaveAccessibleName("Chats");
-  expect(chatsTab).toHaveAccessibleDescription(count === 0 ? "No chats yet" : `${count} chats`);
+  // No count over no chats: the tab's empty state says it once.
+  if (count === 0) expect(chatsTab).not.toHaveAccessibleDescription();
+  else expect(chatsTab).toHaveAccessibleDescription(`${count} chats`);
   act(() =>
     client.setQueryData<InfiniteData<ProjectChatList>>(qk.conversations.inProject("p-1"), {
       pages: [{ items: [], total: count + 1 }],

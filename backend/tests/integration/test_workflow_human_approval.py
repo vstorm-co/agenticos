@@ -836,6 +836,11 @@ class TestWhoDecides:
             service = WorkflowApprovalService(db)
             mine = await service.queue(owner, statuses=[], decidable=True)
             assert [(item.id, item.can_decide) for item in mine.items] == [(request.id, True)]
+            # The run view asks for its own run's steps only (#3938).
+            here = await service.queue(owner, statuses=[], workflow_run_id=seeded.run.id)
+            assert [item.id for item in here.items] == [request.id]
+            elsewhere = await service.queue(owner, statuses=[], workflow_run_id=uuid.uuid4())
+            assert elsewhere.total == 0
             assert (await service.queue(unrelated, statuses=[])).total == 0
             with pytest.raises(AuthorizationError):
                 await service.queue(key, statuses=[])

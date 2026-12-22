@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { CodeArea } from "@/components/ui/code-area";
+import { JsonProblemMessage } from "@/components/ui/json-problem-message";
 import { inputSchemaOf } from "@/lib/workflows/input-fields";
 import type { JsonSchema, NodeInstance, Uuid } from "@/lib/workflows/types";
 
@@ -137,6 +138,7 @@ function InputSchemaEditor({ node, disabled, updateNodeConfig }: InputContractFo
             updateNodeConfig(node.id, { ...node.config, fields: [], input_schema: value });
         }}
       />
+      <JsonProblemMessage text={draft.text} />
       {parsed === null && <p className="text-destructive text-xs">{t("schemaInvalid")}</p>}
     </div>
   );

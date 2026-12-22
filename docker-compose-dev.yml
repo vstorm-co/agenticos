@@ -260,6 +260,7 @@ services:
       # once, on the host - and it is where a conversation's files live, so it
       # belongs on storage somebody backs up.
       SANDBOXD_WORKSPACE_ROOT: ${SANDBOX_WORKSPACE_ROOT:-/var/lib/agenticos/sandbox-workspaces}
+      SANDBOXD_MAX_READ_BYTES: ${SANDBOXD_MAX_READ_BYTES:-104857600}
       # Which environments an agent may ask for. **Generated - do not edit here.**
       # `make sandbox-runtimes` writes it from
       # backend/app/core/catalog/sandbox_runtimes.json, which is where a runtime

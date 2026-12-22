@@ -55,6 +55,7 @@ async def _write(
     status: NodeRunStatus,
     output: dict[str, Any] | None,
     error: WorkflowError | None,
+    node_input: dict[str, Any] | None,
     is_pinned: bool,
 ) -> None:
     message = render(
@@ -64,6 +65,7 @@ async def _write(
         output=output,
         error=error.model_dump(mode="json", include={"code", "message"}) if error else None,
         limit=MAX_LOG_MESSAGE_CHARS,
+        node_input=node_input,
     )
     await workflow_log_repo.create(
         db,
@@ -89,8 +91,13 @@ async def log_completed(
     definition: NodeDefinition,
     output: dict[str, Any],
     is_pinned: bool,
+    node_input: dict[str, Any] | None = None,
 ) -> None:
-    """The line of a step that completed, when the ports it left by log."""
+    """The line of a step that completed, when the ports it left by log.
+
+    `node_input` is what the step was called with, known only where the settle began
+    the call; without it `{{input}}` renders empty.
+    """
     node = graph.node_by_id.get(node_run.node_instance_id)
     quick_log = node.quick_log if node is not None else None
     if node is None or quick_log is None:
@@ -109,6 +116,7 @@ async def log_completed(
         status=NodeRunStatus.SUCCEEDED,
         output=output,
         error=None,
+        node_input=node_input,
         is_pinned=is_pinned,
     )
 
@@ -121,6 +129,7 @@ async def log_failed(
     node_run: NodeRun,
     error: WorkflowError,
     routed: bool,
+    node_input: dict[str, Any] | None = None,
 ) -> None:
     """The line of a step that failed for good, whether it routes the error or ends the run.
 
@@ -152,5 +161,6 @@ async def log_failed(
         status=NodeRunStatus.FAILED,
         output=None,
         error=error,
+        node_input=node_input,
         is_pinned=False,
     )

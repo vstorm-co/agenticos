@@ -264,6 +264,50 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "atlara": {
+    "url": "https://api.atlara.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "display_name",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "straitly": {
+    "url": "https://api.straitly.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "bf16": {
+    "url": "https://api.bf16.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "name_field": "name",
+    "context_field": "context_length",
+    "modalities_path": "output_modalities",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "worldrouter": {
+    "url": "https://inference-api.worldrouter.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
+  "cheaper_inference": {
+    "url": "https://api.cheaperinference.com/v1/models?type=text",
+    "array_path": "data",
+    "id_field": "id",
+    "context_field": "context_length",
+    "operations_path": "supported_endpoints",
+    "required_operation": "/v1/chat/completions",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "chutes": {
     "url": "https://llm.chutes.ai/v1/models",
     "array_path": "data",

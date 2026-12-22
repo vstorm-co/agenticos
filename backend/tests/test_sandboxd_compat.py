@@ -71,6 +71,19 @@ def test_every_compose_file_runs_the_version_the_client_speaks():
     assert pinned == {name: [SANDBOXD_VERSION] for name in COMPOSE_FILES}
 
 
+EXPORTER_EXAMPLES = ("backend/.env.example", "docker-compose.sandbox-host.yml")
+
+
+def test_every_live_project_exporter_example_runs_the_version_the_client_speaks():
+    """The host updater refuses an exporter on another version than sandboxd, so an
+    example left behind by a bump would stop the next update of anyone who copied it."""
+    pattern = re.compile(r"SANDBOXD_FILESYSTEM_EXPORT_IMAGE[:=] *(\S+)")
+    named = {name: pattern.findall((REPO_ROOT / name).read_text()) for name in EXPORTER_EXAMPLES}
+
+    expected = f"{SANDBOXD_IMAGE}:{SANDBOXD_VERSION}"
+    assert named == {name: [expected] for name in EXPORTER_EXAMPLES}
+
+
 def test_the_licence_inventory_names_the_version_the_compose_files_run():
     """The inventory feeds the notices and the release SBOM, so a bump that moved
     only the compose files would ship a record of an image nothing runs."""

@@ -15,7 +15,7 @@ variable, no rebuild.
     It is the same authority that already administers users and tenants across the
     installation.
 
-The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
+The console groups these settings into Identity, Access & accounts, File limits, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
 
 The Services & costs section also holds manual currency rates and the default organization currency preference. Rates are currency units per USD; USD must remain exactly 1. Clearing the currency override restores `DEFAULT_ORG_CURRENCY` and `CURRENCY_RATES`. These settings do not reinterpret stored prices or existing USD limits.
 
@@ -591,15 +591,14 @@ injection surface.
     Recovery is `agenticos cmd create-app-admin <email>` from a shell — the
     email is a required argument.
 
-`is_active` is enforced on the next request and `is_app_admin` is what the admin
-pages read, so an app admin acting on **their own** row from `/admin/users` could
-sign themselves out, drop `/admin`, or delete the account.
-`UserService.admin_update` and
-`admin_delete` refuse the self-suspend and the self-delete, and the drawer does
-not offer Suspend, Demote or Impersonate on your own row (Delete stays, visible
-and refused, because "why can I not delete myself" has an answer worth showing).
-The API refuses acting as yourself too — nobody acting as anybody is not an
-impersonation.
+On your own row in `/admin/users`, the drawer hides Suspend and Impersonate.
+The API refuses both actions and explains why you cannot delete your own account.
+
+For another account, open **Account actions** to see the CLI command for its
+current status. Run `agenticos cmd create-app-admin EMAIL` on the server to
+grant deployment admin access, or add `--revoke` to remove it. Replace `EMAIL`
+with the account's email address. Before revoking access, check that another
+active deployment admin can sign in.
 
 The deployment cannot be left with no app admin through the API at all: the one
 global privilege is granted only by CLI (`agenticos cmd create-app-admin`) and
@@ -723,6 +722,8 @@ are the only person who can end the window, and a maintenance mode that also hid
 the switch is an outage.
 
 ## How much one account may take up
+
+In **Deployment → File limits** (`/admin/settings?section=files`), set the ordinary file limit from 1 to 100 MiB. The project, chat and knowledge base totals each default to `3072` MiB (3 GiB). A chat follows the project setting until you unlink it. Each resource has its own counter. Enter `0` to remove a total or clear the field to restore its default. Files mode also has a 160 MiB encoded database limit by default. Disk space, provider limits and files created by commands still depend on the host.
 
 Two ceilings, both on the same row and both **null by default — and null is no
 limit rather than "not configured"**. A self-hosted deployment for one company
@@ -855,7 +856,7 @@ which is when the module goes away.
 
 ## Background jobs
 
-**Admin → Background jobs** (`/admin/background-jobs`) is the queue as the
+**Admin → System → Background jobs** (`/admin/system#jobs`) is the queue as the
 deployment's owner sees it, and only an app admin can open it: the queue is the
 deployment's, so an organization's own owner is refused. The header counts the
 jobs in each state, names any kind that is paused and why, lists the workers

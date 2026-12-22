@@ -4,7 +4,7 @@ import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { MessageCircle, Plus } from "lucide-react";
+import { Check, MessageCircle, Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { useProjects } from "@/hooks/use-projects";
@@ -79,6 +79,7 @@ export function ProjectRows({
               className="text-info size-3.5 shrink-0"
             />
           )}
+          {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
         </Link>
         {!collapsed &&
           project.can_use &&

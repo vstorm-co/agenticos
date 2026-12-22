@@ -1,13 +1,24 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { Menu, MessagesSquare } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { Inbox, Menu, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { InboxCount } from "@/components/inbox/inbox-count";
+import { ActionSheetHeader } from "@/components/ui/action-sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { LoadingState } from "@/components/states";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
-import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
-import { useChatSidebarStore, useSidebarStore } from "@/stores";
+import { ROUTES } from "@/lib/constants";
+import { useConversationStore, useSidebarStore } from "@/stores";
+
+const InboxPage = dynamic(
+  () => import("@/components/inbox/inbox-page").then((module) => module.InboxPage),
+  { loading: () => <LoadingState variant="skeleton-list" rows={3} className="p-5" /> },
+);
 
 interface Slot {
   element: HTMLElement | null;
@@ -16,45 +27,40 @@ interface Slot {
 
 const PhoneChatBarSlot = createContext<Slot | null>(null);
 
-/** Lets the chat put its own ⋯ into the bar, beside the conversations. */
+/** The conversation owns the title button and the actions behind it. */
 export function PhoneChatBarProvider({ children }: { children: ReactNode }) {
   const [element, set] = useState<HTMLElement | null>(null);
   return <PhoneChatBarSlot.Provider value={{ element, set }}>{children}</PhoneChatBarSlot.Provider>;
 }
 
-/** Where the chat's ⋯ goes on a phone; null outside the chat page, or before the bar mounts. */
 export function usePhoneChatBarSlot(): HTMLElement | null {
   return useContext(PhoneChatBarSlot)?.element ?? null;
 }
 
-/**
- * The chat's top on a phone: no bar, a few buttons floating over the
- * transcript as a messenger draws them - the menu on the left, and on the
- * right one pill with the conversations and the open chat's ⋯ (#2066, #2097).
- * A new chat is the list's own first action, so it is not repeated here.
- *
- * The page's own header steps aside on the chat (`MobileHeader`), so the
- * transcript has the whole height; what scrolls under the buttons fades into
- * the page behind them. The menu carries a dot while something in the inbox
- * is unread, since the bell is in the drawer it opens.
- */
+const control =
+  "pressable-icon pointer-events-auto relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
+
+/** Keep the conversation and its unsent attachments mounted under Inbox. */
 export function PhoneChatBar() {
   const t = useTranslations("nav");
+  const chat = useTranslations("chat");
+  const common = useTranslations("common");
   const toggleMenu = useSidebarStore((state) => state.toggle);
-  const openConversations = useChatSidebarStore((state) => state.open);
+  const hasThread = useConversationStore((state) => state.currentConversationId !== null);
   const unread = useUnreadNotificationCount();
   const slot = useContext(PhoneChatBarSlot);
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 md:hidden">
-      <div className="from-background via-background/85 absolute inset-x-0 top-0 h-20 bg-gradient-to-b to-transparent" />
-      <div className="relative flex items-center justify-between px-3 pt-2">
-        <button
-          type="button"
-          onClick={toggleMenu}
-          aria-label={t("toggleMenu")}
-          className={cn(ROUND_CHROME, "relative")}
-        >
+    <div
+      data-phone-chat-top
+      style={{
+        background: "linear-gradient(var(--color-background) 68%, transparent 100%)",
+      }}
+      className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-5 md:hidden"
+    >
+      <div className="relative flex items-center px-1.5 py-2">
+        <button type="button" onClick={toggleMenu} aria-label={t("toggleMenu")} className={control}>
           <Menu aria-hidden />
           {unread.count > 0 && (
             <span
@@ -64,18 +70,56 @@ export function PhoneChatBar() {
           )}
         </button>
         <div
+          ref={slot?.set}
           data-phone-chat-bar
-          className={cn(
-            ROUND_CHROME,
-            "[&_button]:text-foreground h-auto w-auto gap-1 p-1 [&_button]:inline-flex [&_button]:size-11 [&_button]:items-center [&_button]:justify-center [&_button]:rounded-full",
-          )}
+          className={cn("flex min-w-0 flex-1 justify-center", hasThread && "ms-11")}
+        />
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t("inbox")}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={control}
         >
-          <button type="button" onClick={openConversations} aria-label={t("openConversations")}>
-            <MessagesSquare aria-hidden />
-          </button>
-          <span ref={slot?.set} className="contents" />
-        </div>
+          <Inbox aria-hidden />
+          <span className="absolute top-1 right-1">
+            <InboxCount collapsed />
+          </span>
+        </button>
+        {hasThread && (
+          <Link
+            href={ROUTES.CHAT + "?new=workspace"}
+            prefetch={false}
+            aria-label={chat("newChat")}
+            className={control}
+          >
+            <SquarePen aria-hidden />
+          </Link>
+        )}
       </div>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="bottom"
+          focusContent
+          className="bg-background max-h-[80dvh] rounded-t-3xl"
+        >
+          <ActionSheetHeader
+            title={t("inbox")}
+            closeLabel={common("close")}
+            onClose={() => setOpen(false)}
+          />
+          <div
+            className="min-h-0 overflow-y-auto overscroll-contain px-3 pb-3"
+            onClickCapture={(event) => {
+              if (event.target instanceof Element && event.target.closest("a[href]"))
+                setOpen(false);
+            }}
+          >
+            <InboxPage preview />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

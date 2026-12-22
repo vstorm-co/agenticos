@@ -220,10 +220,11 @@ async def test_an_upload_is_read_only_one_byte_past_the_limit(
 
 
 async def test_an_upload_past_the_limit_is_a_bad_request_naming_the_file(
-    client: OpenClient, service: MagicMock
+    client: OpenClient, service: MagicMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The byte past the limit is the service's to refuse, as a domain 400 - not a 413 or
     a 500 from a request the server gave up reading."""
+    monkeypatch.setattr(settings, "DATASET_IMPORT_MAX_BYTES", 10 * 1024 * 1024)
     service.import_cases.side_effect = lambda *_, content, **__: dataset_files.parse(content, "csv")
     async with client() as http:
         response = await http.post(

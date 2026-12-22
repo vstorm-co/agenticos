@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Check, Clock, ExternalLink, MessageSquare, MoreHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,6 +12,7 @@ import {
   useSuggestionSource,
 } from "@/components/chat/suggestion-actions";
 import { SuggestionPriority } from "@/components/chat/suggestion-priority";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { Badge, Button, Skeleton } from "@/components/ui";
 import {
   DropdownMenu,
@@ -27,27 +29,41 @@ import { cn, timeAgo } from "@/lib/utils";
  * the source's mark, the title with what it is about under it, where it came
  * from and when on the right, and the actions in the row. Urgent ones first.
  *
- * `dense` is the dashboard's briefing: one line of detail, tighter rows.
+ * `dense` is the dashboard's briefing: one line of detail, tighter rows. In the
+ * inbox the detail is one line too, and pressing it unfolds the rest: a row
+ * reads at a glance, the way a mail client shows a message's first line.
  */
+/** A chat with AgenticOS about one suggestion. */
+function discussUrl(id: string): string {
+  return `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`;
+}
+
 export function SuggestionRows({
   items,
   dense = false,
-  expandedDetails = false,
   showDetails = true,
   className,
 }: {
   items: Suggestion[];
   dense?: boolean;
-  expandedDetails?: boolean;
   showDetails?: boolean;
   className?: string;
 }) {
+  const phone = usePhoneLayout();
   const t = useTranslations("chat.suggestions");
   const tInbox = useTranslations("inbox");
   const tTime = useTranslations("time");
   const locale = useLocale();
   const { sourceOf, isLoading: sourceLoading } = useSuggestionSource();
   const { take, notNow, dialog } = useSuggestionActions(null);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const unfold = (id: string) =>
+    setUnfolded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   return (
     <>
@@ -137,20 +153,27 @@ export function SuggestionRows({
                     })
                   )}
                 </span>
-                {showDetails && suggestion.detail && (
-                  <p
-                    className={cn(
-                      dense
-                        ? "text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed"
-                        : styles.detail,
-                      dense
-                        ? "line-clamp-1 @[48rem]/widget:col-span-2"
-                        : !expandedDetails && "line-clamp-2",
-                    )}
-                  >
-                    {suggestion.detail}
-                  </p>
-                )}
+                {showDetails &&
+                  suggestion.detail &&
+                  (dense ? (
+                    <p className="text-muted-foreground mt-1 line-clamp-1 max-w-3xl text-sm leading-relaxed @[48rem]/widget:col-span-2">
+                      {suggestion.detail}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-expanded={unfolded.has(suggestion.id)}
+                      onClick={() => unfold(suggestion.id)}
+                      className={cn(
+                        styles.detail,
+                        "phone-press hover:text-foreground focus-visible:ring-ring block rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none max-md:rounded-lg",
+                        // A phone has the width for less, so it keeps two lines (#3959 round 3).
+                        !unfolded.has(suggestion.id) && "line-clamp-1 max-sm:line-clamp-2",
+                      )}
+                    >
+                      {suggestion.detail}
+                    </button>
+                  ))}
               </div>
               <div
                 className={cn(
@@ -193,12 +216,17 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
-                    <Button asChild size="sm" variant="ghost" className="touch-hit h-9">
-                      <Link
-                        href={`/chat?new=inbox-${suggestion.id}&discuss=${suggestion.id}&answerer=agenticos`}
-                      >
+                    <Button
+                      asChild
+                      size="sm"
+                      variant={phone ? "secondary" : "ghost"}
+                      className="touch-hit h-9 max-md:min-h-11 max-md:max-w-full max-md:rounded-full"
+                    >
+                      <Link href={(phone && workingChatUrl) || discussUrl(suggestion.id)}>
                         <MessageSquare className="size-3.5" aria-hidden />
-                        {tInbox("discuss")}
+                        <span className="truncate">
+                          {phone && workingChatUrl ? tInbox("openWorkingChat") : tInbox("discuss")}
+                        </span>
                       </Link>
                     </Button>
                     <DropdownMenu>
@@ -216,7 +244,9 @@ export function SuggestionRows({
                       <DropdownMenuContent align="end">
                         {workingChatUrl && (
                           <DropdownMenuItem asChild>
-                            <Link href={workingChatUrl}>{tInbox("openWorkingChat")}</Link>
+                            <Link href={phone ? discussUrl(suggestion.id) : workingChatUrl}>
+                              {phone ? tInbox("discuss") : tInbox("openWorkingChat")}
+                            </Link>
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem onSelect={() => take(suggestion)}>

@@ -49,6 +49,7 @@ import {
   InlineAgentTile,
   resourcePin,
 } from "@/components/workflows/canvas/node-resource";
+import { AgentRunLink } from "./agent-run-link";
 import { usePanelStore } from "@/components/workflows/property-panel/store-bridge";
 import { validateGraph, withTableDrift } from "@/components/workflows/validation";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -107,7 +108,9 @@ export function NodeEditorDialog({
   const t = useTranslations("workflows");
   const store = usePanelStore();
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
+  const stepData = useWorkflowEditorStore((state) => state.stepData);
   const graph = store.graph;
+  const editingProblems = useWorkflowEditorStore((state) => state.editingProblems);
   const node = graph?.nodes.find((candidate) => candidate.id === store.editingNodeId) ?? null;
   const catalogIndex: NodeCatalog = useMemo(
     () => ({ items: catalog, total: catalog.length }),
@@ -115,8 +118,12 @@ export function NodeEditorDialog({
   );
   const problems = useMemo(
     () =>
-      graph === null ? [] : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
-    [graph, catalogIndex, t, tableDrift],
+      graph === null
+        ? []
+        : editingProblems?.graph === graph
+          ? editingProblems.problems
+          : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
+    [graph, catalogIndex, t, tableDrift, editingProblems],
   );
 
   const [tab, setTab] = useState("parameters");
@@ -303,6 +310,7 @@ export function NodeEditorDialog({
               {stepDescription}
             </DialogDescription>
             {definition?.id === "mcp.call" && <McpCallNote config={node.config} />}
+            {runData && <AgentRunLink data={stepData[node.id]} />}
             {nodeProblems.length > 0 && (
               <div className="pt-2">
                 <MoreOptions

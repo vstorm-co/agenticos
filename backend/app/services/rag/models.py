@@ -39,6 +39,44 @@ class DocumentImage(BaseModel):
             "space as the page's `page_size`; None when the parser does not report placements."
         ),
     )
+    alt_text: str | None = Field(
+        default=None,
+        description=(
+            "The alternative text the document's author gave the picture (a tagged PDF's "
+            "`Figure`), handed to the describer as a hint; None when it has none."
+        ),
+    )
+    link: str | None = Field(
+        default=None,
+        description=(
+            "The web address the picture links to (a full-size file, the page it shows), "
+            "written beside its description; None when it links nowhere."
+        ),
+    )
+
+
+SkipReason = Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"]
+"""Why a picture a page draws is not described on its own.
+
+`grouped`: rendered with the pictures it overlaps, as one; `duplicate`: the same
+picture placed again at the same place; `clipped`: nothing of it is visible;
+`hidden`: a later opaque picture covers it; `folded`: shown inside another
+picture's render; `unreadable`: its stored bytes could not be read.
+"""
+
+
+class SkippedPicture(BaseModel):
+    """A picture a page draws that is not described on its own, and why."""
+
+    bbox: tuple[float, float, float, float] | None = Field(
+        default=None,
+        description="Where it shows, in the space of `DocumentImage.bbox`; None when nothing shows.",
+    )
+    reason: SkipReason
+    refers_to: str | None = Field(
+        default=None,
+        description="The `image_id` of the picture that describes it (the group, the one over it).",
+    )
 
 
 class DocumentPage(BaseModel):
@@ -67,10 +105,16 @@ class DocumentPage(BaseModel):
         exclude=True,
         description="Pictures the page names that the parser could not extract; counted as failed.",
     )
+    ocr_failed: bool = Field(default=False, exclude=True)
     scan_deferred: bool = Field(
         default=False,
         exclude=True,
         description="A scan the model reads when indexed, left unread by a preview parse.",
+    )
+    skipped_pictures: list[SkippedPicture] = Field(
+        default_factory=list,
+        exclude=True,
+        description="Pictures the page draws that are not described on their own, for the preview.",
     )
     picture_spans: list[Span] = Field(
         default_factory=list,
@@ -147,8 +191,18 @@ class PictureFate(StrEnum):
     DESCRIBED = "described"
     FAILED = "failed"
     TOO_SMALL = "too_small"
+    TOO_LARGE = "too_large"
+    """Drawn over more of its page than the collection describes: a background or a scan."""
     PENDING = "pending"
     """Found by a preview parse, which sends nothing to the model: read when indexed."""
+    SKIPPED = "skipped"
+    """Not described on its own: `PictureRecord.reason` says why."""
+
+
+DESCRIPTION_MAX_CHARS = 4000
+"""The longest picture description kept: what the built-in prompt asks the model to
+stay within, and what a preview shows. The indexed text takes the collection's
+chunk size of it."""
 
 
 class PictureRecord(BaseModel):
@@ -163,10 +217,18 @@ class PictureRecord(BaseModel):
     fate: PictureFate
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
-    description: str = Field(default="", max_length=4000)
+    description: str = Field(default="", max_length=DESCRIPTION_MAX_CHARS)
     scan: bool = Field(
         default=False,
         description="The whole page, a scan with no text layer, rather than a picture on it.",
+    )
+    reason: SkipReason | None = Field(default=None, description="Why a `skipped` picture is.")
+    refers_to: int | None = Field(
+        default=None,
+        description=(
+            "For a `skipped` picture, the picture that describes it, by its place (from 1) "
+            "in the document's list of pictures."
+        ),
     )
 
 
@@ -205,6 +267,14 @@ class Document(BaseModel):
         description="Every picture the parser found, described or not, in page order.",
     )
 
+    def ingestion_warnings(self) -> IngestionWarnings | None:
+        outcome = self.picture_outcome
+        if outcome is None or not outcome.failed:
+            return None
+        return IngestionWarnings(
+            image_description=PictureFailures(failed=outcome.failed, total=outcome.total)
+        )
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def num_pages(self) -> int:
@@ -230,6 +300,8 @@ class StoredChunk(BaseModel):
 
     content: str
     embedding: list[float]
+    embedding_text: int | None = None
+    """The rules it was embedded under (`metadata.embedding_text`); `None` before them."""
 
 
 class ParentContextMode(StrEnum):

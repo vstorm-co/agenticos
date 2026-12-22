@@ -41,6 +41,14 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "This bot is not available.",
         "fr": "Ce bot n'est pas disponible.",
     },
+    "ask.channel_unreadable": {
+        "en": "Could not read this channel. Try again.",
+        "fr": "Impossible de lire ce salon. Réessayez.",
+    },
+    "ask.not_posted": {
+        "en": "Could not post your question. Try again.",
+        "fr": "Impossible de publier votre question. Réessayez.",
+    },
     "command.start": {
         "en": "Welcome! I'm {bot}. How can I help you today?\n\nUse /help to see available commands.",
         "fr": (
@@ -292,6 +300,159 @@ PHRASES: dict[str, dict[str, str]] = {
             "Ce commentaire n'a pas pu être enregistré. Si votre compte Discord n'est pas "
             "encore relié, lancez /link et réessayez."
         ),
+    },
+    # What the message being written says while the agent works and there is
+    # nothing to read yet (`live_reply`). A tool's line is `status.tool.<tool id>`,
+    # named after what it does rather than the tool: "create_chart" is our
+    # vocabulary, not the person's. A tool without one says `status.working`.
+    "status.thinking": {
+        "en": "is thinking…",
+        "fr": "réfléchit…",
+    },
+    "status.on_it": {
+        "en": "On it.",
+        "fr": "Je m'en charge.",
+    },
+    "status.working": {
+        "en": "Working on it…",
+        "fr": "Je m'en occupe…",
+    },
+    "status.summarising": {
+        "en": "Summarising earlier messages… The conversation is approaching the model's context limit.",
+        "pl": "Podsumowuję wcześniejsze wiadomości… Rozmowa zbliża się do limitu kontekstu modelu.",
+        "fr": "Résumé des messages précédents en cours… La conversation approche de la limite de contexte du modèle.",  # codespell:ignore approche,limite
+        "de": "Ältere Nachrichten werden zusammengefasst… Das Gespräch nähert sich dem Kontextlimit.",
+        "nl": "Eerdere berichten worden samengevat… Het gesprek nadert de contextlimiet van het model.",
+        "pt": "Resumindo mensagens anteriores… A conversa está chegando ao limite de contexto do modelo.",  # codespell:ignore limite
+        "tr": "Önceki mesajlar özetleniyor… Sohbet, modelin bağlam sınırına yaklaşıyor.",  # codespell:ignore modelin
+        "uk": "Підсумовую попередні повідомлення… Розмова наближається до межі контексту моделі.",
+        "vi": "Đang tóm tắt các tin nhắn trước… Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+    },
+    "status.summarised": {
+        "en": "Earlier messages summarised",
+        "pl": "Podsumowano wcześniejsze wiadomości",
+        "fr": "Messages précédents résumés",
+        "de": "Ältere Nachrichten zusammengefasst",
+        "nl": "Eerdere berichten samengevat",
+        "pt": "Mensagens anteriores resumidas",
+        "tr": "Önceki mesajlar özetlendi",
+        "uk": "Попередні повідомлення підсумовано",
+        "vi": "Đã tóm tắt các tin nhắn trước",
+    },
+    "status.summary_failed": {
+        "en": "Couldn't summarise earlier messages",
+        "pl": "Nie udało się podsumować wcześniejszych wiadomości",
+        "fr": "Impossible de résumer les messages précédents",
+        "de": "Ältere Nachrichten konnten nicht zusammengefasst werden",
+        "nl": "Eerdere berichten konden niet worden samengevat",
+        "pt": "Não foi possível resumir as mensagens anteriores",
+        "tr": "Önceki mesajlar özetlenemedi",
+        "uk": "Підсумок попередніх повідомлень створити не вдалося",
+        "vi": "Không thể tóm tắt các tin nhắn trước",
+    },
+    "status.preparing_answer": {
+        "en": "Preparing the answer…",
+        "fr": "Je prépare la réponse…",
+    },
+    "status.elapsed": {
+        "en": "{minutes}m {seconds}s · {steps} steps finished",
+        "fr": "{minutes} min {seconds} s · {steps} étapes terminées",
+    },
+    "status.live_view": {
+        "en": "Watch or take over",
+        "fr": "Suivre ou prendre la main",
+    },
+    "status.needs_you": {
+        "en": "Needs you: {detail}",
+        "fr": "Action requise : {detail}",
+    },
+    "status.browser_held": {
+        "en": "{who} has the browser",
+        "fr": "{who} a la main sur le navigateur",
+    },
+    "status.someone": {
+        "en": "Someone",
+        "fr": "Quelqu'un",
+    },
+    "status.tool.search_knowledge": {
+        "en": "Looking through the knowledge base…",
+        "fr": "Je consulte la base de connaissances…",
+    },
+    "status.tool.web_search": {
+        "en": "Searching the web…",
+        "fr": "Je cherche sur le web…",
+    },
+    "status.tool.create_chart": {
+        "en": "Drawing a chart…",
+        "fr": "Je trace un graphique…",
+    },
+    "status.tool.run_python": {
+        "en": "Running some code…",
+        "fr": "J'exécute du code…",
+    },
+    "status.tool.run_shell": {
+        "en": "Running a command…",
+        "fr": "J'exécute une commande…",
+    },
+    "status.tool.search_documents": {
+        "en": "Looking through the documents…",
+        "fr": "Je consulte les documents…",
+    },
+    "status.tool.web_fetch": {
+        "en": "Reading a web page…",
+        "fr": "Je lis une page web…",
+    },
+    "status.tool.browse_web": {
+        "en": "Browsing the web…",
+        "fr": "Je navigue sur le web…",
+    },
+    "status.tool.generate_image": {
+        "en": "Drawing an image…",
+        "fr": "Je crée une image…",
+    },
+    "status.tool.generate_speech": {
+        "en": "Recording the audio…",
+        "fr": "J'enregistre l'audio…",
+    },
+    "status.tool.generate_video": {
+        "en": "Making the video…",
+        "fr": "Je réalise la vidéo…",
+    },
+    "status.tool.publish_artifact": {
+        "en": "Building a page…",
+        "fr": "Je construis une page…",
+    },
+    "status.tool.search_conversations": {
+        "en": "Looking through earlier conversations…",
+        "fr": "Je consulte les conversations précédentes…",
+    },
+    "status.tool.read_context": {
+        "en": "Reading the background notes…",
+        "fr": "Je lis les notes de contexte…",
+    },
+    "status.tool.execute": {
+        "en": "Running a command…",
+        "fr": "J'exécute une commande…",
+    },
+    "status.tool.read_file": {
+        "en": "Reading a file…",
+        "fr": "Je lis un fichier…",
+    },
+    "status.tool.write_file": {
+        "en": "Writing a file…",
+        "fr": "J'écris un fichier…",
+    },
+    "status.tool.edit_file": {
+        "en": "Editing a file…",
+        "fr": "Je modifie un fichier…",
+    },
+    "status.tool.task": {
+        "en": "Asking a specialist…",
+        "fr": "Je consulte un spécialiste…",
+    },
+    "status.tool.ask_user_question": {
+        "en": "Preparing a question…",
+        "fr": "Je prépare une question…",
     },
 }
 

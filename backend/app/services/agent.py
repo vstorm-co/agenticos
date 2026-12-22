@@ -28,11 +28,10 @@ from app.core.exceptions import (
     DatabaseError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
-from app.repositories import agent_run_repo, member_repo
+from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.schemas.conversation import (
     ConversationCreate,
@@ -44,6 +43,7 @@ from app.schemas.conversation import (
     ToolCallCreate,
 )
 from app.schemas.mention import Mentionable
+from app.services.authz import PrincipalService
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
@@ -199,13 +199,12 @@ async def _project_to_start_in(
         raise BadRequestError(
             message="That is not a project id", details={"project_id": project_id}
         ) from exc
-    membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
-    if membership is None:
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user.id)
+    if ctx is None:
         raise AuthorizationError(
             message="You are not a member of this organization",
             details={"org_id": str(organization_id)},
         )
-    ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)
     return (await ProjectService(db).check_can_start(ctx, requested)).id
 
 
@@ -221,6 +220,7 @@ async def persist_user_turn(
     mentions: Sequence[Mentionable] = (),
     client_message_id: str | None = None,
     participant_agent_ids: Sequence[UUID] = (),
+    retry_of: str | None = None,
 ) -> PersistedPrompt:
     """Resolve the conversation, persist the user message, and link any uploaded files.
 
@@ -263,6 +263,52 @@ async def persist_user_turn(
             message="Invalid client message id",
             details={"field": "client_message_id"},
         )
+    if retry_of is not None:
+        # A retry reuses the saved prompt. Its files and link to the original
+        # run must stay on that row, even when a different participant answers.
+        if not requested_conversation_id:
+            raise BadRequestError(message="Retry requires the original conversation")
+        conversation_id = _conversation_uuid(requested_conversation_id)
+        async with get_db_context() as db:
+            service = ConversationService(db)
+            thread = await service.get_conversation(
+                conversation_id,
+                organization_id=organization_id,
+                user_id=user.id,
+                for_write=True,
+                turn=True,
+                include_favourite=False,
+            )
+            if thread.is_archived:
+                raise BadRequestError(message="Conversation is archived")
+            try:
+                original = await service.get_message(_message_uuid(retry_of))
+            except NotFoundError as exc:
+                raise BadRequestError(
+                    message="Retry requires your original message in this conversation"
+                ) from exc
+            if (
+                original.conversation_id != conversation_id
+                or original.author_user_id != user.id
+                or original.role != "user"
+                or original.content != user_message.strip()
+            ):
+                raise BadRequestError(
+                    message="Retry requires your original message in this conversation"
+                )
+            if participant_agent_ids:
+                await ChatParticipantService(db).reserve(
+                    conversation_id=conversation_id,
+                    organization_id=organization_id,
+                    agent_ids=participant_agent_ids,
+                )
+            return PersistedPrompt(
+                conversation_id=str(conversation_id),
+                newly_created=False,
+                message_id=original.id,
+                for_model=await service.model_text(original, thread),
+                reply=await service.reply_quoted(original),
+            )
     newly_created = False
     message_id: UUID | None = None
     for_model: str | None = None
@@ -557,6 +603,7 @@ async def persist_assistant_turn(
                         tool_id=tc.get("tool_id"),
                         presentation_kind=tc.get("presentation_kind")
                         or ("draft" if tc["tool_name"] in draft_tools else None),
+                        ui_visibility=tc.get("ui_visibility"),
                         mcp_app=tc.get("mcp_app"),
                         script_calls=tc.get("script_calls"),
                     )

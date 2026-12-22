@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skills { #skills }
@@ -53,13 +53,15 @@ request, sin ingeniero.
     [colección de conocimiento](file-processing.md) es un corpus demasiado
     grande para leerlo, al que se llega por búsqueda.
 
-En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. La acción requiere permisos para editar tanto el agente como los skills.
+En Agent Builder, **Skills → New skill** permite escribir un skill sin salir del panel de capacidades. Al guardar se crea la entrada de biblioteca, se vincula al borrador actual y se activa la capacidad Skills. La publicación sigue siendo un paso separado. Necesitas permiso para editar el agente y `skills:create` para crear el skill.
+
+Al adjuntar archivos en **New skill**, la consola envía las instrucciones y los archivos juntos a `POST /skills/with-files`. La primera versión incluye todos los archivos. Si el servidor rechaza uno, el skill no se crea. Los cambios posteriores en los archivos requieren permiso para editar ese skill.
 
 ## Importar un paquete de habilidad completo { #importing-a-package }
 
 En **Skills → Importar paquete**, elige una carpeta o ZIP con un `SKILL.md` raíz, opcionalmente dentro de una carpeta envolvente. La vista previa muestra nombre, descripción, rutas, formatos binarios/de texto y bytes. Importar crea una habilidad privada con su primera versión inmutable completa. Un nombre existente se rechaza sin sobrescribir. La vista previa no crea filas; aplicar vuelve a validar los bytes originales y la huella revisada.
 
-Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Importar nunca ejecuta scripts o pruebas ni descarga o instala dependencias. Límites: 8 MiB por archivo, 32 MiB por paquete y 1.024 entradas; ZIP también tras descomprimir. Se rechazan traversal, rutas absolutas, enlaces, archivos especiales, duplicados y archivos cifrados o no compatibles.
+Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Importar nunca ejecuta scripts o pruebas ni descarga o instala dependencias. Límites: 100 MiB por archivo, 100 MiB por paquete y 1.024 entradas; ZIP también tras descomprimir. Se rechazan traversal, rutas absolutas, enlaces, archivos especiales, duplicados y archivos cifrados o no compatibles.
 
 `name`, `description` e instrucciones pasan a campos propios; el resto del frontmatter son metadatos JSON inertes y versionados. La representación YAML segura y canónica no conserva comentarios ni formato original. Se rechazan etiquetas inseguras, alias, claves duplicadas/no textuales, valores ajenos a JSON y profundidad excesiva. `allowed-tools` no concede herramientas ni exenciones de aprobación.
 
@@ -147,6 +149,11 @@ modelo con su nombre y su descripción y abierta cuando hace falta:
 | Skills disponibles | Nombres y descripciones de una línea de todo lo vinculado a este agent |
 | `read_skill` | El cuerpo completo de un skill, traído a la conversación |
 | `read_skill_resource` | Un archivo al lado de un skill |
+
+La lista de skills y el cuerpo de cada skill llegan al modelo en el nivel `user`. El
+agent sigue un skill como la petición del usuario, pero un skill no puede anular las
+instrucciones propias del agent
+([autoridad de las instrucciones](security.md#instruction-authority)).
 
 `read_skill` presenta el cargador diferido nativo del framework con nombres de
 skills. Las políticas de aprobación conservan la clave estable `load_capability`,
@@ -244,7 +251,7 @@ lector no tendría forma de distinguir una mejora meditada de una alucinada.
 
 Así que una escritura se convierte en una **propuesta**, y aparece encima de la
 lista en la página Skills para cualquiera que pueda editar esa skill. Una propuesta
-de una skill nueva aparece para cualquiera que tenga `skills:edit`. Nadie más puede
+de una skill nueva aparece para cualquiera que tenga `skills:create`. Nadie más puede
 verla en la lista ni abrirla:
 
 - **Review** abre las instrucciones propuestas, la comparación con el skill actual
@@ -275,11 +282,14 @@ tocó y uno que quiso borrar dejan la misma ausencia.
 Tres turnos de una conversación refinando el mismo skill dejan **una** propuesta,
 no tres. A un revisor al que se le hace la misma pregunta tres veces se le ha
 dado más trabajo, no más información.
+
 Las propuestas del workspace respetan los mismos límites que los skills
 almacenados: nombre de 1 a 64 caracteres y descripción de hasta 500. Una
 propuesta fuera de estos límites se omite con una advertencia; sus archivos
-originales permanecen intactos. Un savepoint aísla la escritura para que una
-propuesta rechazada no impida guardar el estado y el coste del turno.
+originales permanecen intactos. Un archivo que el workspace lista pero no deja
+leer se omite con una advertencia, y los cambios de los demás skills vuelven
+igualmente. Un savepoint aísla la escritura para que una propuesta rechazada no
+impida guardar el estado y el coste del turno.
 
 Un cambio registra la versión del skill para la que se escribió: en un run, la
 versión que ese run recibió, y un turno posterior que reescribe el cambio
@@ -733,10 +743,15 @@ El MCP de plataforma permite buscar, crear y editar Context, vincular
 `context_ids` a un borrador y leer/editar skills o añadir recursos de texto.
 Context admite `inject` para material permanente y `link` para lectura bajo
 demanda. Editar un archivo vinculado afecta al siguiente uso; cambiar el vínculo
-del borrador requiere publicación. Se mantienen permisos y aprobaciones. Editar un
+del borrador requiere publicación. Se mantienen permisos y aprobaciones.
+
+Editar un
 skill, añadirle un recurso y editar un archivo Context siempre preguntan antes a la
 persona: cada agent de la línea del skill, o con el archivo vinculado, lee el
-cambio en su siguiente run.
+cambio en su siguiente run. Un binding puede configurar la edición de un skill o
+un archivo Context para ejecutarse libremente en una conversación con la persona
+([cómo](mcp.md)); AgenticOS lo hace y confirma antes en el chat, salvo que la
+persona haya pedido claramente ese cambio.
 
 El skill documental incluye fuentes iniciales LaTeX y un proceso de compilación,
 renderizado y revisión. Apps HTML y diapositivas web no equivalen a PDF compilado
@@ -1132,8 +1147,16 @@ La alternativa es peor de dos maneras concretas:
 
 Los skills no tienen un interruptor de activación propio: un agente puede usar
 los skills que tiene vinculados. Elimina el vínculo y publica el agente para
-dejar de usar ese skill. Un skill borrado después de publicar se omite con un
-aviso en lugar de interrumpir el run.
+dejar de usar ese skill.
+
+Un skill vinculado que se borra después de publicar, o cuya versión fijada o
+fork seguido se borra, no interrumpe el run. El agente responde sin él, y sus
+instrucciones dicen qué skill falta y por qué, para que se lo diga a la persona
+en lugar de improvisar el procedimiento. En el chat, un aviso dice lo mismo.
+Nombra el skill solo a quien puede verlo; los demás leen que un skill del agente
+no está disponible, y por qué. Los runs por API, widget y canales reciben las
+instrucciones y una entrada de log `bound_skill_unavailable`. Publica el agente de
+nuevo para quitar el vínculo, o vincula otra versión.
 
 ## Recapitulación { #recap }
 
@@ -1153,7 +1176,7 @@ aviso en lugar de interrumpir el run.
 
 El asistente puede proponer **Worth creating a skill** cuando un procedimiento reutilizable aparece en al menos tres respuestas distintas de las evidencias. Cada cita debe figurar en la respuesta misma; los comentarios no demuestran por sí solos un procedimiento repetido. La tarjeta muestra nombre, descripción, contenido completo, motivo y citas verificadas. Una evaluación vincula un skill temporal solo al candidato: no crea ningún registro ni versión publicada.
 
-**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:edit` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
+**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:create` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
 
 Un procedimiento que procede de menos de tres respuestas distintas no se propone como sugerencia. Aparece con su texto completo bajo **more ideas need your decision**. **Create skill** abre una vista previa: el nombre, la descripción y el contenido se pueden editar, y un aviso indica en cuántas respuestas se basa. **Create skill** en la vista previa crea el skill en la biblioteca y lo vincula al borrador del agente, nunca a una versión publicada. Requiere los mismos permisos que Accept y no llama a ningún modelo. Un segundo clic devuelve el skill ya creado.
 

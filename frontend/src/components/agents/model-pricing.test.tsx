@@ -6,6 +6,12 @@ import { describe, expect, it } from "vitest";
 import type { TokenPricing } from "@/types/providers";
 import { ModelPricing, sameTokenPricing, validTokenPricing } from "./model-pricing";
 
+/** The pricing fold opens itself only once custom prices are set. */
+async function openPricing(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = screen.getByRole("button", { name: "Pricing" });
+  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
+}
+
 function Form({
   automatic,
   initial = null,
@@ -28,6 +34,11 @@ describe("profile pricing", () => {
   it("shows unavailable automatic prices and accepts explicit zero and missing cache rates", async () => {
     const user = userEvent.setup();
     render(<Form />);
+    expect(screen.getByRole("button", { name: "Pricing" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await openPricing(user);
     expect(screen.getByText(/Automatic token prices are unavailable/)).toBeVisible();
     await user.click(screen.getByRole("switch"));
     await user.type(screen.getByLabelText("Input tokens"), "0");
@@ -50,6 +61,7 @@ describe("profile pricing", () => {
   it("displays catalog rates and starts an override from them", async () => {
     const user = userEvent.setup();
     render(<Form automatic={{ input: "2", output: "8", cache_read: "0.5" }} />);
+    await openPricing(user);
     expect(screen.getByText(/Indicative automatic rates/)).toBeVisible();
     await user.click(screen.getByRole("switch"));
     expect(screen.getByLabelText("Input tokens")).toHaveValue(2);

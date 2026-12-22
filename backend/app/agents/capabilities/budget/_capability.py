@@ -33,6 +33,7 @@ from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -48,7 +49,7 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
-from app.agents.model_resolver import otari_price_identity
+from app.agents.model_resolver import PROFILE_PRICED_GATEWAYS, otari_price_identity
 from app.core.currency import difference_usd, sum_usd
 from app.core.exceptions import BadRequestError
 from app.schemas.token_pricing import TokenPricing
@@ -68,6 +69,8 @@ class BudgetScope(StrEnum):
     """
 
     AGENT = "agent"
+    HOUR = "hour"
+    """The agent's share of its month in one clock hour, binding unattended runs (#3959)."""
     GROUP = "group"
     """A department's month, across every agent its members run (#2072)."""
     ORGANIZATION = "organization"
@@ -83,6 +86,7 @@ class BudgetScope(StrEnum):
 
 _SCOPE_LABELS = {
     BudgetScope.AGENT: "Agent monthly",
+    BudgetScope.HOUR: "Agent hourly",
     BudgetScope.GROUP: "Department monthly",
     BudgetScope.ORGANIZATION: "Organization monthly",
     BudgetScope.RUN: "This run's",
@@ -268,7 +272,7 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
-    if provider in {"martllm", "requesty"}:
+    if provider in PROFILE_PRICED_GATEWAYS:
         # A gateway can charge a markup or choose a route at a different rate.
         # The model maker's price does not establish the rate the gateway bills.
         return []
@@ -352,6 +356,11 @@ class SpendEntry:
     custom_pricing: bool = False
     """Whether a profile override supplied this entry, including invalid usage."""
 
+    booked_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    """When the request was booked: what puts it inside or outside a period cap's
+    window, such as the hourly breaker's (#3959 review). A resumed run's opening
+    balance carries the moment it parked."""
+
 
 @dataclass(frozen=True)
 class SpendShare:
@@ -399,6 +408,10 @@ class SpendLedger:
     @property
     def total_usd(self) -> Decimal:
         return sum_usd(entry.cost_usd for entry in self.entries)
+
+    def total_since(self, moment: datetime) -> Decimal:
+        """What the entries booked at or after `moment` cost."""
+        return sum_usd(entry.cost_usd for entry in self.entries if entry.booked_at >= moment)
 
     @property
     def input_tokens(self) -> int:
@@ -500,6 +513,9 @@ class SpendLedger:
         """
         booked = replace(entry, delegation=_booked_to.get(), billed_to=_billed_to.get())
         self.entries.append(booked)
+        observed = _observed.get()
+        if observed is not None:
+            observed.append(booked)
         return booked
 
     def record(
@@ -624,6 +640,31 @@ def booked_to(delegation: str, *, has_own_row: bool) -> Generator[None]:
 
 
 _active_ledger: ContextVar[SpendLedger | None] = ContextVar("active_spend_ledger", default=None)
+
+
+_observed: ContextVar[list[SpendEntry] | None] = ContextVar("observed_spend", default=None)
+
+
+def ambient_run() -> tuple[UUID | None, UUID | None]:
+    """The trusted organization and run paying for the current model request."""
+    ledger = _active_ledger.get()
+    return (ledger.organization_id, ledger.run_id) if ledger else (None, None)
+
+
+@contextmanager
+def observe_spend() -> Generator[list[SpendEntry]]:
+    """Collect just this task's receipts, including calls from a copied thread context.
+
+    A search outside a billable run still needs its usage for Activity. Its temporary
+    ledger is never persisted as spend.
+    """
+    entries: list[SpendEntry] = []
+    token = _observed.set(entries)
+    try:
+        with metered_by(_active_ledger.get() or SpendLedger()):
+            yield entries
+    finally:
+        _observed.reset(token)
 
 
 @contextmanager
@@ -940,11 +981,25 @@ class SpendLimit:
     subject_id: UUID | None = None
     """Which department a `GROUP` limit is; a person can be under several."""
     subject_name: str | None = None
+    period_start: Callable[[], datetime] | None = None
+    """Where the cap's window starts now, for a window that moves while a run
+    lasts - the hourly breaker's. The run's own spend counts from it, not from
+    the run's start, and its baseline is read again for each new window."""
 
     @property
     def key(self) -> str:
-        """What its baseline is cached under: two departments are two quantities."""
-        return f"{self.scope}:{self.subject_id}" if self.subject_id else str(self.scope)
+        """What its baseline is cached under: two departments, or two hours, are
+        two quantities."""
+        key = f"{self.scope}:{self.subject_id}" if self.subject_id else str(self.scope)
+        if self.period_start is not None:
+            key = f"{key}@{self.period_start().isoformat()}"
+        return key
+
+    def run_spend(self, ledger: SpendLedger) -> Decimal:
+        """What this run has spent inside this cap's window."""
+        if self.period_start is None:
+            return ledger.total_usd
+        return ledger.total_since(self.period_start())
 
 
 @dataclass
@@ -1004,6 +1059,8 @@ class _SentMark(WrapperModel):
 
     def _mark(self, sent: bool) -> None:
         self._guard.attempt_sent = sent
+        if sent and self._guard.serving_provider is not None:
+            self._guard.served_by = self._guard.serving_provider(self.wrapped)
 
     async def request(
         self,
@@ -1073,6 +1130,10 @@ class BudgetGuard(AbstractCapability[Any]):
     guard rather than in a context variable because a streamed request opens in the
     consuming task, which does not inherit the context `wrap_model_request` runs in.
     """
+    serving_provider: Callable[[Model], str | None] | None = field(default=None, repr=False)
+    """The provider of the profile behind a model, for a run that can fall back to another."""
+    served_by: str | None = field(default=None, init=False, repr=False)
+    """The provider of the attempt sent last, which prices the response it returned."""
 
     def get_wrapper_model(self, model: Model) -> Model:
         return _SentMark(model, self)
@@ -1128,9 +1189,8 @@ class BudgetGuard(AbstractCapability[Any]):
         released before the model request itself - see :class:`RunSpendState`.
         """
         async with self.run_state.check:
-            run_total = self.ledger.total_usd
             for limit in self.limits:
-                spent = sum_usd((await self._baseline_for(limit), run_total))
+                spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
                 if spent >= limit.limit_usd or sum_usd((spent, cost_usd)) > limit.limit_usd:
                     return limit
         return None
@@ -1157,7 +1217,7 @@ class BudgetGuard(AbstractCapability[Any]):
             )
         limit = await self._first_exceeded()
         if limit is not None:
-            spent = sum_usd((await self._baseline_for(limit), self.ledger.total_usd))
+            spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
             raise BudgetExceeded(
                 limit_usd=limit.limit_usd,
                 spent_usd=spent,
@@ -1193,7 +1253,7 @@ class BudgetGuard(AbstractCapability[Any]):
             for limit in self.limits:
                 left = difference_usd(
                     limit.limit_usd,
-                    sum_usd((await self._baseline_for(limit), self.ledger.total_usd)),
+                    sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger))),
                 )
                 remaining = left if remaining is None else min(remaining, left)
         return None if remaining is None else max(remaining, Decimal(0))
@@ -1219,6 +1279,7 @@ class BudgetGuard(AbstractCapability[Any]):
         await self.assert_within_budget()
 
         self.attempt_sent = False
+        self.served_by = None
         try:
             with guarded_by(self):
                 response = await handler(request_context)
@@ -1248,13 +1309,32 @@ class BudgetGuard(AbstractCapability[Any]):
         self._record(response)
         return response
 
+    async def prepare_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        """Check the budget again before another attempt at the same request.
+
+        `wrap_model_request` checks once per request, before the first attempt; a
+        fallback to another model, or a retry, is another call that can cost.
+
+        Raises:
+            BudgetExceeded: A ceiling this run is under has been reached.
+        """
+        if request_context.attempt > 1:
+            await self.assert_within_budget()
+        return request_context
+
     def _record(self, response: ModelResponse) -> None:
+        for attempt in getattr(response, "failed_attempts", None) or ():
+            # A response a hook rejected was billed though it never answered.
+            if attempt.usage is not None:
+                self.ledger.record(attempt.model_name, attempt.usage, attempt.provider_name)
         model_name = getattr(response, "model_name", None) or "unknown"
         usage = getattr(response, "usage", None)
         if usage is not None:
-            provider = self.provider
+            provider = self.served_by or self.provider
             if (
-                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty"})
+                (provider in UNMETERED_PROVIDERS or provider in PROFILE_PRICED_GATEWAYS)
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):

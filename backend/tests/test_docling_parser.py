@@ -104,9 +104,9 @@ def _parser(server: _Server, store: _Store | None, *, timeout: float = 600.0) ->
     settings = RAGSettings(
         pdf_parser=PdfParser(
             method="docling",
-            docling_connection_id=_CONNECTION,
-            docling_base_url=_BASE,
-            docling_api_key="sekret",
+            parser_connection_id=_CONNECTION,
+            parser_base_url=_BASE,
+            parser_api_key="sekret",
             liteparse_timeout_seconds=timeout,
         )
     )
@@ -305,9 +305,9 @@ def test_factory_builds_docling_parser() -> None:
         enable_ocr=True,
         pdf_parser=PdfParser(
             method="docling",
-            docling_connection_id=_CONNECTION,
-            docling_base_url=_BASE,
-            docling_api_key="",
+            parser_connection_id=_CONNECTION,
+            parser_base_url=_BASE,
+            parser_api_key="",
             docling_ocr_languages=["de"],
             docling_ocr_preset="rapidocr",
             docling_table_mode="fast",
@@ -337,7 +337,7 @@ def test_factory_needs_the_connection() -> None:
 def test_ocr_off_never_forces_ocr() -> None:
     settings = RAGSettings(
         enable_ocr=False,
-        pdf_parser=PdfParser(method="docling", docling_base_url=_BASE, liteparse_auto_ocr=False),
+        pdf_parser=PdfParser(method="docling", parser_base_url=_BASE, liteparse_auto_ocr=False),
     )
 
     built = PdfParserFactory.create("docling", settings)
@@ -535,9 +535,9 @@ def _docling_settings() -> RAGSettings:
     return RAGSettings(
         pdf_parser=PdfParser(
             method="docling",
-            docling_connection_id=_CONNECTION,
-            docling_base_url=_BASE,
-            docling_api_key="sekret",
+            parser_connection_id=_CONNECTION,
+            parser_base_url=_BASE,
+            parser_api_key="sekret",
         )
     )
 

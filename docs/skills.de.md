@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skills { #skills }
@@ -53,13 +53,15 @@ kein Pull Request, kein Entwickler.
     [Knowledge-Collection](file-processing.md) ist ein Korpus, der zu groß zum
     Lesen ist und über Suche erreicht wird.
 
-Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Die Aktion erfordert Bearbeitungsrechte für den Agenten und Skills.
+Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Du brauchst Bearbeitungsrechte für den Agenten und `skills:create` zum Erstellen des Skills.
+
+Wenn du in **New skill** Dateien anhängst, sendet die Konsole die Anweisungen und Dateien gemeinsam an `POST /skills/with-files`. Die erste Version enthält alle Dateien. Lehnt der Server eine Datei ab, wird kein Skill erstellt. Spätere Änderungen an den Dateien erfordern Bearbeitungsrechte für diesen Skill.
 
 ## Ein vollständiges Skill-Paket importieren { #importing-a-package }
 
 Wähle unter **Skills → Paket importieren** einen Ordner oder ein ZIP mit einer `SKILL.md` im Wurzelverzeichnis, optional in einem umschließenden Ordner. Die Vorschau zeigt Name, Beschreibung, Ressourcenpfade, Binär-/Textformate und Bytezahlen. Der Import erstellt einen privaten Skill mit vollständiger unveränderlicher erster Version. Bestehende Namen werden abgelehnt, nicht überschrieben. Die Vorschau schreibt keine Daten; der Import prüft die Originalbytes und den Vorschau-Fingerabdruck erneut.
 
-Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 8 MiB pro Datei, 32 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
+Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Import führt keine Skripte oder Tests aus und lädt oder installiert keine Abhängigkeiten. Grenzen: 100 MiB pro Datei, 100 MiB pro Paket, 1.024 Einträge; ZIP auch nach Entpackung. Traversal, absolute Pfade, Links, Spezialdateien, Duplikate und verschlüsselte oder nicht unterstützte Archive werden abgelehnt.
 
 `name`, `description` und Anweisungen werden Skill-Felder; weiterer Frontmatter bleibt versionierte, inaktive JSON-Metadaten. Die kanonische sichere YAML-Ausgabe erhält keine Kommentare oder Formatierung. Unsichere Tags, Aliase, doppelte oder nicht textuelle Schlüssel, Nicht-JSON-Werte und übermäßige Verschachtelung sind unzulässig. `allowed-tools` verleiht weder Werkzeuge noch Ausnahmen von Freigaben.
 
@@ -148,6 +150,11 @@ Beschreibung aufgelistet und bei Bedarf geöffnet:
 | Verfügbare Skills | Namen und einzeilige Beschreibungen von allem, was an diesen Agent gebunden ist |
 | `read_skill` | Der vollständige Textkörper eines Skills, in die Unterhaltung geholt |
 | `read_skill_resource` | Eine Datei neben einem Skill |
+
+Die Liste der Skills und der Text jedes Skills gehen auf der Stufe `user` an das Modell.
+Der Agent befolgt einen Skill als Bitte des Nutzers, aber ein Skill kann die eigenen
+Anweisungen des Agents nicht überstimmen
+([Autorität von Anweisungen](security.md#instruction-authority)).
 
 `read_skill` gibt dem nativen verzögerten Loader des Frameworks Skill-spezifische
 Namen. Freigaberichtlinien behalten den stabilen Schlüssel `load_capability`,
@@ -252,7 +259,7 @@ halluzinierten zu unterscheiden.
 
 Ein Schreibvorgang wird deshalb zu einem **Vorschlag**, und dieser erscheint über
 der Liste auf der Seite Skills für jeden, der diesen Skill bearbeiten darf. Ein
-Vorschlag für einen neuen Skill erscheint für jeden, der `skills:edit` hält.
+Vorschlag für einen neuen Skill erscheint für jeden, der `skills:create` hält.
 Niemand sonst kann ihn auflisten oder öffnen:
 
 - **Review** öffnet die vorgeschlagenen Anweisungen, den Vergleich mit dem aktuellen
@@ -288,8 +295,11 @@ mehr Arbeit bekommen statt mehr Information.
 Vorschläge aus dem Workspace haben dieselben Metadatenlimits wie gespeicherte
 Skills: 1–64 Zeichen für den Namen und höchstens 500 für die Beschreibung.
 Änderungen außerhalb dieser Grenzen werden mit einer Warnung übersprungen;
-die ursprünglichen Dateien bleiben erhalten. Ein Savepoint schützt den Lauf:
-ein abgelehnter Vorschlag verhindert weder Status- noch Kostenaufzeichnung.
+die ursprünglichen Dateien bleiben erhalten. Eine Datei, die der Workspace
+auflistet, aber nicht lesen lässt, wird mit einer Warnung ausgelassen; die
+Änderungen der übrigen Skills kommen trotzdem zurück. Ein Savepoint schützt den
+Lauf: ein abgelehnter Vorschlag verhindert weder Status- noch
+Kostenaufzeichnung.
 
 Eine Änderung hält fest, für welche Version des Skills sie geschrieben wurde:
 bei einem Run die Version, die dieser Run bekommen hat, und ein späterer Turn,
@@ -778,10 +788,15 @@ an Agentenentwürfe binden sowie Skills lesen, bearbeiten und Textressourcen
 hinzufügen. Context verwendet `inject` für ständige Prompt-Inhalte und `link` zum
 Lesen bei Bedarf. Änderungen einer gebundenen Datei gelten beim nächsten Lauf;
 eine geänderte Entwurfsbindung muss veröffentlicht werden. Berechtigungen und
-Freigaben gelten weiterhin. Einen Skill bearbeiten, ihm eine Ressource hinzufügen
+Freigaben gelten weiterhin.
+
+Einen Skill bearbeiten, ihm eine Ressource hinzufügen
 und eine Context-Datei bearbeiten fragt immer zuerst die Person: Jeder Agent auf
 der Linie des Skills oder mit der gebundenen Datei liest die Änderung beim
-nächsten Lauf.
+nächsten Lauf. Ein Binding kann das Bearbeiten eines Skills oder einer
+Context-Datei im Gespräch mit der Person auf frei laufen stellen ([wie](mcp.md));
+AgenticOS tut das und bestätigt vorher im Chat, sofern die Person nicht genau diese
+Änderung ausdrücklich verlangt hat.
 
 Der Dokument-Skill enthält LaTeX-Ausgangsdateien und ein Build-/Render-Verfahren.
 HTML-Apps und Browserfolien sind keine kompilierten PDFs oder editierbaren PPTX.
@@ -1197,8 +1212,17 @@ Die Alternative ist auf zwei konkrete Weisen schlechter:
 
 Skills haben keinen eigenen Aktivierungsschalter: Ein Agent kann seine gebundenen
 Skills verwenden. Entfernen Sie die Bindung und veröffentlichen Sie den Agenten,
-um einen Skill nicht mehr zu verwenden. Ein nach der Veröffentlichung gelöschter
-Skill wird mit einer Warnung übersprungen, ohne den Run abzubrechen.
+um einen Skill nicht mehr zu verwenden.
+
+Ein gebundener Skill, der nach der Veröffentlichung gelöscht wird oder dessen
+angeheftete Version oder gefolgter Fork gelöscht wird, bricht den Run nicht ab.
+Der Agent antwortet ohne ihn, und seine Anweisungen nennen den fehlenden Skill
+und den Grund, damit er es der Person sagt, statt das Verfahren zu improvisieren.
+Im Chat sagt ein Hinweis dasselbe. Er nennt den Skill nur einer Person, die ihn
+sehen darf; alle anderen lesen, dass ein Skill des Agenten nicht verfügbar ist,
+und warum. Runs über API, Widget und Kanäle erhalten die Anweisungen und einen
+Logeintrag `bound_skill_unavailable`. Veröffentlichen Sie den Agenten erneut, um
+die Bindung zu entfernen, oder binden Sie eine andere Version.
 
 ## Zusammenfassung { #recap }
 
@@ -1219,7 +1243,7 @@ Skill wird mit einer Warnung übersprungen, ohne den Run abzubrechen.
 
 Der Assistent kann **Ein Skill wäre sinnvoll** vorschlagen, wenn ein wiederverwendbarer Ablauf in mindestens drei verschiedenen Quellantworten vorkommt. Jede Textstelle muss in der Antwort selbst stehen; Kommentare allein belegen keinen wiederholten Ablauf. Die Karte zeigt Name, Beschreibung, vollständigen Inhalt, Begründung und geprüfte Belege. Eine Evaluation bindet einen temporären Skill nur an den Kandidaten: Sie erstellt weder einen Skill-Datensatz noch eine veröffentlichte Version.
 
-**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:edit` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
+**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
 
 Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er steht mit vollständigem Text unter **weitere Ideen warten auf Ihre Entscheidung**. **Create skill** öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Create skill** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
 

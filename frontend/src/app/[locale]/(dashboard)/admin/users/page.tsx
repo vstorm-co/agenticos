@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Shield, Search } from "lucide-react";
 
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui";
 import { useAdminUsers, useUrlSort } from "@/hooks";
 import type { AdminUser } from "@/types";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { useChanged } from "@/hooks/use-changed";
 
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
@@ -33,6 +34,7 @@ export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
   const ta = useTranslations("admin");
   const mfa = useTranslations("auth.mfa");
+  const tTime = useTranslations("time");
   const locale = useLocale();
   const {
     users,
@@ -131,25 +133,17 @@ export default function AdminUsersPage() {
                     <span className="max-sm:sr-only">{t("app")}</span>
                   </Badge>
                 )}
-                {u.email_verified_at === null && (
-                  <Badge
-                    variant="outline"
-                    className="text-muted-foreground shrink-0 font-normal"
-                    title={ta("emailNotConfirmed")}
-                  >
-                    {ta("unconfirmed")}
-                  </Badge>
-                )}
               </div>
+              {/* The exceptions ride on the address line as quiet words: a pill on
+                  every unconfirmed row made the column a wall of badges. Active
+                  and confirmed are every ordinary row, so only the exception shows. */}
               <p title={u.email} className="text-muted-foreground truncate text-xs">
                 {u.email}
+                {!u.is_active && <span className="text-warning"> · {t("suspended")}</span>}
+                {u.email_verified_at === null && (
+                  <span title={ta("emailNotConfirmed")}> · {ta("unconfirmed")}</span>
+                )}
               </p>
-              {/* Active is every ordinary row, so only the exception is marked. */}
-              {!u.is_active && (
-                <Badge variant="warning" className="mt-1 font-normal">
-                  {t("suspended")}
-                </Badge>
-              )}
             </div>
           </div>
         ),
@@ -166,18 +160,24 @@ export default function AdminUsersPage() {
       {
         key: "mfa",
         header: mfa("columnHeading"),
+        className: "whitespace-nowrap",
         cell: (u) => <MfaStatusBadge totp={u.totp_enabled} oidcVerified={u.oidc_mfa_verified_at} />,
       },
       {
         key: "last_seen_at",
         hideBelow: "lg",
         header: ta("lastSeen"),
+        // Relative, with the exact time on hover: "3h ago" is what the column
+        // is read for, and the full timestamp wrapped onto two lines.
         cell: (u) => (
-          <span className="text-muted-foreground text-xs">
+          <span
+            className="text-muted-foreground text-xs whitespace-nowrap"
+            title={u.last_seen_at ? formatDateTime(u.last_seen_at, locale) : undefined}
+          >
             {u.last_seen_at === undefined
               ? "—"
               : u.last_seen_at
-                ? formatDateTime(u.last_seen_at, locale)
+                ? timeAgo(u.last_seen_at, tTime, locale)
                 : ta("neverSignedIn")}
           </span>
         ),
@@ -195,7 +195,9 @@ export default function AdminUsersPage() {
         header: t("joined"),
         sortable: true,
         cell: (u) => (
-          <span className="text-muted-foreground text-sm">{formatDate(u.created_at, locale)}</span>
+          <span className="text-muted-foreground text-sm whitespace-nowrap">
+            {formatDate(u.created_at, locale)}
+          </span>
         ),
       },
       {
@@ -218,7 +220,7 @@ export default function AdminUsersPage() {
         ),
       },
     ],
-    [t, ta, mfa, locale, handleOpenUser],
+    [t, ta, mfa, tTime, locale, handleOpenUser],
   );
 
   return (
@@ -229,11 +231,40 @@ export default function AdminUsersPage() {
         title={t("usersCard")}
         counted={isLoading && users.length === 0 ? null : t("totalCount", { count: total })}
         controls={
-          <SearchInput value={search} onChange={setSearch} placeholder={t("searchByEmailName")} />
+          <SearchInput
+            phoneDock
+            value={search}
+            onChange={setSearch}
+            placeholder={t("searchByEmailName")}
+          />
         }
         contentClassName="p-0"
       >
         <DataTable<AdminUser>
+          phoneRow={(u) => (
+            <PhoneResourceRow
+              name={u.full_name || u.email}
+              label={t("inspect", { name: u.full_name || u.email })}
+              subtitle={[
+                u.full_name && u.email,
+                !u.is_active && t("suspended"),
+                u.email_verified_at === null && ta("unconfirmed"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              avatar={
+                <EntityAvatar
+                  seed={u.id}
+                  name={u.full_name || u.email}
+                  imageSrc={`/api/users/avatar/${u.id}`}
+                  ariaHidden
+                  className="size-10"
+                />
+              }
+              access={u.is_app_admin ? { icon: Shield, label: t("app") } : undefined}
+              onOpen={() => handleOpenUser(u)}
+            />
+          )}
           fillHeight
           columns={columns}
           rows={users}
@@ -263,7 +294,6 @@ export default function AdminUsersPage() {
         {!error && (
           <ListCardFootRow>
             <PaginationBar
-              showSinglePage
               page={page}
               pageSize={PAGE_SIZE}
               total={total}

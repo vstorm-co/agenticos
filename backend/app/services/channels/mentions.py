@@ -39,8 +39,8 @@ handle typed into a public channel is a name, not a key.
 import asyncio
 import logging
 import re
-from collections.abc import AsyncGenerator, Set
-from dataclasses import dataclass, field
+from collections.abc import AsyncGenerator, Iterable, Set
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from functools import partial
 from io import BytesIO
@@ -54,6 +54,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.channel_tools import ChannelDirectory
 from app.agents.capabilities.charts._spec import parse_chart_spec
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 from app.agents.capabilities.image_generation._toolset import parse_generated_image
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
@@ -61,10 +62,11 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
-from app.repositories import agent_exposure_repo, agent_repo, member_repo
+from app.repositories import agent_exposure_repo, agent_repo
 from app.services import generated_media, visual_render
-from app.services.access import agent_context, publisher_context
 from app.services.agent_runner import AgentRunnerService, RunSegment, RunStream
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.channels.attachments import MAX_OUTBOUND_BYTES
 from app.services.channels.base import (
     ROOM_HANDLES,
@@ -78,10 +80,11 @@ from app.services.channels.formatting import (
     authored_prompt,
 )
 from app.services.channels.live_reply import with_preview_links
-from app.services.channels.next_steps import next_steps_of
+from app.services.channels.next_steps import buttons_of, next_steps_of
 from app.services.channels.reply_receipts import saved_rendering, segment_sink
 from app.services.channels.steering import current_steering, is_asked_aside
 from app.services.file_storage import get_file_storage
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 from app.services.usage_report import (
     UsageReportService,
@@ -197,10 +200,11 @@ async def drawn_picture(
     no browser to draw it with gives none, and records a delivery notice in
     `notices` so the channel does not silently confirm a missing picture. For a
     `stranger` - a customer with no account here - the notice says only that the
-    picture could not be attached, not where to look for it.
+    picture could not be attached, not where to look for it. A call whose result
+    the agent's author hid draws nothing here.
     """
     for call in reversed(called):
-        if call.result is None:
+        if call.result is None or shown_as(call.ui_visibility) is not None:
             continue
         if call.renderer_name == "generate_image":
             image = parse_generated_image(call.result)
@@ -362,6 +366,7 @@ class AnsweredTurn:
     run_id: UUID | None = None
     """The run that answered, so the thumbs under the answer can rate it (#2084)."""
 
+    buttons: MessageButtons = field(default_factory=list)
     next_steps: list[str] = field(default_factory=list)
     """What the answer offered to do next, posted under it as buttons (#2301)."""
 
@@ -572,7 +577,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -594,6 +604,9 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
             acts_as_agent=ctx.acts_as_agent,
         )
 
@@ -709,7 +722,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -731,6 +749,9 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
             acts_as_agent=ctx.acts_as_agent,
         )
 
@@ -743,7 +764,12 @@ class ChannelAgentRouter:
         turn: int,
     ) -> str:
         return await self._with_usage(
-            ctx, segment.output, segment.run, usage_reporting=usage_reporting, turn=turn
+            ctx,
+            segment.output,
+            segment.run,
+            called=segment.tool_calls,
+            usage_reporting=usage_reporting,
+            turn=turn,
         )
 
     async def _with_usage(
@@ -752,6 +778,7 @@ class ChannelAgentRouter:
         answer: str,
         run: Any,
         *,
+        called: Iterable[RecordedToolCall],
         usage_reporting: dict[str, Any] | None,
         turn: int,
     ) -> str:
@@ -771,7 +798,7 @@ class ChannelAgentRouter:
         Never raises. This hangs off an answer somebody is waiting for; a
         workspace that cannot be measured must not turn a good turn into an error.
         """
-        answer = await with_preview_links(answer, run.id)
+        answer = await with_preview_links(answer, run.id, called)
         try:
             report = await self.usage.for_run(
                 ctx,
@@ -836,15 +863,15 @@ class ChannelAgentRouter:
         nobody had unlinked - refused everywhere they sign in, except here.
         """
         if user_id is not None:
-            membership = await member_repo.get_active(
-                self.db, organization_id=organization_id, user_id=user_id
+            # No deployment credential at the keyboard: channel execution (F-646).
+            member = await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=user_id
             )
-            if membership is not None:
-                return AuthContext(
-                    user_id=user_id,
-                    organization_id=organization_id,
-                    role=membership.role,
+            if member is not None:
+                return replace(
+                    member,
                     channel_identity_id=channel_identity_id,
+                    execution=Execution.CHANNEL.value,
                 )
 
         if not admit_unlinked:
@@ -864,17 +891,16 @@ class ChannelAgentRouter:
         Anybody else nobody can name - a room's unlinked sender - runs as the
         binding creator, in one line, because the rule and its `viewer` fallback are
         the same ones a widget and a hosted page answer with - see
-        `access.publisher_context`, which is where the reasoning now lives so the
+        `PrincipalService.for_public_surface`, which is where the reasoning now lives so the
         two cannot drift apart (#640).
         """
         if as_agent:
-            return agent_context(
+            return PrincipalService(self.db).for_agent_identity(
                 organization_id=exposure.organization_id,
                 agent_id=exposure.agent_id,
                 channel_identity_id=channel_identity_id,
             )
-        return await publisher_context(
-            self.db,
+        return await PrincipalService(self.db).for_public_surface(
             organization_id=exposure.organization_id,
             publisher_user_id=exposure.created_by_user_id,
             channel_identity_id=channel_identity_id,

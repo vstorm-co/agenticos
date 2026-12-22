@@ -25,16 +25,17 @@ def _each_tick(sweep: Callable[[], Awaitable[object]]) -> Callable[[Tick], Await
 
 
 def ingest() -> Handlers:
-    """What an ingest child loads: its pool's three kinds, and nothing that runs an agent.
+    """What an ingest child loads: its pool's kinds, and nothing that runs an agent.
 
     A child holds its imports for its whole life, once per child, so loading
     only the parsing and embedding stack - not the agent runtime the other pools
     need - is a quarter of its memory and half its start-up (#2229).
     """
-    from app.worker.tasks import portability_tasks, project_tasks, rag_tasks
+    from app.worker.tasks import chat_file_tasks, portability_tasks, project_tasks, rag_tasks
 
     return by_kind(
         [
+            Handler(jobs.READ_CHAT_FILE, chat_file_tasks.read_chat_file),
             Handler(jobs.PORTABLE_TRANSFER, portability_tasks.portable_transfer),
             Handler(jobs.MOVE_PROJECT_WORKSPACE, project_tasks.move_project_workspace),
             Handler(jobs.INGEST_DOCUMENT, rag_tasks.ingest_document),
@@ -81,6 +82,8 @@ def production() -> Handlers:
         run_tasks,
         session_tasks,
         skill_check_tasks,
+        table_fill_tasks,
+        table_import_tasks,
         task_tasks,
         teardown_tasks,
         trigger_tasks,
@@ -94,6 +97,7 @@ def production() -> Handlers:
             *ingest().values(),
             Handler(jobs.PROCESS_CHANNEL_CONTROL, channel_tasks.process_channel_message),
             Handler(jobs.PROCESS_CHANNEL_MESSAGE, channel_tasks.process_channel_message),
+            Handler(jobs.PROCESS_CHANNEL_PRESS, channel_tasks.process_channel_press),
             Handler(jobs.PROCESS_CHANNEL_DELIVERY, channel_tasks.process_channel_delivery),
             Handler(jobs.PROCESS_EMAIL_DELIVERY, channel_tasks.process_email_delivery),
             Handler(jobs.PROCESS_WHATSAPP_DELIVERY, channel_tasks.process_whatsapp_delivery),
@@ -128,6 +132,9 @@ def production() -> Handlers:
                 _each_tick(conversation_environment_tasks.sweep_environments),
             ),
             Handler(jobs.RUN_AGENT, run_tasks.run_agent),
+            Handler(jobs.FILL_COLUMN, table_fill_tasks.fill_column),
+            Handler(jobs.IMPORT_TABLE_FILE, table_import_tasks.import_table_file),
+            Handler(jobs.SWEEP_TABLE_IMPORTS, _each_tick(table_import_tasks.sweep_table_imports)),
             Handler(jobs.CONTINUE_WEB_CHAT, run_tasks.continue_web_chat),
             Handler(jobs.NOTIFY_WEB_CHAT_COMPLETION, run_tasks.notify_web_chat_completion),
             Handler(jobs.REVERT_CODING_TASK, coding_tasks.revert_coding_task),
@@ -188,6 +195,7 @@ def production() -> Handlers:
                 jobs.SWEEP_TEARDOWN_RESERVATIONS,
                 _each_tick(teardown_tasks.sweep_teardown_reservations),
             ),
+            Handler(jobs.SWEEP_PAGE_UPLOADS, _each_tick(teardown_tasks.sweep_page_uploads)),
             Handler(jobs.SWEEP_RAG_SCRATCH, _each_tick(teardown_tasks.sweep_rag_scratch)),
             Handler(jobs.APPLY_RETENTION, _each_tick(rag_tasks.apply_retention)),
             Handler(jobs.SWEEP_NOTIFICATIONS, _each_tick(notification_tasks.sweep_notifications)),
@@ -197,6 +205,10 @@ def production() -> Handlers:
             Handler(jobs.SWEEP_BACKGROUND_JOBS, _each_tick(sweep_background_jobs)),
             Handler(jobs.CONSOLIDATE_MEMORY, _each_tick(memory_tasks.consolidate_memory)),
             Handler(jobs.EXTRACT_MEMORY, memory_tasks.extract_memory),
+            Handler(jobs.LEARN_FROM_CORRECTION, memory_tasks.learn_from_correction),
+            Handler(jobs.DELIVER_MEMORY_INBOX, memory_tasks.notify_memory_change),
+            Handler(jobs.SHADOW_MEMORY_INBOX, memory_tasks.shadow_memory_change),
+            Handler(jobs.BACKFILL_MEMORY_OBJECTS, memory_tasks.backfill_memory_objects),
             Handler(jobs.DIAL_PHONE, voice_tasks.dial_phone),
             Handler(jobs.END_PHONE, voice_tasks.end_phone),
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
@@ -251,6 +263,7 @@ def _settlers() -> dict[str, Settler]:
         case_generation_tasks,
         case_key_tasks,
         channel_tasks,
+        chat_file_tasks,
         conversation_environment_tasks,
         conversation_tasks,
         dropbox_tasks,
@@ -259,6 +272,8 @@ def _settlers() -> dict[str, Settler]:
         portability_tasks,
         project_tasks,
         rag_tasks,
+        run_tasks,
+        table_fill_tasks,
     )
 
     return {
@@ -289,6 +304,7 @@ def _settlers() -> dict[str, Settler]:
         ),
         jobs.INGEST_DOCUMENT.kind: _settler(jobs.INGEST_DOCUMENT, rag_tasks.settle_lost_ingest),
         jobs.PARSE_DOCUMENT.kind: _settler(jobs.PARSE_DOCUMENT, rag_tasks.settle_lost_parse),
+        jobs.READ_CHAT_FILE.kind: _settler(jobs.READ_CHAT_FILE, chat_file_tasks.settle_lost_read),
         jobs.SYNC_COLLECTION.kind: _settler(
             jobs.SYNC_COLLECTION, rag_tasks.settle_lost_collection_sync
         ),
@@ -306,6 +322,8 @@ def _settlers() -> dict[str, Settler]:
         jobs.COLLECT_APP_TASK_RUN.kind: _settler(
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
+        jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.FILL_COLUMN.kind: _settler(jobs.FILL_COLUMN, table_fill_tasks.settle_lost_fill),
     }
 
 

@@ -45,6 +45,24 @@ def redis() -> Any:
 
 
 class TestWhatIsAChange:
+    @pytest.mark.parametrize(
+        ("method", "path"),
+        [
+            ("POST", "{app}/workspace"),
+            ("PUT", "{app}/draft"),
+            ("POST", "{app}/comments"),
+            ("POST", "slides/import"),
+            ("POST", "documents/export"),
+        ],
+    )
+    def test_workspace_traffic_does_not_invalidate_readers(self, method: str, path: str) -> None:
+        app = str(uuid.uuid4())
+        assert _change(method, "/apps/" + path.format(app=app), {"artifact_id": app}) is None
+
+    def test_publishing_a_draft_still_notifies_readers(self) -> None:
+        app = str(uuid.uuid4())
+        assert _change("POST", f"/apps/{app}/draft/publish", {"artifact_id": app}) is not None
+
     def test_running_or_validating_an_agent_changes_nothing(self) -> None:
         agent_id = str(uuid.uuid4())
 
@@ -144,6 +162,18 @@ class TestWhatIsAChange:
 
         assert changed is not None
         assert (changed.resource, changed.action) == ("organization", "updated")
+
+    @pytest.mark.parametrize("method", ["POST", "PATCH", "DELETE"])
+    def test_role_changes_refresh_the_organization_without_naming_a_role(self, method: str) -> None:
+        role_id = uuid.uuid4()
+        path = "/roles/custom"
+        params = {}
+        if method != "POST":
+            path += f"/{role_id}"
+            params["role_id"] = str(role_id)
+        changed = _change(method, path, params, body=f'{{"id":"{role_id}"}}'.encode())
+        assert changed is not None
+        assert (changed.resource, changed.action, changed.id) == ("organization", "updated", None)
 
     def test_a_member_and_the_organization_are_told_apart(self) -> None:
         org_id, user_id = str(uuid.uuid4()), str(uuid.uuid4())

@@ -22,6 +22,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import recorded_failure
 from app.agents.untrusted_text import fence
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Message
@@ -43,6 +44,7 @@ from app.schemas.authoring import (
 )
 from app.schemas.scoring import ScorerResult
 from app.services.access import AGENT, DATASET, accessible_ids
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.dataset import redact_credentials
 from app.services.eval_comparison import Attempt, Outcome
@@ -392,7 +394,7 @@ class EvidenceService:
         from app.repositories import improvement_repo
         from app.services.dataset import DatasetService
 
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading improvement evidence needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -666,7 +668,7 @@ class EvidenceService:
             shown = (
                 run.conversation_id in readable
                 if run.conversation_id is not None
-                else ctx.has(Perm.RUNS_VIEW)
+                else PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             )
             marked.append(run if shown else _masked(run))
         return EvidencePack(
@@ -780,7 +782,11 @@ class EvidenceService:
                     prompt=_shown(asked, _TURN_CHARS),
                     answer=_shown(answered, _TURN_CHARS),
                     calls=_calls(messages),
-                    error=None if row.run.error is None else _shown(row.run.error, _TURN_CHARS),
+                    error=(
+                        None
+                        if (failure := recorded_failure(row.run.status, row.run.error)) is None
+                        else _shown(failure, _TURN_CHARS)
+                    ),
                     people=frozenset(
                         [
                             *row.commenters,

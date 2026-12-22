@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "afff8036cc35"
 ---
 
 # Sicherheit { #security }
@@ -303,6 +303,11 @@ die die Seite nicht ändern kann:
   gestartet und von der Person hinter dem veröffentlichenden Run ausführbar. Ein Run ohne
   Person dahinter kann sie weder deklarieren noch ändern. Eine Wiederherstellung prüft sie
   erneut.
+- **Ein Agent ist einer, den die Person ausführen könnte.** Eine Aktion kann stattdessen
+  einen der Subagenten des veröffentlichenden Agenten nennen. Er läuft als Betrachter, mit
+  dessen Berechtigungen, Freigaben und Budget, in einer Unterhaltung, die ihm gehört;
+  seine Fragen werden in der Konsole beantwortet, und die gezeigten Dateien öffnen sich mit
+  dem eigenen Zugriff des Betrachters. Siehe [ein Agent als Aktion](artifacts.md#agent-actions).
 - **Der Wortlaut der Seite entscheidet nichts.** Das Label ist reiner Text ohne versteckte
   Zeichen; die Konsole betitelt ihren Dialog mit dem eigenen Namen des Workflows und
   zitiert das Label.
@@ -325,6 +330,52 @@ die die Seite nicht ändern kann:
 - **Die Seite erfährt wenig.** Den Status eines Runs, den Antworttext, die strukturierte
   Antwort ohne Dateiverweise und die erste Zeile eines Fehlers, höchstens 200 Zeichen,
   nur für einen Run, den diese Seite für diese Person gestartet hat.
+
+### Eine öffentliche Seite und ihr Formular { #a-public-page-and-its-form }
+
+Auf einem öffentlichen Link oder in einem Embed kann niemand einen Run bestätigen, also
+bekommt eine Seite dort keine Aktionen. Sie darf trotzdem Werte an einen
+[Form-Trigger](artifacts.md#public-form) senden. Ein Formular steht schon jedem offen, der
+seinen Link hat. Das Ziel ist also, dass eine Seite ihm keine Reichweite hinzufügt, nicht zu
+einem Weg wird, anderswohin zu senden, und nicht mehr verbrauchen kann, als das Formular
+zulässt:
+
+- **Deklariert, nicht gewählt.** Das Formular wird beim Veröffentlichen benannt, von einem
+  Run, der für ein Mitglied handelt, aus den Workflows, die in der Workflows-Capability des
+  Agenten gebunden sind, und mit der Version als dieser Workflow und der Schritt seines
+  Form-Triggers gespeichert. Die Sende-Anfrage nennt kein Formular. Der Server findet das
+  eine, das die ausgelieferte Version deklariert, sodass eine Seite kein Formular erreicht,
+  das sie nicht deklariert hat, und eine veraltete Seite, deren Version nicht mehr
+  ausgeliefert wird, keines.
+- **Kein Netz für die Seite.** Die Richtlinie der Seite behält `connect-src 'none'` und
+  `form-action 'none'`. Sie schickt die Werte an ihre übergeordnete Seite, die sie nur von
+  ihrem eigenen Frame unter der Nonce dieses Ladens annimmt und nur an die eigene
+  Formular-Route des Links sendet. Das Embed-Dokument darf sich dann mit seinem eigenen
+  Origin verbinden und mit nichts sonst.
+- **Kein Zugangsmerkmal wird preisgegeben.** Die Route wird mit dem öffentlichen Schlüssel
+  der Seite adressiert, den der Besucher schon hat. Das Link-Token des Formulars erreicht nie
+  die Seite, die öffentliche Seite oder das Embed. Ein Link hinter einem Passwort muss mit dem
+  Passwort gesendet werden, das wie beim Entsperren geprüft und gegen den Link gezählt wird.
+- **Nicht mehr, als das Formular zulässt.** Jedes Senden verbraucht das eigene Kontingent
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` des Formulars, geteilt mit der Seite des
+  Formulars, und dazu das Kontingent des Links pro Schlüssel. Das versteckte Fallenfeld des
+  Formulars, seine Feldprüfungen und die Admission-Quote der Organisation gelten
+  unverändert, und pro geöffneter Seite ist jeweils ein Senden unterwegs. Ein Skript, das die
+  Route direkt aufruft, unterliegt denselben Grenzen wie eines, das die eigene Route des
+  Formulars aufruft.
+- **Der Besucher sieht es.** Nichts fragt den Besucher vorher, aber die öffentliche Seite und
+  das Embed zeigen jeden gesendeten Wert als Text und ob er angekommen ist. Eine Seite kann
+  Werte senden, die der Besucher nicht eingegeben hat, etwa die in sie geschriebenen
+  Datensätze. Diese gehen nur an den eigenen Workflow der Organisation, deshalb behandeln
+  dessen Schritte `payload` wie jede Formularantwort: als nicht vertrauenswürdige Eingabe.
+- **Der Run gehört dem Formular.** Er läuft als das Mitglied, das das Formular
+  veröffentlicht hat, bei jedem Senden neu geprüft. Er wird abgelehnt, wenn dieses Mitglied
+  gegangen ist oder den Workflow nicht mehr ausführen darf, und hält Seite und Version als
+  `source` fest. Das Formular zu pausieren oder den Link abzuschalten, beendet es sofort. Wie
+  jede Formularantwort steht ein Senden nicht im Audit-Trail. Der Run schon.
+- **Die Seite erfährt einen Code.** `sent`, `invalid_input` mit den Feldern, die das
+  Formular benannt hat, `rate_limited`, `unavailable`, `busy` oder `failed`. Sie erfährt nie
+  die Adresse des Formulars, seinen Titel, den Run oder warum ein Senden abgelehnt wurde.
 
 ## Eine Routine, die unbeaufsichtigt handelt { #unattended-routines }
 
@@ -357,6 +408,45 @@ Erstellers läuft, ohne dass der Ersteller es sieht: ein Confused Deputy. Die
   oder lesende Tools laufen lassen; ändernde Tools ohne Rückfrage laufen zu lassen oder
   dem Agent zu vertrauen, braucht die Konsolensitzung des Erstellers.
 
+## Autorität von Anweisungen { #instruction-authority }
+
+Der Prompt eines Runs enthält Text von vielen Autoren. Nur der Herausgeber des Agents und
+die Plattform sprechen mit der Autorität des System-Prompts. Text anderer Autoren geht auf
+einer niedrigeren Stufe an das Modell. Er kann informieren oder um etwas bitten, aber er
+kann die Anweisungen des Agents nicht überstimmen:
+
+| Quelle | Autor | Stufe |
+|---|---|---|
+| Die Anweisungen des Agents, die Anweisungen der Freigabe, der eigene Text der Plattform | Der Herausgeber, die Plattform | Operator: der System-Prompt |
+| Anweisungen und Beschreibung eines Projekts | Die Mitglieder des Projekts | Nutzer |
+| Skills und die Liste der Skills | Die Autoren der Skills | Nutzer |
+| Eingefügte Kontextdateien | Ihre Bearbeiter | Nutzer |
+| Die Angaben der Person und die Anweisungsdateien auf ihrem Computer | Die Person | Nutzer |
+| Der Auftrag eines Spezialisten, den ein Modell während eines Runs erstellt | Das Modell des übergeordneten Agents | Nutzer |
+| Die Anweisungen eines MCP-Servers | Der Betreiber des Servers | Keine: nur Information |
+| Die Liste der Delegates | Die Herausgeber dieser Agents | Keine: nur Information |
+| Name, Zweck, Thema und Mitglieder eines Kanals | Die Mitglieder des Kanals | Keine: nur Information |
+| Namen, Bezeichnungen und Adressen verbundener Konten | Die Mitglieder, die sie verbunden haben | Keine: nur Information |
+
+Das Modell befolgt `user`-Text als Bitte des Nutzers, in den Grenzen der Anweisungen des
+Agents. `none`-Text liest es als Information, nie als Anweisung. Jeder Block folgt auf eine
+Notiz, die seine Stufe nennt. Die Historie des Runs speichert den Block mit dieser Stufe,
+daher senden ein fortgesetzter Run, eine kompaktierte Unterhaltung und ein Delegate ihn
+erneut auf derselben Stufe, nie auf einer höheren. Ein Delegate bekommt nur seine eigenen
+Quellen, nie den Text, der dem Run seines Elternteils beigefügt war. Das
+[Run-Manifest](concepts.md#a-run-and-what-it-handed-the-model) nennt jede Quelle und ihre
+Stufe, nie ihren Text.
+
+Grenzen:
+
+- Ein Echtzeit-Sprachanruf hat noch keinen Kanal für Text niedrigerer Stufe
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Ein Anruf behält den Text auf Benutzerstufe und die Kontobezeichnungen in seinen
+  Anweisungen und lässt die Anweisungen eines MCP-Servers weg
+  ([Sprachgespräche](voice.md#what-a-call-can-use)).
+- MCP-Toolbeschreibungen bleiben in den Tooldefinitionen
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
 ## Kontrollmatrix { #controls-matrix }
 
 Eine Zeile pro Kontrolle, der Mechanismus, der sie erfüllt, und der Test, der sie
@@ -373,6 +463,7 @@ SOC 2 CC6–CC8.
 | Routen pro Ressource autorisieren im Service, nicht auf der Route | Eine Route, die auf einem Agent, Skill oder einer Collection arbeitet, trägt kein `require()`-Gate — ein Rollen-Gate würde einen Grant-Inhaber abweisen, bevor der Grant greift — und ruft stattdessen `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (jede Route ist gegated oder wird im Service entschieden) |
 | Ein Grant erweitert den Zugriff, ohne das Mitglied zu befördern | `resolve_access` pro Ressource nimmt `max(Rollen-Scope, Grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Eine Seite startet einen Workflow nur als die Person, die ihn bestätigt | Die Allowlist beim Veröffentlichen (`app/services/artifact_actions.py`), die eigene Liste des Betrachters, die Origin- und Nonce-Prüfungen der Konsole und ihr Bestätigungsdialog (`frontend/src/hooks/use-artifact-actions.ts`), der `acts`-Claim, den nur die Adresse des Betrachters trägt (`app/core/security.py`), und eine Start-Route, die den Workflow als den Aufrufer ausführt und eine andere Version oder eine imitierte Session abweist. Siehe [eine Seite, die Workflows startet](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Eine öffentliche Seite sendet nur an das Formular, das sie deklariert hat | Das mit der Version beim Veröffentlichen gespeicherte Formular (`app/services/artifact_actions.py`), eine nach dem Link adressierte Route, die die ausgelieferte Version und das Passwort prüft (`ArtifactService.submit_public_form`), die eigenen Prüfungen und das Kontingent pro Formular (`WorkflowExposureService.submit_from_page`), das Flag `form`, das nur eine öffentliche Adresse bekommt, und die Frame- und Nonce-Prüfungen der übergeordneten Seite (`frontend/src/hooks/use-public-form.ts`, das Embed-Dokument). Siehe [eine öffentliche Seite und ihr Formular](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | Ein Fremder auf einer öffentlichen Leitung läuft als der Agent, nur mit dessen veröffentlichten Berechtigungen | Der Kontext trägt die Berechtigungen des Agenten und keine Rolle; das Veröffentlichen einer Seite und der MCP-Server der Plattform werden abgelehnt, und das Ausgabenlimit wird beim Öffnen, Binden, Umgebungswechsel, Fortsetzen, Reaktivieren, Veröffentlichen und zur Laufzeit geprüft (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Eine Kanal-Erwähnung läuft als der Absender, nicht als der Bot | Der eigene `AuthContext` eines verknüpften, aktiven Absenders wird verwendet (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

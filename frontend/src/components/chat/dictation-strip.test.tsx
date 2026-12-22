@@ -1,6 +1,7 @@
 import { forwardRef, type ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Mic } from "lucide-react";
 import { createTranslator, useTranslations } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,13 @@ import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
 import pl from "../../../messages/pl.json";
 
-import { dictationHint, DictationStrip, movesOn, type DictationHintInput } from "./dictation-strip";
+import {
+  browserFailureHint,
+  dictationHint,
+  DictationStrip,
+  movesOn,
+  type DictationHintInput,
+} from "./dictation-strip";
 
 const motionState = vi.hoisted(() => ({ reduced: false }));
 
@@ -111,6 +118,41 @@ describe("DictationStrip", () => {
     expect(screen.getByTestId("dictation-strip")).toBeEmptyDOMElement();
     expect(screen.getByTestId("dictation-strip")).toHaveAttribute("aria-live", "polite");
   });
+
+  it("keeps a detached phone hint in its own panel above the composer", () => {
+    const hint = {
+      key: "permission",
+      tone: "hint",
+      icon: Mic,
+      message: "Allow recording",
+    } as const;
+    const view = render(<DictationStrip detached placement="above" hint={hint} />);
+    expect(screen.getByTestId("dictation-strip")).toHaveClass("mb-2");
+    expect(panel()).toHaveClass("rounded-xl", "bg-muted/40");
+    view.rerender(<DictationStrip detached placement="above" hint={null} />);
+    expect(screen.getByTestId("dictation-strip")).not.toHaveClass("mb-2");
+  });
+
+  it.each(["network", "noSpeech"] as const)(
+    "dismisses a hosted %s failure above the composer",
+    async (failure) => {
+      const dismiss = vi.fn();
+      function Visitor() {
+        const t = useTranslations("hosted.dictation");
+        return <DictationStrip placement="above" hint={browserFailureHint(failure, dismiss, t)} />;
+      }
+      render(<Visitor />);
+      expect(panel()).toHaveClass("rounded-t-2xl");
+      if (failure === "network")
+        expect(screen.getByRole("alert")).toHaveTextContent("Couldn't reach the speech service");
+      else {
+        expect(screen.queryByRole("alert")).toBeNull();
+        expect(panel()).toHaveTextContent("No speech heard");
+      }
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(dismiss).toHaveBeenCalledOnce();
+    },
+  );
 
   it("puts a hint into a live region that was already there, so it is read out", () => {
     const input = {
@@ -231,6 +273,12 @@ describe("dictationHint", () => {
       "a recording under a second",
       { state: { phase: "too_short" } },
       /That was under a second, so nothing was sent\./,
+      ["Dismiss"],
+    ],
+    [
+      "iOS speech permission is denied, independent of microphone access",
+      { state: { phase: "failed", reason: "speech_denied" } },
+      /Allow Speech Recognition for this app in iOS Settings/,
       ["Dismiss"],
     ],
     [

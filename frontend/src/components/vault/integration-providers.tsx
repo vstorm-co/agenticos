@@ -17,6 +17,7 @@ import { Settings2 } from "lucide-react";
 import { useIntegrationSetup } from "@/hooks/use-integration-setup";
 import { useSecrets } from "@/hooks/use-secrets";
 import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_COLUMN, DIALOG_FORM, DIALOG_BODY } from "@/lib/dialog-sizes";
@@ -87,7 +88,7 @@ function ProviderSetupRow({
         {setup.data && (
           <Badge variant="outline">{t(`clientStatus.${setup.data.oauth_client_status}`)}</Badge>
         )}
-        {can("secrets:edit") && (
+        {can(Perm.secretsCreate) && (
           <Button
             size="sm"
             variant="outline"
@@ -116,7 +117,8 @@ export function IntegrationProviderSetup({
   const errors = useTranslations("errors");
   const { can } = usePermissions();
   const setup = useIntegrationSetup(provider, true);
-  const secrets = useSecrets({ enabled: can("secrets:edit") });
+  const canCreate = can(Perm.secretsCreate);
+  const secrets = useSecrets({ enabled: false, kindsEnabled: canCreate });
   const [adding, setAdding] = useState(false);
   const info = setup.data;
   return (
@@ -155,7 +157,7 @@ export function IntegrationProviderSetup({
               <p className="text-muted-foreground text-sm">
                 {t(`clientStatus.${info.oauth_client_status}`)}
               </p>
-              {info.oauth_client_status === "missing" && can("secrets:edit") ? (
+              {info.oauth_client_status === "missing" && canCreate ? (
                 <Button onClick={() => setAdding(true)}>{t("saveClient")}</Button>
               ) : (
                 <Button variant="outline" asChild>
@@ -168,7 +170,7 @@ export function IntegrationProviderSetup({
           )}
         </DialogContent>
       </Dialog>
-      {adding && info && (
+      {canCreate && adding && info && (
         <AddSecretDialog
           open
           onOpenChange={setAdding}

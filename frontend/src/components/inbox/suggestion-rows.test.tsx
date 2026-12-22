@@ -14,9 +14,11 @@ const state = vi.hoisted(() => ({
   accept: vi.fn(),
   dismiss: vi.fn(),
   dialogs: 0,
+  phone: false,
   catalogLoading: false,
 }));
 
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({ suggestions: [], accept: state.accept, dismiss: state.dismiss }),
 }));
@@ -28,6 +30,8 @@ vi.mock("@/hooks", () => ({
     isLoading: state.catalogLoading,
   }),
 }));
+// Discussing a proposal opens AgenticOS through the locale-aware router.
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/triggers/trigger-form-dialog", () => ({
   TriggerFormDialog: ({ onCreated }: { onCreated?: () => void }) => {
     state.dialogs += 1;
@@ -56,6 +60,7 @@ function item(id: string, overrides: Partial<Suggestion> = {}): Suggestion {
 }
 
 beforeEach(() => {
+  state.phone = false;
   state.catalogLoading = false;
   state.accept.mockReset().mockResolvedValue(undefined);
   state.dismiss.mockReset().mockResolvedValue(undefined);
@@ -74,10 +79,28 @@ describe("SuggestionRows", () => {
     expect(state.dismiss).not.toHaveBeenCalled();
   });
 
-  it("keeps full Inbox content and its actions available", async () => {
+  it("leads a phone finding with its conversation and keeps a new discussion in the menu", async () => {
+    state.phone = true;
+    const id = "f3333ec4-01dd-42d5-a543-af449cc44eda";
+    const chat = "94f1c95d-c042-467b-bd10-79d7ffedcc38";
     render(
       <SuggestionRows
-        expandedDetails
+        items={[item(id, { kind: "finding", payload: { conversation_id: chat } })]}
+      />,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/chat?id=" + chat);
+    await userEvent.click(screen.getByRole("button", { name: /More actions/ }));
+    expect(await screen.findByRole("menuitem", { name: "Discuss with agent" })).toHaveAttribute(
+      "href",
+      `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`,
+    );
+    expect(state.accept).not.toHaveBeenCalled();
+    expect(state.dismiss).not.toHaveBeenCalled();
+  });
+
+  it("shows one line of a suggestion, unfolds it when pressed and keeps its actions", async () => {
+    render(
+      <SuggestionRows
         items={[
           item("selected", {
             kind: "finding",
@@ -86,9 +109,18 @@ describe("SuggestionRows", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Full context and the requested next step.")).not.toHaveClass(
-      "line-clamp-2",
-    );
+    const detail = screen.getByRole("button", {
+      name: "Full context and the requested next step.",
+    });
+    expect(detail).toHaveClass("line-clamp-1");
+    expect(detail).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(detail);
+    expect(detail).not.toHaveClass("line-clamp-1");
+    expect(detail).toHaveAttribute("aria-expanded", "true");
+    // Pressed again, it folds back to its one line.
+    await userEvent.click(detail);
+    expect(detail).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(detail);
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "More actions for Title selected" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
@@ -159,7 +191,7 @@ describe("SuggestionRows", () => {
       "https://linear.app/x/ENG-1",
     );
     expect(rows[1]).toHaveTextContent("Routine idea · just now");
-    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-2");
+    expect(screen.getByText("You asked for it four times")).toHaveClass("line-clamp-1");
     // A watch on a server the catalog does not know is still a watch.
     expect(rows[2]).toHaveTextContent("Routine · just now");
     expect(within(rows[2]!).queryByRole("link", { name: /Title/ })).toBeNull();
@@ -214,6 +246,21 @@ it("opens the working chat without marking its draft as completed", async () => 
   );
   await userEvent.click(screen.getByRole("button", { name: "More actions for Title draft" }));
   expect(screen.getByRole("menuitem", { name: "Open conversation" })).toHaveAttribute(
+    "href",
+    `/chat?id=${chat}`,
+  );
+  expect(state.accept).not.toHaveBeenCalled();
+});
+
+it("opens the working chat from a dense row, beside taking the suggestion", async () => {
+  const chat = "00000000-0000-4000-8000-000000000124";
+  render(
+    <SuggestionRows
+      items={[item("draft", { kind: "finding", payload: { conversation_id: chat } })]}
+      dense
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Open conversation" })).toHaveAttribute(
     "href",
     `/chat?id=${chat}`,
   );

@@ -207,7 +207,6 @@ export function RunTable({
                   className="text-destructive h-3.5 w-3.5 shrink-0"
                 />
               )}
-              {run.is_test && <Badge variant="outline">{t("testRun")}</Badge>}
             </div>
             {run.parent_run_id !== null && (
               <Badge
@@ -462,7 +461,7 @@ export function RunTable({
       // Wide enough for every column from the small breakpoint up; a phone
       // shows two columns and needs no floor.
       className={cn(
-        "rounded-none border-0 bg-transparent max-sm:[&_table]:table-fixed",
+        "rounded-none border-0 bg-transparent max-sm:[&_table]:table-fixed max-sm:[&_tbody_td]:py-3 max-sm:[&_tbody_td:last-child]:font-medium max-sm:[&_tbody_td:last-child]:tabular-nums",
         detailColumns === undefined && "sm:[&_table]:min-w-[46rem]",
       )}
     />

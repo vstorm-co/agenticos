@@ -1,9 +1,11 @@
 import { TooltipProvider } from "@radix-ui/react-tooltip";
-import { render as baseRender, screen } from "@testing-library/react";
+import { render as baseRender, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
+import type { ConnectedAccount } from "@/types/mirage";
 import { VaultTable } from "./vault-table";
 import type { Secret, SecretPurpose } from "@/types/secrets";
 
@@ -58,6 +60,111 @@ function renderTable(secrets: Secret[]) {
     />,
   );
 }
+
+describe("phone vault rows", () => {
+  it("distinguishes key audiences, keeps values masked and limits actions to the selected key", async ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const personal = secret({ name: "Mine", hint: "1234", can_edit: true });
+    const team = secret({
+      name: "Payroll",
+      visibility: "team",
+      purpose: undefined,
+      shared_with: 2,
+      can_edit: false,
+    });
+    const company = secret({ name: "Office", visibility: "org" });
+    const rotate = vi.fn();
+    render(
+      <VaultTable
+        secrets={[personal, team, company]}
+        purposes={PURPOSES}
+        onShare={noop}
+        onRotate={rotate}
+        onDelete={noop}
+      />,
+    );
+    const row = (name: string) => screen.getByRole("button", { name });
+    expect(row("Mine")).toHaveAccessibleDescription(/Private.*····1234/);
+    expect(row("Payroll")).toHaveAccessibleDescription(/Team.*····abcd/);
+    expect(row("Office")).toHaveAccessibleDescription(/Organization.*····abcd/);
+    expect(screen.queryByText("kim@acme.test")).toBeNull();
+    const user = userEvent.setup();
+    await user.click(row("Payroll"));
+    const details = within(screen.getByRole("dialog", { name: /Payroll/ }));
+    expect(details.getByText("shared with 2 people")).toBeVisible();
+    expect(details.getByText("Custom service")).toBeVisible();
+    expect(details.queryByRole("button", { name: /Rotate|Delete|Manage access/ })).toBeNull();
+    await user.click(row("Close"));
+    await user.click(row("Mine"));
+    await user.click(row("Rotate Mine"));
+    expect(rotate).toHaveBeenCalledWith(personal);
+  });
+
+  it("prioritizes reconnect and polling failures over account email on phones", async ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const account: ConnectedAccount = {
+      id: "a1",
+      provider: "google",
+      owner: "personal",
+      email: "alex@example.test",
+      scopes: ["mail"],
+      needs_reconnect: false,
+      created_at: "2026-11-01",
+    };
+    const expired = { ...account, label: "Personal", needs_reconnect: true, polling_failed: true };
+    const reconnect = vi.fn();
+    render(
+      <VaultTable
+        secrets={[]}
+        purposes={PURPOSES}
+        accounts={[
+          expired,
+          {
+            ...account,
+            id: "a2",
+            email: "sales@example.test",
+            label: "Sales",
+            owner: "organization",
+            polling_failed: true,
+          },
+          { ...account, id: "a3", email: "hr@example.test", label: "HR", owner: "organization" },
+          { ...account, id: "a4", email: "billing@example.test", label: "billing@example.test" },
+          { ...account, id: "a5", email: "ops@example.test" },
+        ]}
+        canManageAccount={(entry) => entry.owner === "personal"}
+        onReconnectAccount={reconnect}
+        onDisconnectAccount={noop}
+        onShare={noop}
+        onRotate={noop}
+        onDelete={noop}
+      />,
+    );
+    const row = (name: string) => screen.getByRole("button", { name });
+    expect(row("Personal")).toHaveAccessibleDescription(/Private.*Connect it again/);
+    expect(row("Sales")).toHaveAccessibleDescription(/Organization.*Polling failed/);
+    expect(row("HR")).toHaveAccessibleDescription(/Organization.*hr@example.test/);
+    expect(row("billing@example.test")).toHaveTextContent(/^billing@example\.test$/);
+    expect(row("ops@example.test")).toHaveTextContent(/^ops@example\.test$/);
+    const user = userEvent.setup();
+    await user.click(row("Sales"));
+    expect(screen.getByRole("dialog", { name: /Sales/ })).toHaveTextContent("sales@example.test");
+    expect(screen.queryByRole("button", { name: /Reconnect|Disconnect/ })).toBeNull();
+    await user.click(row("Close"));
+    await user.click(row("ops@example.test"));
+    expect(screen.queryByRole("button", { name: /Reconnect/ })).toBeNull();
+    expect(row("Disconnect ops@example.test")).toBeVisible();
+    await user.click(row("Close"));
+    await user.click(row("Personal"));
+    await user.click(row("Reconnect alex@example.test"));
+    expect(reconnect).toHaveBeenCalledWith(expired);
+  });
+});
 
 describe("the keys", () => {
   it("lists every key, each named by the service it is for", () => {
@@ -240,6 +347,19 @@ it("shows data without promising unavailable account actions or inventing an acc
   expect(screen.queryByRole("button", { name: /^Reconnect/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Disconnect sales@example.test" })).toBeNull();
   expect(screen.getAllByLabelText("Not recorded")).toHaveLength(2);
+});
+
+it("distinguishes hidden identities from authors who left the organization", () => {
+  renderTable([
+    secret({ name: "Restricted", created_by_user_id: null, created_by_email: null }),
+    secret({
+      name: "Former member",
+      created_by_user_id: crypto.randomUUID(),
+      created_by_email: null,
+    }),
+  ]);
+  expect(screen.getByLabelText("Not recorded")).toHaveTextContent("—");
+  expect(screen.getByText("no longer here")).toBeInTheDocument();
 });
 
 it("uses its real columns while data loads", () => {

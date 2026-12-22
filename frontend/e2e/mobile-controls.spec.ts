@@ -23,12 +23,16 @@ test("phone knowledge base shows every section without scrolling the tabs", asyn
     has: page.getByRole("tab", { name: "Sync sources", exact: true }),
   });
   const tabs = sections.getByRole("tab");
-  await expect(tabs).toHaveCount(3);
+  await expect(tabs).toHaveCount(4);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = await sections.boundingBox();
     expect(bounds).not.toBeNull();
     for (const tab of await tabs.all()) {
+      await expect(tab).toBeInViewport({ ratio: 1 });
+      expect(await tab.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
       const box = await tab.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 1);
@@ -80,6 +84,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   test.setTimeout(90_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const dialog = page.getByRole("dialog");
   const name = `Phone controls ${Date.now().toString(36)}`;
   await dialog.getByRole("textbox", { name: /^Name/ }).fill(name);
@@ -93,13 +101,18 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   const path = new URL(page.url()).pathname;
   await page.setViewportSize({ width: 320, height: 844 });
   const format = page.getByRole("combobox", { name: "Format", exact: true });
-  await expect(format).toHaveText("List");
+  // The phone starts in the table format with one card per record.
+  await expect(format).toHaveText("Table");
+  const actions = page.locator("[data-table-view-toolbar]");
+  await actions.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(actions.getByRole("button", { name: "Cards", exact: true })).toBeVisible();
   await page.goto(`${path}?view=table`);
   await expect(format).toHaveText("Table");
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
-    const create = page.getByRole("button", { name: "Save as a new view", exact: true });
+    // Saving a new view is one of the views menu's items, behind this button.
+    const create = page.getByRole("button", { name: "Views", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
     for (const control of [format, view, create]) await expectTouchTarget(control);
     for (const box of bounds) {
@@ -119,17 +132,21 @@ test("phone table controls fit, switch formats and persist a default view", asyn
         .first()
         .evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
-    const actions = page.locator("[data-table-view-toolbar]");
-    const buttons = ["Filter", "Sort", "View settings"].map((action) =>
+    const buttons = ["Table", "Search records", "Filter", "Sort", "View settings"].map((action) =>
       actions.getByRole("button", { name: action, exact: true }),
     );
     for (const button of buttons) await expectTouchTarget(button);
     const row = await Promise.all(buttons.map((button) => button.boundingBox()));
-    const search = actions.getByRole("textbox");
+    const toggle = actions.getByRole("button", { name: "Search records", exact: true });
+    await toggle.click();
+    const search = page.getByPlaceholder("Search records", { exact: true });
+    await expect(search).toBeFocused();
     const field = await search.boundingBox();
     expect(field!.height).toBeGreaterThanOrEqual(44);
     expect(field!.width).toBeGreaterThan(width - 80);
-    expect(field!.y + field!.height).toBeLessThan(row[0]!.y);
+    await expect(search).toBeInViewport({ ratio: 1 });
+    await toggle.click();
+    await expect(search).toHaveCount(0);
     for (const box of row) {
       expect(box).not.toBeNull();
       expect(box?.y).toBeCloseTo(row[0]!.y, 0);
@@ -197,29 +214,68 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await page.goto(path);
     // Measure after the page has replaced the loading state with the catalog rows.
     await expect(page.getByRole("main").getByText(seed, { exact: true })).toBeVisible();
+    const row = page.locator('[data-slot="phone-resource-row"]').filter({ hasText: seed }).first();
+    await expectTouchTarget(row);
+    await expect(row.locator("svg.lucide-chevron-right")).toBeVisible();
+    await expect(row.getByRole("img").last()).toHaveAccessibleName(/.+/);
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
+    const add = page.locator("[data-phone-create]");
+    await expect(add).toBeVisible();
+    const count = page.locator('[data-list-toolbar] [data-slot="list-count"]');
+    await expect(count).toBeHidden();
+    if (path === "/skills") {
+      await search.fill(seed);
+      await expect(add).toBeHidden();
+      await expect(count).toBeVisible();
+      await search.clear();
+      await expect(count).toBeHidden();
+      await search.blur();
+      await expect(add).toBeVisible();
+    }
     const filters = page.getByRole("button", { name: /^Filters/ }).first();
     const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expectTouchTarget(filters);
-      const box = await filters.boundingBox();
-      const input = await search.boundingBox();
+      const [box, input, target] = await Promise.all([
+        filters.boundingBox(),
+        search.boundingBox(),
+        add.boundingBox(),
+      ]);
+      await expectTouchTarget(add);
       expect(input?.height).toBeCloseTo(box!.height, 0);
       expect(input!.y).toBeCloseTo(box!.y, 0);
       expect(input!.width).toBeGreaterThan(120);
+      expect(input!.x + input!.width).toBeLessThanOrEqual(box!.x);
+      expect(input!.y).toBeGreaterThan(844 - 150);
+      expect(input!.y + input!.height).toBeLessThanOrEqual(844);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(target!.x - 8);
+      expect(target!.y + target!.height / 2).toBeCloseTo(input!.y + input!.height / 2, 0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
     }
-    await filters.click();
-    await expect(filters).toHaveAttribute("aria-expanded", "true");
+    await expect(filters).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await filters.tap();
+    const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+    await expect(panel).toBeVisible();
+    // Radix links the trigger only while the dialog exists and hides the background from AT.
+    const panelId = await panel.getAttribute("id");
+    expect(panelId).toBeTruthy();
+    const trigger = page.locator(`button[aria-controls="${panelId}"]`);
+    await expect(trigger).toHaveText("Filters");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
     if (path === "/agents") {
-      const panel = page.getByRole("dialog", { name: "Filters" });
       await panel.getByRole("combobox", { name: "Filter by status" }).click();
       const published = page.getByRole("option", { name: "published", exact: true });
       await published.click();
+    }
+    await panel.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    if (path === "/agents") {
       await expect(filters).toHaveAccessibleName("Filters 1");
       const [buttonBox, iconBox, countBox] = await Promise.all([
         filters.boundingBox(),
@@ -230,20 +286,37 @@ test("phone catalog filters leave room for search and keep their accessible stat
       expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(centerY, 0);
       expect(countBox!.y + countBox!.height / 2).toBeCloseTo(centerY, 0);
     }
-    const panelId = await filters.getAttribute("aria-controls");
-    expect(panelId).toBeTruthy();
-    await expect(page.locator(`[id="${panelId}"]`)).not.toHaveAttribute("hidden");
-    await filters.click();
-    await expect(filters).toHaveAttribute("aria-expanded", "false");
   }
+});
+
+test("a context file opens on its own phone screen and returns to the list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/context");
+  const file = page
+    .locator('[data-slot="phone-resource-row"]')
+    .filter({ hasText: SEEDED_CONTEXT_NAME })
+    .first();
+  await file.tap();
+  await expect(page).toHaveURL(/[?&]file=.+/);
+  await expect(page.getByRole("heading", { name: SEEDED_CONTEXT_NAME, exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-phone-back]").tap();
+  await expect(file).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]file=.+/);
 });
 
 test("phone workflow cards and canvas give actions separate touch targets", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/workflows");
-  const card = page
-    .locator('[data-slot="resource-card"]')
-    .filter({ has: page.getByRole("heading", { name: PYTHON_EDITOR_WORKFLOW, exact: true }) });
+  const open = page.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true });
+  const card = page.locator("[data-row-shortcuts]").filter({ has: open });
+  await expectTouchTarget(open);
+  await expect(open.locator("svg.lucide-chevron-right")).toBeVisible();
+  await expect(card.getByRole("button").first()).not.toBeInViewport();
+  await card.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await expect(card.getByRole("button").last()).toBeInViewport();
   const actions = [
     card.getByRole("link", { name: `Runs of ${PYTHON_EDITOR_WORKFLOW}` }),
     card.getByRole("button", { name: `Duplicate ${PYTHON_EDITOR_WORKFLOW}` }),
@@ -253,7 +326,10 @@ test("phone workflow cards and canvas give actions separate touch targets", asyn
   const [runs, duplicate, more] = await Promise.all(actions.map((action) => action.boundingBox()));
   expect(runs!.x + runs!.width).toBeLessThanOrEqual(duplicate!.x);
   expect(duplicate!.x + duplicate!.width).toBeLessThanOrEqual(more!.x);
-  await card.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true }).click();
+  await card.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  await open.tap();
   await expectTouchTarget(page.locator('[data-tour="workflow-add-step"]'));
   await expectTouchTarget(page.getByRole("button", { name: "Canvas options", exact: true }));
 });

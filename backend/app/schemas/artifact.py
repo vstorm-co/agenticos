@@ -1,7 +1,7 @@
 """Schemas for published artifacts."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -14,10 +14,14 @@ from pydantic import (
     StringConstraints,
     Tag,
     TypeAdapter,
+    model_validator,
 )
 
-from app.schemas.app_task import AppTaskDeliverable
+from app.schemas.agent import ParkedQuestion
+from app.schemas.app_task import AppTaskDeliverable, ProjectFiling, ProjectFilingUpdate
+from app.schemas.artifact_slides import SlidePage
 from app.schemas.base import BaseSchema
+from app.schemas.presented_file import PresentedFile
 from app.schemas.virtual_table import (
     MAX_FILTERS,
     Aggregate,
@@ -242,21 +246,53 @@ def stored_binding(raw: object) -> StoredBinding:
 
 
 class ActionRequest(BaseSchema):
-    """A workflow a page may start, as the model asks for it, before resolution."""
+    """A workflow or an agent a page may start, as the model asks for it, before resolution."""
 
     model_config = ConfigDict(extra="forbid")
 
-    workflow: UUID | str = Field(description="A workflow's id, or its exact name")
-    label: str | None = Field(
-        default=None, description="What the page's button is called; the workflow's name when empty"
+    workflow: UUID | str | None = Field(
+        default=None, description="A workflow's id, or its exact name; or name an `agent`"
     )
+    agent: UUID | str | None = Field(
+        default=None,
+        description="One of this agent's subagents, by id or exact name, to run with the "
+        "person's prompt and files; or name a `workflow`",
+    )
+    label: str | None = Field(
+        default=None,
+        description="What the page's button is called; the workflow's or agent's name when empty",
+    )
+
+    @model_validator(mode="after")
+    def names_one(self) -> Self:
+        if (self.workflow is None) == (self.agent is None):
+            raise ValueError("An action names either a workflow or an agent")
+        return self
 
 
 class ArtifactAction(BaseSchema):
-    """A workflow a version declares, as the version stores it."""
+    """A workflow or an agent a version declares, as the version stores it."""
 
-    workflow_id: UUID
+    workflow_id: UUID | None = None
+    agent_id: UUID | None = None
     label: str
+
+    @model_validator(mode="after")
+    def names_one(self) -> Self:
+        if (self.workflow_id is None) == (self.agent_id is None):
+            raise ValueError("An action names either a workflow or an agent")
+        return self
+
+
+class ArtifactForm(BaseSchema):
+    """The Form trigger a version's public link may submit to, as the version stores it.
+
+    Kept in the version's `actions` list, told from an action by its `form_workflow_id`
+    key, so it is versioned, kept and restored with the actions.
+    """
+
+    form_workflow_id: UUID
+    node_id: UUID = Field(description="The Form trigger's step in the workflow's live version")
 
 
 class ArtifactActionField(BaseSchema):
@@ -273,10 +309,14 @@ class ArtifactActionField(BaseSchema):
 class ArtifactActionView(BaseSchema):
     """A declared action the viewer may run now, as the console offers it."""
 
-    workflow_id: UUID
-    name: str = Field(description="The workflow's own name, never the page's wording")
+    kind: Literal["workflow", "agent"] = "workflow"
+    workflow_id: UUID | None = Field(default=None, description="Set for a workflow action")
+    agent_id: UUID | None = Field(default=None, description="Set for an agent action")
+    name: str = Field(description="The workflow's or agent's own name, never the page's wording")
     label: str = Field(description="What the page calls it, as stored; page copy, not a name")
     fields: list[ArtifactActionField] = Field(description="What the run asks for")
+    destination: ProjectFiling | None = None
+    project_name: str | None = None
 
 
 class ArtifactActionRunCreate(BaseSchema):
@@ -329,12 +369,33 @@ class ArtifactActionRun(BaseSchema):
     delivery_error: str | None = Field(
         default=None, description="Why the run's files could not be saved to its task"
     )
+    questions: list[ParkedQuestion] = Field(
+        default_factory=list,
+        description="An agent run's questions to the person, while it waits for their answers",
+    )
+    agent_run_id: UUID | None = Field(
+        default=None,
+        description="The agent run, once it started: what the answers to its questions name",
+    )
+    conversation_id: UUID | None = Field(
+        default=None, description="The conversation an agent run belongs to"
+    )
+    results: list[PresentedFile] = Field(
+        default_factory=list,
+        description="The existing files an agent run presented, for the console to open or "
+        "download through their own routes; the page is told only their names",
+    )
 
 
 class ActionDisclosure(BaseSchema):
     """A declared action in words, for the publishing agent to check what it declared."""
 
-    workflow: str = Field(description="The workflow's name")
+    workflow: str | None = Field(
+        default=None, exclude_if=lambda name: name is None, description="The workflow's name"
+    )
+    agent: str | None = Field(
+        default=None, exclude_if=lambda name: name is None, description="The agent's name"
+    )
     label: str = Field(description="What the page calls it")
 
 
@@ -626,10 +687,48 @@ class ArtifactRead(BaseSchema):
     )
     created_at: datetime
     updated_at: datetime | None = None
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description="The groups this is shared with, by name - only the listing carries it.",
     )
+
+
+class PublicWorkflow(BaseSchema):
+    """The two exact versions an owner may make interactive."""
+
+    app_version_id: UUID
+    workflow_id: UUID
+    workflow_version_id: UUID
+
+
+class PublicWorkflowChoice(PublicWorkflow):
+    label: str
+    name: str
+    version: int
+
+
+class PublicExecution(PublicWorkflow):
+    """Run one reviewed action. Zero uploads and no files out by default."""
+
+    retention_hours: int = Field(default=24, ge=1, le=168)
+    runs_per_minute: int = Field(default=3, ge=1, le=30)
+    max_files: int = Field(default=0, ge=0, le=10)
+    max_mb: int = Field(default=5, ge=1, le=25)
+    suffixes: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,10}$")]] = Field(
+        default_factory=list, max_length=32
+    )
+    results: bool = False
+
+
+class VisitorReceipt(BaseSchema):
+    """Presented only by the host page. The App receives no credential."""
+
+    run_id: UUID
+    receipt: str = Field(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$", repr=False)
 
 
 class ArtifactPublicLinkRead(BaseSchema):
@@ -641,6 +740,8 @@ class ArtifactPublicLinkRead(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="The version the link shows instead of the newest one"
     )
+    execution_choices: list[PublicWorkflowChoice] = Field(default_factory=list)
+    execution: PublicExecution | None = None
     pinned_version: int | None = Field(default=None, description="That version's number")
     password_protected: bool = Field(
         description="Whether a visitor must give a password before the page is shown"
@@ -761,6 +862,7 @@ class ArtifactDetail(ArtifactRead):
     everyone else - null when none is available to them yet.
     """
 
+    discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
     can_edit: bool = Field(
         description=(
             "Whether the caller may retitle, share, link, restore or delete it - the role "
@@ -834,6 +936,7 @@ class ArtifactAgentList(BaseSchema):
 
 
 class ArtifactUpdate(BaseSchema):
+    filing: ProjectFilingUpdate | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
 
 
@@ -852,6 +955,7 @@ class ArtifactPublicLinkUpdate(BaseSchema):
     pinned_version_id: UUID | None = Field(
         default=None, description="A kept version the link shows instead of the newest one"
     )
+    execution: PublicExecution | None = None
     password: str | None = Field(
         default=None,
         min_length=6,
@@ -921,7 +1025,7 @@ class ArtifactDisclosure(BaseSchema):
     tables: list[str] = Field(description="Every table the queries read, linked ones included")
     visibility: str
     people: list[str] = Field(
-        default_factory=list, description="The addresses of the people the page is shared with"
+        default_factory=list, description="Recipient addresses, or account IDs without members:view"
     )
     groups: list[str] = Field(
         default_factory=list, description="The names of the groups the page is shared with"
@@ -976,6 +1080,10 @@ class ArtifactThumbnailRead(BaseSchema):
     version_id: UUID
     state: Literal["ready", "unavailable"]
     image: str | None
+    first_slide: SlidePage | None = Field(
+        default=None,
+        description="Static objects on the first native slide when the screenshot renderer is disabled",
+    )
     retryable: bool = Field(
         default=False,
         description="A temporary renderer failure may be retried with a bounded delay",
@@ -1011,7 +1119,7 @@ class ArtifactView(BaseSchema):
         default=False,
         description=(
             "Whether this address belongs to the page viewer, whose frame may start the "
-            "actions listed. False for history, thumbnails, public links, embeds and previews"
+            "actions listed. The separate public App host handles visitor execution"
         ),
     )
     actions: list[ArtifactActionView] = Field(
@@ -1019,6 +1127,13 @@ class ArtifactView(BaseSchema):
         description=(
             "The workflows the version declares that this viewer may run now. One they may "
             "not is left out, not named. Only for the version served to them"
+        ),
+    )
+    form_enabled: bool = Field(
+        default=False,
+        description=(
+            "Whether this is a public link's or an embed's address for a version that "
+            "declares a form, so the page may submit values to it"
         ),
     )
 
@@ -1032,6 +1147,7 @@ class PublicArtifactRead(BaseSchema):
     """
 
     show_agenticos_attribution: bool = True
+    interactive_url: str | None = None
     password_required: bool = False
     title: str | None = None
     published_at: datetime | None = None
@@ -1040,3 +1156,17 @@ class PublicArtifactRead(BaseSchema):
 
 class PublicArtifactUnlock(BaseSchema):
     password: str = Field(min_length=1, max_length=128)
+
+
+class PublicFormSubmission(BaseSchema):
+    """A public page's values for the form its version declares, sent by the page's frame.
+
+    `version` is the one the visitor was served, so values never reach a form a newer
+    version declares; `password` the link's, when it has one; `website` the form's
+    hidden trap field, empty from a person.
+    """
+
+    version: int = Field(ge=1)
+    values: dict[str, Any] = Field(default_factory=dict)
+    website: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, min_length=1, max_length=128)

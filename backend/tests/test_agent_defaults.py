@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.agents.spec import AgentSpec, BudgetSpec
+from app.agents.spec import AgentSpec, BudgetSpec, CapabilityBindingSpec
 from app.services.agent_defaults import STARTER, baseline, digest, legacy_defaults, merge_defaults
 
 
@@ -28,6 +28,18 @@ def test_model_and_budget_changes_keep_receiving_prompt_and_tool_updates() -> No
     assert [cap.id for cap in updated.capabilities] == ["clock", "memory_files"]
     assert updated.model_profile_id == model
     assert updated.budget.monthly_usd == 7
+
+
+def test_old_projects_fingerprint_does_not_pin_the_remaining_defaults() -> None:
+    agent = AgentSpec(name="AgenticOS", capabilities=[{"id": "clock"}])
+    previous = agent.model_copy(
+        update={"capabilities": [CapabilityBindingSpec(id="projects"), *agent.capabilities]}
+    )
+    saved = baseline(STARTER, previous)
+    target = AgentSpec(name="AgenticOS", capabilities=[{"id": "drafts"}])
+    assert merge_defaults(agent, target, saved).capabilities == target.capabilities
+    customized = AgentSpec(name="AgenticOS", capabilities=[])
+    assert not merge_defaults(customized, target, saved).capabilities
 
 
 def test_personal_prompt_and_tool_restrictions_survive_a_refresh() -> None:

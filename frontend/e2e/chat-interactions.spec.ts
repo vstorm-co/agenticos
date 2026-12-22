@@ -1,6 +1,6 @@
 import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs } from "./helpers";
+import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -103,9 +103,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await readAppearanceAs(page, theme);
       await page.goto("/chat?answerer=agenticos");
-      await expect(
-        page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-      ).toBeVisible();
+      await expect(seededChatAgent(page)).toBeVisible();
       const created = await page.request.post("/api/conversations", {
         data: { title: `Question geometry ${theme} ${width}` },
       });
@@ -117,14 +115,18 @@ for (const theme of ["light", "dark"] as const) {
         const composer = page.locator(".composer-box");
         if (width === 390) {
           const actions = composer.locator(".chat-input-actions");
-          // The chat's ⋯ sits in the phone's top pill beside the conversations;
-          // the workspace is a row in it rather than a button of its own.
           const bar = page.locator("[data-phone-chat-bar]");
-          const controls = bar.getByRole("button", { name: "Chat controls", exact: true });
+          const controls = bar.getByRole("button", { name: / · Chat controls$/ });
+          const add = actions.getByRole("button", { name: "Add to message", exact: true });
+          await expect(bar.getByRole("button", { name: "Open conversations" })).toHaveCount(0);
           const requiredControls = [
-            actions.getByRole("button", { name: "Add to message", exact: true }),
-            actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            bar.getByRole("button", { name: "Open conversations", exact: true }),
+            add,
+            page
+              .locator("[data-phone-chat-top]")
+              .getByRole("button", { name: "Inbox", exact: true }),
+            page
+              .locator("[data-phone-chat-top]")
+              .getByRole("button", { name: "Toggle menu", exact: true }),
             controls,
           ];
           // Resolve each required control through hydration rather than taking a
@@ -139,8 +141,23 @@ for (const theme of ["light", "dark"] as const) {
               .toBeGreaterThanOrEqual(43.5);
           }
           await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
-          // Approvals stay in sight in the composer's row, never behind the menu.
-          await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+          // With the buttons in the top bar the answer gets both margins back.
+          const transcript = scroller.locator("[data-main-transcript]");
+          await expect
+            .poll(() =>
+              transcript.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return style.paddingInlineStart === style.paddingInlineEnd;
+              }),
+            )
+            .toBe(true);
+          // Message options share the add sheet, separately from conversation actions.
+          await add.click();
+          const options = page.getByRole("dialog", { name: "Add to message", exact: true });
+          await expect(options.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+          await expect(options.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+          await options.getByRole("button", { name: "Close", exact: true }).click();
+          await expect(options).toHaveCount(0);
           await controls.click();
           const settings = page.locator("[data-chat-settings-panel]");
           // The open conversation's less frequent actions are folded on phones.
@@ -247,10 +264,9 @@ for (const theme of ["light", "dark"] as const) {
         await expect.poll(async () => (await receipt.boundingBox())?.y).toBeCloseTo(revealed.y, 0);
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        // A turn that only thought, asked and answered leaves no thinking line
+        // over its answer: the answer is what came of it.
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect
           .poll(async () => (await composer.boundingBox())?.y)
           .toBeCloseTo(inputBefore.y, 0);
@@ -260,10 +276,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(receipt).toContainText("List");
         await expect(receipt).toContainText("Short");
         await expect(page.locator("[data-question-pending]")).toHaveCount(0);
-        await expect(page.getByRole("button", { name: /Thought/ }).first()).toHaveAttribute(
-          "aria-expanded",
-          "false",
-        );
+        await expect(page.getByText(/^Thought/)).toHaveCount(0);
         await expect(page.locator("html")).toHaveClass(theme === "dark" ? /\bdark\b/ : /\blight\b/);
       } finally {
         const removed = await page.request.delete(`/api/conversations/${conversationId}`);
@@ -278,9 +291,7 @@ test("tall question review scrolls clear of the composer", async ({ page }) => {
   await page.setViewportSize({ width: 696, height: 640 });
   await readAppearanceAs(page, "light");
   await page.goto("/chat?answerer=agenticos");
-  await expect(
-    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-  ).toBeVisible();
+  await expect(seededChatAgent(page)).toBeVisible();
   const created = await page.request.post("/api/conversations", {
     data: { title: "Tall question review" },
   });
@@ -463,11 +474,18 @@ for (const theme of ["light", "dark"] as const) {
     const secondFinding = inbox.getByText("Review useful Inbox finding 2", { exact: true });
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
-    await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
-    const controls = page
-      .locator("[data-phone-chat-bar]")
-      .getByRole("button", { name: "Chat controls", exact: true });
+    const track = inbox.locator("ul");
+    await expect(track).toHaveCSS("overflow-y", "hidden");
+    await expect(track).toHaveCSS("overscroll-behavior-x", "none");
+    await expect(track).toHaveCSS("touch-action", /pan-x/);
+    await expect(firstFinding).toBeInViewport();
+    await expect(secondFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: list.clientWidth, behavior: "instant" }));
+    await expect(secondFinding).toBeInViewport();
+    await expect(firstFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: 0, behavior: "instant" }));
+    await expect(firstFinding).toBeInViewport();
+    const controls = seededChatAgent(page);
     await expect(controls).toBeInViewport();
     const composer = page.locator(".composer-box");
     await expect
@@ -484,13 +502,16 @@ for (const theme of ["light", "dark"] as const) {
     await expect(settings).toBeVisible();
     await settings.getByRole("button", { name: "Close", exact: true }).click();
     await expect(settings).toHaveCount(0);
-    const populated = await composer.boundingBox();
+    // The text the person writes in stays put; an empty inbox only leaves its
+    // line's room above the box.
+    const editor = page.locator(".chat-input-editor");
+    const populated = await editor.boundingBox();
     const input = page.getByRole("textbox", { name: /^Message / });
     await input.focus();
     await expect(input).toBeFocused();
     await expect(firstFinding).toBeVisible();
-    await expect(secondFinding).toBeHidden();
-    expect((await composer.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
+    await expect(secondFinding).not.toBeInViewport();
+    expect((await editor.boundingBox())?.y).toBeCloseTo(populated?.y ?? -1, 0);
     showInbox = false;
     const suggestionsLoaded = page.waitForResponse(
       (response) => response.url().endsWith("/api/me/suggestions") && response.ok(),
@@ -498,9 +519,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.reload();
     await suggestionsLoaded;
     await expect(inbox).toHaveCount(0);
-    await expect(page.locator("[data-chat-welcome-notice]")).toHaveCount(0);
+    await expect(page.locator("[data-chat-home-inbox] li")).toHaveCount(0);
     await expect
-      .poll(async () => (await composer.boundingBox())?.y)
+      .poll(async () => (await editor.boundingBox())?.y)
       .toBeCloseTo(populated?.y ?? -1, 0);
     const before = await composer.boundingBox();
     await page.getByRole("textbox", { name: /^Message / }).fill("An editable draft");
@@ -519,7 +540,7 @@ for (const columnWidth of [481, 640]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/chat?answerer=agenticos");
-    const agent = page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+    const agent = seededChatAgent(page);
     await expect(agent).toBeVisible();
     await page.locator(".chat-layout-content").evaluate((element, width) => {
       if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
@@ -555,9 +576,7 @@ for (const columnWidth of [300, 400]) {
   }) => {
     await page.setViewportSize({ width: 854, height: 900 });
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     await page.locator(".chat-layout-content").evaluate((element, width) => {
       if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
       element.style.maxWidth = `${width}px`;
@@ -590,3 +609,201 @@ for (const columnWidth of [300, 400]) {
     await expect(controls).toBeFocused();
   });
 }
+
+test("a live App follows the text without reloading or moving a reader", async ({ page }) => {
+  await page.setViewportSize({ width: 1640, height: 940 });
+  // A browser-wide media override also forces the scheme inside child frames.
+  await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: null });
+  await readAppearanceAs(page, "dark");
+  await page.goto("/chat?answerer=agenticos");
+  await expect(seededChatAgent(page)).toBeVisible();
+  const created = await page.request.post("/api/conversations", {
+    data: { title: "Live App preview" },
+  });
+  expect(created.ok()).toBe(true);
+  const conversationId = idFrom(await created.json());
+  try {
+    const { send } = await openQuestionConversation(page, conversationId);
+    await expect(
+      page.locator("[data-chat-scroller]").getByText(/^History fixture 6\./),
+    ).toBeVisible();
+    // The conversation has its full reading width until the App panel opens.
+    await expect
+      .poll(() =>
+        page.locator("[data-main-transcript]").evaluate((transcript) => {
+          const style = getComputedStyle(transcript);
+          const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return (transcript.clientWidth - padding) / rem;
+        }),
+      )
+      .toBeCloseTo(60, 1);
+    send("model_request_start", {});
+    const opening = {
+      name: "revenue",
+      title: "Revenue report",
+      format: "html",
+      content: "<h1>Revenue</h1><p>Quarter</p>",
+    };
+    send("part_start", {
+      index: 0,
+      part_type: "ToolCallPart",
+      tool_call_id: "preview-10",
+      tool_name: "publish_artifact",
+      tool_id: "publish_artifact",
+      presentation_kind: "platform",
+      args_delta: JSON.stringify(opening).slice(0, -2),
+    });
+    const panel = page.locator("[data-workspace-panel=apps]:visible");
+    const frame = panel.frameLocator("iframe");
+    const card = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("button", { name: /Preview · Revenue report · Writing/ }),
+      })
+      .last();
+    await expect(card).toBeVisible();
+    await expect(card.locator("iframe")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(panel.locator("iframe")).toHaveCSS("color-scheme", "dark");
+    await expect
+      .poll(() =>
+        frame.locator("body").evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches),
+      )
+      .toBe(true);
+    const lastWord = frame.getByText("Quarter");
+    await expect(lastWord).toBeVisible();
+    const cursor = panel.locator("[data-app-cursor]");
+    await expect(cursor).toBeVisible();
+    const end = await lastWord.evaluate((node) => {
+      const range = node.ownerDocument.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      return [Math.round(rect.right), Math.round(rect.top + rect.height / 2)];
+    });
+    await expect
+      .poll(() =>
+        cursor.evaluate((node) => {
+          const matrix = new DOMMatrix(getComputedStyle(node).transform);
+          return [Math.round(matrix.m41), Math.round(matrix.m42)];
+        }),
+      )
+      .toEqual(end);
+    const navigations: string[] = [];
+    page.on("framenavigated", (f) => {
+      if (f.url() === "about:srcdoc") navigations.push(f.url());
+    });
+    const more = (part: string) =>
+      send("tool_call_delta", { index: 0, args_delta: JSON.stringify(part).slice(1, -1) });
+    more("<p>Row</p>".repeat(45) + "<p>Last row</p>");
+    await expect(frame.getByText("Last row")).toBeInViewport();
+    await frame.locator("body").evaluate(() => window.scrollTo(0, 120));
+    await expect(cursor).toBeHidden();
+    more("<p>Next quarter</p>");
+    await expect(frame.getByText("Next quarter")).toBeAttached();
+    await expect(card.locator("iframe")).toHaveCount(0);
+    expect(await frame.locator("html").evaluate((n) => n.scrollTop)).toBe(120);
+    await expect(panel.locator("[data-preview-skeleton]")).toHaveCount(0);
+    await expect(card.locator("[data-preview-skeleton]")).toHaveCount(0);
+    expect(navigations).toEqual([]);
+
+    // The title owns the click, but only its card-sized overlay should tint.
+    const preview = card.getByRole("button", { name: /Preview · Revenue report/ });
+    await preview.hover();
+    await page.mouse.down();
+    try {
+      await expect(preview).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      const overlay = await preview.evaluate((button) => {
+        const style = getComputedStyle(button, "::after");
+        const surface = button.closest("section")!;
+        return [
+          parseFloat(style.width) - surface.clientWidth,
+          parseFloat(style.height) - surface.clientHeight,
+        ];
+      });
+      for (const delta of overlay) expect(Math.abs(delta)).toBeLessThan(1);
+    } finally {
+      await page.mouse.up();
+    }
+    await expect(panel).toBeHidden();
+    await preview.click();
+    await expect(panel).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--fullscreen-inset-top", "59px");
+      document.documentElement.style.setProperty("--safe-bottom", "34px");
+    });
+    await expect(panel.getByRole("tablist")).toHaveAttribute("aria-orientation", "horizontal");
+    await expect
+      .poll(() =>
+        panel.evaluate((element) => {
+          const header = element.querySelector("h2")!.getBoundingClientRect();
+          const preview = element.querySelector("iframe")!.getBoundingClientRect();
+          const tabs = element.querySelector("nav")!.getBoundingClientRect();
+          return (
+            header.top >= 59 &&
+            preview.width === element.clientWidth &&
+            preview.bottom <= tabs.top + 1 &&
+            tabs.bottom <= window.innerHeight - 34
+          );
+        }),
+      )
+      .toBe(true);
+    await panel.getByRole("button", { name: "Close workspace" }).click();
+    await expect(panel).toBeHidden();
+  } finally {
+    const removed = await page.request.delete(`/api/conversations/${conversationId}`);
+    expect(removed.ok()).toBe(true);
+  }
+});
+
+test("switches between live Apps in the same workspace on desktop and phone", async ({ page }) => {
+  await page.goto("/chat?answerer=agenticos");
+  await expect(seededChatAgent(page)).toBeVisible();
+  const created = await page.request.post("/api/conversations", {
+    data: { title: "Switching Apps" },
+  });
+  expect(created.ok()).toBe(true);
+  const conversationId = idFrom(await created.json());
+  try {
+    const { send } = await openQuestionConversation(page, conversationId);
+    await expect(page.getByText(/^History fixture 6\./)).toBeVisible();
+    send("model_request_start", {});
+    const start = (index: number, title: string, text: string) =>
+      send("part_start", {
+        index,
+        part_type: "ToolCallPart",
+        tool_call_id: `switch-${index}`,
+        tool_name: "publish_artifact",
+        tool_id: "publish_artifact",
+        presentation_kind: "platform",
+        args_delta: JSON.stringify({ title, format: "html", content: `<h1>${text}</h1>` }).slice(
+          0,
+          -2,
+        ),
+      });
+    const panel = page.locator("[data-workspace-panel=apps]:visible");
+    const preview = panel.frameLocator("iframe");
+    const switcher = panel.getByRole("button", { name: /Switch app/ });
+    start(0, "Revenue report", "Revenue by month");
+    await expect(preview.getByText("Revenue by month")).toBeVisible();
+    await expect(switcher).toHaveCount(0);
+    start(1, "Sprint plan", "Next sprint");
+    await expect(preview.getByText("Next sprint")).toBeVisible();
+    await switcher.click();
+    await expect(page.getByRole("menuitemradio", { name: /Sprint plan/ })).toBeChecked();
+    await page.getByRole("menuitemradio", { name: /Revenue report/ }).click();
+    await expect(preview.getByText("Revenue by month")).toBeVisible();
+    await expect(switcher).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await switcher.click();
+    await expect(page.getByRole("menuitemradio", { name: /Revenue report/ })).toBeChecked();
+    await page.getByRole("menuitemradio", { name: /Sprint plan/ }).click();
+    await expect(preview.getByText("Next sprint")).toBeVisible();
+    await expect(panel.locator("iframe")).toHaveCount(1);
+    await expect(page).toHaveURL(new RegExp(conversationId));
+  } finally {
+    const removed = await page.request.delete(`/api/conversations/${conversationId}`);
+    expect(removed.ok()).toBe(true);
+  }
+});

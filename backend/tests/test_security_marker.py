@@ -41,7 +41,12 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_steering.py::test_a_correction_before_an_approval_park_is_kept_once_across_the_resume": "where a correction lands around an approval park, not a refusal",
+    "tests/test_record_drafts.py::TestThePromptFitsARun::test_properties_past_half_the_budget_are_left_out_and_counted": "a prompt's size limit, not spend enforcement",
+    "tests/test_run_state.py::TestWaitingForTheUser::test_approvals_inbox_and_due_tasks_are_listed_in_the_person_s_day": "lists what waits on a person in their day, not an approval refusal",
+    "tests/test_platform_describers.py::test_a_plan_names_the_steps_its_approval_will_stand_in_for": "describes a plan card, not a refusal",
     "tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_run_no_longer_parked_at_the_claim_is_left_to_the_approval_service": "routing a decision on a run that moved on, not a refusal - the keyword is coincidental",
+    "tests/test_bootstrap.py::TestMemoryMaintenance::test_configures_a_separate_model_and_preserves_the_role_budget": "preserves an existing configuration value, not a budget refusal",
     "tests/test_completion_check.py::TestWhatTheJudgeReads::test_an_answer_within_the_budget_is_read_whole": "a judge's input size limit, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_provider_error_books_nothing": "spend booking after a cut-off request, not spend enforcement",
     "tests/test_budget_cutoff.py::test_a_normal_request_books_as_before": "spend booking after a cut-off request, not spend enforcement",
@@ -72,6 +77,8 @@ EXEMPT: dict[str, str] = {
     "tests/test_notification_params.py::test_worded_budget_rows_do_not_expose_legacy_budget_params": "budget notification backward compatibility, not spend enforcement",
     "tests/test_notification_params.py::test_an_approval_request_hands_over_only_the_agent_name": "approval notification allowlist, not an authorization refusal",
     "tests/test_notification_params.py::test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothing": "workflow approval notification allowlist, not an authorization refusal",
+    "tests/test_notification_params.py::test_an_approval_parked_in_a_workflow_also_names_the_workflow": "approval notification wording params, not an authorization refusal",
+    "tests/test_workflow_agent_node.py::test_an_approval_or_an_answer_tells_nobody_about_a_question": "which parked state sends a question notice, not an authorization refusal",
     "tests/test_authoring_fields.py::TestSet::test_a_tool_approval_set_back_to_none_is_removed": "undoing a tightened tool approval restores the spec, no refusal",
     "tests/test_workflow_execution_approval_wake.py::TestWakeAfterApprovalDecision::test_an_answered_or_ended_question_wakes_its_owning_step": "'approval' names the wake module; an accepted question continuation, not an authorization refusal",
     "tests/test_workflow_run_status.py::test_a_question_is_visible_beside_running_approval_and_retry_siblings": "'approval' names a waiting status; severity reporting, not an authorization refusal",
@@ -275,6 +282,7 @@ EXEMPT: dict[str, str] = {
     "tests/test_workflow_run_status.py::test_an_approval_wait_outranks_a_running_sibling": "Approval names the run status being prioritized; reporting, no refusal.",
     "tests/test_workflow_run_status.py::test_a_retry_wait_outranks_a_running_sibling_but_not_an_approval": "Approval names the run status being prioritized; reporting, no refusal.",
     "tests/test_tool_errors.py::test_invalid_uuid_names_the_field_and_lookup_before_approval": "'approval' names validation ordering; this tests an argument schema, not an authorization decision",
+    "tests/integration/test_workflows_capability.py::test_a_run_waiting_for_an_approval_ends_the_wait_at_once": "'approval' names the run status that ends a tool's wait; reporting, no refusal",
     "tests/test_tool_errors.py::test_repeated_unknown_names_are_unavailable_without_permission_claims": "'permission' names a diagnostic wording assertion; this tests tool registration, not permission enforcement",
 }
 

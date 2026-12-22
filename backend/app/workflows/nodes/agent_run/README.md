@@ -2,8 +2,25 @@
 
 Asks a published agent a question and hands its answer to the next step. The
 step pins an agent **and** one of its published versions, and it runs that
-version whatever is published later. There is no "latest" option, so a workflow
-reviewed against version 4 keeps running version 4 until someone edits the step.
+version whatever is published later, so a workflow reviewed against version 4
+keeps running version 4 until someone edits the step.
+
+## Following the live version
+
+`agent.follow_live` replaces the version: each run resolves whatever the agent
+has published when the step runs (`AgentRegistryService.get_runnable_spec`, the
+version a direct run uses). Exactly one of `version_id` and `follow_live` is set;
+stored pins with a `version_id` load unchanged.
+
+- Publishing the workflow checks the live version is runnable by its author.
+- A run whose live version cannot run (archived, never published, the assistant
+  switched off, `agents:run` lost) fails the step with that reason. It never falls
+  back to a pinned or an older version.
+- The agent run records the version it resolved, and the run view shows it.
+  A step's conversation is keyed by the resolved version, so each new live version
+  starts a fresh conversation, as re-pinning does.
+- A bundle export keeps `follow_live` (the agent is chosen again on import). The
+  legacy portable workflow export drops the whole `agent` object, as it does a pin.
 
 ## An agent configured in the step
 

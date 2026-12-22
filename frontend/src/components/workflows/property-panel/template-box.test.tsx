@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui";
 
-import { TemplateBox } from "./template-box";
+import { TemplateBox, templateOffsetAt } from "./template-box";
 import type { Suggestion } from "./template-suggest";
 
 const STEPS = ["Triage the ticket", "Triage", "Form"];
@@ -37,6 +37,40 @@ function mount(
 }
 
 describe("TemplateBox", () => {
+  it("falls back to the last cursor when the text layer is unavailable", () => {
+    expect(templateOffsetAt(document.createElement("textarea"), 10, 20)).toBeUndefined();
+  });
+
+  it("locates a caret after a highlighted placeholder and restores pointer events", () => {
+    const text = "Hi {{Form.name}}!";
+    const { backdrop } = mount(text);
+    const box = screen.getByRole<HTMLTextAreaElement>("textbox");
+    const mark = backdrop.querySelector("[data-placeholder]");
+    const position = vi.fn(() => ({ offsetNode: mark?.nextSibling?.firstChild, offset: 0 }));
+    const previous = Object.getOwnPropertyDescriptor(document, "caretPositionFromPoint");
+    Object.defineProperty(document, "caretPositionFromPoint", {
+      configurable: true,
+      value: position,
+    });
+    try {
+      expect(templateOffsetAt(box, 15, 37)).toBe(text.length - 1);
+      expect(position).toHaveBeenCalledWith(15, 37);
+      expect(box.style.pointerEvents).toBe("");
+      expect(backdrop.style.pointerEvents).toBe("");
+    } finally {
+      if (previous) Object.defineProperty(document, "caretPositionFromPoint", previous);
+      else Reflect.deleteProperty(document, "caretPositionFromPoint");
+    }
+  });
+  it("sizes a multi-line backdrop's text as the textarea sizes its own, so the caret stays on it", () => {
+    const { backdrop } = mount("{{step}} → {{outcome}}", { multiline: true });
+    const field = screen.getByRole("textbox");
+    for (const size of ["text-base", "md:text-sm", "leading-relaxed"]) {
+      expect(field).toHaveClass(size);
+      expect(backdrop).toHaveClass(size);
+    }
+  });
+
   it("keeps the syntax backdrop visible through the editable control", () => {
     const { backdrop } = mount("A visible prompt");
     expect(screen.getByRole("textbox")).toHaveClass("bg-transparent");
@@ -131,10 +165,12 @@ function Owned({
   start = "",
   multiline = true,
   disabled = false,
+  maxLength,
 }: {
   start?: string;
   multiline?: boolean;
   disabled?: boolean;
+  maxLength?: number;
 }) {
   const [text, setText] = useState(start);
   return (
@@ -145,6 +181,7 @@ function Owned({
       unknown={null}
       stepNames={["Triage the ticket", "Manual"]}
       suggestions={OFFERED}
+      maxLength={maxLength}
       disabled={disabled}
       invalid={false}
       onChange={setText}
@@ -181,6 +218,15 @@ describe("TemplateBox suggestions", () => {
     expect(box).toHaveValue("Why: {{Triage the ticket.text}}");
     expect(box.selectionStart).toBe(box.value.length);
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("refuses a pick that would run the text past the box's limit, as typing past it is", async () => {
+    render(<Owned start={"x".repeat(20)} maxLength={30} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "{{{{tri");
+    await userEvent.keyboard("{Enter}");
+
+    expect(box).toHaveValue(`${"x".repeat(20)}{{tri`);
   });
 
   it("takes Tab and a click as well, and wraps the arrows round the list", async () => {

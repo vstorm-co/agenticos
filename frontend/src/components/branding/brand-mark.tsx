@@ -1,7 +1,13 @@
 "use client";
 
 import { useBranding } from "@/components/branding/branding-provider";
-import { LOGO_DATA_URI } from "@/lib/logo.generated";
+import {
+  MARK_DARK_DATA_URI,
+  MARK_DATA_URI,
+  WORDMARK_DARK_DATA_URI,
+  WORDMARK_DATA_URI,
+  WORDMARK_RATIO,
+} from "@/lib/logo.generated";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,21 +45,57 @@ export function BrandMark({ className, size = 24 }: { className?: string; size?:
     );
   }
 
-  return (
-    // The AgenticOS blob on its violet tile. An `<img>` on a data URI rather than
-    // inline paths, because `icon.tsx` hands `next/og` that exact string - one
-    // drawing is what keeps the browser tab and the sidebar showing the same face.
+  // The AgenticOS character, drawn twice - for a light and a dark surface - and
+  // shown by the console's theme. Data URIs from `brand/`, the same drawings the
+  // favicon and the docs read.
+  const glyph = (src: string, tone: "light" | "dark") => (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={LOGO_DATA_URI}
+      key={tone}
+      src={src}
       alt=""
       aria-hidden
       title={appName}
       width={size}
       height={size}
-      className={cn("shrink-0", className)}
+      className={cn("shrink-0", tone === "light" ? "brand-on-light" : "brand-on-dark", className)}
       style={{ width: size, height: size }}
-      data-testid="brand-glyph"
+      data-testid={tone === "light" ? "brand-glyph" : "brand-glyph-dark"}
     />
+  );
+  return (
+    <>
+      {glyph(MARK_DATA_URI, "light")}
+      {glyph(MARK_DARK_DATA_URI, "dark")}
+    </>
+  );
+}
+
+/**
+ * The full AgenticOS logo - the character as the name's first letter - for the
+ * built-in identity where there is room for it. A deployment with its own name or
+ * logo keeps its mark beside its name instead.
+ */
+export function BrandWordmark({ height = 20, className }: { height?: number; className?: string }) {
+  const width = Math.round(height * WORDMARK_RATIO);
+  const logo = (src: string, tone: "light" | "dark") => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={tone}
+      src={src}
+      // i18n-exempt: the product's name, written the same in every language.
+      alt="AgenticOS"
+      width={width}
+      height={height}
+      className={cn("shrink-0", tone === "light" ? "brand-on-light" : "brand-on-dark", className)}
+      style={{ width, height }}
+      data-testid={tone === "light" ? "brand-wordmark" : "brand-wordmark-dark"}
+    />
+  );
+  return (
+    <>
+      {logo(WORDMARK_DATA_URI, "light")}
+      {logo(WORDMARK_DARK_DATA_URI, "dark")}
+    </>
   );
 }

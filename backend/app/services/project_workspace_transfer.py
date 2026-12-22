@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 from pydantic_ai.workspaces import Workspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthenticationError,
@@ -23,7 +24,11 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.db.models.project import Project
 from app.db.session import get_worker_db_context
-from app.repositories import agent_workspace_repo, member_repo, project_repo, user_repo
+from app.repositories import (
+    agent_workspace_repo,
+    deployment_settings_repo,
+    project_repo,
+)
 from app.repositories import background_job as job_repo
 from app.schemas.project import (
     ProjectWorkspaceMoveRead,
@@ -32,7 +37,9 @@ from app.schemas.project import (
 )
 from app.services.access import PROJECT, resolve_access
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
+from app.services.file_limits import MIB, check_capacity
 from app.services.project import ProjectService, _in_platform_folder
 from app.services.project_workspace_guard import workspace_move_read
 from app.services.sandbox_connection import SandboxConnectionService
@@ -44,8 +51,6 @@ from app.worker.jobs import (
 )
 
 MAX_ENTRIES = 10_000
-MAX_FILE_BYTES = 64 * 1024 * 1024
-MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -60,7 +65,6 @@ async def manifest(workspace: Workspace) -> list[CopyEntry]:
     root = posixpath.normpath(await workspace.working_dir())
     pending = [""]
     found: list[CopyEntry] = []
-    total = 0
     seen: set[str] = set()
     while pending:
         parent = pending.pop()
@@ -87,10 +91,9 @@ async def manifest(workspace: Workspace) -> list[CopyEntry]:
                     message="Cannot measure a source file safely", details={"path": relative}
                 )
             size = 0 if info.is_dir else (info.size or 0)
-            total += size
-            if len(found) >= MAX_ENTRIES or size > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
+            if len(found) >= MAX_ENTRIES or size > settings.MAX_UPLOAD_SIZE_MB * MIB:
                 raise BadRequestError(
-                    message="Project transfer supports 10,000 entries, 64 MiB per file and 1 GiB in total",
+                    message=f"Project transfer supports {MAX_ENTRIES:,} entries and {settings.MAX_UPLOAD_SIZE_MB} MiB per file",
                     details={},
                 )
             found.append(CopyEntry(relative, info.is_dir, size))
@@ -134,7 +137,7 @@ class ProjectWorkspaceTransferService:
                 )
             name = "Stored files"
         else:
-            if not ctx.has(Perm.CONNECTIONS_VIEW):
+            if not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                 raise AuthorizationError(
                     message="You cannot choose a sandbox connection", details={}
                 )
@@ -183,20 +186,14 @@ class ProjectWorkspaceTransferService:
             return await ApiKeyService(self.db).context_for_key(
                 payload.api_key_id, organization_id=payload.organization_id
             )
-        membership = await member_repo.get_active(
-            self.db, organization_id=payload.organization_id, user_id=payload.user_id
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=payload.organization_id, user_id=payload.user_id
         )
-        user = await user_repo.get_by_id(self.db, payload.user_id)
-        if membership is None or user is None or not user.is_active:
+        if ctx is None:
             raise AuthenticationError(
                 message="The person who requested the transfer no longer has access"
             )
-        return AuthContext(
-            user_id=payload.user_id,
-            organization_id=payload.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        )
+        return ctx
 
     async def run(
         self, payload: MoveProjectWorkspacePayload, *, attempt: int
@@ -234,7 +231,7 @@ class ProjectWorkspaceTransferService:
             connection = await SandboxConnectionService(self.db).get(
                 ctx, payload.target_connection_id
             )
-            if not connection.is_active or not ctx.has(Perm.CONNECTIONS_VIEW):
+            if not connection.is_active or not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                 raise AuthorizationError(
                     message="The target sandbox is no longer available to you", details={}
                 )
@@ -266,6 +263,15 @@ class ProjectWorkspaceTransferService:
                     message="The private transfer destination is not empty", details={}
                 )
             entries = await manifest(source.workspace)
+            total = sum(entry.size for entry in entries)
+            limit = await deployment_settings_repo.file_limit_mb(self.db, "project")
+            if limit is not None:
+                check_capacity("project", limit, 0, total)
+            if payload.target_backend == "state" and total > settings.SANDBOX_STATE_MAX_BYTES:
+                raise BadRequestError(
+                    message="This project is too large for stored files. Choose a container.",
+                    details={"size": total, "max_bytes": settings.SANDBOX_STATE_MAX_BYTES},
+                )
             progress.total_files = sum(not entry.directory for entry in entries)
             await self._progress(job.id, attempt, progress)
             origin = await source.workspace.working_dir()
@@ -277,7 +283,7 @@ class ProjectWorkspaceTransferService:
                     await destination.workspace.make_dir(to_path)
                     continue
                 data = await source.workspace.read_bytes(posixpath.join(origin, entry.path))
-                if len(data) != entry.size or len(data) > MAX_FILE_BYTES:
+                if len(data) != entry.size or len(data) > settings.MAX_UPLOAD_SIZE_MB * MIB:
                     raise BadRequestError(
                         message="A source file changed during the transfer",
                         details={"path": entry.path},

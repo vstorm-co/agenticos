@@ -224,8 +224,10 @@ async def finish_run(
     error: str | None = None,
     partial_reason: PartialReason | None = None,
     logfire_trace_id: str | None = None,
+    logfire_project_url: str | None = None,
     paused_state: dict[str, Any] | None = None,
     tool_args_repaired: int | None = None,
+    held_back_calls: int = 0,
     cache_read_tokens: int | None = None,
     cache_write_tokens: int | None = None,
     cache_busts: int = 0,
@@ -262,10 +264,13 @@ async def finish_run(
     # Added, not set: a run parked on an approval is finished once per stretch
     # it runs, each with a recorder of its own.
     run.cache_busts += cache_busts
+    run.held_back_calls += held_back_calls
     run.cache_expiries += cache_expiries
     run.cache_missed_tokens += cache_missed_tokens
     if logfire_trace_id is not None:
         run.logfire_trace_id = logfire_trace_id
+        # NULL identifies legacy rows, before we captured the destination.
+        run.logfire_project_url = logfire_project_url or ""
     db.add(run)
     await db.flush()
     # The rows already written; see `Message.guardrail_refused` for why on the row.
@@ -383,6 +388,22 @@ async def get_run(
         statement = statement.with_for_update().execution_options(populate_existing=True)
     result = await db.execute(statement)
     return result.scalar_one_or_none()
+
+
+async def failures(
+    db: AsyncSession, run_ids: Collection[UUID], *, organization_id: UUID
+) -> dict[UUID, str]:
+    """The error each of these runs failed with, for the ones that failed."""
+    if not run_ids:
+        return {}
+    result = await db.execute(
+        select(AgentRun.id, AgentRun.error).where(
+            AgentRun.id.in_(list(run_ids)),
+            AgentRun.organization_id == organization_id,
+            AgentRun.status == RunStatus.FAILED.value,
+        )
+    )
+    return {run_id: error or "failed" for run_id, error in result.tuples()}
 
 
 async def mark_undelivered(
@@ -551,8 +572,18 @@ async def mark_running(db: AsyncSession, *, run: AgentRun) -> AgentRun:
     """
     run.status = RunStatus.RUNNING.value
     run.ended_at = None
+    run.error = None
     # The next park starts unannounced.
     run.chat_notice_sent_at = None
+    db.add(run)
+    await db.flush()
+    await db.refresh(run)
+    return run
+
+
+async def note_still_waiting(db: AsyncSession, *, run: AgentRun, reason: str) -> AgentRun:
+    """Record why a parked run did not continue, leaving it parked."""
+    run.error = reason
     db.add(run)
     await db.flush()
     await db.refresh(run)
@@ -1293,6 +1324,40 @@ async def spend_by_trigger_since(
     return {
         trigger_id: Decimal(total) for trigger_id, total in result.all() if trigger_id is not None
     }
+
+
+async def recent_trigger_durations(
+    db: AsyncSession, *, trigger_ids: Sequence[UUID], per_trigger: int
+) -> dict[UUID, list[float]]:
+    """How long, in seconds, the last `per_trigger` finished runs of each trigger took.
+
+    One windowed query for every trigger, newest first; a trigger that has not
+    finished a run is absent.
+    """
+    if not trigger_ids:
+        return {}
+    ranked = (
+        select(
+            AgentRun.trigger_id.label("trigger_id"),
+            func.extract("epoch", AgentRun.ended_at - AgentRun.started_at).label("seconds"),
+            func.row_number()
+            .over(partition_by=AgentRun.trigger_id, order_by=AgentRun.started_at.desc())
+            .label("rank"),
+        )
+        .where(
+            AgentRun.trigger_id.in_(list(trigger_ids)),
+            AgentRun.started_at.is_not(None),
+            AgentRun.ended_at.is_not(None),
+        )
+        .subquery()
+    )
+    result = await db.execute(
+        select(ranked.c.trigger_id, ranked.c.seconds).where(ranked.c.rank <= per_trigger)
+    )
+    durations: dict[UUID, list[float]] = {}
+    for trigger_id, seconds in result.all():
+        durations.setdefault(trigger_id, []).append(float(seconds))
+    return durations
 
 
 async def recent_role_runs(
@@ -2685,6 +2750,66 @@ async def count_pending_approval_runs(
     return int(result or 0)
 
 
+async def count_unanswered_runs(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+    """The person's runs parked on a question they have not answered (#3959)."""
+    result = await db.scalar(
+        select(func.count()).where(
+            AgentRun.organization_id == organization_id,
+            AgentRun.user_id == user_id,
+            AgentRun.status == RunStatus.AWAITING_ANSWER.value,
+        )
+    )
+    return int(result or 0)
+
+
+@dataclass(frozen=True)
+class Overnight:
+    """How a person's unattended work ended in a stretch of time (#3959)."""
+
+    finished: int
+    failed: int
+    budget_stopped: int
+    held_back: int
+    """Runs that refused a gated call nobody could approve and left it in their answer."""
+
+
+_NIGHT_FAILED = (
+    RunStatus.FAILED.value,
+    RunStatus.GUARDRAIL_BLOCKED.value,
+    RunStatus.LOOP_STOPPED.value,
+)
+
+
+async def overnight(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, since: datetime
+) -> Overnight:
+    """The person's routines, watches, triggers and schedules that ended since `since`.
+
+    Top-level runs only, tests left out. `held_back` counts any of the person's
+    runs, since only an unattended one can refuse a call for want of a person.
+    """
+    unattended = or_(
+        AgentRun.routine_origin_id.is_not(None), AgentRun.surface == RunSurface.SCHEDULE.value
+    )
+    row = (
+        await db.execute(
+            select(
+                func.count().filter(unattended, AgentRun.status == RunStatus.COMPLETED.value),
+                func.count().filter(unattended, AgentRun.status.in_(_NIGHT_FAILED)),
+                func.count().filter(unattended, AgentRun.status == RunStatus.BUDGET_EXCEEDED.value),
+                func.count().filter(AgentRun.held_back_calls > 0),
+            ).where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.user_id == user_id,
+                AgentRun.parent_run_id.is_(None),
+                AgentRun.is_test.is_(False),
+                AgentRun.ended_at >= since,
+            )
+        )
+    ).one()
+    return Overnight(*(int(value) for value in row))
+
+
 async def create_approval(
     db: AsyncSession,
     *,
@@ -2700,19 +2825,24 @@ async def create_approval(
     subagent_name: str | None = None,
     subagent_agent_id: UUID | None = None,
     standing_consent_by: UUID | None = None,
+    plan_approval_id: UUID | None = None,
     always_asks: bool = False,
     platform_call: bool = False,
     mcp_app_tool_call_id: UUID | None = None,
     mcp_app_requester_id: UUID | None = None,
+    tool_call_id: str | None = None,
 ) -> ToolApproval:
     """Write one approval row: pending, or already approved by standing consent.
 
     `standing_consent_by` is the account that waived this conversation's
     approvals, and the row it writes is `approved` with `decided_via` saying it
     was a standing consent rather than a click - so the queue never offers it and
-    the record still says who authorised what (#925).
+    the record still says who authorised what (#925). With `plan_approval_id` the
+    consent was that person's click on a plan listing this call (#3904).
     """
     standing = standing_consent_by is not None
+    if plan_approval_id is not None and not standing:
+        raise ValueError("A plan-approved call names the person who approved the plan")
     approval = ToolApproval(
         id=approval_id,
         organization_id=organization_id,
@@ -2733,8 +2863,14 @@ async def create_approval(
         decided_by_user_id=standing_consent_by,
         decided_at=datetime.now(UTC) if standing else None,
         decided_via=(
-            ApprovalDecidedVia.STANDING.value if standing else ApprovalDecidedVia.CLICK.value
+            ApprovalDecidedVia.PLAN.value
+            if plan_approval_id is not None
+            else ApprovalDecidedVia.STANDING.value
+            if standing
+            else ApprovalDecidedVia.CLICK.value
         ),
+        plan_approval_id=plan_approval_id,
+        tool_call_id=tool_call_id,
     )
     db.add(approval)
     await db.flush()
@@ -2915,6 +3051,7 @@ class ApprovalFilters:
             still on: the call decides those, and the console may not.
         answerable_by: Only the platform's own calls that always ask, on runs acting
             for this person.
+        run_ids: Only the calls these runs parked on - a workflow run's agent steps.
     """
 
     statuses: Sequence[str] | None = None
@@ -2923,6 +3060,7 @@ class ApprovalFilters:
     created_to: datetime | None = None
     outside_live_calls: bool = False
     answerable_by: UUID | None = None
+    run_ids: Sequence[UUID] | None = None
 
 
 async def list_approvals(
@@ -2978,6 +3116,8 @@ async def list_approvals(
     if narrowing.triggered_by_user_id is not None:
         clauses.append(requester_id == narrowing.triggered_by_user_id)
         clauses.append(~asked_by_stranger)
+    if narrowing.run_ids is not None:
+        clauses.append(ToolApproval.run_id.in_(list(narrowing.run_ids)))
     if narrowing.created_from is not None:
         clauses.append(ToolApproval.created_at >= narrowing.created_from)
     if narrowing.created_to is not None:
@@ -3179,6 +3319,7 @@ async def list_stranded_runs(
     decided_before: datetime,
     surfaces: Collection[str],
     continued_by: str | None = None,
+    decided_by_key: bool = False,
     limit: int = 500,
 ) -> list[tuple[AgentRun, datetime]]:
     """Runs waiting on approval whose every call was decided before `decided_before`.
@@ -3196,6 +3337,10 @@ async def list_stranded_runs(
     job (`paused_state.chat_continuation_approval_id`, one of the park's own
     approvals), and whose every job for that decision has finished. Filtered here
     rather than by the caller, so runs it would skip cannot fill the `limit`.
+
+    With `decided_by_key`, only runs whose current park a key decided last with
+    nothing queued (`paused_state.key_decided_approval_id`, one of the park's own
+    approvals).
     """
     last_decided = func.max(ToolApproval.decided_at)
     query = select(AgentRun, last_decided)
@@ -3210,6 +3355,12 @@ async def list_stranded_runs(
             AgentRun.paused_state["tool_call_ids"].has_key(queued_for),
             jobs.exists(),
             ~jobs.where(BackgroundJob.status.in_(ACTIVE_STATUSES)).exists(),
+        )
+    if decided_by_key:
+        query = query.where(
+            AgentRun.paused_state["tool_call_ids"].has_key(
+                AgentRun.paused_state["key_decided_approval_id"].astext
+            )
         )
     result = await db.execute(
         query.join(ToolApproval, ToolApproval.run_id == AgentRun.id)
@@ -3497,6 +3648,42 @@ async def latest_terminal_for_trigger(
     )
 
 
+async def approved_plans(
+    db: AsyncSession, *, run: AgentRun, user_id: UUID, tool_id: str
+) -> list[ToolApproval]:
+    """This run's plans its own person clicked to approve, newest first (#3904).
+
+    Only the run's own platform call, approved by a click of `user_id`: never a
+    delegate's, a page action's, or one decided by standing consent.
+    """
+    rows = await db.scalars(
+        select(ToolApproval)
+        .where(
+            ToolApproval.run_id == run.id,
+            ToolApproval.organization_id == run.organization_id,
+            ToolApproval.tool_id == tool_id,
+            ToolApproval.platform_call.is_(True),
+            ToolApproval.mcp_app_tool_call_id.is_(None),
+            ToolApproval.subagent_name.is_(None),
+            ToolApproval.status == ApprovalStatus.APPROVED.value,
+            ToolApproval.decided_via == ApprovalDecidedVia.CLICK.value,
+            ToolApproval.decided_by_user_id == user_id,
+        )
+        .order_by(ToolApproval.decided_at.desc())
+    )
+    return list(rows)
+
+
+async def plan_uses(db: AsyncSession, *, plan_approval_id: UUID) -> int:
+    """How many calls already ran under this plan, whichever of its steps."""
+    count = await db.scalar(
+        select(func.count())
+        .select_from(ToolApproval)
+        .where(ToolApproval.plan_approval_id == plan_approval_id)
+    )
+    return int(count or 0)
+
+
 async def remembered_tool_approval(
     db: AsyncSession,
     *,
@@ -3636,3 +3823,25 @@ async def consume_mcp_app_approval(
     approval.mcp_app_consumed_at = at
     await db.flush()
     await db.refresh(approval)
+
+
+async def version_numbers_of(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Collection[UUID]
+) -> dict[UUID, int]:
+    """The version number each of these agent runs executed, in one query.
+
+    A run of another organization, a run that recorded no version and a version
+    since deleted are left out.
+    """
+    if not run_ids:
+        return {}
+    rows = await db.execute(
+        select(AgentRun.id, AgentVersion.version)
+        .join(AgentVersion, AgentVersion.id == AgentRun.agent_version_id)
+        .where(
+            AgentRun.organization_id == organization_id,
+            AgentVersion.organization_id == organization_id,
+            AgentRun.id.in_(run_ids),
+        )
+    )
+    return dict(rows.tuples().all())

@@ -238,7 +238,12 @@ class WorkflowRun(Base, TimestampMixin):
     tested_step_node_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), nullable=True
     )
-    """The step a step test ran up to; null for a whole-draft test and a real run."""
+    """The step a step test ran up to, or from when it went onward; null for a whole-draft
+    test and a real run."""
+    reused_node_ids: Mapped[list[str] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """The steps a step test that went onward handed known data to, as ids; null otherwise."""
     draft_graph_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
@@ -255,6 +260,9 @@ class WorkflowRun(Base, TimestampMixin):
     public_origin: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # A public App task keeps only a digest of its one visitor's receipt.
+    visitor_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    visitor_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # An administrator started this run's chain while impersonating its principal,
     # so nothing in it may do what impersonation refuses. Stored on the row because
     # the request that knew is gone by the time a worker runs a node.
@@ -417,6 +425,11 @@ class WorkflowRun(Base, TimestampMixin):
     # deleting the task or the Project clears, so a run never falls back to its
     # workflow's audience with the task's files staged on it.
     for_app_task: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    # Whether the person the run acts for is told when it ends: set when an agent that
+    # started it stops waiting for it, so a run outliving that wait is not lost.
+    notify_when_done: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
@@ -588,6 +601,12 @@ class NodeAttempt(Base, TimestampMixin):
     receipt_only: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    # What stood in for the step's own handler, written with the attempt so a read
+    # while it runs already has it: `reused` (a retry handed on the original run's
+    # output, or a continued test run handed on the failed run's) or `pinned` (a test
+    # run handed on the step's pinned output). Null for
+    # a step that ran, and for the stand-ins with a presentation of their own.
+    stand_in: Mapped[str | None] = mapped_column(String(16), nullable=True)
     retry_guarantee: Mapped[str | None] = mapped_column(String(20), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     # `none_as_null=True` for the same reason `WorkflowRun.draft_graph_snapshot`

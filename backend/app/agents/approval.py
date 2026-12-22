@@ -16,18 +16,10 @@ This module imports nothing from `app`.
 """
 
 from collections.abc import Awaitable, Callable
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 from uuid import UUID
-
-released_call: ContextVar[str | None] = ContextVar("released_call", default=None)
-"""The id of the tool call running because a capability released it unasked.
-
-Set by the gate around a call a capability's `released_when` let run without a
-person's answer, so the tool can hold the call to what released it.
-"""
 
 
 class ApprovalMode(StrEnum):
@@ -40,14 +32,14 @@ class ApprovalMode(StrEnum):
     same three questions every turn, and their only way out was to republish the
     agent and change it for everybody, permanently, to fix an afternoon (#925).
 
-    Three modes, and the middle one of ChatGPT's three is deliberately absent:
-    "only ask about actions detected as potentially unsafe" is a heuristic this
-    platform does not have and should not invent.
+    The old wire value remains valid for saved runs and clients that offered
+    consent only for optional approvals.
 
     Attributes:
         FOLLOW_AGENT: The spec decides, which is exactly today's behaviour and
             the default for a client that sends nothing.
-        APPROVE_ALL: Standing consent for this conversation. Every gated call is
+        APPROVE_ALL: Legacy consent for optional approvals only.
+        APPROVE_EVERYTHING: Explicit web chat consent. Every eligible gated call is
             granted without parking - and each one still writes its row, naming
             who consented, or a waived run would be indistinguishable from an
             agent nobody ever gated.
@@ -59,6 +51,7 @@ class ApprovalMode(StrEnum):
 
     FOLLOW_AGENT = "follow_agent"
     APPROVE_ALL = "approve_all"
+    APPROVE_EVERYTHING = "approve_everything"
     ASK_ALL = "ask_all"
 
 
@@ -106,11 +99,10 @@ class ApprovalRequest:
     """A human named by the trusted routine policy for this exact action."""
 
     always_asks: bool = False
-    """Whether only a person's answer to this call may let it run.
+    """Require a personal decision, including explicit full web chat consent.
 
-    Set for a tool marked `always_requires_approval`. Standing consent and a
-    remembered "Always allow" are decisions made before the call existed, and
-    for such a tool the call is the decision."""
+    Remembered tool choices, legacy optional waivers and routine consent
+    cannot authorize these calls."""
 
     platform_call: bool = False
     """Whether the tool is one of the platform's own, as the platform binding marked
@@ -127,12 +119,22 @@ class ApprovalGranted:
     """The member who decided it, for a run that acts as its agent: an approved table
     write runs as them. `None` for a standing consent, which no member decided."""
 
+    on_result: Callable[[object | None], None] | None = None
+    """Told what the call returned once it has run, or `None` when it raised: a step
+    of an approved plan settles before the plan's next step may run (#3959 review)."""
+
+    on_card: bool = False
+    """Whether a person decided it on an approval card, which named the call to them."""
+
 
 @dataclass(frozen=True)
 class ApprovalRejected:
     """A human refused the call."""
 
     note: str | None = None
+
+    on_card: bool = False
+    """Whether a person decided it on an approval card, which named the call to them."""
 
 
 @dataclass(frozen=True)
@@ -143,6 +145,44 @@ class ApprovalPending:
 # A union rather than one class with a status field: "granted without arguments"
 # and "rejected with arguments" are states that should not be expressible.
 ApprovalDecision = ApprovalGranted | ApprovalRejected | ApprovalPending
+
+
+@runtime_checkable
+class PlanSteps(Protocol):
+    """A channel that keeps an approved plan's place (#3959 review).
+
+    A plan lists calls that need no approval beside ones that do. Those run without
+    reaching the channel, so it is told of each: one that is the plan's next step
+    takes its place, or the next step that asks would still point at it.
+    """
+
+    async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
+        """Count `request` as its plan's next step, returning what to tell of its
+        result, or `None` when no approved plan lists it next."""
+        ...
+
+
+NOBODY_WAITS = (
+    "nobody is following this run to approve it. Do not wait for a decision: finish the "
+    "rest of the work, and put what this call would have sent, written or saved in your "
+    "answer, word for word, so the person can do it themselves"
+)
+"""Why an unattended run's gated call was refused rather than parked (#3959)."""
+
+NOBODY_ANSWERS = (
+    "Nobody is following this run to answer. Do not wait for an answer: make a reasonable "
+    "choice, say which one you made, and finish the rest of the work."
+)
+"""What an unattended run's model reads for a question nobody is there to answer."""
+
+NOBODY_IN_AN_EVAL = "an evaluation run cannot ask anyone to approve it"
+"""Why an isolated eval's gated call was refused: it never has anybody to ask."""
+
+NOBODY_ANSWERS_IN_AN_EVAL = (
+    "An evaluation run cannot ask anyone a question. Do not wait for an answer: make a "
+    "reasonable choice, say which one you made, and finish the rest of the work."
+)
+"""What an isolated eval's model reads for a question it cannot put to anyone."""
 
 
 def refusal(tool_name: str, reason: str) -> str:

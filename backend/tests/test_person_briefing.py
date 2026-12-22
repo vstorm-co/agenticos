@@ -5,11 +5,12 @@ The runner's wiring - which account, which zone wins - is
 and the account fields it is written from.
 """
 
+import zoneinfo
+
 import pytest
 from pydantic import ValidationError
 
-from app.agents.person_briefing import Person, person_briefing, with_person
-from app.agents.spec import AgentSpec
+from app.agents.person_briefing import Person, person_briefing
 from app.schemas.user import UserUpdate, WorkingHours
 
 
@@ -58,28 +59,21 @@ class TestTheSection:
         assert "\n# Ignore" not in briefing
         assert "{{" not in briefing
 
-    def test_the_section_follows_the_agents_own_instructions(self):
-        spec = with_person(AgentSpec(name="A", instructions="Help."), Person(job_title="CFO"))
-
-        assert spec.instructions.startswith("Help.\n\n# The person you are talking to\n\n")
-        assert spec.instructions.endswith("- Their role: CFO.")
-
-    def test_an_agent_with_no_instructions_is_told_only_about_the_person(self):
-        spec = with_person(AgentSpec(name="A", instructions=""), Person(time_zone="UTC"))
-
-        assert spec.instructions is not None
-        assert spec.instructions.startswith("# The person you are talking to")
-
-    def test_nobody_known_leaves_the_spec_as_it_was(self):
-        spec = AgentSpec(name="A", instructions="Help.")
-
-        assert with_person(spec, None) is spec
-
 
 class TestTheAccountFields:
     def test_a_zone_is_kept_when_it_exists(self):
         assert UserUpdate(time_zone="Europe/Warsaw").time_zone == "Europe/Warsaw"
         assert UserUpdate(time_zone=None).time_zone is None
+
+    def test_a_legacy_alias_a_browser_reports_is_kept_without_the_systems_zones(self):
+        """The slim trixie image's tzdata lacks `Asia/Saigon`; the `tzdata` package has it."""
+        zoneinfo.ZoneInfo.clear_cache()
+        zoneinfo.reset_tzpath(to=[])
+        try:
+            assert UserUpdate(time_zone="Asia/Saigon").time_zone == "Asia/Saigon"
+        finally:
+            zoneinfo.reset_tzpath()
+            zoneinfo.ZoneInfo.clear_cache()
 
     @pytest.mark.parametrize("zone", ["Europe/Nowhere", "../etc/passwd", ""])
     def test_a_zone_that_does_not_exist_is_refused_rather_than_read_wrong_every_run(self, zone):

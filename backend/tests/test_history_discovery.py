@@ -3,7 +3,9 @@
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -27,10 +29,8 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.models.test import TestModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.tools import RunContext, ToolDefinition
-from pydantic_ai.usage import RunUsage
 from pydantic_ai_harness.compaction import SlidingWindowCompaction
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,8 +38,9 @@ from app.agents.capabilities.approval import ApprovalGate
 from app.agents.deps import AgentDeps
 from app.agents.ephemeral_media import dump_messages
 from app.agents.voice import AnswerUnknownTools
-from app.db.models.conversation import Conversation, Message
-from app.repositories import conversation_repo, conversation_share_repo
+from app.db.models.agent import Agent as AgentRow
+from app.db.models.conversation import Conversation, Message, ToolCall
+from app.repositories import agent_repo, conversation_repo, conversation_share_repo
 from app.schemas.conversation import HistoryCheckpointFrontier
 from app.services.conversation import ConversationService
 from app.services.message_history import (
@@ -146,7 +147,11 @@ async def test_local_discovery_and_tool_evidence_survive_two_stored_turns(
     tools = [Tool[AgentDeps](lookup_record, defer_loading=True)]
     first = await local_agent(FunctionModel(discover), tools).run("Find the tool", deps=AgentDeps())
     history = await thread.save(
-        await compacted(first.all_messages()) if compact else first.all_messages()
+        await compacted(
+            local_agent(FunctionModel(discover), tools), first.all_messages(), AgentDeps()
+        )
+        if compact
+        else first.all_messages()
     )
     assert calls == []
 
@@ -172,6 +177,113 @@ async def test_local_discovery_and_tool_evidence_survive_two_stored_turns(
         for part in message.parts
     )
     assert requests == 2  # Call, then answer; there was no rediscovery request.
+
+
+@pytest.mark.parametrize("scope", ["project", "shared"])
+@pytest.mark.parametrize("source_text", ["", "Found another record."])
+async def test_console_followup_reuses_a_tool_from_the_shared_transcript(
+    thread: StoredThread, monkeypatch: pytest.MonkeyPatch, scope: str, source_text: str
+) -> None:
+    if scope == "project":
+        thread.conversation.project_id = uuid4()
+    else:
+        monkeypatch.setattr(conversation_share_repo, "has_edit_share", AsyncMock(return_value=True))
+    await thread.save([ModelResponse(parts=[TextPart("CHECKPOINT_ONLY")])])
+    answering_agent_id = uuid4()
+    source_agent_id = uuid4()
+    monkeypatch.setattr(
+        agent_repo,
+        "get_many",
+        AsyncMock(
+            return_value={source_agent_id: AgentRow(id=source_agent_id, name="Record Finder")}
+        ),
+    )
+    call = ToolCall(
+        tool_call_id="previous-lookup",
+        tool_name="lookup_record",
+        started_at=datetime.now(UTC),
+        status="completed",
+        args={"key": "RECORD_ARGUMENT"},
+        result="RECORDED_RESULT",
+    )
+    monkeypatch.setattr(
+        conversation_repo,
+        "get_recent_messages",
+        AsyncMock(
+            return_value=[
+                Message(id=uuid4(), role="user", ordinal=1, content="Look up the record"),
+                Message(
+                    id=uuid4(),
+                    role="assistant",
+                    ordinal=2,
+                    agent_id=answering_agent_id,
+                    content="Found it.",
+                    tool_calls=[call],
+                ),
+                Message(
+                    id=uuid4(),
+                    role="assistant",
+                    ordinal=3,
+                    agent_id=source_agent_id,
+                    content=source_text,
+                    tool_calls=[
+                        ToolCall(
+                            tool_call_id="another-lookup",
+                            tool_name="lookup_other_record",
+                            started_at=call.started_at,
+                            status="completed",
+                            args={},
+                            result="OTHER_AGENT_RESULT",
+                        )
+                    ],
+                ),
+            ]
+        ),
+    )
+    history = await thread.service.model_history(
+        thread.conversation.id,
+        limit=50,
+        answering_agent_id=answering_agent_id,
+        include_transcript_tools=True,
+    )
+    encoded = ModelMessagesTypeAdapter.dump_json(history).decode()
+    assert "RECORD_ARGUMENT" in encoded
+    assert "RECORDED_RESULT" in encoded
+    label = "said" if source_text else "recorded tool calls"
+    assert any(
+        part.content.startswith(f"[Record Finder, another agent in this chat, {label}:]")
+        and "OTHER_AGENT_RESULT" in part.content
+        for message in history
+        for part in message.parts
+        if isinstance(part, UserPromptPart) and isinstance(part.content, str)
+    )
+    assert "CHECKPOINT_ONLY" not in encoded
+    assert [
+        part.tools_added
+        for message in history
+        for part in message.parts
+        if isinstance(part, ToolAvailabilityDeltaPart)
+    ] == [["lookup_record"]]
+
+    def lookup_record() -> str:
+        """Look up the record."""
+        return "FRESH_RESULT"
+
+    calls = 0
+
+    def follow_up(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        nonlocal calls
+        calls += 1
+        assert "lookup_record" in {tool.name for tool in info.function_tools}
+        parts = [ToolCallPart("lookup_record", {})] if calls == 1 else [TextPart("Done")]
+        return ModelResponse(parts=parts)
+
+    tools = [Tool[AgentDeps](lookup_record, defer_loading=True)]
+    result = await local_agent(FunctionModel(follow_up), tools).run(
+        "Look it up again", deps=AgentDeps(), message_history=history
+    )
+    assert calls == 2
+    assert "FRESH_RESULT" in ModelMessagesTypeAdapter.dump_json(result.new_messages()).decode()
 
 
 @pytest.mark.security
@@ -334,7 +446,7 @@ async def test_anthropic_native_discovery_is_preserved_on_the_next_request(
 
         first = await agent().run("Find it")
         history = await thread.save(
-            await compacted(first.all_messages()) if compact else first.all_messages()
+            await compacted(agent(), first.all_messages()) if compact else first.all_messages()
         )
         assert compact or any(
             isinstance(part, NativeToolSearchReturnPart)
@@ -371,16 +483,30 @@ async def test_snapshot_frontier_is_the_saved_answer_not_a_newer_message(
     assert thread.conversation.summary_ordinal == 7
 
 
-async def compacted(messages: list[ModelMessage]) -> list[ModelMessage]:
-    tail = [
-        *messages,
-        ModelRequest(parts=[UserPromptPart("Keep working")]),
-        ModelResponse(parts=[TextPart("Ready")]),
-    ]
-    ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
-    return await SlidingWindowCompaction(
-        max_messages=2, keep_messages=2, preserve_first_user_message=False
-    ).compact(tail, ctx)
+async def compacted(
+    agent: Agent[Any, str], messages: list[ModelMessage], deps: object = None
+) -> list[ModelMessage]:
+    """`messages` after one more turn that began by compacting them, as a run does.
+
+    Through a run rather than the strategy alone: core carries the discovered tools
+    across a compaction when it commits one, not the strategy.
+    """
+
+    def ready(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[TextPart("Ready")])
+
+    with agent.override(model=FunctionModel(ready)):
+        result = await agent.run(
+            "Keep working",
+            deps=deps,
+            message_history=messages,
+            compact=True,
+            capabilities=[
+                SlidingWindowCompaction(keep_messages=2, preserve_first_user_message=False)
+            ],
+        )
+    assert result.compactions
+    return result.all_messages()
 
 
 @pytest.mark.security

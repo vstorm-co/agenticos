@@ -1,5 +1,6 @@
 import type { ArtifactActionField, ArtifactActionRun, ArtifactActionView } from "@/types/artifact";
 import type { AppTask } from "@/types/app-task";
+import type { ParkedQuestion } from "@/types/runs";
 import { currentInputs } from "@/lib/app-task-bridge";
 import { writtenOut } from "@/lib/hidden-characters";
 
@@ -49,8 +50,8 @@ export function runRequestFrom(
 /**
  * The declared action a page's request names, or null.
  *
- * Tried in this order, each on its own: the workflow id (exact, which is what a
- * page should use), then the page's own label, then the workflow's name - the
+ * Tried in this order, each on its own: the workflow's or agent's id (exact, which
+ * is what a page should use), then the page's own label, then its own name - the
  * latter two trimmed and compared without regard to case. A tier that matches
  * more than one action is ambiguous and matches none; the next tier is not
  * tried, so a label can never shadow an id. Only ever one of `actions`, which
@@ -63,7 +64,7 @@ export function resolveAction(
   const asked = requested.trim().toLowerCase();
   const loose = (word: string) => word.trim().toLowerCase() === asked;
   const tiers: ((action: ArtifactActionView) => boolean)[] = [
-    (action) => action.workflow_id === requested,
+    (action) => action.workflow_id === requested || action.agent_id === requested,
     (action) => loose(action.label),
     (action) => loose(action.name),
   ];
@@ -245,7 +246,31 @@ export function progress(nonce: string, id: string, run: ArtifactActionRun) {
     files: run.files ?? [],
     delivering: run.delivering === true,
     delivery_error: run.delivery_error ?? null,
+    questions: pageQuestions(run.questions ?? []),
+    results: (run.results ?? []).map((file, index) => ({
+      id: String(index),
+      name: file.name,
+      size: file.size ?? 0,
+    })),
   };
+}
+
+/**
+ * An agent's questions as a page may show them (#3898): the wording and choices
+ * only. The person answers them in the console, beside the page.
+ */
+function pageQuestions(parked: readonly ParkedQuestion[]) {
+  return parked.flatMap((call) =>
+    call.questions.map((asked) => ({
+      question: asked.question,
+      header: asked.header ?? null,
+      options: (asked.options ?? []).map((option) => ({
+        label: option.label,
+        description: option.description ?? null,
+      })),
+      multi_select: asked.multi_select === true,
+    })),
+  );
 }
 
 /**
@@ -279,9 +304,14 @@ export function stillGoing(run: ArtifactActionRun): boolean {
   return !run.finished || run.delivering === true;
 }
 
-/** Where a paused run is opened, only ever a console path - never an address a run could name. */
+/**
+ * Where a paused run is opened, only ever a console path - never an address a run
+ * could name: a workflow's run, or the conversation an agent's run works in.
+ */
 export function consolePath(path: string | null): string | null {
-  return path !== null && /^\/workflows\/[\w-]+\/runs\/[\w-]+(\?[\w=&-]*)?$/.test(path)
+  return path !== null &&
+    (/^\/workflows\/[\w-]+\/runs\/[\w-]+(\?[\w=&-]*)?$/.test(path) ||
+      /^\/chat\?id=[\w-]+$/.test(path))
     ? path
     : null;
 }

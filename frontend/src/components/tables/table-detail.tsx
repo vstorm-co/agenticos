@@ -1,16 +1,21 @@
 "use client";
 
+import { regroupConfig } from "@/components/tables/kanban-regroup";
 import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 
 import { Fragment, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   Archive,
+  LayoutList,
+  Search,
+  Table2,
   Building2,
   Download,
-  List,
   Lock,
   MoreHorizontal,
   Pencil,
@@ -18,14 +23,12 @@ import {
   Save,
   Settings2,
   Share2,
-  SquareKanban,
   Upload,
   Users,
   Zap,
 } from "lucide-react";
-import { TableIcon as Table2 } from "@/components/icons/product-icons";
 
-import { cn } from "@/lib/utils";
+import { TABLE_WORKSPACE, TABLE_TOOLBAR, TABLE_SEARCH } from "./table-layout";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { InlineRename } from "@/components/ui/inline-rename";
@@ -45,7 +48,7 @@ import type { ColumnActions } from "@/components/tables/column-header-menu";
 import { HiddenColumnsPopover } from "@/components/tables/hidden-columns-popover";
 import { ViewSettingsPopover } from "@/components/tables/view-settings-popover";
 import { TableDisplayContext } from "@/components/tables/table-display-context";
-import { DEFAULT_TABLE_DISPLAY, orderedTableColumns } from "@/lib/table-display";
+import { DEFAULT_TABLE_DISPLAY, orderedTableColumns, viewColumnKey } from "@/lib/table-display";
 import type { TableDisplay } from "@/types/tables";
 import { useFormulaProblem } from "@/components/tables/formula-problem";
 import { RecordDetailSheet } from "@/components/tables/record-detail-sheet";
@@ -54,10 +57,21 @@ import { RecordSortPopover } from "@/components/tables/record-sort-popover";
 import { RecordFiltersPopover } from "@/components/tables/record-filters-popover";
 import { SchemaDependents } from "@/components/tables/schema-dependents";
 import { SchemaEditorDialog } from "@/components/tables/schema-editor-dialog";
+import { ChangeTypeDialog } from "@/components/tables/change-type-dialog";
+import { ColumnFillDialog } from "@/components/tables/column-fill-dialog";
+import { CellReviewSheet } from "@/components/tables/cell-review-sheet";
+import { ColumnFillStrip } from "@/components/tables/column-fill-strip";
+import { TableImportsStrip } from "@/components/tables/table-imports-strip";
 import { ArchiveTableDialog, ArchivedTableNotice } from "@/components/tables/table-archive";
 import { TableGridView } from "@/components/tables/table-grid-view";
 import { TableKanbanView } from "@/components/tables/table-kanban-view";
+import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { TableListView } from "@/components/tables/table-list-view";
+import { CalendarSettings } from "@/components/tables/calendar/calendar-settings";
+import { TableCalendarView } from "@/components/tables/calendar/table-calendar-view";
+import { TableTimelineView } from "@/components/tables/timeline/table-timeline-view";
+import { TimelineSettings, timelineStarts } from "@/components/tables/timeline/timeline-settings";
+import { KanbanSettings } from "@/components/tables/kanban-settings";
 import { TableTriggersPanel } from "@/components/tables/triggers/table-triggers-panel";
 import { ViewSelect } from "@/components/tables/view-select";
 import {
@@ -95,6 +109,7 @@ import {
 import { LoadingState, ErrorState } from "@/components/states";
 import {
   useTable,
+  useTableRecord,
   useTableRecordCount,
   useTableRecordPages,
   useTableRecords,
@@ -104,15 +119,20 @@ import {
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
-import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
-import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
+import { READ_ONLY_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
+  CalendarConfig,
+  CalendarMode,
+  KanbanConfig,
+  TimelineConfig,
+  TimelineScale,
   CellValue,
   ColumnDef,
   ColumnInput,
   RecordFilter,
   TableRead,
+  TableViewRead,
   RecordRead,
   RecordSort,
   ViewKind,
@@ -120,14 +140,65 @@ import type {
 
 const VISIBILITY_ICON = { private: Lock, team: Users, org: Building2 } as const;
 const ALL_RECORDS_VIEW_ID = "all";
-const VIEW_TABS = [
-  { kind: "table", icon: Table2 },
-  { kind: "kanban", icon: SquareKanban },
-  { kind: "list", icon: List },
-] as const;
+
+// Mount only after tapping Search. Keep the table in place as the keyboard opens.
+function focusRecordSearch(container: HTMLDivElement | null) {
+  container?.querySelector<HTMLInputElement>("[data-search-input]")?.focus({ preventScroll: true });
+}
+const VIEW_TABS = (["table", "kanban", "list", "calendar", "timeline"] as const).map((kind) => ({
+  kind,
+  icon: VIEW_KIND_ICON[kind],
+}));
 
 function parseTab(value: string | null): ViewKind {
-  return value === "kanban" || value === "list" ? value : "table";
+  return value === "kanban" || value === "list" || value === "calendar" || value === "timeline"
+    ? value
+    : "table";
+}
+
+/** What a new calendar view starts from: the first live date column, by month, coloured by the first choice column. */
+function defaultCalendar(columns: ColumnDef[], dateField?: string): CalendarConfig | null {
+  const dated = columns.find((column) =>
+    dateField ? column.id === dateField : column.type === "date" || column.type === "datetime",
+  );
+  if (!dated) return null;
+  // Coloured from the start by the first choice column, as a calendar app
+  // colours by calendar: a month of grey entries reads as one.
+  const colour = columns.find((column) => column.type === "single_select");
+  return {
+    date_field: dated.id,
+    end_field: null,
+    title_field: null,
+    color_by: colour?.id ?? null,
+    mode: "month",
+    layers: [],
+  };
+}
+
+/** What a new timeline view starts from: `start` and `end`, or the first pair of one type. */
+function defaultTimeline(
+  columns: ColumnDef[],
+  start?: string,
+  end?: string,
+): TimelineConfig | null {
+  const starts = timelineStarts(columns);
+  const first = starts.find((column) => (start ? column.id === start : true));
+  const last = starts.find((column) =>
+    end ? column.id === end : column.id !== first?.id && column.type === first?.type,
+  );
+  if (!first || !last) return null;
+  return {
+    start_field: first.id,
+    end_field: last.id,
+    title_field: null,
+    group_by: null,
+    status_field: null,
+    owner_field: null,
+    progress_field: null,
+    dependency_field: null,
+    line_field: null,
+    scale: "month",
+  };
 }
 
 /**
@@ -136,8 +207,24 @@ function parseTab(value: string | null): ViewKind {
  * Tasks tab draws it `embedded`, where the project is the page and the table's
  * name, breadcrumbs and badges would be a second header inside it.
  */
-export function TableDetail({ id, embedded = false }: { id: string; embedded?: boolean }) {
+export function TableDetail({
+  id,
+  embedded = false,
+  actionsSlot = null,
+  loadingAs = "pending",
+}: {
+  id: string;
+  embedded?: boolean;
+  /** What stands in while the table loads: a task board shows lanes, not a spinner. */
+  loadingAs?: "pending" | "skeleton-board";
+  /** Where an embedded board puts its primary action: the page header that hosts it. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useTranslations("pages.tables.detail");
+  const phone = usePhoneLayout();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const tGrid = useTranslations("tables.grid");
   const tViews = useTranslations("pages.tables.views");
   const meId = useAuthStore((state) => state.user?.id ?? null);
   const tp = useTranslations("pages.tables");
@@ -150,11 +237,15 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const taskBoards = useDurableTasks().boards;
   const taskBoard = taskBoards.data?.find((board) => board.table_id === id);
   const tMenu = useTranslations("tables.columnMenu");
-  const narrowScreen = useNarrowScreen();
 
   const [tabParam, setTabParam] = useUrlState("view");
   const setTab = (next: ViewKind) => setTabParam(next);
   const [viewIdParam, setViewIdParam] = useUrlState("viewId");
+  // A record opened from elsewhere - a calendar layer, an agent run's task - by link.
+  const [recordParam, setRecordParam] = useUrlState("record");
+  // An agent column's cells waiting on a person, opened from the review notification.
+  const [reviewParam, setReviewParam] = useUrlState("review");
+  const linkedRecord = useTableRecord(id, recordParam);
   const [formatSelection, setFormatSelection] = useState<{
     tableId: string;
     views: Partial<Record<ViewKind, string>>;
@@ -200,18 +291,59 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [renaming, setRenaming] = useState<ColumnDef | null>(null);
+  const [retyping, setRetyping] = useState<ColumnDef | null>(null);
+  const [filling, setFilling] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
+  const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
+  // A timeline's scale, switched here without rewriting its view.
+  const [scalePick, setScalePick] = useState<{
+    viewId: string | undefined;
+    scale: TimelineScale;
+  } | null>(null);
+  // The start column picked on an empty timeline tab, waiting for its end.
+  const [timelineStart, setTimelineStart] = useState<string | null>(null);
+  // A calendar's month, week or day, switched here without rewriting its view.
+  const [modePick, setModePick] = useState<{
+    viewId: string | undefined;
+    mode: CalendarMode;
+  } | null>(null);
+  // Opened once, when it has loaded; closing the sheet drops it from the address.
+  const [seenLink, setSeenLink] = useState<string | null>(null);
+  const closeRecord = () => {
+    setOpenRecord(null);
+    if (recordParam !== null) setRecordParam(null);
+  };
+  if (recordParam !== null && linkedRecord.record && seenLink !== recordParam) {
+    setSeenLink(recordParam);
+    setOpenRecord(linkedRecord.record);
+  }
+  // Once the link has cleared, the same record linked again opens again.
+  if (recordParam === null && seenLink !== null) setSeenLink(null);
   const [page, setPage] = useState(0);
   const DEFAULT_SORT: RecordSort = { by: "created_at", direction: "asc" };
   const defaultView = useTableDefaultView(id);
   const effectiveViewId = viewIdParam ?? table?.default_view_id;
   const requestedView = views.find((view) => view.id === effectiveViewId) ?? null;
-  const tab =
-    tabParam === null
-      ? (requestedView?.kind ?? (narrowScreen ? "list" : "table"))
+  // A project's Tasks tab is a board and nothing else: its other formats were
+  // five buttons over one way of working.
+  const tab: ViewKind = embedded
+    ? "kanban"
+    : tabParam === null
+      ? (requestedView?.kind ?? "table")
       : parseTab(tabParam);
   const activeView = requestedView?.kind === tab ? requestedView : null;
+  // A view's settings as last asked for, until the save that carries them lands:
+  // a second change made meanwhile builds on the first instead of on the view as
+  // the server last sent it, and the saves go one after another.
+  const [savingConfig, setSavingConfig] = useState<{
+    viewId: string;
+    config: TableViewRead["config"];
+  } | null>(null);
+  const savingRef = useRef(savingConfig);
+  const saves = useRef<Promise<void>>(Promise.resolve());
+  const viewConfig =
+    activeView && savingConfig?.viewId === activeView.id ? savingConfig.config : activeView?.config;
   const [sort, setSort] = useState<RecordSort>(activeView?.config.sort ?? DEFAULT_SORT);
   const [filters, setFilters] = useState<RecordFilter[]>(activeView?.config.filters ?? []);
   const [searchDraft, setSearchDraft] = useState(activeView?.config.search ?? "");
@@ -235,8 +367,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     (groupPick?.tableId === id && groupPick.viewId === activeView?.id
       ? groupPick.columnId
       : null) ??
-    activeView?.config.group_by ??
+    // The held config while a change saves, so the board and the settings built
+    // on it follow a grouping that has not landed yet.
+    viewConfig?.group_by ??
     (groupable.length === 1 ? groupable[0]!.id : null);
+  const groupColumn = groupable.find((column) => column.id === groupBy) ?? null;
 
   // `sort` is the grid's own working sort, seeded from the active view's
   // stored one each time the view changes - re-seeded from render, not a
@@ -296,7 +431,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const matching = useTableRecordCount(id, { filters: applied, search });
 
   if (isLoading || (!!effectiveViewId && effectiveViewId !== ALL_RECORDS_VIEW_ID && viewsLoading))
-    return <LoadingState variant="pending" />;
+    return <LoadingState variant={loadingAs} />;
   if (error || !table)
     return (
       <ErrorState
@@ -318,6 +453,18 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   // the scope's leader changes the board itself.
   const canManage = canEdit && table.can_manage;
   const allColumns = [...liveColumns, ...TABLE_SYSTEM_COLUMNS];
+  // Dragging a header onto another, or its menu's Move left/right: the same
+  // order View settings keeps, held on screen until the view is saved.
+  const moveColumn = (key: string, toKey: string) =>
+    setDisplay((current) => {
+      const order = orderedTableColumns(allColumns, current.column_order).map(viewColumnKey);
+      const from = order.indexOf(key);
+      const to = order.indexOf(toKey);
+      if (from < 0 || to < 0 || from === to) return current;
+      order.splice(from, 1);
+      order.splice(to, 0, key);
+      return { ...current, column_order: order };
+    });
   const columns = orderedTableColumns(allColumns, display.column_order).filter((column) =>
     column.system
       ? !display.hidden_system_columns.includes(column.system)
@@ -333,6 +480,14 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     visible_columns: visible,
     group_by: tab === "kanban" ? groupBy : (activeView?.config.group_by ?? null),
   };
+  // A calendar view is created with where it places records; its settings save
+  // themselves, so the calendar is never part of what Save view compares.
+  const calendarPart =
+    tab === "calendar"
+      ? { calendar: viewConfig?.calendar ?? defaultCalendar(liveColumns) }
+      : tab === "timeline"
+        ? { timeline: viewConfig?.timeline ?? defaultTimeline(liveColumns) }
+        : {};
   const groupingPending = createView.isPending || updateView.isPending;
   // Tabs and Select report only a change, so `next` is never the format on screen.
   const changeFormat = (next: ViewKind) => {
@@ -353,10 +508,10 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }
     try {
       if (activeView?.can_manage) {
-        await updateView.mutateAsync({
-          viewId: activeView.id,
-          data: { config: { ...activeView.config, group_by: columnId } },
-        });
+        // Through the settings' own queue and held config: a WIP limit changed
+        // while this saves is built on the new grouping, and cannot land after it
+        // with the old one (#3959 review). The queue reports its own failure.
+        await saveConfig(activeView, (config) => regroupConfig(config, groupColumn, column));
       } else {
         const base = tViews("groupedName", { column: column.label });
         let name = base;
@@ -366,7 +521,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           name,
           kind: "kanban",
           visibility: "private",
-          config: { ...emptyViewConfig(), ...working, group_by: columnId },
+          config: regroupConfig({ ...emptyViewConfig(), ...working }, groupColumn, column),
         });
         setViewIdParam(created.id);
       }
@@ -374,6 +529,106 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+  const dated = liveColumns.filter(
+    (column) => column.type === "date" || column.type === "datetime",
+  );
+  const calendarConfig = tab === "calendar" ? (viewConfig?.calendar ?? null) : null;
+  const calendarMode =
+    (modePick?.viewId === activeView?.id ? modePick?.mode : null) ??
+    calendarConfig?.mode ??
+    "month";
+  /** A calendar needs a saved view to read: start one laid out by `columnId`. */
+  const chooseCalendarDate = async (columnId: string) => {
+    // Every Select that calls this offers exactly `dated`.
+    const column = dated.find((column) => column.id === columnId)!;
+    const base = tViews("calendarName", { column: column.label });
+    let name = base;
+    for (let suffix = 2; views.some((view) => view.name === name); suffix += 1)
+      name = `${base} ${suffix}`;
+    try {
+      const created = await createView.mutateAsync({
+        name,
+        kind: "calendar",
+        visibility: "private",
+        config: {
+          ...emptyViewConfig(),
+          ...working,
+          group_by: null,
+          calendar: defaultCalendar(liveColumns, columnId),
+        },
+      });
+      setViewIdParam(created.id);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  };
+  const timelineConfig = tab === "timeline" ? (viewConfig?.timeline ?? null) : null;
+  const timelineScale =
+    (scalePick?.viewId === activeView?.id ? scalePick?.scale : null) ??
+    timelineConfig?.scale ??
+    "month";
+  const startable = timelineStarts(liveColumns);
+  /** A timeline needs a saved view to read: start one from `start` to `end`. */
+  const chooseTimelineEnd = async (start: string, end: string) => {
+    // The Select offers only partners of `start`, which `startable` holds.
+    const column = startable.find((column) => column.id === start)!;
+    const base = tViews("timelineName", { column: column.label });
+    let name = base;
+    for (let suffix = 2; views.some((view) => view.name === name); suffix += 1)
+      name = `${base} ${suffix}`;
+    try {
+      const created = await createView.mutateAsync({
+        name,
+        kind: "timeline",
+        visibility: "private",
+        config: {
+          ...emptyViewConfig(),
+          ...working,
+          group_by: null,
+          timeline: defaultTimeline(liveColumns, start, end),
+        },
+      });
+      setTimelineStart(null);
+      setViewIdParam(created.id);
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, tErrors));
+    }
+  };
+  const saveConfig = (
+    view: TableViewRead,
+    change: (config: TableViewRead["config"]) => TableViewRead["config"],
+  ) => {
+    const held = savingRef.current;
+    const mine = {
+      viewId: view.id,
+      config: change(held?.viewId === view.id ? held.config : view.config),
+    };
+    savingRef.current = mine;
+    setSavingConfig(mine);
+    const saved = saves.current
+      .then(async () => {
+        await updateView.mutateAsync({ viewId: view.id, data: { config: mine.config } });
+        return true;
+      })
+      .catch((error: unknown) => {
+        toast.error(getErrorMessage(error, tErrors));
+        return false;
+      })
+      .finally(() => {
+        // The last change asked for has landed, or failed: the view as read is the truth.
+        if (savingRef.current !== mine) return;
+        savingRef.current = null;
+        setSavingConfig(null);
+      });
+    saves.current = saved.then(() => undefined);
+    return saved;
+  };
+  const saveKanban = (view: TableViewRead, next: KanbanConfig) =>
+    saveConfig(view, (config) => ({ ...config, kanban: next }));
+  const saveTimeline = (view: TableViewRead, next: TimelineConfig) =>
+    saveConfig(view, (config) => ({ ...config, timeline: next }));
+  const saveCalendar = (view: TableViewRead, next: CalendarConfig) =>
+    saveConfig(view, (config) => ({ ...config, calendar: next }));
   const isDefaultView = activeView !== null && activeView.id === table.default_view_id;
   const VisibilityIcon = VISIBILITY_ICON[table.visibility];
   const unsaved =
@@ -405,6 +660,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
 
   // Share, import, export and archive: the desktop's "…" menu, and plain rows of
   // the header's own menu on a phone.
+  const openColumns = () => {
+    // The last save's refusal is not about this editing session.
+    changeSchema.reset();
+    setSchemaOpen(true);
+  };
   const moreActions: {
     key: string;
     icon: typeof Share2;
@@ -412,6 +672,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     onSelect: () => void;
     disabled?: boolean;
   }[] = [
+    // Columns is the schema editor: opened now and then, so a row here rather
+    // than a button beside Triggers on every visit.
+    ...(canManage
+      ? [{ key: "columns", icon: Settings2, label: t("columns"), onSelect: openColumns }]
+      : []),
     ...(!taskBoard
       ? [{ key: "share", icon: Share2, label: t("share"), onSelect: () => setShareOpen(true) }]
       : []),
@@ -485,6 +750,16 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     onHide: (column) => setShown(column.id, false),
     ...(canManage && {
       onRename: setRenaming,
+      onChangeType: (column: ColumnDef) => {
+        // A refusal from the last change belongs to that column, not this one.
+        changeSchema.reset();
+        setRetyping(column);
+      },
+      onFill: (column: ColumnDef) => {
+        // A refusal from the last change belongs to that column, not this one.
+        changeSchema.reset();
+        setFilling(column);
+      },
       onArchive: (column: ColumnDef) => {
         // A refusal from the last archive belongs to that column, not this one.
         changeSchema.reset();
@@ -493,25 +768,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
     }),
   };
 
-  // Inside a project tab on a phone the actions share one row with New task.
-  const compactLabel = embedded ? "max-sm:sr-only" : undefined;
   const secondaryActions = (
     <>
-      {canManage && (
-        <Button
-          variant="outline"
-          size="sm"
-          data-tour="table-columns"
-          onClick={() => {
-            // The last save's refusal is not about this editing session.
-            changeSchema.reset();
-            setSchemaOpen(true);
-          }}
-        >
-          <Settings2 className="h-4 w-4" aria-hidden />
-          <span className={compactLabel}>{t("columns")}</span>
-        </Button>
-      )}
       <Button
         variant="outline"
         size="sm"
@@ -519,7 +777,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         onClick={() => setTriggersOpen(true)}
       >
         <Zap className="h-4 w-4" aria-hidden />
-        <span className={compactLabel}>{tTriggers("button")}</span>
+        {tTriggers("button")}
       </Button>
       {/* On a phone the header already folds these under its own "…", so
           they are rows of that menu rather than a second menu inside it. */}
@@ -528,63 +786,96 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           key={key}
           variant="outline"
           size="sm"
-          className={embedded ? "hidden" : "md:hidden"}
+          className="md:hidden"
           disabled={disabled}
           onClick={onSelect}
         >
           <Icon className="h-4 w-4" /> {label}
         </Button>
       ))}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className={embedded ? undefined : "max-md:hidden"}
-            aria-label={t("more")}
-            title={t("more")}
+      {!phone && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:hidden"
+              aria-label={t("more")}
+              title={t("more")}
+              data-tour="table-columns"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            // "Rename" opens the title as a field: focus goes there, not
+            // back to this menu's button, which would close it at once.
+            onCloseAutoFocus={(event) => {
+              if (!titleField.current) return;
+              event.preventDefault();
+              titleField.current.focus();
+            }}
           >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          // "Rename" opens the title as a field: focus goes there, not
-          // back to this menu's button, which would close it at once.
-          onCloseAutoFocus={(event) => {
-            if (!titleField.current) return;
-            event.preventDefault();
-            titleField.current.focus();
-          }}
-        >
-          {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
-            <Fragment key={key}>
-              {key === "archive" && <DropdownMenuSeparator />}
-              <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
-                <Icon className="h-4 w-4" /> {label}
-              </DropdownMenuItem>
-            </Fragment>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+              <Fragment key={key}>
+                {(key === "archive" || (key === "share" && canManage)) && <DropdownMenuSeparator />}
+                <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+                  <Icon className="h-4 w-4" /> {label}
+                </DropdownMenuItem>
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </>
   );
-  const primaryAction = canEdit && (
-    <Button size="sm" onClick={() => (taskBoard ? setCreatingTask(true) : addRecord())}>
-      <Plus className="h-4 w-4" /> {taskBoard ? tTasks("newTask") : t("addRecord")}
+  const phoneWorkspace = phone && !embedded;
+  const phoneTable = phoneWorkspace && tab === "table";
+  // Empty grid and list views already offer Add record in the centre.
+  // A task board's New task opens a different form and stays available.
+  const inlineAdd =
+    phoneWorkspace &&
+    !taskBoard &&
+    ((tab === "table" && !grid.error && !grid.isLoading && grid.records.length === 0) ||
+      (tab === "list" && !recordsError && !recordsLoading && records.length === 0));
+  const primaryAction = canEdit && !inlineAdd && (
+    <Button
+      size={phoneWorkspace ? "icon" : embedded ? "default" : "sm"}
+      data-phone-create={phoneWorkspace || undefined}
+      onClick={() => (taskBoard ? setCreatingTask(true) : addRecord())}
+    >
+      <Plus className="h-4 w-4" />{" "}
+      <span className={phoneWorkspace ? "sr-only" : undefined}>
+        {taskBoard ? tTasks("newTask") : t("addRecord")}
+      </span>
     </Button>
   );
+  // Embedded, the board has no header of its own: Triggers and the table's
+  // actions are rows of the view's "…", and its New task is the page's button.
+  const boardItems = embedded ? (
+    <>
+      <DropdownMenuItem onSelect={() => setTriggersOpen(true)}>
+        <Zap className="h-4 w-4" /> {tTriggers("button")}
+      </DropdownMenuItem>
+      {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+        <Fragment key={key}>
+          {key === "archive" && <DropdownMenuSeparator />}
+          <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+            <Icon className="h-4 w-4" /> {label}
+          </DropdownMenuItem>
+        </Fragment>
+      ))}
+    </>
+  ) : undefined;
 
   const content = (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Embedded in a project's Tasks tab the project is the page: the
-          table's name and breadcrumbs would be a second header inside it, so
-          only its actions stay, above the records. */}
+          table's name and breadcrumbs would be a second header inside it, and
+          a row of its own buttons a toolbar over the toolbar. */}
       {embedded ? (
-        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {secondaryActions}
-          {primaryAction}
-        </div>
+        actionsSlot && primaryAction && createPortal(primaryAction, actionsSlot)
       ) : (
         <PageHeader
           className="mb-4"
@@ -618,25 +909,12 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           descriptionMode="summary"
           description={table.description ?? undefined}
           breadcrumbs={[{ label: tp("title"), href: ROUTES.TABLES }, { label: table.name }]}
-          // Facts about the table, under its name rather than among the controls.
-          badges={
-            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-              <VisibilityIcon aria-hidden="true" className="size-3.5" />
-              {taskBoard
-                ? tTasks(`scope.${taskBoard.scope_kind}`)
-                : t(`visibility.${table.visibility}`)}
-              {matching && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    {t(matching.capped ? "recordCountCapped" : "recordCount", {
-                      count: matching.count,
-                    })}
-                  </span>
-                </>
-              )}
-            </span>
-          }
+          access={{
+            icon: VisibilityIcon,
+            label: taskBoard
+              ? tTasks(`scope.${taskBoard.scope_kind}`)
+              : t(`visibility.${table.visibility}`),
+          }}
           secondaryActions={secondaryActions}
           actions={primaryAction}
         />
@@ -654,122 +932,152 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         />
       )}
 
-      <div
-        data-table-workspace
-        aria-label={table.name}
-        className={cn(
-          "bg-card border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border",
-        )}
-      >
-        <div className="bg-background/40 flex shrink-0 flex-col items-start gap-2 border-b px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
-          {/* What the records are laid out as, and which saved view of them - one group. */}
-          <div className="flex w-full min-w-0 items-center gap-2 sm:justify-between sm:gap-3">
-            <div className="flex flex-col gap-1" data-tour="table-view-tabs">
-              <span id="table-format-label" className="sr-only">
-                {t("formatLabel")}
-              </span>
-              <div className="sm:hidden">
-                <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
-                  <SelectTrigger aria-label={t("formatLabel")} className="w-24 text-[13px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
+      <div data-table-workspace aria-label={table.name} className={TABLE_WORKSPACE}>
+        {/* One bar: the format, then search, filter, sort and settings, and the
+            saved view at its end - where three stacked bands used to be. */}
+        <div className={TABLE_TOOLBAR}>
+          <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
+            {!embedded && (
+              <div className="flex flex-col gap-1" data-tour="table-view-tabs">
+                <span id="table-format-label" className="sr-only">
+                  {t("formatLabel")}
+                </span>
+                <div className="sm:hidden">
+                  <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
+                    <SelectTrigger
+                      aria-label={t("formatLabel")}
+                      className="w-[7.75rem] gap-1 px-2.5 text-[13px] max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {VIEW_TABS.map(({ kind, icon: Icon }) => (
+                        <SelectItem key={kind} value={kind}>
+                          <span className="flex items-center gap-1.5">
+                            <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                            {t(`tabs.${kind}`)}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Tabs
+                  value={tab}
+                  onValueChange={(next) => changeFormat(parseTab(next))}
+                  className="hidden sm:block"
+                >
+                  <TabsList
+                    aria-labelledby="table-format-label"
+                    className="bg-foreground/[0.04] h-9 gap-0.5 rounded-lg p-0.5 shadow-none"
+                  >
                     {VIEW_TABS.map(({ kind, icon: Icon }) => (
-                      <SelectItem key={kind} value={kind}>
-                        <span className="flex items-center gap-1.5">
-                          <Icon aria-hidden className="hidden size-3.5 shrink-0 sm:block" />
+                      <TabsTrigger
+                        key={kind}
+                        value={kind}
+                        title={t(`tabs.${kind}`)}
+                        className="data-[state=active]:bg-card h-8 gap-1.5 rounded-md border-0 px-2.5 py-0 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                      >
+                        <Icon aria-hidden="true" className="size-3.5" />
+                        {/* Only the open format is named; the rest are icons with
+                          their name on hover and for a screen reader. */}
+                        <span className="[[data-state=inactive]_&]:sr-only">
                           {t(`tabs.${kind}`)}
                         </span>
-                      </SelectItem>
+                      </TabsTrigger>
                     ))}
-                  </SelectContent>
-                </Select>
+                  </TabsList>
+                </Tabs>
               </div>
-              <Tabs
-                value={tab}
-                onValueChange={(next) => changeFormat(parseTab(next))}
-                className="hidden sm:block"
-              >
-                <TabsList
-                  aria-labelledby="table-format-label"
-                  className="bg-foreground/[0.04] gap-1 rounded-lg p-1 shadow-none"
-                >
-                  {VIEW_TABS.map(({ kind, icon: Icon }) => (
-                    <TabsTrigger
-                      key={kind}
-                      value={kind}
-                      className="data-[state=active]:bg-card gap-1.5 rounded-md border-0 px-3 py-2 text-xs data-[state=active]:border-transparent data-[state=active]:shadow-sm"
-                    >
-                      <Icon aria-hidden="true" className="size-3.5" />
-                      {t(`tabs.${kind}`)}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </div>
-            <ViewSelect
-              kind={tab}
-              views={views}
-              activeViewId={activeView?.id ?? null}
-              onSelect={(value) => {
-                const next = views.find((view) => view.id === value)?.kind ?? tab;
-                if (next !== tab) {
-                  setFormatSelection({
-                    tableId: id,
-                    views: { ...formatViews, [tab]: activeView?.id ?? ALL_RECORDS_VIEW_ID },
+            )}
+            {/* On a phone the format and the saved view are the first row and
+                search sits with its filter, sort and settings on the second -
+                where search alone took a row and the icons a third. */}
+            <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:justify-end">
+              <ViewSelect
+                kind={tab}
+                views={embedded ? views.filter((view) => view.kind === "kanban") : views}
+                activeViewId={activeView?.id ?? null}
+                onSelect={(value) => {
+                  const next = views.find((view) => view.id === value)?.kind ?? tab;
+                  if (next !== tab) {
+                    setFormatSelection({
+                      tableId: id,
+                      views: { ...formatViews, [tab]: activeView?.id ?? ALL_RECORDS_VIEW_ID },
+                    });
+                  }
+                  setViewIdParam(value ?? ALL_RECORDS_VIEW_ID);
+                  setTab(next);
+                }}
+                canCreate={canEdit}
+                matching={matching}
+                extraItems={boardItems}
+                onCreate={async (name, visibility) => {
+                  const created = await createView.mutateAsync({
+                    name,
+                    kind: tab,
+                    visibility,
+                    // A new view keeps what the screen is narrowed by now, and a
+                    // board the column it is grouped by.
+                    config: {
+                      ...emptyViewConfig(),
+                      ...working,
+                      group_by: tab === "kanban" ? groupBy : null,
+                      ...calendarPart,
+                    },
                   });
+                  setViewIdParam(created.id);
+                }}
+                onRename={(viewId, name) => updateView.mutateAsync({ viewId, data: { name } })}
+                meId={meId}
+                onSetVisibility={(viewId, visibility) =>
+                  updateView.mutateAsync({ viewId, data: { visibility } })
                 }
-                setViewIdParam(value ?? ALL_RECORDS_VIEW_ID);
-                setTab(next);
-              }}
-              canCreate={canEdit}
-              matching={matching}
-              onCreate={async (name, visibility) => {
-                const created = await createView.mutateAsync({
-                  name,
-                  kind: tab,
-                  visibility,
-                  // A new view keeps what the screen is narrowed by now, and a
-                  // board the column it is grouped by.
-                  config: {
-                    ...emptyViewConfig(),
-                    ...working,
-                    group_by: tab === "kanban" ? groupBy : null,
-                  },
-                });
-                setViewIdParam(created.id);
-              }}
-              onRename={(viewId, name) => updateView.mutateAsync({ viewId, data: { name } })}
-              meId={meId}
-              onSetVisibility={(viewId, visibility) =>
-                updateView
-                  .mutateAsync({ viewId, data: { visibility } })
-                  .then(() =>
-                    toast.success(tViews(visibility === "shared" ? "nowShared" : "nowPrivate")),
+                onDelete={(viewId) =>
+                  // Deselected only once it is gone: a refused delete (toasted by the
+                  // hook) leaves the view in place and still selected.
+                  removeView.mutateAsync(viewId).then(
+                    () => {
+                      if (viewId === viewIdParam) setViewIdParam(null);
+                    },
+                    () => undefined,
                   )
-              }
-              onDelete={(viewId) =>
-                // Deselected only once it is gone: a refused delete (toasted by the
-                // hook) leaves the view in place and still selected.
-                removeView.mutateAsync(viewId).then(
-                  () => {
-                    if (viewId === viewIdParam) setViewIdParam(null);
-                  },
-                  () => undefined,
-                )
-              }
-            />
+                }
+              />
+            </div>
           </div>
-          <div
-            data-table-view-toolbar
-            className="flex w-full flex-wrap items-center gap-2 [&>button]:min-h-9"
-          >
-            <SearchInput
-              value={searchDraft}
-              onChange={setSearchDraft}
-              placeholder={t("search")}
-              className="min-w-0 max-sm:basis-full sm:w-56 sm:flex-none max-sm:[&>input]:h-11"
-            />
+          <div data-table-view-toolbar className="contents [&>button]:min-h-9">
+            {phoneTable && (
+              <Button
+                type="button"
+                size="icon"
+                className="size-9"
+                variant="outline"
+                aria-label={showGrid ? tGrid("cards") : t("tabs.table")}
+                onClick={() => setShowGrid((value) => !value)}
+              >
+                {showGrid ? <LayoutList /> : <Table2 />}
+              </Button>
+            )}
+            {phoneWorkspace ? (
+              <Button
+                type="button"
+                size="icon"
+                variant={searchDraft ? "secondary" : "outline"}
+                aria-label={t("search")}
+                aria-expanded={searchOpen}
+                onClick={() => setSearchOpen((open) => !open)}
+              >
+                <Search className="size-4" aria-hidden />
+              </Button>
+            ) : (
+              <SearchInput
+                value={searchDraft}
+                onChange={setSearchDraft}
+                placeholder={t("search")}
+                className={`${TABLE_SEARCH} max-sm:[&>input]:h-11`}
+              />
+            )}
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}
               filters={filters}
@@ -778,26 +1086,58 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
             <RecordSortPopover columns={allColumns} sort={sort} onChange={setSort} />
             <ViewSettingsPopover
               controls={
-                tab === "kanban" && groupBy !== null && groupable.length > 1 ? (
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                    {t("kanbanGroupBy")}
-                    <Select
-                      value={groupBy ?? ""}
-                      disabled={groupingPending}
-                      onValueChange={(value) => void chooseGrouping(value)}
-                    >
-                      <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {groupable.map((column) => (
-                          <SelectItem key={column.id} value={column.id}>
-                            {column.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                tab === "kanban" &&
+                groupBy !== null &&
+                (groupable.length > 1 || (activeView?.can_manage && groupColumn)) ? (
+                  <div className="flex flex-col gap-3">
+                    {groupable.length > 1 && (
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+                        {t("kanbanGroupBy")}
+                        <Select
+                          value={groupBy ?? ""}
+                          disabled={groupingPending}
+                          onValueChange={(value) => void chooseGrouping(value)}
+                        >
+                          <SelectTrigger
+                            className="h-(--field-height) w-36"
+                            aria-label={t("kanbanGroupBy")}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {groupable.map((column) => (
+                              <SelectItem key={column.id} value={column.id}>
+                                {column.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    {activeView?.can_manage && groupColumn && (
+                      <KanbanSettings
+                        columns={table.columns}
+                        groupColumn={groupColumn}
+                        config={viewConfig?.kanban ?? {}}
+                        onChange={(next) => saveKanban(activeView, next)}
+                      />
+                    )}
                   </div>
+                ) : calendarConfig && activeView?.can_manage ? (
+                  <CalendarSettings
+                    tableId={id}
+                    columns={table.columns}
+                    config={calendarConfig}
+                    layerNames={layerNames}
+                    onChange={(next) => saveCalendar(activeView, next)}
+                  />
+                ) : timelineConfig && activeView?.can_manage ? (
+                  <TimelineSettings
+                    tableId={id}
+                    columns={table.columns}
+                    config={timelineConfig}
+                    onChange={(next) => saveTimeline(activeView, next)}
+                  />
                 ) : null
               }
               actions={
@@ -812,7 +1152,14 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                         {
                           view: activeView,
                           kind: tab,
-                          config: { ...emptyViewConfig(), ...working },
+                          // The whole view as last asked for - its Kanban lanes, limits
+                          // and sprint included - with what is on screen over it.
+                          config: {
+                            ...emptyViewConfig(),
+                            ...viewConfig,
+                            ...working,
+                            ...calendarPart,
+                          },
                           names: views.map((view) => view.name),
                         },
                         {
@@ -844,27 +1191,6 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 } else setShown(column.id, shown);
               }}
             />
-            {tab === "kanban" && groupBy !== null && groupable.length > 1 && (
-              <div className="text-muted-foreground hidden items-center gap-2 text-xs sm:flex">
-                {t("kanbanGroupBy")}
-                <Select
-                  value={groupBy ?? ""}
-                  disabled={groupingPending}
-                  onValueChange={(value) => void chooseGrouping(value)}
-                >
-                  <SelectTrigger className="h-9 w-36" aria-label={t("kanbanGroupBy")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {groupable.map((column) => (
-                      <SelectItem key={column.id} value={column.id}>
-                        {column.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             {hidden.length > 0 && (
               <div className="col-span-full sm:col-auto">
                 <HiddenColumnsPopover
@@ -880,17 +1206,11 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 size="sm"
                 className="col-span-full sm:col-auto"
                 onClick={() =>
-                  void updateView
-                    .mutateAsync({
-                      viewId: activeView.id,
-                      data: { config: { ...activeView.config, ...working } },
-                    })
-                    .then(
-                      () => toast.success(t("viewSaved")),
-                      // The hook leaves a refused update to its caller; there is
-                      // no dialog here to show it in.
-                      (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
-                    )
+                  // In the same queue as the settings that save themselves, built on
+                  // the config they last asked for, so neither overwrites the other.
+                  void saveConfig(activeView, (config) => ({ ...config, ...working })).then(
+                    (saved) => saved && toast.success(t("viewSaved")),
+                  )
                 }
               >
                 <Save className="h-4 w-4" /> {t("saveView")}
@@ -900,6 +1220,25 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         </div>
 
         <div data-table-view-content className="bg-card flex min-h-0 flex-1 flex-col gap-3">
+          <TableImportsStrip tableId={id} canEdit={canEdit} />
+          {liveColumns
+            .filter((column) => column.fill)
+            .map((column) => (
+              <ColumnFillStrip key={column.id} tableId={id} column={column} canEdit={canEdit} />
+            ))}
+          <CellReviewSheet
+            tableId={id}
+            column={liveColumns.find((column) => column.fill && column.id === reviewParam) ?? null}
+            columns={liveColumns}
+            canEdit={canEdit}
+            onOpenChange={(open) => {
+              if (!open) setReviewParam(null);
+            }}
+            onOpenRecord={(recordId) => {
+              setReviewParam(null);
+              setRecordParam(recordId);
+            }}
+          />
           {viewsError && (
             <Alert className="flex flex-wrap items-center justify-between gap-3">
               <AlertDescription>{getErrorMessage(viewsError, tErrors)}</AlertDescription>
@@ -921,6 +1260,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                 // A bounded height, so the grid scrolls its own rows and draws only those in view.
                 <div className="flex min-h-0 flex-1 flex-col">
                   <TableGridView
+                    cards={phoneTable && !showGrid}
                     recordColumns={liveColumns}
                     tableId={id}
                     viewId={activeView?.id ?? ALL_RECORDS_VIEW_ID}
@@ -936,6 +1276,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     sort={sort}
                     onSort={setSort}
                     onOpenRecord={setOpenRecord}
+                    onMoveColumn={moveColumn}
                   />
                   {(grid.isFetchingNextPage || grid.truncated) && (
                     <p className="text-muted-foreground mt-2 text-center text-xs">
@@ -952,6 +1293,8 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     columns={table.columns}
                     shownColumns={columns}
                     groupByColumnId={groupBy}
+                    kanban={viewConfig?.kanban ?? null}
+                    viewId={activeView?.id ?? null}
                     baseFilters={applied}
                     search={search}
                     sort={sort}
@@ -1000,6 +1343,143 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                   </div>
                 ))}
 
+              {tab === "calendar" &&
+                (activeView && calendarConfig ? (
+                  <TableCalendarView
+                    key={activeView.id}
+                    tableId={id}
+                    viewId={activeView.id}
+                    columns={liveColumns}
+                    config={{ ...calendarConfig, mode: calendarMode }}
+                    canEdit={canEdit}
+                    onModeChange={(mode) => setModePick({ viewId: activeView.id, mode })}
+                    onOpenRecord={setOpenRecord}
+                    onAddRecord={canEdit ? addRecord : undefined}
+                    onLayerNames={setLayerNames}
+                    working={{ filters: applied, search }}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">
+                    <p className="text-base font-semibold tracking-tight">
+                      {t("calendarDateTitle")}
+                    </p>
+                    {dated.length > 0 && canEdit ? (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {t("calendarDateHint")}
+                        </p>
+                        <Select
+                          value=""
+                          disabled={createView.isPending}
+                          onValueChange={(value) => void chooseCalendarDate(value)}
+                        >
+                          <SelectTrigger className="w-56" aria-label={t("calendarDateBy")}>
+                            <SelectValue placeholder={t("calendarDateBy")} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {dated.map((column) => (
+                              <SelectItem key={column.id} value={column.id}>
+                                {column.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {dated.length > 0 ? t("calendarAskEditor") : t("calendarNoDates")}
+                        </p>
+                        {canManage && dated.length === 0 && (
+                          <Button size="sm" onClick={() => setAddingColumn(true)}>
+                            <Plus className="h-4 w-4" /> {t("kanbanAddColumn")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+
+              {tab === "timeline" &&
+                (activeView && timelineConfig ? (
+                  <TableTimelineView
+                    key={activeView.id}
+                    tableId={id}
+                    viewId={activeView.id}
+                    columns={liveColumns}
+                    config={{ ...timelineConfig, scale: timelineScale }}
+                    canEdit={canEdit}
+                    onScaleChange={(scale) => setScalePick({ viewId: activeView.id, scale })}
+                    onOpenRecord={setOpenRecord}
+                    working={{ filters: applied, search }}
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-3 px-9 py-24 text-center sm:py-32">
+                    <p className="text-base font-semibold tracking-tight">{t("timelineTitle")}</p>
+                    {startable.length > 0 && canEdit ? (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {t("timelineHint")}
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                          <Select
+                            value={timelineStart ?? ""}
+                            disabled={createView.isPending}
+                            onValueChange={setTimelineStart}
+                          >
+                            <SelectTrigger className="w-44" aria-label={t("timelineStart")}>
+                              <SelectValue placeholder={t("timelineStart")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {startable.map((column) => (
+                                <SelectItem key={column.id} value={column.id}>
+                                  {column.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Select
+                            value=""
+                            disabled={timelineStart === null || createView.isPending}
+                            onValueChange={(value) =>
+                              void chooseTimelineEnd(timelineStart as string, value)
+                            }
+                          >
+                            <SelectTrigger className="w-44" aria-label={t("timelineEnd")}>
+                              <SelectValue placeholder={t("timelineEnd")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {startable
+                                .filter(
+                                  (column) =>
+                                    column.id !== timelineStart &&
+                                    column.type ===
+                                      startable.find((start) => start.id === timelineStart)?.type,
+                                )
+                                .map((column) => (
+                                  <SelectItem key={column.id} value={column.id}>
+                                    {column.label}
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-muted-foreground max-w-md text-sm">
+                          {startable.length > 0 ? t("timelineAskEditor") : t("timelineNoDates")}
+                        </p>
+                        {canManage && startable.length === 0 && (
+                          <Button size="sm" onClick={() => setAddingColumn(true)}>
+                            <Plus className="h-4 w-4" /> {t("kanbanAddColumn")}
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+
               {tab === "list" && (
                 <>
                   <TableListView
@@ -1023,6 +1503,16 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
               )}
             </>
           )}
+          {phoneWorkspace && searchOpen && (
+            <div ref={focusRecordSearch} className="flex shrink-0 items-center gap-2 px-3 pb-3">
+              <SearchInput
+                value={searchDraft}
+                onChange={setSearchDraft}
+                placeholder={t("search")}
+                className="min-w-0 flex-1 [&>input]:h-12 [&>input]:rounded-2xl [&>input]:shadow-sm"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -1031,7 +1521,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         columns={table.columns}
         record={openRecord}
         open={!!openRecord}
-        onOpenChange={(open) => !open && setOpenRecord(null)}
+        onOpenChange={(open) => !open && closeRecord()}
         canEdit={canEdit}
         // Advances the open record only. A commit that lands after the sheet
         // closed must not reopen it, nor swap in a different record - nor
@@ -1055,6 +1545,45 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                   input.id === column.id ? { ...input, label } : input,
                 ),
                 () => setRenaming(null),
+              )
+            }
+          />
+          <ChangeTypeDialog
+            table={table}
+            column={retyping}
+            onOpenChange={(open) => !open && setRetyping(null)}
+            isSaving={changeSchema.isPending}
+            error={changeSchema.error}
+            onChange={(change) =>
+              changeSchema.mutate(change, { onSuccess: () => setRetyping(null) })
+            }
+          />
+          <ColumnFillDialog
+            table={table}
+            column={filling}
+            onOpenChange={(open) => !open && setFilling(null)}
+            isSaving={changeSchema.isPending}
+            error={changeSchema.error}
+            onSave={(column, fill) =>
+              changeSchema.mutate(
+                {
+                  expected_version: table.schema_version,
+                  columns: currentColumns(table.columns).map((input) => {
+                    if (input.id !== column.id) return input;
+                    const { fill: _previous, ...rest } = input;
+                    return fill === null ? rest : { ...rest, fill };
+                  }),
+                },
+                {
+                  // Saved, the dialog stays open on the column as it now is: the
+                  // estimate and Start are what come next.
+                  onSuccess: (saved) =>
+                    setFilling(
+                      fill === null
+                        ? null
+                        : (saved.columns.find((candidate) => candidate.id === column.id) ?? null),
+                    ),
+                },
               )
             }
           />
@@ -1111,7 +1640,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
       {canEdit && (
         <ImportCsvDialog
           tableId={id}
-          columns={liveColumns.filter((column) => !COMPUTED_TYPES.has(column.type))}
+          columns={liveColumns.filter((column) => !READ_ONLY_TYPES.has(column.type))}
           open={importing}
           onOpenChange={setImporting}
         />
@@ -1135,9 +1664,9 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
           open={schemaOpen}
           onOpenChange={setSchemaOpen}
           table={table}
-          onSave={(cols) =>
+          onSave={(cols, retyping) =>
             changeSchema.mutate(
-              { expected_version: table.schema_version, columns: cols },
+              { expected_version: table.schema_version, columns: cols, ...retyping },
               { onSuccess: () => setSchemaOpen(false) },
             )
           }

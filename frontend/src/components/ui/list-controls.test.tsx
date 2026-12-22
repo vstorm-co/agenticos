@@ -185,6 +185,23 @@ describe("SearchInput", () => {
     expect(screen.getByRole("textbox")).toHaveFocus();
   });
 
+  it("keeps the dock in place from pressing Clear through releasing it", async () => {
+    const change = vi.fn();
+    const user = userEvent.setup();
+    render(<SearchInput phoneDock value="invoice" onChange={change} placeholder="Find files…" />);
+    const input = screen.getByRole("textbox");
+    await user.click(input);
+    await user.pointer({
+      target: screen.getByRole("button", { name: "Clear search" }),
+      keys: "[MouseLeft>]",
+    });
+    expect(input).toHaveFocus();
+    expect(change).not.toHaveBeenCalled();
+    await user.pointer("[/MouseLeft]");
+    expect(change).toHaveBeenCalledExactlyOnceWith("");
+    expect(input).toHaveFocus();
+  });
+
   it("uses Escape to clear before dismissing the surrounding panel", async () => {
     const change = vi.fn();
     const outer = vi.fn();
@@ -244,19 +261,9 @@ it.each(["sheet", "dialog"] as const)(
   },
 );
 
-it("keeps a primary-list pager at one page with both directions disabled", () => {
-  render(
-    <Pager
-      showSinglePage
-      page={0}
-      pageCount={1}
-      matched={4}
-      total={4}
-      onPage={vi.fn()}
-      counted="4 servers"
-    />,
+it("draws no pager over one page", () => {
+  const { container } = render(
+    <Pager page={0} pageCount={1} matched={4} total={4} onPage={vi.fn()} counted="4 servers" />,
   );
-  expect(screen.getByText("1 / 1")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  expect(container).toBeEmptyDOMElement();
 });

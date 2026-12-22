@@ -6,7 +6,6 @@ from uuid import UUID
 
 from app.core.exceptions import AppException, EmbeddingBudgetError
 from app.db.vector_tables import VectorScope, VectorWriterKind
-from app.services.rag.docling import DoclingRefused
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.image_describer import ImageModelUnusable
@@ -15,9 +14,9 @@ from app.services.rag.models import (
     DocumentInfo,
     IngestionResult,
     IngestionStatus,
-    IngestionWarnings,
     PictureFailures,
 )
+from app.services.rag.parser_errors import ParserRefused
 from app.services.rag.vectorstore import BaseVectorStore, KnowledgeBaseRemovedError
 
 logger = logging.getLogger(__name__)
@@ -31,6 +30,30 @@ class _CollectionRemoved(AppException):
     keeps its row (#1382), so the message is one of ours and may be stored."""
 
     message = "The collection was removed while this file was parsed"
+
+
+@dataclass(frozen=True)
+class PictureRetry:
+    """The published index and counts a picture retry must improve on."""
+
+    vector_id: str
+    attempt: int
+    previous: PictureFailures
+
+    def prepare_replacement(self, document: Document) -> None:
+        """Keep the original vector id, and refuse a replacement with no gain."""
+        outcome = document.picture_outcome
+        if (
+            outcome is None
+            or outcome.total != self.previous.total
+            or outcome.failed >= self.previous.failed
+        ):
+            raise ParserRefused(
+                message="No additional pictures were described. The previous index was kept."
+            )
+        document.id = self.vector_id
+        for chunk in document.chunked_pages or []:
+            chunk.parent_doc_id = document.id
 
 
 @dataclass(frozen=True)
@@ -189,6 +212,7 @@ class IngestionService:
         *,
         still_wanted: Callable[[], Awaitable[bool]] | None = None,
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
+        picture_retry: PictureRetry | None = None,
         rag_document_id: UUID | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
@@ -241,10 +265,12 @@ class IngestionService:
         try:
             document: Document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
-        except DoclingRefused as exc:
-            # Its own refusal: retrying the same file against the same server
-            # says the same thing, so the worker ends the document instead.
-            logger.warning("Docling refused %s", filepath.name)
+            if picture_retry is not None:
+                picture_retry.prepare_replacement(document)
+        except ParserRefused as exc:
+            # The server's own refusal: retrying the same file against the same
+            # server says the same thing, so the worker ends the document instead.
+            logger.warning("The document parser refused %s", filepath.name)
             return self._failed(
                 exc, stage=IngestionStage.PARSE, filename=filepath.name, refused=True
             )
@@ -290,7 +316,7 @@ class IngestionService:
             document.metadata.document_type = filetype.lower() if filetype else None
 
             existing_id = None
-            if replace:
+            if replace and picture_retry is None:
                 existing_id = (
                     await self.existing_document(
                         collection_name,
@@ -329,11 +355,19 @@ class IngestionService:
 
             try:
                 document.metadata.writer_kind = self._writer_kind
-                await self.store.insert_document(
-                    collection_name=collection_name,
-                    document=document,
-                    scope=self._scope,
-                )
+                if picture_retry is not None:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                        refresh_attempt=picture_retry.attempt,
+                    )
+                else:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                    )
             except KnowledgeBaseRemovedError as exc:
                 # Lost the race with a delete (#2561, #2747): expected, no traceback.
                 logger.info(
@@ -380,22 +414,13 @@ class IngestionService:
                 },
             )
 
-            outcome = document.picture_outcome
             return IngestionResult(
                 status=IngestionStatus.DONE,
                 document_id=document.id,
                 message=f"Successfully {action} '{filepath.name}'",
                 chunk_count=chunk_count,
                 replaced_document_id=existing_id,
-                warnings=(
-                    IngestionWarnings(
-                        image_description=PictureFailures(
-                            failed=outcome.failed, total=outcome.total
-                        )
-                    )
-                    if outcome is not None and outcome.failed
-                    else None
-                ),
+                warnings=document.ingestion_warnings(),
             )
 
         except EmbeddingBudgetError:

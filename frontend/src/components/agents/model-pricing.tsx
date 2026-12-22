@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { MoreOptions } from "@/components/ui/more-options";
 import type { TokenPricing } from "@/types/providers";
 
 const RATES = ["input", "output", "cache_read", "cache_write"] as const;
@@ -40,12 +41,14 @@ export function validTokenPricing(value: TokenPricing | null): boolean {
 }
 
 export function ModelPricing({
+  inline = false,
   value,
   automatic,
   disabled,
   onChange,
   currencies = ["USD"],
 }: {
+  inline?: boolean;
   value: TokenPricing | null;
   currencies?: string[];
   automatic?: TokenPricing | null;
@@ -54,9 +57,9 @@ export function ModelPricing({
 }) {
   const t = useTranslations("modelPricing");
   const id = useId();
-  return (
+  const fields = (
     <fieldset disabled={disabled} className="space-y-3">
-      <legend className="text-sm font-medium">{t("title")}</legend>
+      <legend className={inline ? "text-sm font-medium" : "sr-only"}>{t("title")}</legend>
       <p className="text-muted-foreground text-xs">
         {t(automatic ? "automaticAvailable" : "automaticUnavailable")}
       </p>
@@ -145,5 +148,12 @@ export function ModelPricing({
         </div>
       )}
     </fieldset>
+  );
+  return inline ? (
+    fields
+  ) : (
+    <MoreOptions label={t("title")} defaultOpen={value !== null}>
+      {fields}
+    </MoreOptions>
   );
 }

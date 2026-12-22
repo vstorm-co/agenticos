@@ -117,6 +117,11 @@ describe("ProviderIcon", () => {
     "stav",
     "martllm",
     "requesty",
+    "atlara",
+    "straitly",
+    "bf16",
+    "worldrouter",
+    "cheaper_inference",
     "typesafe",
     "system-one",
   ])("draws a visible mark instead of a letter for %s", (provider) => {

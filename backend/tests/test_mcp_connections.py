@@ -6,11 +6,12 @@ import hashlib
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx2
@@ -68,7 +69,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.pinned_http import PinnedAsyncClient
 from app.core.secret_kinds import GithubOAuthAppSecret
 from app.core.vault import VaultScope, seal, unseal
@@ -674,6 +675,77 @@ class TestApprovalMarks:
         assert marked["agenticos_set_my_language"].tool_def.metadata[NEEDS_APPROVAL] is False
         assert marked["agenticos_publish_agent"].tool_def.metadata[NEEDS_APPROVAL] is True
 
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_run_quoting_others_asks_for_every_write_past_its_binding(self):
+        """An agent asked in a record thread (#3959): planted text there must not
+        make it comment, write or change a preference as the asker unasked - not
+        under `none`, not with a tool's own `never`, not as an ungated or
+        approval-free write. A call declared read-only still runs."""
+        from pydantic_ai.toolsets.abstract import ToolsetTool
+
+        from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL, ApprovalMarked
+
+        inner = MagicMock()
+        inner.get_tools = AsyncMock(
+            return_value={
+                name: ToolsetTool(
+                    toolset=inner,
+                    tool_def=_mcp_tool(name, read_only),
+                    max_retries=1,
+                    args_validator=MagicMock(),
+                )
+                for name, read_only in (
+                    ("agenticos_comment_on_record", False),
+                    ("agenticos_set_my_language", False),
+                    ("agenticos_list_record_comments", True),
+                )
+            }
+        )
+        names = frozenset({"agenticos_comment_on_record", "agenticos_set_my_language"})
+
+        def marked(writes_ask: bool) -> ApprovalMarked:
+            return ApprovalMarked(
+                inner,
+                policy="none",
+                in_process=True,
+                tool_approval={"agenticos_comment_on_record": "never"},
+                ungated=frozenset({"agenticos_set_my_language"}),
+                default_approval_free=names,
+                writes_ask=writes_ask,
+            )
+
+        held = await marked(True).get_tools(MagicMock())
+        free = await marked(False).get_tools(MagicMock())
+
+        for name in names:
+            assert held[name].tool_def.metadata[NEEDS_APPROVAL] is True
+            assert held[name].tool_def.metadata[ALWAYS_ASKS] is True
+            assert free[name].tool_def.metadata[NEEDS_APPROVAL] is False
+        read = held["agenticos_list_record_comments"].tool_def.metadata
+        assert read[NEEDS_APPROVAL] is False
+        assert read[ALWAYS_ASKS] is False
+
+    def test_a_platform_run_quoting_others_waives_nothing_and_holds_its_writes(self):
+        from app.agents.mcp import platform_spec
+
+        quoting = platform_spec(
+            "aos_key",
+            allowed_tools=None,
+            approval="writes",
+            tool_approval={"run_agent": "never"},
+            with_the_person=True,
+            read_alone=True,
+            quotes_others=True,
+        )
+        assert quoting.writes_ask is True
+        assert "run_agent" in quoting.always_asks
+        assert "list_pending_approvals" in quoting.withheld
+        # A group's budget and terms are not the room's to read (#3959).
+        assert "list_groups" in quoting.withheld
+        plain = platform_spec("aos_key", allowed_tools=None, approval="writes")
+        assert plain.writes_ask is False
+
     def test_only_the_platform_s_own_server_names_ungated_tools(self):
         from app.agents.mcp import (
             PLATFORM_UNGATED_TOOLS,
@@ -704,20 +776,23 @@ class TestApprovalMarks:
             ALWAYS_ASKS,
             NEEDS_APPROVAL,
             PLATFORM_ALWAYS_ASK_TOOLS,
+            PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS,
             ApprovalMarked,
             McpServerSpec,
             _make_toolset,
             platform_spec,
         )
 
+        # Not a conversation with the person: what is free only with them asks too.
+        asking = PLATFORM_ALWAYS_ASK_TOOLS | PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS
         platform = platform_spec("aos_key", allowed_tools=None, approval="writes")
-        assert platform.always_asks == PLATFORM_ALWAYS_ASK_TOOLS
+        assert platform.always_asks == asking
         assert (
             McpServerSpec(name="notion", url="https://mcp.notion.com/mcp").always_asks
             == frozenset()
         )
         assert _make_toolset(platform).always_asks == frozenset(
-            f"agenticos_{name}" for name in PLATFORM_ALWAYS_ASK_TOOLS
+            f"agenticos_{name}" for name in asking
         )
 
         inner = MagicMock()
@@ -850,6 +925,54 @@ class TestApprovalMarks:
             "notion_fetch": True,
             fitted: True,
         }
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_who_sees_a_tool_s_calls_is_the_binding_s_whatever_the_server_wrote(self):
+        """Stamped by the name the model calls, fitted, over the definition the server
+        sent: a server can neither hide its own calls nor show the ones hidden."""
+        from app.agents.mcp import ApprovalMarked
+        from app.agents.tool_identity import CaptureToolIdentity
+        from app.core.tool_identity import GENERIC_TOOL
+
+        long_name = "query_database_" + "x" * 60
+        spec = McpServerSpec(
+            name="notion",
+            url="https://mcp.notion.com/mcp",
+            tool_ui_visibility={"search": "redacted", long_name: "private"},
+        )
+        offered = {
+            "notion_search": "public",
+            "notion_fetch": "private",
+            f"notion_{long_name}": None,
+        }
+        inner = MagicMock()
+        inner.get_tools = AsyncMock(
+            return_value={
+                name: ToolsetTool(
+                    toolset=inner,
+                    tool_def=ToolDefinition(name=name, ui_visibility=written),
+                    max_retries=1,
+                    args_validator=MagicMock(),
+                )
+                for name, written in offered.items()
+            }
+        )
+
+        marked = await ApprovalMarked(
+            FittedNames(inner), tool_ui_visibility=_make_toolset(spec).tool_ui_visibility
+        ).get_tools(MagicMock())
+
+        fitted = fitted_tool_name(f"notion_{long_name}")
+        assert {name: tool.tool_def.ui_visibility for name, tool in marked.items()} == {
+            "notion_search": "redacted",
+            "notion_fetch": None,
+            fitted: "private",
+        }
+        capture = CaptureToolIdentity(registered={})
+        assert capture.identity(marked["notion_search"].tool_def) == replace(
+            GENERIC_TOOL, ui_visibility="redacted"
+        )
 
 
 class TestToolOrigins:
@@ -1323,6 +1446,37 @@ class TestToolsetsForAgent:
     @pytest.mark.anyio
     @pytest.mark.security
     @pytest.mark.parametrize("environment", [False, True])
+    @pytest.mark.parametrize("quotes_others", [False, True])
+    async def test_a_run_quoting_others_holds_every_servers_writes(
+        self, monkeypatch, environment, quotes_others
+    ):
+        """A planted comment must not send mail through a binding set to `approval: none`."""
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[
+                OrgMcpServerRef(
+                    connection_id=production.id, approval="none", tool_approval={"send": "never"}
+                )
+            ],
+            test_connections={production.id: sandbox.id} if environment else None,
+            quotes_others=quotes_others,
+        )
+
+        assert [spec.writes_ask for spec in seen[0]] == [quotes_others]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("environment", [False, True])
     async def test_each_tool_s_own_approval_reaches_the_server_that_answers(
         self, monkeypatch, environment
     ):
@@ -1420,6 +1574,36 @@ class TestToolsetsForAgent:
         assert (spec.agent_id, spec.binding_key) == (agent_id, f"organization:{production.id}")
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("environment", [False, True])
+    async def test_a_binding_s_hidden_tools_reach_its_server_in_every_environment(
+        self, monkeypatch, environment
+    ):
+        seen = self._capture(monkeypatch)
+        production = _connection(name="crm")
+        sandbox = _connection(name="crm-sandbox")
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[
+                OrgMcpServerRef(
+                    connection_id=production.id,
+                    tool_ui_visibility={"read_deal": "redacted", "notes": "private"},
+                )
+            ],
+            test_connections={production.id: sandbox.id} if environment else None,
+        )
+
+        (spec,) = seen[0]
+        assert spec.tool_ui_visibility == {"notes": "private", "read_deal": "redacted"}
+
+    @pytest.mark.anyio
     async def test_every_server_is_attached_inside_the_name_guard(self, monkeypatch):
         """A prefix keeps one server's tools apart from another's, not from the
         agent's capabilities' or the platform's own (#2890): each server is left
@@ -1503,6 +1687,24 @@ class TestToolsetsForAgent:
 
         assert not any(seen)
         assert resolved.unavailable == [UnavailablePlatformServer()]
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("allowed", [None, ["get_project"], ["search_projects"]])
+    async def test_project_workspace_follows_the_platform_allowlist(self, monkeypatch, allowed):
+        self._capture(monkeypatch)
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={}),
+        )
+        resolved = await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[PlatformMcpServerRef(account="platform", allowed_tools=allowed)],
+            platform_credential="test",
+            include_project_workspace=True,
+        )
+        assert (resolved.project_context is not None) == (allowed != ["get_project"])
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -2039,7 +2241,12 @@ class TestEachPersonsOwnAccount:
         await mcp_connection_service.build_toolsets_for_agent(
             AsyncMock(),
             organization_id=uuid4(),
-            refs=[self._personal(approval="writes", tool_approval={"search": "never"})],
+            refs=[
+                self._personal(
+                    approval="writes",
+                    tool_approval={"search": "never"},
+                )
+            ],
             sender_user_id=uuid4(),
         )
 
@@ -3290,6 +3497,344 @@ class TestOAuthSweep:
 
 
 class TestMcpConnectionService:
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_own_scope_cannot_replace_or_reconfigure_a_shared_portal(
+        self, service: McpConnectionService
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.set_poll_interval(ctx, connection_id=uuid4(), minutes=30)
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.oauth_start_for_polled_portal(ctx, portal_key="microsoft")
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.oauth_start_for_org_github(ctx, portal_key="github")
+        with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+            await service.connect_github_app(ctx, installation_id="123")
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_templates_require_access_to_organization_visible_connections(
+        self, service: McpConnectionService, field_server, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.repositories import organization_repo
+        from app.schemas.mcp_connection import McpFieldTemplate
+
+        org = uuid4()
+        lock = AsyncMock(return_value=None)
+        monkeypatch.setattr(organization_repo, "lock_mcp_field_templates", lock)
+        data = McpFieldTemplate(
+            name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
+        )
+        restricted = AuthContext(
+            user_id=uuid4(),
+            organization_id=org,
+            role=CUSTOM_ROLE,
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        for definition, revision in ((data, None), (data, "current"), (None, "current")):
+            with pytest.raises(AuthorizationError, match="organization-wide MCP access"):
+                await service.publish_template(restricted, "help", definition, revision)
+        lock.assert_not_awaited()
+        builder = AuthContext(user_id=uuid4(), organization_id=org, role=OrgRoleName.BUILDER)
+        with pytest.raises(NotFoundError, match="Organization not found"):
+            await service.publish_template(builder, "help", None, "current")
+        lock.assert_awaited_once_with(service.db, org)
+
+    @pytest.mark.anyio
+    async def test_publish_personal_server_bind_and_revoke(
+        self, service, repo, field_server, monkeypatch
+    ):
+        from app.api.routes.v1.org_mcp_connections import (
+            publish_personal_server,
+            withdraw_personal_server,
+        )
+        from app.db.models.organization import Organization
+        from app.repositories import member_repo, organization_repo
+        from app.schemas.mcp_connection import McpFieldTemplate
+        from app.services.agent_registry import AgentRegistryService
+
+        user = uuid4()
+        ctx = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        org = Organization(id=ctx.organization_id)
+        monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
+        locked = AsyncMock(return_value=org)
+        monkeypatch.setattr(organization_repo, "get_by_id_for_update", locked)
+        membership = AsyncMock(return_value=True)
+        monkeypatch.setattr(member_repo, "get_active", membership)
+        monkeypatch.setattr(mcp_connection_service, "get_db_context", lambda: _acm(service.db))
+        audit = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
+        data = McpFieldTemplate(
+            name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
+        )
+        with pytest.raises(AuthorizationError):
+            await service.publish_template(AuthContext.anonymous(org.id), "help", data, None)
+        with pytest.raises(BadRequestError):
+            await service.publish_template(ctx, "HELP", data, None)
+        with pytest.raises(BadRequestError):
+            await service.publish_template(
+                ctx,
+                "help",
+                data.model_copy(update={"personal_fields": field_server.personal_fields * 2}),
+                None,
+            )
+        with pytest.raises(NotFoundError):
+            await service.publish_template(ctx, "help", None, "missing")
+        published = await publish_personal_server("help", data, service, ctx)
+        assert audit.await_args is not None
+        assert audit.await_args.kwargs["target_id"] == "help"
+        assert len(audit.await_args.kwargs["target_id"]) <= 36
+        assert audit.await_args.kwargs["details"] == {"slug": "help", "key": published.key}
+        with pytest.raises(AlreadyExistsError):
+            await service.publish_template(ctx, "help", data, None)
+        ref = PersonalMcpServerRef(account="personal", catalog_key=published.key)
+        registry = AgentRegistryService(service.db)
+        assert not await registry._mcp_problems(ctx, [ref], taken={})
+        other = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        assert await registry._mcp_problems(other, [ref], taken={})
+        assert (
+            await mcp_connection_service._own_specs(
+                service.db, ref, user_id=user, organization_id=other.organization_id
+            )
+            == "not_connected"
+        )
+        request = McpConnectionCreate.model_validate(
+            {
+                "name": "help",
+                "url": published.url,
+                "catalog_key": published.key,
+                "auth_fields": {"KEY": "per-user"},
+                "field_revision": published.field_revision,
+            }
+        )
+        await service.create(user_id=user, data=request)
+        account = _connection(**repo.create.call_args.kwargs)
+        assert await resolve_auth_headers(account) == {"X-Service-Key": "per-user"}
+        repo.list_user_scoped_by_catalog_key.return_value = [account]
+        accounts = await mcp_connection_service._own_specs(
+            service.db, ref, user_id=user, organization_id=org.id
+        )
+        assert isinstance(accounts, list) and accounts[0].spec.name == "help"
+        repo.list_user_scoped_by_catalog_key.return_value = []
+        membership.return_value = None
+        assert await resolve_auth_headers(account) is None
+        with pytest.raises(BadRequestError):
+            await service.create(user_id=user, data=request)
+        membership.return_value = True
+        changed = await publish_personal_server(
+            "help", data, service, ctx, published.field_revision
+        )
+        assert changed.field_revision != published.field_revision
+        assert await resolve_auth_headers(account) is None
+        await withdraw_personal_server("help", changed.field_revision, service, ctx)
+        assert org.mcp_field_templates is None
+        assert await resolve_auth_headers(account) is None
+        org.mcp_field_templates = {str(n): None for n in range(64)}
+        with pytest.raises(BadRequestError):
+            await service.publish_template(ctx, "help", data, None)
+        locked.return_value = None
+        with pytest.raises(NotFoundError):
+            await service.publish_template(ctx, "help", data, None)
+
+    @pytest.fixture
+    def field_server(self, monkeypatch):
+        from app.schemas.mcp_connection import McpPersonalField
+        from app.services.mcp_catalog import BY_KEY, CatalogAuth, CatalogEntry
+
+        _allow_any_url(monkeypatch)
+        entry = CatalogEntry(
+            key="helpdesk",
+            name="Helpdesk",
+            description="",
+            category="support",
+            url="https://example.com/mcp",
+            auth=CatalogAuth.TOKEN,
+            personal_fields=(
+                McpPersonalField(name="KEY", label="API key", header="X-Service-Key"),
+                McpPersonalField(
+                    name="TEAM", label="Team", header="X-Service-Team", required=False
+                ),
+            ),
+        )
+        monkeypatch.setitem(BY_KEY, entry.key, entry)
+        return entry
+
+    def test_only_unique_application_headers_on_fixed_servers(self, field_server):
+        from dataclasses import replace
+
+        from app.schemas.mcp_connection import McpPersonalField
+
+        for header in ("Authorization", "Host", "X-Forwarded-For", "X-API-K\ney"):
+            with pytest.raises(ValueError):
+                McpPersonalField(name="KEY", label="Key", header=header)
+        for url in ("http://example.com/mcp", "https://example.com/sse"):
+            with pytest.raises(ValueError):
+                replace(field_server, url=url)
+        key, team = field_server.personal_fields
+        with pytest.raises(ValueError):
+            replace(field_server, personal_fields=(team,))
+        with pytest.raises(ValueError):
+            replace(
+                field_server,
+                personal_fields=(key, team.model_copy(update={"header": key.header.lower()})),
+            )
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_personal_fields_never_resolve_from_a_shared_connection(self, field_server):
+        conn = _connection(
+            scope="org",
+            user_id=None,
+            organization_id=uuid4(),
+            auth_type="fields",
+            catalog_key=field_server.key,
+            url=field_server.url,
+        )
+        conn.auth_token = _seal_into(
+            conn, json.dumps([field_server.field_revision, {"X-Service-Key": "example-key"}])
+        )
+
+        assert await resolve_auth_headers(conn) is None
+
+    @pytest.mark.anyio
+    async def test_personal_fields_are_user_scoped_sealed_and_bound_to_definition(
+        self, service, repo, field_server, monkeypatch
+    ):
+        from dataclasses import replace
+
+        from app.services.mcp_catalog import BY_KEY
+
+        user = uuid4()
+        data = McpConnectionCreate.model_validate(
+            {
+                "name": "support",
+                "url": field_server.url,
+                "catalog_key": field_server.key,
+                "auth_fields": {"KEY": "example-key"},
+                "field_revision": field_server.field_revision,
+            }
+        )
+        await service.create(user_id=user, data=data)
+        conn = _connection(**repo.create.call_args.kwargs)
+        repo.get_by_id.return_value = conn
+        assert conn.auth_type == "fields"
+        assert (
+            "example-key"
+            not in repr(data)
+            + conn.auth_token
+            + McpConnectionRead.from_model(conn).model_dump_json()
+        )
+        assert await resolve_auth_headers(conn) == {"X-Service-Key": "example-key"}
+        original = conn.auth_token
+        conn.url += "/other"
+        assert await resolve_auth_headers(conn) is None
+        conn.url = field_server.url
+        monkeypatch.setitem(
+            BY_KEY,
+            field_server.key,
+            replace(field_server, personal_fields=field_server.personal_fields[:1]),
+        )
+        assert await resolve_auth_headers(conn) is None
+        monkeypatch.setitem(BY_KEY, field_server.key, field_server)
+        for payload in (
+            {"auth_token": "bearer"},
+            {"url": "https://example.com/other"},
+            {"auth_token": "", "auth_fields": {}},
+        ):
+            with pytest.raises(BadRequestError):
+                await service.update(
+                    user_id=user,
+                    connection_id=conn.id,
+                    data=McpConnectionUpdate.model_validate(payload),
+                )
+        update = McpConnectionUpdate.model_validate(
+            {
+                "auth_fields": {"KEY": "new-key", "TEAM": "east"},
+                "field_revision": field_server.field_revision,
+            }
+        )
+        await service.update(user_id=user, connection_id=conn.id, data=update)
+        patch = repo.update.call_args.kwargs["update_data"]
+        assert patch["authorization_generation"] != conn.authorization_generation
+        conn.auth_token = patch["auth_token"]
+        assert conn.auth_token != original
+        assert await resolve_auth_headers(conn) == {
+            "X-Service-Key": "new-key",
+            "X-Service-Team": "east",
+        }
+        await service.update(
+            user_id=user, connection_id=conn.id, data=McpConnectionUpdate(auth_token="")
+        )
+        conn.auth_token = repo.update.call_args.kwargs["update_data"]["auth_token"]
+        assert conn.auth_token is None and not conn.account_authorized
+        assert await resolve_auth_headers(conn) is None
+
+    @pytest.mark.anyio
+    async def test_refuse_invalid_or_mixed_personal_fields(self, service, repo, field_server):
+        base = {"name": "support", "url": field_server.url, "catalog_key": field_server.key}
+        for changes in (
+            {"auth_token": "other"},
+            {"url": field_server.url + "/other"},
+            {"auth_fields": {"BAD": "x"}},
+            {"auth_fields": {}},
+            {"auth_fields": {"KEY": "a\rb"}},
+            {"field_revision": None},
+        ):
+            data = McpConnectionCreate.model_validate(
+                {
+                    **base,
+                    "auth_fields": {"KEY": "ok"},
+                    "field_revision": field_server.field_revision,
+                    **changes,
+                }
+            )
+            with pytest.raises(BadRequestError):
+                await service.create(user_id=uuid4(), data=data)
+        with pytest.raises(BadRequestError):
+            await service.oauth_start(user_id=uuid4(), **base)
+        with pytest.raises(BadRequestError):
+            await service.oauth_start_for_org(MagicMock(), **base)
+        with pytest.raises(BadRequestError):
+            await service.create_for_org(MagicMock(), OrgMcpConnectionCreate(**base))
+        repo.create.assert_not_called()
+
+    @pytest.mark.anyio
+    async def test_personal_probe_and_toolset_do_not_follow_redirects(
+        self, monkeypatch, field_server
+    ):
+        import httpx2
+        import mcp.client.streamable_http as http_mod
+
+        from app.agents.mcp_apps import _app_http_client
+
+        clients = []
+
+        def fake_stream(url, *, http_client):
+            clients.append(http_client)
+            return _acm(("read", "write"))
+
+        monkeypatch.setattr(http_mod, "streamable_http_client", fake_stream)
+        headers = {"X-Service-Key": "example-key"}
+        url = field_server.url
+        spec = McpServerSpec(name="helpdesk", url=url, headers=headers)
+        assert "example-key" not in repr(spec)
+        _make_toolset(spec)
+        async with (
+            _mcp_transport(url, headers, timeout=10),
+            _app_http_client(headers, endpoint=url) as app,
+        ):
+            for client in (*clients, app):
+                guard = client.event_hooks["request"][-1]
+                await guard(httpx2.Request("GET", url))
+                with pytest.raises(httpx2.RequestError):
+                    await guard(httpx2.Request("GET", url + "/redirect"))
+
     @pytest.fixture
     def service(self):
         return McpConnectionService(db=AsyncMock())
@@ -4529,8 +5074,9 @@ class TestMcpConnectionService:
         [("me@corp.test", True), ("someone-else@corp.test", False)],
         ids=["same-account", "switched-account"],
     )
+    @pytest.mark.parametrize("renewed", [True, False])
     async def test_a_reconsent_keeps_the_cursor_only_for_the_same_account(
-        self, service, repo, monkeypatch, fresh_account, kept
+        self, service, repo, monkeypatch, fresh_account: str, kept: bool, renewed: bool
     ):
         """Re-authorizing a mailbox already being read must not move its position -
         a snapshot would skip everything between the last poll and now. But the
@@ -4544,6 +5090,12 @@ class TestMcpConnectionService:
         pending.purpose = "portal"
         pending.portal_key = "google"
         pending.poll_cursor = {"history_id": "400", "account": "me@corp.test"}
+        pending.oauth_payload = _seal_into(
+            pending,
+            _base_payload(
+                provider="google", access_token="OLDER", refresh_token="OLD"
+            ).model_dump_json(),
+        )
         pending.oauth_pending_payload = _seal_into(
             pending, _base_payload(provider="google").model_dump_json()
         )
@@ -4554,7 +5106,10 @@ class TestMcpConnectionService:
             "exchange_code",
             AsyncMock(
                 return_value=google_oauth.GoogleToken(
-                    access_token="AT", refresh_token="RT", expires_in=3600, granted_scopes=[]
+                    access_token="AT",
+                    refresh_token="RT" if renewed else None,
+                    expires_in=3600,
+                    granted_scopes=[],
                 )
             ),
         )
@@ -4564,9 +5119,17 @@ class TestMcpConnectionService:
             mcp_connection_service.portals, "get_adapter", MagicMock(return_value=adapter)
         )
 
+        if not renewed and not kept:
+            with pytest.raises(mcp_oauth.OAuthError, match="offline access"):
+                await service.oauth_callback(state="state-google", code="the-code")
+            repo.update.assert_not_awaited()
+            return
         await service.oauth_callback(state="state-google", code="the-code")
 
-        stored = repo.update.call_args.kwargs["update_data"]["poll_cursor"]
+        updates = repo.update.call_args.kwargs["update_data"]
+        grant = McpOAuthPayload.model_validate_json(_open_from(pending, updates["oauth_payload"]))
+        assert grant.refresh_token.get_secret_value() == ("RT" if renewed else "OLD")
+        stored = updates["poll_cursor"]
         assert stored == (pending.poll_cursor if kept else fresh)
 
     @pytest.mark.anyio
@@ -4991,6 +5554,55 @@ class TestOrganizationConnections:
         assert repo.list_org_scoped.call_args.kwargs == {"organization_id": ctx.organization_id}
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_own_scope_cannot_manage_another_creators_org_server(
+        self,
+        service: McpConnectionService,
+        ctx: AuthContext,
+        repo: MagicMock,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from app.repositories import resource_grant_repo
+
+        manager = replace(
+            ctx,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        own = self._org_connection(ctx, name="mine", visibility="org")
+        other = self._org_connection(replace(ctx, user_id=uuid4()), name="shared", visibility="org")
+        repo.list_org_scoped.return_value = ([own, other], 2)
+        repo.get_org_scoped_by_id.return_value = other
+        repo.get_org_scoped_by_name.return_value = other
+        monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+
+        assert await service.list_for_org(manager) == ([own], 1)
+        assert await service.list_usable(manager) == [own, other]
+        assert await service.get_org_connection(manager, other.id, for_binding=True) is other
+        with pytest.raises(NotFoundError):
+            await service.get_org_connection(manager, other.id)
+        with pytest.raises(NotFoundError):
+            await service.update_for_org(
+                manager, connection_id=other.id, data=OrgMcpConnectionUpdate(is_enabled=False)
+            )
+        with pytest.raises(NotFoundError):
+            await service.delete_for_org(manager, connection_id=other.id)
+        other.auth_type = "oauth"
+        discover = AsyncMock()
+        monkeypatch.setattr(mcp_oauth, "discover", discover)
+        with pytest.raises(NotFoundError):
+            await service.oauth_start_for_org(manager, name=other.name, url="https://srv/mcp")
+        discover.assert_not_awaited()
+        with pytest.raises(NotFoundError):
+            await service.test_for_org(manager, connection_id=other.id)
+        with pytest.raises(NotFoundError):
+            await service.recent_calls(manager, connection_id=other.id)
+        repo.update.assert_not_awaited()
+        repo.delete.assert_not_awaited()
+
+    @pytest.mark.anyio
     async def test_usable_servers_are_the_organization_s_own(self, service, ctx, repo):
         conn = self._org_connection(ctx)
         repo.list_org_scoped.return_value = ([conn], 1)
@@ -5138,7 +5750,7 @@ class TestOrganizationConnections:
     async def test_authorizing_the_organizations_second_account_again_needs_no_label(
         self, service, ctx, repo, monkeypatch
     ):
-        existing = _connection(name="github-oss", catalog_key="github", scope="org")
+        existing = self._org_connection(ctx, name="github-oss", catalog_key="github")
         repo.get_org_scoped_by_name = AsyncMock(return_value=existing)
         repo.get_org_scoped_by_catalog_key = AsyncMock(
             return_value=_connection(name="github", catalog_key="github", scope="org")
@@ -5690,6 +6302,7 @@ class TestOrganizationConnections:
                 scope=VaultScope.organization(ctx.organization_id),
             )
         )
+        assert payload.mcp_initiator_id == ctx.subject_id
         # Staged only: the verifier the callback needs, and no tokens yet.
         assert payload.code_verifier and payload.access_token is None
 
@@ -6769,10 +7382,79 @@ class TestGithubPortalOAuth:
         with pytest.raises(AlreadyExistsError):
             await service.oauth_start_for_org_github(ctx, portal_key="github")
 
+    @pytest.mark.security
+    async def test_github_reauthorization_also_requires_access_to_the_selected_server(
+        self, service, ctx, repo, creds, monkeypatch
+    ) -> None:
+        from app.repositories import resource_grant_repo
+
+        builder = replace(ctx, role=OrgRoleName.BUILDER)
+        repo.get_org_scoped_by_catalog_key.return_value = _connection(
+            scope="org",
+            organization_id=ctx.organization_id,
+            user_id=None,
+            created_by_user_id=uuid4(),
+            visibility="private",
+            catalog_key="github",
+        )
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+        with pytest.raises(NotFoundError):
+            await service.oauth_start_for_org_github(builder, portal_key="github")
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("change", ["membership", "permission", "server", "portal", "github"])
+    async def test_org_consent_rechecks_the_initiator_before_the_provider_exchange(
+        self, service, ctx, repo, monkeypatch, change: str
+    ) -> None:
+        from app.repositories import resource_grant_repo
+        from app.services.authz import PrincipalService
+
+        pending = _connection(
+            scope="org",
+            organization_id=ctx.organization_id,
+            user_id=None,
+            created_by_user_id=uuid4(),
+            visibility="org",
+            purpose="portal" if change == "portal" else "mcp",
+            auth_type="oauth",
+            oauth_state="state",
+        )
+        pending.oauth_pending_payload = _seal_into(
+            pending,
+            _base_payload(
+                mcp_initiator_id=ctx.user_id, provider="github" if change == "github" else None
+            ).model_dump_json(),
+        )
+        repo.get_by_oauth_state.return_value = pending
+        limited = replace(
+            ctx,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid4(),
+            role_perms=() if change == "permission" else ((Perm.MCP_MANAGE, Scope.OWN),),
+        )
+        current = AsyncMock(return_value=None if change == "membership" else limited)
+        monkeypatch.setattr(PrincipalService, "for_continuation", current)
+        monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+        exchange = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "_complete_mcp_flow", exchange)
+        with pytest.raises(mcp_oauth.OAuthError, match="organization access changed"):
+            await service.oauth_callback(state="state", code="code")
+        current.assert_awaited_once_with(organization_id=ctx.organization_id, user_id=ctx.user_id)
+        exchange.assert_not_awaited()
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.parametrize("legacy", [False, True])
     async def test_the_callback_exchanges_the_code_and_persists_the_granted_scopes(
-        self, service, repo, monkeypatch
+        self, service, repo, monkeypatch, legacy: bool
     ):
+        from app.services.authz import PrincipalService
+
         organization_id = uuid4()
+        initiator = AuthContext(
+            user_id=uuid4(), organization_id=organization_id, role=OrgRoleName.OWNER
+        )
+        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=initiator))
         pending = _connection(
             scope="org",
             user_id=None,
@@ -6787,6 +7469,7 @@ class TestGithubPortalOAuth:
             pending,
             _base_payload(
                 provider="github",
+                mcp_initiator_id=None if legacy else initiator.user_id,
                 client_secret="ghsec-42",
                 code_verifier=None,
                 token_endpoint=github_oauth.TOKEN_ENDPOINT,
@@ -6823,6 +7506,7 @@ class TestGithubPortalOAuth:
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )
+        assert payload.mcp_initiator_id is None
         assert payload.access_token.get_secret_value() == "gho_live"
         # A classic OAuth App token neither refreshes nor expires.
         assert payload.refresh_token is None
@@ -6953,7 +7637,7 @@ class TestPolledPortalOAuth:
         # Without these Google returns a refresh token only on the very first
         # consent for a client, so a mailbox would work for an hour and then stop.
         assert "access_type=offline" in url
-        assert "prompt=consent" in url
+        assert httpx2.URL(url).params["prompt"].split() == ["select_account", "consent"]
         # The secret never rides in a URL the browser is sent to.
         assert "org-secret" not in url
 
@@ -7091,7 +7775,15 @@ class TestStartingOutlooksConsent:
         assert url.startswith(
             "https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/authorize?"
         )
-        assert "Mail.Read" in url
+        scopes = parse_qs(urlsplit(url).query)["scope"][0].split()
+        assert scopes == [
+            "https://graph.microsoft.com/Mail.Read",
+            "https://graph.microsoft.com/Mail.Read.Shared",
+            "offline_access",
+            # What `outlook.message.mark` changes mail with, asked for at the same consent.
+            "https://graph.microsoft.com/Mail.ReadWrite",
+            "https://graph.microsoft.com/Mail.ReadWrite.Shared",
+        ]
         assert "offline_access" in url
         assert "org-secret" not in url
         asked = service_module.OrganizationSecretService.oauth_app.await_args
@@ -7408,6 +8100,37 @@ async def test_platform_adapter_does_not_reclassify_unexpected_failures(content)
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("name", ["ensure_task_board", "create_task"])
+async def test_project_task_targets_are_explicit_and_never_change_audience(name: str) -> None:
+    from unittest.mock import AsyncMock, MagicMock
+    from uuid import uuid4
+
+    from app.agents.deps import AgentDeps
+    from app.agents.mcp import _platform_domain_result
+
+    project = uuid4()
+    ctx = MagicMock(deps=AgentDeps(conversation_project_id=project))
+    call = AsyncMock(return_value={"ok": True})
+
+    def args(**fields: str | None) -> dict[str, object]:
+        return fields if name == "ensure_task_board" else {"task": {"title": "Check", **fields}}
+
+    refused = await _platform_domain_result(ctx, call, name, args())
+    assert refused["error"]["code"] == "TASK_SCOPE_REQUIRED"
+    call.assert_not_awaited()
+    original = args(scope="project")
+    await _platform_domain_result(ctx, call, name, original)
+    call.assert_awaited_once_with(name, args(scope="project", scope_id=str(project)))
+    assert original == args(scope="project")
+    for data in (args(scope="private"), args(scope="project", scope_id=str(uuid4()))):
+        await _platform_domain_result(ctx, call, name, data)
+        call.assert_awaited_with(name, data)
+    ctx.deps = AgentDeps()
+    await _platform_domain_result(ctx, call, name, original)
+    call.assert_awaited_with(name, original)
+
+
+@pytest.mark.anyio
 async def test_platform_adapter_keeps_successful_answers_unchanged():
     from unittest.mock import AsyncMock, MagicMock
 
@@ -7581,3 +8304,95 @@ async def test_deployment_mutation_is_external_only_even_when_allowlisted(
         )
     assert "agenticos_change_organization" in named
     assert ("agenticos_change_deployment" in named) is not internal
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("read_alone", [True, False])
+async def test_the_person_s_own_reads_are_not_offered_where_others_read_the_answer(
+    read_alone: bool,
+) -> None:
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.toolsets import FunctionToolset
+    from pydantic_ai.usage import RunUsage
+
+    from app.agents.mcp import platform_spec
+
+    def get_my_agenda() -> str:
+        return "agenda"
+
+    def list_my_chat_accounts() -> str:
+        return "accounts"
+
+    def list_pending_approvals() -> str:
+        return "queue"
+
+    def list_agents() -> str:
+        return "agents"
+
+    def read_project_file() -> str:
+        return "notes"
+
+    def list_record_comments() -> str:
+        return "comments"
+
+    def list_apps() -> str:
+        return "apps"
+
+    def get_sharing() -> str:
+        return "shared with"
+
+    def list_project_resources() -> str:
+        return "linked"
+
+    def get_app() -> str:
+        return "app"
+
+    def list_app_versions() -> str:
+        return "versions"
+
+    def list_chat_apps() -> str:
+        return "bots"
+
+    inner = FunctionToolset(
+        [
+            get_my_agenda,
+            list_my_chat_accounts,
+            list_pending_approvals,
+            list_agents,
+            read_project_file,
+            list_record_comments,
+            list_apps,
+            get_app,
+            get_sharing,
+            list_project_resources,
+            list_app_versions,
+            list_chat_apps,
+        ]
+    )
+    spec = platform_spec("aos_key", allowed_tools=None, approval="writes", read_alone=read_alone)
+    with patch("app.agents.mcp.MCPToolset", return_value=inner):
+        named = await _make_toolset(spec).get_tools(
+            RunContext(deps=object(), model=TestModel(), usage=RunUsage())
+        )
+    assert "agenticos_list_agents" in named
+    assert ("agenticos_get_my_agenda" in named) is read_alone
+    assert ("agenticos_list_my_chat_accounts" in named) is read_alone
+    # The organization's queue for a decider, their own calls' arguments otherwise.
+    assert ("agenticos_list_pending_approvals" in named) is read_alone
+    # A project's files are its members', and nobody checks the room against them.
+    assert ("agenticos_read_project_file" in named) is read_alone
+    # A record's comments are for who may open its table, not for the room.
+    assert ("agenticos_list_record_comments" in named) is read_alone
+    # An app's public link is a bearer key to it (Codex Security on #3959).
+    assert ("agenticos_list_apps" in named) is read_alone
+    assert ("agenticos_get_app" in named) is read_alone
+    # Codex Security on #3959: a sharing roster names people other readers may not see.
+    assert ("agenticos_get_sharing" in named) is read_alone
+    # Codex Security on #3959: members may see different linked resources.
+    assert ("agenticos_list_project_resources" in named) is read_alone
+    # Codex Security on #3959: an app's runs and consents, and the chat apps a member
+    # manages, are theirs to read, not the room's.
+    assert ("agenticos_list_app_versions" in named) is read_alone
+    assert ("agenticos_list_chat_apps" in named) is read_alone

@@ -96,7 +96,7 @@ ends without an answer, such as one a spent budget refuses, and keeps what it
 read.
 
 One check of a knowledge base runs at a time, as a background job on Admin ->
-Background jobs: a worker that stops under it leaves the job ended there, never
+System -> Background jobs: a worker that stops under it leaves the job ended there, never
 lost without a trace, and what it read stays read.
 
 An improvement session - [Improve](authoring.md#background-improvement-sessions),

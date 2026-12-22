@@ -12,6 +12,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, _routine_source
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -71,9 +72,15 @@ class TestTheCredential:
         run = MagicMock(user_id=owner, initiated_by_publisher_fallback=False, key_scopes=None)
         membership = MagicMock(role="member")
 
-        with patch(
-            "app.services.agent_runner.member_repo.get_active",
-            new=AsyncMock(return_value=membership),
+        with (
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=membership),
+            ),
         ):
             rebuilt = await runner._run_owner_context(CTX, run)
         assert rebuilt is not None
@@ -84,7 +91,7 @@ class TestTheCredential:
         )
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=None),
             ),
             patch("app.services.agent_runner.mint_for_run", new=AsyncMock()) as mint,
@@ -107,14 +114,20 @@ class TestTheCredential:
             user_id=owner, initiated_by_publisher_fallback=False, key_scopes=["agents:run", "nope"]
         )
 
-        with patch(
-            "app.services.agent_runner.member_repo.get_active",
-            new=AsyncMock(return_value=MagicMock(role="owner")),
+        with (
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=MagicMock(role="owner")),
+            ),
         ):
             rebuilt = await runner._run_owner_context(CTX, run)
         assert rebuilt is not None
         assert rebuilt.key_scopes == frozenset({Perm.AGENTS_RUN})
-        assert not rebuilt.has(Perm.MEMBERS_MANAGE)
+        assert not PrincipalService.holds(rebuilt, Perm.MEMBERS_MANAGE)
 
         # The owner resuming it themselves stays under it too, and a key they
         # resume with narrows it further.
@@ -197,6 +210,16 @@ class TestPublishing:
             "runs for, so it cannot run freely"
         ]
         assert asked == []
+
+    async def test_a_waivable_tool_may_be_published_to_run_freely(self) -> None:
+        """Released only in a conversation with the person, which the run decides (#3959)."""
+        registry = AgentRegistryService(MagicMock())
+        binding = PlatformMcpServerRef(
+            account="platform",
+            tool_approval={"create_routine": "never", "delete_routine": "never"},
+        )
+
+        assert await registry._mcp_problems(CTX, [binding], taken={}) == []
 
 
 class TestTheStoredBinding:

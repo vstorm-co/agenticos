@@ -12,7 +12,10 @@ vi.mock("@/lib/mobile/notifications", () => ({
   readMobilePushPreferences: vi.fn(async () => ({})),
 }));
 vi.mock("./mobile-setup", () => ({ MobileSetupGate: () => null }));
-vi.mock("./notification-preferences", () => ({ MobilePushFocus: () => null }));
+vi.mock("./notification-preferences", () => ({
+  MobilePushFocus: () => null,
+  useMobilePreferences: () => ({ query: { data: undefined } }),
+}));
 
 const PHONE: ShellInfo = { platform: "ios", version: "0.1.0", window: "main", vibrancy: false };
 
@@ -40,6 +43,7 @@ const env = vi.hoisted(() => ({
   warning: vi.fn(),
   loading: false,
   failed: null as unknown,
+  recent: vi.fn(async (_chats: unknown) => {}),
   updateWidget: vi.fn(async (_glance: unknown) => {}),
   recordApp: vi.fn(async (_shell: unknown) => {}),
   pushStatus: vi.fn(async (): Promise<unknown> => ({ subscription: null })),
@@ -70,6 +74,7 @@ vi.mock("@/hooks/use-runs", () => ({
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ data: [{ id: "o1", monthly_budget_usd: env.cap }] }),
 }));
+vi.mock("@/hooks/use-conversations", () => ({ useWidgetConversations: () => undefined }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: env.agents }) }));
 vi.mock("@/stores", () => ({
   useOrgStore: (pick: (state: { activeOrgId: string }) => unknown) => pick({ activeOrgId: "o1" }),
@@ -89,7 +94,11 @@ vi.mock("@/lib/mobile/live-activities", async (original) => ({
   takeActivityAction: env.take,
 }));
 vi.mock("@/lib/mobile/shared", () => ({ takeShared: env.takeShared }));
-vi.mock("@/lib/mobile/widget", () => ({ updateWidget: env.updateWidget }));
+vi.mock("@/lib/mobile/widget", () => ({
+  updateWidget: env.updateWidget,
+  updateWidgetChats: env.recent,
+  widgetChats: () => [],
+}));
 vi.mock("@/lib/session-app", () => ({ recordSessionApp: env.recordApp }));
 vi.mock("@/lib/mobile/apns", () => ({
   iphonePush: env.iphonePush,
@@ -147,6 +156,23 @@ function mount() {
 }
 
 describe("MobileBridge", () => {
+  it("reports a rejected recent chats update independently of other widget data", async () => {
+    env.shell = { ...PHONE, widgetChats: true };
+    env.recent.mockRejectedValueOnce(new Error("widget extension unavailable"));
+    mount();
+    await waitFor(() =>
+      expect(env.report).toHaveBeenCalledWith("could not update recent chats", expect.any(Error)),
+    );
+  });
+  it("revokes chat previews on supported devices even when a counts read fails", () => {
+    env.failed = new Error("offline");
+    mount().unmount();
+    expect(env.recent).not.toHaveBeenCalled();
+    env.shell = { ...PHONE, widgetChats: true };
+    mount();
+    expect(env.recent).toHaveBeenCalledWith([]);
+    expect(env.updateWidget).not.toHaveBeenCalled();
+  });
   it("does nothing in a browser or in the desktop app", () => {
     env.shell = null;
     mount().unmount();
@@ -157,7 +183,7 @@ describe("MobileBridge", () => {
   });
 
   it("shows an approval with its buttons and the person's own running runs", () => {
-    env.approvals = [approval("ap1"), approval("ap2", { agent_name: null })];
+    env.approvals = [approval("ap1"), approval("ap2", { agent_name: null, run_id: "r&2" })];
     env.runs = [run("r1"), run("r2", { agent_id: "unknown", started_at: null })];
     mount();
     expect(env.runsQuery).toMatchObject({
@@ -171,12 +197,13 @@ describe("MobileBridge", () => {
         kind: "approval",
         title: "Send channel message",
         body: "Support needs your approval",
-        path: "/runs?tab=approvals",
+        path: "/runs?tab=approvals&approval=ap1&approvalRun=r",
         approvalId: "ap1",
         approveLabel: "Review approval",
       },
       expect.objectContaining({
         id: "approval:ap2",
+        path: "/runs?tab=approvals&approval=ap2&approvalRun=r%262",
         title: "Send channel message",
         body: "An agent needs your approval",
       }),
@@ -235,6 +262,28 @@ describe("MobileBridge", () => {
     expect(env.updateWidget).toHaveBeenCalledWith({ approvals: 0, running: 1, budget_left: null });
   });
 
+  it("retries a question and a call without a linked conversation or agent name", async () => {
+    env.agents = [];
+    useLiveCallStore.getState().set({
+      callId: "c1",
+      runId: null,
+      agentId: "a",
+      conversationId: null,
+      startedAt: 1000,
+      asking: false,
+    });
+    env.runs = [run("q1", { status: "awaiting_answer", conversation_id: null })];
+    env.show.mockRejectedValueOnce(new Error("not ready"));
+    mount();
+    await waitFor(() => expect(env.report).toHaveBeenCalled());
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(env.show.mock.calls.map(([activity]) => activity)).toEqual([
+      expect.objectContaining({ id: "call:c1", path: "/chat" }),
+      expect.objectContaining({ id: "question:q1", path: "/runs?run=q1" }),
+      expect.objectContaining({ id: "call:c1", path: "/chat" }),
+    ]);
+  });
+
   it("publishes remaining budget, with no budget disclosure when access is denied", () => {
     env.cap = "100";
     env.spend = { month_to_date_usd: "25" };
@@ -282,7 +331,16 @@ describe("MobileBridge", () => {
     expect(env.show).toHaveBeenCalledTimes(3);
   });
 
-  it("redraws only what changed and ends what is over, and everything when it goes", () => {
+  it("reconciles an unacknowledged activity on return to the foreground", async () => {
+    env.runs = [run("r1")];
+    env.show.mockRejectedValueOnce(new Error("not ready"));
+    mount();
+    await waitFor(() => expect(env.report).toHaveBeenCalled());
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(env.show).toHaveBeenCalledTimes(2);
+  });
+
+  it("redraws only what changed and ends what is over, and everything when it goes", async () => {
     env.approvals = [approval("ap1")];
     env.runs = [run("r1")];
     const view = mount();
@@ -295,7 +353,7 @@ describe("MobileBridge", () => {
     ]);
     env.approvals = [];
     view.again();
-    expect(env.end).toHaveBeenCalledWith("approval:ap1");
+    await waitFor(() => expect(env.end).toHaveBeenCalledWith("approval:ap1"));
     env.end.mockClear();
     view.unmount();
     expect(env.end.mock.calls.map(([id]) => id).sort()).toEqual(["run:r1", "run:r2"]);
@@ -373,6 +431,15 @@ describe("MobileBridge", () => {
     expect(env.takeShared).toHaveBeenCalledTimes(2);
   });
 
+  it("retires a cached request when approval access is withdrawn", async () => {
+    env.approvals = [approval("ap1")];
+    const view = mount();
+    env.can = false;
+    view.again();
+    await waitFor(() => expect(env.end).toHaveBeenCalledWith("approval:ap1"));
+    expect(env.updateWidget).toHaveBeenLastCalledWith(expect.objectContaining({ approvals: 0 }));
+  });
+
   it("reads nothing a person may not, and opens review without deciding", async () => {
     env.can = false;
     env.take.mockImplementation(async () => ({
@@ -399,9 +466,8 @@ describe("MobileBridge", () => {
     env.end.mockRejectedValue(new Error("no"));
     view.again();
     view.unmount();
-    await waitFor(() => expect(env.report).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(env.report).toHaveBeenCalledTimes(6));
     expect(env.report.mock.calls.map(([what]) => what).sort()).toEqual([
-      "could not end a live activity",
       "could not end a live activity",
       "could not read an activity's action",
       "could not read what was shared",

@@ -55,7 +55,7 @@ def access(monkeypatch):
         (module.channel_session_repo, "get_by_bot_and_chat", session),
         (module.channel_identity_repo, "get_by_id", identity),
         (module.agent_exposure_repo, "get_for_bot", exposure),
-        (module.member_repo, "get_active", SimpleNamespace(role="member")),
+        (module.member_repo, "get_active", SimpleNamespace(role="member", role_perms=None)),
         (module.membership, "is_still_member", True),
         (module.membership, "platform_says_member", True),
         (module.membership, "platform_server", "111"),
@@ -185,12 +185,6 @@ async def test_a_platform_that_answers_nothing_is_unconfirmed_not_refused(access
     admission = await ChannelMessageRouter().admission(access.db, access.run, access.incoming)
 
     assert admission == Admission("unconfirmed", "membership_unconfirmed")
-
-
-async def test_may_continue_still_fails_closed_for_follow_ups(access):
-    access.mocks["is_still_member"].return_value = False
-
-    assert not await ChannelMessageRouter().may_continue(access.db, access.run, access.incoming)
 
 
 def _discord(s, *, raw: dict[str, str]) -> IncomingMessage:

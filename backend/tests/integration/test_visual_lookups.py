@@ -75,6 +75,7 @@ async def _call(
     status: str = "completed",
     result: str = "Drew it.",
     at: int,
+    ui_visibility: str | None = None,
 ) -> None:
     db.add(
         ToolCall(
@@ -86,6 +87,7 @@ async def _call(
             status=status,
             result=result,
             started_at=datetime(2026, 10, 16, tzinfo=UTC) + timedelta(seconds=at),
+            ui_visibility=ui_visibility,
         )
     )
     await db.flush()
@@ -228,6 +230,8 @@ class TestTheIndex:
         owner, message = await _thread(db)
         conversation = await db.get(Conversation, message.conversation_id)
         assert conversation is not None
+        await _call(db, message, "a", at=0)
+        await _call(db, message, "b", at=1)
         for call_id, title in (("a", "First"), ("a", "Again"), ("b", "Second")):
             await visual_repo.record(
                 db,
@@ -244,7 +248,8 @@ class TestTheIndex:
         listed = await visual_repo.recent(
             db, organization_id=conversation.organization_id, user_id=owner.id, limit=10
         )
-        assert sorted(row.title for row in listed) == ["First", "Second"]
+        assert sorted(row.title for row, _ in listed) == ["First", "Second"]
+        assert {visibility for _, visibility in listed} == {None}
 
         row = await visual_repo.get_by_call(db, conversation_id=conversation.id, tool_call_id="a")
         assert row is not None
@@ -254,6 +259,37 @@ class TestTheIndex:
             await visual_repo.get(db, row.id, organization_id=conversation.organization_id)
         ).thumbnail_path == "media/x"
         assert await visual_repo.get(db, row.id, organization_id=uuid.uuid4()) is None
+
+    async def test_a_drawing_is_listed_with_its_call_s_visibility_and_only_while_it_has_one(
+        self, db
+    ) -> None:
+        from app.repositories import visual as visual_repo
+
+        owner, message = await _thread(db)
+        conversation = await db.get(Conversation, message.conversation_id)
+        assert conversation is not None
+        await _call(db, message, "hidden", at=0, ui_visibility="private")
+        await _call(db, message, "shown", at=1)
+        for call_id in ("hidden", "shown", "removed"):
+            await visual_repo.record(
+                db,
+                organization_id=conversation.organization_id,
+                conversation_id=conversation.id,
+                tool_call_id=call_id,
+                agent_id=None,
+                user_id=owner.id,
+                title=call_id,
+                kind="svg",
+                revision_of=None,
+            )
+
+        listed = await visual_repo.recent(
+            db, organization_id=conversation.organization_id, user_id=owner.id, limit=10
+        )
+        assert {row.title: visibility for row, visibility in listed} == {
+            "hidden": "private",
+            "shown": None,
+        }
 
 
 async def test_renamed_visuals_keep_their_identity_and_external_names_stay_generic(db) -> None:

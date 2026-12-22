@@ -9,7 +9,10 @@ function agenticosDataBridge(window, document, config) {
   // carries `actions` (#1976): true only for the page viewer's own address, where
   // `run` may ask the console to start a declared workflow, and where the page works
   // in the App task open beside it (#3712): `onTask`, `saveTask`, `chooseFiles`,
-  // `removeFile` and `openFile`.
+  // `removeFile` and `openFile`. An action may also name one of the page's agent's
+  // subagents (#3898): its run's events carry its `questions` and `results`. And
+  // `form`: true only for a public link's or an embed's address of a version that
+  // declares a form, where `submit` asks the parent to send values to it.
   // Timers go through `window` so a test can drive them.
   var FIRST_RESEND_MS = 100;
   var LONGEST_RESEND_MS = 2000;
@@ -113,7 +116,36 @@ function agenticosDataBridge(window, document, config) {
       files: Array.isArray(message.files) ? message.files.map(fileOf) : [],
       delivering: message.delivering === true,
       delivery_error:
-        typeof message.delivery_error === "string" ? message.delivery_error : null
+        typeof message.delivery_error === "string" ? message.delivery_error : null,
+      // An agent's run (#3898): what it asks - the person answers in the console, beside
+      // the page - and the names of the files it presented, which the console opens.
+      questions: Array.isArray(message.questions) ? message.questions.map(questionOf) : [],
+      results: Array.isArray(message.results) ? message.results.map(resultOf) : []
+    };
+  }
+
+  function questionOf(item) {
+    var given = item !== null && typeof item === "object" ? item : {};
+    return {
+      question: String(given.question),
+      header: typeof given.header === "string" ? given.header : null,
+      options: Array.isArray(given.options) ? given.options.map(function (option) {
+        var named = option !== null && typeof option === "object" ? option : {};
+        return {
+          label: String(named.label),
+          description: typeof named.description === "string" ? named.description : null
+        };
+      }) : [],
+      multi_select: given.multi_select === true
+    };
+  }
+
+  function resultOf(item) {
+    var given = item !== null && typeof item === "object" ? item : {};
+    return {
+      id: String(given.id),
+      name: String(given.name),
+      size: typeof given.size === "number" ? given.size : 0
     };
   }
 
@@ -198,6 +230,57 @@ function agenticosDataBridge(window, document, config) {
       if (settled) delete runs[message.id];
       for (var k = 0; k < runListeners.length; k++) runListeners[k](progress);
       if (settled) pending.resolve(result);
+    });
+  }
+
+  // The form: `submit` posts values to the parent - the public page or the embed
+  // document - which sends them to the form the version declares and answers with a
+  // code under this nonce, from the parent only. Without `form` it rejects before
+  // posting. Resolves `{status: "sent"}`; rejects `unavailable`, `not_ready`,
+  // `invalid_input` (with `problems` when the form named them), `busy`,
+  // `rate_limited` or `failed`.
+  var submittable = config.form === true && parent !== window;
+  var submits = {};
+  var lastSubmitId = 0;
+
+  function submit(values) {
+    if (!submittable) return Promise.reject(new Error("unavailable"));
+    if (document.readyState !== "complete") return Promise.reject(new Error("not_ready"));
+    if (values === null || typeof values !== "object" || Array.isArray(values)) {
+      return Promise.reject(new Error("invalid_input"));
+    }
+    lastSubmitId += 1;
+    var id = "s" + lastSubmitId;
+    return new Promise(function (resolve, reject) {
+      submits[id] = { resolve: resolve, reject: reject };
+      try {
+        parent.postMessage({ type: "agenticos:submit", n: n, id: id, values: values }, "*");
+      } catch (error) {
+        delete submits[id];
+        reject(new Error("invalid_input"));
+      }
+    });
+  }
+
+  if (submittable) {
+    window.addEventListener("message", function (event) {
+      var message = event.data;
+      if (event.source !== parent || message === null || typeof message !== "object") return;
+      if (message.type !== "agenticos:submit-result" || message.n !== n) return;
+      if (typeof message.id !== "string" || !Object.prototype.hasOwnProperty.call(submits, message.id)) return;
+      var pending = submits[message.id];
+      delete submits[message.id];
+      if (message.status === "sent") {
+        pending.resolve({ status: "sent" });
+        return;
+      }
+      var failure = new Error(typeof message.status === "string" ? message.status : "failed");
+      if (Array.isArray(message.problems)) {
+        failure.problems = message.problems.map(function (item) {
+          return { field: String(item && item.field), kind: String(item && item.kind) };
+        });
+      }
+      pending.reject(failure);
     });
   }
 
@@ -309,7 +392,7 @@ function agenticosDataBridge(window, document, config) {
   // `canFollowUp`), which is a frozen object, so it is replaced rather than extended.
   window.agenticos = Object.freeze(
     Object.assign({}, window.agenticos, {
-      data: data, onData: onData, run: run, onRun: onRun,
+      data: data, onData: onData, run: run, onRun: onRun, submit: submit,
       onTask: onTask, saveTask: saveTask, chooseFiles: chooseFiles,
       removeFile: removeFile, openFile: openFile
     })

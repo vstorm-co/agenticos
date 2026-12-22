@@ -21,7 +21,7 @@ function group(name: string) {
 beforeEach(() => {
   env.reduced = false;
   env.mounted = true;
-  useThemeStore.setState({ theme: "system", look: "standard" });
+  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft", chatFont: "sans" });
   useVoiceGlowStore.setState({ style: "subtle" });
   useMotionStore.setState({ motion: "system" });
   useWorkflowNodeStyleStore.setState({ style: "colour" });
@@ -34,6 +34,41 @@ describe("AppearanceSettings", () => {
     expect(container.querySelector('[data-tour="settings-appearance"]')).toHaveTextContent(
       "Appearance",
     );
+  });
+
+  it("shows a separate palette picker with keyboard navigation and a reset", async () => {
+    render(<AppearanceSettings />);
+    expect(screen.queryByRole("button", { name: /Compare shades/i })).not.toBeInTheDocument();
+    const picker = within(group("Shades"));
+    const initial = picker.getByRole("radio", { name: "Soft" });
+    expect(initial).toBeChecked();
+    expect(picker.getAllByRole("radio")).toHaveLength(4);
+    initial.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(picker.getByRole("radio", { name: "Deep" })).toBeChecked();
+    await userEvent.click(picker.getByRole("radio", { name: "Contrast" }));
+    expect(useThemeStore.getState()).toMatchObject({
+      theme: "system",
+      look: "standard",
+      palette: "contrast",
+    });
+    await userEvent.click(picker.getByRole("radio", { name: "Classic" }));
+    expect(useThemeStore.getState().palette).toBe("classic");
+    await userEvent.click(initial);
+    expect(useThemeStore.getState().palette).toBe("soft");
+  });
+
+  it("lets a reader preview and pick a reply font with the keyboard", async () => {
+    render(<AppearanceSettings />);
+    const picker = within(group("Reply font"));
+    const initial = picker.getByRole("radio", { name: "Inter" });
+    expect(initial).toBeChecked();
+    initial.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(picker.getByRole("radio", { name: "Serif" })).toBeChecked();
+    expect(useThemeStore.getState().chatFont).toBe("serif");
+    await userEvent.click(picker.getByRole("radio", { name: "Mono" }));
+    expect(useThemeStore.getState().chatFont).toBe("mono");
   });
 
   it("switches the theme the account menu also switches", async () => {
@@ -61,8 +96,9 @@ describe("AppearanceSettings", () => {
     expect(useVoiceGlowStore.getState().style).toBe("vivid");
   });
 
-  it("sets the motion preference", async () => {
+  it("keeps motion with the interface details and sets it there", async () => {
     render(<AppearanceSettings />);
+    await userEvent.click(screen.getByText("Interface details"));
     expect(within(group("Motion")).getByRole("radio", { name: "System" })).toBeChecked();
 
     await userEvent.click(within(group("Motion")).getByRole("radio", { name: "Reduce" }));
@@ -116,14 +152,15 @@ describe("AppearanceSettings", () => {
     await userEvent.click(within(group("Style")).getByRole("radio", { name: /Midnight/ }));
     expect(useThemeStore.getState().look).toBe("midnight");
   });
-  it("keeps theme, style and motion visible while optional interface details stay collapsed", async () => {
+  it("keeps theme and style visible while motion and the other interface details stay collapsed", async () => {
     render(<AppearanceSettings />);
     expect(group("Theme")).toBeVisible();
     expect(group("Style")).toBeVisible();
-    expect(group("Motion")).toBeVisible();
+    expect(group("Motion")).not.toBeVisible();
     expect(group("Voice glow")).not.toBeVisible();
     expect(group("Workflow steps")).not.toBeVisible();
     await userEvent.click(screen.getByText("Interface details"));
+    expect(group("Motion")).toBeVisible();
     expect(group("Voice glow")).toBeVisible();
     expect(group("Workflow steps")).toBeVisible();
   });

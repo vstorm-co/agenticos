@@ -59,6 +59,7 @@ from app.agents.capabilities.skills import SkillBody
 from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.mcp import PLATFORM_MCP_PREFIX, prefix_collisions
 from app.agents.model_resolver import is_decision_api, lacks_key
+from app.agents.output_schema import output_schema_problems
 from app.agents.spec import (
     SPEC_VERSION,
     AgentSpec,
@@ -80,8 +81,9 @@ from app.agents.system_agents import (
     refuse_system_agent,
     unusable_parts,
 )
+from app.agents.tool_identity import hides_tools
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -100,6 +102,7 @@ from app.db.models.authoring import BatchStatus
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.sandbox_connection import SandboxConnection
+from app.db.models.service_connection import ServiceConnection
 from app.db.models.skill import Skill
 from app.repositories import (
     agent_environment_repo,
@@ -112,7 +115,6 @@ from app.repositories import (
     external_agent_repo,
     knowledge_base_repo,
     mcp_connection_repo,
-    member_repo,
     organization_assistant_repo,
     organization_secret_repo,
     promotion_gate_repo,
@@ -158,6 +160,7 @@ from app.services import (
     agent_templates,
     authoring_fields,
     mcp_catalog,
+    mcp_policy,
     provider_keys,
     realtime_models,
     skill_library,
@@ -177,6 +180,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.agent_defaults import ARCHITECT
+from app.services.authz import PrincipalService
 from app.services.channels.base import ROOM_HANDLES
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.deployment_settings import DeploymentSettingsService
@@ -186,7 +190,9 @@ from app.services.file_storage import (
     avatar_filename,
     get_file_storage,
 )
+from app.services.ingestion_config import IngestionConfigService
 from app.services.mcp_connection import presented_tool_names
+from app.services.member_directory import visible_member_emails
 from app.services.mirage_mounts import address_fields, default_address, hosts_of
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import (
@@ -198,6 +204,7 @@ from app.services.model_profile import (
 )
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
+from app.services.openai_codex import organization_codex_sign_in
 from app.services.personal_model_key import personal_profile_problem
 from app.services.personal_model_policy import (
     PERSONAL_MODEL_LIMITS,
@@ -518,7 +525,7 @@ def _may_change_system_agent(ctx: AuthContext, agent: Agent) -> bool:
     serves, so changing one is an organization setting, whoever owns the row: a
     Builder reaches the seeded ones through their organization-wide visibility.
     """
-    return agent.kind == AgentKind.AGENT.value or ctx.has(Perm.ORG_SETTINGS)
+    return agent.kind == AgentKind.AGENT.value or PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
 
 
 def _refuse_system_agent_change(agent: Agent) -> None:
@@ -624,6 +631,19 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
         prompt_variables.PERSON_TIME_ZONE,
     ) and not prompt_variables.is_time_zone(spec.time_zone):
         refuse("time_zone", f"'{spec.time_zone}' is not a time zone")
+    return problems
+
+
+def _output_schema_problems(spec: AgentSpec) -> _SpecProblems:
+    """An answer format the answer validator cannot take.
+
+    Refused here and never when loading a spec: a version stored before this
+    rule runs with the unsupported keyword relaxed (`runnable_output_schema`).
+    """
+    problems = _SpecProblems()
+    if spec.output_schema is not None:
+        for problem in output_schema_problems(spec.output_schema):
+            problems.refuse("output_schema", problem)
     return problems
 
 
@@ -1425,15 +1445,16 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
     A name its server does not offer is the same silence as a capability's
     mistyped `tool_approval`: the tool the author meant to gate, or to let run,
     behaves as the binding's default and nobody is told. A `never` on a tool that
-    always asks would be dropped at run time just as silently.
+    always asks would be dropped at run time just as silently, unless the tool is
+    one a conversation with the person may release (`WAIVABLE`).
     """
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import this module back.
-    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp import agent_platform_tool_catalog
 
-    catalog = platform_tool_catalog()
+    catalog = agent_platform_tool_catalog()
     offered = {tool.name for tool in catalog}
-    always = {tool.name for tool in catalog if tool.always_asks}
+    always = {tool.name for tool in catalog if tool.always_asks and not tool.waivable}
     problems: list[str] = []
     if unknown := sorted(set(ref.tool_approval) - offered):
         problems.append(
@@ -1487,7 +1508,7 @@ class AgentRegistryService:
                 self.db, ctx, agent, perm, resource_type=AGENT
             ):
                 raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
-        if perm not in _READ_PERMS and not ctx.has(Perm.ORG_SETTINGS):
+        if perm not in _READ_PERMS and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             await self._refuse_the_assistant(agent)
             _refuse_system_agent_change(agent)
         return agent
@@ -1537,6 +1558,20 @@ class AgentRegistryService:
                 details={"agent_id": agent.id, "reason": "architect_admin_only"},
             )
 
+    async def publication_access(self, ctx: AuthContext, agent_id: UUID) -> tuple[Agent, bool]:
+        """Resolve publication visibility and whether the caller can read settings.
+
+        Configuration-only keys retain access. Discovery follows the public card's
+        archive rule and never grants access to the settings behind a channel.
+        """
+        try:
+            return await self.get(ctx, agent_id, perm=Perm.AGENTS_CONFIGURATION), True
+        except NotFoundError:
+            agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
+            if agent.status == AgentStatus.ARCHIVED.value:
+                raise
+            return agent, False
+
     async def may_view_configuration(self, ctx: AuthContext, agent: Agent) -> bool:
         """Configuration authority is independent of permission to chat."""
         if agent.workflow_id is not None:
@@ -1546,6 +1581,17 @@ class AgentRegistryService:
         return await resolve_access(
             self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
+
+    async def may_see_hidden_calls(self, ctx: AuthContext, agent_id: UUID | None) -> bool:
+        """Whether this reader sees the calls the agent's author hid, whole.
+
+        The same authority that shows a run's full messages in its manifest. An
+        agent that is gone, or in another organization, shows them to nobody.
+        """
+        if agent_id is None:
+            return False
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        return agent is not None and await self.may_view_configuration(ctx, agent)
 
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
@@ -1581,8 +1627,17 @@ class AgentRegistryService:
             can_edit=await self.may_edit(ctx, agent),
             can_publish=await self.may_publish(ctx, agent),
             can_view_configuration=await self.may_view_configuration(ctx, agent),
+            hides_tool_calls=await self._hides_tool_calls(agent),
             starters=starters.get(agent.current_version_id, []) if agent.current_version_id else [],
         )
+
+    async def _hides_tool_calls(self, agent: Agent) -> bool:
+        if agent.current_version_id is None:
+            return False
+        bindings = await agent_repo.published_bindings(
+            self.db, version_ids=[agent.current_version_id]
+        )
+        return hides_tools(bindings.get(agent.current_version_id, []))
 
     async def may_run(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may run this agent - the floor to create a trigger on it.
@@ -1596,16 +1651,30 @@ class AgentRegistryService:
         """
         return await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
 
+    async def _may_change_assistant(self, ctx: AuthContext, agent: Agent) -> bool:
+        """Whether the caller may change the org assistant (needs `org:settings`).
+
+        Same rule as `_refuse_the_assistant` on write paths (F-211): affordances
+        must not offer edit/publish the API then refuses.
+        """
+        if PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
+            return True
+        return await organization_assistant_repo.for_agent(self.db, agent.id) is None
+
     async def may_edit(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may edit this agent - `may_run`'s counterpart for edit."""
-        return _may_change_system_agent(ctx, agent) and await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        return (
+            _may_change_system_agent(ctx, agent)
+            and await self._may_change_assistant(ctx, agent)
+            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
         )
 
     async def may_publish(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may publish this agent - `may_run`'s counterpart for publish."""
-        return _may_change_system_agent(ctx, agent) and await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        return (
+            _may_change_system_agent(ctx, agent)
+            and await self._may_change_assistant(ctx, agent)
+            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT)
         )
 
     async def detail_for(self, ctx: AuthContext, agent: Agent) -> AgentDetail:
@@ -1619,6 +1688,7 @@ class AgentRegistryService:
             update={
                 "can_run": await self.may_run(ctx, agent),
                 "can_view_configuration": await self.may_view_configuration(ctx, agent),
+                "hides_tool_calls": await self._hides_tool_calls(agent),
                 "can_edit": can_edit,
                 "can_publish": can_publish,
                 "can_review_shipped_update": (
@@ -1629,19 +1699,15 @@ class AgentRegistryService:
 
     async def _visible_scope(
         self, ctx: AuthContext, *, shared_with_me: bool
-    ) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every agent, and the ids granted to them."""
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # agent, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
+    ) -> tuple[Scope, list[UUID]]:
+        """The caller's view scope and the grants needed for the selected listing."""
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
         )
         if shared is not None:
-            return False, shared
+            return PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW), shared
         if not shared_with_me:
-            return True, []
+            return Scope.ALL, []
         # A role that reaches everything never looks its grants up - but
         # "shared with me" is a question about grants and visibility, not
         # reach, and without them a Builder's answer would degenerate into
@@ -1653,16 +1719,16 @@ class AgentRegistryService:
             resource_type=AGENT.key,
             minimum_level=GrantLevel.USE_ONLY,
         )
-        return True, grant_ids
+        return Scope.ALL, grant_ids
 
     async def any_visible(self, ctx: AuthContext) -> bool:
         """Whether the caller sees at least one agent: the listing's own scope, one row of it."""
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=False)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=False)
         agents, _total = await agent_repo.list_visible(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             limit=1,
         )
@@ -1687,7 +1753,7 @@ class AgentRegistryService:
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=ctx.subject_id,
-                see_all=grants is None,
+                view_scope=PrincipalService.scope_for(ctx, Perm.AGENTS_RUN),
                 shared_ids=grants or [],
                 after=cursor,
             )
@@ -1716,7 +1782,7 @@ class AgentRegistryService:
 
         Scoped exactly like `list_agents` and unaffected by its filter and paging.
         """
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
@@ -1728,12 +1794,12 @@ class AgentRegistryService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
             archive_shared_ids=archive_ids,
-            archive_owner=ctx.scope_for(Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
+            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
             kind=kind,
         )
 
@@ -1771,7 +1837,7 @@ class AgentRegistryService:
         norm_tags = normalize_labels_query(list(tags), max_items=MAX_TAGS)
         if norm_categories is None or norm_tags is None:
             return [], 0
-        see_all, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
+        view_scope, grant_ids = await self._visible_scope(ctx, shared_with_me=shared_with_me)
         archive_ids = (
             await visible_resource_ids(
                 self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_CONFIGURATION
@@ -1791,12 +1857,12 @@ class AgentRegistryService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
             archive_shared_ids=archive_ids,
-            archive_owner=ctx.scope_for(Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
+            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
             kind=kind,
             categories=norm_categories,
             tags=norm_tags,
@@ -1828,6 +1894,7 @@ class AgentRegistryService:
         published_capabilities = await agent_repo.published_capabilities(
             self.db, version_ids=version_ids
         )
+        bindings = await agent_repo.published_bindings(self.db, version_ids=version_ids)
         coding_agents = await agent_repo.published_coding_agents(self.db, version_ids=version_ids)
         local_workspaces = await agent_repo.published_local_workspaces(
             self.db, version_ids=version_ids
@@ -1868,14 +1935,26 @@ class AgentRegistryService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=AGENT, resource_ids=[agent.id for agent in agents]
         )
+        departments = await groups_sharing(
+            self.db,
+            ctx,
+            resource_type=AGENT,
+            resource_ids=[key for key, names in groups.items() if names],
+            member_only=True,
+        )
         assistant = (
             await organization_assistant_repo.get(self.db, ctx.organization_id)
             if any(
                 agent.shipped_template and agent.shipped_template.get("key") == ARCHITECT
                 for agent in agents
             )
+            or not PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
             else None
         )
+        if assistant is not None and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
+            # F-211: listing affordances match the assistant refusal on get.
+            editable.discard(assistant.agent_id)
+            publishable.discard(assistant.agent_id)
         rows = [
             AgentRead(
                 id=agent.id,
@@ -1894,6 +1973,9 @@ class AgentRegistryService:
                 tags=agent.tags,
                 can_run=agent.id in runnable,
                 can_view_configuration=agent.id in configurable,
+                hides_tool_calls=hides_tools(bindings.get(agent.current_version_id, []))
+                if agent.current_version_id
+                else False,
                 can_edit=agent.id in editable,
                 can_publish=agent.id in publishable,
                 is_starter=bool(
@@ -1908,6 +1990,7 @@ class AgentRegistryService:
                     published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
+                my_departments=departments.get(agent.id, []),
                 shared_groups=groups[agent.id] if agent.id in configurable else [],
                 channels=surfaces.get(agent.id, []) if agent.id in configurable else [],
                 budget_monthly_usd=(
@@ -2087,8 +2170,8 @@ class AgentRegistryService:
 
         It starts as the organization's own AgenticOS agent does: its
         instructions, which lead with the agent's own `{{agent_name}}`, and
-        whatever of its common capabilities, skills, platform tools, starters and budget
-        the caller left empty. Computer use, browser and coding remain explicit choices
+        whatever of its common capabilities, skills, platform tools, starters, budget
+        and unattended approval the caller left empty. Computer use, browser and coding remain explicit choices
         outside the shipped AgenticOS. The author then edits the first paragraph and
         switches off what this agent should not do. Asked for rather than implied
         by an empty spec: an integration creating a bare agent over the API is
@@ -2121,6 +2204,8 @@ class AgentRegistryService:
             update["starters"] = list(template.starters)
         if spec.budget is None and template.budget_usd is not None:
             update["budget"] = {"monthly_usd": template.budget_usd}
+        if "unattended_approval" not in spec.model_fields_set:
+            update["unattended_approval"] = template.unattended_approval
         return AgentSpec.model_validate({**spec.model_dump(), **update})
 
     async def install_template(
@@ -2175,6 +2260,7 @@ class AgentRegistryService:
                 if template.budget_usd is not None
                 else None
             ),
+            unattended_approval=template.unattended_approval,
             starters=list(template.starters),
         )
         agent = await self.create(ctx, spec, visibility=visibility, slug=slugify(template.name))
@@ -2189,9 +2275,9 @@ class AgentRegistryService:
                 },
             )
         if template.avatar is not None:
-            agent = await self.set_avatar(
-                ctx, agent.id, file_data=template.avatar.read_bytes(), content_type="image/png"
-            )
+            image = template.avatar.read_bytes()
+            self._validate_avatar(image, "image/png")
+            agent = await self._write_avatar(agent, file_data=image, content_type="image/png")
         return TemplateInstallResult(
             agent_id=agent.id,
             slug=agent.slug,
@@ -2382,7 +2468,7 @@ class AgentRegistryService:
             AlreadyExistsError: If the derived handle is taken.
         """
         source = await self.get(ctx, agent_id)
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE):
             raise AuthorizationError(
                 message="Cloning an agent creates one, which your role does not allow"
             )
@@ -2610,6 +2696,55 @@ class AgentRegistryService:
             ctx, agent_id, _parse_spec_yaml(text), expected_revision=expected_revision
         )
 
+    async def _attachment_reader_problems(
+        self, ctx: AuthContext, connection_id: UUID, *, agent_id: UUID | None
+    ) -> _SpecProblems:
+        """The document parser an agent reads its attachments with, refused while publishing.
+
+        Refused here rather than at the first upload, which would otherwise fail a
+        person's file with a reason only the agent's author can fix.
+        """
+        try:
+            connection = await IngestionConfigService(self.db).document_parser_service(
+                ctx.organization_id, connection_id, name_field=False
+            )
+        except BadRequestError as refused:
+            return _SpecProblems.at("attachment_reader.connection_id", refused.message)
+        refusal = await self.keyed_reader_refusal(ctx, agent_id, connection)
+        if refusal is not None:
+            return _SpecProblems.at("attachment_reader.connection_id", refusal)
+        return _SpecProblems()
+
+    async def keyed_reader_refusal(
+        self, ctx: AuthContext, agent_id: UUID | None, connection: ServiceConnection
+    ) -> str | None:
+        """Why `ctx` may not name this parser connection as the agent's reader, if not.
+
+        A connection that carries a key is named only with `connections:view`, as a
+        collection names one (Codex on #3991): the reads use its key. One the agent's
+        published version already reads with stays usable by whoever edits it.
+        """
+        if PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW) or connection.secret_id is None:
+            return None
+        if connection.id == await self._published_reader(ctx, agent_id):
+            return None
+        return "Naming a keyed document parser connection requires connections:view"
+
+    async def _published_reader(self, ctx: AuthContext, agent_id: UUID | None) -> UUID | None:
+        """The parser connection the agent's published version reads attachments with."""
+        if agent_id is None:
+            return None
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        if agent is None or agent.current_version_id is None:
+            return None
+        version = await agent_repo.get_version(
+            self.db, agent.current_version_id, organization_id=ctx.organization_id
+        )
+        if version is None:
+            return None
+        reader = AgentSpec.model_validate(version.spec).attachment_reader
+        return None if reader is None else reader.connection_id
+
     async def validate_spec(
         self,
         ctx: AuthContext,
@@ -2688,6 +2823,13 @@ class AgentRegistryService:
                         )
                     )
 
+        if spec.attachment_reader is not None and spec.attachment_reader.connection_id is not None:
+            problems.merge(
+                await self._attachment_reader_problems(
+                    ctx, spec.attachment_reader.connection_id, agent_id=agent_id
+                )
+            )
+
         for binding in spec.capabilities:
             problems.merge(await self._binding_problems(ctx, binding))
         problems.add(_rename_clash_problems(spec))
@@ -2733,6 +2875,7 @@ class AgentRegistryService:
         problems.add(await self._speech_to_text_problems(ctx, spec.speech_to_text))
         problems.add(await self._voice_problems(ctx, spec.voice))
         problems.merge(_variable_problems(spec))
+        problems.merge(_output_schema_problems(spec))
 
         problems.add(await _sandbox_problems(self.db, ctx, spec), fix=USE_STATE_WORKSPACE)
         problems.add(_coding_agent_problems(spec))
@@ -3089,9 +3232,8 @@ class AgentRegistryService:
         The models of the delegates the spec pins are judged too
         (`_pinned_model_refs`): a run resolves them for its own caller, so a pin
         reaches a sign-in as surely as naming it does. And a context with no
-        person behind it - an API key, whatever its issuer may see - may point an
-        agent at no sign-in, because a run under it may spend none
-        (`sign_in_person`).
+        person behind it may use only an ownerless organization-wide Codex
+        secret, just as at model resolution.
         """
         refs = [
             *(_model_refs(spec) if spec.model_credential_mode != "personal" else []),
@@ -3121,6 +3263,7 @@ class AgentRegistryService:
             secret.id
             for secret in secrets.values()
             if secret.kind == SecretKind.OPENAI_CODEX.value
+            and not organization_codex_sign_in(secret, org)
             and (
                 person is None
                 or not await resolve_access(
@@ -3513,14 +3656,32 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
-                if mcp_catalog.get_entry(ref.catalog_key) is None:
+                if not await mcp_policy.allowed(self.db, ctx.organization_id, key=ref.catalog_key):
+                    problems.append(mcp_policy.DENIED)
+                    continue
+                owner = mcp_catalog.template_owner(ref.catalog_key)
+                known = (
+                    owner == ctx.organization_id
+                    and any(
+                        entry.key == ref.catalog_key
+                        for entry in await mcp_catalog.organization_entries(self.db, owner)
+                    )
+                    if owner
+                    else mcp_catalog.get_entry(ref.catalog_key) is not None
+                )
+                if not known:
                     problems.append(
                         f"No MCP catalog entry is called {ref.catalog_key!r}. A binding to each "
                         "person's own account names a catalog service, so their connections can "
                         "be matched to it."
                     )
                     continue
-                prefixed.append((ref.catalog_key, f"each person's own {ref.catalog_key}"))
+                prefixed.append(
+                    (
+                        mcp_catalog.binding_name(ref.catalog_key),
+                        f"each person's own {ref.catalog_key}",
+                    )
+                )
                 continue
             connection = found.get(ref.connection_id)
             if (
@@ -3547,6 +3708,9 @@ class AgentRegistryService:
                     "never a member's personal one - bind the service to each person's own "
                     "account instead if that is what you want."
                 )
+                continue
+            if not await mcp_policy.connection_allowed(self.db, connection, ctx.organization_id):
+                problems.append(mcp_policy.DENIED)
                 continue
             prefixed.append((connection.name, f"the connection {connection.name!r}"))
             presented.setdefault(
@@ -4020,6 +4184,7 @@ class AgentRegistryService:
             )
             problems.add(personal_model_problems(as_agent))
         problems.merge(_variable_problems(as_agent))
+        problems.merge(_output_schema_problems(as_agent))
         problems.add(
             await _computer_use_sandbox_problems(self.db, ctx, _inheriting(as_agent, shared))
         )
@@ -4370,7 +4535,7 @@ class AgentRegistryService:
             Perm.AGENTS_PUBLISH,
             resource_type=AGENT,
         )
-        if publishable and not ctx.has(Perm.ORG_SETTINGS):
+        if publishable and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             assistant = await organization_assistant_repo.get(self.db, ctx.organization_id)
             if assistant is not None:
                 publishable.discard(assistant.agent_id)
@@ -4620,8 +4785,10 @@ class AgentRegistryService:
         """
         if not environment_ids:
             return
+        from app.services.personal_policy import consenting_for
+
         default = await agent_environment_repo.get_default_for_agent(self.db, agent_id=agent.id)
-        in_person = ctx.acts_in_person and current_impersonator() is None
+        in_person = consenting_for(ctx)
         withdrawn = await agent_trigger_repo.withdraw_creator_consent(
             self.db,
             agent_id=agent.id,
@@ -4904,12 +5071,21 @@ class AgentRegistryService:
             BadRequestError: If the file is not an image this platform accepts,
                 or is over the size limit.
         """
+        mime = self._validate_avatar(file_data, content_type)
+        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
+        return await self._write_avatar(agent, file_data=file_data, content_type=mime)
+
+    @staticmethod
+    def _validate_avatar(file_data: bytes, content_type: str | None) -> str:
         if content_type not in IMAGE_MIME_TYPES:
             raise BadRequestError(message="Only JPEG, PNG, WebP, and GIF images are allowed")
         if len(file_data) > MAX_AVATAR_SIZE:
             raise BadRequestError(message="Avatar image too large. Maximum 2MB.")
 
-        agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
+        return content_type
+
+    async def _write_avatar(self, agent: Agent, *, file_data: bytes, content_type: str) -> Agent:
+        """The caller created this agent or has checked edit access to it."""
         storage = get_file_storage()
         if agent.avatar_url:
             # A replaced picture is not worth failing an upload over, and the
@@ -5099,10 +5275,8 @@ class AgentRegistryService:
     ) -> tuple[list[AgentVersionRead], int]:
         """One page of the timeline, with who published each entry, and the total.
 
-        The author is resolved here rather than left as an id: "who changed
-        this" is the whole reason a history is read, and a column of uuids
-        answers it with another question. One lookup for the page, not one per
-        row.
+        A caller with directory access also gets publisher and override addresses.
+        The version and promotion history remain visible without that permission.
 
         The total is counted rather than taken from the page. It used to be the
         page's own length against a listing capped at fifty, so an agent
@@ -5117,9 +5291,9 @@ class AgentRegistryService:
         total = await agent_repo.count_versions(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
-        emails = await member_repo.get_emails_for_users(
+        emails = await visible_member_emails(
             self.db,
-            organization_id=ctx.organization_id,
+            ctx,
             user_ids=[v.published_by_user_id for v in versions if v.published_by_user_id],
         )
         from app.services.promotion_gate import PromotionGateService
@@ -5335,7 +5509,7 @@ class AgentRegistryService:
         if limit is None:
             return AgentCeiling(limit=None, held=None, at_limit=False)
         held = await agent_repo.count_for_organization(self.db, organization_id=ctx.organization_id)
-        sees_every_agent = ctx.scope_for(Perm.AGENTS_VIEW) is Scope.ALL
+        sees_every_agent = PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.ALL
         return AgentCeiling(
             limit=limit, held=held if sees_every_agent else None, at_limit=held >= limit
         )

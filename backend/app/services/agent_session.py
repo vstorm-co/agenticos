@@ -90,14 +90,21 @@ from app.services.agent_chat import (
     requested_local,
     requested_mentions,
     requested_model_profile_id,
+    requested_page_note,
     requested_project_execution_target,
     requested_testing,
     requested_time_zone,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
+from app.services.agent_runner import (
+    AgentRunnerService,
+    LiveRunSurface,
+    PersonalServiceGap,
+    UnavailableSkillNotice,
+)
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
+from app.services.authz import PrincipalService
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_participants import ChatParticipantService
 from app.services.chat_timeline import TurnTimeline
@@ -109,6 +116,13 @@ from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
+from app.services.tool_visibility import (
+    DELEGATION_FRAMES,
+    HIDDEN_CALL_FRAMES,
+    result_stamp,
+    view_delegation_frame,
+    view_frame,
+)
 from app.services.usage_report import usage_frame
 from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
@@ -138,7 +152,7 @@ def _pick_an_agent(ctx: AuthContext) -> str:
     Frames without an agent or an eligible, explicitly requested setup path
     cannot execute a turn. Ordinary drafts never become an execution fallback.
     """
-    if ctx.has(Perm.AGENTS_PUBLISH):
+    if PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH):
         return "Pick an agent to chat with. If none is listed, publish one under Agents first."
     return (
         "Pick an agent to chat with. If none is listed, ask your administrator "
@@ -164,6 +178,8 @@ _SETUP_REPLY_CONNECT = {
     ),
     "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için bir AI modeline ihtiyacım var. Aşağıdaki yollardan biriyle bir model bağla, sonra bana yeniden sor.",
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
+    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务。回答之前，我需要先连接一个 AI 模型。请按下面的任一方式连接一个，然后再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務。回答之前，我需要先連線一個 AI 模型。請按下面的任一方式連線一個，然後再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 _SETUP_REPLY_ASK_ADMIN = {
     "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
@@ -179,6 +195,8 @@ _SETUP_REPLY_ASK_ADMIN = {
     ),
     "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum ama henüz bir AI modeline bağlı değilim. Workspace yöneticin ekip için bir model bağlayabilir ve kendi anahtarına ihtiyacın yok. Bu yapıldığında bana yeniden sor.",  # codespell:ignore bu
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
+    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务，但目前还没有连接 AI 模型。你的 workspace 管理员可以为整个团队连接一个，你不需要自己的密钥。连接完成后，请再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務，但目前還沒有連線 AI 模型。你的 workspace 管理員可以為整個團隊連線一個，你不需要自己的金鑰。連線完成後，請再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
@@ -368,6 +386,12 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _refusal(exc: AppException) -> dict[str, str]:
+    """A refused turn's error frame, with the refusal's `code` when it names one."""
+    code = (exc.details or {}).get("code")
+    return {"message": exc.message, **({"code": code} if isinstance(code, str) else {})}
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -433,6 +457,9 @@ class AgentSession:
         # `shutdown` to tell a person who left before the answer came (#2108).
         self._turn_agent_id: UUID | None = None
         self._turn_runs: list[OpenedRun] = []
+        # Whether this person sees an agent's hidden calls whole, by agent id,
+        # with when the answer has to be asked again.
+        self._sees_hidden: dict[str, tuple[bool, float]] = {}
         self._cancelled_turn: tuple[bool, str | None] | None = None
         self._outcome: _Outcome | None = None
         # The conversation whose running turn this socket is writing, and that
@@ -845,20 +872,18 @@ class AgentSession:
 
     async def _resume_frame(self, kind: str, payload: dict[str, Any]) -> None:
         """Send the owner its continuation; the runner publishes the shared trace."""
-        await send_event(self.websocket, kind, payload)
+        shown = await self._shown(kind, payload)
+        if shown is not None:
+            await send_event(self.websocket, kind, shown)
 
     async def _chat_context(self, db: AsyncSession) -> AuthContext:
         """The socket's current membership, refreshed before paid work starts."""
-        membership = await member_repo.get(
-            db, organization_id=self.organization_id, user_id=self.user.id
+        ctx = await PrincipalService(db).for_socket_member(
+            organization_id=self.organization_id, user=self.user
         )
-        if membership is None:
+        if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
-        return AuthContext(
-            user_id=self.user.id,
-            organization_id=self.organization_id,
-            role=membership.role,
-        )
+        return ctx
 
     async def _answer_context(
         self, db: AsyncSession, run_id: UUID
@@ -936,7 +961,7 @@ class AgentSession:
                             emit=self._resume_frame,
                         ),
                     )
-                    result = await run_result(runner, ctx, segment)
+                    result = await run_result(runner, ctx, segment, for_caller=False)
                     if segment.run.status not in (
                         RunStatus.AWAITING_ANSWER.value,
                         RunStatus.AWAITING_APPROVAL.value,
@@ -944,7 +969,11 @@ class AgentSession:
                         self._outcome = _Outcome(segment.run.id, segment.run.agent_id, None)
                 await self._emit(
                     "run_answer_result",
-                    {"request_id": request.request_id, "result": result.model_dump(mode="json")},
+                    {
+                        "request_id": request.request_id,
+                        "result": result.model_dump(mode="json"),
+                        **result_stamp(result, segment.run.agent_id),
+                    },
                 )
         except asyncio.CancelledError:
             status = await self._stop_answered_run(authorized, request.run_id)
@@ -1186,6 +1215,15 @@ class AgentSession:
         self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
+        retry_of = _wire_text(data.get("retry_of"))
+        if "retry_of" in data and (
+            retry_of is None
+            or not isinstance(user_message, str)
+            or not isinstance(file_ids, list)
+            or not all(isinstance(item, str) for item in file_ids)
+        ):
+            await self._emit("error", {"message": "Invalid retry request"})
+            return
 
         if not user_message and not file_ids:
             await self._emit("error", {"message": "Empty message"})
@@ -1233,6 +1271,7 @@ class AgentSession:
         # participant is who answers: the first one now, the rest after it.
         try:
             mention_refs = requested_mentions(data)
+            page_note = requested_page_note(data)
             people_refs = [ref for ref in mention_refs if ref.kind == "member"]
             named_ids = list(
                 dict.fromkeys(
@@ -1327,6 +1366,7 @@ class AgentSession:
                 reply_to=_wire_text(data.get("reply_to")),
                 mentions=mentioned,
                 participant_agent_ids=participant_agent_ids,
+                retry_of=retry_of,
             )
         except AppException as e:
             # Every refusal the write can raise, not only the cross-org one:
@@ -1342,7 +1382,12 @@ class AgentSession:
                 "conversation_created",
                 {"conversation_id": self.current_conversation_id},
             )
-        if people_refs and prompt.message_id is not None and self.current_conversation_id:
+        if (
+            retry_of is None
+            and people_refs
+            and prompt.message_id is not None
+            and self.current_conversation_id
+        ):
             await self._tell_mentioned(
                 UUID(self.current_conversation_id),
                 prompt.message_id,
@@ -1372,6 +1417,8 @@ class AgentSession:
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
+        if page_note is not None:
+            model_input = f"{model_input}\n\n{page_note}"
         answered = await self._answer(
             data,
             agent_id=agent_id,
@@ -1459,10 +1506,13 @@ class AgentSession:
         self._steering = steering
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
-        # The run row, as soon as `prepare` opens one. A list because the
-        # callback is `list.append` and a turn opens at most one run - it is
-        # empty when the run was refused before it existed.
         opened: list[OpenedRun] = []
+
+        def remember_run(run: OpenedRun) -> None:
+            opened.append(run)
+            if self._live_turn is not None:
+                self._live_turn.run_id = run.run_id
+
         self._turn_agent_id = agent_id
         self._turn_runs = opened
         # Whether the assistant turn reached the database. Read by the `finally`,
@@ -1558,7 +1608,11 @@ class AgentSession:
                 # reads the thread as text, which only names a picture, and the
                 # person asked every agent they named about the same file.
                 attachments = (
-                    await self._attached_files(db, prompt.message_id, file_ids) if file_ids else []
+                    await self._attached_files(
+                        db, prompt.message_id, file_ids, retry=bool(data.get("retry_of"))
+                    )
+                    if file_ids
+                    else []
                 )
                 passing = await self._passing(db, agent_id, data, handovers_left)
 
@@ -1580,18 +1634,20 @@ class AgentSession:
                     conversation_id=(
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
-                    prompt_message_id=prompt.message_id if handover is None else None,
-                    said=user_message if handover is None else None,
+                    prompt_message_id=prompt.message_id
+                    if handover is None and not data.get("retry_of")
+                    else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
                     stream=frames.drive,
-                    on_run_open=opened.append,
+                    on_run_open=remember_run,
                     subagent_events=self._subagent_event,
                     on_compaction=self._compaction_event,
                     browser_events=self._browser_event,
                     on_sandbox_wait=self._sandbox_wait_event,
                     on_personal_gaps=self._personal_gaps_event,
+                    on_unavailable_skills=self._unavailable_skills_event,
                     request_connection=self._request_connection,
                     request_computer_access=self._request_computer_access,
                     # The chat may run a published agent on another of the
@@ -1791,7 +1847,9 @@ class AgentSession:
             # working, not a crash. The client is told plainly; nothing answers
             # in the named agent's place.
             logger.info("Agent turn refused: %s", exc)
-            await self._emit("error", {"message": str(exc)})
+            await self._emit(
+                "error", _refusal(exc) if isinstance(exc, AppException) else {"message": str(exc)}
+            )
             if opened:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, str(exc))
         except Exception as exc:
@@ -2178,6 +2236,16 @@ class AgentSession:
         frame = {"services": [gap.model_dump(mode="json") for gap in gaps]}
         await self._emit("personal_services_unavailable", frame)
 
+    async def _unavailable_skills_event(self, skills: list[UnavailableSkillNotice]) -> None:
+        """Say which of the agent's bound skills this turn could not load.
+
+        Before the model answers, beside the sentence it was briefed to say. Not
+        persisted, like the personal gaps: a skill restored or an agent
+        republished makes a reopened transcript's copy wrong.
+        """
+        frame = {"skills": [skill.model_dump(mode="json") for skill in skills]}
+        await self._emit("skills_unavailable", frame)
+
     async def _remember_context(self, turn: ChatTurn, *, through_message_id: str) -> None:
         """Record what this turn learned about the thread's own context.
 
@@ -2281,10 +2349,11 @@ class AgentSession:
             limit=HISTORY_MESSAGES,
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
+            include_transcript_tools=True,
         )
 
     async def _attached_files(
-        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any]
+        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any], *, retry: bool = False
     ) -> list[ChatFile]:
         """The rows for the files this turn attached (#1756).
 
@@ -2294,11 +2363,64 @@ class AgentSession:
         reject the turn's own just-linked files - while a file its best-effort
         link left unlinked must still reach the model rather than be dropped.
         """
-        return await load_turn_attachments(
+        rows = await load_turn_attachments(
             db, message_id, [str(file_id) for file_id in file_ids], user_id=self.user.id
         )
+        if retry and (
+            len(rows) != len(file_ids) or any(row.message_id != message_id for row in rows)
+        ):
+            raise BadRequestError(message="The original attachments are no longer available")
+        return rows
+
+    async def _shown(self, kind: str, payload: object) -> object | None:
+        """The frame as this socket's person may see it; `None` when they may not see it.
+
+        Only a frame about a hidden call, or from a hidden delegation, names the
+        agent whose author hid it, so a public frame costs no lookup.
+        """
+        if (
+            kind in DELEGATION_FRAMES
+            and isinstance(payload, dict)
+            and isinstance(delegating := payload.get("delegation_agent_id"), str)
+        ):
+            payload = view_delegation_frame(
+                kind, payload, may_see_hidden=await self._sees_hidden_calls(delegating)
+            )
+        if not isinstance(payload, dict) or kind not in HIDDEN_CALL_FRAMES:
+            return payload
+        agent_id = payload.get("agent_id")
+        if not isinstance(agent_id, str) or (
+            kind != "run_answer_result" and payload.get("ui_visibility") is None
+        ):
+            return payload
+        return view_frame(kind, payload, may_see_hidden=await self._sees_hidden_calls(agent_id))
+
+    async def _sees_hidden_calls(self, agent_id: str) -> bool:
+        """Whether this socket's person sees the agent's hidden calls whole, cached briefly.
+
+        A failed lookup shows the call as everyone else sees it.
+        """
+        cached = self._sees_hidden.get(agent_id)
+        if cached is None or time.monotonic() >= cached[1]:
+            try:
+                async with get_db_context() as db:
+                    sees = await AgentRegistryService(db).may_see_hidden_calls(
+                        await self._chat_context(db), UUID(agent_id)
+                    )
+            except AuthorizationError, NotFoundError, ValueError:
+                sees = False
+            except SQLAlchemyError:
+                logger.exception("hidden_tool_access_read_failed")
+                sees = False
+            cached = (sees, time.monotonic() + ROOM_READS_FOR_SECONDS)
+            self._sees_hidden[agent_id] = cached
+        return cached[0]
 
     async def _send_chat_frame(self, kind: str, payload: object) -> bool:
+        shown = await self._shown(kind, payload)
+        if shown is None:
+            return True
+        payload = shown
         accounting = cost_bearing_chat_frame(kind, payload)
         if accounting is None:
             return await send_event(self.websocket, kind, payload)

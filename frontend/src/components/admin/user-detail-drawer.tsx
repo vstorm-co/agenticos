@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { getErrorMessage } from "@/lib/api-error";
 import { useChanged } from "@/hooks/use-changed";
-import { Building2, Copy, MonitorSmartphone, Shield } from "lucide-react";
+import { Building2, Copy, MessageSquare, MonitorSmartphone, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 import { UserAccountActions } from "./user-account-actions";
@@ -14,6 +14,9 @@ import { LoadingState } from "@/components/states";
 import { EntityAvatar } from "@/components/ui/entity-avatar";
 import {
   Badge,
+  DetailList,
+  DetailRow,
+  DetailSection,
   Sheet,
   SheetClose,
   SheetContent,
@@ -36,7 +39,7 @@ interface UserDetailDrawerProps {
   user: AdminUser | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
+  onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
   onEmailConfirmation: (userId: string, confirmed: boolean) => void;
@@ -122,10 +125,8 @@ export function UserDetailDrawer({
 
   if (!subject) return null;
 
-  // Your own row does not offer Suspend, Demote or Impersonate: suspending or
-  // demoting yourself ends your administration of the deployment (#941), and
-  // impersonating yourself is meaningless. Delete stays visible and is refused
-  // by the API, because "why can I not delete myself" has an answer worth showing.
+  // Keep the self-suspension and impersonation guards. Delete stays visible
+  // so the API can explain why it refuses self-deletion.
   const isSelf = subject.id === currentUserId;
   const copy = async (value: string, message: string) => {
     try {
@@ -163,7 +164,10 @@ export function UserDetailDrawer({
         </SheetHeader>
 
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
-          <TabsList aria-label={t("user")} className="shrink-0 px-4 sm:px-5">
+          <TabsList
+            aria-label={t("user")}
+            className="shrink-0 px-4 max-md:mx-4 max-md:mt-3 max-md:w-auto sm:px-5"
+          >
             <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
             <TabsTrigger value="actions">{t("accountActions")}</TabsTrigger>
           </TabsList>
@@ -190,7 +194,7 @@ export function UserDetailDrawer({
               every account: `display name` used to appear only when set, and
               the layout moved as an admin stepped through the table. The email
               carries a copy because it is the field people paste. */}
-            <dl className="border-border divide-border bg-card mt-4 divide-y rounded-xl border">
+            <DetailList className="mt-4">
               <KV
                 label={t("email")}
                 value={subject.email}
@@ -223,17 +227,13 @@ export function UserDetailDrawer({
                           t("neverSignedIn")
                 }
               />
-            </dl>
+            </DetailList>
             <UserEmailConfirmation
               user={subject}
               onChange={(confirmed) => onEmailConfirmation(subject.id, confirmed)}
             />
 
-            <section className="mt-7">
-              <h3 className="text-foreground mb-3 flex items-center gap-2 text-sm font-semibold">
-                <Building2 className="h-4 w-4" aria-hidden />
-                {t("memberships")}
-              </h3>
+            <DetailSection title={t("memberships")} icon={Building2}>
               {detailLoading ? (
                 <LoadingState variant="skeleton-list" rows={2} />
               ) : detailError ? (
@@ -276,13 +276,9 @@ export function UserDetailDrawer({
                   ))}
                 </ul>
               )}
-            </section>
+            </DetailSection>
 
-            <section className="mt-7">
-              <h3 className="text-foreground mb-3 flex items-center gap-2 text-sm font-semibold">
-                <MonitorSmartphone className="h-4 w-4" aria-hidden />
-                {t("sessions")}
-              </h3>
+            <DetailSection title={t("sessions")} icon={MonitorSmartphone}>
               {detailLoading ? (
                 <LoadingState variant="skeleton-list" rows={1} />
               ) : detailError ? (
@@ -297,12 +293,9 @@ export function UserDetailDrawer({
                     : ""}
                 </p>
               )}
-            </section>
+            </DetailSection>
 
-            <section className="mt-7">
-              <h3 className="text-foreground mb-3 text-sm font-semibold">
-                {t("recentConversations")}
-              </h3>
+            <DetailSection title={t("recentConversations")} icon={MessageSquare}>
               {convsLoading ? (
                 <LoadingState variant="skeleton-list" rows={3} />
               ) : convsError ? (
@@ -341,7 +334,7 @@ export function UserDetailDrawer({
                   ))}
                 </ul>
               )}
-            </section>
+            </DetailSection>
           </TabsContent>
 
           <TabsContent
@@ -378,23 +371,18 @@ function KV({
 }) {
   const t = useTranslations("admin");
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-      <dt className="text-muted-foreground shrink-0 text-xs">{label}</dt>
-      <dd className="flex min-w-0 items-center gap-2 text-right wrap-anywhere">
-        <span className={mono ? "text-foreground font-mono text-xs" : "text-foreground text-xs"}>
-          {value}
-        </span>
-        {onCopy && (
-          <button
-            type="button"
-            onClick={onCopy}
-            className="text-muted-foreground hover:text-foreground inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors"
-            title={t("copy")}
-          >
-            <Copy className="h-3 w-3" />
-          </button>
-        )}
-      </dd>
-    </div>
+    <DetailRow label={label}>
+      <span className={mono ? "min-w-0 font-mono" : undefined}>{value}</span>
+      {onCopy && (
+        <button
+          type="button"
+          onClick={onCopy}
+          className="text-muted-foreground hover:text-foreground inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors"
+          title={t("copy")}
+        >
+          <Copy className="h-3 w-3" />
+        </button>
+      )}
+    </DetailRow>
   );
 }

@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 import { AUTH_STATE, nowMatching, submitDialog } from "./helpers";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 
 test.use({
@@ -43,12 +43,11 @@ async function photo(page: Page, name: string): Promise<void> {
     await page.screenshot({ path: join(process.env.UI_AUDIT_SHOTS, name) });
 }
 
-async function assertSaving(page: Page, name: string): Promise<void> {
-  const dialog = page.getByRole("dialog");
+async function assertSaving(dialog: Locator, name: string): Promise<void> {
   await expect(dialog.getByLabel(/^Name/)).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
-  await page.keyboard.press("Escape");
+  await dialog.page().keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel(/^Name/)).toHaveValue(name);
 }
@@ -62,8 +61,15 @@ test("phone channel registration clears cancelled credentials and survives a ref
   let release: (() => void) | undefined;
   try {
     await page.goto("/channels");
-    await page.getByRole("button", { name: "Add channel", exact: true }).first().click();
-    const dialog = page.getByRole("dialog");
+    const main = page.getByRole("main");
+    const add = main
+      .getByRole("button", { name: "Add channel", exact: true })
+      .filter({ visible: true });
+    // The empty list replaces the floating action with its own Add channel button.
+    await expect(add).toBeVisible();
+    await expect(main.locator('table[aria-busy="true"]')).toHaveCount(0);
+    await add.tap();
+    let dialog = page.getByRole("dialog", { name: "Add channel", exact: true });
     await photo(page, "channel-platform-mobile-after.png");
     const platform = dialog.getByRole("combobox", { name: "Platform", exact: true });
     await platform.click();
@@ -71,7 +77,7 @@ test("phone channel registration clears cancelled credentials and survives a ref
     await dialog.getByLabel(/^Name/).fill(name);
     await dialog.getByLabel(/^Bot token/i).fill("ui-audit-demo-token-not-real");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("button", { name: "Add channel", exact: true }).first().click();
+    await add.tap();
     await expect(dialog.getByLabel(/^Name/)).toHaveValue("");
     await expect(dialog.getByLabel(/^Bot token/i)).toHaveValue("");
     await dialog.getByLabel(/^Bot token/i).scrollIntoViewIfNeeded();
@@ -84,7 +90,7 @@ test("phone channel registration clears cancelled credentials and survives a ref
     release = held.release;
     await dialog.getByRole("button", { name: "Register", exact: true }).click();
     await held.started;
-    await assertSaving(page, name);
+    await assertSaving(dialog, name);
     await expect(platform).toBeDisabled();
     held.release();
     await expect(dialog.getByLabel(/^Name/)).toBeEnabled();
@@ -106,14 +112,16 @@ test("phone channel registration clears cancelled credentials and survives a ref
     id = stored.id;
     expect(stored.webhook_mode).toBe(true);
     await page.reload();
-    await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+    await editBot(page, name);
+    dialog = page.getByRole("dialog", { name: "Edit channel", exact: true });
+    await expect(dialog.getByLabel(/^Name/)).toHaveValue(name);
     await expect(dialog.getByLabel("Replace bot token", { exact: true })).toHaveValue("");
     await dialog.getByLabel(/^Name/).fill(`${name} updated`);
     const editHeld = await pausedRefusal(page, `/api/channels/bots/${id}`, "PATCH");
     release = editHeld.release;
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await editHeld.started;
-    await assertSaving(page, `${name} updated`);
+    await assertSaving(dialog, `${name} updated`);
     editHeld.release();
     await expect(dialog.getByLabel(/^Name/)).toBeEnabled();
     await editHeld.remove();
@@ -131,7 +139,7 @@ test("phone channel registration clears cancelled credentials and survives a ref
       `${name} updated`,
     );
     await page.reload();
-    await page.getByRole("button", { name: `Edit ${name} updated`, exact: true }).click();
+    await editBot(page, `${name} updated`);
     await expect(dialog.getByLabel(/^Name/)).toHaveValue(`${name} updated`);
     await expect(dialog.getByLabel("Replace bot token", { exact: true })).toHaveValue("");
   } finally {
@@ -149,13 +157,15 @@ test("phone vault clears cancelled values and retries store and rotation without
   let release: (() => void) | undefined;
   try {
     await page.goto("/vault");
-    await page.getByRole("button", { name: "Add key", exact: true }).first().click();
-    const dialog = page.getByRole("dialog");
+    const main = page.getByRole("main");
+    const add = main.getByRole("button", { name: "Add key", exact: true });
+    await add.tap();
+    let dialog = page.getByRole("dialog", { name: "Add a key", exact: true });
     await dialog.getByRole("button", { name: /^Something else/ }).click();
     await dialog.getByLabel(/^Name/).fill(name);
     await dialog.getByRole("textbox", { name: /API key/i }).fill("ui-audit-demo-first-AAAA");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("button", { name: "Add key", exact: true }).first().click();
+    await add.tap();
     await expect(dialog.getByRole("textbox", { name: /API key/i })).toHaveValue("");
     await dialog.getByRole("textbox", { name: /API key/i }).scrollIntoViewIfNeeded();
     await photo(page, "vault-cancel-mobile-after.png");
@@ -166,7 +176,7 @@ test("phone vault clears cancelled values and retries store and rotation without
     release = held.release;
     await dialog.getByRole("button", { name: "Store key", exact: true }).click();
     await held.started;
-    await assertSaving(page, name);
+    await assertSaving(dialog, name);
     await expect(dialog.getByRole("textbox", { name: /API key/i })).toBeDisabled();
     await expect(dialog.getByRole("button", { name: /^Something else/ })).toBeDisabled();
     held.release();
@@ -192,11 +202,17 @@ test("phone vault clears cancelled values and retries store and rotation without
     expect(stored.hint).toBe("AAAA");
     expect(JSON.stringify(stored)).not.toContain("ui-audit-demo-first");
     await page.reload();
-    await page.getByRole("button", { name: `Rotate ${name}`, exact: true }).click();
+    const row = main.getByRole("button", { name, exact: true });
+    await expect(row).toContainText("····AAAA");
+    await row.tap();
+    const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
+    const rotate = details.getByRole("button", { name: `Rotate ${name}`, exact: true });
+    await rotate.tap();
+    dialog = page.getByRole("dialog", { name: `Rotate ${name}`, exact: true });
     const key = dialog.getByRole("textbox", { name: /API key/i });
     await key.fill("ui-audit-demo-second-BBBB");
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("button", { name: `Rotate ${name}`, exact: true }).click();
+    await rotate.tap();
     await expect(key).toHaveValue("");
     await page.setViewportSize({ width: 320, height: 568 });
     await photo(page, "vault-rotate-mobile-after.png");
@@ -229,7 +245,9 @@ test("phone vault clears cancelled values and retries store and rotation without
     expect(updated.id).toBe(id);
     expect(JSON.stringify(updated)).not.toContain("ui-audit-demo-second");
     await page.reload();
-    await page.getByRole("button", { name: `Rotate ${name}`, exact: true }).click();
+    await expect(row).toContainText("····BBBB");
+    await row.tap();
+    await rotate.tap();
     await expect(key).toHaveValue("");
     await expect(dialog).toContainText("BBBB");
   } finally {
@@ -237,3 +255,10 @@ test("phone vault clears cancelled values and retries store and rotation without
     if (id) expect((await page.request.delete(`/api/secrets/${id}`)).ok()).toBe(true);
   }
 });
+
+async function editBot(page: Page, name: string): Promise<void> {
+  await page.getByRole("main").getByRole("button", { name, exact: true }).tap();
+  const details = page.getByRole("dialog", { name: `Details — ${name}`, exact: true });
+  await details.getByRole("button", { name: `More actions for ${name}`, exact: true }).tap();
+  await page.getByRole("menuitem", { name: `Edit ${name}`, exact: true }).click();
+}

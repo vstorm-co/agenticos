@@ -94,7 +94,7 @@ export default function MagicLinkVerifyPage() {
     return (
       <main
         id="main"
-        className="bg-background flex min-h-dvh flex-col items-center justify-center px-6 py-10"
+        className="bg-background min-h-app-view flex flex-col items-center justify-center px-6 py-10"
       >
         <div className="w-full max-w-sm">
           <MfaChallengeForm

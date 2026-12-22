@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "1379d88b4376"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -330,7 +330,7 @@ ocupe todas las peticiones que un provider permite a la organización.
 Cancelar (`POST /api/v1/eval-runs/{id}/cancel`, quien lo inició o cualquiera que
 pueda editar el agent) detiene lo que no ha empezado: los casos que ya se están
 ejecutando terminan y se conservan, y no empieza ningún otro. Cancelar el job de
-un run en **Admin** → **Background jobs** antes de que lo tome un worker cancela
+un run en **Admin** → **System** → **Background jobs** antes de que lo tome un worker cancela
 el run del mismo modo, en segundos.
 
 Un run que su worker no puede terminar - porque pierde la base de datos a mitad,
@@ -690,6 +690,10 @@ ejecuta, su umbral y cómo le fue la última vez. Al abrir una se listan todos s
 resultados, por qué no pasaron, los casos que se rompieron y un enlace al eval
 run detrás; la página de ese run nombra la suite que lo inició.
 
+La lista y los detalles de las suites muestran el correo del propietario
+solo a quienes tienen `members:view`. Los demás lectores siguen viendo las
+suites a las que tienen acceso, con el valor `null` en `owner_email`.
+
 ### Cuándo se ejecuta una suite { #when-a-suite-runs }
 
 Cualquier combinación de:
@@ -750,6 +754,8 @@ tasa de aprobados no alcanza aunque aprobara cada caso sin decidir. Nombra los
 casos que quedaron sin decidir.
 
 Un bloqueo del guardrail se evalúa como una negativa con su motivo registrado; el contenido retenido por un guardrail de salida no se evalúa. Esperar una aprobación o respuesta humana, una cancelación y un run sin terminar dejan el caso incompleto. Un run fallido, un bucle detenido o un límite de pasos cuentan como fallo. El contador registra las primeras respuestas independientemente de la mayoría de intentos: cualquier fallo de este tipo suspende la suite aunque las repeticiones aprueben o empaten.
+
+Un caso aislado nunca espera a una persona: una aprobación o una pregunta que llegue al final de un paso, en el agent o en cualquier delegado, se resuelve dentro del run: la aprobación se rechaza con las palabras que usa el guardián de aislamiento, la pregunta recibe el aviso de que nadie puede responderla, y la respuesta se evalúa con ese resultado incluido.
 
 Un guardián fija la publicación del juez junto con el dataset y la evaluación. Volver a publicar el juez no cambia sus runs ni su reevaluación. Mover la fijación requiere `promotions:override` y registra la versión anterior y la nueva en `agent.environment_guards_changed`. Si falta el juez fijado, la evaluación queda incompleta; nunca se elige automáticamente una nueva publicación. Tras actualizar, los runs antiguos sin fijación registrada del juez no abren una puerta.
 

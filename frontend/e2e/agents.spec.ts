@@ -295,6 +295,27 @@ test.describe("Agents", () => {
     await expect(capabilitySwitch(page, "Date and time")).toHaveAttribute("aria-checked", "true");
   });
 
+  test("keeps the published version and its controls inside the timeline on a phone", async ({
+    page,
+  }) => {
+    await openAgent(page, SEEDED_AGENT_NAME);
+    await openBuilderTab(page, "History");
+
+    const timeline = page.locator('[data-tour="agent-history"]');
+    const live = timeline
+      .getByRole("listitem")
+      .filter({ has: page.getByText("live", { exact: true }) });
+    const compare = live.getByRole("button", { name: /^Compare v\d+$/ });
+    await expect(compare).toBeVisible();
+
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => live.evaluate((row) => row.scrollWidth - row.clientWidth)).toBe(0);
+      await compare.scrollIntoViewIfNeeded();
+      await expect(compare).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test("an unpublished agent cannot be opened in chat", async ({ page }) => {
     // A draft is the only thing that proves anything here; opening whichever
     // agent happens to be first would pass or fail on the seed rather than on
@@ -363,13 +384,14 @@ test.describe("Agents", () => {
     // fails before its teardown leaves the next one with nothing to change,
     // and then the suite fails for a reason that has nothing to do with the
     // behaviour under test.
-    if (!(await tool.getByRole("combobox").textContent())?.includes("Follow the capability")) {
-      await tool.getByRole("combobox").click();
+    const toolApproval = tool.getByRole("combobox", { name: "Approval", exact: true });
+    if (!(await toolApproval.textContent())?.includes("Follow the capability")) {
+      await toolApproval.click();
       await page.getByRole("option", { name: "Follow the capability" }).click();
       await saveDraft(page);
     }
 
-    await tool.getByRole("combobox").click();
+    await toolApproval.click();
     await page.getByRole("option", { name: "Always ask", exact: true }).click();
     await expect(tool.getByText("overridden")).toBeVisible();
 
@@ -383,7 +405,9 @@ test.describe("Agents", () => {
     // Re-read from scratch, because the point is what came back from the API
     // rather than what React still had in memory.
     const saved = await toolRow(page);
-    await expect(saved.getByRole("combobox")).toContainText("Always ask");
+    await expect(saved.getByRole("combobox", { name: "Approval", exact: true })).toContainText(
+      "Always ask",
+    );
     await expect(saved.getByText("overridden")).toBeVisible();
 
     // And the capability it belongs to was left alone — an override that quietly
@@ -400,6 +424,30 @@ test.describe("Agents", () => {
     await panel.getByRole("tab", { name: "Settings", exact: true }).click();
 
     await expect(panel.getByLabel("Human approval")).toContainText("Never ask");
+  });
+
+  test("who sees one tool's calls in chat is set on that tool and sticks", async ({ page }) => {
+    // The choice only matters once it reaches the stored spec: a select that
+    // shows "Nothing" while the draft keeps the default hides no call.
+    const tool = await openToolRow(page);
+    const shown = tool.getByRole("combobox", { name: "Shown in chat", exact: true });
+    if (!(await shown.textContent())?.includes("Everything")) {
+      await shown.click();
+      await page.getByRole("option", { name: "Everything", exact: true }).click();
+      await saveDraft(page);
+    }
+
+    await shown.click();
+    await page.getByRole("option", { name: "Nothing", exact: true }).click();
+    await expect(tool.getByText("overridden")).toBeVisible();
+    await expect(unsaved(page)).toBeVisible();
+    await saveDraft(page);
+    await page.reload();
+
+    const saved = await toolRow(page);
+    await expect(saved.getByRole("combobox", { name: "Shown in chat", exact: true })).toContainText(
+      "Nothing",
+    );
   });
 
   test("a tool renamed for one agent sticks, and the code default can be had back", async ({

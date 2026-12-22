@@ -66,7 +66,10 @@ export function secretListQuery() {
   });
 }
 
-export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
+export function useSecrets({
+  enabled = true,
+  kindsEnabled = enabled,
+}: { enabled?: boolean; kindsEnabled?: boolean } = {}) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("vault");
   const queryClient = useQueryClient();
@@ -76,7 +79,7 @@ export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
   const kinds = useQuery({
     queryKey: qk.secrets.kinds(),
     queryFn: () => apiClient.get<SecretKindList>("/secrets/kinds"),
-    enabled,
+    enabled: kindsEnabled,
     // The set of shapes changes when the platform is redeployed, never while a
     // dialog is open. Refetching it on every focus buys nothing.
     staleTime: Infinity,
@@ -153,7 +156,7 @@ export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
     /**
      * Why the list is empty, when it is empty because the request failed.
      *
-     * `GET /secrets` is gated on `connections:manage`, which a member editing
+     * `GET /secrets` is gated on `secrets:view`, which a member editing
      * their own agent does not have - so a refusal arrives here as a 403 and an
      * empty array. Anything that says something *about the organization* on the
      * strength of an empty list ("no API key stored yet") has to look here
@@ -190,8 +193,8 @@ const PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
  * the moment one is added - and the symptom is a provider nobody can key.
  * Cached indefinitely; it changes on redeploy, not on a mutation.
  */
-export function useSecretPurposes() {
-  const { data, isLoading } = useQuery(secretPurposesQuery());
+export function useSecretPurposes({ enabled = true }: { enabled?: boolean } = {}) {
+  const { data, isLoading } = useQuery({ ...secretPurposesQuery(), enabled });
 
   const purposes = useMemo(
     () =>

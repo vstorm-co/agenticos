@@ -1,48 +1,99 @@
 "use client";
 
-import { FolderOpen, Globe, Monitor, Shapes, X } from "lucide-react";
+import { AppIcon } from "@/components/icons/product-icons";
+import { ArrowLeft, FolderOpen, Globe, Monitor, PanelRightClose, Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { IconButton } from "@/components/ui";
+import { IconButton, IconTooltip } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 import { useChatWorkspace, type WorkspacePanel } from "./chat-workspace-context";
 
-const PANELS = ["visuals", "browser", "desktop", "files"] as const;
-const ICONS = { visuals: Shapes, browser: Globe, desktop: Monitor, files: FolderOpen };
+const PANELS = ["apps", "visuals", "browser", "desktop", "files"] as const;
+const ICONS = {
+  apps: AppIcon,
+  visuals: Shapes,
+  browser: Globe,
+  desktop: Monitor,
+  files: FolderOpen,
+};
 
-/** One tab contract across the visual's top layer and the mounted browser/file panes. */
+/** The phone tab bar participates in layout. Only the desktop rail overlays the frame. */
+export const WORKSPACE_RAIL = "md:pr-13";
+
+/** Up and Down move along the rail; Left and Right too, as a tab list's arrows do. */
+const RAIL_STEPS: Readonly<Record<string, number>> = {
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  ArrowDown: 1,
+  ArrowRight: 1,
+};
+
+/** Keep the same tabs and preview mounted when rotating or resizing the window. */
 export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const t = useTranslations("chat.workspace");
+  const nav = useTranslations("nav");
+  const phone = usePhoneLayout();
   const workspace = useChatWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
   const available = PANELS.filter((one) =>
-    one === "visuals"
-      ? workspace.selection !== null
-      : one === "browser"
-        ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
-        : one === "desktop"
-          ? workspace.environmentPanels.includes("desktop")
-          : true,
+    one === "apps"
+      ? workspace.apps.length > 0
+      : one === "visuals"
+        ? workspace.selection !== null
+        : one === "browser"
+          ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
+          : one === "desktop"
+            ? workspace.environmentPanels.includes("desktop")
+            : true,
   );
   return (
-    <header className="bg-muted/25 flex min-w-0 shrink-0 items-center gap-1 border-b px-1.5">
+    <nav
+      aria-label={t("title")}
+      data-workspace-rail
+      className="border-foreground/10 md:bg-muted/25 z-40 flex shrink-0 items-center gap-1 max-md:order-last max-md:border-t max-md:px-2 max-md:py-1 md:absolute md:inset-y-0 md:right-0 md:w-13 md:flex-col md:border-l md:py-2"
+    >
+      {phone ? (
+        <button
+          type="button"
+          className="pressable-control text-muted-foreground active:bg-accent flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium"
+          aria-label={`${nav("chat")} · ${t("close")}`}
+          onClick={workspace.close}
+        >
+          <ArrowLeft className="size-[18px]" aria-hidden />
+          {nav("chat")}
+        </button>
+      ) : (
+        <IconTooltip label={t("close")}>
+          <IconButton
+            className="touch-hit mb-1 size-10 shrink-0"
+            aria-label={t("close")}
+            onClick={workspace.close}
+          >
+            <PanelRightClose />
+          </IconButton>
+        </IconTooltip>
+      )}
       <div
         role="tablist"
         tabIndex={-1}
         aria-label={t("title")}
+        aria-orientation={phone ? "horizontal" : "vertical"}
         data-tour="chat-workspace-tabs"
-        className="flex min-w-0 flex-1 gap-1 overflow-x-auto py-1.5"
+        className="border-foreground/10 flex min-w-0 items-center gap-1 max-md:flex-1 max-md:border-s max-md:ps-1 md:flex-col"
         onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-          event.preventDefault();
+          const step = RAIL_STEPS[event.key];
           const current = available.indexOf(panel);
           const index =
             event.key === "Home"
               ? 0
               : event.key === "End"
                 ? available.length - 1
-                : (current + (event.key === "ArrowRight" ? 1 : -1) + available.length) %
-                  available.length;
-          const next = available[index]!;
+                : step === undefined
+                  ? undefined
+                  : (current + step + available.length) % available.length;
+          const next = index === undefined ? undefined : available[index];
+          if (next === undefined) return;
+          event.preventDefault();
           workspace.openPanel(next);
           requestAnimationFrame(() =>
             document.getElementById(`${workspace.id}-tab-${next}`)?.focus(),
@@ -51,37 +102,35 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
       >
         {available.map((one) => {
           const Icon = ICONS[one];
+          const selected = panel === one;
           return (
-            <button
-              key={one}
-              type="button"
-              role="tab"
-              id={`${workspace.id}-tab-${one}`}
-              aria-controls={`${workspace.id}-panel-${one}`}
-              aria-selected={panel === one}
-              tabIndex={panel === one ? 0 : -1}
-              onClick={() => workspace.openPanel(one)}
-              className={cn(
-                "focus-visible:ring-ring touch:min-h-10 inline-flex shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:outline-none",
-                panel === one
-                  ? "border-border bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:bg-muted/60",
-              )}
-            >
-              <Icon className="size-3.5" aria-hidden />
-              {t(one)}
-            </button>
+            <IconTooltip key={one} label={t(one)}>
+              <button
+                type="button"
+                role="tab"
+                id={`${workspace.id}-tab-${one}`}
+                aria-controls={`${workspace.id}-panel-${one}`}
+                aria-selected={selected}
+                aria-label={t(one)}
+                tabIndex={selected ? 0 : -1}
+                // The open tab closes the panel, as a toolbar toggle does.
+                onClick={() => (selected ? workspace.close() : workspace.openPanel(one))}
+                className={cn(
+                  "focus-visible:ring-ring flex min-w-0 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:outline-none max-md:min-h-11 max-md:flex-1 max-md:flex-col max-md:gap-0.5 md:size-10 md:rounded-lg",
+                  selected
+                    ? "bg-accent text-foreground md:bg-foreground md:text-background"
+                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-[18px]" aria-hidden />
+                {phone && (
+                  <span className="max-w-full truncate text-[11px] font-medium">{t(one)}</span>
+                )}
+              </button>
+            </IconTooltip>
           );
         })}
       </div>
-      <IconButton
-        className="touch-hit size-9 shrink-0"
-        aria-label={t("close")}
-        title={t("close")}
-        onClick={workspace.close}
-      >
-        <X />
-      </IconButton>
-    </header>
+    </nav>
   );
 }

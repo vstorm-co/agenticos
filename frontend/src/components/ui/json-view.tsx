@@ -24,19 +24,30 @@ import { cn } from "@/lib/utils";
  * No dependency: a JSON tree is a hundred lines of recursion, and the ones on npm
  * arrive with a theme system to fight and 200KB to ship.
  */
+type FieldAction = (path: string[], value: unknown) => React.ReactNode;
+
 export function JsonView({
   value,
   /** How deep to open on arrival. Below this, nodes start folded. */
   initialDepth = 2,
+  fieldAction,
   className,
 }: {
   value: unknown;
   initialDepth?: number;
+  /** Optional action beside each field, outside the disclosure button. */
+  fieldAction?: FieldAction;
   className?: string;
 }) {
   return (
     <div className={cn("font-mono text-xs leading-relaxed", className)}>
-      <Node value={value} depth={0} initialDepth={initialDepth} />
+      <Node
+        value={value}
+        depth={0}
+        initialDepth={initialDepth}
+        fieldAction={fieldAction}
+        path={[]}
+      />
     </div>
   );
 }
@@ -52,15 +63,20 @@ function Node({
   value,
   depth,
   initialDepth,
+  fieldAction,
+  path,
 }: {
   name?: string;
   value: unknown;
   depth: number;
   initialDepth: number;
+  fieldAction?: FieldAction;
+  path: string[];
 }) {
   const t = useTranslations("ui");
   const [open, setOpen] = useState(depth < initialDepth);
 
+  const action = path.length > 0 && fieldAction?.(path, value);
   const entries =
     Array.isArray(value) || (typeof value === "object" && value !== null)
       ? Object.entries(value as Record<string, unknown>)
@@ -70,6 +86,7 @@ function Node({
     return (
       <div className="flex min-w-0 gap-2">
         {name !== undefined && <Key name={name} />}
+        {action}
         <Leaf value={value} />
       </div>
     );
@@ -86,26 +103,36 @@ function Node({
 
   return (
     <div className="min-w-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((was) => !was)}
-        className="hover:text-foreground text-muted-foreground flex min-w-0 items-center gap-1 text-left"
-      >
-        <ChevronRight
-          className={cn("h-3 w-3 shrink-0 transition-transform", open && "rotate-90")}
-        />
-        {name !== undefined && <Key name={name} />}
-        <span className="text-muted-foreground">
-          {open ? openBracket : `${openBracket} ${summary} ${closeBracket}`}
-        </span>
-      </button>
+      <div className="flex min-w-0 items-center gap-1">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((was) => !was)}
+          className="hover:text-foreground text-muted-foreground flex min-w-0 items-center gap-1 text-left max-md:min-h-10 max-md:wrap-anywhere"
+        >
+          <ChevronRight
+            className={cn("h-3 w-3 shrink-0 transition-transform", open && "rotate-90")}
+          />
+          {name !== undefined && <Key name={name} />}
+          <span className="text-muted-foreground">
+            {open ? openBracket : `${openBracket} ${summary} ${closeBracket}`}
+          </span>
+        </button>
+        {action}
+      </div>
       {open && (
-        <div className="border-foreground/10 ml-[7px] border-l pl-3">
+        <div
+          className={cn(
+            "border-foreground/10 ml-[7px] border-l pl-3 max-md:pl-1",
+            depth >= 6 && "max-md:ml-0 max-md:border-0 max-md:pl-0",
+          )}
+        >
           {entries.map(([key, child]) => (
             <Node
               key={key}
               name={isArray ? undefined : key}
+              fieldAction={fieldAction}
+              path={fieldAction ? [...path, key] : path}
               value={child}
               depth={depth + 1}
               initialDepth={initialDepth}
@@ -119,7 +146,11 @@ function Node({
 }
 
 function Key({ name }: { name: string }) {
-  return <span className="text-muted-foreground shrink-0">{name}:</span>;
+  return (
+    <span className="text-muted-foreground shrink-0 max-md:max-w-[50%] max-md:wrap-anywhere">
+      {name}:
+    </span>
+  );
 }
 
 /**
@@ -151,7 +182,7 @@ function Leaf({ value }: { value: unknown }) {
           <button
             type="button"
             onClick={() => setExpanded((was) => !was)}
-            className="text-brand hover:underline"
+            className="text-brand hover:underline max-md:min-h-10"
           >
             {expanded ? t("jsonShowLess") : t("jsonShowAll", { count: value.length })}
           </button>

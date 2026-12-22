@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import {
   useConversations,
+  useWidgetConversations,
   useConversationSearch,
   type ConversationQuery,
 } from "./use-conversations";
@@ -46,6 +47,41 @@ function conversation(id: string, overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe("iOS recent conversations", () => {
+  it("requests newest active chats independent of the sidebar and stops on privacy changes", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => "muted" + i);
+    const get = vi
+      .mocked(apiClient.get)
+      .mockResolvedValueOnce({ items: ids.map((id) => conversation(id)), total: 40 })
+      .mockResolvedValueOnce({ items: [conversation("new"), conversation("older")], total: 40 });
+    const { result, rerender } = renderHook(
+      ({ hidden }) =>
+        useWidgetConversations("owner", { hide_previews: hidden, muted_conversations: ids }),
+      { wrapper, initialProps: { hidden: true } },
+    );
+    expect(get).not.toHaveBeenCalled();
+    rerender({ hidden: false });
+    await waitFor(() => expect(result.current?.map((chat) => chat.id)).toEqual(["new", "older"]));
+    const path =
+      "/conversations?limit=30&sort_by=updated_at&sort_dir=desc&favourites_first=false&hide_api=true&skip=";
+    expect(get.mock.calls.map(([url]) => url)).toEqual([path + "0", path + "30"]);
+    rerender({ hidden: true });
+    expect(result.current).toBeUndefined();
+  });
+  it("bounds reads when a server repeats a muted page", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => "quiet" + i);
+    const get = vi
+      .mocked(apiClient.get)
+      .mockResolvedValue({ items: ids.map((id) => conversation(id)), total: 200 });
+    const { result } = renderHook(
+      () => useWidgetConversations("owner", { hide_previews: false, muted_conversations: ids }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current).toEqual([]));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+});
 
 /** The list route, plus whatever `/messages` should answer with. */
 function serve({
@@ -1054,6 +1090,57 @@ describe("creating, renaming and removing a conversation", () => {
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete conversation");
   });
+
+  it("reports a project chat deletion returning 404 without clearing the open chat", async () => {
+    const transcript = [
+      {
+        id: "m-1",
+        conversation_id: "c-1",
+        role: "user",
+        content: "hello",
+        created_at: "2026-07-01T00:00:00Z",
+      },
+    ] as const;
+    window.history.replaceState(null, "", "/chat?id=c-1");
+    serve({
+      items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })],
+      messages: [...transcript],
+    });
+    const result = await hook();
+    await act(async () => {
+      await result.current.fetchConversations();
+    });
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    act(() => {
+      useChatStore.getState().addMessage({
+        id: "m-1",
+        role: "user",
+        content: "hello",
+        timestamp: new Date(transcript[0].created_at),
+      });
+    });
+    const messages = useChatStore.getState().messages;
+    vi.mocked(apiClient.delete).mockRejectedValue(
+      new ApiError(404, "Conversation not found", {
+        error: {
+          code: "NOT_FOUND",
+          message: "Conversation not found",
+          details: { conversation_id: "c-1" },
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
+
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to delete conversation");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    expect(useChatStore.getState().messages).toEqual(messages);
+    expect(window.location.search).toBe("?id=c-1");
+  });
 });
 
 describe("starring a conversation", () => {
@@ -1692,8 +1779,8 @@ describe("reading an open conversation again (#54)", () => {
           pending.push(resolve);
         }),
     );
-    let first!: Promise<void>;
-    let second!: Promise<void>;
+    let first!: ReturnType<typeof result.current.rereadConversation>;
+    let second!: ReturnType<typeof result.current.rereadConversation>;
     act(() => {
       first = result.current.rereadConversation("c-1");
       second = result.current.rereadConversation("c-1");

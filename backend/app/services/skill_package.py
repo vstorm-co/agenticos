@@ -26,6 +26,7 @@ from app.core.skill_files import (
 from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
+from app.services.authz import PrincipalService
 from app.services.skill_library import split_frontmatter
 
 
@@ -86,7 +87,7 @@ def package_path(raw: str) -> str:
 def read_package_zip(raw: bytes) -> SkillPackage:
     """Read validated members in memory; never extract paths, import code or install packages."""
     if len(raw) > MAX_SKILL_PACKAGE_BYTES:
-        raise _refuse("The ZIP exceeds the 32 MiB compressed package limit")
+        raise _refuse("The ZIP exceeds the 100 MiB compressed package limit")
     files: list[tuple[str, bytes]] = []
     try:
         with ZipFile(BytesIO(raw)) as archive:
@@ -108,10 +109,10 @@ def read_package_zip(raw: bytes) -> SkillPackage:
                 if member.is_dir():
                     continue
                 if member.file_size > MAX_SKILL_FILE_BYTES:
-                    raise _refuse("A package file exceeds the 8 MiB file limit")
+                    raise _refuse("A package file exceeds the 100 MiB file limit")
                 expanded += member.file_size
                 if expanded > MAX_SKILL_PACKAGE_BYTES:
-                    raise _refuse("Expanded package files exceed the 32 MiB limit")
+                    raise _refuse("Expanded package files exceed the 100 MiB limit")
                 with archive.open(member) as stream:
                     data = stream.read(MAX_SKILL_FILE_BYTES + 1)
                 if len(data) != member.file_size or len(data) > MAX_SKILL_FILE_BYTES:
@@ -135,10 +136,10 @@ def read_package_files(files: Sequence[tuple[str, bytes]]) -> SkillPackage:
             raise _refuse("Package paths must be unique, including letter case")
         seen.add(name.casefold())
         if len(raw) > MAX_SKILL_FILE_BYTES:
-            raise _refuse("A package file exceeds the 8 MiB file limit")
+            raise _refuse("A package file exceeds the 100 MiB file limit")
         total += len(raw)
         if total > MAX_SKILL_PACKAGE_BYTES:
-            raise _refuse("Expanded package files exceed the 32 MiB limit")
+            raise _refuse("Expanded package files exceed the 100 MiB limit")
         indexed[name] = raw
     for name in indexed:
         parts = name.split("/")
@@ -204,8 +205,8 @@ class SkillPackageService:
     async def _parse(
         ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackage:
-        if not ctx.has(Perm.SKILLS_EDIT):
-            raise AuthorizationError(message="Creating a skill requires skills:edit")
+        if not PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
+            raise AuthorizationError(message="Creating a skill requires skills:create")
         if archive:
             if len(files) != 1:
                 raise _refuse("Choose exactly one ZIP archive")
@@ -226,7 +227,7 @@ class SkillPackageService:
         archive: bool,
         expected_fingerprint: str,
     ) -> SkillPackageApplied:
-        from app.services.skills import SkillService
+        from app.services.skills import SkillService, SkillUpload
 
         package = await self._parse(ctx, files, archive=archive)
         if not secrets.compare_digest(expected_fingerprint, package.fingerprint):
@@ -240,15 +241,9 @@ class SkillPackageService:
             content=metadata.content,
             category=metadata.category,
             manifest_metadata=metadata.manifest_metadata,
-            source=None if package.resources else SkillVersionSource.CREATED,
+            initial_files=[SkillUpload(file.name, file.raw) for file in package.resources],
+            source=SkillVersionSource.CREATED,
         )
-        if package.resources:
-            await skills.put_resources(
-                ctx,
-                skill.id,
-                [(file.name, file.raw) for file in package.resources],
-                source=SkillVersionSource.CREATED,
-            )
         if skill.latest_version_id is None:
             raise RuntimeError("An imported skill must have its complete first version")
         return SkillPackageApplied(

@@ -29,6 +29,7 @@ export function SourceManager() {
   const permissions = usePermissions();
   const { can } = permissions;
   const canView = can(Perm.eventSourcesView);
+  const canCreate = can(Perm.eventSourcesCreate);
   const sources = useEventSources(canView);
   const loadError = permissions.error || sources.error;
   const [editing, setEditing] = useState<EventSource | "new" | null>(null);
@@ -40,10 +41,14 @@ export function SourceManager() {
           title={t("title")}
           description={t("description")}
           actions={
-            can(Perm.eventSourcesEdit) ? (
-              <Button data-tour="event-sources-create" onClick={() => setEditing("new")}>
+            canCreate ? (
+              <Button
+                data-phone-create
+                data-tour="event-sources-create"
+                onClick={() => setEditing("new")}
+              >
                 <Plus className="size-4" aria-hidden />
-                {t("createNew")}
+                <span className="max-md:sr-only">{t("createNew")}</span>
               </Button>
             ) : undefined
           }
@@ -70,6 +75,16 @@ export function SourceManager() {
             icon={Webhook}
             title={t(canView ? "empty" : "noView")}
             description={canView ? t("emptyDescription") : undefined}
+            // An empty list leads to its first source rather than pointing up.
+            cta={
+              canView && canCreate
+                ? {
+                    repeatsPageCreate: true,
+                    label: t("createNew"),
+                    onClick: () => setEditing("new"),
+                  }
+                : undefined
+            }
           />
         }
       />

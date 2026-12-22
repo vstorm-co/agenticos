@@ -10,6 +10,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.repositories import virtual_table_repo
 from app.services import task_access as access
+from app.services.tasks import _board_description
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -24,6 +25,10 @@ async def test_machine_publishers_and_read_scoped_keys_cannot_edit_managed_tasks
     )
     key = replace(owner, key_scopes=frozenset({Perm.TABLES_VIEW}))
     assert not await access.scope_allows(db, key, "private", owner.user_id, edit=True)
+    assert not await access.may_edit_board_table(db, key, "project", uuid4())
+    assert not await access.may_edit_board_table(
+        db, replace(owner, user_id=None), "project", uuid4()
+    )
     assert await access.scope_allows(db, key, "private", owner.user_id, edit=False)
     assert not await access.scope_allows(
         db, owner, "unsupported", owner.organization_id, edit=False
@@ -39,13 +44,13 @@ async def test_grant_only_editors_still_need_a_live_board_and_edit_level(
     grants = AsyncMock(return_value=None)
     monkeypatch.setattr(access.task_repo, "for_scope", boards)
     monkeypatch.setattr(access.resource_grant_repo, "get_level", grants)
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     boards.return_value = TaskBoard(table_id=uuid4())
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "read"
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "edit"
-    assert await access._may_edit_table(db, ctx, "project", uuid4())
+    assert await access.may_edit_board_table(db, ctx, "project", uuid4())
 
 
 async def test_orphaned_or_deleted_task_cannot_be_executed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -233,3 +238,32 @@ async def test_an_agent_deleted_after_scope_admission_cannot_gain_a_task_board(
         await tasks.TaskService(MagicMock()).ensure_board(
             ctx, BoardEnsure(scope="agent", scope_id=uuid4())
         )
+
+
+@pytest.mark.parametrize(
+    ("scope", "name", "said"),
+    [
+        ("project", "Q1 launch", "Tasks of the Q1 launch project, shared with chat and Inbox."),
+        ("private", "Ada", "Your own tasks, shared with chat and Inbox."),
+        ("group", None, "The group's tasks, shared with chat and Inbox."),
+        ("agent", "Nora", "Tasks for Nora, shared with chat and Inbox."),
+    ],
+)
+def test_a_board_says_whose_tasks_it_holds(scope: str, name: str | None, said: str) -> None:
+    # #3959 round 3: the description read as the mechanism, not the board.
+    assert _board_description(scope, name) == said
+
+
+async def test_due_tasks_of_a_table_that_is_not_a_board_are_not_found(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.core.exceptions import NotFoundError
+    from app.services import tasks
+
+    monkeypatch.setattr(tasks.task_repo, "for_table", AsyncMock(return_value=None))
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+
+    with pytest.raises(NotFoundError, match="Task board not found"):
+        await tasks.TaskService(MagicMock()).due_before(ctx, uuid4(), datetime.now(UTC), limit=10)

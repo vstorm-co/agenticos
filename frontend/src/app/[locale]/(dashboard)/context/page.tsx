@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { FileText, Lock, Plus } from "lucide-react";
+import { FileText, Lock, Plus, Trash2 } from "lucide-react";
 
 import { toast } from "sonner";
 
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
+import { ROUTES } from "@/lib/constants";
 import { ListFilters } from "@/components/ui/list-filters";
+import { AddToAgent } from "@/components/agents/add-to-agent";
+import { useUrlOverlay } from "@/hooks/use-url-state";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ContextCard } from "@/components/context/context-card";
 import { ContextEditor } from "@/components/context/context-editor";
@@ -109,7 +114,13 @@ export default function ContextPage() {
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
 
-  const [selected, setSelected] = useState<ContextFileSummary | null>(null);
+  const phone = usePhoneLayout();
+  const [dialogFile, setDialogFile] = useState<ContextFileSummary | null>(null);
+  const [fileId, detail] = useUrlOverlay("file");
+  // Only a listed file supplies its access flag. Never infer edit access from a URL.
+  const selected = dialogFile ?? files.find((entry) => entry.id === fileId) ?? null;
+  const access = useAudienceAccess(selected?.visibility, selected?.shared_groups);
+  const dismiss = () => (dialogFile ? setDialogFile(null) : detail.close());
   const [pendingDelete, setPendingDelete] = useState<ContextFileSummary | null>(null);
   const {
     file,
@@ -124,7 +135,7 @@ export default function ContextPage() {
   // must not answer it for anybody.
   const [dropped, setDropped] = useState<ContextDraft[]>([]);
 
-  const canCreate = can(Perm.contextEdit);
+  const canCreate = can(Perm.contextCreate);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || groupId !== null;
@@ -132,12 +143,12 @@ export default function ContextPage() {
   const closeEditor = () => {
     useUnsavedChangesStore
       .getState()
-      .leave(() => setSelected(null), selected ? [`context-editor:${selected.id}`] : []);
+      .leave(dismiss, selected ? [`context-editor:${selected.id}`] : []);
   };
 
   async function handleSave(edit: ContextEdit) {
     await save.mutateAsync(edit);
-    setSelected(null);
+    dismiss();
   }
 
   /**
@@ -197,9 +208,9 @@ export default function ContextPage() {
       description={t("contextStandingKnowledge")}
       actions={
         canCreate ? (
-          <Button data-tour="context-new" onClick={() => setCreateOpen(true)}>
+          <Button data-phone-create data-tour="context-new" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
-            {t("newContext")}
+            <span className="max-md:sr-only">{t("newContext")}</span>
           </Button>
         ) : undefined
       }
@@ -230,9 +241,87 @@ export default function ContextPage() {
     );
   }
 
+  const confirmDelete = pendingDelete !== null && (
+    <ConfirmDialog
+      open
+      onOpenChange={() => setPendingDelete(null)}
+      title={tc("deleteNamedConfirm", { name: pendingDelete.name })}
+      description={t("agentsBoundContextWill")}
+      confirmLabel={t("delete")}
+      destructive
+      loading={remove.isPending}
+      onConfirm={async () => {
+        await remove.mutateAsync(pendingDelete.id);
+        if (selected?.id === pendingDelete.id) dismiss();
+        setPendingDelete(null);
+      }}
+    />
+  );
+  const renderHeading =
+    selected && !dialogFile
+      ? (commands: ReactNode) => (
+          <PageHeader
+            breadcrumbs={[
+              { label: t("contextFiles"), href: ROUTES.CONTEXT },
+              { label: selected.name },
+            ]}
+            title={selected.name}
+            phoneIcon={<FileText />}
+            access={access}
+            onPhoneBack={closeEditor}
+            secondaryActions={
+              <>
+                <AddToAgent resource={{ kind: "context", id: selected.id }} name={selected.name} />
+                {commands}
+              </>
+            }
+            menu={[
+              selected.can_edit === true && {
+                kind: "item",
+                icon: Trash2,
+                label: tc("deleteNamed", { name: selected.name }),
+                destructive: true,
+                disabled: save.isPending,
+                onSelect: () => setPendingDelete(selected),
+              },
+            ]}
+          />
+        )
+      : undefined;
+  const editor =
+    selected &&
+    (fileError ? (
+      <ErrorState
+        description={getErrorMessage(fileError, tErrors)}
+        cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
+      />
+    ) : file === undefined ? (
+      <EditorLoading kind="context" canEdit={selected.can_edit === true} />
+    ) : (
+      <ContextEditor
+        key={file.id}
+        file={file}
+        canEdit={selected.can_edit === true}
+        isSaving={save.isPending}
+        onSave={handleSave}
+        onCancel={closeEditor}
+        renderHeading={renderHeading}
+        onDelete={() => setPendingDelete(selected)}
+      />
+    ));
+  if (selected && !dialogFile) {
+    return (
+      <section className="flex min-h-0 flex-1 flex-col gap-3">
+        {(fileError || file === undefined) && renderHeading?.(null)}
+        {editor}
+        {confirmDelete}
+      </section>
+    );
+  }
+
   const controls =
     isFiltering || total > 0 ? (
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div data-phone-search className="flex min-w-0 flex-wrap items-center gap-2">
         <SearchInput
           value={query}
           onChange={(next) => {
@@ -328,6 +417,7 @@ export default function ContextPage() {
               cta={
                 canCreate && !isFiltering
                   ? {
+                      repeatsPageCreate: true,
                       label: (
                         <>
                           <Plus className="h-3.5 w-3.5" />
@@ -341,9 +431,13 @@ export default function ContextPage() {
             />
           ) : (
             <>
-              <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {files.map((entry) => (
-                  <ContextCard key={entry.id} file={entry} onOpen={() => setSelected(entry)} />
+                  <ContextCard
+                    key={entry.id}
+                    file={entry}
+                    onOpen={() => (phone ? detail.open(entry.id) : setDialogFile(entry))}
+                  />
                 ))}
               </div>
               <Pager
@@ -373,24 +467,7 @@ export default function ContextPage() {
                 {t("nameHowItIsReferred")}
               </DialogDescription>
             </DialogHeader>
-            {fileError ? (
-              <ErrorState
-                description={getErrorMessage(fileError, tErrors)}
-                cta={{ label: tc("retry"), onClick: () => void refetchFile() }}
-              />
-            ) : file === undefined ? (
-              <EditorLoading kind="context" canEdit={selected.can_edit === true} />
-            ) : (
-              <ContextEditor
-                key={file.id}
-                file={file}
-                canEdit={selected.can_edit === true}
-                isSaving={save.isPending}
-                onSave={handleSave}
-                onCancel={closeEditor}
-                onDelete={() => setPendingDelete(selected)}
-              />
-            )}
+            {editor}
           </DialogContent>
         )}
       </Dialog>
@@ -423,22 +500,7 @@ export default function ContextPage() {
         hint={tCtx("dropWhatIsTaken", { max: formatBytes(MAX_DROP_BYTES) })}
       />
 
-      {pendingDelete !== null && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setPendingDelete(null)}
-          title={tc("deleteNamedConfirm", { name: pendingDelete.name })}
-          description={t("agentsBoundContextWill")}
-          confirmLabel={t("delete")}
-          destructive
-          loading={remove.isPending}
-          onConfirm={async () => {
-            await remove.mutateAsync(pendingDelete.id);
-            if (selected?.id === pendingDelete.id) setSelected(null);
-            setPendingDelete(null);
-          }}
-        />
-      )}
+      {confirmDelete}
     </div>
   );
 }

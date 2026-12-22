@@ -40,6 +40,7 @@ interface PathTreeProps<N extends PathTreeNode> {
   openPaths: Set<string>;
   onToggleFolder: (path: string) => void;
   /** What a file's row says, inside the button that opens it: an icon and a name. */
+  renderFileLeading?: (node: N) => ReactNode;
   renderFile: (node: N, isSelected: boolean) => ReactNode;
   /**
    * Anything to the right of a file's name, *outside* the button that opens it.
@@ -81,6 +82,7 @@ export function PathTree<N extends PathTreeNode>({
   onSelect,
   openPaths,
   onToggleFolder,
+  renderFileLeading,
   renderFile,
   renderFileMeta,
   renderFolderMeta,
@@ -102,6 +104,7 @@ export function PathTree<N extends PathTreeNode>({
           onToggle={onToggleFolder}
           selectedPath={selectedPath}
           onSelect={onSelect}
+          renderFileLeading={renderFileLeading}
           renderFile={renderFile}
           renderFileMeta={renderFileMeta}
           renderFolderMeta={renderFolderMeta}
@@ -130,6 +133,7 @@ function PathTreeRow<N extends PathTreeNode>({
   onToggle,
   selectedPath,
   onSelect,
+  renderFileLeading,
   renderFile,
   renderFileMeta,
   renderFolderMeta,
@@ -143,6 +147,7 @@ function PathTreeRow<N extends PathTreeNode>({
   PathTreeProps<N>,
   | "selectedPath"
   | "onSelect"
+  | "renderFileLeading"
   | "renderFile"
   | "renderFileMeta"
   | "renderFolderMeta"
@@ -164,12 +169,17 @@ function PathTreeRow<N extends PathTreeNode>({
             : "hover:bg-foreground/4 dark:hover:bg-accent/60",
         )}
       >
+        {renderFileLeading && (
+          <span className="flex shrink-0 items-center" style={indent}>
+            {renderFileLeading(node)}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => onSelect(node)}
           aria-current={isSelected}
           title={node.path}
-          style={{ paddingLeft: `${depth * 0.875 + 1.75}rem` }}
+          style={{ paddingLeft: renderFileLeading ? "0.5rem" : `${depth * 0.875 + 1.75}rem` }}
           className={cn(
             "touch:min-h-11 flex min-h-9 min-w-0 flex-1 items-center gap-1.5 rounded-lg py-2 pr-2 text-left",
             "focus-visible:outline-offset-[-2px]",
@@ -232,6 +242,7 @@ function PathTreeRow<N extends PathTreeNode>({
               onToggle={onToggle}
               selectedPath={selectedPath}
               onSelect={onSelect}
+              renderFileLeading={renderFileLeading}
               renderFile={renderFile}
               renderFileMeta={renderFileMeta}
               renderFolderMeta={renderFolderMeta}

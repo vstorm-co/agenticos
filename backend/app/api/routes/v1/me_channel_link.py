@@ -12,6 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from app.api.deps import ChannelLinkSvc, CurrentUser
+from app.api.public_api import ASSISTANT
 from app.core.exceptions import NotFoundError
 from app.schemas.channel_bot import (
     ChannelIdentityList,
@@ -51,7 +52,7 @@ async def confirm_link_request(token: str, service: ChannelLinkSvc, user: Curren
     )
 
 
-@router.get("", response_model=ChannelIdentityList)
+@router.get("", response_model=ChannelIdentityList, dependencies=[ASSISTANT])
 async def list_linked_accounts(service: ChannelLinkSvc, user: CurrentUser) -> Any:
     """The chat accounts this person has connected, and where each is used.
 

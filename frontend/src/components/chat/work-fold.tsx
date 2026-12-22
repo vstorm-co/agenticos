@@ -18,6 +18,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
 import { formatElapsed } from "@/lib/elapsed";
 import { cn } from "@/lib/utils";
+import { useMainChat } from "./main-chat-context";
 
 /**
  * How long this turn has been working, ticking while it streams and frozen after.
@@ -47,65 +48,55 @@ export function useTurnElapsed(startedAt: Date | undefined, running: boolean): n
   return elapsed;
 }
 
-/** "Working for 5s…" over a turn still at work, with a light passing over it. */
-export function WorkingLine({
-  elapsedMs,
-  expanded,
-  onToggle,
-}: {
-  elapsedMs: number | null;
-  expanded?: boolean;
-  onToggle?: () => void;
-}) {
+/**
+ * The turn's one live line before anything has arrived: what it is doing, in
+ * plain words, with the seconds beside it - the line `WorkFold` keeps once the
+ * first step or thought comes in, so the turn opens on the same line it runs on.
+ */
+export function StartingLine({ elapsedMs }: { elapsedMs: number | null }) {
   const t = useTranslations("chat.steps");
-  const Line = onToggle ? "button" : "p";
   return (
-    // The orb sits in the same slot as the finished fold's mark, inside the
-    // column: a negative margin pulled it past the transcript's edge, which
-    // clips it.
-    <Line
-      type={onToggle ? "button" : undefined}
-      role={onToggle ? undefined : "status"}
-      aria-expanded={expanded}
-      onClick={onToggle}
-      className={cn(
-        "flex items-center gap-2 py-0.5 text-left text-[13px]",
-        onToggle &&
-          "text-muted-foreground hover:text-foreground min-h-9 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2",
-      )}
-    >
-      <span className="flex size-5 shrink-0 items-center justify-center">
-        <ThinkingOrb state="breathing" size={20} className="h-6 w-6 opacity-80" />
+    <p role="status" className="flex min-h-8 items-center gap-2 px-2 py-1 text-[13px]">
+      <span className="flex size-5 shrink-0 items-center justify-center" aria-hidden>
+        <ThinkingOrb state="breathing" size={20} className="size-5 opacity-80" />
       </span>
-      <span className="shimmer-text font-medium">
-        {elapsedMs === null
-          ? t("working")
-          : t("workingFor", { duration: formatElapsed(elapsedMs, t) })}
-      </span>
-      {onToggle && (
-        <ChevronRight
-          aria-hidden
-          className={cn(
-            "size-3.5 shrink-0 transition-transform motion-reduce:transition-none",
-            expanded && "rotate-90",
-          )}
-        />
+      <span className="shimmer-text text-foreground/85 font-medium">{t("starting")}</span>
+      {elapsedMs !== null && (
+        <>
+          {" "}
+          <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
+            {formatElapsed(elapsedMs, t)}
+          </span>
+        </>
       )}
-    </Line>
+    </p>
   );
 }
 
 /**
- * The work before an answer, as one line: "Worked for 12s · 3 steps".
+ * What a model's reasoning says it is doing now: the last heading it wrote, as
+ * the models that expose their reasoning head each block -
+ * `**Analyzing attached files**`. Null when it wrote none.
+ */
+export function reasoningHeadline(text: string | undefined): string | null {
+  if (!text) return null;
+  const headings = [...text.matchAll(/\*\*([^*\n]{3,80})\*\*/g)];
+  return headings.at(-1)?.[1]?.trim() ?? null;
+}
+
+/**
+ * The work before an answer, as one line.
  *
- * A finished turn showed every thought, call and aside above its answer - a turn
- * that read three files and checked a list arrived as five lines of narration
- * before the first word anybody asked for. What a reader wants afterwards is that
- * work happened, how long it took and where to find it; the line says that and
- * opens onto the same steps it replaced.
+ * While it runs, the line is the step happening now, in plain words, with the
+ * seconds beside it: "Writing bill-splitter.html · 12s". It swaps at each step
+ * rather than growing a list. Once it ends, the line says what came of it -
+ * "Published Bill splitter in 35s · 4 steps" - or, for work that left nothing
+ * behind, how long it took: "Worked for 12s · 3 steps". Either opens onto the
+ * steps it replaced.
  */
 export function WorkFold({
   steps,
+  current,
   durationMs,
   stopped = false,
   failed = false,
@@ -113,9 +104,12 @@ export function WorkFold({
   waiting,
   children,
   activity,
+  outcome,
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
+  /** Keep the newest update visible while its tools are running. */
+  current?: ReactNode;
   durationMs: number | null;
   /** The run was stopped, which the line says instead of "Worked". */
   stopped?: boolean;
@@ -125,6 +119,8 @@ export function WorkFold({
   children: ReactNode;
   /** A short live action label, never a streaming thought or a nested tool card. */
   activity?: string;
+  /** What the finished work left behind, from `workOutcome`; leads the line when set. */
+  outcome?: string | null;
 }) {
   const t = useTranslations("chat.steps");
   const tChat = useTranslations("chat");
@@ -135,10 +131,12 @@ export function WorkFold({
   // A phone opens the steps in a sheet over the conversation, as a phone's own
   // chat apps do, rather than a short scrolling box inside the transcript.
   const phone = usePhoneLayout();
+  const mainChat = useMainChat();
   const historyId = useId();
   const toggleId = useId();
   const duration = durationMs === null ? null : formatElapsed(durationMs, t);
   const runText = useTranslations("pages.runs");
+  const result = !failed && !waiting && !running && !stopped && steps > 0 ? outcome : null;
   const label = failed
     ? duration === null
       ? t("failedWork", { count: steps })
@@ -146,20 +144,22 @@ export function WorkFold({
     : waiting
       ? runText("toolState", { status: waiting })
       : running
-        ? duration === null
-          ? t("working")
-          : t("workingFor", { duration })
-        : stopped
+        ? (activity ?? t("working"))
+        : result
           ? duration === null
-            ? t("stopped", { count: steps })
-            : t("stoppedAfter", { duration, count: steps })
-          : steps === 0
+            ? result
+            : t("outcomeIn", { outcome: result, duration })
+          : stopped
             ? duration === null
-              ? tChat("thoughtAboutIt")
-              : t("thoughtFor", { duration })
-            : duration === null
-              ? t("worked", { count: steps })
-              : t("workedFor", { duration, count: steps });
+              ? t("stopped", { count: steps })
+              : t("stoppedAfter", { duration, count: steps })
+            : steps === 0
+              ? duration === null
+                ? tChat("thoughtAboutIt")
+                : t("thoughtFor", { duration })
+              : duration === null
+                ? t("worked", { count: steps })
+                : t("workedFor", { duration, count: steps });
 
   return (
     <div>
@@ -188,12 +188,21 @@ export function WorkFold({
           )}
         </span>
         <span
+          title={label}
           className={cn(
-            "shrink-0 leading-5 whitespace-nowrap tabular-nums",
+            // A long App title truncates rather than pushing the chevron off a phone.
+            "min-w-0 truncate leading-5 whitespace-nowrap",
+            running ? "shimmer-text font-medium" : "tabular-nums",
             (running || waiting) && "text-foreground/85",
           )}
         >
           {label}
+          {result && (
+            <>
+              {" "}
+              <span className="text-xs">{t("outcomeSteps", { count: steps })}</span>
+            </>
+          )}
         </span>
         <ChevronRight
           aria-hidden
@@ -202,25 +211,26 @@ export function WorkFold({
             open && !phone && "rotate-90",
           )}
         />
-        {!open && running && activity && (
-          <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs" title={activity}>
-            {activity}
-          </span>
-        )}
-        {running && steps > 0 && (
-          <span
-            className={cn(
-              "text-muted-foreground shrink-0 text-xs",
-              activity && !open && "hidden sm:inline",
-            )}
-          >
-            {t("activityCount", { count: steps })}
-          </span>
+        {running && duration !== null && (
+          // The space keeps the step and its seconds apart for a screen reader.
+          <>
+            {" "}
+            <span className="text-muted-foreground ml-auto shrink-0 pl-2 text-xs tabular-nums">
+              {duration}
+            </span>
+          </>
         )}
       </button>
+      {!open && current}
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" className="bg-background max-h-[85dvh] rounded-t-3xl">
+          <SheetContent
+            side="bottom"
+            className={cn(
+              "bg-background max-h-[85dvh] rounded-t-3xl",
+              mainChat && "chat-agent-steps-sheet",
+            )}
+          >
             <SheetHeader className="relative min-h-16 flex-row items-center border-0 pt-4 pr-4 pl-18">
               <button
                 type="button"

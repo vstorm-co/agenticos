@@ -3,10 +3,13 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Download, FolderOpen, X } from "lucide-react";
+import { AppIcon } from "@/components/icons/product-icons";
+import { ChevronRight, Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceReadNotice } from "./workspace-read-notice";
 
+import Image from "next/image";
+import { DocPeek, IconButton, TextPeek } from "@/components/ui";
 import {
   Select,
   SelectContent,
@@ -35,6 +38,7 @@ import {
 } from "@/lib/workspace-files";
 import { workspaceOriginKey, type ConversationFile } from "@/lib/conversation-workspace-api";
 import type { ChatMessageFile } from "@/types";
+import { latestApps } from "./chat-apps";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { WorkspaceFilePreview } from "./workspace-file-preview";
@@ -45,6 +49,8 @@ interface WorkspaceFilesProps {
   conversationId: string | null;
   /** Bumped when a turn ends, because a turn is what changes the files. */
   revision: number;
+  /** Count only. Never use a default listing to read from a selected location. */
+  defaultItems?: ConversationFile[];
   /**
    * What people attached to this conversation, newest last.
    *
@@ -82,6 +88,7 @@ export function WorkspaceFiles(props: WorkspaceFilesProps) {
 function Files({
   conversationId,
   revision,
+  defaultItems,
   attachments,
   buttonSlot,
   beforeFirstMessage = false,
@@ -90,15 +97,20 @@ function Files({
   const t = useTranslations("chat.files");
   const controls = useTranslations("chat.controls");
   const host = useRequiredChatWorkspace();
+  const listedApps = useMemo(() => latestApps(host.apps), [host.apps]);
+  const panel = useTranslations("chat.workspace");
+  const tools = useTranslations("chat.tools");
   // A chat working on this computer keeps its files in the folder there, which
   // only the desktop app can list (#2305); everywhere else it is the server's.
   const shell = useShell();
   const target = useWorkOnStore((state) => state.targetFor(conversationId));
   const localRoot =
     isDesktopShell(shell) && target !== null && !target.computer_grant ? target.folder : null;
+  const output = host.filePanel?.current;
+  const visible = host.activePanel === "files" && !beforeFirstMessage;
   const cloud = useConversationWorkspace(
     !beforeFirstMessage && localRoot === null ? conversationId : null,
-    { originPicker: true },
+    { originPicker: true, enabled: visible && !output },
   );
   const local = useLocalWorkspace(
     beforeFirstMessage ? null : localRoot,
@@ -112,12 +124,14 @@ function Files({
   const availableAttachments = useFilePreviewStore((state) => state.available);
   const closeAttachment = useFilePreviewStore((state) => state.close);
   const selectAttachment = useFilePreviewStore((state) => state.select);
-  const visible = host.activePanel === "files" && !beforeFirstMessage;
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const panelId = `${host.id}-panel-files`;
   const toggle = useRef<HTMLButtonElement>(null);
   const [reading, setReading] = useState<Selection | null>(null);
+  // Tiles read best for the handful of files a chat makes; the tree, for a
+  // workspace deep enough to need its folders.
+  const [view, setView] = useState<"tiles" | "list">("tiles");
   const [previousLocation, setPreviousLocation] = useState({ conversationId, localRoot });
   if (
     previousLocation.conversationId !== conversationId ||
@@ -136,6 +150,7 @@ function Files({
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
   if (useChanged(sourceIdentity) && reading?.kind === "workspace") setReading(null);
+  if (useChanged(output) && output && reading) setReading(null);
   const [consumedAttachment, setConsumedAttachment] = useState(-1);
   if (consumedAttachment !== attachmentRequest && attachmentId !== null) {
     const file = availableAttachments.find((one) => one.id === attachmentId);
@@ -144,7 +159,10 @@ function Files({
       setReading({ kind: "attachment", file });
     }
   }
-  const showRequestedAttachment = useEffectEvent(() => host.openPanel("files"));
+  const showRequestedAttachment = useEffectEvent(() => {
+    host.filePanel?.back();
+    host.openPanel("files");
+  });
   useEffect(() => {
     if (consumedAttachment !== -1) showRequestedAttachment();
   }, [consumedAttachment]);
@@ -162,6 +180,7 @@ function Files({
     return () => window.removeEventListener("keydown", dismiss);
   }, [visible, host.close]);
   const selected = useMemo(() => {
+    if (output) return { ...output, key: JSON.stringify(output.access.textKey) };
     if (reading === null) return null;
     if (reading.kind === "attachment")
       return {
@@ -188,15 +207,18 @@ function Files({
               bytesKey: [...cloud.contentKey, "bytes", file.path],
             },
     };
-  }, [reading, sourceIdentity, cloud.contentKey]);
+  }, [reading, sourceIdentity, cloud.contentKey, output]);
 
   // Re-read when a turn ends rather than on a timer: the chat knows exactly when
   // the files could have changed, and a poll is wrong almost every time it fires.
-  // In an effect and not during render - a refetch is a side effect, and React is
-  // entitled to render this twice.
+  // Mounting and switching conversations already start the appropriate reads.
+  const previous = useRef({ conversationId, revision });
   useEffect(() => {
-    void refresh();
-  }, [revision, refresh]);
+    const changed =
+      previous.current.conversationId === conversationId && previous.current.revision !== revision;
+    previous.current = { conversationId, revision };
+    if (changed) void refresh();
+  }, [conversationId, revision, refresh]);
 
   // **Always drawn**, a new chat included, where the panel says what will land
   // in it. It used to wait
@@ -215,7 +237,10 @@ function Files({
   // One icon answers "does this agent keep files" the moment somebody wonders. Flicker is solved where it belongs: the
   // count only appears once there is something to count, so the button itself never
   // changes shape.
-  const files = workspace?.items.filter((file) => !file.is_dir) ?? [];
+  const items =
+    !opened && !visible && localRoot === null && !beforeFirstMessage
+      ? defaultItems
+      : workspace?.items;
 
   // An attachment an agent *with* a workspace already holds is one file, not
   // two. `workspace_path` on the server names it from the first eight hex of the
@@ -230,18 +255,41 @@ function Files({
   //
   // Every segment rather than only the last: an archive is unpacked into a folder
   // named the same way, `uploads/<eight hex>-repo/...`, so the folder is the copy.
-  const stored = new Set(
-    (workspace?.items ?? []).flatMap((file) => file.path.split("/").filter(Boolean)),
+  const { stored, fileCount, visibleBytes } = useMemo(() => {
+    const stored = new Set<string>();
+    let fileCount = 0;
+    // bytes_total measures the quota, including reserved skill resources that
+    // are never part of the listing. Only describe the files shown here.
+    let visibleBytes = 0;
+    for (const file of items ?? []) {
+      if (!file.is_dir) {
+        fileCount++;
+        visibleBytes += file.size ?? 0;
+      }
+      for (const part of file.path.split("/")) {
+        if (part[8] === "-") stored.add(part.slice(0, 8));
+      }
+    }
+    return { stored, fileCount, visibleBytes };
+  }, [items]);
+  const unstored = attachments.filter(
+    (file) => !stored.has(file.id.replaceAll("-", "").slice(0, 8)),
   );
-  const unstored = attachments.filter((file) => {
-    const prefix = file.id.replaceAll("-", "").slice(0, 8);
-    return ![...stored].some((name) => name.startsWith(`${prefix}-`));
-  });
-  const count = files.length + unstored.length;
-  // What the tree will draw: folders count here, where they do not in `count`, and a
-  // listing's own root (`/`, `.`) does not, since the tree has no row for it.
-  const drawn = treeOf(workspace?.items ?? []).length > 0;
-  const empty = !drawn && unstored.length === 0;
+  const count = fileCount + unstored.length;
+  // A root entry alone has no row. Only the list view needs a sorted tree.
+  const drawn = useMemo(
+    () =>
+      workspace?.items.some(
+        (file) =>
+          !(file.is_dir && file.path === "/workspace" && workspace.backend === "state") &&
+          file.path.split("/").some((part) => part !== "" && part !== "."),
+      ) ?? false,
+    [workspace],
+  );
+  const empty =
+    (view === "tiles" ? fileCount === 0 : !drawn) &&
+    unstored.length === 0 &&
+    listedApps.length === 0;
   const readIssue = error ?? workspace?.unreadable_reason ?? null;
 
   // Only for the server's workspace: the archive route is the conversation's, and a
@@ -302,50 +350,89 @@ function Files({
       <ChatWorkspaceFrame panel="files" contained={overlay}>
         {opened ? (
           <>
+            {/* Its own header: the title and where the files are, the tools
+                beside them; in a shared workspace the rail holds the tabs. */}
             <div
-              className={
-                host.shared ? "shrink-0 space-y-1 px-3 py-2" : "shrink-0 space-y-1 p-4 pb-3"
-              }
+              hidden={host.shared && selected !== null}
+              className="border-foreground/10 mb-4 flex shrink-0 items-center gap-1 border-b py-3 pr-3 pl-4"
             >
-              <div className="flex items-center justify-between gap-2">
-                {!host.shared && (
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <FolderOpen className="h-4 w-4" aria-hidden />
-                    {t("title")}
-                  </p>
-                )}
-                {zipFolder && (
-                  <button
-                    type="button"
-                    title={t("downloadAll")}
-                    onClick={() => zipFolder("")}
-                    className="text-muted-foreground hover:text-foreground ml-auto inline-flex items-center gap-1 rounded-md p-1 text-xs"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden />
-                    {t("downloadAll")}
-                  </button>
-                )}
-                {!host.shared && (
-                  <button
-                    type="button"
-                    aria-label={t("close")}
-                    onClick={() => {
-                      host.close();
-                      toggle.current?.focus();
-                    }}
-                    className="text-muted-foreground hover:text-foreground rounded-md p-1"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-              {workspace !== null && workspace.backend !== "none" && (
-                <p className="text-muted-foreground text-xs">
-                  {workspace.owner_label}
-                  {workspace.backend === "state" && workspace.bytes_total > 0 && (
-                    <> · {t("storedSuffix", { size: formatBytes(workspace.bytes_total) })}</>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-semibold">{t("title")}</h2>
+                <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
+                  {localRoot === null &&
+                  (cloud.origins.length > 1 ||
+                    (cloud.origins.length > 0 && cloud.originUnavailable)) ? (
+                    <Select
+                      value={cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""}
+                      onValueChange={(key) => {
+                        setReading(null);
+                        cloud.selectOrigin(key);
+                      }}
+                    >
+                      <SelectTrigger
+                        aria-label={t("fileLocation")}
+                        className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 h-7 min-h-7 w-fit min-w-0 gap-1 border-0 bg-transparent px-1 text-xs shadow-none dark:bg-transparent [&>span]:truncate"
+                      >
+                        <SelectValue placeholder={t("chooseLocation")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cloud.origins.map((origin) => (
+                          <SelectItem
+                            key={workspaceOriginKey(origin)}
+                            value={workspaceOriginKey(origin)}
+                          >
+                            {t(origin.kind === "agent" ? "agentLocation" : "projectLocation", {
+                              name: origin.owner_label,
+                            })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    workspace !== null &&
+                    workspace.backend !== "none" && (
+                      <span className="truncate">{workspace.owner_label}</span>
+                    )
                   )}
-                </p>
+                  {workspace?.backend === "state" && visibleBytes > 0 && (
+                    <span className="shrink-0">
+                      · {t("storedSuffix", { size: formatBytes(visibleBytes) })}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {drawn && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t(view === "tiles" ? "showList" : "showTiles")}
+                  title={t(view === "tiles" ? "showList" : "showTiles")}
+                  onClick={() => setView(view === "tiles" ? "list" : "tiles")}
+                >
+                  {view === "tiles" ? <List /> : <LayoutGrid />}
+                </IconButton>
+              )}
+              {zipFolder && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t("downloadAll")}
+                  title={t("downloadAll")}
+                  onClick={() => zipFolder("")}
+                >
+                  <Download />
+                </IconButton>
+              )}
+              {!host.shared && (
+                <IconButton
+                  className="size-8 shrink-0"
+                  aria-label={t("close")}
+                  title={t("close")}
+                  onClick={() => {
+                    host.close();
+                    toggle.current?.focus();
+                  }}
+                >
+                  <X />
+                </IconButton>
               )}
             </div>
 
@@ -355,17 +442,23 @@ function Files({
                 file={selected.file}
                 access={selected.access}
                 navigation={
-                  reading?.kind === "attachment"
-                    ? {
-                        names: availableAttachments.map((file) => file.filename),
-                        index: availableAttachments.findIndex(
-                          (file) => file.id === reading.file.id,
-                        ),
-                        onSelect: selectAttachment,
-                      }
-                    : undefined
+                  output
+                    ? host.filePanel?.navigation
+                    : reading?.kind === "attachment"
+                      ? {
+                          names: availableAttachments.map((file) => file.filename),
+                          index: availableAttachments.findIndex(
+                            (file) => file.id === reading.file.id,
+                          ),
+                          onSelect: selectAttachment,
+                        }
+                      : undefined
+                }
+                location={
+                  !output && reading?.kind === "workspace" ? workspace?.owner_label : undefined
                 }
                 onBack={() => {
+                  host.filePanel?.back();
                   setReading(null);
                   closeAttachment();
                 }}
@@ -379,41 +472,33 @@ function Files({
                 <p className="text-muted-foreground text-xs">{t("beforeStart")}</p>
               )}
 
-              {localRoot === null && cloud.origins.length > 0 && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <label
-                    htmlFor={`${panelId}-origin`}
-                    className="text-muted-foreground shrink-0 text-xs"
-                  >
-                    {t("fileLocation")}
-                  </label>
-                  <Select
-                    value={cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""}
-                    onValueChange={(key) => {
-                      setReading(null);
-                      cloud.selectOrigin(key);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${panelId}-origin`}
-                      className="touch:min-h-10 h-9 min-h-9 min-w-0 flex-1 text-xs"
+              {listedApps.length > 0 && (
+                <section aria-label={panel("apps")} className="space-y-1">
+                  <h3 className="text-muted-foreground text-xs font-medium">{panel("apps")}</h3>
+                  {listedApps.map((app) => (
+                    <button
+                      type="button"
+                      key={app.id}
+                      className="hover:bg-foreground/5 focus-visible:ring-ring border-foreground/10 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2"
+                      onClick={() => host.showApp(app.id)}
                     >
-                      <SelectValue placeholder={t("chooseLocation")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cloud.origins.map((origin) => (
-                        <SelectItem
-                          key={workspaceOriginKey(origin)}
-                          value={workspaceOriginKey(origin)}
-                        >
-                          {t(origin.kind === "agent" ? "agentLocation" : "projectLocation", {
-                            name: origin.owner_label,
-                          })}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                      <span className="bg-foreground/5 grid size-9 shrink-0 place-items-center rounded-lg">
+                        <AppIcon aria-hidden className="size-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">
+                          {app.published?.title || panel("writing")}
+                        </span>
+                        {app.published && (
+                          <span className="text-muted-foreground block text-xs font-normal">
+                            {tools("artifactVersion", { version: app.published.version })}
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                    </button>
+                  ))}
+                </section>
               )}
               {isLoading && <p className="text-muted-foreground text-xs">{t("loading")}</p>}
               {localRoot === null && cloud.originUnavailable && error === null && (
@@ -454,7 +539,17 @@ function Files({
               )}
 
               {/* Full-width chips leave room for names in this narrow panel. */}
-              {drawn && (
+              {fileCount > 0 && view === "tiles" && (
+                <WorkspaceTiles
+                  key={sourceIdentity}
+                  files={workspace?.items ?? []}
+                  onOpen={(file) => {
+                    closeAttachment();
+                    if (source) setReading({ kind: "workspace", file, source });
+                  }}
+                />
+              )}
+              {drawn && view === "list" && (
                 <WorkspaceTree
                   key={sourceIdentity}
                   files={workspace?.items ?? []}
@@ -507,6 +602,106 @@ function Files({
   );
 }
 
+/** Where a file sits: its top folder, or "" at the workspace's root. */
+function topFolder(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts.length > 1 ? parts[0]! : "";
+}
+
+/**
+ * The workspace's files as tiles, newest work first as the agent left it, with
+ * a chip per top folder to narrow them. Every file, however deep, is one tile;
+ * the list view keeps the folders.
+ */
+function WorkspaceTiles({
+  files,
+  onOpen,
+}: {
+  files: ConversationFile[];
+  onOpen: (file: ConversationFile) => void;
+}) {
+  const t = useTranslations("chat.files");
+  const tFiles = useTranslations("files");
+  const [folder, setFolder] = useState<string | null>(null);
+  const stored = files.filter((file) => !file.is_dir);
+  const folders = [...new Set(stored.map((file) => topFolder(file.path)))].filter(Boolean).sort();
+  const shown = folder === null ? stored : stored.filter((file) => topFolder(file.path) === folder);
+  const nameOf = (file: ConversationFile) =>
+    file.path.split("/").filter(Boolean).pop() ?? file.path;
+  return (
+    <div className="@container/tiles space-y-3" data-workspace-tiles>
+      {folders.length > 1 && (
+        <div role="group" aria-label={t("fileLocation")} className="flex flex-wrap gap-1.5">
+          {[null, ...folders].map((one) => (
+            <button
+              key={one ?? ""}
+              type="button"
+              aria-pressed={folder === one}
+              onClick={() => setFolder(one)}
+              className={cn(
+                "focus-visible:ring-ring h-7 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                folder === one
+                  ? "bg-foreground text-background"
+                  : "text-muted-foreground hover:text-foreground border",
+              )}
+            >
+              {one ?? t("allFolders")}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="grid grid-cols-2 gap-2 @min-[420px]/tiles:grid-cols-3">
+        {shown.map((file) => {
+          const name = nameOf(file);
+          return (
+            <li key={file.path}>
+              <button
+                type="button"
+                title={file.path}
+                onClick={() => onOpen(file)}
+                className="hover:border-foreground/25 focus-visible:ring-ring flex w-full flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <WorkspaceTilePeek file={file} name={name} />
+                <span className="flex min-w-0 flex-col px-2.5 py-2">
+                  <span className="truncate text-xs font-medium">{name}</span>
+                  <span className="text-muted-foreground truncate text-[11px]">
+                    {[
+                      suffixOf(name).toUpperCase() || tFiles(`kinds.${resolveFileKind(name)}`),
+                      file.size == null ? null : formatBytes(file.size),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** A tile's look at its file: the picture, the first lines, or its kind's glyph. */
+function WorkspaceTilePeek({ file, name }: { file: ConversationFile; name: string }) {
+  const thumbnail = resolveFileKind(name) === "image" ? file.thumbnail : null;
+  return (
+    <DocPeek className="h-20" paperClassName={thumbnail !== null ? "p-0" : undefined}>
+      {thumbnail !== null ? (
+        <span className="bg-muted relative block h-full w-full">
+          <Image src={thumbnail} alt="" fill className="object-cover" unoptimized />
+        </span>
+      ) : file.preview ? (
+        <TextPeek source={file.preview} format={suffixOf(name) === "md" ? "markdown" : "plain"} />
+      ) : (
+        <span className="flex h-full items-center justify-center">
+          <FileIcon name={name} className="text-muted-foreground size-6" />
+        </span>
+      )}
+    </DocPeek>
+  );
+}
+
 function WorkspaceTree({
   files,
   onOpen,
@@ -520,7 +715,7 @@ function WorkspaceTree({
   const t = useTranslations("chat.files");
   const tFiles = useTranslations("files");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const nodes = treeOf(files);
+  const nodes = useMemo(() => treeOf(files), [files]);
   const open = new Set<string>();
   const visit = (items: WorkspaceTreeNode<ConversationFile>[]) => {
     for (const node of items)

@@ -1,5 +1,7 @@
 "use client";
 
+import { useChatWorkspace } from "./chat-workspace-context";
+import { useMainChat } from "./main-chat-context";
 import { memo, useMemo } from "react";
 import type { ToolCall, TurnFileSource } from "@/types/chat";
 import { useMediaSurface } from "@/lib/generated-media";
@@ -14,6 +16,7 @@ import { GeneratedVideoResult, parseGeneratedVideo } from "./tool-results/genera
 import { DesktopScreenshotResult, parseDesktopScreenshot } from "./tool-results/desktop-screenshot";
 import { DocumentPictureResult, parseDocumentPicture } from "./tool-results/document-picture";
 import { WorkspaceFileCard } from "./tool-results/workspace";
+import { parsePublishedArtifact } from "./tool-results/artifact";
 import { PresentedFileCard } from "@/components/files";
 import { parsePresentedFile } from "@/lib/presented-file";
 
@@ -28,11 +31,23 @@ const OUTPUT_TOOLS = new Set([
   "edit_file",
   "present_file",
   "present_project_file",
+  "agenticos_present_project_file",
 ]);
 
-const PRESENT_TOOLS = new Set(["present_file", "present_project_file"]);
+const PRESENT_TOOLS = new Set([
+  "present_file",
+  "present_project_file",
+  "agenticos_present_project_file",
+]);
 
-function resultText(call: ToolCall): string {
+const WORKSPACE_WRITES = new Set(["write_file", "edit_file"]);
+
+/** The tools spell one file `page.html` and `./page.html`. */
+function samePath(path: string): string {
+  return path.replace(/^\.\//, "");
+}
+
+export function resultText(call: ToolCall): string {
   return typeof call.result === "string"
     ? call.result
     : call.result === undefined
@@ -40,15 +55,42 @@ function resultText(call: ToolCall): string {
       : JSON.stringify(call.result);
 }
 
+/**
+ * Files the turn published as an App after its last write to them.
+ *
+ * The App card is that file, live, so a file card above it would show one result
+ * twice. A write after the last publish is a change the App does not hold, and
+ * that file keeps its card.
+ */
+export function publishedSources(calls: readonly ToolCall[]): Set<string> {
+  const published = new Set<string>();
+  for (const call of calls) {
+    const path = pathArg(call.args);
+    if (call.status !== "completed" || path === null) continue;
+    const name = toolLookupName(call);
+    if (WORKSPACE_WRITES.has(name) && !failedWorkspaceWrite(call.result)) {
+      published.delete(samePath(path));
+    } else if (name === "publish_artifact" && parsePublishedArtifact(resultText(call))) {
+      published.add(samePath(path));
+    }
+  }
+  return published;
+}
+
 /** First completed write owns a path's card; later edits update that same file. */
 export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
   const files = new Set<string>();
+  const apps = publishedSources(calls);
   return calls.filter((call) => {
-    if (call.status !== "completed" || !OUTPUT_TOOLS.has(toolLookupName(call))) return false;
-    if (["write_file", "edit_file"].includes(toolLookupName(call))) {
+    const name = toolLookupName(call);
+    if (call.status !== "completed" || !OUTPUT_TOOLS.has(name)) return false;
+    if (name === "agenticos_present_project_file" && call.presentation_kind !== "platform") {
+      return false;
+    }
+    if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       if (failedWorkspaceWrite(call.result)) return false;
       const path = pathArg(call.args);
-      if (path === null || files.has(path)) return false;
+      if (path === null || files.has(path) || apps.has(samePath(path))) return false;
       files.add(path);
     }
     if (PRESENT_TOOLS.has(toolLookupName(call))) {
@@ -74,13 +116,14 @@ export function TurnProducedOutputs({
   /** The turn is still running, so a workspace may not list what it just wrote. */
   live?: boolean;
 }) {
+  const filePanel = useChatWorkspace()?.filePanel;
   return producedCalls(calls).map((call) => {
-    if (["write_file", "edit_file"].includes(toolLookupName(call))) {
+    if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       return <ProducedFile key={call.id} path={pathArg(call.args)!} fileSource={fileSource} />;
     }
     if (PRESENT_TOOLS.has(toolLookupName(call))) {
       const file = parsePresentedFile(resultText(call));
-      return file && <PresentedFileCard key={call.id} file={file} live={live} />;
+      return file && <PresentedFileCard key={call.id} file={file} live={live} panel={filePanel} />;
     }
     return <ProducedOutput key={call.id} call={call} fileSource={fileSource} />;
   });
@@ -99,6 +142,7 @@ const ProducedOutput = memo(function ProducedOutput({
   // The player cannot send the organization header. Subscribing here rebuilds
   // its address when the selection changes (#3823).
   const organizationId = useOrgStore((state) => state.activeOrgId);
+  const mainChat = useMainChat();
   const name = toolLookupName(call);
   const result = useMemo(() => resultText(call), [call]);
   if (name === "generate_image") {
@@ -107,7 +151,15 @@ const ProducedOutput = memo(function ProducedOutput({
   }
   if (name === "generate_speech") {
     const data = parseGeneratedSpeech(result, surface, organizationId);
-    return data && <GeneratedSpeechResult key={call.id} data={data} />;
+    return (
+      data && (
+        <GeneratedSpeechResult
+          key={call.id}
+          data={data}
+          transcript={mainChat && typeof call.args.text === "string" ? call.args.text : undefined}
+        />
+      )
+    );
   }
   if (name === "generate_video") {
     const data = parseGeneratedVideo(result, surface, organizationId);

@@ -13,6 +13,7 @@ import {
   type DecisionEpisode,
   type MemoryClaimFilters,
   type MemoryClaimPage,
+  type MemoryValue,
 } from "@/lib/memory-api";
 import { useChanged } from "./use-changed";
 import { qk } from "@/lib/query-keys";
@@ -22,8 +23,6 @@ interface UseMyClaimsResult {
   page: MemoryClaimPage | undefined;
   isLoading: boolean;
   error: unknown;
-  history: boolean;
-  setHistory: (history: boolean) => void;
   skip: number;
   showPage: (skip: number) => void;
   /** Resolves true once the correction is saved, false when it was refused. */
@@ -32,6 +31,7 @@ interface UseMyClaimsResult {
     statement: string,
     effectiveFrom: string | null,
     episode?: DecisionEpisode,
+    value?: MemoryValue,
   ) => Promise<boolean>;
   retract: (id: string) => Promise<boolean>;
 }
@@ -39,7 +39,8 @@ interface UseMyClaimsResult {
 /**
  * What is recorded about the caller in the active organization.
  *
- * Keyed on the organization and on whether history is shown, like the notes: the
+ * Replaced and retracted claims come with the current ones, so a correction shows
+ * what it replaced without a switch to find it. Keyed on the organization: the
  * same person has a different record in each tenant. A correction that fails is
  * reported, never swallowed - somebody who corrected a wrong fact and sees nothing
  * happen would believe it was fixed.
@@ -48,19 +49,12 @@ export function useMyClaims(filters: MemoryClaimFilters = {}): UseMyClaimsResult
   const queryClient = useQueryClient();
   const t = useTranslations("errors");
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const [history, setHistoryState] = useState(false);
   const [skip, showPage] = useState(0);
   if (useChanged(JSON.stringify([activeOrgId, filters.q, filters.kind, filters.scope])))
     showPage(0);
-  // The history is a different list, so the page does not carry over to it.
-  const setHistory = useCallback((next: boolean) => {
-    setHistoryState(next);
-    showPage(0);
-  }, []);
-
   const { data, isLoading, error } = useQuery({
-    queryKey: qk.memory.claims(activeOrgId ?? "current", history, skip, filters),
-    queryFn: () => getMyClaims(history, skip, filters),
+    queryKey: qk.memory.claims(activeOrgId ?? "current", true, skip, filters),
+    queryFn: () => getMyClaims(true, skip, filters),
   });
 
   const invalidate = () =>
@@ -72,10 +66,8 @@ export function useMyClaims(filters: MemoryClaimFilters = {}): UseMyClaimsResult
       statement: string;
       effectiveFrom: string | null;
       episode?: DecisionEpisode;
-    }) =>
-      input.episode
-        ? correctClaim(input.id, input.statement, input.effectiveFrom, input.episode)
-        : correctClaim(input.id, input.statement, input.effectiveFrom),
+      value?: MemoryValue;
+    }) => correctClaim(input.id, input.statement, input.effectiveFrom, input.episode, input.value),
     onSuccess: invalidate,
     onError: (cause) => toast.error(getErrorMessage(cause, t)),
   });
@@ -94,13 +86,15 @@ export function useMyClaims(filters: MemoryClaimFilters = {}): UseMyClaimsResult
       statement: string,
       effectiveFrom: string | null,
       episode?: DecisionEpisode,
+      value?: MemoryValue,
     ) => {
       try {
         await correction.mutateAsync({
           id,
           statement,
           effectiveFrom,
-          ...(episode ? { episode } : {}),
+          episode,
+          value,
         });
         return true;
       } catch {
@@ -122,5 +116,5 @@ export function useMyClaims(filters: MemoryClaimFilters = {}): UseMyClaimsResult
     [retraction],
   );
 
-  return { page: data, isLoading, error, history, setHistory, skip, showPage, correct, retract };
+  return { page: data, isLoading, error, skip, showPage, correct, retract };
 }

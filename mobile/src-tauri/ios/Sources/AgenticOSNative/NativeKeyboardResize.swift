@@ -8,6 +8,11 @@ final class NativeKeyboardResize: NSObject {
   private weak var webview: WKWebView?
   private var keyboardInScreen = CGRect.null
   private let margins: UIEdgeInsets
+  private let keyboardEdge = UIView()
+  private var previousEdge: CGFloat?
+  private var displayLink: CADisplayLink?
+  private var backdropObservation: NSKeyValueObservation?
+  private var offsetObservation: NSKeyValueObservation?
 
   init(webview: WKWebView) {
     self.webview = webview
@@ -18,6 +23,14 @@ final class NativeKeyboardResize: NSObject {
       bottom: bounds.maxY - webview.frame.maxY,
       right: bounds.maxX - webview.frame.maxX)
     super.init()
+    // Wry makes the web view transparent. In that mode WebKit reports the
+    // system background instead of the console's opaque CSS canvas, leaving
+    // black or white corners below the resized page. Follow the live theme.
+    webview.isOpaque = true
+    backdropObservation = webview.observe(\.underPageBackgroundColor, options: [.initial, .new]) {
+      page, _ in
+      page.superview?.backgroundColor = page.underPageBackgroundColor
+    }
     let center = NotificationCenter.default
     for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
       UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification]
@@ -67,22 +80,96 @@ final class NativeKeyboardResize: NSObject {
 
   private func resize(_ notification: Notification?) {
     guard let webview, let host = webview.superview, let window = webview.window else { return }
+    // The plugin can load before the webview is attached to its host.
+    host.backgroundColor = webview.underPageBackgroundColor
     let base = host.bounds.inset(by: margins)
     let keyboard = keyboardInScreen.isNull
       ? CGRect.null : host.convert(keyboardInScreen, from: window.screen.coordinateSpace)
     let target = keyboardAdjustedFrame(base: base, keyboard: keyboard)
-    let changes = {
-      webview.frame = target
-      webview.scrollView.contentInset = .zero
-      webview.scrollView.scrollIndicatorInsets = .zero
-      webview.scrollView.setContentOffset(.zero, animated: false)
+    // UIKit can send both willChangeFrame and willHide for the same move.
+    if notification != nil, displayLink != nil, keyboardEdge.center.y == target.maxY { return }
+    stopTracking()
+    guard let info = notification?.userInfo, webview.frame != target else {
+      apply(target)
+      return
     }
-    let duration = notification?.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0
-    let curve = notification?.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 0
+
+    // A hide can report zero duration inside the keyboard's own animation block.
+    let duration = max(
+      UIView.inheritedAnimationDuration,
+      info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0)
+    guard duration > 0 else {
+      apply(target)
+      return
+    }
+    let curve = info[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 0
+
+    // Animating WKWebView.frame gives WebKit the final height immediately. It
+    // pans to reveal the old caret while the page is already moving it up.
+    // Animate a zero-size marker instead and lay out only the visible height.
+    UIView.performWithoutAnimation {
+      keyboardEdge.center.y = webview.frame.maxY
+      host.insertSubview(keyboardEdge, belowSubview: webview)
+    }
+    // A rapid refocus can pan the outer scroll view between display frames.
+    // Only the page's own scrollers should move during a keyboard transition.
+    offsetObservation = webview.scrollView.observe(\.contentOffset) { scroll, _ in
+      guard scroll.zoomScale == 1, scroll.contentOffset != .zero else { return }
+      UIView.performWithoutAnimation {
+        scroll.setContentOffset(.zero, animated: false)
+        scroll.layer.removeAnimation(forKey: "bounds.origin")
+      }
+    }
+    let link = CADisplayLink(target: self, selector: #selector(followKeyboard))
+    displayLink = link
+    link.add(to: .main, forMode: .common)
     UIView.animate(
       withDuration: duration, delay: 0,
-      options: [UIView.AnimationOptions(rawValue: curve << 16), .beginFromCurrentState, .allowUserInteraction],
-      animations: changes)
+      options: [UIView.AnimationOptions(rawValue: curve << 16), .allowUserInteraction],
+      animations: { self.keyboardEdge.center.y = target.maxY },
+      completion: { [weak self] _ in
+        guard let self, self.displayLink === link else { return }
+        self.stopTracking()
+        self.apply(target)
+      })
+  }
+
+  @objc private func followKeyboard() {
+    // Before UIKit commits the animation the presentation layer can still
+    // contain the destination. Sampling that frame would reintroduce the jump.
+    guard var frame = webview?.frame, keyboardEdge.layer.animationKeys() != nil,
+      let edge = keyboardEdge.layer.presentation() else { return }
+    let y = edge.position.y
+    let bottom = keyboardFrameBottom(
+      previous: previousEdge, current: y, applied: frame.maxY, target: keyboardEdge.center.y)
+    previousEdge = y
+    let height = max(0, bottom.rounded() - frame.minY)
+    guard frame.height != height else { return }
+    frame.size.height = height
+    apply(frame)
+  }
+
+  private func stopTracking() {
+    previousEdge = nil
+    offsetObservation = nil
+    displayLink?.invalidate()
+    displayLink = nil
+    keyboardEdge.layer.removeAllAnimations()
+    keyboardEdge.removeFromSuperview()
+  }
+
+  private func apply(_ target: CGRect) {
+    guard let webview else { return }
+    UIView.performWithoutAnimation {
+      webview.frame = target
+      let scroll = webview.scrollView
+      if scroll.contentInset != .zero { scroll.contentInset = .zero }
+      if scroll.verticalScrollIndicatorInsets != .zero { scroll.verticalScrollIndicatorInsets = .zero }
+      if scroll.horizontalScrollIndicatorInsets != .zero { scroll.horizontalScrollIndicatorInsets = .zero }
+      if scroll.zoomScale == 1, scroll.contentOffset != .zero {
+        webview.scrollView.setContentOffset(.zero, animated: false)
+      }
+    }
   }
 
   deinit { NotificationCenter.default.removeObserver(self) }

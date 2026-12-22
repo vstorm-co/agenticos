@@ -38,6 +38,7 @@ from app.services import artifact as artifacts
 from app.services import artifact_actions
 from app.services.app_task import AppTaskService
 from app.services.artifact import ArtifactService
+from app.services.authz import PrincipalService
 from app.services.file_storage import LocalFileStorage
 from app.services.project import ProjectService
 from app.services.workflow_execution import WorkflowExecutionService
@@ -691,7 +692,7 @@ class TestDelivery:
             db, world.olga, page_id, workflow, task_id, {"source": str(source.id)}
         )
         await _finish(db, storage, run_id, "out.txt")
-        with patch("app.services.app_task.member_context", return_value=None):
+        with patch.object(PrincipalService, "for_member", return_value=None):
             assert await service.collect(world.org.id, run_id) == 0
         event = (
             await db.execute(
@@ -742,7 +743,7 @@ class TestDelivery:
         with pytest.raises(ConflictError):
             await service.redeliver(world.olga, task_id, run_id)
         await _finish(db, storage, run_id, "out.txt")
-        with patch("app.services.app_task.member_context", return_value=None):
+        with patch.object(PrincipalService, "for_member", return_value=None):
             await service.collect(world.org.id, run_id)
         for row in (
             await db.execute(select(WorkflowFile).where(WorkflowFile.workflow_run_id == run_id))

@@ -45,10 +45,11 @@ vi.mock("@/lib/api-client", async () => {
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The tenant is the organization in the path, so this file needs to move it.
 // The rest are what `vitest.setup.ts` provides, and for its reason.
+const replace = vi.fn();
 const path = vi.fn(() => "/");
 const query = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace, prefetch: vi.fn() }),
   useSearchParams: () => query(),
   usePathname: () => path(),
   useParams: () => ({}),
@@ -242,6 +243,19 @@ describe("the members table's role control", () => {
     expect(() => renderHook(useOrganizationSettings)).toThrow(
       "Organization settings must be rendered inside their layout",
     );
+  });
+
+  it("redirects a direct members link without reading a directory the role cannot view", async () => {
+    serve("custom");
+    await mount();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/orgs/org-1/roles"));
+    expect(screen.queryByRole("link", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Groups" })).toBeNull();
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([url]) => url.includes("/members") || url.includes("/invitations")),
+    ).toEqual([]);
   });
 
   it("offers an Admin only the roles they outrank, on a row they may change", async () => {
@@ -638,13 +652,14 @@ describe("organization settings tabs", () => {
         .map((item) => item.textContent),
     ).toEqual([
       "Members",
-      "Roles",
+      "AI & services",
       "Groups",
       "Directory",
       "Budget and approvals",
       "Security",
       "Data retention",
-      "AI & services",
+      "Reports",
+      "Roles",
     ]);
     await userEvent.click(screen.getByRole("link", { name: "AI & services" }));
     const expand = screen.getByRole("button", {
@@ -843,7 +858,7 @@ describe("organization settings tabs", () => {
         within(screen.getByRole("navigation", { name: "Organizations" }))
           .getAllByRole("link")
           .map((item) => item.textContent),
-      ).toEqual(["Members", "Roles", "Groups"]);
+      ).toEqual(["Members", "Groups", "Roles"]);
     },
   );
 });

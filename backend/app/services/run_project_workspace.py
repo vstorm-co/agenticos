@@ -7,7 +7,9 @@ call, and a revoked grant cannot survive in a cached workspace handle.
 
 import asyncio
 import json
+import logging
 import posixpath
+from collections import OrderedDict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
@@ -15,25 +17,39 @@ from hashlib import sha256
 from typing import Literal
 from uuid import UUID
 
-from pydantic_ai.messages import WorkspaceRef
+import httpx
+from pydantic import TypeAdapter
+from pydantic_ai.messages import WorkspaceRef, WorkspaceSource
 from pydantic_ai.workspaces import (
+    AuthorityWorkspace,
     CommandResult,
     FileEntry,
     SupportsCommands,
     Workspace,
     WorkspaceBackend,
     WorkspaceCommand,
+    WorkspaceError,
     WorkspaceUnavailableError,
 )
-from pydantic_ai_backends import FileInfo
+from pydantic_ai_backends import FileData, FileInfo, StateBackend
+from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend, StateWorkspaceBackend
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
+from app.agents.capabilities.sandbox._stale import (
+    STALE_CHECK_SECONDS,
+    STALE_CHECKED_BYTES,
+    STALE_TRACKED_FILES,
+    StaleSharedFiles,
+)
+from app.core.blocking import run_blocking
+from app.core.config import settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
     BadRequestError,
     ConcurrentChangeError,
+    ExternalServiceError,
     NotFoundError,
 )
 from app.core.permissions import AuthContext
@@ -41,18 +57,45 @@ from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
-from app.services.access import member_context
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.channels.attachments import workspace_snapshot
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import (
     OpenWorkspace,
+    ProjectProbe,
     SandboxWorkspaceService,
     WorkspaceFlushFailure,
     browsable,
+    hidden_from_browser,
+    project_probe,
 )
+from app.services.virtual_tables.imports import project_csv_metadata
 
-MAX_TRANSFER_BYTES = 8 * 1024 * 1024
+logger = logging.getLogger(__name__)
+
+_TRACKED_FILES = TypeAdapter(dict[str, FileData])
+# A probe's state projection is already in memory, and sandboxd's native read
+# is held to the budget by the shared client. Any other backend reads through
+# commands that take their own size, so a file growing meanwhile is read whole.
+_BOUNDED_READS = (StateWorkspaceBackend, SandboxdWorkspaceBackend)
+
+MAX_TRANSFER_BYTES = 100 * 1024 * 1024
+
+
+_StaleState = Literal["fresh", "changed", "deleted", "unknown", "dropped"]
+
+
+@dataclass(frozen=True)
+class _SharedRead:
+    digest: bytes
+    last_probe: int
+
+
+@dataclass
+class _FileProbe:
+    paths: list[str]
+    deferred: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -85,8 +128,10 @@ class ProjectRunAuthority:
                 )
             original = replace(
                 original,
-                role=current.role,
-                is_app_admin=current.is_app_admin,
+                is_app_admin=original.is_app_admin and current.is_app_admin,
+                deployment_admin_granted=(
+                    original.deployment_admin_granted and current.deployment_admin_granted
+                ),
                 key_scopes=(
                     current.key_scopes
                     if original.key_scopes is None
@@ -96,10 +141,17 @@ class ProjectRunAuthority:
                 ),
                 key_internal=original.key_internal and current.key_internal,
             )
-        member = await member_context(db, organization_id=original.organization_id, user_id=user_id)
+        member = await PrincipalService(db).for_member(
+            organization_id=original.organization_id, user_id=user_id
+        )
         if member is None:
             raise AuthorizationError(message="Your organization membership is no longer active")
-        return replace(original, role=member.role, is_app_admin=member.is_app_admin)
+        # The flag only narrows here: a key without the deployment-admin scope carries
+        # none, and the user row must not hand it back; a revoked flag still drops.
+        return replace(
+            PrincipalService.with_current_role(original, member),
+            is_app_admin=original.is_app_admin and member.is_app_admin,
+        )
 
     async def project(self, db: AsyncSession, project_id: UUID) -> tuple[AuthContext, Project]:
         ctx = await self.actor(db, admitted=project_id == self.conversation_project_id)
@@ -210,6 +262,8 @@ class RunProjectWorkspace(Workspace):
         self.project_generation: UUID | None = None
         self.project_id: UUID | None = None
         self._read_versions: dict[tuple[UUID, str], bytes] = {}
+        self._shared_reads: OrderedDict[tuple[UUID, UUID | None, str], _SharedRead] = OrderedDict()
+        self._probe_round = 0
         self._require_continuation_reads = False
         self.workspace = self
 
@@ -266,6 +320,8 @@ class RunProjectWorkspace(Workspace):
         selected.filesystem_binding_id = self.filesystem_binding_id
         selected.origins = self.origins
         selected._read_versions = dict(self._read_versions)
+        selected._shared_reads = OrderedDict(self._shared_reads)
+        selected._probe_round = self._probe_round
         return selected.workspace
 
     @property
@@ -350,20 +406,12 @@ class RunProjectWorkspace(Workspace):
                     self._require_open()
 
     @asynccontextmanager
-    async def _open(self) -> AsyncGenerator[Workspace]:
+    async def _open(self, *, probe: _FileProbe | None = None) -> AsyncGenerator[Workspace]:
         self._require_open()
         project_id = self._require_selection()
         await self._initialize_staging()
-        if self.execution_target == "agent" and self.environment_project_directory is not None:
-            async with self._open_agent():
-                binding_id = self._filesystem_binding()
-                if binding_id is not None:
-                    await self.environment_project_directory(
-                        binding_id,
-                        project_id,
-                        self.project_generation,
-                        self._lifecycle_owner.agent_workspace,
-                    )
+        # Direct file tools use the project's own workspace. Only a command in
+        # the agent's executor needs the desktop mount prepared in run().
         async with get_db_context() as db:
             try:
                 ctx, project = await self._project(db, project_id)
@@ -373,6 +421,27 @@ class RunProjectWorkspace(Workspace):
                         message="This project workspace changed. Select the project again before using its files or commands.",
                         details={"project_id": project_id},
                     )
+            except AppException as error:
+                raise PermissionError(error.message) from error
+            if probe is not None and project.backend == "state":
+                # Never attach or flush a partial document. Authorization and
+                # generation checks above still precede the projection.
+                files, probe.deferred = await workspace_repo.tracked_project_files(
+                    db,
+                    organization_id=ctx.organization_id,
+                    project_id=project_id,
+                    paths=probe.paths,
+                    budget=STALE_CHECKED_BYTES,
+                )
+                document = StateBackend(_TRACKED_FILES.validate_python(files))
+                key = str(project_id)
+                yield Workspace(
+                    StateWorkspaceBackend(
+                        {key: document}, ref=WorkspaceRef(provider="state", id=key)
+                    )
+                )
+                return
+            try:
                 service = SandboxWorkspaceService(db)
                 opened = await service.open_project(ctx, project)
                 if opened.row_id is not None:
@@ -604,8 +673,28 @@ class RunProjectWorkspace(Workspace):
             }
         )
 
+    async def csv_header(self, path: str, delimiter: str | None) -> str:
+        """Inspect only the active project's export under the run's live authority."""
+        project_id = self._require_selection()
+        async with self._open() as workspace:
+            relative = await self._file_path(workspace, path)
+            metadata = await workspace.stat(relative)
+            if (
+                metadata.is_dir
+                or metadata.size is None
+                or metadata.size > settings.TABLES_MAX_IMPORT_BYTES
+            ):
+                raise BadRequestError(
+                    message="Choose a CSV file with a known size within the table import limit.",
+                    details={"path": path},
+                )
+            data = await workspace.read_bytes(relative)
+        summary = await run_blocking(project_csv_metadata, data, delimiter)
+        return json.dumps({"project_id": str(project_id), "path": relative, **summary})
+
     async def read_file(self, path: str) -> str:
         project_id = self._require_selection()
+        generation = self.project_generation
         async with self._open() as workspace:
             relative = await self._file_path(workspace, path)
             metadata = await workspace.stat(relative)
@@ -627,9 +716,8 @@ class RunProjectWorkspace(Workspace):
                     message="This file is not UTF-8 text. Use an explicitly configured document or binary workflow; no OCR was started.",
                     details={"path": path},
                 ) from error
-            self._read_versions[(project_id, await self._version_path(workspace, relative))] = (
-                sha256(data).digest()
-            )
+            version_path = await self._version_path(workspace, relative)
+        self._remember(project_id, generation, version_path, data)
         return json.dumps(
             {
                 "path": relative,
@@ -642,6 +730,7 @@ class RunProjectWorkspace(Workspace):
 
     async def write_file(self, path: str, content: str) -> str:
         project_id = self._require_selection()
+        generation = self.project_generation
         if "projects:write" not in self.granted_scopes:
             raise AuthorizationError(
                 message="Project writes are disabled for this run.", details={}
@@ -656,9 +745,8 @@ class RunProjectWorkspace(Workspace):
             relative = await self._file_path(workspace, path, create=True)
             await self._refuse_changed(workspace, relative)
             await workspace.write_bytes(relative, data)
-            self._read_versions[(project_id, await self._version_path(workspace, relative))] = (
-                sha256(data).digest()
-            )
+            version_path = await self._version_path(workspace, relative)
+        self._remember(project_id, generation, version_path, data)
         return json.dumps({"path": relative, "namespace": "project", "saved": True})
 
     async def present(self, path: str, *, project: bool = False) -> str:
@@ -688,6 +776,17 @@ class RunProjectWorkspace(Workspace):
             async with self._open_agent_files() as workspace:
                 relative = await workspace.resolve(path)
                 entry = await workspace.stat(relative)
+                inside = workspace.paths.relpath(relative, await workspace.working_dir())
+            # The console reads a workspace through its listing, which starts at the
+            # working directory and leaves the platform's and toolchains' folders
+            # out. A file anywhere else - `/tmp/report.pdf` - would be a card whose
+            # Download can never find it.
+            inside = inside.replace("\\", "/")
+            if inside == ".." or inside.startswith("../") or hidden_from_browser(inside):
+                raise BadRequestError(
+                    message="Only files in the workspace's own folders can be shown as cards. Copy it into the workspace, for example under outputs/, and present that path.",
+                    details={"path": path},
+                )
             opened = self._lifecycle_owner.agent_workspace
             workspace_id = (
                 opened.row_id
@@ -851,12 +950,12 @@ class RunProjectWorkspace(Workspace):
         metadata = await workspace.stat(path)
         if metadata.is_dir or metadata.size is None or not 0 <= metadata.size <= MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="Transfer one file of known size, at most 8 MiB.", details={}
+                message="Transfer one file of known size, at most 100 MiB.", details={}
             )
         data = await workspace.read_bytes(path)
         if len(data) > MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="The file grew beyond the 8 MiB transfer limit.", details={}
+                message="The file grew beyond the 100 MiB transfer limit.", details={}
             )
         return data
 
@@ -939,10 +1038,9 @@ class RunProjectWorkspace(Workspace):
                 raise ConcurrentChangeError(
                     message="The destination changed while verifying the transfer.", details={}
                 )
-            self._read_versions[(selected, await self._version_path(project, project_file))] = (
-                sha256(data).digest()
-            )
+            version_path = await self._version_path(project, project_file)
             actual_agent_path = await agent.resolve(agent_file)
+        self._remember(selected, generation, version_path, data)
         return json.dumps(
             {
                 "direction": direction,
@@ -976,13 +1074,15 @@ class RunProjectWorkspace(Workspace):
             return await workspace.working_dir()
 
     async def read_bytes(self, path: str) -> bytes:
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             data = await workspace.read_bytes(path)
-            if self.project_id is not None and self.execution_target == "project":
-                self._read_versions[
-                    (self.project_id, await self._version_path(workspace, path))
-                ] = sha256(data).digest()
-            return data
+            if project_id is not None:
+                version_path = await self._version_path(workspace, path)
+        if project_id is not None:
+            self._remember(project_id, generation, version_path, data)
+        return data
 
     @staticmethod
     async def _version_path(workspace: Workspace, path: str) -> str:
@@ -990,6 +1090,99 @@ class RunProjectWorkspace(Workspace):
             return await workspace.realpath(path)
         except FileNotFoundError:
             return await workspace.resolve(path)
+
+    def _remember(
+        self, project_id: UUID, generation: UUID | None, version_path: str, data: bytes
+    ) -> None:
+        """Record a committed observation against the generation that served it."""
+        if (project_id, generation) != (self.project_id, self.project_generation):
+            return
+        digest = sha256(data).digest()
+        self._read_versions[(project_id, version_path)] = digest
+        if not settings.PROJECT_STALE_FILE_NOTICES:
+            return
+        key = (project_id, generation, version_path)
+        self._shared_reads[key] = _SharedRead(digest, self._probe_round)
+        self._shared_reads.move_to_end(key)
+        while len(self._shared_reads) > STALE_TRACKED_FILES:
+            self._shared_reads.popitem(last=False)
+
+    async def stale_shared_files(self) -> StaleSharedFiles | None:
+        """The selected project's tracked files that changed or were deleted since the run saw them.
+
+        Opens the project once, and not at all while it tracks none of its files.
+        A file it cannot read now - access lost, a workspace failure, too large
+        for what is left of the byte budget - is skipped and checked again on the
+        next request. A deleted file is reported once and then forgotten; a
+        changed one until the run reads or writes it again.
+        """
+        project_id = self.project_id
+        generation = self.project_generation
+        tracked = {
+            path: record
+            for (owner, version, path), record in reversed(self._shared_reads.items())
+            if owner == project_id and version == generation
+        }
+        if project_id is None or not tracked:
+            return None
+        # Give files skipped for lack of budget first use of the next budget.
+        # Keep eviction and notices in the run's read order.
+        probe = _FileProbe(sorted(tracked, key=lambda path: tracked[path].last_probe))
+        states: dict[str, _StaleState] = {}
+        notices: dict[str, WorkspaceSource] = {}
+        try:
+            async with (
+                asyncio.timeout(STALE_CHECK_SECONDS),
+                self._open(probe=probe) as workspace,
+            ):
+                labels = AuthorityWorkspace(workspace, authority="user")
+                working_dir = await workspace.working_dir()
+                budget = STALE_CHECKED_BYTES
+                for path in probe.paths:
+                    if path in probe.deferred:
+                        states[path] = "unknown"
+                        continue
+                    state, read = await _stale_state(workspace, path, tracked[path].digest, budget)
+                    budget -= read
+                    states[path] = state
+                    if state in ("changed", "deleted"):
+                        notices[path] = await WorkspaceSource.from_workspace(
+                            labels, path, label=_shown(path, working_dir)
+                        )
+        except (OSError, WorkspaceError, ExternalServiceError, httpx.HTTPError) as error:
+            logger.warning("Stale project file check skipped: %s", type(error).__name__)
+            return None
+
+        # Selection can change while the workspace closes or the transaction commits.
+        if (project_id, generation) != (self.project_id, self.project_generation):
+            return None
+        # A failed check or a concurrent read must not advance or forget a record.
+        changed: list[str] = []
+        deleted: list[str] = []
+        sources: list[WorkspaceSource] = []
+        self._probe_round += 1
+        for path, record in tracked.items():
+            key = (project_id, generation, path)
+            if self._shared_reads.get(key) is not record:
+                continue
+            state = states[path]
+            if state in ("deleted", "dropped"):
+                self._shared_reads.pop(key)
+            elif state in ("fresh", "changed"):
+                self._shared_reads[key] = replace(record, last_probe=self._probe_round)
+            if path in notices:
+                source = notices[path]
+                (changed if state == "changed" else deleted).append(source.path)
+                sources.append(source)
+        if not sources:
+            return None
+        return StaleSharedFiles(
+            tuple(changed),
+            tuple(deleted),
+            tuple(sources),
+            project_id=project_id,
+            project_tools=self.execution_target != "project",
+        )
 
     async def _refuse_changed(self, workspace: Workspace, path: str) -> None:
         project_id = self._require_selection()
@@ -1012,14 +1205,16 @@ class RunProjectWorkspace(Workspace):
     async def write_bytes(self, path: str, data: bytes) -> None:
         if self.execution_target == "project" and "projects:write" not in self.granted_scopes:
             raise PermissionError("Project writes are disabled for this run.")
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             if self.execution_target == "project":
                 await self._refuse_changed(workspace, path)
             await workspace.write_bytes(path, data)
-            if self.project_id is not None and self.execution_target == "project":
-                self._read_versions[
-                    (self.project_id, await self._version_path(workspace, path))
-                ] = sha256(data).digest()
+            if project_id is not None:
+                version_path = await self._version_path(workspace, path)
+        if project_id is not None:
+            self._remember(project_id, generation, version_path, data)
 
     async def stat(self, path: str) -> FileEntry:
         async with self._open_files() as workspace:
@@ -1038,13 +1233,19 @@ class RunProjectWorkspace(Workspace):
     async def remove(self, path: str) -> None:
         if self.execution_target == "project" and "projects:write" not in self.granted_scopes:
             raise PermissionError("Project writes are disabled for this run.")
+        project_id = self.project_id if self.execution_target == "project" else None
+        generation = self.project_generation
         async with self._open_files() as workspace:
             if self.execution_target == "project":
                 await self._refuse_changed(workspace, path)
             version_path = await self._version_path(workspace, path)
             await workspace.remove(path)
-            if self.project_id is not None and self.execution_target == "project":
-                self._read_versions.pop((self.project_id, version_path), None)
+        if project_id is not None and (project_id, generation) == (
+            self.project_id,
+            self.project_generation,
+        ):
+            self._read_versions.pop((project_id, version_path), None)
+            self._shared_reads.pop((project_id, generation, version_path), None)
 
     async def exists(self, path: str) -> bool:
         async with self._open_files() as workspace:
@@ -1230,6 +1431,45 @@ class RunProjectWorkspace(Workspace):
                     "This project stores files only and cannot run shell commands."
                 )
             return await workspace.run(command, shell=shell, env=env, timeout=timeout, cwd=cwd)
+
+
+async def _stale_state(
+    workspace: Workspace, path: str, digest: bytes, budget: int
+) -> tuple[_StaleState, int]:
+    """Whether the file at `path` still holds `digest`, and how many bytes were fetched to tell.
+
+    `dropped` when the path now leads elsewhere, so a check never follows a new
+    link; `unknown`, to check again later, when it cannot be read now, does not
+    fit in `budget`, or sits where no read can be held to `budget`. The bytes
+    fetched count even when the read was refused part way.
+    """
+    probe = ProjectProbe(remaining=budget)
+    try:
+        if await workspace.realpath(path) != path:
+            return "dropped", 0
+        entry = await workspace.stat(path)
+        if entry.is_dir:
+            return "deleted", 0
+        if entry.size is None or entry.size > budget:
+            return "unknown", 0
+        if not isinstance(workspace.backend, _BOUNDED_READS):
+            return "unknown", 0
+        with project_probe.set(probe):
+            data = await workspace.read_bytes(path)
+    except FileNotFoundError, NotADirectoryError:
+        return "deleted", probe.fetched
+    except OSError, WorkspaceError:
+        return "unknown", probe.fetched
+    fetched = max(probe.fetched, len(data))
+    if len(data) > budget:
+        return "unknown", fetched
+    return ("fresh" if sha256(data).digest() == digest else "changed"), fetched
+
+
+def _shown(path: str, working_dir: str) -> str:
+    """`path` as the file tools take it: relative to the project's root when inside it."""
+    root = posixpath.join(working_dir, "")
+    return path[len(root) :] if path.startswith(root) else path
 
 
 class _UnavailableWorkspace:

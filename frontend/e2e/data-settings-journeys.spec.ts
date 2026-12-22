@@ -1,5 +1,12 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowListed, nowMatching, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  confirmItIsYou,
+  nowListed,
+  nowMatching,
+  submitDialog,
+  readWithoutModel,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -11,6 +18,10 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
   test.setTimeout(60_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const create = page.getByRole("dialog");
   const name = `CSV journey ${Date.now().toString(36)}`;
   await create.getByRole("textbox", { name: /^Name/ }).fill(name);
@@ -99,14 +110,22 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
     expect(bounds, `${label} must remain visible on a narrow phone`).not.toBeNull();
     expect(bounds?.width).toBeGreaterThan(200);
   }
-  await filters.getByPlaceholder("Value", { exact: true }).fill("Reviewed");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Escape");
+  const addCondition = filters.getByRole("button", { name: "Add condition", exact: true });
+  await addCondition.click();
+  const values = filters.getByPlaceholder("Value", { exact: true });
+  await expect(values).toHaveCount(2);
+  await expect(values.last()).toBeInViewport({ ratio: 1 });
+  await expect(addCondition).toBeInViewport({ ratio: 1 });
+  await values.first().fill("Reviewed");
+  const done = filters.getByRole("button", { name: "Done", exact: true });
+  await done.click();
+  await expect(filters).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Reviewed value");
   await expect(page.getByRole("main")).not.toContainText("Manual record");
   await page.getByRole("button", { name: "Filter", exact: false }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Clear all", exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filters.getByRole("button", { name: "Clear all", exact: true }).click();
+  await done.click();
+  await expect(filters).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Manual record");
   expect((await page.request.post(`/api${tablePath}/archive`)).ok()).toBe(true);
 });
@@ -135,6 +154,7 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),
@@ -169,11 +189,9 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
   );
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );

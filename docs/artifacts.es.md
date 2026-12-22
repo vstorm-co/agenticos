@@ -1,20 +1,220 @@
 ---
-source_sha: "966fcc86da11"
+source_sha: "d2574e208566"
 ---
 
 # Aplicaciones { #artifacts }
 
-Una **aplicación** es una página que un agent ha publicado: un informe, un pequeño
-dashboard, un resumen de una página que alguien abre en el navegador. Tiene un
-enlace que no cambia cuando el agent vuelve a publicarla, así que «cada lunes,
-publica las cifras de la semana en esta página» es un solo enlace que la gente
-guarda en favoritos, en lugar de uno nuevo cada semana.
+Una **aplicación** es una página que puedes publicar tú o un agent, por
+ejemplo un informe semanal, un panel o una presentación. Los lectores
+pueden guardar el enlace y usarlo para abrir la siguiente versión publicada.
+Tú decides [quién puede abrir la página](#who-can-open-it).
 
-Una aplicación no es un archivo. Un gráfico, un PDF generado y un archivo del
-workspace ya tienen su sitio en el chat y en el [workspace](sandbox.md). Una
-aplicación es lo que se *sirve*: tiene un propietario, una visibilidad y grants
-como un agent o un skill, y se le puede dar un enlace público para alguien sin
-cuenta.
+## Crear y editar una aplicación { #create-and-edit-an-app }
+
+En **Apps → New app**, elige **Document**, **Slides** o **HTML**. Para
+crear una aplicación necesitas una cuenta de miembro con `artifacts:edit`.
+Eres el propietario de la nueva aplicación. Al principio es privada y solo
+contiene un borrador.
+
+También puedes partir de contenido existente.
+
+- En una aplicación publicada, **Edit draft** abre la copia de trabajo que
+  comparten los editores. **Use as template** crea un borrador privado
+  independiente a partir del código fuente de la versión publicada que puedes
+  leer. Los comentarios, los grants, las consultas de datos en vivo y las
+  acciones se quedan en la aplicación original.
+- En el chat, ajusta un reparto o elige una oferta y pulsa **… → Save to Apps**.
+  Se guarda tu elección en un borrador privado en Markdown. Mover el control
+  deslizante o elegir una oferta no envía tu decisión al agent.
+
+Solo los editores ven el borrador, quién más lo está editando y el historial
+de cambios (**Edit history**). El editor guarda automáticamente y puede
+combinar cambios en distintas partes del código fuente. Si los cambios se
+solapan o alguien publica una versión más reciente, el editor detiene el
+guardado en conflicto. Antes de volver a cargar la página, usa **Save a copy**
+para conservar tu trabajo en un borrador privado. El historial conserva hasta
+50 revisiones. El límite de 16 MiB puede acortar la lista.
+Elige una revisión del historial para compararla con la anterior.
+
+Cada organización puede conservar el historial de borradores de hasta 10 000
+aplicaciones. Las revisiones guardadas comparten 1 GiB, incluidas las de las
+aplicaciones sin publicar. Si se supera un límite, el historial no cambia.
+
+Espera a que aparezca **Saved**, revisa el borrador y confirma
+**Publish changes**. Si el borrador ha cambiado mientras tanto, la publicación
+se rechaza. Los lectores siguen viendo la versión anterior hasta que publiques
+los cambios y se obtenga el [consentimiento](#consent-the-owner-decides-who-reads-the-data)
+necesario para los datos. Para cambiar el público, usa **Share**. Un enlace
+público fijado a una versión anterior sigue abriendo esa versión.
+
+### Documentos y diapositivas { #documents-and-slides }
+
+Usa los iconos de lápiz y ojo para alternar entre la edición y la vista previa
+del borrador. Se conserva la diapositiva actual y la versión publicada sigue igual.
+
+**Document** guarda el contenido en Markdown. Da formato a títulos, listas,
+citas y texto con el editor visual o modifica el código fuente.
+**Insert a visual** copia una de tus [visualizaciones](#visuals) recientes
+en el documento. Todos los lectores de la versión publicada pueden ver la
+copia. Los cambios en el original no afectan a la copia.
+
+En **DOCX** puedes insertar el texto y las tablas del cuerpo del documento en
+la selección o exportar párrafos y tablas editables. La importación admite
+archivos de hasta 10 MiB. Revisa el formato tras la conversión. Se pierden
+el diseño de página y los archivos multimedia incrustados. En Word cada
+visualización se sustituye por su leyenda.
+
+**Slides** abre un lienzo de formato 16:9. Añade, duplica o reordena
+diapositivas. Puedes mover y cambiar de tamaño los cuadros de texto, las
+imágenes PNG o JPEG y los gráficos de una sola serie. Una presentación
+admite hasta 50 diapositivas, 50 objetos por diapositiva y 300 objetos en
+total. Cada gráfico admite hasta 24 puntos. Usa imágenes de menos de 3 MB
+y hasta 16 megapíxeles. Las imágenes cuentan para el
+[límite de tamaño de la aplicación](#supported-formats).
+
+Selecciona un objeto en la diapositiva o en **Layers**. Cambia la fuente, el
+tamaño, el color, la alineación y el énfasis del texto. Modifica las etiquetas
+y los valores del gráfico y elige entre columnas, barras, líneas o áreas.
+También puedes añadir rectángulos, elipses, flechas y líneas.
+
+En **Presentation files**, comprueba cuántos objetos se han omitido antes
+de confirmar la importación de un PPTX. La importación sustituye las
+diapositivas del borrador. **Export PPTX** crea objetos editables en
+PowerPoint. Los cuatro tipos de gráfico se pueden editar. Las fuentes
+y el diseño pueden cambiar. Conserva el original si necesitas los objetos
+no admitidos.
+
+**Download HTML template** guarda la presentación editable con su reproductor.
+Si pides a un agent que la adapte, indícale que cambie solo los datos JSON
+de `agenticos-slides` y conserve el reproductor. Las demás páginas HTML,
+incluidas las presentaciones personalizadas para el navegador, no admiten
+la exportación a PPTX.
+
+En el editor de **HTML**, haz clic en el texto de la vista previa o selecciónalo en
+la lista. Puedes cambiar el texto, el color y el tamaño de letra sin reconstruir la
+página. Elige la diapositiva por número si el HTML usa `data-slide` o la clase
+`slide`. El agente elige los componentes y el diseño. Abre **Source** para cambiar
+etiquetas anidadas, estilos o scripts. La vista previa del borrador bloquea los
+scripts de la aplicación y las solicitudes externas. Prueba las interacciones en una
+versión privada publicada. La conversión de DOCX y PPTX requiere `artifacts:view`.
+
+Los archivos DOCX y PPTX comparten un límite de 6 intentos de importación por
+miembro y 30 por organización cada minuto. Las exportaciones se cuentan por
+separado con los mismos límites. Cada proceso de la API admite una exportación
+activa por organización y hasta dos en total. Si recibes una respuesta 429,
+espera el tiempo indicado en la cabecera `Retry-After`. Envía los datos JSON en
+30 segundos. El límite es el doble del tamaño máximo de la aplicación más
+1 KiB, hasta un máximo de 10 MiB más 1 KiB.
+
+Apps rechaza los archivos con más
+de 1024 partes, más de 24 MiB de contenido descomprimido o una compresión
+excesiva. La instalación puede aplicar límites más bajos.
+
+En documentos, diapositivas o páginas HTML, elige **Insert file** (clip). Selecciona
+un archivo o arrástralo al cuadro de diálogo. Puedes cambiar entre **Preview**,
+**File card** y **Link** en cualquier momento. Ajusta el ancho en un documento o
+página. En una diapositiva también puedes mover el objeto y ajustar su altura. Los
+PDF muestran la primera página y un enlace al original.
+
+Se admiten PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus y WAV. La
+reproducción depende del navegador. El límite es de 100 MiB por archivo o el de la
+instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas.
+En conjunto, las aplicaciones de una organización admiten hasta 5 GiB y 10 000 archivos.
+Se admiten seis solicitudes de subida por miembro y treinta por organización cada minuto.
+Las miniaturas de PDF cuentan para los límites de espacio.
+
+Cada organización tiene dos límites de descarga de adjuntos por minuto.
+Los miembros pueden descargar 512 MiB y los enlaces públicos disponen de
+otros 512 MiB. El servidor reserva el intervalo solicitado. Si se interrumpe
+la descarga, devuelve la parte sin usar a la misma cuota del mismo minuto.
+Cada proceso de la API admite
+hasta 16 descargas simultáneas. Una organización puede ocupar diez plazas.
+Cada persona que edita un borrador o cada token de visualización firmado puede
+ocupar seis. Los enlaces públicos comparten diez plazas por proceso y ocho
+por organización. Si se alcanza un límite, la API responde con el código 429
+y la cabecera `Retry-After`.
+
+Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y
+no libera espacio. **Usar como plantilla** copia una vez cada archivo de la versión
+publicada. Si guardas una copia privada tras un conflicto de edición, esta incluye los
+archivos que usa tu borrador. Los archivos y las miniaturas de PDF cuentan para los
+límites de la nueva aplicación y de la organización. Las exportaciones DOCX y PPTX
+incluyen el nombre del archivo como título.
+
+### Valores de tablas en un borrador { #table-values-in-a-draft }
+
+Para incluir una cifra de [Virtual Tables](virtual-tables.md), pulsa
+**Link data** y elige una tabla, un registro y una columna. La referencia
+tiene la forma `{{table:<tableUUID>:<recordUUID>:<columnUUID>}}`. En un
+documento, insértala en el texto normal de Markdown. En una diapositiva,
+copia la referencia y pégala en un cuadro de texto o como valor numérico
+de un gráfico.
+
+Cada borrador admite hasta 20 referencias distintas. Elige una celda con
+un único valor de hasta 2000 caracteres. Las referencias no funcionan en
+URL, código, visualizaciones incrustadas ni páginas HTML de formato libre.
+
+Cada editor carga los valores con sus propios permisos sobre las tablas.
+**Freeze values** sustituye las referencias del borrador por los valores
+visibles. Todos los editores podrán leerlos.
+
+El editor comprueba las celdas vinculadas cada 10 segundos. Si una referencia
+no se puede resolver, corrígela o elimínala antes de publicar. El cuadro de
+confirmación muestra los valores exactos que se publicarán. Si mantienes
+las referencias en el borrador, puedes volver a publicar la página cuando
+cambien las cifras.
+
+!!! warning "Revisa el público antes de publicar"
+
+    Al confirmar la publicación, los valores que ves se incluyen en la versión
+    publicada. Cualquiera que pueda abrir esa versión podrá leerlos, incluso
+    sin acceso a la tabla. Los cambios posteriores en la tabla no afectan a
+    esa versión. Para que un panel actualice los datos al abrirlo, usa
+    [datos en vivo](#live-data), con sus propias reglas de consentimiento
+    del propietario.
+
+### Comentarios y sugerencias { #comments-and-suggestions }
+
+En **Share**, elige el acceso para un miembro o un grupo. Los grants directos
+y de grupo se suman a los permisos del rol. Un enlace público no da acceso
+a la conversación.
+
+| Acceso | Qué permite |
+|---|---|
+| **View** | Abrir la página publicada sin comentarios. |
+| **Comment** | También leer hilos, iniciarlos, responder, mencionar a alguien y sugerir cambios. |
+| **Edit** | También editar borradores, revisar sugerencias y publicar. |
+
+Selecciona texto en el editor o en una página publicada y pulsa **Add a comment**.
+La selección aparece como cita junto al campo de texto. La vista previa resalta
+los pasajes con hilos abiertos si el texto aparece una sola vez. Cada comentario
+y respuesta muestra la fecha y la hora local. Pasa el puntero por la hora para
+ver los segundos y la zona horaria.
+
+Pulsa **Intro** para enviar un comentario o una respuesta.
+**Mayús+Intro** inserta un salto de línea.
+Con el menú `@` abierto, usa las flechas para elegir una persona o un agente.
+Pulsa **Intro** o **Tab** para insertar el nombre y **Esc** para cerrar el menú.
+
+El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
+Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de
+retorno vuelve a la lista o al chat de origen.
+
+Los comentarios permanecen en la versión publicada a la que corresponden.
+Las notas de **Editors only** se conservan en la copia de trabajo tras la
+publicación. Solo reciben avisos de menciones quienes pueden ver la
+conversación. El autor del hilo con permiso para comentar o un editor pueden
+resolverlo y volver a abrirlo independientemente de la decisión sobre el cambio.
+
+Selecciona texto y escribe `@` en un comentario nuevo. Elige un agent que
+puedas ejecutar, describe el cambio y pulsa **Ask an agent**. La instrucción
+y la selección aparecen en el hilo y se envían al agent. Revisa el resultado
+en privado y pulsa **Share suggestion** en cada propuesta que quieras mostrar.
+
+Un editor acepta o rechaza cada sugerencia por separado. La aceptación solo
+modifica el borrador y exige que el texto original aparezca exactamente una vez
+en el código fuente actual. Si ha cambiado o se repite, haz la corrección a
+mano. Para modificar las etiquetas HTML, usa el editor de código fuente.
 
 ## Identificación de páginas compartidas { #shared-page-attribution }
 
@@ -22,26 +222,30 @@ Los visores públicos de aplicaciones muestran por defecto una insignia flotante
 
 ## Apariencia de la app { #app-appearance }
 
-La vista autenticada de la app y su enlace público tienen controles
-independientes **light** y **dark**. Las apps se abren con una preferencia clara,
-independientemente del tema de la consola o del sistema. Cambiarla solo modifica
-la preferencia `prefers-color-scheme` de la página integrada: no recarga la app
-ni reescribe su HTML, CSS o versiones guardadas. Los colores fijos se conservan;
-las apps que admiten ambos modos pueden responder a la preferencia seleccionada.
+La vista previa del chat, la vista completa y los enlaces públicos siguen el
+tema **claro** u **oscuro** del lector. Con **Sistema**, siguen el tema del
+dispositivo. En la vista completa o en un enlace público, usa el botón de tema
+para cambiarlo solo en la app abierta. Se conservan la posición de lectura,
+el tema de la consola y las versiones guardadas.
+
+Los informes en Markdown y las plantillas HTML incluidas admiten ambos modos.
+El HTML personalizado puede responder a `prefers-color-scheme`. Los colores
+fijos se mantienen.
 
 El contraste sigue siendo responsabilidad de la página. En los estilos
 incluidos, `--ao-muted` es un color de fondo; el texto secundario usa
 `--ao-muted-fg` o la clase `.ao-muted`. Usar el fondo como color del texto puede
 hacerlo ilegible en ambos modos.
 
-## Publicar una { #publishing-one }
+## Publicar con un agent { #publishing-one }
 
-Activa la capability **Apps** para el agent. Añade cinco herramientas:
-`publish_artifact`, que el modelo llama cuando el resultado es algo que una
-persona debería abrir en lugar de leerlo una vez en el chat; `read_artifact`,
-que vuelve a leer una página publicada; `list_artifacts`, que nombra las páginas
-que un run puede abrir; y `preview_artifact`, que dibuja una página y dice qué
-falla en ella.
+Activa la capability **Apps** para el agent. Puede publicar páginas
+(`publish_artifact`), buscarlas (`list_artifacts`), leerlas
+(`read_artifact`) y comprobar su vista previa (`preview_artifact`).
+También puede solicitar que se comparta la página (`share_artifact`) o
+exportar un PDF a su [workspace](sandbox.md) (`export_artifact`).
+Las herramientas trabajan con versiones publicadas. El agent puede publicar
+directamente mientras tienes un borrador abierto.
 
 La página sale de uno de tres sitios:
 
@@ -330,6 +534,10 @@ propietario al que se elimina y se vuelve a invitar empieza de cero. Un propieta
 desactiva y se reactiva recupera sus consentimientos: reactivar es un acto de toda la cuenta,
 en cada organización a la que pertenece.
 
+Ser propietario de una página no otorga nada una vez que termina la membresía. Un run
+que actúa por un propietario que se ha ido o ha sido desactivado ya no lista, abre ni cambia sus
+páginas, y deja de recibir las notificaciones de la página.
+
 #### Volver a publicar { #republishing }
 
 Cuando un editor que no es el propietario publica una versión que lee datos distintos, la
@@ -366,13 +574,9 @@ consentido.
 
 #### Editores de datos { #data-editors }
 
-El diálogo de compartir tiene un nivel de grant por encima de `edit`: **Can edit, including
-data** (`edit_data`), solo para páginas. Es un consentimiento permanente a las
-republicaciones de esa persona, incluido un cambio de query. Solo el propietario, o un Owner o
-Admin, como ellos mismos, lo concede, tras una ventana: «Alex can change the data everyone sees
-on this page, including new tables and columns, without asking you. This also covers their API
-runs.» Para un grupo, la ventana dice «Anyone in Sales, now or later, can change ...».
-El grant se audita con el texto confirmado.
+El menú ofrece View, Comment y Edit. Las concesiones `edit_data` existentes siguen
+permitiendo a personas y grupos modificar consultas al volver a publicar. Elegir Edit
+no concede ese consentimiento adicional.
 
 Una republicación de alguien con `edit_data` se consiente automáticamente, registrada como
 hecha mediante su grant. Aun así tiene que leer cada tabla que alcanza la query, y el
@@ -382,10 +586,11 @@ editar la página lo baja o lo quita, y un cambio de propietario baja cada grant
 
 ### Quién es el propietario de una página { #who-owns-a-page }
 
-El propietario de una página es la persona en cuyo nombre actuó el primer run que publicó. Nunca
-cambia por sí solo y es el único propietario de datos de la página: la persona cuyo acceso lee
-los datos y cuyo consentimiento los comparte. Si se elimina al propietario, la página se queda
-sin él. Nadie puede reclamar una página.
+El primer propietario es el miembro que creó el borrador o la persona en cuyo
+nombre el primer run publicó la página. Las consultas de datos en vivo usan
+los permisos del propietario, que da su consentimiento para compartir los
+resultados. El propietario nunca cambia automáticamente. Si eliminas su
+cuenta, la página se queda sin propietario.
 
 El propietario la entrega a otro miembro activo de la organización con **Change owner** en el
 menú del visor, y un Owner o Admin puede reasignar cualquier página, incluida una cuyo
@@ -586,16 +791,47 @@ y eso se comprueba al publicar la página o al restaurar una versión. Revocar c
 las dos más tarde no detiene las páginas ya publicadas; el acceso del propietario se vuelve a
 comprobar en cada carga.
 
-Una página vinculada solo puede **cambiarla** un run que actúe en nombre de miembro (una republicación sin cambios, con los mismos bytes y queries, no necesita
-persona): el miembro con sesión iniciada (chat web, API HTTP), un remitente de canal
-vinculado o el creador de una programación. Un visitante de un widget, un embed o
-una página alojada, un remitente de canal no vinculado y la entrega de un trigger de
-eventos de un agent (GitHub, correo, relé de webhooks) no cuentan, ni tampoco un run
-de workflow admitido por una puerta pública ni nada en la cadena de ese run.
+Al publicar un borrador, la consola vuelve a comprobar las consultas y las
+acciones existentes. Cuando un agent modifica una página vinculada, el run debe
+actuar en nombre de un miembro. Puede ser un miembro con sesión iniciada en
+el chat o la API HTTP, un remitente vinculado de un canal o el creador de una
+programación. Volver a publicar sin cambios no requiere una persona.
+
+No cumplen esa condición los visitantes de un widget, un embed o una página
+alojada, los remitentes de canal sin vincular ni los eventos que activan un
+agent (GitHub, correo o relé de webhooks). Lo mismo ocurre con toda la cadena
+de runs de workflows iniciada desde una entrada pública.
+
+## Copiar una aplicación { #copy-an-app }
+
+Selecciona la aplicación al exportar el proyecto y revisa sus dependencias. La copia
+incluye el código HTML o Markdown actual con los recursos incrustados. El ZIP guarda
+el código en un archivo aparte. Comprueba si contiene datos privados antes de compartir
+el archivo. Necesitas permiso para editar la aplicación de origen y el agente que
+publica en el destino.
+
+La nueva aplicación es privada. Los enlaces públicos, los permisos, los registros y
+los consentimientos se quedan en el origen. Si hay acciones, consultas o un formulario,
+la copia se abre como página estática. Asigna el formulario a un workflow con el mismo
+ID de paso del disparador Form. Si omites ese workflow, la copia pierde el vínculo
+del formulario. Para usar los vínculos, publica el agente y los workflows asignados,
+revisa los vínculos en el **Historial** y restaura la versión 1. La restauración vuelve
+a comprobar el acceso. Las consultas pueden requerir otro consentimiento.
+
+Las consultas necesitan columnas con el mismo nombre y tipo. Si cambias de tabla,
+revisa también los nombres de las opciones. Una aplicación sin agente de publicación o
+con una consulta sobre una ejecución anterior concreta solo se puede vincular a otra
+existente. Las consultas que requieren otra tabla vinculada se configuran a mano.
+Los identificadores escritos en el código se conservan.
+
+Si omites una dependencia, se omiten las acciones y consultas que la utilizan.
+Si una consulta usa una columna u opción archivada, solo puedes vincular la aplicación.
+El filtro de un paso del flujo conserva el identificador de ese paso.
 
 ## Acciones { #actions }
 
-Una página puede iniciar un [workflow](workflows.md), pero solo cuando una persona está de acuerdo.
+Una página puede iniciar un [workflow](workflows.md), o pedir algo a un agent existente
+([un agent como acción](#agent-actions)), pero solo cuando una persona está de acuerdo.
 La página no actúa: pide, la consola le muestra a la persona qué ocurriría, y el run es suyo.
 Así una página se convierte en una pequeña app - un formulario que presenta una solicitud, un
 botón que aprueba una factura - sin que la página tenga ningún poder propio.
@@ -609,6 +845,9 @@ exacto) y una **label**, la palabra con la que la página lo nombra.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+Una entrada puede nombrar en su lugar un agent, con `agent`; consulta
+[un agent como acción](#agent-actions).
 
 Un workflow puede ser una acción solo si se cumple todo esto:
 
@@ -631,22 +870,49 @@ anterior conserva la suya. Desvincular después un workflow del agent no edita u
 publicada; el estado propio del workflow y el acceso de cada lector se comprueban cada vez que se
 abre la página y de nuevo cuando se inicia un run.
 
+### Acceso de visitantes { #visitor-access }
+
+Los enlaces públicos y las páginas insertadas se abren inicialmente en modo de lectura.
+En un enlace sin contraseña, el propietario de la App puede elegir en **Acceso de visitantes**
+un workflow declarado que pueda editar y ejecutar. Revisa las conexiones, los costes y
+la respuesta final antes de activarlo. Cualquiera que tenga el enlace puede ejecutar
+ese workflow con los permisos del propietario y ver el texto y los datos estructurados
+de la respuesta. El visitante no recibe una cuenta ni acceso a los registros de ejecución.
+
+Limita los inicios a 1–30 por minuto para la App y la conservación a 1–168 horas desde
+el fin de la ejecución. La carga de archivos y la descarga de resultados están
+desactivadas inicialmente. Indica las extensiones y los límites por ejecución (hasta
+10 archivos y 25 MB en total).
+
+Usa `agenticos.chooseFiles`, `run`, `onRun` y `openFile`
+como en la App de un miembro. La vista previa muestra texto e imágenes de mapa de bits
+habituales. El HTML se muestra como código fuente. Solo están disponibles los archivos
+devueltos por esa ejecución. Descárgalos antes de cerrar o recargar la pestaña, ya que
+se pierde la clave privada de acceso. La siguiente limpieza elimina los archivos y las
+ejecuciones caducadas.
+
+Cambiar los ajustes del enlace, sustituirlo o desactivar la ejecución invalida las claves.
+Una versión distinta de la App o del workflow requiere revisión. Revocar el acceso
+no cancela el trabajo en curso.
+
 ### Quién ve qué acciones { #who-sees-which-actions }
 
 Cuando la consola abre una página, lista las acciones que declara la **versión servida** y que
 este lector puede ejecutar ahora: cada una con el nombre real del workflow, la label de la página
 y los campos que pide su trigger. Una que el lector no puede ejecutar se omite. La franja del
-visor incluye un menú **Workflows** con enlaces a las ejecuciones de cada flujo.
+visor incluye un menú **Workflows** con enlaces a las ejecuciones de cada flujo; una
+página que también ejecuta agents lo llama **Run** y enlaza la página de cada agent.
 
 Una página no recibe acciones, y su llamada `run` se rechaza de inmediato, cuando se muestra:
 
-- en un enlace público, en un embed, en una vista previa o en la miniatura de una tarjeta;
+- en un enlace público o un embed sin [acceso de visitantes](#visitor-access), en una vista previa o una miniatura;
 - como una versión anterior del historial, o una que no es la versión que se sirve a este lector
   (una audiencia aún espera el consentimiento para la más nueva);
 - a un miembro que no puede ejecutar ninguno de sus workflows, o a una sesión suplantada.
 
 La ruta de inicio rechaza todo lo mismo, así que una página que se saltara la consola no
-ganaría nada.
+ganaría nada. Una página en un enlace público o en un embed aún puede enviar valores al
+único [formulario](#public-form) que declara.
 
 ### Ejecutar una desde la página { #running-one-from-the-page }
 
@@ -695,7 +961,7 @@ redacte su propio texto:
 | `unknown_action` | Ninguna acción declarada que el lector pueda ejecutar encaja |
 | `invalid_input` | Falta un valor, es desconocido o de tipo erróneo; `error.problems` lista `{field, kind}` solo cuando el problema lo encontró la consola, y no está si respondió el servidor con 422 |
 | `rate_limited` | Demasiados runs de esta persona, o la cuota de admisión del llamante o de la organización |
-| `not_found`, `unavailable` | La acción ya no existe, ya no se puede iniciar a mano o está archivada, o la página no puede ejecutar acciones aquí en absoluto (un enlace público, un embed, una vista previa, el historial, un lector sin ninguna acción ejecutable) |
+| `not_found`, `unavailable` | La acción ya no existe, ya no se puede iniciar a mano o está archivada, o la página no puede ejecutar acciones aquí en absoluto (un enlace o embed de solo lectura, una vista previa, el historial, un lector sin ninguna acción ejecutable) |
 | `failed` | No se pudo iniciar o seguir el run |
 | `page_changed` | La página se reemplazó mientras la pregunta estaba abierta |
 | `no_task` | La entrada nombra un archivo, y no hay abierta ninguna [tarea](#app-tasks) que la persona pueda continuar |
@@ -722,7 +988,50 @@ página se resuelve con el último estado, `paused: true` y sin `finished`, y la
 más; la línea del visor es el camino hasta el run. A una página que se recarga o se cierra no se le
 dice nada.
 
+### Un agent como acción { #agent-actions }
+
+Una acción puede nombrar un agent existente en lugar de un workflow, de modo que una
+página pasa una petición a un agent en el que la organización ya confía:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+El agent debe ser uno de los [subagents](reference/capabilities.md#delegation) del agent
+que publica la página - lo que revisó su autor -, y la persona detrás del run de
+publicación debe poder ejecutarlo. A un lector solo se le ofrece si puede ejecutarlo él
+mismo; una restauración lo vuelve a comprobar, como a un workflow.
+
+Una acción de agent tiene dos campos: `prompt`, la petición en palabras (obligatorio, como
+mucho 500.000 caracteres), y `files`, de 1 a 20 ids de las entradas actuales de la
+[tarea](#app-tasks) abierta. Cada archivo llega al agent como adjunto de chat propio de la
+persona y se lee como [cualquier adjunto](file-processing.md#who-reads-an-attachment). Los
+archivos necesitan una tarea.
+
+El run es del **lector**: entra en la cola como un run del agent por API, con sus
+permisos, aprobaciones y budget, y se audita como `artifact.action_started` con el agent y
+la solicitud de run. En una tarea, cada run del agent continúa una sola conversación, en
+el Proyecto de la tarea, propiedad de quien ejecutó el primero; otro miembro que ejecute
+el agent en esa tarea recibe un rechazo, porque la conversación no es suya. La barra de la
+tarea la enlaza.
+
+Cuando el agent hace una pregunta, el run espera (`awaiting_answer`). Una tarjeta sobre la
+página muestra las preguntas, y responder ahí continúa **el mismo run** por la ruta de
+respuestas del propio run (`POST /runs/{id}/answers`). Un run que espera una aprobación
+enlaza su conversación, donde se aprueba. La tarjeta lista los archivos que el agent
+presentó con `present_file`, con **Open** y **Download**: cada uno se abre donde está
+guardado, con el acceso propio del lector, y nada se copia ni se vuelve a generar.
+
+La página lee la misma proyección que da el run de un workflow, más `questions` (el texto,
+el encabezado y las opciones de cada pregunta, y si se pueden elegir varias) y `results`
+(el id de cada archivo presentado dentro del run, su nombre y su tamaño), nunca dónde se
+guarda un archivo.
+
 ### Trabajar en una tarea { #app-tasks }
+
+Quien edita una aplicación interna puede elegir **Proyecto de destino** en la barra superior. Seleccione un flujo con entrada de archivo, el proyecto, la carpeta raíz y la organización de archivos. Si lo desea, indique un campo de texto del primer nivel de la salida. La consola usa su valor como nombre de una sola carpeta. Cuando la carpeta existe, elija entre detener la entrega y crear una subcarpeta con la fecha y hora UTC. Los envíos simultáneos reciben nombres distintos.
+
+Sin una tarea abierta, elija un archivo en el formulario y compruebe el destino. Añadir el archivo inicia una tarea si el campo identifica un único flujo configurado. Se mantiene la confirmación habitual. Abra **Resultados** para comprobar la entrega por separado del procesamiento. Si el nombre falta o no es válido, corríjalo y reintente la entrega mientras se conserven los archivos. Los archivos proceden de la misma ejecución. Las tareas manuales, los enlaces públicos y las vistas integradas siguen funcionando igual.
 
 Un run iniciado desde una página termina, y el siguiente no recuerda nada. Cuando el
 trabajo necesita archivos o más de una sesión - un contrato que revisar, un lote de
@@ -814,17 +1123,79 @@ proyecto o la App borra sus tareas.
 | Trabajo pendiente | la cuota de admisión propia de los runs de workflow, que también responde `rate_limited` |
 
 Pasado un límite, la persona ve un mensaje y la página recibe `rate_limited`. Cada inicio se
-audita como `artifact.action_started` con la página, la versión, el workflow y el run - nunca la
+audita como `artifact.action_started` con la página, la versión, el workflow o el agent y el run - nunca la
 entrada, que es de la persona y está en el propio run. Consulta [gobernanza](governance.md#audit) y
 [la página de seguridad](security.md#a-page-that-starts-workflows).
 
+### Un formulario en el enlace público { #public-form }
+
+Un enlace público y un embed no ejecutan acciones: allí nadie es un miembro que pueda
+confirmar un run. Aun así, una página así puede enviar lo que un visitante escribió, a
+través del [trigger **Form**](workflows.md#from-a-form) de un workflow. El agent declara
+un formulario al publicar, con el argumento `form` de `publish_artifact`: el id o el nombre
+exacto de un workflow.
+
+```json
+{"form": "Contact request"}
+```
+
+El workflow debe estar vinculado en la capability Workflows del agent y la persona detrás
+del run que publica debe poder ejecutarlo, y debe empezar con exactamente un trigger **Form**
+cuya página esté publicada y no en pausa. Omitir `form` conserva el formulario
+de la versión actual, y `""` lo elimina. Como las acciones, el formulario se guarda con la
+versión, solo un run que actúa por un miembro lo declara, lo cambia o lo elimina, y una
+restauración lo vuelve a comprobar.
+
+En el enlace público y en sus embeds, y en ningún otro sitio, la página llama a
+`agenticos.submit(values)` - `AO.submit` en el kit de página - con exactamente los campos
+del formulario:
+
+```js
+AO.submit({ name: "Ada", email: "ada@example.com" }).then(
+  () => show("Thank you"),
+  (error) => show("not sent", error.message, error.problems),
+);
+```
+
+La página sigue sin poder llegar a la red. Publica los valores a la página que rodea su
+frame, la página pública o el documento del embed, que los envía a la ruta de formulario
+del enlace, `POST /api/v1/public/apps/<key>/form`, con la versión que se mostró al
+visitante y, para un enlace con contraseña, la contraseña.
+
+El servidor comprueba que el enlace abre la página y sigue sirviendo esa versión, encuentra
+el formulario que declara esa versión y le entrega los valores como lo haría la propia
+página del formulario: los mismos campos, el mismo campo trampa oculto y el mismo
+`RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. El run empieza como el miembro que publicó el
+formulario, con el trigger **Form** (`form`), y registra la página y su versión, que
+los pasos leen como [`source`](workflows.md#from-an-app).
+
+No se pregunta a nadie antes, porque el formulario es tan público como su propio enlace. El
+visitante ve cada valor que envió la página, como texto, en una barra bajo la página, y si
+llegó. La página recibe un código, nunca la dirección del formulario, su título ni su
+respuesta:
+
+| Código | Cuándo |
+|---|---|
+| `sent` | El formulario aceptó los valores; la promesa se resuelve con `{status: "sent"}` |
+| `invalid_input` | Falta un valor, es desconocido o tiene un tipo incorrecto; `error.problems` lista `{field, kind}` cuando el formulario los nombró |
+| `rate_limited` | El formulario o el enlace aceptó demasiadas peticiones este minuto, o hay demasiado trabajo de la organización en curso |
+| `unavailable` | La versión no declara ningún formulario; el formulario está en pausa o quien lo publicó ya no puede ejecutarlo; el enlace está desactivado, caducado o ahora sirve otra versión; o la página está abierta en la consola, donde ejecuta acciones en su lugar |
+| `busy` | El envío anterior de la página aún no tiene respuesta |
+| `not_ready` | La página preguntó antes de que su frame terminara de cargar |
+| `failed` | La petición no llegó al servidor, o el servidor falló |
+
+Pausar el formulario, desactivar el enlace de la página o publicar una versión sin
+formulario lo detiene al instante. Sustituir el enlace propio del formulario no cambia nada
+aquí: la página nunca lo conoció.
+
 ## Un nombre, un enlace { #one-name-one-link }
 
-La identidad de una aplicación es su **nombre dentro del agent**: `weekly-report`,
-`churn-dashboard`. Publicar con el mismo nombre actualiza la misma aplicación,
-desde cualquier superficie: el chat, la API, un [trigger](triggers.md) o un
-workflow. Un nombre nuevo crea una página nueva. El nombre admite letras
-minúsculas, dígitos y guiones, hasta 64 caracteres.
+Las aplicaciones creadas en el editor reciben automáticamente un nombre único.
+Un agent identifica una aplicación por su **nombre dentro del agent**, por
+ejemplo `weekly-report` o `churn-dashboard`. Publicar con ese nombre desde el
+chat, la API, un [trigger](triggers.md) o un workflow actualiza la misma
+aplicación. Un nombre nuevo crea otra página. Los nombres admiten hasta
+64 caracteres entre letras minúsculas, dígitos y guiones.
 
 El nombre también vale **dentro del entorno** desde el que respondió el run. Un
 run en un [entorno](environments.md) con nombre — `staging`, `dev` — publica una
@@ -841,14 +1212,12 @@ otra persona se le dice que el nombre está ocupado y publica con otro, así que
 compañero que pida al mismo agent compartido un `weekly-report` no puede
 sustituir la página que hay detrás de tu enlace.
 
-Cada publicación es una **versión** nueva. No se sobrescribe nada, así que la
-lista de versiones en la página de la aplicación es su historial. Dos cosas mantienen
-ese historial acotado:
+La lista de versiones recoge las publicaciones por separado del
+[historial de cambios](#create-and-edit-an-app) del borrador.
 
-- Publicar exactamente los bytes que ya contiene la versión actual no añade
-  ninguna versión. El resultado dice `unchanged`, y una programación que no
-  encontró nada nuevo deja el historial en paz. Aun así cuenta como publicación,
-  así que el reloj de la retención vuelve a empezar.
+- Cuando un agent vuelve a publicar con el mismo contenido, consultas y
+  acciones, el resultado es `unchanged`. El plazo de retención se reinicia
+  sin añadir otra versión.
 - Solo se conservan las versiones más recientes, `ARTIFACT_MAX_VERSIONS` de
   ellas (20 por defecto). Una versión antigua se elimina cuando llega una nueva,
   salvo aquella a la que está fijado el enlace público. Una conversación que
@@ -867,8 +1236,8 @@ su número en `restored_from`, que una publicación deja vacío.
 
 | Formato | Qué se guarda | Qué se sirve |
 |---|---|---|
-| HTML (`.html`, `.htm`, o `format: html`) | El documento tal como lo escribió el agent | El mismo documento, detrás de un script corto de la plataforma (consulta [Cómo se aísla la página](#how-the-page-is-isolated)) |
-| Markdown (`.md`, `.markdown`, o `format: markdown`) | El código fuente Markdown | El código fuente renderizado en una página sencilla, tablas incluidas. El HTML en bruto que contenga se escapa |
+| HTML (`.html`, `.htm` o `format: html`) | HTML publicado, incluidos el reproductor y los datos de las diapositivas en presentaciones de Slides | El documento con un breve [script de la plataforma](#how-the-page-is-isolated) |
+| Markdown (`.md`, `.markdown` o `format: markdown`) | Markdown publicado | Una página con tablas y copias aisladas de visualizaciones. El HTML sin procesar aparece como texto. |
 
 Una versión es un único documento autocontenido de como máximo
 `ARTIFACT_MAX_BYTES` (5 MiB por defecto). No hay paquetes de varios archivos:
@@ -941,21 +1310,27 @@ y el agent la sigue.
 
 ### El contrato de página y los avisos de publicación { #the-page-contract-and-the-publish-warnings }
 
-El agent no puede ver la página que publica, así que la plataforma le dice cómo
-debe ser una página y qué parece estar mal en la que envió.
+Las instrucciones de Apps y la descripción de `publish_artifact` explican
+cómo crear un informe editable en Markdown, una página HTML o una presentación.
+Incluyen la estructura de la página, clases CSS habituales, iconos de Lucide
+y `AO.records` para los datos vinculados. El agente puede crear sus propios
+componentes y estilos. El skill opcional `artifact-pages` ofrece más plantillas
+y pautas de marca.
 
-La capability Apps da a cada agent que la tiene un breve **contrato de
-página** en sus instrucciones, esté vinculado el skill o no: el esqueleto
-(doctype, viewport, `lang`, la hoja de estilos y el script del kit en orden,
-`main.ao-page` y la cabecera), una lista cerrada de las clases más usadas del
-kit, iconos de Lucide en lugar de emoji, y `AO.records` para los datos
-vinculados.
+En el ordenador, la pestaña **Apps** se abre a la derecha del chat cuando el
+agente empieza a crear la página. El estado junto al avatar indica cuándo pasa
+de escribir a publicar. Si el modelo envía `content` por partes, el panel muestra
+una vista previa estática del contenido recibido. Los scripts y los datos en
+directo se activan al publicar. Si se usa una ruta de archivo o se aplican
+cambios parciales, el panel muestra el estado hasta que la versión esté
+disponible. Puedes cerrarlo y volver a abrirlo desde el espacio de trabajo.
+En el móvil se abre manualmente.
 
-Cuando el run del agent ofrece el skill `artifact-pages` y no lo ha cargado, su
-primera página HTML completa se devuelve una vez con la petición de cargar el
-skill y reconstruirla. Eso ocurre una vez por run; cada mensaje nuevo es un run
-nuevo, así que puede volver a ocurrir en un turno posterior. Un cambio nunca se
-devuelve.
+La vista previa se actualiza sin recargar la página. El cursor con el avatar del
+agente sigue el último texto visible. Desplázate hacia arriba para leer una
+sección mientras el agente escribe. Vuelve al final para seguir el texto nuevo.
+La tarjeta del chat muestra el título y el progreso. Tras la publicación
+muestra la versión y el avatar permanece en la cabecera del panel.
 
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier
@@ -1023,7 +1398,7 @@ informe, sin la imagen, y dice que el despliegue no tiene renderizador. Desactiv
 puede leer imágenes; el informe sigue llegando. `agenticos cmd doctor` dice si el
 renderizador responde.
 
-Tres skills incluidos más construyen una **presentación** como app: `presentation-decks` (la presentación HTML 16:9 de `artifact-pages`, con composiciones variadas, navegación por teclado, vista general, selección de paleta y una diapositiva por página impresa), `deck-storyline` (el público, la decisión y una línea de afirmaciones antes de que exista ninguna diapositiva) y `deck-review` (títulos que se leen como argumento, un mensaje por diapositiva, cada cifra trazada, legible desde lejos). No añaden ninguna biblioteca ni exportación a PowerPoint.
+Tres skills incluidos más construyen una **presentación** como app: `presentation-decks` (la presentación HTML 16:9 de `artifact-pages`, con composiciones variadas, navegación por teclado, vista general, selección de paleta y una diapositiva por página impresa), `deck-storyline` (el público, la decisión y una línea de afirmaciones antes de que exista ninguna diapositiva) y `deck-review` (títulos que se leen como argumento, un mensaje por diapositiva, cada cifra trazada, legible desde lejos). Para crear un archivo editable de PowerPoint, usa [Slides](#documents-and-slides).
 
 ## Visuals { #visuals }
 
@@ -1043,27 +1418,24 @@ que sus scripts se ejecuten, exactamente como en la página guardada. El marco i
 su tamaño, sus errores y un latido; un dibujo que deja de latir se cierra en lugar de
 bloquear la pestaña.
 
-**En el chat.** Un dibujo está en la propia conversación, sin tarjeta alrededor,
-desde el borde izquierdo del texto del mensaje: un SVG se ajusta por su `viewBox` y
-se reduce por encima de 560 píxeles, una página se compone al ancho de la columna y
-se reduce por encima de 900. Una línea discreta debajo lo nombra y dice si todavía
-se está dibujando; *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente
-Mermaid), *Copiar como imagen* para un SVG, *Guardar en Apps* y *Abrir panel
-lateral* aparecen en esa línea cuando el puntero está sobre el dibujo, y siempre
-en una pantalla táctil. Mientras se transmite, el dibujo conserva la altura que
-declaró su llamada, sobre un tono suave, para que la conversación no se mueva bajo
-el lector. En un teléfono, un toque en la vista previa la abre sobre la
-conversación. El zoom está en la esquina
-inferior derecha del dibujo mientras el puntero está encima: un SVG se dibuja más
-grande, una página se escala, y el marco se desplaza cuando el dibujo lo supera.
-Un error que el dibujo informa llega con *Arreglarlo*, que se lo pide al agent.
+**En el chat.** El dibujo se alinea con el texto y mide como máximo 672 píxeles
+de ancho. La vista previa ajusta el SVG según su `viewBox` hasta 480 píxeles de
+alto y la página hasta 640. Reserva el espacio inicial hasta que aparece el
+primer contenido. El progreso aparece encima del dibujo. Si el agente lo corrige
+en la misma respuesta, solo ves la última versión.
 
-Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
-2000 píxeles de ancho con las mismas proporciones. El PNG se prepara en el navegador
-y también se puede descargar desde el panel lateral. Durante la preparación,
-la descarga queda desactivada. Si la exportación falla, un mensaje indica que puedes intentarlo de nuevo.
+Abre el panel lateral desde la esquina superior derecha del dibujo o toca la
+vista previa en el móvil. El panel permite ampliar y desplazar la imagen,
+consultar el código, guardar el dibujo en Apps y descargar el código fuente SVG,
+HTML o Mermaid. El agente recibe los errores de renderizado durante el turno.
+**Corregir** añade una solicitud con el error al cuadro de mensaje.
 
-**Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
+También puedes copiar la imagen SVG terminada o descargar un PNG de 2000 píxeles
+de ancho con las mismas proporciones. **Descargar** se desactiva mientras el
+navegador prepara el PNG. Si la exportación falla, un mensaje explica cómo
+volver a intentarlo.
+
+**Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. En la respuesta queda una línea en su lugar con su nombre y **Mostrar aquí**, que la devuelve. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
 
 Las pestañas **Visualizaciones**, **Navegador** y **Archivos** comparten este espacio de trabajo. Al cambiar de pestaña, la visualización y el archivo seleccionados siguen montados, incluidos sus controles y posición de desplazamiento. La sesión del navegador sigue seleccionada; su vista en directo se pausa mientras su pestaña está oculta. La navegación automática no reemplaza una pestaña que hayas elegido. Abrir un adjunto selecciona Archivos; **Volver a todos los archivos** muestra la lista. Cerrar el espacio conserva la selección hasta cambiar de conversación.
 
@@ -1089,8 +1461,7 @@ itinerario con el crédito del servidor debajo. Sin él, la misma llamada dibuja
 contorno de las paradas - chinchetas y la línea entre ellas, sin calles - y lo mismo
 hace un mapa cuyas teselas no cargan. El agent lo dice en su respuesta: que no hay
 un servidor de mapas conectado y que un administrador activa los mapas reales con
-este ajuste. La imagen de un mapa en una app de chat se
-dibuja terminada, con todas las chinchetas en su sitio.
+este ajuste. La miniatura del mapa en la lista de apps muestra todas las chinchetas.
 
 **Los mapas del mundo no necesitan ninguno.** Para todo lo que trate de países - clientes por país, oficinas, una ruta entre dos ciudades - `AOWorldMap` dibuja un mapa en SVG a partir de contornos de países que el despliegue sirve por sí mismo: sin servidor de teselas, sin red y sin contenedor adicional. Es la opción predeterminada para mapas nuevos, incluidos itinerarios entre ciudades. El agente carga los contornos de países incluidos y dibuja puntos y rutas sin configuración adicional. El administrador puede activar el mapa de calles mediante `VISUAL_MAP_TILES`; si las teselas no están disponibles, el agente debe usar este mapa SVG.
 
@@ -1100,7 +1471,11 @@ para valores exactos, `create_chart` para cifras que ver - así «ahora en gráf
 convierte una tabla en un gráfico nativo - y un dibujo para explicar cómo se mueve
 algo, hacer una herramienta para el momento o seguir lugares en un mapa. Sus
 plantillas son un diagrama, una explicación con controles deslizantes, un avión 3D
-con cabeceo, alabeo y guiñada, una calculadora y un itinerario. Un chat vacío con
+con cabeceo, alabeo y guiñada, una calculadora y un itinerario; muestran un mecanismo que funciona, no un aspecto
+que repetir. El skill hace que el agent elija una dirección para cada dibujo -
+tranquila y exacta para un diagrama o una herramienta, editorial para una
+explicación, un mundo propio e iluminado para una escena o un juego, color y
+tipografía para un cartel - en lugar de un único estilo para todos. Un chat vacío con
 un agent que dibuja se abre con un iniciador para cada uno. Activar Visuals en el
 Builder vincula también Charts.
 
@@ -1111,14 +1486,17 @@ cualquier referencia fuera del archivo. Una página se abre con la política del
 por delante de todo lo que escribió, y carga sus bibliotecas desde el origen de
 artefactos de este despliegue.
 
-**Guardarlo como aplicación.** *Guardar en Aplicaciones* toma un título y un nombre,
-ambos rellenados, y publica el visual como versión de una aplicación bajo el agente
+**Guardarlo como aplicación.** *Guardar en Aplicaciones* solo pide un título, ya
+rellenado, y publica el visual como versión de una aplicación bajo el agente
 cuyo turno lo dibujó, en el entorno en el que corrió ese turno, propiedad de quien lo guarda y privada hasta que la comparta. El
 servidor reconstruye el visual a partir de la transcripción - con las revisiones
 aplicadas - en lugar de tomar bytes del navegador, así que la aplicación es exactamente
-lo que dibujó el agente. Guardarlo con un nombre que la persona ya tiene añade una
-versión a esa aplicación - así una revisión de un dibujo guardado actualiza la página con
-la que se compartió. Guardar requiere `artifacts:edit`.
+lo que dibujó el agente. El nombre de una aplicación nueva se forma a partir del
+título y nunca es uno bajo el que el agente ya tenga una aplicación (se añade `-2`,
+`-3`), así que dos dibujos con el mismo título dan dos aplicaciones. Un dibujo ya
+guardado - o su revisión - actualiza esa aplicación con una versión nueva; así una
+revisión actualiza la página con la que se compartió. Por la API, `name` en
+`POST .../visuals/{id}/publish` sigue eligiendo la aplicación. Guardar requiere `artifacts:edit`.
 
 **Desde un delegado.** Un dibujo se queda en el run que lo hizo, así que un agente
 que trabaja como delegado de otro agente no dibuja: `draw` se lo dice, y describe la
@@ -1127,13 +1505,13 @@ conversación.
 
 ## Quién puede abrirla { #who-can-open-it }
 
-Un artefacto nuevo es **privado** para la persona en nombre de la cual actuó el
-run que lo publicó: la persona del chat, o el creador de un trigger. Una página
-privada también es visible para los roles Owner, Admin, Builder y Operator: su
-`artifacts:view` tiene alcance `ALL`, así que abren todas las páginas de la organización
-sea cual sea su visibilidad y sus grants (consulta los [alcances](permissions.md#scope)). Un
-Member o Viewer solo abre lo que se comparte con él. Esos cuatro roles forman siempre parte de
-la audiencia de una página, y toda divulgación los nombra.
+Toda aplicación nueva empieza siendo **privada**. Los roles Owner, Admin,
+Builder y Operator también pueden leer las páginas privadas publicadas, pues
+su permiso `artifacts:view` tiene [alcance](permissions.md#scope) `ALL`.
+Los roles Member y Viewer pueden abrir páginas propias y compartidas con ellos.
+El permiso de lectura por sí solo no da acceso al borrador. Los miembros con
+derecho de edición en toda la organización, incluidos los Owners y Admins,
+pueden editar borradores privados.
 
 Su enlace - al que apuntan la tarjeta del chat y la respuesta del agente - abre
 la propia página (desde la tarjeta del chat, en una pestaña nueva), a toda la
@@ -1143,16 +1521,15 @@ iniciada al que las reglas de abajo ya dejan entrar.
 Nombra la organización en la que está el artefacto (`?org=`), así que un miembro
 de varias llega a la correcta.
 
-Quien puede editar la app la renombra en esa barra: hacer clic en su título, o
-**Rename** en **More actions**, abre el título como un campo, donde Enter o hacer clic
-fuera guarda y Escape lo deja como estaba. Solo cambia el título; la página cambia
-cuando el agente la vuelve a publicar.
+Si puedes editar la aplicación, pulsa el título o selecciona **More actions →
+Rename** para cambiarle el nombre. Pulsa Intro o haz clic fuera del campo para
+guardar, o pulsa Escape para cancelar. El contenido y el enlace se conservan.
 
 En **Share**, cualquiera que pueda gestionarla puede compartirla de tres maneras:
 
 | Alcance | Cómo | Quién |
 |---|---|---|
-| Personas concretas | Un grant, con `read`, `edit` o, para una página, `edit_data` («Can edit, including data») | Esos miembros, en esta organización |
+| Miembros o grupos | `read` con [acceso opcional a los comentarios](#comments-and-suggestions), `edit` o `edit_data` | Miembros de esta organización |
 | La organización | Visibilidad fijada a toda la organización | Todo miembro cuyo rol alcance los artefactos compartidos |
 | Cualquiera con el enlace | **Create a public link** | Cualquiera que tenga la dirección, sin cuenta |
 
@@ -1162,14 +1539,12 @@ y los skills; consulta [Permisos](permissions.md). Gestionar una aplicación
 requiere `artifacts:edit` sobre esa aplicación, desde el rol o desde un grant
 `edit`. Abrirla requiere `artifacts:view`.
 
-El agent no puede ampliar quién lee una página. Publica, y `share_artifact` solo presenta una
-solicitud; una persona decide quién la ve. Por eso la capability no pide aprobación por defecto:
-una primera publicación es privada, y lo que muestra una página vinculada lo condiciona el
-[consentimiento](#consent-the-owner-decides-who-reads-the-data) de su propietario. Un autor que
-quiera que una persona apruebe cada nueva publicación de una página ya compartida, o de una
-página vinculada, fija `tool_approval` en `publish_artifact` en el spec. Una página vinculada
-solo puede volver a publicarla un run que actúe en nombre de un miembro (consulta
-[Datos en vivo](#live-data)).
+Con `share_artifact` el agent presenta una solicitud. Una persona decide
+si se comparte la aplicación. La primera publicación de un agent es privada.
+Los [datos en vivo](#live-data) requieren
+[consentimiento](#consent-the-owner-decides-who-reads-the-data). Para que
+cada publicación del agent requiera aprobación humana, configura
+`tool_approval` en `publish_artifact` en el spec.
 
 ### Compartir una página en vivo { #sharing-a-live-page }
 
@@ -1331,9 +1706,9 @@ visitante.
 
 ## Cómo se aísla la página { #how-the-page-is-isolated }
 
-Una aplicación es HTML con script dentro, escrita por un modelo que puede haber
-leído algo hostil. Se sirve de forma que nada de lo que haga pueda alcanzar la
-consola ni a la persona que la mira:
+El HTML de la aplicación puede incluir scripts escritos por una persona o
+generados por un agent. La plataforma aísla la página de la consola y de la
+sesión del lector.
 
 - Los bytes salen de una ruta aparte, `/api/v1/artifact-content/<token>`, que
   no lee ninguna cookie ni ninguna sesión. El token está firmado, nombra una sola
@@ -1373,26 +1748,29 @@ consola ni a la persona que la mira:
   [datos en vivo en un enlace público](#live-data-on-a-public-link) y
   [la página de seguridad](security.md#a-pages-data-and-its-address).
 - Una página puede pedir que se inicie un [workflow](#actions) a través del mismo puente, con
-  `agenticos.run`, y solo lo ofrece el visor de página de la consola: la dirección lleva el
-  derecho a pedir, y un enlace público, un embed, una vista previa y una miniatura rechazan la
-  llamada de inmediato. La petición vuelve a ser **solo una petición**. La consola la acepta de su
+  `agenticos.run`. Los enlaces públicos y los embeds requieren [acceso de visitantes](#visitor-access).
+  En la consola la petición es **solo una petición**. La consola la acepta de su
   propio frame bajo el nonce de esa carga, la empareja con una acción que el servidor listó para
   este lector y la versión servida, y le pregunta a la persona en un diálogo antes de que empiece
   nada. El run es entonces suyo, así que una página manipulada por prompt injection puede hacer que
   la persona lea una pregunta, nunca responderla por ella.
+- En un enlace público y en un embed, una página que declara un
+  [formulario](#public-form) puede pedir a la página que rodea su frame que envíe valores
+  a ese formulario, de nuevo con `postMessage` y bajo el nonce de su carga. La política de
+  la propia página no cambia. La página pública envía solo a la ruta de formulario del
+  enlace, y lo mismo el documento del embed, cuya política permite entonces
+  `connect-src 'self'` y nada más. La dirección del formulario nunca llega a la página.
 - Una dirección firmada carga su página unas pocas veces por minuto como mucho,
   contadas por dirección antes de leer nada. La consola y la página pública
   emiten una dirección nueva cada vez que dibujan el frame, y emitirla a través
   de un enlace público ya está limitado por enlace.
 
-La lista **Apps** dibuja la página actual de cada tarjeta como una
-miniatura en vivo, por el mismo tipo de frame, con script y nada más: sin
-diálogos, sin ventanas emergentes, sin formularios. Con script, para que un
-dashboard cuyos gráficos dibuja una librería no sea un lienzo vacío en su
-tarjeta. La miniatura es inerte — sin eventos de puntero, fuera del orden de
-tabulación, oculta a las tecnologías de asistencia — y solo existe mientras su
-tarjeta está cerca de la vista, así que una lista larga ejecuta las pocas que se
-ven y detiene una página que quedó fuera de la pantalla.
+Las tarjetas de la lista **Apps** usan una imagen en caché de la versión
+publicada. Sin un renderizador de capturas, la tarjeta de una presentación
+creada en el editor muestra la primera diapositiva sin archivos adjuntos
+ni gráficos que requieran datos en directo. Las demás páginas se cargan en
+un marco aislado sin scripts, interacción ni datos en directo. Abre la App
+para ver los gráficos generados por scripts.
 
 Además, un despliegue puede servir el contenido desde un **dominio registrable
 aparte** fijando `ARTIFACT_ORIGIN`, por ejemplo
@@ -1484,20 +1862,20 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 - **Un único documento autocontenido por versión.** Sin paquetes, y sin red desde
   dentro de la página más allá del conjunto de bibliotecas servido y de los
   [datos en vivo](#live-data) que le entrega la consola.
-- **Los datos en vivo están acotados.** Cinco bindings, 1.000 registros cada uno y
-  unos 5 s por carga; consulta los [límites](#limits). Los datos que no están
-  vinculados son la página tal como se publicó, y cambian cuando el agent vuelve a
-  publicar.
-- **Todos leen la vista del propietario de los datos.** Una page query se lee con el
-  acceso del propietario, así que una página es para datos que pueden ver todos los que puedan
-  abrirla. Una page query no tiene búsqueda de texto libre, ni filtro por lector como «me» o
-  «today», ni límite de fila o de columna más allá de la propia query.
-- **Un enlace público o un embed recibe datos solo tras dos confirmaciones.** La organización
-  tiene que permitirlo y el propietario de la página tiene que confirmarlo para el enlace; hasta
-  entonces una página vinculada muestra «unavailable» ahí. Lo que muestra es el estado de la
-  carga, sin refresco, con hasta 30 segundos de antigüedad, y leído con el acceso del propietario
-  para personas a las que el propietario no conoce. Un despliegue que no pueda aceptarlo deja el
-  interruptor desactivado. Consulta [datos en vivo en un enlace público](#live-data-on-a-public-link).
+- **Los datos en vivo tienen límites.** Cada página admite cinco bindings
+  de 1000 registros cada uno y unos 5 s por carga. Consulta los [límites](#limits).
+  Los [valores copiados al publicar](#table-values-in-a-draft) quedan fijos
+  en esa versión.
+- **Las consultas en vivo usan los permisos del propietario.** Todos los
+  lectores ven los mismos registros. Las consultas de página carecen de
+  búsqueda de texto libre, filtros por lector como «me» o «today» y límites
+  de filas o columnas adicionales a los de la consulta.
+- **Los enlaces públicos y los embeds requieren dos confirmaciones para los datos en vivo.**
+  La organización debe permitirlo y el propietario debe confirmarlo para el
+  enlace. Hasta entonces, la página muestra «unavailable». Los datos se leen
+  con los permisos del propietario al cargar la página, pueden tener hasta
+  30 segundos de antigüedad y no se actualizan después. Consulta
+  [datos en vivo en un enlace público](#live-data-on-a-public-link).
 - **Una página actúa solo mediante sus acciones declaradas.** Un formulario o un botón no
   tiene adónde enviar lo que recoge, salvo para iniciar uno de los hasta cinco workflows que su
   publicador declaró, que la persona confirma cada vez y que se ejecutan como ella. No puede
@@ -1528,12 +1906,11 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Resumen { #recap }
 
-- Una capability, cinco herramientas: `publish_artifact`, desde un archivo del
-  workspace, en línea o como cambios; `read_artifact` para volver a leer una
-  página; `list_artifacts` para encontrar una; `preview_artifact` para verla
-  dibujada, con sus errores; y `share_artifact` para pedir que se comparta una página.
-- El agent, el entorno y el nombre son la identidad; volver a publicar conserva el
-  enlace y añade una versión, y cualquier versión conservada se puede restaurar.
+- Los editores trabajan en un borrador compartido, revisan sugerencias y
+  publican una revisión guardada. Los lectores ven versiones publicadas.
+- El agent publica con `publish_artifact`. Su entorno y el nombre de la página
+  determinan qué aplicación actualiza. El enlace se mantiene y puedes
+  restaurar cualquier versión conservada.
 - Privado por defecto; compartido por una persona mediante grants, la
   organización o un enlace público. El enlace público puede caducar, fijar una
   versión, pedir una contraseña e incrustarse en los sitios enumerados.
@@ -1561,11 +1938,16 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Carga de vistas previas y uso compartido { #preview-loading-and-sharing }
 
-Las vistas previas del chat reservan espacio mientras carga el renderizador visual o la miniatura de Apps. Aparecen gradualmente cuando termina el renderizado o la decodificación; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
+Selecciona la tarjeta de la App bajo una respuesta para abrir o cerrar esa
+versión en el panel lateral. **Abrir el app** abre la misma versión en una
+pestaña nueva del navegador o en la aplicación móvil. La tarjeta por sí sola
+no carga el documento ni una miniatura.
+
+Las vistas previas de visuales reservan espacio mientras carga el renderizador y aparecen gradualmente al terminar el renderizado; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
 
 Los fallos temporales del renderizador y los tiempos de espera agotados reciben como máximo dos reintentos automáticos con retrasos crecientes. No se reintenta si falta la configuración del renderizador o se deniega el acceso. Volver a una tarjeta o cambiar su visibilidad no reinicia el límite agotado. Las imágenes correctas permanecen en caché para su versión autorizada.
 
-El skill Apps incluye presentaciones HTML interactivas, estilos de impresión PDF y ejemplos de componentes reutilizables. Exportar PDF requiere configurar el renderizador; validar una vista previa no demuestra que el script se ejecutara correctamente. Comprueba gráficos, tablas y contenido interactivo en la vista renderizada. No se incluye exportación a PowerPoint.
+El skill Apps incluye presentaciones HTML interactivas, estilos de impresión PDF y ejemplos de componentes reutilizables. Exportar PDF requiere configurar el renderizador; validar una vista previa no demuestra que el script se ejecutara correctamente. Comprueba gráficos, tablas y contenido interactivo en la vista renderizada. Para exportar un PPTX, abre una presentación en el [editor de diapositivas](#documents-and-slides).
 
 La herramienta MCP de la plataforma `create_app_public_link` requiere acceso de edición y confirmación explícita de publicación. Reutiliza los enlaces existentes y conserva contraseña, caducidad y versión fijada. Los datos en vivo requieren consentimiento separado del propietario. La llamada solo tiene éxito cuando la API confirma la URL pública.
 

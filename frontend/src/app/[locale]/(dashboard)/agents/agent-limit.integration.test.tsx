@@ -25,6 +25,8 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// The locale-aware router wraps next/navigation's, which this file mocks in part.
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/agents",
@@ -169,7 +171,7 @@ describe("New agent at the organization's agent limit", () => {
   });
 
   it("shows a caller who cannot create agents neither the notice nor New agent", async () => {
-    rig.can = (permission) => permission !== Perm.agentsEdit;
+    rig.can = (permission) => permission !== Perm.agentsCreate;
     listing(limited(1, 1, true));
     render(<AgentsPage />, { wrapper });
 
@@ -200,4 +202,13 @@ describe("New agent at the organization's agent limit", () => {
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "New agent" })).toBeEnabled());
   });
+});
+
+it.each([true, false])("separates Duplicate from editing the source, create=%s", async (create) => {
+  rig.can = (key) => (key === Perm.agentsCreate ? create : key !== Perm.agentsEdit || !create);
+  listing(NO_LIMIT, [{ ...AGENT, can_edit: !create, can_view_configuration: true }]);
+  render(<AgentsPage />, { wrapper });
+  await userEvent.click(await screen.findByRole("button", { name: "More actions for Support" }));
+  expect(Boolean(screen.queryByRole("menuitem", { name: /^Duplicate/ }))).toBe(create);
+  expect(Boolean(screen.queryByRole("menuitem", { name: /^Archive/ }))).toBe(!create);
 });

@@ -30,6 +30,7 @@ function service(overrides: Partial<ServiceConnectionRecord> = {}): ServiceConne
     is_active: true,
     secret_id: null,
     requires_key: false,
+    model: null,
     price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,

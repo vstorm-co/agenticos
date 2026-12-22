@@ -23,6 +23,7 @@ function fixture(overrides: Partial<ComponentProps<typeof DeploymentSettingsLayo
         </>
       }
       access={<p>Access fields</p>}
+      files={<p>File limit fields</p>}
       notices={<p>Notice fields</p>}
       services={<p>Voice fields</p>}
       operations={<p>Maintenance fields</p>}
@@ -34,6 +35,7 @@ function view() {
   return render(fixture());
 }
 it.each([
+  ["files", "File limit fields"],
   ["services", "Voice fields"],
   ["operations", "Maintenance fields"],
   ["notices", "Notice fields"],
@@ -43,6 +45,22 @@ it.each([
   expect(screen.getByText(label)).toBeVisible();
   expect(screen.getByText("Identity fields")).not.toBeVisible();
 });
+it("makes all six sections reachable from the same tab strip without losing a draft", async () => {
+  const user = userEvent.setup();
+  view();
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs).toHaveLength(6);
+  const name = screen.getByRole("textbox", { name: "Deployment name" });
+  await user.type(name, " draft");
+  for (const tab of tabs) {
+    await user.click(tab);
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  }
+  await user.click(screen.getByRole("tab", { name: "Identity" }));
+  expect(name).toHaveValue("Original draft");
+});
+
 it("uses the ordinary first section for an invalid deep link", () => {
   env.search = "section=unknown";
   view();

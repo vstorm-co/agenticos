@@ -1,6 +1,14 @@
 "use client";
 
-import { Children, isValidElement, memo, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Children,
+  isValidElement,
+  memo,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type { Components, Options } from "react-markdown";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -13,7 +21,18 @@ import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
 import { BrandIcon } from "@/components/icons/brand-icon";
-import { brandForUrl, consolePageIcon, isAppLink, offsiteUrl } from "@/lib/link-brands";
+import { useShell } from "@/hooks/use-shell";
+import { isMobileShell } from "@/lib/desktop/shell";
+import { appLinkFromChat } from "@/lib/app-return";
+import {
+  brandForUrl,
+  consolePageIcon,
+  hostOf,
+  isAppLink,
+  offsiteUrl,
+  publishedAppPath,
+} from "@/lib/link-brands";
+import { remarkBreakTags } from "@/lib/markdown-breaks";
 import { rehypePromptVariables } from "@/lib/prompt-variables";
 import { rehypeStreamWords } from "@/lib/stream-words";
 import { cn } from "@/lib/utils";
@@ -21,9 +40,11 @@ import { useOrgStore } from "@/stores/org-store";
 import { useMediaSurface } from "@/lib/generated-media";
 
 import { useAnswerInfo } from "./answer-context";
+import { AnswerPreview, InsideLink, AnswerImage, PreviewSource } from "./answer-preview";
 import { CollapsibleBlock } from "./collapsible-block";
 import { CitationMark, DiffFence, MarkdownStreaming, MermaidDiagram } from "./markdown-extras";
 import { LinkFavicon } from "./link-favicon";
+import { MarkdownFences } from "./markdown-fences";
 import { MarkdownQuote } from "./markdown-quote";
 import { MarkdownTable } from "./markdown-table";
 import { TurnFileLink } from "./turn-file-links";
@@ -49,6 +70,7 @@ export function pictureAddress(src: string, organizationId: string | null): stri
 const REMARK_PLUGINS: Options["remarkPlugins"] = [
   remarkGfm,
   [remarkMath, { singleDollarTextMath: false }],
+  remarkBreakTags,
 ];
 const REHYPE_PLUGINS = [rehypeKatex, rehypeHighlight];
 const PROMPT_PLUGINS = [rehypeHighlight, rehypePromptVariables];
@@ -202,18 +224,21 @@ export const MarkdownContent = memo(function MarkdownContent({
   documentMedia,
   streaming,
   highlightVariables,
+  conversationAnswer,
 }: MarkdownContentProps) {
   const t = useTranslations("chat");
   const organizationId = useOrgStore((state) => state.activeOrgId);
   const surface = useMediaSurface();
-  const answer = useAnswerInfo();
-  // Read through a ref for the same reason as `cite`: a new value must not hand
-  // ReactMarkdown new components and remount the answer. It is read when a
-  // citation renders, which every new frame of the text does.
-  const sources = useRef(answer?.sources ?? []);
-  useLayoutEffect(() => {
-    sources.current = answer?.sources ?? [];
-  }, [answer]);
+  const phone = isMobileShell(useShell());
+  const rich = Boolean(
+    conversationAnswer &&
+    !inertImages &&
+    !inertLinks &&
+    !documentMedia &&
+    !highlightVariables &&
+    !bareCode &&
+    surface.kind !== "hosted",
+  );
   const processed = onCiteClick ? preprocessCitations(content) : content;
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
@@ -229,28 +254,43 @@ export const MarkdownContent = memo(function MarkdownContent({
   // sat invisible and then appeared at once when the turn ended.
   // Each renderer drops `node`, the hast element react-markdown passes along:
   // spread onto a DOM element it became `node="[object Object]"` on every tag.
+  const fences = useContext(MarkdownFences);
   const components = useMemo<Components>(
     () => ({
-      pre({ children, node: _node, ...props }) {
+      pre({ children, className, node, ...props }) {
+        // A fence without a language and an inline span both arrive as classless
+        // code. The pre parent identifies a block, including during streaming.
+        const code = isValidElement<{ children?: React.ReactNode; className?: string }>(children)
+          ? children.props
+          : undefined;
+        const body = code ? code.children : children;
+        const codeContent = textOf(body);
+        const lang = languageLabel(code?.className);
+        const diagram = /[\u2500-\u257f]/u.test(codeContent);
         const block = (
-          <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed" {...props}>
-            {children}
+          <pre
+            {...props}
+            className={cn(
+              "max-w-full overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-5 font-normal tracking-normal whitespace-pre [font-variant-ligatures:none]",
+              diagram && "markdown-text-diagram",
+              className,
+            )}
+          >
+            <code className={cn("block w-max min-w-full [font:inherit]", code?.className)}>
+              {body}
+            </code>
           </pre>
         );
         if (bareCode) return block;
 
-        const codeElement = children as React.ReactElement<{
-          children?: React.ReactNode;
-          className?: string;
-        }>;
-        const codeContent = textOf(codeElement?.props?.children);
-        const lang = languageLabel(codeElement?.props?.className);
+        const fenced = lang ? fences[lang]?.(codeContent) : null;
+        if (fenced) return fenced;
         if (lang === "mermaid") {
           return <MermaidDiagram source={codeContent} />;
         }
         if (lang === "diff") return <DiffFence source={codeContent} label={lang} />;
 
-        return (
+        const original = (
           <CollapsibleBlock
             className="my-3"
             // An unlabelled block is still called something, unless it is also
@@ -262,24 +302,27 @@ export const MarkdownContent = memo(function MarkdownContent({
             {block}
           </CollapsibleBlock>
         );
+        if (!rich || (lang !== "html" && lang !== "ui")) return original;
+        return (
+          <AnswerPreview
+            language={lang}
+            code={codeContent}
+            start={node?.position?.start.offset}
+            end={node?.position?.end.offset}
+          >
+            {original}
+          </AnswerPreview>
+        );
       },
       code({ className, children, node: _node, ...props }) {
-        const isInline = !className;
-        if (isInline) {
-          return (
-            <code
-              // `box-decoration-clone`: a span that wraps - a package name in a
-              // narrow table cell - keeps its padding and corners on every line
-              // instead of breaking into a pill with its ends cut off.
-              className="bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]"
-              {...props}
-            >
-              {children}
-            </code>
-          );
-        }
         return (
-          <code className={className} {...props}>
+          <code
+            className={cn(
+              "bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]",
+              className,
+            )}
+            {...props}
+          >
             {children}
           </code>
         );
@@ -305,6 +348,7 @@ export const MarkdownContent = memo(function MarkdownContent({
             />
           );
         }
+        if (rich && address) return <AnswerImage address={address} alt={alt ?? ""} />;
         if (!inertImages) {
           // eslint-disable-next-line @next/next/no-img-element
           return <img src={address} alt={alt ?? ""} className="my-2 max-w-full rounded-lg" />;
@@ -321,8 +365,12 @@ export const MarkdownContent = memo(function MarkdownContent({
           </a>
         );
       },
-      a({ href, children, node: _node, ...props }) {
-        if (inertLinks) return <InertReference label={children} address={href} />;
+      a: function MarkdownLink({ href: written, children, node: _node, ...props }) {
+        // Read changing metadata here so each delta keeps the same renderer types.
+        const answer = useAnswerInfo();
+        const apps = answer?.publishedApps;
+        if (inertLinks) return <InertReference label={children} address={written} />;
+        const href = phone && written && apps ? publishedAppPath(written, apps) : written;
         if (
           documentMedia &&
           href &&
@@ -348,7 +396,7 @@ export const MarkdownContent = memo(function MarkdownContent({
             return (
               <CitationMark
                 n={n}
-                source={sources.current.find((source) => source.index === n)}
+                source={answer?.sources.find((source) => source.index === n)}
                 onOpen={() => cite.current?.(n)}
                 title={t("sourceNumber", { marker: `[${n}]` })}
               >
@@ -374,15 +422,30 @@ export const MarkdownContent = memo(function MarkdownContent({
         const brand = external ? brandForUrl(external) : null;
         // A console page the agent points at wears the sidebar's mark for it.
         const PageIcon = !app && href ? consolePageIcon(href, window.location.origin) : null;
-        const label = app && textOf(children) === href ? t("openApp") : children;
+        const domain = rich && offsite ? hostOf(offsite) : null;
+        const title = textOf(children);
+        const showSource = domain && title && !title.includes(domain) && title !== written;
+        const label =
+          app && title === written ? t("openApp") : domain && title === written ? domain : children;
+        const destination =
+          phone && app && href
+            ? appLinkFromChat(
+                href,
+                window.location.pathname + window.location.search,
+                window.location.origin,
+              )
+            : href;
         return (
           <TurnFileLink href={href} label={children} title={props.title}>
             <a
-              href={href}
-              target={isExternal ? "_blank" : undefined}
+              href={destination}
+              target={isExternal && !(phone && consoleLink) ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
               data-console-link={consoleLink ? "" : undefined}
-              className="text-foreground hover:text-brand-hover decoration-brand hover:decoration-brand inline-flex items-baseline gap-1 font-medium underline decoration-2 underline-offset-[3px] transition-colors"
+              className={cn(
+                "text-foreground hover:text-brand-hover decoration-brand hover:decoration-brand inline-flex items-baseline gap-1 font-medium underline decoration-2 underline-offset-[3px] transition-colors",
+                rich && "max-w-full flex-wrap break-words",
+              )}
               {...props}
             >
               {app && (
@@ -409,7 +472,12 @@ export const MarkdownContent = memo(function MarkdownContent({
                   className="inline h-[0.95em] w-[0.95em] translate-y-[0.1em]"
                 />
               )}
-              {label}
+              <InsideLink value>{label}</InsideLink>
+              {showSource && (
+                <span className="bg-foreground/5 text-muted-foreground inline-block max-w-36 truncate rounded-full px-2 py-0.5 text-xs font-medium">
+                  {domain}
+                </span>
+              )}
               {isExternal && !brand && inertImages && (
                 <ExternalLink className="text-foreground/60 inline h-[0.8em] w-[0.8em] shrink-0 -translate-y-[1px]" />
               )}
@@ -479,8 +547,12 @@ export const MarkdownContent = memo(function MarkdownContent({
       blockquote({ children, node: _node, ...props }) {
         return <MarkdownQuote {...props}>{children}</MarkdownQuote>;
       },
-      table({ children, node: _node, ...props }) {
-        return <MarkdownTable {...props}>{children}</MarkdownTable>;
+      table({ children, node, ...props }) {
+        return (
+          <MarkdownTable {...props} sourceOffset={node?.position?.start.offset}>
+            {children}
+          </MarkdownTable>
+        );
       },
       thead({ children, node: _node, ...props }) {
         return (
@@ -532,21 +604,39 @@ export const MarkdownContent = memo(function MarkdownContent({
         return <hr className="border-foreground/10 my-4" {...props} />;
       },
     }),
-    [t, bareCode, inertImages, inertLinks, documentMedia, citable, organizationId, surface],
+    [
+      t,
+      bareCode,
+      inertImages,
+      inertLinks,
+      documentMedia,
+      citable,
+      organizationId,
+      surface,
+      fences,
+      phone,
+      rich,
+    ],
   );
 
   return (
-    <MarkdownStreaming value={streaming === true}>
-      <ReactMarkdown
-        remarkPlugins={REMARK_PLUGINS}
-        rehypePlugins={
-          streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
-        }
-        components={components}
-        urlTransform={urlTransform}
-      >
-        {processed}
-      </ReactMarkdown>
+    <MarkdownStreaming value={Boolean(streaming)}>
+      <PreviewSource value={rich ? processed : null}>
+        <ReactMarkdown
+          remarkPlugins={REMARK_PLUGINS}
+          rehypePlugins={
+            streaming === "replay" || (streaming && rich)
+              ? STREAM_PLUGINS
+              : highlightVariables
+                ? PROMPT_PLUGINS
+                : REHYPE_PLUGINS
+          }
+          components={components}
+          urlTransform={urlTransform}
+        >
+          {processed}
+        </ReactMarkdown>
+      </PreviewSource>
     </MarkdownStreaming>
   );
 });

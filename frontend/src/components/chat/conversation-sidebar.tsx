@@ -1,6 +1,8 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
@@ -42,13 +44,13 @@ import { IconButton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
-import { BrandMark } from "@/components/branding/brand-mark";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
   useAuthStore,
   useAgentSelectionStore,
   useChatBandsStore,
   useChatSidebarStore,
+  useSidebarStore,
   useWorkingStore,
 } from "@/stores";
 import {
@@ -185,6 +187,18 @@ export function RenameConversationForm({
   );
 }
 
+// An empty participant list can also be permanent. Reserve a face without
+// a looping animation or borrowing the current composer's identity.
+function PendingConversationAvatar({ large = false }: { large?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-conversation-placeholder
+      className={cn("bg-foreground/5 inline-flex rounded-full", large ? "size-9" : "size-7")}
+    />
+  );
+}
+
 function ConversationItem({
   layout = "workspace",
   conversation,
@@ -203,6 +217,8 @@ function ConversationItem({
   const tTime = useTranslations("time");
   const inSheet = useContext(ConversationSheetContext);
   const userId = useAuthStore((state) => state.user?.id);
+  const canManage =
+    !conversation.project_id || conversation.user_id == null || conversation.user_id === userId;
   const statusEditable = mayChangeStatus(conversation, userId);
   const locale = useLocale();
   const [isEditing, setIsEditing] = useState(false);
@@ -327,7 +343,7 @@ function ConversationItem({
             unframed
           />
         ) : (
-          <BrandMark size={inSheet ? 36 : 28} />
+          <PendingConversationAvatar large={inSheet} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
@@ -387,9 +403,9 @@ function ConversationItem({
                 weight is the second half of the mark, as in a mail client. */}
           <span
             className={cn(
-              "text-[13px] leading-5",
+              "text-sm leading-5",
               layout === "comfortable" || inSheet ? "line-clamp-2" : "truncate",
-              unread ? "text-foreground font-semibold" : "font-medium",
+              unread ? "text-foreground font-semibold" : "font-normal",
               !unread && (isActive ? "text-foreground" : "text-foreground/80"),
             )}
           >
@@ -474,17 +490,19 @@ function ConversationItem({
             </>
           ) : (
             <>
-              <DropdownMenuItem
-                onSelect={() => {
-                  renaming.current = true;
-                  returnToActions.current = inSheet;
-                  setEditTitle(conversation.title ?? "");
-                  setIsEditing(true);
-                }}
-              >
-                <Pencil className="h-4 w-4" />
-                {t("rename")}
-              </DropdownMenuItem>
+              {canManage && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    renaming.current = true;
+                    returnToActions.current = inSheet;
+                    setEditTitle(conversation.title ?? "");
+                    setIsEditing(true);
+                  }}
+                >
+                  <Pencil className="h-4 w-4" />
+                  {t("rename")}
+                </DropdownMenuItem>
+              )}
               {/* Not for a project's chat: who reads it is the project's to say,
                   and the server refuses a share of one. */}
               {!conversation.project_id && (
@@ -497,25 +515,29 @@ function ConversationItem({
               {/* In the menu as well as on the row: the hover control does not
                   exist on a touch screen until something is long-pressed. */}
               {favouriteItem}
-              {conversation.is_archived ? (
-                <DropdownMenuItem onSelect={onUnarchive}>
-                  <ArchiveRestore className="h-4 w-4" />
-                  {t("restore")}
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onSelect={onArchive}>
-                  <Archive className="h-4 w-4" />
-                  {t("archive")}
-                </DropdownMenuItem>
+              {canManage && (
+                <>
+                  {conversation.is_archived ? (
+                    <DropdownMenuItem onSelect={onUnarchive}>
+                      <ArchiveRestore className="h-4 w-4" />
+                      {t("restore")}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onSelect={onArchive}>
+                      <Archive className="h-4 w-4" />
+                      {t("archive")}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={onDelete}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {t("delete")}
+                  </DropdownMenuItem>
+                </>
               )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onSelect={onDelete}
-              >
-                <Trash2 className="h-4 w-4" />
-                {t("delete")}
-              </DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
@@ -1144,22 +1166,24 @@ function ConversationList({
 }
 
 interface ConversationSidebarProps {
+  /** Outside chat, the drawer owns no URL parameters or active thread. */
+  drawerVisit?: (key: "id" | "with", id: string) => void;
   className?: string;
 }
 
-export function ConversationSidebar({ className }: ConversationSidebarProps) {
+export function ConversationSidebar({ className, drawerVisit }: ConversationSidebarProps) {
+  const phone = usePhoneLayout();
   const ts = useTranslations("chat.sidebar");
   const tc = useTranslations("common");
-  const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
+  const shell = useResponsiveChatShell();
+  const automatic = shell?.collapseConversations ?? false;
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
     userId ? (state.groupedByUser[userId] ?? true) : true,
   );
   const setGrouped = useChatListPreferencesStore((state) => state.setGrouped);
   const reader = userId ?? "";
-  const isCollapsed = !useChatListPreferencesStore(
-    (state) => state.expandedByUser[reader] ?? false,
-  );
+  const isCollapsed = !useChatListPreferencesStore((state) => state.expandedByUser[reader] ?? true);
   const setExpanded = useChatListPreferencesStore((state) => state.setExpanded);
   const [searchOpen, setSearchOpen] = useState(false);
   const mobileSearch = useRef<HTMLButtonElement>(null);
@@ -1180,7 +1204,11 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   // somebody was reading rather than on the default one. Written with
   // `setUrlParam` - a `replaceState`, like `?id=` beside it - because a router
   // navigation per keystroke would re-render the whole chat.
-  const searchParams = useSearchParams();
+  const pageParams = useSearchParams();
+  const searchParams = drawerVisit ? new URLSearchParams() : pageParams;
+  const syncParam = (key: string, value: string | null) => {
+    if (!drawerVisit) setUrlParam(key, value);
+  };
   const [view, setView] = useState<ConversationView>(
     searchParams.get("view") === "archived" ? "archived" : "active",
   );
@@ -1252,10 +1280,12 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   }, [fetchMoreConversations, projectList.fetchMoreConversations, view, grouped]);
 
   useEffect(() => {
+    // The list query runs everywhere. Only chat hydrates a thread from ?id=.
+    if (drawerVisit) return;
     const controller = new AbortController();
     void fetchConversations(controller.signal);
     return () => controller.abort();
-  }, [fetchConversations]);
+  }, [drawerVisit, fetchConversations]);
 
   // Only on the plain active list: an agent or status filter narrows the
   // reader's own threads, and a shared band beside it would ignore that filter.
@@ -1266,7 +1296,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const leaveShared = useLeaveSharedConversation();
   const leave = async (id: string) => {
     // A thread left while it is open is one the reader can no longer read.
-    if ((await leaveShared(id)) && id === currentConversationId) startNewChat();
+    if ((await leaveShared(id)) && !drawerVisit && id === currentConversationId) startNewChat();
   };
 
   // A link to another thread followed from this page - the inbox's "answered
@@ -1284,23 +1314,23 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
 
   const changeView = (next: ConversationView) => {
     setView(next);
-    setUrlParam("view", next === "active" ? null : next);
+    syncParam("view", next === "active" ? null : next);
   };
   const changeAgent = (next: string | null) => {
     setAgentId(next);
-    setUrlParam("agent", next);
+    syncParam("agent", next);
   };
   const changeSort = (next: ConversationSort) => {
     setSort(next);
-    setUrlParam("sort", next === DEFAULT_SORT ? null : next);
+    syncParam("sort", next === DEFAULT_SORT ? null : next);
   };
   const changeHideApi = (next: boolean) => {
     setHideApi(next);
-    setUrlParam("api", next ? null : "show");
+    syncParam("api", next ? null : "show");
   };
   const changeWorkStatus = (next: BoardColumn | null) => {
     setWorkStatus(next);
-    setUrlParam("status", next);
+    syncParam("status", next);
   };
   const clearFilters = () => {
     changeAgent(null);
@@ -1373,41 +1403,58 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       </button>
     </p>
   ) : null;
+  if (drawerVisit) {
+    return (
+      <ConversationSheetContext.Provider value={true}>
+        {sharedNotice}
+        <ConversationList
+          {...listProps}
+          currentConversationId={null}
+          onSelect={(id) => drawerVisit("id", id)}
+          onStartWith={(id) => drawerVisit("with", id)}
+        />
+      </ConversationSheetContext.Provider>
+    );
+  }
+  // Folded to its rail, the list keeps only a new chat: search and the board
+  // are a click away once it is opened, and three icons over the faces crowded them.
   const toolbar = (column = false) => (
     <div className={cn("flex shrink-0 items-center gap-0.5", column && "flex-col")}>
-      <IconButton
-        size="icon"
-        aria-label={ts("searchLabel")}
-        title={ts("searchLabel")}
-        onClick={() => setSearchOpen(true)}
-        className={HEADER_ICON}
-      >
-        <Search />
-      </IconButton>
-      {!column && filters()}
-      <IconButton
-        asChild
-        size="icon"
-        aria-label={ts("board")}
-        title={ts("board")}
-        className={HEADER_ICON}
-      >
-        <Link href={ROUTES.CHAT_BOARD}>
-          <SquareKanban />
-        </Link>
-      </IconButton>
       {!column && (
         <IconButton
           size="icon"
-          data-tour="chat-start"
-          aria-label={ts("newChat")}
-          title={ts("newChat")}
-          onClick={() => startNewChat()}
+          aria-label={ts("searchLabel")}
+          title={ts("searchLabel")}
+          onClick={() => setSearchOpen(true)}
           className={HEADER_ICON}
         >
-          <SquarePen />
+          <Search />
         </IconButton>
       )}
+      {!column && filters()}
+      {!column && (
+        <IconButton
+          asChild
+          size="icon"
+          aria-label={ts("board")}
+          title={ts("board")}
+          className={HEADER_ICON}
+        >
+          <Link href={ROUTES.CHAT_BOARD}>
+            <SquareKanban />
+          </Link>
+        </IconButton>
+      )}
+      <IconButton
+        size="icon"
+        data-tour={column ? undefined : "chat-start"}
+        aria-label={ts("newChat")}
+        title={ts("newChat")}
+        onClick={() => startNewChat()}
+        className={HEADER_ICON}
+      >
+        <SquarePen />
+      </IconButton>
       {column && sharedState.failed && (
         <IconButton
           size="icon"
@@ -1442,7 +1489,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
 
   return (
     <>
-      {(isCollapsed || automatic) && (
+      {!phone && (isCollapsed || automatic) && (
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(true)}
@@ -1450,7 +1497,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           className={cn(moved === "folded" && !automatic && "chat-list-fold", className)}
         />
       )}
-      {!isCollapsed && (
+      {!phone && !isCollapsed && (
         <aside
           hidden={automatic}
           inert={automatic}
@@ -1489,6 +1536,17 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       )}
 
       {searchDialog}
+      {shell?.drawerList &&
+        createPortal(
+          <ConversationSheetContext.Provider value={true}>
+            {sharedNotice}
+            <ConversationList
+              {...listProps}
+              onNavigate={() => useSidebarStore.getState().close()}
+            />
+          </ConversationSheetContext.Provider>,
+          shell.drawerList,
+        )}
 
       <Sheet open={isOpen && !searchOpen} onOpenChange={close}>
         <SheetContent
@@ -1682,7 +1740,7 @@ function RailFace({
               unframed
             />
           ) : (
-            <BrandMark size={36} />
+            <PendingConversationAvatar large />
           )}
           {unread ? (
             <span

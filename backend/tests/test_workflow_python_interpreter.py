@@ -1,7 +1,12 @@
 """A workflow host call is a durable yield, not an in-process Python callback."""
 
+import base64
+import hashlib
+import json
 import shutil
+import zlib
 from functools import partial
+from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
 
@@ -150,6 +155,84 @@ async def test_invalid_checkpoint_does_not_restart_the_script(
         assert "another interpreter version" not in result.error.message
 
 
+# Monty 1.6.0 at the first `echo`, as `_encode` writes it; `uv run --with pydantic-monty==1.6.0`.
+_PARKED_ON_MONTY_1_6 = json.loads(
+    (Path(__file__).parent / "fixtures" / "python_actions_checkpoint_monty_1_6.json").read_text()
+)
+
+
+def _resume_parked_on_monty_1_6() -> ScriptResume:
+    return ScriptResume(
+        index=0,
+        alias=_PARKED_ON_MONTY_1_6["alias"],
+        stdout="",
+        output={"message": "first"},
+        checkpoint=_PARKED_ON_MONTY_1_6["checkpoint"],
+    )
+
+
+@pytest.mark.security
+async def test_a_script_parked_on_monty_1_6_is_refused_before_any_action():
+    """An interpreter upgrade fails a paused step instead of resuming it.
+
+    The checkpoint was written by a real Monty 1.6.0. Nothing is restored and no
+    further action is requested: the step fails, and Retry from failed step is
+    the documented way on.
+    """
+    assert _PARKED_ON_MONTY_1_6["checkpoint"].startswith("1.6.0:")
+    assert _handler._RUNTIME != "1.6.0"
+
+    result = await segment(_PARKED_ON_MONTY_1_6["code"], resume=_resume_parked_on_monty_1_6())
+
+    assert isinstance(result, Failed)
+    assert result.error.code == "PYTHON_CHECKPOINT_INVALID"
+    assert result.error.bypassable is False
+    assert result.error.message == (
+        "The checkpoint was saved by another interpreter version. Use Retry from failed step."
+    )
+
+
+async def test_the_monty_1_6_snapshot_itself_loads_so_the_refusal_is_the_platforms():
+    """Monty reads the older dump; refusing it is a deliberate cutover, not a crash.
+
+    A step paused across the upgrade must not continue on a different interpreter,
+    so the version check runs before the bytes ever reach Monty.
+    """
+    runtime, raw = _handler._decode(_PARKED_ON_MONTY_1_6["checkpoint"])
+    assert runtime == "1.6.0"
+    async with AsyncMonty() as monty, monty.checkout() as session:
+        progress = await session.load_snapshot(raw, print_callback=lambda _s, _t: None)
+    assert progress.function_name == "echo"
+    assert progress.kwargs == {"message": "first"}
+
+
+@pytest.mark.security
+async def test_a_rollback_refuses_a_script_parked_on_the_newer_monty(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Monty 1.6.0 cannot read a 1.7.0 dump, so a rolled-back deployment refuses it first."""
+    code = _PARKED_ON_MONTY_1_6["code"]
+    parked = await segment(code)
+    assert isinstance(parked, ScriptActionRequest)
+    assert parked.checkpoint.startswith(f"{_handler._RUNTIME}:")
+    monkeypatch.setattr(_handler, "_RUNTIME", "1.6.0")
+
+    result = await segment(
+        code,
+        resume=ScriptResume(
+            index=0,
+            alias="echo",
+            stdout="",
+            output={"message": "first"},
+            checkpoint=parked.checkpoint,
+        ),
+    )
+
+    assert isinstance(result, Failed)
+    assert result.error.code == "PYTHON_CHECKPOINT_INVALID"
+    assert "another interpreter version" in result.error.message
+
+
 async def test_call_limit_stops_before_the_next_action(monkeypatch):
     monkeypatch.setattr(_handler, "MAX_ACTION_CALLS", 0)
     result = await segment("echo()")
@@ -162,6 +245,103 @@ async def test_overlarge_snapshot_stops_before_dispatch(monkeypatch):
     result = await segment("echo()")
     assert isinstance(result, Failed)
     assert result.error.code == "PYTHON_CHECKPOINT_TOO_LARGE"
+
+
+async def test_compressed_call_keeps_resolved_tool_arguments():
+    config = PythonActionsConfig(
+        code="page = 'row' * 200000\nmcp__tools__echo(message=page[:3])",
+        resolved_tools={
+            "mcp__tools__echo": {
+                "type": "mcp.call",
+                "config": {"connection_id": str(uuid4()), "tool": "echo"},
+            }
+        },
+    )
+    with patch.object(
+        context, "current", return_value=Mock(node_run_id=uuid4(), script_resume=None)
+    ):
+        call = await _handler.handle(config, PythonSimpleInput(args={}))
+    assert isinstance(call, ScriptActionRequest)
+    assert ":z1:" in call.checkpoint
+    assert call.inputs == {"arguments": {"message": "row"}}
+
+
+async def test_next_page_restores_a_large_live_page_once():
+    code = """
+page = echo(skip=0)
+first = page['records'][0]['fields']['body']
+page = echo(skip=len(page['records']))
+[first[-5:], page['records'][0]['fields']['body']]
+"""
+    first = await segment(code)
+    assert isinstance(first, ScriptActionRequest)
+    assert first.inputs == {"skip": 0}
+    records = [{"fields": {"body": "sample message " * 480 + str(i)}} for i in range(100)]
+    second = await segment(
+        code,
+        resume=ScriptResume(
+            checkpoint=first.checkpoint,
+            index=0,
+            alias="echo",
+            stdout="",
+            output={"records": records},
+        ),
+    )
+    assert isinstance(second, ScriptActionRequest)
+    assert second.inputs == {"skip": 100}
+    assert second.index == 1
+    assert ":z1:" in second.checkpoint
+    final = await segment(
+        code,
+        resume=ScriptResume(
+            checkpoint=second.checkpoint,
+            index=1,
+            alias="echo",
+            stdout="",
+            output={"records": [{"fields": {"body": "last"}}]},
+        ),
+    )
+    assert isinstance(final, Completed)
+    assert final.output.result == ["age 0", "last"]
+
+
+@pytest.mark.parametrize("damage", ["truncated", "trailing", "invalid", "overflow", "digest"])
+async def test_invalid_compressed_state_never_invokes_an_action(monkeypatch, damage: str):
+    raw = b"state" * 100
+    packed = zlib.compress(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    if damage == "truncated":
+        packed = packed[:-1]
+    elif damage == "trailing":
+        packed += b"extra"
+    elif damage == "invalid":
+        packed = b"broken"
+    elif damage == "overflow":
+        monkeypatch.setattr(_handler, "_MAX_RAW_SNAPSHOT", len(raw) - 1)
+    else:
+        digest = "0" * 64
+    checkpoint = f"{_handler._RUNTIME}:{digest}:z1:{base64.b64encode(packed).decode('ascii')}"
+    response = await segment(
+        "echo()",
+        resume=ScriptResume(checkpoint=checkpoint, index=0, alias="echo", stdout="", output={}),
+    )
+    assert isinstance(response, Failed)
+    assert response.error.code == "PYTHON_CHECKPOINT_INVALID"
+    assert not response.error.bypassable
+
+
+async def test_padding_does_not_allow_an_extra_stored_byte(monkeypatch):
+    monkeypatch.setattr(_handler, "_MAX_SNAPSHOT", 2)
+    with pytest.raises(ValueError, match="Oversized"):
+        _handler._decode("runtime:digest:YWJj")
+
+
+async def test_excessive_raw_state_fails_before_dispatch(monkeypatch):
+    monkeypatch.setattr(_handler, "_MAX_RAW_SNAPSHOT", 1)
+    result = await segment("echo()")
+    assert isinstance(result, Failed)
+    assert result.error.code == "PYTHON_CHECKPOINT_TOO_LARGE"
+    assert "page" in result.error.message
 
 
 async def test_no_script_fails_cleanly():

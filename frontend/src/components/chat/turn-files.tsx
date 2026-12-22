@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useChatWorkspace } from "./chat-workspace-context";
 import { FileIcon, FileViewer } from "@/components/files";
 import { useTurnFileSource } from "@/hooks/use-turn-file-source";
 import { useCodingChangeSets } from "@/hooks/use-coding-changes";
 import { toolCallsOf } from "@/lib/chat-sources";
-import { basename } from "@/lib/tool-steps";
+import { basename, pathArg } from "@/lib/tool-steps";
+import { toolLookupName } from "@/lib/tool-identity";
 import { codingChangeIdsOf, filesChangedOf } from "@/lib/turn-extras";
 import { workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
 import type { ChatMessage } from "@/types/chat";
@@ -19,9 +21,24 @@ export function TurnFiles({ message }: { message: ChatMessage }) {
   if (message.role !== "assistant" || message.isStreaming || !source) return null;
   const ids = codingChangeIdsOf(calls);
   if (ids.length > 0) return <TaskFileLinks calls={calls} ids={ids} source={source} />;
-  const paths = filesChangedOf(calls);
+  const carded = cardedWrites(message, calls);
+  const paths = filesChangedOf(calls).filter((path) => !carded.has(path));
   if (paths.length === 0) return null;
   return <FileLinks paths={paths} source={source} />;
+}
+
+/**
+ * Paths the turn's timeline already shows: each write has a file card there, or
+ * is the App it became. Listing them again under the answer repeats the result.
+ * A message without a timeline draws no cards, so its writes stay listed here.
+ */
+function cardedWrites(message: ChatMessage, calls: readonly ToolCall[]): Set<string> {
+  if (!message.parts?.some((part) => part.type === "tool")) return new Set();
+  return new Set(
+    calls.flatMap((call) =>
+      ["write_file", "edit_file"].includes(toolLookupName(call)) ? (pathArg(call.args) ?? []) : [],
+    ),
+  );
 }
 
 function TaskFileLinks({
@@ -60,6 +77,7 @@ function FileLinks({
   omitted?: number;
 }) {
   const t = useTranslations("chat.tools.codingAgent");
+  const panel = useChatWorkspace()?.filePanel;
   const [reading, setReading] = useState<string | null>(null);
   const files = [
     ...new Set(
@@ -79,12 +97,20 @@ function FileLinks({
         <p className="text-muted-foreground text-xs">{t("filesOmitted", { count: omitted })}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        {files.map((path) => (
+        {files.map((path, index) => (
           <button
             key={path}
             type="button"
             title={path}
-            onClick={() => setReading(path)}
+            onClick={(event) => {
+              if (!panel) return setReading(path);
+              const group = files.map((item) => ({
+                file: { name: basename(item), path: item },
+                access: workspaceFileAccess(source, item),
+              }));
+              const selected = group[index];
+              if (selected) panel.open(selected, event.currentTarget, group);
+            }}
             className="border-foreground/10 hover:bg-accent flex max-w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors"
           >
             <FileIcon name={path} className="text-muted-foreground size-4 shrink-0" />

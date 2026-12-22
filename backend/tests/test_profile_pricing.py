@@ -338,6 +338,14 @@ def test_invalid_tagged_costs_cannot_reduce_spending_or_become_a_catalog_price(c
         ("martllm", "gpt-4o"),
         ("requesty", "openai/gpt-4o"),
         ("requesty", "openai/gpt-4o@eu"),
+        ("atlara", "gpt-4o"),
+        ("atlara", "DeepSeek-V4.1-Flash"),
+        ("straitly", "claude-sonnet-5-5"),
+        ("straitly", "deepseek/deepseek-v4-1-flash-1017"),
+        ("bf16", "deepseek/deepseek-v4-flash"),
+        ("bf16", "deepseek/deepseek-v4.1-flash-uncensored"),
+        ("cheaper_inference", "gpt-5.4-mini"),
+        ("worldrouter", "deepseek-v4-flash"),
     ],
 )
 async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
@@ -377,7 +385,16 @@ async def test_gateway_price_cannot_borrow_the_vendor_snapshot(
 
 @pytest.mark.parametrize("streaming", [False, True])
 @pytest.mark.parametrize(
-    ("provider", "model_name"), [("martllm", "gpt-4o"), ("requesty", "openai/gpt-4o@eu")]
+    ("provider", "model_name"),
+    [
+        ("martllm", "gpt-4o"),
+        ("requesty", "openai/gpt-4o@eu"),
+        ("atlara", "DeepSeek-V4.1-Flash"),
+        ("straitly", "claude-sonnet-5-5"),
+        ("bf16", "deepseek/deepseek-v4.1-flash-uncensored"),
+        ("cheaper_inference", "gpt-5.4-mini"),
+        ("worldrouter", "deepseek-v4-flash"),
+    ],
 )
 async def test_gateway_explicit_profile_rates_support_a_capped_run(
     monkeypatch: pytest.MonkeyPatch, streaming: bool, provider: str, model_name: str

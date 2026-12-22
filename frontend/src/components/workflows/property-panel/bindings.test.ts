@@ -149,6 +149,35 @@ describe("sourceCandidates", () => {
     ]);
   });
 
+  it("offers the first record and its observed columns without listing every row", () => {
+    const records = {
+      type: "array",
+      items: objectSchema(
+        "Row",
+        { external_id: STRING, fields: { type: "object", additionalProperties: true } },
+        [],
+      ),
+    };
+    const lookup = makeDefinition({
+      id: "test.lookup",
+      ports: [port("out", "output", objectSchema("Rows", { records }, []))],
+    });
+    const g = graph({
+      entry: "L",
+      nodes: [node("L", "test.lookup"), echo("B")],
+      edges: [edge("e", "L", "out", "B", "in")],
+    });
+    const result = sourceCandidates(g, makeCatalog([lookup, DEBUG_ECHO]), "B", STRING, undefined, {
+      L: {
+        runId: "r",
+        error: null,
+        output: { records: [{ fields: { name: "first" } }, { fields: { name: "second" } }] },
+      },
+    }).map((c) => c.fieldPath);
+    expect(result).toContainEqual(["records", "0", "external_id"]);
+    expect(result).toContainEqual(["records", "0", "fields", "name"]);
+    expect(result).not.toContainEqual(["records", "1", "fields", "name"]);
+  });
   it("drops a port and fields whose types do not match the target", () => {
     expect(sourceCandidates(chain, catalog, "B", INTEGER)).toEqual([]);
   });

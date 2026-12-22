@@ -790,6 +790,60 @@ describe("server dictation on the page", () => {
   });
 });
 
+describe("a model response replaced while it streamed", () => {
+  function deliver(...frames: [string, Record<string, unknown>][]) {
+    for (const [type, data] of frames) act(() => socket().deliver({ type, data }));
+  }
+
+  it("takes back only what the replaced response wrote", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "An earlier turn." }],
+      ["complete", {}],
+      ["model_request_start", {}],
+      ["text_delta", { content: "Before the tool. " }],
+      ["tool_call", { tool_call_id: "c1", tool_name: "search_documents" }],
+      ["model_request_start", {}],
+      ["text_delta", { content: "A draft" }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "The answer." }],
+    );
+
+    expect(await screen.findByText("An earlier turn.")).toBeInTheDocument();
+    expect(await screen.findByText("The answer.")).toBeInTheDocument();
+    // Progress is folded once the model continues past a tool call.
+    expect(screen.queryByText("Before the tool.")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(await screen.findByText("Before the tool.")).toBeInTheDocument();
+    expect(screen.queryByText(/A draft/)).not.toBeInTheDocument();
+  });
+
+  it("cuts the text the replaced response extended back to where it began", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "Kept. " }],
+      ["model_request_start", {}],
+      ["text_delta", { content: "Replaced." }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "Fresh." }],
+    );
+
+    expect(await screen.findByText("Kept. Fresh.")).toBeInTheDocument();
+  });
+
+  it("empties a turn whose request began before anything was shown", async () => {
+    render(<HostedChat config={config()} />);
+    deliver(
+      ["text_delta", { content: "Replaced." }],
+      ["response_replaced", { attempt: 2 }],
+      ["text_delta", { content: "Fresh." }],
+    );
+
+    expect(await screen.findByText("Fresh.")).toBeInTheDocument();
+    expect(screen.queryByText(/Replaced/)).not.toBeInTheDocument();
+  });
+});
+
 describe("what the page does with the frames it is sent", () => {
   it("shows the agent's work as a line, named the way the dashboard names it", () => {
     // Through `src/lib/tool-catalog.ts`, not a second table of tool names: the
@@ -855,7 +909,7 @@ describe("what the page does with the frames it is sent", () => {
     // Behind the step rather than under it, which is what web chat does: a
     // transcript that opened every finished call is a wall of results.
     expect(screen.queryByText("30 days")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Running Post Invoice/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Post Invoice/ }));
 
     expect(screen.getByText("30 days")).toBeInTheDocument();
@@ -918,7 +972,7 @@ describe("what the page does with the frames it is sent", () => {
       }),
     );
     expect(screen.getAllByRole("img", { name: "Hosted evidence" })).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Generating an image/ }));
     const step = screen
       .getAllByRole("button")
       .find(
@@ -960,7 +1014,7 @@ describe("what the page does with the frames it is sent", () => {
     act(() => socket().deliver({ type: "thinking_delta", data: { content: "Checking policy." } }));
 
     expect(screen.queryByText("Checking policy.")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /^Working/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Working out the answer/ }));
     expect(screen.getByText("Checking policy.")).toBeVisible();
   });
 
@@ -1186,7 +1240,7 @@ describe("a turn laid out the way web chat lays one out", () => {
         data: { tool_call_id: "c1", tool_name: "post_invoice" },
       }),
     );
-    const progress = screen.getByRole("button", { name: /^Working/ });
+    const progress = screen.getByRole("button", { name: /^Running Post Invoice/ });
     expect(progress).toHaveAttribute("aria-expanded", "false");
     act(() => socket().deliver({ type: "complete", data: {} }));
     expect(screen.queryByRole("button", { name: /^Working/ })).toBeNull();

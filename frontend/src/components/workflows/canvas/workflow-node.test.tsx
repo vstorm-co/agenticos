@@ -362,6 +362,24 @@ describe("a node card", () => {
     expect(screen.getByLabelText(/Has pinned data/)).toBeInTheDocument();
   });
 
+  it("warns on a pin whose step was edited since, never on an old pin or a step that is off", () => {
+    seed([
+      instance("m", "data.map", { pinned_output: { a: 1 }, pin_digest: "00000000" }),
+      instance("n", "data.map", { pinned_output: { a: 1 } }),
+      instance("o", "data.map", {
+        pinned_output: { a: 1 },
+        pin_digest: "00000000",
+        disabled: true,
+      }),
+    ]);
+    render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+
+    expect(screen.getAllByLabelText("Edited since pinned")).toHaveLength(1);
+    expect(screen.getAllByLabelText(/Has pinned data/)).toHaveLength(2);
+    // Said in words under the card too, not only by the pin's colour.
+    expect(screen.getAllByText("Edited since pinned")).toHaveLength(1);
+  });
+
   it("shows a policy and the error port it gives the step", () => {
     seed([
       instance("m", "data.map", {

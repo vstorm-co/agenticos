@@ -1,12 +1,12 @@
-<!-- source_sha: a0bea9888ff9 -->
+<!-- source_sha: bc50e24ba45e -->
 
 <div align="center">
 
-<img src="docs/assets/readme-banner.webp" alt="AgenticOS: şirketiniz için açık kaynaklı yapay zeka ekip arkadaşları. Damla olarak çizilmiş agentlar, Araç Kutusu yetenekleriyle çalışır: bilgi arama, web tarayıcısı, alt agentlar, korumalı alan, grafikler, uygulamalar, skilller ve guardrails." width="100%">
+<img src="docs/assets/readme-banner.webp" alt="AgenticOS | AI agents for your whole company. A şeklindeki maskot, kesişen yörüngelerdeki dört ajanın ortasında döner." width="100%">
 
 <p>
-  <b>Şirketinizin yapay zeka ekip arkadaşları için açık kaynaklı, kendi sunucunuzda barındırabileceğiniz (self-hosted) yapay zeka agent platformu.</b><br>
-  Agentları kendi sunucularınızda ve modellerinizde oluşturun, çalıştırın ve yönetin: paylaşımlı sohbet, RAG, skilller, gerçek bir tarayıcı, MCP, budgetler, onaylar ve denetim kaydı.<br>
+  <b>AgenticOS, tüm şirketiniz için açık kaynaklı bir yapay zekâ ajanı platformudur.</b><br>
+  Ajanları kendi sunucularınızda çalıştırın. Her ajanın hangi araçları ve dosyaları kullanabileceğine ve hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
   <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
 </p>
 
@@ -28,6 +28,16 @@
   <a href="https://vstorm-co.github.io/vstormos-landing/">Web sitesi</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Tanıtım sunumu</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Dokümantasyon</a>
+</p>
+
+<p>
+  <b>Uygulamayı indirin</b><br>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg"><img src="https://img.shields.io/badge/macOS-Apple%20silicon-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Apple silicon"></a>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg"><img src="https://img.shields.io/badge/macOS-Intel-111111?style=for-the-badge&logo=apple&logoColor=white" alt="macOS için indir, Intel"></a>
+  <a href="https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-x64-0078D4?style=for-the-badge" alt="Windows için indir"></a>
+  <a href="#masaüstü-uygulamasını-yükleyin"><img src="https://img.shields.io/badge/Linux-DEB%20%C2%B7%20RPM%20%C2%B7%20AppImage-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Linux paketleri"></a>
+  <a href="https://apps.apple.com/app/agenticos-by-vstorm/id6841941462"><img src="https://img.shields.io/badge/App%20Store-iPhone-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" alt="App Store'dan indirin"></a><br>
+  <sub>Kurun, açın ve ekibinizin çalışma alanı adresini girin. <a href="#masaüstü-uygulamasını-yükleyin">Hangi dosya gerekli?</a></sub>
 </p>
 
 <p>
@@ -54,11 +64,9 @@
 
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Tam AgenticOS sohbetinde hazırlanmış Revenue Pulse satış değerlendirmesi: hedefe karşı gelir ve ekip katkısı." width="100%"></a>
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
 
-*Gerçek Visuals oluşturucusunda kurgusal satış verileriyle hazırlanmış sohbet. Canlı bir CRM veya yeni bir model çalıştırması temsil edilmemektedir.*
-
-AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çalışan, kod çalıştıran, web'de gezinen ve şirketinizin araçlarını ve bilgisini kullanan agentlar. İş arkadaşlarınız ve agentlarınız aynı canlı sohbette çalışır ve herhangi bir agent, halihazırda ödediğiniz ChatGPT veya Claude aboneliğiniz üzerinden kodu Claude Code'a veya Codex'e devredebilir. Açık kaynaklıdır (Apache-2.0) ve kendi altyapınızda çalıştırdığınız bir katman olarak kendi sunucunuzda barındırılır (self-hosted). Tarayıcıda agentlar oluşturup yayınlayın, iş arkadaşlarınızla paylaşın ve erişimlerini, maliyetlerini ve sonuçlarını tek bir yerden yönetin.
+Kendi sunucularınızda çalışan AgenticOS ile ekibiniz tarayıcıda ajan oluşturup paylaşabilir, RAG ile şirket belgelerinde arama yapabilir ve MCP üzerinden araçları bağlayabilir. Her ajan için bir model seçin, bütçeleri belirleyin ve denetim kaydını inceleyin. Ajanlar mevcut aboneliğinizle programlama işlerini Claude Code veya Codex’e de devredebilir.
 
 **Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
 
@@ -77,82 +85,78 @@ AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çal�
 
 Bir proje herkese aynı dosyaları, talimatları ve agentlar için bir bilgisayarı sunar. İş arkadaşlarınızı davet edin ve bir ekibin çalıştığı gibi çalışın: kimin burada olduğunu görün, bir ekip arkadaşınızın agentının yazılırken yanıt vermesini izleyin ve `@` ile herhangi bir agentı, aracı veya belgeyi dahil edin.
 
-<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Tam konsol gezinmesiyle gösterilen, lansman özeti ve kanal budgetsi içeren paylaşımlı bir proje sohbeti." width="100%"></a>
+<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Aster renewal proje sohbeti: Sales Desk, Jon'un onayladığı fiyatla e-postayı yazdı ve Gmail üzerinden gönderimi bir kişinin onaylamasını bekliyor." width="100%"></a>
 
 ### Herkese yanıt verin, agent kimin ne dediğini bilsin
 
 Bir kişiye veya bir agentın yanıtına yanıt verin; agent değişikliği uygular ve kime ait olduğunu belirtir. Her mesaj bir ad taşır, böylece bir kararın sahibi belli olur.
 
-<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Tom Brooks, Chief of Staff'ın lansman planına bir budget değişikliğiyle yanıt verir; agent Tom'a yanıt verir, onun değişikliğini ve Peter'ın onayını uygular ve Finance Analyst rakamları yeniden kontrol eder" width="100%"></a>
+<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Jon Lee, Sales Desk'in teklifine yanıt verip %10 indirimli fiyatı soruyor; Finance Analyst marjı bildiriyor, Jon 12 aylık süreyi onaylıyor ve App Builder Client quote App'ini yayınlıyor." width="100%"></a>
 
 ### Ekibinizde Claude Code ve Codex
 
 Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. Agentın kendi bilgisayarında, ChatGPT veya Claude aboneliğiniz üzerinden geliştirme yaparlar ve neyi değiştirdiklerini, neyi kontrol ettiklerini ve sizden neye ihtiyaç duyduklarını raporlarlar.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Hazırlanmış arayüz örneği: Claude Code bir tedarikçi portalı uygular ve Codex bunu salt okunur modda inceler. Kurgusal devirler; gerçek bir kodlama CLI yürütmesi temsil edilmemektedir." width="100%"></a>
-
-*Hazırlanmış arayüz örneği: Claude Code bir tedarikçi portalı uygular ve Codex bunu salt okunur modda inceler. Kurgusal devirler; gerçek bir kodlama CLI yürütmesi temsil edilmemektedir.*
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Üstünde, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
 
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 
 Bir agent yazarken çizer: belgelerinizden bir diyagram, kaydırıcılı bir hesap makinesi, bir grafik veya 3B bir sahne, doğrudan mesajının altında canlı olarak görünür. Tek tıklamayla bunu ekibinizin bağlantıyla açabileceği bir uygulama (app) olarak kaydedebilirsiniz.
 
-<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Sohbet içinde hazırlanmış bir üretim Visual'ı: tedarik ağı, gelen teslimat istisnaları ve montaj pencereleri. Etkileşimli kurgusal veriler; ERP, makine bağlantısı veya canlı model çağrısı temsil edilmemektedir." width="100%"></a>
-
-*Sohbet içinde hazırlanmış bir üretim Visual'ı: tedarik ağı, gelen teslimat istisnaları ve montaj pencereleri. Etkileşimli kurgusal veriler; ERP, makine bağlantısı veya canlı model çağrısı temsil edilmemektedir.*
+<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Operations agentının sohbette çizdiği akış diyagramı: bu haftanın 840 tonunun Northwind'in üç sahasından her müşteriye nasıl gittiği, en yoğun hat ve geciken saha ile." width="100%"></a>
 
 ### Bir agenta yazın ve çıkın
 
-Biraz zaman alan bir araştırma isteyin ve sekmeyi kapatın. Agent çalışmaya devam eder, yanıt sohbete düşer ve zil simgesi işin bittiğini haber verir.
+Ajan çalışırken sekmeyi kapatabilirsiniz. Ajan arka planda çalışmaya devam eder ve sonuç sohbette hazır olduğunda size haber verir.
 
-<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Bir Sales Researcher'ın, beş borç hesapları otomasyon aracının 200 kişilik bir şirkete maliyetini plan, fiyat, nelerin dahil olduğu ve her satır için kaynak bağlantısıyla gösteren tablosu" width="100%"></a>
+<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Logistics agentının Riverside'ın dökme yükleri için dört nakliye firmasını karşılaştırması: ton başına fiyat, asgari yük, en erken başlangıç ve her satırda bir kaynak bağlantısı." width="100%"></a>
 
 ### Gününüz, tek ekranda
 
-Agentlarınızın ne yaptığını, sizden onay bekleyen çağrıları ve devam edilecek sohbetleri görmek için konsolu açın — gözden kaçırması kolay yeteneklerin bir turuyla birlikte.
+Panoda yapay zekâ ajanlarının gece boyunca tamamladığı işleri, toplam maliyeti ve bekleyen kararları görebilirsiniz. Sohbetlere kaldığınız yerden devam edebilirsiniz.
 
-<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Eyleme geçirilebilir bir brifing, ekip bilgisi takipleri ve AgenticOS yeteneklerinin bir döngüsünü içeren kişisel Me panosu." width="100%"></a>
+<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Anna'nın Me paneli: bu dönemdeki çalıştırmaları ve harcaması, Aster'in indirim talebi ile Riverside vincini içeren bir brifing ve AgenticOS yeteneklerinden oluşan bir karusel." width="100%"></a>
 
 ### Ekip olarak çalışan agentlar
 
-Bir lider agent, görevin parçalarını iş arkadaşlarına devreder ve bulduklarını özetler — kime sorduğunu ve her birinin ne dediğini görürsünüz.
+Bir ajan işi uzman alt ajanlara dağıtır ve sonuçları aynı sohbette toplar. Her birinin katkısını görebilirsiniz.
 
-<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Chief of Staff agentının, Sales Researcher ve Finance Analyst'in yanıtlarından yazdığı fiyatlandırma değerlendirme özeti: dolar cinsinden Ramp ve Bill.com fiyatlandırması, Finans'ın Kâr/Zarar tablosu olmadan veremediği marj rakamı ve toplantı için üç madde" width="100%"></a>
+<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Chief of Staff'ın Aster yenilemesi hakkındaki pazartesi brifingi; Sales Desk, Finance Analyst ve Logistics'in yanıtlarından yazıldı: anlaşmanın durumu, mükerrer bir fatura, bir sonraki teslim alma ve toplantıda gündeme getirilecekler." width="100%"></a>
 
 ### Doğrudan sohbetin içinde gerçek bir tarayıcı
 
-Sitelerde tıklayarak gezinmesini izleyin, oturum açma gerektiğinde kontrolü devralın, yorum yapmak için bir noktayı işaretleyin.
+Ajanın gezdiği sayfaları sohbetten izleyin. Oturum açmak için tarayıcıyı devralın veya sayfanın bir bölümünü işaretleyip yorum bırakın.
 
-<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Sales Researcher'ın kaydedilmiş tarayıcı adımları ve Ramp fiyatlandırması hakkındaki kaynaklı yanıtı." width="100%"></a>
+<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Logistics agentının kaydedilen tarayıcı adımları: bir web araması, açılıp okunan üç nakliye firmasının sayfaları ve bir tablo sorgusu; ardından kaynaklı yanıtı." width="100%"></a>
 
 ### Tek pencerede oluşturun, donatın ve test edin
 
-Agentı iş arkadaşlarınız için yayınlamadan önce araçları etkinleştirin ve taslak test panelinde gerçek bir görevi deneyin.
+Ajanı ekibinizle paylaşmadan önce deneyin. Yanıtını ve kullandığı araçları inceleyin.
 
-<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst oluşturucunun taslak test panelinde örnek bir faturayı hesaplıyor: ara toplam 6.180 €, KDV 1.421,40 € ve toplam 7.601,40 €." width="100%"></a>
+<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst, oluşturucunun taslak test panelinde INV-0091 faturasını kontrol ediyor: 125 $'dan 48 rulman, 180 $ teslimat, %8 satış vergisi ve 6.674,40 $ toplam." width="100%"></a>
 
 ### Yalnızca yanıtlar değil, uygulamalar (Apps)
 
 Bir agent bir panoyu veya raporu kararlı bir bağlantıya ve sürümlere sahip bir sayfa olarak yayınlar.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Northline üretim App'i: tedarikçi rotaları, teslimat istisnaları ve bir montaj planı." width="100%"></a>
+<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Yard operations App'i: aylara göre tonaj, geciken işler, üç saha, bugünkü teslim almalar ve gece olanlar." width="100%"></a>
 
-*Northline: kurgusal sevkiyatlar, yerel gecikme simülasyonu ve montaj pencereleriyle hazırlanmış bir tedarik ve üretim planlama App'i.*
+*Bir ajan sabah raporunu etkileşimli bir uygulama olarak yayınlar. Bu örnekteki sevkiyat verileri kurgusaldır.*
 
 <details>
-<summary>Daha fazla hazırlanmış App: motor montajı ve satış zekası</summary>
+<summary>Hazırlanmış bir App daha: gelir</summary>
 
-Kurgusal verilerle çalışan yerel gösterimler. Motor Atlas kavramsal bir montajı ve bileşen kayıtlarını incelemenizi sağlar; Revenue Pulse satış metriklerini bölgeye ve döneme göre yeniden hesaplar. Hiçbir ekipman, ERP veya CRM bağlı değildir.
+Kurgusal verilerle çalışan yerel bir gösterim: Revenue Pulse yinelenen geliri, aşamaya göre pipeline'ı ve izlenecek anlaşmaları gösterir. Hiçbir CRM bağlı değildir.
 
-<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Satış hedefleri, satış hattı ve ekip katkısı içeren Revenue Pulse App'i." width="100%"></a>
+<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse App'i: aylık yinelenen gelir, açık pipeline, kazanma oranı, 12 aylık gelir grafiği, aşamaya göre pipeline ve izlenecek anlaşmalar." width="100%"></a>
 
 </details>
 
 ### Kendi sitenizde bir web sitesi widget'ı
 
-Gerçek AgenticOS widget'ı, kurgusal Trail Supply web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Kaydedilen yerel testte, talimatlarındaki başlangıç kataloğunu kullanarak yanıt vermiştir. Canlı envanter, satın alma ve ödemeler bağlı değildir.
+Gerçek AgenticOS widget'ı, kurgusal Haven oteli web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Otelin bilgi tabanına dayanarak yanıt verir. Rezervasyon ve ödemeler bağlı değildir.
 
-<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Bir sırt çantası sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Trail Supply web sitesi." width="100%"></a>
+<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Otelin bilgi tabanından geç çıkış sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Haven oteli web sitesi." width="100%"></a>
 
 [Bir web sitesi widget'ı oluşturun ve yayınlayın](https://vstorm-co.github.io/agenticos/howto/support-widget/)
 
@@ -160,7 +164,7 @@ Gerçek AgenticOS widget'ı, kurgusal Trail Supply web sitesinde yayınlanmış,
 
 Notion, GitHub, Jira veya kendi sunucunuzu bağlayın ve her agentın hangi araçları çağırabileceğini seçin.
 
-<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Bağlı sunucular ve oturum açma yöntemleriyle MCP sunucu galerisi" width="100%"></a>
+<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Entegrasyon galerisi: GitHub, Linear, Notion ve Sentry gibi MCP sunucularının yanında yerleşik Google, Microsoft, Slack ve IMAP hesapları; her birinin Connect düğmesi var." width="100%"></a>
 
 ### Claude Code, Codex veya Cursor'dan AgenticOS içinde çalışın
 
@@ -170,25 +174,23 @@ AgenticOS bir MCP sunucusudur. Tek komutla ekleyin ve tarayıcı üzerinden otur
 
 ## 📸 İş başında görün
 
-[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki Motor Atlas, kurgusal bileşen kayıtları ve telemetri ile hazırlanmış etkileşimli bir montaj gezginidir; bir CAD çizimi değildir.
+[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki örnek uygulama kurgusal veriler kullanır.
 
-<a href="docs/assets/readme/highlight-motor.webp"><img src="docs/assets/readme/highlight-motor.webp" alt="Etkileşimli patlatılmış motor montajı ve bileşen kaydına sahip Motor Atlas App'i." width="100%"></a>
+<a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App'i: kaydırıcıda 160 koltuk, aylık 7.200 $ ve bir Request 10% off düğmesi." width="100%"></a>
 
 ## 🧩 Agentlarınızın etrafında faydalı işler kurun
 
 Görsel bir tuval üzerinde tipli adımları, agent çağrılarını ve MCP araçlarını bağlamak için [İş Akışlarını (Workflows)](https://vstorm-co.github.io/agenticos/workflows/) kullanın. Yapılandırılmış sonuçları [Sanal Tablolarda (Virtual Tables)](https://vstorm-co.github.io/agenticos/virtual-tables/) saklayın, işleri [Rutinlerle (Routines)](https://vstorm-co.github.io/agenticos/triggers/) başlatın ve çalıştırmalarla onayları inceleyin. [Sesli aramalar](https://vstorm-co.github.io/agenticos/voice/) ve [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/), aynı yayınlanmış agentlarla çalışmanın diğer yollarını sunar.
 
-**Potansiyel müşteri alımından insan onaylı devire kadar görsel iş akışları.**
+**Yeni bir kayıttan insan onaylı bir karara kadar görsel iş akışları.**
 
-<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agentlar ve onaylar içeren örnek 30 adımlı taslak. Bağlantılar demo yer tutucularıdır; yürütülmüş bir entegrasyon değildir." width="100%"></a>
-
-Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agentlar ve onaylar içeren örnek 30 adımlı taslak. Bağlantılar demo yer tutucularıdır; yürütülmüş bir entegrasyon değildir.
+<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Invoice checks iş akışı: Invoices tablosunda yeni bir fatura, ödemelerinin listelenmesi, Finance Analyst'in bunları eşleştirmesi ve kayıt mükerrer ya da eşleşmiş olarak işaretlenmeden önce bir kişinin onayı." width="100%"></a>
 
 **Agentlarınızın ve ekibinizin birlikte okuyabileceği yapılandırılmış işler.**
 
-<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Kurgusal bir satış hattını Kanban panosu olarak gösteren tam AgenticOS penceresi." width="100%"></a>
+<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Northwind'in Sales pipeline tablosu bir Kanban panosu olarak: aşamaya göre anlaşmalar; koltuk sayısı, aylık değer, sorumlu kişi ve üzerinde çalışan agent ile." width="100%"></a>
 
-Kurgusal şirketler, tipli alanlar, aşamalar ve sonraki eylemler içeren Sanal Tablolar. Izgara (grid) ve kanban panosu arasında geçiş yapın.
+Sorumluları ve sonraki adımları görmek için tablo ile Kanban panosu arasında geçiş yapın. Örnekteki şirketler kurgusaldır.
 
 Tanıdık bir görevle başlayın: bir [Projede LLM wiki'si](https://vstorm-co.github.io/agenticos/projects/), bir [web sitesi agent widget'ı](https://vstorm-co.github.io/agenticos/channels/) veya paylaşımlı proje dosyalarından ve talimatlarından çalışan bir ekip. Widget konuşma yüzeyini sağlar; öneriler ve sepet işlemleri için yine kataloğunuza, araç entegrasyonunuza ve izin kontrollerinize ihtiyaç vardır.
 
@@ -207,9 +209,9 @@ Docker Compose ile kendi altyapınızda çalışır ve ChatGPT aboneliğiniz ile
 - Yapay zeka agentları için **veri egemenliği, şirket oturum açma, budgetler, onaylar ve denetim kaydı** gerektiren BT ve güvenlik ekipleri.
 - **Tipli Python genişletme noktaları** ve teknik olmayan iş arkadaşlarının kullanabileceği bir konsol isteyen mühendisler.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="Şirketiniz içinde AgenticOS: solda departmanlar ve sistemler; ortada örnek agentlar ve her isteğin geçtiği kontrollerle AgenticOS; içeride verileriniz, korumalı alanlar, vault ve isteğe bağlı yerel modeller; yalnızca siz seçerseniz dışarıda barındırılan modeller, SaaS araçları ve belge kaynakları." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS sohbeti, projeleri ve uygulamaları sunucularınızdaki ajanlara bağlar. Ekipler erişim kurallarını, bütçeleri, onayları ve denetim kayıtlarını birlikte yönetir." width="100%"></a>
 
-<p align="center"><sub><b>Şirketinize nasıl uyum sağlar.</b> Kişiler illüstrasyondur; agentlar örnektir.</sub></p>
+<p align="center"><sub><b>Şirketinize nasıl uyum sağlar.</b> Her ajanın kullanabileceği araçları, belgeleri ve modelleri siz belirlersiniz.</sub></p>
 
 **AgenticOS bir şirkete nasıl uyum sağlar:** finans, operasyonlar veya yönetim kurulu gibi departmanlar web sohbeti, Slack veya özel bir çalışma alanında paylaşımlı agentları kullanır. Sistemleriniz agentları API üzerinden çağırır ve olaylar veya zamanlamalar onları otomatik olarak başlatır. Her istek aynı kontrollerden geçer: roller, budgetler, onaylar, guardrails ve kaydedilmiş bir çalıştırma. Verileriniz, vektörler, kod korumalı alanları, kimlik bilgisi vault ve isteğe bağlı yerel modeller kendi altyapınızda kalır. Barındırılan modeller, SaaS araçları ve dışarıdaki belge kaynakları yalnızca siz yapılandırdığınızda kullanılır.
 
@@ -324,19 +326,19 @@ docker compose --env-file backend/.env -f docker-compose-prod.yml \
 
 ### Masaüstü uygulamasını yükleyin
 
-[v1.38.2 sürümünden](https://github.com/vstorm-co/agenticos/releases/tag/v1.38.2) bir yükleyici indirin:
+[En son sürümden](https://github.com/vstorm-co/agenticos/releases/latest) bir yükleyici indirin. Aşağıdaki bağlantılar her zaman en yeni sürüme gider:
 
-| Sistem | v1.38.2 İndir | Ne yapmalı |
+| Sistem | İndir | Ne yapmalı |
 |---|---|---|
-| <img src="docs/assets/readme/platforms/apple.svg" width="18" height="18" alt="" /> **macOS** | [Apple silicon · DMG](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_aarch64.dmg) · [Intel · DMG](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64.dmg) | DMG'yi açın ve AgenticOS'u Uygulamalar'a sürükleyin. |
-| <img src="docs/assets/readme/platforms/windows.svg" width="18" height="18" alt="" /> **Windows x64** | [EXE](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64-setup.exe) · [MSI](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_x64_en-US.msi) | EXE'yi açın ve yükleyiciyi izleyin. MSI, yönetilen BT dağıtımı içindir. |
-| <img src="docs/assets/readme/platforms/linux.svg" width="18" height="18" alt="" /> **Linux x64** | [DEB](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_amd64.deb) · [RPM](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS-1.38.2-1.x86_64.rpm) · [AppImage](https://github.com/vstorm-co/agenticos/releases/download/v1.38.2/AgenticOS_1.38.2_amd64.AppImage) | DEB/RPM'yi yazılım yükleyicinizde açın. AppImage için dosya özelliklerinden çalıştırmaya izin verin. |
+| <img src="docs/assets/readme/platforms/apple.svg" width="18" height="18" alt="" /> **macOS** | [Apple silicon · DMG](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_aarch64.dmg) · [Intel · DMG](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64.dmg) | DMG'yi açın ve AgenticOS'u Uygulamalar'a sürükleyin. |
+| <img src="docs/assets/readme/platforms/windows.svg" width="18" height="18" alt="" /> **Windows x64** | [EXE](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64-setup.exe) · [MSI](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_x64_en-US.msi) | EXE'yi açın ve yükleyiciyi izleyin. MSI, yönetilen BT dağıtımı içindir. |
+| <img src="docs/assets/readme/platforms/linux.svg" width="18" height="18" alt="" /> **Linux x64** | [DEB](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_amd64.deb) · [RPM](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS.x86_64.rpm) · [AppImage](https://github.com/vstorm-co/agenticos/releases/latest/download/AgenticOS_amd64.AppImage) | DEB/RPM'yi yazılım yükleyicinizde açın. AppImage için dosya özelliklerinden çalıştırmaya izin verin. |
 
 Mac'te **Apple menüsü → Bu Mac Hakkında**'yı seçin: "Çip" Apple silicon'u; "İşlemci: Intel" bir Intel Mac'i belirtir.
 
 **macOS'ta Homebrew'ı mı tercih edersiniz?**
 
-Projenin [Homebrew tap'i](https://github.com/vstorm-co/homebrew-agenticos) doğru Mac yükleyicisini seçer. Cask'ı AgenticOS için indirme karantina bayrağını temizler; Apple noter onayı (notarization) sağlamaz:
+Projenin [Homebrew tap'i](https://github.com/vstorm-co/homebrew-agenticos) doğru Mac yükleyicisini seçer:
 
 ```bash
 brew install --cask vstorm-co/agenticos/agenticos
@@ -344,7 +346,7 @@ brew install --cask vstorm-co/agenticos/agenticos
 
 **Kurulumdan sonra:** AgenticOS'u açın, ekibinizin size verdiği HTTPS çalışma alanı adresini girin ve oturum açın. Mevcut bir sunucuya bağlanmak yerel Docker gerektirmez. Bunun yerine yerel bir çalışma alanı oluşturmak için sihirbazda yerel örnek seçeneğini seçin; bu Docker gerektirir.
 
-macOS'ta derlemeler Apple onaylı değildir; tarayıcıdan indirilen bir DMG için **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç** gerekebilir. [Kurulum kılavuzuna](https://vstorm-co.github.io/agenticos/desktop/#installing-the-app) bakın.
+macOS derlemeleri Vstorm'un Developer ID sertifikasıyla imzalanır ve Apple tarafından onaylanır (notarization); tarayıcıdan indirilen bir DMG, Gatekeeper uyarısı olmadan açılır. [Kurulum kılavuzuna](https://vstorm-co.github.io/agenticos/desktop/#installing-the-app) bakın.
 
 Konsolun ötesinde, masaüstü uygulaması Quick Ask'ı, izninizle yerel dosya ve bilgisayar erişimini ve yerel Claude Code / Codex'i ekler. **Settings → Desktop app** altında kurulu kodlama agentlarını kontrol edin ve terminalleri üzerinden oturum açın. **Chat controls** içinde birini seçin, bir çalışma klasörüne tam erişim verin ve yerel iletişim kutusunda görevi onaylayın. **My skills and instructions**, her sohbet için ayrı, isteğe bağlı bir seçimdir.
 
@@ -354,7 +356,9 @@ Konsolun ötesinde, masaüstü uygulaması Quick Ask'ı, izninizle yerel dosya v
 
 **Derleme yapmadan hemen kullanılabilir:** dağıtımınızın HTTPS adresini bir mobil tarayıcıda açın ve oturum açın. Desteklenen bir tarayıcıda yükleme istemini kullanın; iPhone'da **Paylaş → Ana Ekrana Ekle**'yi seçin. Konsol; sohbet, dosyalar ve onaylar dahil olmak üzere bir telefona uyum sağlar.
 
-**Yerel iOS ve Android:** kaynak kodu biyometrik kilitleme, paylaşım, widget'lar ve yerel bildirim entegrasyonlarıyla `mobile/` içinde yer alır. Bunlar şu anda herkese açık App Store, Google Play, TestFlight veya desteklenen sürüm indirmesi olmayan **geliştirme derlemeleridir**. Yerel uygulamayı denemek için macOS'ta (iOS) Rust ve Xcode'u ya da Android SDK/NDK ve JDK'yı (Android) kurun, ardından:
+**iPhone:** [AgenticOS'u App Store'dan](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462) indirin, ardından **Settings → Mobile app** üzerinden eşleştirin veya dağıtımınızın adresini girin. Uygulama yalnızca sizin ya da kuruluşunuzun çalıştırdığı bir sunucuya bağlanır.
+
+**Android veya kendiniz derlemek:** kaynak kodu biyometrik kilitleme, paylaşım, widget'lar ve yerel bildirim entegrasyonlarıyla `mobile/` içinde yer alır. Android, Google Play kaydı veya desteklenen sürüm indirmesi olmayan bir **geliştirme derlemesidir**. Yerel uygulamayı derlemek için macOS'ta (iOS) Rust ve Xcode'u ya da Android SDK/NDK ve JDK'yı (Android) kurun, ardından:
 
 ```bash
 cd mobile
@@ -369,7 +373,7 @@ Gerektiğinde kendi platform imzalama/sağlama işlemlerinizle kurun. Telefondan
 
 AgenticOS agentları bir şirketin halihazırda kullandığı modellere, sohbet araçlarına, iş uygulamalarına ve belge depolarına bağlar; böylece bir agent aynı erişim kuralları ve budget altında bir Notion özetini okuyabilir, SharePoint belgelerinde arama yapabilir veya Slack'te yanıt verebilir.
 
-<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Bir merkez olarak AgenticOS: üstte düşündüğü modeller; solda insanların ona ulaştığı yerler ve onu neyin başlattığı; sağda MCP aracılığıyla kullanabileceği araçlar; altta okuduğu belgeler." width="100%"></a>
+<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Ajanlar modellerinize, araçlarınıza, kanallarınıza ve belge kaynaklarınıza bağlanır. Her bağlantının erişim izinlerini siz belirlersiniz." width="100%"></a>
 
 | Bağlan | Nasıl | Oku |
 |---|---|---|
@@ -484,7 +488,7 @@ Güvenlik katmanlıdır. Kimlik bilgileri zarf şifreli bir vault içinde saklan
 
 <br>
 
-<img src="docs/assets/readme/first-tasks.webp" alt="Belgeler, destek, araştırma ve analiz, otomasyon, içerik ve üretkenlik, mühendislik ve güvenlik gruplarında 30 öğretici." width="100%">
+<img src="docs/assets/readme/first-tasks.webp" alt="Belgeler, sorular ve yanıtlar, araştırma, otomasyon, yazım ve hassas verileri maskeleme konularında 30 AgenticOS rehberi." width="100%">
 
 [Tüm öğreticiler](https://vstorm-co.github.io/agenticos/use-cases/). 24 tanesinde geliştiriciler tarafından yapılmış bir referans çalıştırması bulunur; bunlar başlangıç noktalarıdır, müşteri sonuçları değildir.
 
@@ -511,8 +515,8 @@ Ayrıca bağlı bir MCP sunucusundan herhangi bir araç ve mühendislerinizin ti
 <details>
 <summary>Agentların nerede yanıt verdiği ve hangi modelleri kullandığı</summary>
 
-<img src="docs/assets/readme/eight-surfaces.webp" alt="Tek bir agentın yanıt verebileceği yerlere örnekler." width="100%">
-<img src="docs/assets/readme/model-providers.webp" alt="28 model sağlayıcısı: barındırılan, aboneliğiniz, bulut sözleşmeniz veya donanımınızda." width="100%">
+<img src="docs/assets/readme/eight-surfaces.webp" alt="Aynı agentı web sohbetinde, mesajlaşma uygulamasında veya API ile bağladığınız bir şirket aracında kullanın." width="100%">
+<img src="docs/assets/readme/model-providers.webp" alt="Harici sağlayıcılar, abonelikler, bulut sözleşmeleri ve kendi donanımınızdaki modeller." width="100%">
 
 **Agentların yanıt verdiği yerler:** web sohbeti, bir web sitesi widget'ı, barındırılan bir sayfa, HTTP API, akışlı WebSocket, Slack, Teams, Discord, Mattermost, Telegram ve WhatsApp.
 
@@ -567,7 +571,7 @@ Yayınlanmış bir agentı kimliği doğrulanmış bir üye olarak `POST /api/v1
 
 [Mimari](https://vstorm-co.github.io/agenticos/architecture/) · [API](https://vstorm-co.github.io/agenticos/api/) · [Bir yetenek ekleyin](https://vstorm-co.github.io/agenticos/howto/add-capability/) · [Yetenek referansı](https://vstorm-co.github.io/agenticos/reference/capabilities/) · [Katkıda Bulunma](https://vstorm-co.github.io/agenticos/help/)
 
-[İşletim sistemi benzetmesi](https://vstorm-co.github.io/agenticos/about/) mimariyi açıklar. İsteğe bağlı [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/) Quick Ask, onaylı yerel dosyalar ve bilgisayar erişimi ile yerel Claude Code veya Codex ekler. [Mobil kılavuz](https://vstorm-co.github.io/agenticos/mobile/) ana ekran konsolunu ve yerel geliştirme derlemelerini kapsar.
+[İşletim sistemi benzetmesi](https://vstorm-co.github.io/agenticos/about/) mimariyi açıklar. İsteğe bağlı [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/) Quick Ask, onaylı yerel dosyalar ve bilgisayar erişimi ile yerel Claude Code veya Codex ekler. [Mobil kılavuz](https://vstorm-co.github.io/agenticos/mobile/) ana ekran konsolunu, iPhone uygulamasını ve Android geliştirme derlemelerini kapsar.
 
 ## ❓ Sıkça sorulan sorular
 

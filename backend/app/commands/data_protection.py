@@ -155,10 +155,6 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
     "image_generation": "the image provider named in the binding",
     "knowledge": "the collection's embedding endpoint",
     "sandbox": "the sandbox runtime this deployment configures",
-    "projects": (
-        "the selected project's configured workspace service, with file paths and contents; "
-        "stored-file projects remain in this deployment's file storage"
-    ),
     "mirage": (
         "the mounted services' APIs; author-specified hosts must be on MIRAGE_ALLOWED_HOSTS; "
         "RAM folders stay in the API process"
@@ -415,10 +411,12 @@ async def _collections(db: AsyncSession) -> Section:
         parser = str(config.get("pdf_parser", "pymupdf"))
         # LlamaParse sends the whole document to LlamaCloud, and only a
         # collection naming its own vault key can: there is no deployment key.
-        # Docling sends it to the collection's own connection, which may be
-        # inside the network but is still another service holding the text.
+        # Docling, a vision model and a Markdown server get it from the collection's
+        # own connection, which may be inside the network but is still another
+        # service holding the text.
         off_site = (parser == "llamaparse" and config.get("llamaparse_secret_id") is not None) or (
-            parser == "docling" and config.get("docling_connection_id") is not None
+            parser in ("docling", "openai_vision", "markdown_http")
+            and config.get("parser_connection_id") is not None
         )
         rows.append(
             [
@@ -600,6 +598,26 @@ async def _runnable_versions(db: AsyncSession) -> list[tuple[str, str, int, dict
     return runnable
 
 
+# Only file operations can reach the project workspace service. Discovery
+# and selection stay local, while imports also live under Tables and Knowledge.
+PROJECT_FILE_TOOLS = frozenset(
+    {
+        "list_project_files",
+        "read_project_file",
+        "write_project_file",
+        "inspect_project_csv",
+        "import_project_csv_batch",
+        "import_project_file_into_table",
+        "import_project_files_into_knowledge_base",
+        "list_current_project_files",
+        "read_current_project_file",
+        "write_current_project_file",
+        "inspect_current_project_csv",
+        "transfer_project_file",
+        "present_project_file",
+    }
+)
+
 LOCAL_CODING_DESTINATION = (
     "The provider or gateway configured in Claude Code or Codex on the person's "
     "computer, directly from that computer, with the task and code the coding "
@@ -618,6 +636,23 @@ async def _capability_destinations(db: AsyncSession) -> Section:
     """
     rows: list[list[str]] = []
     for slug, where, version, spec in await _runnable_versions(db):
+        # The built-in server has no connection row. Include its project file
+        # destination alongside capabilities even for pinned versions.
+        for server in spec.get("mcp_servers") or []:
+            if not isinstance(server, dict) or server.get("account") != "platform":
+                continue
+            allowed = server.get("allowed_tools")
+            if allowed is None or not PROJECT_FILE_TOOLS.isdisjoint(allowed):
+                rows.append(
+                    [
+                        f"agent {slug}",
+                        f"{where} v{version}",
+                        "AgenticOS MCP (project tools)",
+                        "Project file operations can send paths and contents to the project's "
+                        "configured workspace service. Stored files stay in deployment storage.",
+                    ]
+                )
+                break
         for binding in spec.get("capabilities") or []:
             capability_id = binding.get("id") if isinstance(binding, dict) else None
             destination = OUTBOUND_CAPABILITIES.get(str(capability_id))

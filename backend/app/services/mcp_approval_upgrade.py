@@ -31,7 +31,7 @@ from app.agents.mcp import approval_needed
 from app.agents.spec import AgentSpec, McpServerRef, OrgMcpServerRef, PersonalMcpServerRef
 from app.core.audit import record_audit
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.resource_grant import Visibility
 from app.repositories import (
@@ -352,22 +352,20 @@ class McpApprovalUpgradeService:
         self, agent: Agent, *, owner_id: UUID | None, perm: Perm
     ) -> AuthContext | None:
         """The first owner, whose role reaches every agent; else the agent's own owner."""
+        from app.services.authz import PrincipalService
+
         if owner_id is not None:
-            return AuthContext(
-                user_id=owner_id, organization_id=agent.organization_id, role=OrgRoleName.OWNER
+            return PrincipalService(self.db).for_provisioning_owner(
+                organization_id=agent.organization_id, owner_id=owner_id
             )
         if agent.owner_user_id is None:
             return None
-        membership = await member_repo.get_active(
-            self.db, organization_id=agent.organization_id, user_id=agent.owner_user_id
+
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=agent.organization_id, user_id=agent.owner_user_id
         )
-        if membership is None:
+        if ctx is None:
             return None
-        ctx = AuthContext(
-            user_id=agent.owner_user_id,
-            organization_id=agent.organization_id,
-            role=membership.role,
-        )
         return ctx if await resolve_access(self.db, ctx, agent, perm, resource_type=AGENT) else None
 
     async def _published(self, agent: Agent) -> AgentVersion | None:

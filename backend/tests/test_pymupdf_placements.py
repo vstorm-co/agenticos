@@ -12,7 +12,13 @@ from app.services.rag._pictures import picture_token
 from app.services.rag.config import PdfParser, RAGSettings
 from app.services.rag.documents import DocumentProcessor, PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
-from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from app.services.rag.models import (
+    Document,
+    DocumentImage,
+    DocumentMetadata,
+    DocumentPage,
+    PictureFate,
+)
 from tests.rag_processing import process
 
 pytestmark = pytest.mark.anyio
@@ -97,17 +103,22 @@ async def test_an_inline_image_is_extracted_from_its_text_block(tmp_path: Path) 
 
 
 async def test_an_inline_image_is_only_looked_up_when_the_page_has_one(museum_pdf: Path) -> None:
+    """A `dict` read that keeps images decodes every picture; text lines alone do not."""
     original = pymupdf.Page.get_text
-    kinds: list[str] = []
+    image_reads: list[str] = []
 
     def spy(self: pymupdf.Page, option: str = "text", *args: object, **kwargs: object) -> object:
-        kinds.append(option)
+        flags = kwargs.get("flags")
+        if option == "dict" and (
+            not isinstance(flags, int) or flags & pymupdf.TEXT_PRESERVE_IMAGES
+        ):
+            image_reads.append(option)
         return original(self, option, *args, **kwargs)  # type: ignore[arg-type]
 
     with patch.object(pymupdf.Page, "get_text", spy):
         await PyMuPDFParser(image_describer=RecordingDescriber()).parse(museum_pdf)
 
-    assert "dict" not in kinds
+    assert image_reads == []
 
 
 async def test_a_picture_placed_on_three_pages_is_extracted_once(tmp_path: Path) -> None:
@@ -236,7 +247,7 @@ async def test_pictures_without_placement_data_pass_the_filter() -> None:
         metadata=DocumentMetadata(filename="a.pdf", filesize=1, filetype="pdf"),
     )
 
-    DocumentProcessor(RAGSettings(min_image_area_percent=100))._drop_small_images(document)
+    DocumentProcessor(RAGSettings(min_image_area_percent=100))._drop_by_size(document)
 
     assert [len(page.images) for page in document.pages] == [1, 1]
 
@@ -434,8 +445,9 @@ async def test_a_placement_with_no_block_is_described_at_the_end_of_the_page(
         self: pymupdf.Page, option: str = "text", *args: object, **kwargs: object
     ) -> object:
         found = original(self, option, *args, **kwargs)  # type: ignore[arg-type]
-        if option == "blocks":
-            return [block for block in found if block[6] == 0]  # type: ignore[union-attr]
+        if option == "rawdict":
+            blocks = found["blocks"]  # type: ignore[index]
+            return {**found, "blocks": [b for b in blocks if b["type"] == 0]}  # type: ignore[dict-item]
         return found
 
     with patch.object(pymupdf.Page, "get_text", without_pictures):
@@ -448,9 +460,11 @@ async def test_a_placement_with_no_block_is_described_at_the_end_of_the_page(
     )
 
 
-async def test_a_scanned_page_keeps_the_models_markdown_and_gets_its_pictures_at_the_end(
+async def test_a_scanned_page_keeps_the_models_markdown_and_its_full_page_picture_is_too_large(
     tmp_path: Path,
 ) -> None:
+    """The scan itself is the whole page: past the default maximum size, so only OCR reads it."""
+
     def build(page: pymupdf.Page) -> None:
         page.insert_image(pymupdf.Rect(0, 0, 595, 842), stream=_png(14, side=64))
 
@@ -460,9 +474,33 @@ async def test_a_scanned_page_keeps_the_models_markdown_and_gets_its_pictures_at
         _save(tmp_path, build)
     )
 
-    assert document.pages[0].content == (
-        "# Scanned title\n\n1. first\n\n<image_description>A full-page scan.</image_description>"
+    assert document.pages[0].content == "# Scanned title\n\n1. first"
+
+
+async def test_a_full_page_picture_is_described_when_the_maximum_allows_it(tmp_path: Path) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_image(pymupdf.Rect(0, 0, 595, 842), stream=_png(16, side=64))
+        page.insert_text((72, 100), "A poster with its own body text over the photo.")
+
+    describer = NamedDescriber("A poster photo.")
+    settings = RAGSettings(max_image_area_percent=100)
+
+    document = await DocumentProcessor(settings, describer).process_file(_save(tmp_path, build))
+
+    assert "<image_description>A poster photo.</image_description>" in document.pages[0].content
+
+
+async def test_a_full_page_picture_is_recorded_as_too_large(tmp_path: Path) -> None:
+    def build(page: pymupdf.Page) -> None:
+        page.insert_image(pymupdf.Rect(0, 0, 595, 842), stream=_png(17, side=64))
+        page.insert_text((72, 100), "Body text over a full-page background picture.")
+
+    document = await DocumentProcessor(RAGSettings(), NamedDescriber("unused")).process_file(
+        _save(tmp_path, build)
     )
+
+    assert "image_description" not in document.pages[0].content
+    assert [record.fate for record in document.pictures] == [PictureFate.TOO_LARGE]
 
 
 async def test_a_page_with_only_a_picture_still_falls_back_to_ocr(tmp_path: Path) -> None:
@@ -500,7 +538,7 @@ async def test_a_brochure_page_keeps_its_times_with_their_heading(tmp_path: Path
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])
 def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> None:
     """The preview draws a rotated page turned, so its pictures' frames have to turn with it."""
-    from app.services.rag import documents
+    from app.services.rag import _pymupdf_page
     from app.services.rag.models import DocumentImage, DocumentPage, PictureFate
 
     with pymupdf.open() as doc:
@@ -509,7 +547,7 @@ def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> Non
         expected = pymupdf.Rect(10, 20, 110, 70) * page.rotation_matrix
         displayed = (page.rect.width, page.rect.height)
 
-    record = documents._picture_record(
+    record = _pymupdf_page.picture_record(
         DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation),
         DocumentImage(image_bytes=b"x", bbox=(10.0, 20.0, 110.0, 70.0)),
         PictureFate.PENDING,
@@ -517,7 +555,7 @@ def test_a_pictures_frame_is_kept_as_the_page_is_displayed(rotation: int) -> Non
 
     assert record.page_size == pytest.approx(displayed)
     assert record.bbox == pytest.approx((expected.x0, expected.y0, expected.x1, expected.y1))
-    scan = documents._scan_record(
+    scan = _pymupdf_page.scan_record(
         DocumentPage(page_num=1, content="", page_size=(595.0, 842.0), rotation=rotation)
     )
     assert scan.bbox == pytest.approx((0.0, 0.0, *displayed))
@@ -554,9 +592,9 @@ async def test_a_page_drawing_a_picture_too_many_times_keeps_its_text_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A few kilobytes can repeat one picture millions of times; none of them is listed."""
-    from app.services.rag import documents
+    from app.services.rag import _pymupdf_page
 
-    monkeypatch.setattr(documents, "_MAX_PLACEMENTS", 5)
+    monkeypatch.setattr(_pymupdf_page, "MAX_PLACEMENTS", 5)
 
     with caplog.at_level(logging.WARNING, logger="app.services.rag.documents"):
         many = await PyMuPDFParser(image_describer=RecordingDescriber()).parse(
@@ -569,4 +607,7 @@ async def test_a_page_drawing_a_picture_too_many_times_keeps_its_text_only(
     assert many.pages[0].images == []
     assert "Repeated" in many.pages[0].content
     assert "draws more than 5 pictures" in caplog.text
-    assert len(few.pages[0].images) == 5
+    # The four draws at one box are one picture placed again: described once, the
+    # other three listed as duplicates of it.
+    assert len(few.pages[0].images) == 2
+    assert [p.reason for p in few.pages[0].skipped_pictures] == ["duplicate"] * 3

@@ -1,12 +1,8 @@
 """Next steps as buttons in a chat (#2301).
 
-An agent with the follow-ups capability ends an answer with up to three steps
-from `suggest_next_steps`, which the console draws as buttons. In a chat they
-were lost: the tool tells the model not to list them in its answer, and nothing
-drew them. Now they are offered under the answer as a message with a button per
-step, and a press is the presser saying that step - replayed as their next
-message, so it is held to everything a message is: the link, the bot's access
-policy, the rate limit, the agent it reaches.
+Follow-ups can supply explicit links and replies or generated next steps.
+A link opens in the client. A reply is the presser saying the visible label,
+subject to the same access policy and rate limit as a typed message.
 
 **A press is held to what a request is.** Its value names a stored row and an
 index and nothing else, so it cannot be forged into saying words the agent never
@@ -18,8 +14,10 @@ import json
 import logging
 from uuid import UUID
 
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 from app.db.models.agent_run import AgentRun
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_prompt import FOLLOW_UP
@@ -32,6 +30,7 @@ from app.services.channels.base import (
     IncomingPress,
     PromptMessage,
 )
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 
 logger = logging.getLogger(__name__)
@@ -69,7 +68,11 @@ def next_steps_of(called: list[RecordedToolCall]) -> list[str]:
     the retry notice as its result rather than JSON, and offers nothing.
     """
     for call in reversed(called):
-        if call.renderer_name != SUGGEST_NEXT_STEPS or call.result is None:
+        if (
+            call.renderer_name != SUGGEST_NEXT_STEPS
+            or call.result is None
+            or shown_as(call.ui_visibility) is not None
+        ):
             continue
         try:
             steps = json.loads(call.result).get("steps")
@@ -79,12 +82,34 @@ def next_steps_of(called: list[RecordedToolCall]) -> list[str]:
     return []
 
 
+def buttons_of(called: list[RecordedToolCall]) -> MessageButtons:
+    """Only a successful built-in tool result can supply explicit buttons."""
+    for call in reversed(called):
+        if (
+            call.tool_id == "offer_buttons"
+            and call.renderer_name == "offer_buttons"
+            and call.result
+            and shown_as(call.ui_visibility) is None
+        ):
+            try:
+                return TypeAdapter(MessageButtons).validate_json(call.result)
+            except ValidationError:
+                return []
+    return []
+
+
 class ChannelNextSteps:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
     async def offer(
-        self, bot: ChannelBot, incoming: IncomingMessage, *, run_id: UUID, steps: list[str]
+        self,
+        bot: ChannelBot,
+        incoming: IncomingMessage,
+        *,
+        run_id: UUID,
+        steps: list[str],
+        buttons: MessageButtons | None = None,
     ) -> None:
         """Post the steps under the answer, a button each.
 
@@ -92,25 +117,42 @@ class ChannelNextSteps:
         offered leave the person typing what they want next, as before.
         """
         try:
-            prompt = await channel_prompt_repo.create(
-                self.db,
-                organization_id=bot.organization_id,
-                bot_id=bot.id,
-                run_id=run_id,
-                platform_chat_id=incoming.platform_chat_id,
-                kind=FOLLOW_UP,
-                choices=steps,
-                chat_type=incoming.chat_type,
+            if buttons:
+                steps = [button.label for button in buttons if not button.url]
+            prompt = (
+                await channel_prompt_repo.create(
+                    self.db,
+                    organization_id=bot.organization_id,
+                    bot_id=bot.id,
+                    run_id=run_id,
+                    platform_chat_id=incoming.platform_chat_id,
+                    kind=FOLLOW_UP,
+                    choices=steps,
+                    chat_type=incoming.chat_type,
+                )
+                if steps
+                else None
             )
+            choices = (
+                [
+                    ChannelChoice(label=step, value=next_value(prompt.id.hex, index))
+                    for index, step in enumerate(steps)
+                ]
+                if prompt
+                else []
+            )
+            if buttons:
+                replies = iter(choices)
+                choices = [
+                    ChannelChoice(label=b.label, value="", url=b.url) if b.url else next(replies)
+                    for b in buttons
+                ]
             await get_adapter(incoming.platform).send_prompt(
                 unseal_bot_token(bot),
                 PromptMessage(
                     platform_chat_id=incoming.platform_chat_id,
                     text=OFFERED,
-                    choices=[
-                        ChannelChoice(label=step, value=next_value(prompt.id.hex, index))
-                        for index, step in enumerate(steps)
-                    ],
+                    choices=choices,
                     bot_id=str(bot.id),
                     api_base_url=bot.api_base_url,
                 ),
@@ -182,8 +224,7 @@ async def offer_after_answer(
     A session and the bot credential are acquired here, never borrowed from the turn.
     """
     from app.db.session import get_db_context
-    from app.repositories import agent_run_repo, conversation_repo
-    from app.services.channels.router import ChannelMessageRouter
+    from app.repositories import conversation_repo
     from app.services.follow_ups import FollowUpService, suggestion_slots
 
     if suggestion_slots.locked():
@@ -203,6 +244,22 @@ async def offer_after_answer(
         steps = await FollowUpService(db).write(message.id, organization_id, channel=incoming)
     if not steps:
         return
+    await _deliver_offer(organization_id, run_id, incoming, steps=steps)
+
+
+async def _deliver_offer(
+    organization_id: UUID,
+    run_id: UUID,
+    incoming: IncomingMessage,
+    *,
+    steps: list[str],
+    buttons: MessageButtons | None = None,
+) -> None:
+    """Check current bot and sender access before posting a deferred offer."""
+    from app.db.session import get_db_context
+    from app.repositories import agent_run_repo
+    from app.services.channels.router import ChannelMessageRouter
+
     # Reload authority after the model call: the bot may have been disabled
     # while it was reading. No ORM identity from that session is reused.
     async with get_db_context() as delivery_db:
@@ -216,7 +273,9 @@ async def offer_after_answer(
             delivery_db, parent, incoming
         ):
             return
-        await ChannelNextSteps(delivery_db).offer(bot, incoming, run_id=run_id, steps=steps)
+        await ChannelNextSteps(delivery_db).offer(
+            bot, incoming, run_id=run_id, steps=steps, buttons=buttons
+        )
 
 
 async def incoming_for_run(
@@ -249,7 +308,12 @@ async def incoming_for_run(
 
 
 async def offer_after_resume(
-    organization_id: UUID, run_id: UUID, bot_id: UUID, platform_chat_id: str
+    organization_id: UUID,
+    run_id: UUID,
+    bot_id: UUID,
+    platform_chat_id: str,
+    *,
+    buttons: MessageButtons | None = None,
 ) -> None:
     """Resolve the original sender after a resumed answer commits, in our own session.
 
@@ -266,4 +330,8 @@ async def offer_after_resume(
         incoming = await incoming_for_run(db, run, bot_id=bot_id, platform_chat_id=platform_chat_id)
         if incoming is None:
             return
-    await offer_after_answer(organization_id, run_id, incoming)
+    if buttons:
+        # Explicit choices need neither a suggestion model nor an available model slot.
+        await _deliver_offer(organization_id, run_id, incoming, steps=[], buttons=buttons)
+    else:
+        await offer_after_answer(organization_id, run_id, incoming)

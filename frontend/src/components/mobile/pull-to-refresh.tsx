@@ -9,7 +9,6 @@ import { RefreshCw } from "lucide-react";
 import { useMounted } from "@/hooks/use-mounted";
 import { isMobileShell, readShellInfo } from "@/lib/desktop/shell";
 import { haptic } from "@/lib/mobile/haptics";
-import { cn } from "@/lib/utils";
 
 /** How far the page is pulled, after damping, before letting go refreshes it. */
 export const PULL_THRESHOLD = 64;
@@ -87,6 +86,7 @@ export function PullToRefresh() {
 
     const onStart = (event: TouchEvent) => {
       if (busy || event.touches.length !== 1 || !atTop(event.target, scroller)) return;
+      if (event.target instanceof Element && event.target.closest("[data-chat-home-inbox]")) return;
       distance.stop();
       start = { x: event.touches[0]!.clientX, y: event.touches[0]!.clientY };
       pulling = false;
@@ -172,9 +172,21 @@ export function PullToRefresh() {
         className="bg-card text-foreground mt-2 rounded-full border p-2 shadow-sm"
         style={{ y, opacity }}
       >
-        <motion.span className="block" style={{ rotate: refreshing ? 0 : rotate }}>
-          <RefreshCw className={cn("h-4 w-4", refreshing && "motion-safe:animate-spin")} />
-        </motion.span>
+        {refreshing ? (
+          <span className="flex h-4 items-center gap-1" data-refreshing>
+            {[0, 1, 2].map((step) => (
+              <span
+                key={step}
+                className="size-1.5 rounded-full bg-current"
+                style={{ animationDelay: step * 110 + "ms" }}
+              />
+            ))}
+          </span>
+        ) : (
+          <motion.span className="block" style={{ rotate }}>
+            <RefreshCw className="size-4" />
+          </motion.span>
+        )}
       </motion.span>
     </div>
   );

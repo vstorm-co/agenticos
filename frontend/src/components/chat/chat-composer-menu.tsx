@@ -1,7 +1,8 @@
 "use client";
 
 import { IconTooltip } from "@/components/ui/tooltip";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject, type TouchEventHandler } from "react";
+import { haptic } from "@/lib/mobile/haptics";
 import { Plus, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/action-sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useComposerOverlay } from "./use-composer-overlay";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { MENU_BUTTON_HOVER, MENU_ITEM_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
@@ -26,6 +28,76 @@ interface ComposerAction {
   run: () => void;
 }
 
+/** Keep a tap on + as the standard sheet. A sustained press can continue
+ * into a picker row, but calls and recording always require their own tap. */
+function usePressAndSlide(
+  panel: RefObject<HTMLDivElement | null>,
+  openSheet: () => void,
+  enabled: boolean,
+) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const selected = useRef<HTMLButtonElement | null>(null);
+
+  function cancel() {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    start.current = null;
+    selected.current?.removeAttribute("data-slide-active");
+    selected.current = null;
+  }
+  useEffect(() => cancel, [enabled]);
+
+  function rowAt(x: number, y: number) {
+    const button = document.elementFromPoint(x, y)?.closest("button[data-slide-picker]:enabled");
+    return button instanceof HTMLButtonElement && panel.current?.contains(button) ? button : null;
+  }
+
+  const onTouchStart: TouchEventHandler<HTMLButtonElement> = (event) => {
+    cancel();
+    const finger = event.touches[0];
+    if (!enabled || !finger || event.touches.length !== 1) return;
+    start.current = { x: finger.clientX, y: finger.clientY };
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      haptic("threshold");
+      openSheet();
+    }, 300);
+  };
+  const onTouchMove: TouchEventHandler<HTMLButtonElement> = (event) => {
+    const origin = start.current;
+    const finger = event.touches[0];
+    if (!origin || !finger || event.touches.length !== 1) return cancel();
+    const distance = Math.hypot(finger.clientX - origin.x, finger.clientY - origin.y);
+    if (timer.current !== null) {
+      if (distance > 12) cancel();
+      return;
+    }
+    const next = distance > 24 ? rowAt(finger.clientX, finger.clientY) : null;
+    if (next === selected.current) return;
+    selected.current?.removeAttribute("data-slide-active");
+    selected.current = next;
+    if (next) {
+      next.setAttribute("data-slide-active", "");
+      haptic("selection");
+    }
+  };
+  const onTouchEnd: TouchEventHandler<HTMLButtonElement> = (event) => {
+    const current = selected.current;
+    const finger = event.changedTouches[0];
+    if (start.current && timer.current === null) event.preventDefault();
+    cancel();
+    if (
+      current &&
+      finger &&
+      !event.touches.length &&
+      rowAt(finger.clientX, finger.clientY) === current
+    )
+      current.click();
+  };
+  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: cancel };
+}
+
 /**
  * Secondary controls use a small anchored panel, not an always-visible toolbar.
  * On a phone the panel is an action sheet from the bottom edge instead: the
@@ -34,26 +106,40 @@ interface ComposerAction {
 export function ChatComposerMenu({
   actions,
   disabled,
+  marked,
   children,
 }: {
   actions: readonly ComposerAction[];
   disabled?: boolean;
+  /** Something is chosen behind the `+` - the chat's project - named as the trigger's title. */
+  marked?: string;
   children?: ReactNode;
 }) {
   const input = useTranslations("chat.input");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useComposerOverlay();
   const panel = useRef<HTMLDivElement>(null);
   const phone = usePhoneLayout();
+  const slide = usePressAndSlide(panel, () => setOpen(true), phone && !disabled);
   const trigger = (
     <button
       type="button"
       disabled={disabled}
       data-chat-attach-trigger
+      data-no-edge-swipe
+      {...(phone ? slide : {})}
       aria-label={input("addToMessage")}
+      title={marked}
       onClick={phone ? () => setOpen(true) : undefined}
-      className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
+      className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 max-md:touch-none max-md:select-none max-md:[-webkit-touch-callout:none]"
     >
       <Plus className="size-5 transition-transform duration-150" aria-hidden />
+      {marked && (
+        <span
+          data-testid="composer-project-mark"
+          aria-hidden
+          className="bg-foreground absolute top-1.5 right-1.5 size-1.5 rounded-full"
+        />
+      )}
     </button>
   );
 
@@ -62,18 +148,28 @@ export function ChatComposerMenu({
       <>
         {trigger}
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" className="bg-background rounded-t-3xl">
+          <SheetContent
+            side="bottom"
+            focusContent
+            className="bg-background overflow-hidden rounded-t-3xl aria-hidden:invisible"
+          >
             <ActionSheetHeader
               title={input("addToMessage")}
               closeLabel={input("closeSheet")}
               onClose={() => setOpen(false)}
             />
-            <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
+            <div
+              ref={panel}
+              className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 pt-2 pb-4"
+            >
               {actions.length > 0 && (
                 <ActionSheetGroup>
                   {actions.map((action) => (
                     <ActionSheetButton
                       key={action.key}
+                      slidePicker={["camera", "photos", "files", "attach", "project"].includes(
+                        action.key,
+                      )}
                       icon={action.icon}
                       label={action.label}
                       hint={action.muted ? action.description : undefined}

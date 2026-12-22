@@ -1,9 +1,18 @@
 """`agent.run`: ask an agent - one from the catalog, or one configured in the step.
 
-**A catalog agent is pinned.** The step names an agent *and* one of its
-published versions, and there is no way to say "whatever is published now": a
-workflow that was reviewed against version 4 keeps running version 4 until
-someone edits the step.
+**A catalog agent is pinned, or follows the live version.** The step names an
+agent *and* one of its published versions: a workflow that was reviewed against
+version 4 keeps running version 4 until someone edits the step. Or it sets
+`follow_live`, and each run resolves the version the agent has published *then*
+- the one a direct run of that agent would use. Publishing a workflow checks
+that the live version is runnable by its author, and a run whose live version
+cannot run (the agent was archived, never published, switched off, or the
+principal lost `agents:run`) fails the step with that reason; it never falls back
+to an older version. The run records the version it resolved, and a step's
+conversation is keyed by it, so each live version starts a fresh one, as
+re-pinning does. A bundle export keeps `follow_live`; the legacy portable
+workflow export drops the whole `agent` object, as it does a pin, so an import
+chooses the agent again.
 
 **An agent configured here is the workflow's own.** Its spec - model,
 instructions, capabilities, knowledge, MCP servers - is the step's `inline`
@@ -42,14 +51,22 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from jsonschema import exceptions as jsonschema_errors
-from jsonschema import validators
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_ai import StructuredDict
 from pydantic_ai.messages import BinaryContent
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
+from app.agents.output_schema import runnable_output_schema
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
@@ -73,7 +90,8 @@ from app.workflows.contracts.results import (
     Waiting,
     WorkflowError,
 )
-from app.workflows.nodes._model_step import outcome
+from app.workflows.nodes._approvals import notify_question
+from app.workflows.nodes._model_step import outcome, schema_problems
 
 logger = logging.getLogger(__name__)
 
@@ -90,14 +108,30 @@ _IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/webp", "image/gif"})
 
 
 class AgentVersionPin(BaseModel):
-    """One agent, at one of its published versions."""
+    """One agent, at one of its published versions or at whichever is live."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     agent_id: UUID = Field(json_schema_extra={"x-resource": "agent"})
-    version_id: UUID = Field(
-        json_schema_extra={"x-resource": "agent_version", "x-resource-parent": "agent_id"}
+    version_id: UUID | None = Field(
+        default=None,
+        json_schema_extra={"x-resource": "agent_version", "x-resource-parent": "agent_id"},
+        description="The published version this step runs, whatever is published since.",
     )
+    follow_live: bool = Field(
+        default=False,
+        description=(
+            "Run the version the agent has published when the step runs, in place of a "
+            "fixed one. Exactly one of this and `version_id` is set. A run whose live "
+            "version cannot run fails the step."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _one_version(self) -> AgentVersionPin:
+        if self.follow_live == (self.version_id is not None):
+            raise ValueError("Pick a published version or follow the live one, not both or neither")
+        return self
 
 
 class AgentRunConfig(NodeMonetaryConfig):
@@ -108,7 +142,10 @@ class AgentRunConfig(NodeMonetaryConfig):
     agent: AgentVersionPin | None = Field(
         default=None,
         json_schema_extra={"x-resource": "agent", "x-resource-object": True},
-        description="An agent from the catalog, and the published version this step runs.",
+        description=(
+            "An agent from the catalog, and the version this step runs: a fixed one or "
+            "always the live one."
+        ),
     )
     inline: AgentSpec | None = Field(
         default=None,
@@ -183,13 +220,25 @@ async def check_resources(
         return [("inline", problem) for problem in problems]
     if config.agent is None:  # pragma: no cover - `_one_agent` holds one of the two
         return []
+    registry = AgentRegistryService(db)
     try:
-        await AgentRegistryService(db).get_pinned_spec(
-            ctx, config.agent.agent_id, config.agent.version_id
-        )
+        if config.agent.version_id is None:  # `follow_live`: `_one_version` holds one of the two
+            await registry.get_runnable_spec(ctx, config.agent.agent_id)
+        else:
+            await registry.get_pinned_spec(ctx, config.agent.agent_id, config.agent.version_id)
     except AppException as exc:
         return [("agent", exc.message)]
     return []
+
+
+def check_config(config: BaseModel) -> list[tuple[str, str]]:
+    """Refuse an answer format the validator cannot check, asked for here or by the
+    agent configured here."""
+    if not isinstance(config, AgentRunConfig):
+        return []
+    return schema_problems("structured_output_schema", config.structured_output_schema) + (
+        schema_problems("inline", config.inline.output_schema) if config.inline is not None else []
+    )
 
 
 def _prompt(node_input: AgentRunInput) -> str:
@@ -210,20 +259,19 @@ def _prompt(node_input: AgentRunInput) -> str:
 
 
 def _structured(answer: dict[str, Any] | None, schema: dict[str, Any]) -> dict[str, Any] | Failed:
-    """The agent's object if it satisfies `schema`, or why it does not."""
+    """The agent's object if it satisfies `schema`, or why it does not.
+
+    Checked by the validator the run's own answer went through, on the same
+    relaxed copy for a step published before its schema was refused.
+    """
     if answer is None:
         return _mismatch("The agent answered in text, not with an object")
-    error = jsonschema_errors.best_match(
-        validators.validator_for(schema)(schema).iter_errors(answer)
-    )
-    if error is not None:
-        # The path and the rule broken, not the message: it quotes the offending
-        # value, and the value is the agent's answer.
-        return _mismatch(
-            "The answer does not match the schema",
-            path="/".join(str(part) for part in error.absolute_path),
-            rule=str(error.validator),
-        )
+    runnable, _ = runnable_output_schema(schema)
+    try:
+        TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(answer)
+    except ValidationError:
+        # Not the error: it quotes the offending values, and they are the agent's answer.
+        return _mismatch("The answer does not match the schema")
     return answer
 
 
@@ -293,13 +341,27 @@ async def _images(refs: tuple[FileRef, ...]) -> list[BinaryContent] | Failed:
 
 
 async def _pinned(db: AsyncSession, config: AgentRunConfig) -> tuple[UUID, UUID] | Failed:
-    """The agent and version this step runs: the catalog pin, or the version of the
-    agent configured here that matches its spec, published first if it changed."""
+    """The agent and version this step runs: the catalog pin, the version the agent
+    has published now when the step follows it, or the version of the agent
+    configured here that matches its spec, published first if it changed.
+
+    Raises:
+        AppException: The agent a step follows cannot run its live version.
+    """
+    current = context.current()
     if config.inline is None:
         if config.agent is None:  # pragma: no cover - `_one_agent` holds one of the two
             raise AssertionError("an agent.run config with no agent")
+        if config.agent.follow_live:
+            _, _, live = await AgentRegistryService(db).get_runnable_spec(
+                current.auth, config.agent.agent_id
+            )
+            return config.agent.agent_id, live
+        if (
+            config.agent.version_id is None
+        ):  # pragma: no cover - `_one_version` holds one of the two
+            raise AssertionError("a pin with neither a version nor follow_live")
         return config.agent.agent_id, config.agent.version_id
-    current = context.current()
     if current.workflow_id is None:
         return Failed(
             error=WorkflowError(
@@ -412,6 +474,8 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
                     check_model_request=source_guard.check_request,
                 )
                 answer = answers[0] if answers else None
+            if run.status == RunStatus.AWAITING_ANSWER.value:
+                await notify_question(db, run)
     except GuardrailBlocked as exc:
         return Failed(
             error=WorkflowError(code="AGENT_GUARDRAIL_BLOCKED", message=str(exc), bypassable=False)

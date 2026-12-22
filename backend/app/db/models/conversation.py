@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from sqlalchemy import (
     BigInteger,
@@ -97,6 +97,11 @@ class Conversation(Base, TimestampMixin):
         ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'::uuid[]")
     )
     """Agents reserved when their console prompt is committed, before the first answer."""
+    container_upload_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
+    )
+    """Cumulative direct uploads, which have no chat_files blob to count."""
+
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     forked_from_conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
@@ -533,6 +538,7 @@ class ScriptCallEntry(TypedDict):
     args: dict[str, Any]
     result: str
     outcome: str
+    ui_visibility: NotRequired[str]
 
 
 class ScriptCalls(TypedDict):
@@ -581,6 +587,8 @@ class ToolCall(Base):
     tool_name: Mapped[str] = mapped_column(String(100), nullable=False)
     tool_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     presentation_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # `redacted` or `private`; NULL is public.
+    ui_visibility: Mapped[str | None] = mapped_column(String(8), nullable=True)
     args: Mapped[dict[str, object]] = mapped_column(ChatJSONB, nullable=False, default=dict)
     result: Mapped[str | None] = mapped_column(Text, nullable=True)
     script_calls: Mapped[ScriptCalls | None] = mapped_column(ChatJSONB, nullable=True)

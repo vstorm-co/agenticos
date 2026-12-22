@@ -148,6 +148,10 @@ describe("SidebarShell", () => {
 
   it("leaves the bell to the phone's top bar in the drawer", () => {
     renderShell({ drawer: true });
+    expect(screen.getByRole("link", { name: /Guided setup/ })).toHaveAttribute(
+      "href",
+      "/onboarding",
+    );
     expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
   });
 
@@ -182,13 +186,12 @@ describe("SidebarShell", () => {
   });
 });
 
-it("shows the running console version to a deployment administrator in the column", () => {
+it("keeps the running console version out of the column when nothing is newer", () => {
+  // Since round 3 the number is the account menu's last line; the column only
+  // shows an update waiting (console-version.test.tsx).
   auth.user.is_app_admin = true;
-  const { unmount } = renderShell();
-  expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
-  unmount();
-  renderShell({ collapsed: true });
-  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
+  renderShell();
+  expect(screen.queryByText(`v${version}`)).toBeNull();
 });
 
 it("leaves the running console version out of a member's column", () => {

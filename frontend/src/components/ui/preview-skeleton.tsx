@@ -1,23 +1,29 @@
 import { cn } from "@/lib/utils";
 
-/** Reserve the preview's footprint; motion settles even if the renderer is slow. */
-export function PreviewSkeleton({ className }: { className?: string }) {
+/** One uninterrupted surface until the image or document is ready to paint. */
+export function PreviewSkeleton({
+  className,
+  label,
+  leaving = false,
+}: {
+  className?: string;
+  /** Omit when the surrounding viewer already announces its loading state. */
+  label?: string;
+  leaving?: boolean;
+}) {
   return (
     <div
-      aria-hidden
+      role={label ? "status" : undefined}
+      aria-label={label}
+      aria-busy={label ? true : undefined}
+      aria-hidden={label ? undefined : true}
       data-preview-skeleton
+      data-leaving={leaving || undefined}
       className={cn(
-        "bg-background absolute inset-0 overflow-hidden rounded-lg p-4 motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]",
+        "skeleton-sheen bg-muted pointer-events-none absolute inset-0 overflow-hidden rounded-lg transition-opacity duration-300 ease-out motion-reduce:transition-none",
+        leaving && "opacity-0",
         className,
       )}
-    >
-      <div className="bg-muted h-2.5 w-2/5 rounded" />
-      <div className="bg-muted mt-3 h-2 w-3/5 rounded" />
-      <div className="mt-5 grid h-3/5 grid-cols-3 gap-3">
-        <div className="bg-muted/60 rounded-md" />
-        <div className="bg-muted/60 rounded-md" />
-        <div className="bg-muted/60 rounded-md" />
-      </div>
-    </div>
+    />
   );
 }

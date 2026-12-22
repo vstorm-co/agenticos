@@ -32,6 +32,9 @@ from sqlalchemy.sql import text
 
 from app.db.base import Base, TimestampMixin
 
+DEFAULT_FILE_TOTAL_MB = 3072
+DEFAULT_SINGLE_FILE_MB = 100
+
 SIGNUP_CONSTRAINT = "deployment_settings_singleton_key"
 """The unique constraint the singleton upsert conflicts on.
 
@@ -50,6 +53,11 @@ class DeploymentSettings(Base, TimestampMixin):
         CheckConstraint(
             "onboarding_current_step IS NULL OR onboarding_current_step = 'admin.deployment'",
             name="onboarding_step",
+        ),
+        CheckConstraint(
+            "(default_organization_role = 'custom') = "
+            "(default_organization_custom_role_id IS NOT NULL)",
+            name="default_custom_role",
         ),
     )
 
@@ -152,6 +160,11 @@ class DeploymentSettings(Base, TimestampMixin):
     counts, because it is one.
     """
 
+    max_single_file_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_project_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_chat_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_knowledge_base_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
     max_agents_per_organization: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """How many agents one organization may hold, or null for no ceiling.
 
@@ -218,6 +231,18 @@ class DeploymentSettings(Base, TimestampMixin):
         String(16), nullable=False, default="member", server_default=text("'member'")
     )
     """The role a new account joins `default_organization_id` with. Never `owner`."""
+
+    default_organization_custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    """The default organization's custom role, set exactly when the role is `custom`.
+
+    RESTRICT, so the role cannot be deleted while new accounts are given it.
+    Changing the default organization returns the role to `member`, since a
+    custom role belongs to one organization.
+    """
 
     allowed_email_domains: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")

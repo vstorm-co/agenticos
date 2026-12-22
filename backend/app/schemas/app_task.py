@@ -13,6 +13,55 @@ MAX_STATE_BYTES = 64 * 1024
 """The most a page may save as a task's answers, as JSON."""
 
 
+class ProjectFiling(BaseSchema):
+    """Where the authenticated console files one confirmed workflow submission."""
+
+    project_id: UUID
+    root: str = Field(min_length=1, max_length=280)
+    group_by: str | None = Field(default=None, pattern=r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$")
+    collision: Literal["timestamp", "fail"] = "timestamp"
+    layout: Literal["flat", "separate"] = "flat"
+
+    @model_validator(mode="after")
+    def safe_root(self) -> Self:
+        if any(not valid_folder_name(part) for part in self.root.split("/")):
+            raise ValueError("Choose a relative Project folder without hidden or empty components")
+        return self
+
+
+def valid_folder_name(value: str) -> bool:
+    return (
+        0 < len(value) <= 144
+        and len(value.encode("utf-8")) <= 255
+        and value == value.strip()
+        and not value.startswith(".")
+        and not value.endswith(".")
+        and all(char.isprintable() and char not in '/\\:*?"<>|' for char in value)
+    )
+
+
+class ProjectFilingUpdate(BaseSchema):
+    workflow_id: UUID
+    destination: ProjectFiling | None
+
+
+class AutomaticAppTaskCreate(BaseSchema):
+    workflow_id: UUID
+    request_id: UUID
+    destination: ProjectFiling
+
+
+class AppTaskFiling(ProjectFiling):
+    workflow_id: UUID
+    reserved: bool = False
+
+
+class AppTaskRedelivery(BaseSchema):
+    """Correct a missing or invalid output name before the first folder reservation."""
+
+    group_name: str = Field(min_length=1, max_length=144)
+
+
 class AppTaskDestination(BaseSchema):
     """Where a task's files go: a folder of a Project, or the person's own task.
 
@@ -123,6 +172,8 @@ class AppTaskSummary(BaseSchema):
     id: UUID
     artifact_id: UUID
     app_title: str
+    automatic: bool = False
+    pending_group: str | None = None
     project_id: UUID | None
     folder: str | None
     title: str
@@ -132,6 +183,10 @@ class AppTaskSummary(BaseSchema):
     created_by_name: str | None
     workflow_ids: list[UUID]
     workflow_names: list[str]
+    conversation_id: UUID | None = Field(
+        default=None,
+        description="The conversation the App's agent actions continue for this task, once one ran",
+    )
     run_count: int
     deliverable_count: int
     created_at: datetime

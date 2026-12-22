@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import messages from "../../../messages/en.json";
 import { PaginationBar } from "./pagination-bar";
 
@@ -21,12 +22,16 @@ describe("PaginationBar", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("keeps an explicit primary-list footer for zero records", () => {
-    renderBar({ total: 0, showSinglePage: true });
-    expect(screen.getByText("0–0 of 0")).toBeInTheDocument();
-    expect(screen.getByText("1 / 1")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: messages.ui.previousPage })).toBeDisabled();
-    expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeDisabled();
+  it("renders nothing over one page, where there is nowhere to go", () => {
+    const { container } = renderBar({ page: 0, pageSize: 50, total: 3 });
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("still shows the way back from a page past the last", () => {
+    renderBar({ page: 2, pageSize: 50, total: 3 });
+
+    expect(screen.getByRole("button", { name: messages.ui.previousPage })).toBeEnabled();
   });
 
   it("says which slice of the whole it is showing", () => {
@@ -59,4 +64,28 @@ describe("PaginationBar", () => {
 
     expect(screen.getByRole("button", { name: messages.ui.nextPage })).toBeDisabled();
   });
+});
+
+it("offers only valid nearby page numbers on phones and keeps the current page announced", async () => {
+  const media = window.matchMedia.bind(window);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    ...media(query),
+    matches: query === PHONE_QUERY,
+  }));
+  try {
+    const onPage = vi.fn();
+    const user = userEvent.setup();
+    const view = renderBar({ page: 9, total: 500, onPage });
+    expect(screen.getByRole("button", { name: "Page 10" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("button", { name: "Page 11" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Page 10" }));
+    await user.click(screen.getByRole("button", { name: "Page 8" }));
+    expect(onPage.mock.calls).toEqual([[7]]);
+    view.unmount();
+    renderBar({ page: 0, total: 60, isLoading: true });
+    expect(screen.getByRole("button", { name: "Page 2" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Page 3" })).not.toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

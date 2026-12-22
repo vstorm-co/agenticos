@@ -14,6 +14,7 @@ import pytest
 from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -41,7 +42,9 @@ def test_creating_a_workflow_is_a_global_permission_and_not_every_role_holds_it(
     creators = {
         role
         for role in OrgRoleName
-        if AuthContext(uuid.uuid4(), uuid.uuid4(), role).has(Perm.WORKFLOWS_CREATE)
+        if PrincipalService.holds(
+            AuthContext(uuid.uuid4(), uuid.uuid4(), role), Perm.WORKFLOWS_CREATE
+        )
     }
     assert creators == {
         OrgRoleName.OWNER,
@@ -53,15 +56,15 @@ def test_creating_a_workflow_is_a_global_permission_and_not_every_role_holds_it(
 
 def test_a_viewer_and_an_operator_never_edit_a_workflow_by_role():
     for role in (OrgRoleName.VIEWER, OrgRoleName.OPERATOR):
-        assert _ctx(role).scope_for(Perm.WORKFLOWS_EDIT) is Scope.NONE
+        assert PrincipalService.scope_for(_ctx(role), Perm.WORKFLOWS_EDIT) is Scope.NONE
 
 
 def test_running_a_workflow_is_a_distinct_authority_from_editing_it():
     """The precedent is `AGENTS_RUN`: an operator may cause a workflow to run
     without ever being able to change its graph."""
     ctx = _ctx(OrgRoleName.OPERATOR)
-    assert ctx.has(Perm.WORKFLOWS_RUN)
-    assert not ctx.has(Perm.WORKFLOWS_EDIT)
+    assert PrincipalService.holds(ctx, Perm.WORKFLOWS_RUN)
+    assert not PrincipalService.holds(ctx, Perm.WORKFLOWS_EDIT)
 
 
 async def test_a_member_edits_their_own_workflow_but_not_a_colleagues():

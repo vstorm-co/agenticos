@@ -27,6 +27,7 @@ from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.schemas.group import GroupCreate
 from app.services.access import SKILL, resolve_access
+from app.services.authz.principals import PrincipalService
 from app.services.directory import DirectoryMappingService, DirectorySyncService
 from app.services.group import GroupService
 from app.services.member import MemberService
@@ -63,6 +64,13 @@ async def _org(db, *, personal: bool = False) -> tuple[Organization, User]:
     db.add(OrganizationMember(organization_id=org.id, user_id=owner.id, role="owner"))
     await db.flush()
     return org, owner
+
+
+async def _owner_ctx(db, org: Organization, owner: User) -> AuthContext:
+    membership = await member_repo.get(db, organization_id=org.id, user_id=owner.id)
+    return PrincipalService(db).from_request(
+        user=owner, membership=membership, organization_id=org.id
+    )
 
 
 async def _member(db, org: Organization, *, role: str = "member", source: str = "manual") -> User:
@@ -329,17 +337,29 @@ class TestGroupService:
     async def test_a_duplicate_name_is_a_conflict_not_a_500(self, db):
         org, owner = await _org(db)
         service = GroupService(db)
-        await service.create(org.id, owner.id, GroupCreate(name="Finance"))
+        await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Finance"),
+        )
 
         with pytest.raises(AlreadyExistsError):
-            await service.create(org.id, owner.id, GroupCreate(name="Finance"))
+            await service.create(
+                AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+                GroupCreate(name="Finance"),
+            )
 
     async def test_listing_counts_members_and_orders_by_name(self, db):
         org, owner = await _org(db)
         member = await _member(db, org)
         service = GroupService(db)
-        zeta = await service.create(org.id, owner.id, GroupCreate(name="Zeta"))
-        await service.create(org.id, owner.id, GroupCreate(name="Alpha"))
+        zeta = await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Zeta"),
+        )
+        await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Alpha"),
+        )
         await service.add_member(
             org.id,
             zeta.id,
@@ -347,7 +367,9 @@ class TestGroupService:
             AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
         )
 
-        listed = await service.list_groups(org.id, member.id)
+        listed = await service.list_groups(
+            AuthContext(user_id=member.id, organization_id=org.id, role="member")
+        )
 
         assert [(group.name, count) for group, count in listed] == [("Alpha", 0), ("Zeta", 1)]
 
@@ -355,7 +377,10 @@ class TestGroupService:
     async def test_only_members_of_the_organization_join_its_groups(self, db):
         org, owner = await _org(db)
         outsider = await _user(db)
-        group = await GroupService(db).create(org.id, owner.id, GroupCreate(name="Finance"))
+        group = await GroupService(db).create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Finance"),
+        )
 
         with pytest.raises(BadRequestError):
             await GroupService(db).add_member(
@@ -415,14 +440,26 @@ class TestGroupService:
 
         org, owner = await _org(db)
         service = GroupService(db)
-        await service.create(org.id, owner.id, GroupCreate(name="Finance"))
-        ops = await service.create(org.id, owner.id, GroupCreate(name="Ops"))
+        await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Finance"),
+        )
+        ops = await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Ops"),
+        )
 
         with pytest.raises(AlreadyExistsError):
-            await service.update(org.id, ops.id, owner.id, GroupUpdate(name="Finance"))
+            await service.update(
+                AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+                ops.id,
+                GroupUpdate(name="Finance"),
+            )
 
         renamed, count = await service.update(
-            org.id, ops.id, owner.id, GroupUpdate(description="Runs things")
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            ops.id,
+            GroupUpdate(description="Runs things"),
         )
         assert (renamed.name, renamed.description, count) == ("Ops", "Runs things", 0)
 
@@ -430,7 +467,10 @@ class TestGroupService:
         org, owner = await _org(db)
         member = await _member(db, org)
         service = GroupService(db)
-        group = await service.create(org.id, owner.id, GroupCreate(name="Finance"))
+        group = await service.create(
+            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            GroupCreate(name="Finance"),
+        )
         await service.add_member(
             org.id,
             group.id,
@@ -438,7 +478,10 @@ class TestGroupService:
             AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
         )
 
-        listed = await service.list_members(org.id, group.id, member.id)
+        listed = await service.list_members(
+            AuthContext(user_id=member.id, organization_id=org.id, role="member"),
+            group.id,
+        )
         assert [(row.user_id, email) for row, email, _ in listed] == [(member.id, member.email)]
 
         await service.remove_member(
@@ -447,7 +490,13 @@ class TestGroupService:
             member.id,
             AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
         )
-        assert await service.list_members(org.id, group.id, owner.id) == []
+        assert (
+            await service.list_members(
+                AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+                group.id,
+            )
+            == []
+        )
 
         await service.delete(
             AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
@@ -474,7 +523,9 @@ class TestMembershipsAnAdministratorOwns:
         org, owner = await _org(db)
         member = await _member(db, org, role="viewer", source="directory")
 
-        await MemberService(db).change_role(org.id, member.id, "builder", owner.id)
+        await MemberService(db).change_role(
+            org.id, member.id, "builder", _dir_ctx(owner, org, OrgRoleName.OWNER.value)
+        )
 
         membership = await _membership(db, org, member)
         assert membership is not None
@@ -490,7 +541,9 @@ class TestMembershipsAnAdministratorOwns:
         db.add(GroupMember(group_id=elsewhere.id, user_id=member.id))
         await db.flush()
 
-        await MemberService(db).remove(org.id, member.id, owner.id)
+        await MemberService(db).remove(
+            org.id, member.id, _dir_ctx(owner, org, OrgRoleName.OWNER.value)
+        )
 
         assert set(await _group_rows(db, member)) == {elsewhere.id}
 
@@ -672,18 +725,22 @@ class TestDirectorySync:
         assert not await sync.admits([])
 
 
+def _dir_ctx(user: User, org: Organization, role: str) -> AuthContext:
+    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+
+
 class TestDirectoryMappingService:
     async def test_an_owner_maps_a_group_and_sees_it_listed_with_the_group_name(self, db):
         org, owner = await _org(db)
         group = await _group(db, org)
         service = DirectoryMappingService(db)
+        owner_ctx = _dir_ctx(owner, org, OrgRoleName.OWNER.value)
 
         mapping, name = await service.create(
-            org.id,
-            owner.id,
+            owner_ctx,
             DirectoryMappingCreate(external_group=FINANCE, role="admin", group_id=group.id),
         )
-        listed = await service.list_mappings(org.id, owner.id)
+        listed = await service.list_mappings(owner_ctx)
 
         assert name == "Finance"
         assert mapping.external_group == FINANCE.casefold()
@@ -692,14 +749,14 @@ class TestDirectoryMappingService:
     async def test_mapping_the_same_group_twice_is_a_conflict(self, db):
         org, owner = await _org(db)
         service = DirectoryMappingService(db)
+        owner_ctx = _dir_ctx(owner, org, OrgRoleName.OWNER.value)
         await service.create(
-            org.id, owner.id, DirectoryMappingCreate(external_group=FINANCE, role="member")
+            owner_ctx, DirectoryMappingCreate(external_group=FINANCE, role="member")
         )
 
         with pytest.raises(AlreadyExistsError):
             await service.create(
-                org.id,
-                owner.id,
+                owner_ctx,
                 DirectoryMappingCreate(external_group=FINANCE.upper(), role="viewer"),
             )
 
@@ -709,23 +766,25 @@ class TestDirectoryMappingService:
         org, owner = await _org(db)
         admin = await _member(db, org, role=OrgRoleName.ADMIN.value)
         service = DirectoryMappingService(db)
+        owner_ctx = _dir_ctx(owner, org, OrgRoleName.OWNER.value)
+        admin_ctx = _dir_ctx(admin, org, OrgRoleName.ADMIN.value)
 
         with pytest.raises(AuthorizationError):
             await service.create(
-                org.id, admin.id, DirectoryMappingCreate(external_group=ADMINS, role="admin")
+                admin_ctx, DirectoryMappingCreate(external_group=ADMINS, role="admin")
             )
 
         owners_mapping, _ = await service.create(
-            org.id, owner.id, DirectoryMappingCreate(external_group=ADMINS, role="admin")
+            owner_ctx, DirectoryMappingCreate(external_group=ADMINS, role="admin")
         )
         with pytest.raises(AuthorizationError):
-            await service.delete(org.id, owners_mapping.id, admin.id)
+            await service.delete(admin_ctx, owners_mapping.id)
 
         mine, _ = await service.create(
-            org.id, admin.id, DirectoryMappingCreate(external_group=FINANCE, role="builder")
+            admin_ctx, DirectoryMappingCreate(external_group=FINANCE, role="builder")
         )
-        await service.delete(org.id, mine.id, admin.id)
-        remaining = [row.id for row, _ in await service.list_mappings(org.id, owner.id)]
+        await service.delete(admin_ctx, mine.id)
+        remaining = [row.id for row, _ in await service.list_mappings(owner_ctx)]
         assert remaining == [owners_mapping.id]
 
     @pytest.mark.security
@@ -736,8 +795,7 @@ class TestDirectoryMappingService:
 
         with pytest.raises(BadRequestError):
             await DirectoryMappingService(db).create(
-                org.id,
-                owner.id,
+                _dir_ctx(owner, org, OrgRoleName.OWNER.value),
                 DirectoryMappingCreate(external_group=FINANCE, role="member", group_id=foreign.id),
             )
 
@@ -746,7 +804,6 @@ class TestDirectoryMappingService:
 
         with pytest.raises(BadRequestError):
             await DirectoryMappingService(db).create(
-                personal.id,
-                owner.id,
+                _dir_ctx(owner, personal, OrgRoleName.OWNER.value),
                 DirectoryMappingCreate(external_group=FINANCE, role="member"),
             )

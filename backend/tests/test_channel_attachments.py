@@ -31,6 +31,7 @@ from pydantic_ai_backends import StateBackend
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.db.models.chat_file import ChatFile
+from app.services.attachment_reading import AttachmentReader
 from app.services.channels.attachments import (
     MAX_OUTBOUND_BYTES,
     MAX_OUTBOUND_FILES,
@@ -56,10 +57,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture(autouse=True)
 def _no_question_waiting() -> Iterator[None]:
-    """No run in these chats is parked on a question, so every message is a turn."""
+    """No run in these chats is parked on a question, so every message is a turn.
+
+    And the organization reads attachments with the built-in reader.
+    """
     with (
         patch("app.services.channels.router.ChannelPrompts.reply", AsyncMock(return_value=False)),
         patch("app.services.channels.observation.observe", AsyncMock()),
+        patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=AttachmentReader.builtin()),
+        ),
     ):
         yield
 
@@ -174,6 +182,7 @@ def _channel(agent_router: Any, rows: list[Any]) -> Iterator[None]:
             attachments: list[Any],
             *,
             user_id: uuid.UUID,
+            organization_id: uuid.UUID | None = None,
             max_bytes: int | None = None,
         ) -> tuple[list[Any], list[str]]:
             stored = [
@@ -260,6 +269,37 @@ class TestReceivingWhatSomebodySent:
         assert refused == []
         assert service.uploads.upload.await_args.kwargs["filename"] == "report.csv"
 
+    @pytest.mark.parametrize(
+        ("organization", "stored_as"),
+        [
+            (AttachmentReader.builtin(), AttachmentReader.builtin()),
+            (
+                AttachmentReader(kind="connection", connection_id=uuid.uuid4()),
+                AttachmentReader(kind="none"),
+            ),
+        ],
+        ids=["built-in-now", "connection-at-the-turn"],
+    )
+    async def test_a_parser_connection_waits_for_the_agent_the_turn_resolves(
+        self, organization: AttachmentReader, stored_as: AttachmentReader
+    ):
+        """The agent is named after the files are stored, and may not read with the
+        organization's outside parser (Codex on #3991)."""
+        service = _service()
+        with patch(
+            "app.services.attachment_reading.AttachmentReadingService.organization_reader",
+            AsyncMock(return_value=organization),
+        ):
+            await service.receive(
+                _adapter(),
+                "t",
+                [_attachment()],
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+            )
+
+        assert service.uploads.upload.await_args.kwargs["reader"] == stored_as
+
     async def test_the_bot_token_is_what_fetches_it(self):
         """Slack's file URLs are private; an unauthenticated GET answers with a
         sign-in page rather than a 401."""
@@ -300,11 +340,14 @@ class TestReceivingWhatSomebodySent:
         assert "too large" in refused[0].lower()
         adapter.download_attachment.assert_not_called()
 
-    async def test_the_bytes_are_checked_as_well_as_the_claim(self):
+    async def test_the_bytes_are_checked_as_well_as_the_claim(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """A claim is not a measurement: a platform that under-reported the size,
         or a handle that resolved to something else, is caught here."""
         service = _service()
-        adapter = _adapter(downloads=b"x" * (60 * 1024 * 1024))
+        monkeypatch.setattr(settings, "CHAT_MAX_UPLOAD_SIZE_MB", 1)
+        adapter = _adapter(downloads=b"x" * (1024 * 1024 + 1))
 
         stored, refused = await service.receive(
             adapter, "t", [_attachment(size=10)], user_id=uuid.uuid4()
@@ -665,65 +708,58 @@ class TestChoosingWhatToSendBack:
 
         assert delivered.attachments[0].mime_type == "application/octet-stream"
 
-    async def test_a_dotfile_that_was_already_there_is_not_sent_again(self):
-        """A dotfile is listed like any other, so a `.env` written
-        before the turn was absent from the snapshot - and rewriting it during the
-        turn read as new and would have been posted into the channel."""
+    @pytest.mark.parametrize(
+        ("path", "before", "after"),
+        [
+            # A dotfile is listed like any other, so a `.env` written before the turn was
+            # absent from the snapshot - and rewriting it read as new and would have been
+            # posted into the channel.
+            pytest.param("/.env", "A=1", "A=2", id="a-dotfile"),
+            # Rewriting a script it is iterating on is ordinary work, and posting it every
+            # turn would fill the channel with the same attachment.
+            pytest.param("/run.py", "print(1)", "print(2)", id="a-script"),
+        ],
+    )
+    async def test_a_file_that_was_already_there_is_not_sent_again(
+        self, path: str, before: str, after: str
+    ) -> None:
         document = StateBackend()
         workspace = document_workspace(document)
-        _write(document, "/.env", "A=1")
-        before = await workspace_snapshot(workspace)
-        _write(document, "/.env", "A=2")
+        _write(document, path, before)
+        snapshot = await workspace_snapshot(workspace)
+        _write(document, path, after)
 
-        assert (await files_written(workspace, before)).attachments == []
+        assert (await files_written(workspace, snapshot)).attachments == []
 
-    async def test_a_file_that_was_already_there_is_not_sent_again(self):
-        """Rewriting a script it is iterating on is ordinary work, and posting it
-        every turn would fill the channel with the same attachment."""
-        document = StateBackend()
-        workspace = document_workspace(document)
-        _write(document, "/run.py", "print(1)")
-        before = await workspace_snapshot(workspace)
-        _write(document, "/run.py", "print(2)")
-
-        assert (await files_written(workspace, before)).attachments == []
-
-    async def test_the_users_own_upload_is_not_posted_back_at_them(self):
-        document = StateBackend()
-        workspace = document_workspace(document)
-        before = await workspace_snapshot(workspace)
-        _write(document, "/uploads/theirs.csv", "a,b")
-
-        assert (await files_written(workspace, before)).attachments == []
-
-    async def test_a_materialised_skill_is_not_the_agents_work(self):
-        document = StateBackend()
-        workspace = document_workspace(document)
-        before = await workspace_snapshot(workspace)
-        _write(document, "/workspace/skills/refunds/SKILL.md", "---\nname: refunds\n---\n\nbody")
-
-        assert (await files_written(workspace, before)).attachments == []
-
-    async def test_a_container_listing_a_skill_relatively_is_not_the_agents_work(self):
-        """A container lists its workspace relative to its own root, so the same
-        file the `state` backend calls `/workspace/skills/...` arrives as
-        `skills/...`. One filter has to catch both spellings, or a channel reply
-        posts organizational know-how back as the agent's own work."""
-        document = StateBackend()
-        workspace = document_workspace(document)
-        before = await workspace_snapshot(workspace)
-        _write(document, "skills/refunds/reconcile.py", "print('hi')")
-
-        assert (await files_written(workspace, before)).attachments == []
-
-    async def test_a_spilled_tool_return_is_not_the_agents_work(self):
-        """A `tool_output_limits` spill is parked for the model to page through,
-        not produced for the user - posting it would hand a channel the raw
-        oversized return the reduction existed to keep out of sight (#803)."""
+    @pytest.mark.parametrize(
+        ("path", "content"),
+        [
+            pytest.param("/uploads/theirs.csv", "a,b", id="the-users-own-upload"),
+            pytest.param(
+                "/workspace/skills/refunds/SKILL.md",
+                "---\nname: refunds\n---\n\nbody",
+                id="a-materialised-skill",
+            ),
+            # A container lists its workspace relative to its own root, so the file the
+            # `state` backend calls `/workspace/skills/...` arrives as `skills/...`. One
+            # filter has to catch both spellings, or a channel reply posts organizational
+            # know-how back as the agent's own work.
+            pytest.param(
+                "skills/refunds/reconcile.py", "print('hi')", id="a-skill-listed-relatively"
+            ),
+            # A `tool_output_limits` spill is parked for the model to page through, not
+            # produced for the user - posting it would hand a channel the raw oversized
+            # return the reduction existed to keep out of sight (#803).
+            pytest.param("/tool_output/run-1/call-1.0", "y" * 5_000, id="a-spilled-tool-return"),
+        ],
+    )
+    async def test_what_is_not_the_agents_work_is_not_posted_back(
+        self, path: str, content: str
+    ) -> None:
         document = StateBackend()
         workspace = document_workspace(document)
         before = await workspace_snapshot(workspace)
-        _write(document, "/tool_output/run-1/call-1.0", "y" * 5_000)
+        _write(document, path, content)
 
         assert (await files_written(workspace, before)).attachments == []
 
@@ -1193,6 +1229,48 @@ class TestADeactivatedLinkedSenderIsRefusedEarly:
         assert router._transcribe.await_args.kwargs["requested_by"] is None
 
 
+class TestStoredFilesAreCommittedBeforeTheTurn:
+    """A turn reads its attachments in sessions of its own, while a document parser
+    reads them in the background (#3986): those see only committed rows."""
+
+    async def _route(self, files: list[Any]) -> AsyncMock:
+        router, _replies, _rows = _router()
+        router._receive_files = AsyncMock(return_value=(files, []))  # type: ignore[method-assign]
+        router._transcribe = AsyncMock(return_value=([], []))  # type: ignore[method-assign]
+        router._answer_mention = AsyncMock(return_value=False)  # type: ignore[method-assign]
+        router._load_history = AsyncMock(return_value=ModelHistory([], revision=None))  # type: ignore[method-assign]
+        router._deliver = AsyncMock()  # type: ignore[method-assign]
+        commit = AsyncMock()
+        incoming = IncomingMessage(
+            platform="slack",
+            bot_id=str(uuid.uuid4()),
+            platform_user_id="U1",
+            platform_chat_id="C1",
+            chat_type="private",
+            text="read this",
+            attachments=[_attachment()],
+        )
+        with (
+            _channel(_agent_router(answer_default=None), []),
+            patch(
+                "app.services.channels.router.member_repo.get_active",
+                AsyncMock(return_value=MagicMock()),
+            ),
+        ):
+            await router._route_inner(incoming, MagicMock(commit=commit))
+        return commit
+
+    async def test_a_message_with_stored_files_commits_them_before_the_run(self):
+        commit = await self._route([MagicMock(id=uuid.uuid4())])
+
+        assert commit.await_count == 2
+
+    async def test_a_message_with_no_stored_file_commits_only_its_admission(self):
+        commit = await self._route([])
+
+        assert commit.await_count == 1
+
+
 class TestATypedAnswerIsNotATurn:
     async def test_a_message_answering_a_parked_question_runs_nothing_else(self):
         """Codex on #2062: a question that takes words is answered by the next message."""
@@ -1620,9 +1698,12 @@ class TestACustomersFiles:
 
 class TestAStrangersDownloadStopsAtTheirLimit:
     @pytest.mark.security
-    async def test_a_size_nobody_could_state_does_not_pull_a_members_file(self):
+    async def test_a_size_nobody_could_state_does_not_pull_a_members_file(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """The lookup failed, so the claim reads 0 and passes every pre-download
         check: the fetch itself has to stop at the public cap."""
+        monkeypatch.setattr(settings, "EMBED_MAX_UPLOAD_SIZE_MB", 1)
         graph = _whatsapp_graph(file_size=0)
         adapter = WhatsAppAdapter(graph, window=OpenWindow())
         cap = settings.EMBED_MAX_UPLOAD_SIZE_MB * 1024 * 1024

@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "6fe7c27ccc4c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,7 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Limity plików, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
 
 Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
 
@@ -612,15 +612,16 @@ z query stringa jest powierzchnią do wstrzyknięć.
     `agenticos cmd create-app-admin <email>` z powłoki — adres e-mail jest
     argumentem wymaganym.
 
-`is_active` jest egzekwowane przy następnym żądaniu, a `is_app_admin` jest tym,
-co czytają strony administracyjne, więc app admin działający na **własnym**
-wierszu z `/admin/users` mógł się wylogować, stracić `/admin` albo usunąć konto.
-`UserService.admin_update` i
-`admin_delete` odrzucają samozawieszenie i samousunięcie, a szuflada nie oferuje
-Suspend, Demote ani Impersonate na twoim własnym wierszu (Delete zostaje,
-widoczny i odrzucany, bo na pytanie „dlaczego nie mogę usunąć siebie” jest
-odpowiedź, którą warto pokazać). API odrzuca też działanie jako ty sam — nikt
-działający jako nikt nie jest impersonacją.
+W swoim wierszu w `/admin/users` nie zobaczysz opcji zawieszenia konta ani
+działania w imieniu tego użytkownika. API odrzuca obie operacje i wyjaśnia,
+dlaczego nie możesz usunąć własnego konta.
+
+W przypadku innego konta otwórz **Działania na koncie**, aby zobaczyć polecenie CLI
+odpowiednie dla bieżącego stanu. Uruchom na serwerze
+`agenticos cmd create-app-admin EMAIL`, aby nadać uprawnienia administratora
+wdrożenia. Dodaj `--revoke`, aby je odebrać. Zastąp `EMAIL` adresem e-mail
+konta. Przed odebraniem uprawnień sprawdź, czy inny aktywny administrator
+wdrożenia może się zalogować.
 
 Przez API nie da się w ogóle zostawić wdrożenia bez app admina: ten jeden
 globalny przywilej przyznaje wyłącznie CLI (`agenticos cmd create-app-admin`)
@@ -751,6 +752,8 @@ która może zakończyć okno, a tryb konserwacji, który ukrywa także przełą
 jest awarią.
 
 ## Ile jedno konto może zająć { #how-much-one-account-may-take-up }
+
+W sekcji **Wdrożenie → Limity plików** (`/admin/settings?section=files`) ustaw limit zwykłego pliku od 1 do 100 MiB. Projekt, czat i baza wiedzy mają domyślnie po `3072` MiB (3 GiB). Czat dziedziczy ustawienie projektu, dopóki go nie odłączysz. Każdy zasób ma osobny licznik. Wpisz `0`, żeby wyłączyć limit łączny, lub wyczyść pole, żeby przywrócić wartość domyślną. W trybie Pliki obowiązuje też domyślny limit 160 MiB po zakodowaniu w bazie. Dostępne miejsce, limity dostawcy i zapis przez polecenia zależą od hosta.
 
 Dwa pułapy, oba w tym samym wierszu i oba **domyślnie null — a null oznacza brak
 limitu, a nie „nieskonfigurowane”**. Samodzielnie hostowane wdrożenie dla jednej
@@ -892,7 +895,7 @@ moduł znika.
 
 ## Zadania w tle { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) to kolejka widziana oczami
+**Admin → System → Background jobs** (`/admin/system#jobs`) to kolejka widziana oczami
 właściciela wdrożenia i tylko app admin może ją otworzyć: kolejka należy do
 wdrożenia, więc właściciel organizacji dostaje odmowę. Nagłówek liczy zadania w
 każdym stanie, wskazuje każdy wstrzymany rodzaj i powód, wymienia żyjące workery

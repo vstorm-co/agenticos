@@ -50,6 +50,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_public_data import ArtifactPublicDataService
 from app.services.artifact_request_service import ArtifactRequestService
+from app.services.authz import PrincipalService
 from app.services.sharing import Deferred, SharingService
 from app.services.virtual_tables import BoundRows, TableSource, VirtualTableService
 
@@ -164,6 +165,32 @@ def _public_data_edge() -> Iterator[None]:
 
 def _url(suffix: str = "") -> str:
     return f"{settings.API_V1_STR}/apps{suffix}"
+
+
+@pytest.mark.security
+async def test_comment_budget_applies_before_agent_runs_and_mentions(client: OpenClient) -> None:
+    refused = rate_limit.Decision(allowed=False, retry_after_seconds=30)
+    with (
+        patch.object(rate_limit, "consume_with_local_floor", return_value=refused) as consume,
+        patch("app.services.artifact_discussion.ArtifactDiscussion.post") as post,
+    ):
+        async with client() as http:
+            response = await http.post(
+                _url(f"/{uuid.uuid4()}/comments"),
+                json={
+                    "version_id": None,
+                    "body": "Please review",
+                    "quote": "Draft",
+                    "agent_id": str(uuid.uuid4()),
+                    "mentions": [str(uuid.uuid4()) for _ in range(12)],
+                },
+            )
+    assert response.status_code == 429
+    consume.assert_awaited_once()
+    assert consume.await_args is not None
+    assert consume.await_args.kwargs["surface"] == "record_comment"
+    assert consume.await_args.kwargs["caller"].startswith(f"org:{_ORGANIZATION_ID}:user:")
+    post.assert_not_awaited()
 
 
 class TestFollowing:
@@ -326,7 +353,7 @@ class TestMembers:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=object())),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=object())),
         ):
             async with client() as http:
                 plain = await http.get(_url(f"/{row.id}/view"))
@@ -359,6 +386,36 @@ class TestMembers:
 
 
 class TestActions:
+    async def test_an_agent_action_is_queued_and_its_run_read_by_its_request(
+        self, client: OpenClient
+    ) -> None:
+        request_id = uuid.uuid4()
+        started = ArtifactActionRunStarted(run_id=request_id, status="queued")
+        state = ArtifactActionRun(
+            status="awaiting_answer", finished=False, paused=True, run_path=None
+        )
+        page, version, agent = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        with (
+            patch.object(
+                ArtifactService, "start_agent_action", new=AsyncMock(return_value=started)
+            ) as start,
+            patch.object(
+                ArtifactService, "agent_action_run", new=AsyncMock(return_value=state)
+            ) as read_run,
+        ):
+            async with client() as http:
+                created = await http.post(
+                    _url(f"/{page}/versions/{version}/agent-actions/{agent}/runs"),
+                    json={"input": {"prompt": "Check"}},
+                )
+                read = await http.get(_url(f"/{page}/actions/agent-runs/{request_id}"))
+        assert created.status_code == 201
+        assert created.json() == {"run_id": str(request_id), "status": "queued"}
+        assert start.await_args.args[1:4] == (page, version, agent)
+        assert start.await_args.args[4].input == {"prompt": "Check"}
+        assert read_run.await_args.args[1:] == (page, request_id)
+        assert read.json()["paused"] is True
+
     async def test_starting_an_action_is_created_and_reading_its_run_is_the_projection(
         self, client: OpenClient
     ) -> None:
@@ -402,6 +459,11 @@ class TestActions:
             "files",
             "delivering",
             "delivery_error",
+            # An agent run's own: its questions, run, conversation and presented files.
+            "questions",
+            "agent_run_id",
+            "conversation_id",
+            "results",
         }
 
     async def test_a_start_without_a_body_object_is_refused_at_the_edge(
@@ -438,7 +500,9 @@ class TestStrangers:
             "published_at",
             "view",
             "show_agenticos_attribution",
+            "interactive_url",
         }
+        assert response.json()["interactive_url"] is None
         assert response.json()["show_agenticos_attribution"] is enabled
 
     @pytest.mark.security
@@ -457,6 +521,129 @@ class TestStrangers:
             async with client() as http:
                 response = await http.get(f"{settings.API_V1_STR}/public/apps/k")
         assert response.status_code == 429
+
+
+class TestStrangersSendingAForm:
+    """A public page's `submit`, as its parent posts it: the link, then the form decides."""
+
+    _URL = f"{settings.API_V1_STR}/public/apps/{'k' * 32}/form"
+
+    def _page(self, *, form: bool = True, password: str | None = None):
+        row = _artifact(public_key="k" * 32)
+        if password is not None:
+            from app.core.security import get_password_hash
+
+            row.public_password_hash = get_password_hash(password)
+        version = _version(row, number=3)
+        workflow_id, node_id = uuid.uuid4(), uuid.uuid4()
+        if form:
+            version.actions = [
+                {"workflow_id": str(uuid.uuid4()), "label": "Approve"},
+                {"form_workflow_id": str(workflow_id), "node_id": str(node_id)},
+            ]
+        return row, version, workflow_id, node_id
+
+    def _patched(self, row: Artifact, version: ArtifactVersion, sent: AsyncMock):
+        from contextlib import ExitStack
+
+        stack = ExitStack()
+        stack.enter_context(
+            patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=row))
+        )
+        stack.enter_context(
+            patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=version))
+        )
+        stack.enter_context(
+            patch(
+                "app.services.artifact_actions.WorkflowExposureService.submit_from_page", new=sent
+            )
+        )
+        return stack
+
+    async def test_values_go_to_the_declared_form_with_the_page_named(
+        self, client: OpenClient
+    ) -> None:
+        from app.schemas.workflow_exposure import WorkflowFormSubmitted
+
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, workflow_id, node_id = self._page()
+        sent = AsyncMock(return_value=WorkflowFormSubmitted(message="Thanks"))
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL, json={"version": 3, "values": {"name": "Ada"}}
+                )
+        assert response.status_code == 201
+        assert response.json() == {"message": "Thanks"}
+        assert sent.await_args is not None
+        kwargs = sent.await_args.kwargs
+        assert (kwargs["workflow_id"], kwargs["node_id"]) == (workflow_id, node_id)
+        assert (kwargs["page_id"], kwargs["page_version"]) == (row.id, 3)
+        assert kwargs["organization_id"] == row.organization_id
+        assert kwargs["submission"].values == {"name": "Ada"}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("case", ["no-form", "other-version"])
+    async def test_a_page_with_no_form_or_another_version_sends_nothing(
+        self, client: OpenClient, case: str
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, _workflow_id, _node_id = self._page(form=case != "no-form")
+        sent = AsyncMock()
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL,
+                    json={"version": 2 if case == "other-version" else 3, "values": {}},
+                )
+        assert response.status_code == 404
+        sent.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("given", [None, "wrong-one"])
+    async def test_a_link_behind_a_password_sends_only_with_it(
+        self, client: OpenClient, given: str | None
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, _workflow_id, _node_id = self._page(password="right-one")
+        sent = AsyncMock()
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL, json={"version": 3, "values": {}, "password": given}
+                )
+        assert response.status_code == 403
+        assert "Weekly report" not in response.text
+        sent.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_revoked_link_sends_nothing(self, client: OpenClient) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        with patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=None)):
+            async with client() as http:
+                response = await http.post(self._URL, json={"version": 1, "values": {}})
+        assert response.status_code == 404
+
+    @pytest.mark.security
+    async def test_sending_counts_against_the_link_s_limit(self, client: OpenClient) -> None:
+        refused = rate_limit.Decision(allowed=False, retry_after_seconds=30)
+        with patch.object(
+            rate_limit, "public_artifact_allowed", new=AsyncMock(return_value=refused)
+        ):
+            async with client() as http:
+                response = await http.post(self._URL, json={"version": 1, "values": {}})
+        assert response.status_code == 429
+
+    @pytest.mark.parametrize(
+        "body", [{"values": {}}, {"version": 1, "values": "nope"}, {"version": 0}]
+    )
+    async def test_a_malformed_body_is_refused_at_the_edge(
+        self, client: OpenClient, body: dict[str, object]
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.post(self._URL, json=body)
+        assert response.status_code == 422
 
 
 class TestTheContentRoute:
@@ -538,8 +725,9 @@ class TestTheContentRoute:
             assert stored not in body
 
     @pytest.mark.security
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
     async def test_an_address_loaded_on_a_loop_is_refused_before_anything_is_read(
-        self, client: OpenClient
+        self, client: OpenClient, suffix: str
     ) -> None:
         app.dependency_overrides.pop(deps.get_auth_context)
         refused = rate_limit.Decision(allowed=False, retry_after_seconds=60)
@@ -549,18 +737,22 @@ class TestTheContentRoute:
         read = AsyncMock()
         with (
             patch.object(
-                rate_limit, "artifact_content_allowed", new=AsyncMock(return_value=refused)
+                rate_limit,
+                "artifact_file_allowed" if suffix else "artifact_content_allowed",
+                new=AsyncMock(return_value=refused),
             ) as counted,
             patch(f"{PATH}.artifact_repo.get_version_with_artifact", new=read),
         ):
             async with client() as http:
-                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 429
         counted.assert_awaited_once_with(token)
         read.assert_not_awaited()
 
     @pytest.mark.security
-    async def test_an_expired_address_is_not_found(self, client: OpenClient) -> None:
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
+    async def test_an_expired_address_is_not_found(self, client: OpenClient, suffix: str) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
         token = create_artifact_view_token(
             uuid.uuid4(),
             expires_in=timedelta(seconds=-1),
@@ -569,7 +761,7 @@ class TestTheContentRoute:
             audience="public",
         )
         async with client() as http:
-            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 404
         assert "sandbox" not in response.headers.get("content-security-policy", "")
 
@@ -743,6 +935,7 @@ class TestStrangersWithAPassword:
                     json={"password": "wrong-one"},
                 )
         assert asked.json() == {
+            "interactive_url": None,
             "show_agenticos_attribution": True,
             "password_required": True,
             "title": None,
@@ -954,7 +1147,7 @@ class TestWhoIsServedAPagesData:
                 new=AsyncMock(return_value=MagicMock(id=membership)),
             ),
             patch(f"{PATH}.resolve_access", new=access),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.page_source", new=AsyncMock(return_value=source)),
@@ -1597,6 +1790,7 @@ class TestGrantingEditData:
             resource_type="artifact",
             resource_id=row.id,
             level="edit_data",
+            discussion=None,
         )
         service = MagicMock(spec=SharingService)
         service.share = AsyncMock(return_value=granted)
@@ -1627,6 +1821,8 @@ class TestGrantingEditData:
 
         assert (one.status_code, many.status_code, unknown.status_code) == (200, 200, 422)
         assert one.json()["level"] == "edit_data"
+        assert one.json()["discussion"] is None
+        assert many.json()["discussion"] is None
         assert service.share.await_args.kwargs["confirmed"] == "edit_data.person.v2"
         assert service.share_with_group.await_args.kwargs["confirmed"] == "edit_data.group.v2"
 
@@ -1759,16 +1955,36 @@ class TestTheOldPaths:
 
     def test_the_old_paths_are_marked_deprecated_and_the_new_ones_are_not(self) -> None:
         paths = app.openapi()["paths"]
-        old = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/artifacts")]
-        # Born after the rename, so there is no old path to keep: an App's tasks (#3712).
-        born_as_apps = {f"{settings.API_V1_STR}/apps/{{artifact_id}}/tasks"}
-        new = [
-            p
-            for p in paths
-            if p.startswith(f"{settings.API_V1_STR}/apps") and p not in born_as_apps
-        ]
+        legacy, current = f"{settings.API_V1_STR}/artifacts", f"{settings.API_V1_STR}/apps"
+        old = [p for p in paths if p.startswith(legacy)]
+        new = [p for p in paths if p.startswith(current)]
+        # These endpoints were introduced after the rename and have no legacy alias.
+        apps_only = {
+            "/documents/import",
+            "/documents/export",
+            "/slides/import",
+            "/slides/export",
+            "/drafts",
+            "/{artifact_id}/tasks",
+            "/{artifact_id}/template",
+            "/{artifact_id}/workspace",
+            "/{artifact_id}/files",
+            "/{artifact_id}/files/{file_id}",
+            "/{artifact_id}/draft",
+            "/{artifact_id}/draft/publish",
+            "/{artifact_id}/revisions",
+            "/{artifact_id}/revisions/{number}",
+            "/{artifact_id}/comments",
+            "/{artifact_id}/comments/{comment_id}",
+            "/{artifact_id}/comments/{comment_id}/decision",
+        }
 
-        assert old and len(old) == len(new)
+        assert old
+        current_paths = {p.removeprefix(current) for p in new}
+        assert apps_only <= current_paths
+        assert {p.removeprefix(legacy) for p in old} == current_paths - apps_only
+        for path in old:
+            assert paths[path].keys() == paths[current + path.removeprefix(legacy)].keys()
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
         assert not any(op.get("deprecated") for p in new for op in paths[p].values())
 

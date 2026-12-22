@@ -9,6 +9,7 @@ import { qk } from "@/lib/query-keys";
 import {
   decideWorkflowApproval,
   listDecidedWorkflowApprovals,
+  listRunWorkflowApprovals,
   listWorkflowApprovals,
 } from "@/lib/workflows/approvals-api";
 
@@ -43,8 +44,23 @@ export function useWorkflowApprovals(options?: { enabled?: boolean; skip?: numbe
   };
 }
 
+/**
+ * The requests one workflow run's steps are waiting on, for its run page (#3938).
+ *
+ * Read only while a step waits on an approval, and again every fifteen seconds
+ * while the page watches a live run.
+ */
+export function useRunWorkflowApprovals(workflowRunId: string, options?: { enabled?: boolean }) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.workflows.runApprovals(workflowRunId),
+    queryFn: () => listRunWorkflowApprovals(workflowRunId),
+    refetchInterval: 15_000,
+    enabled: options?.enabled ?? true,
+  });
+  return { approvals: data?.items ?? [], isLoading, error, refetch };
+}
+
 export function useDecideWorkflowApproval() {
-  const t = useTranslations("pages.runs");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   return useMutation({
@@ -61,10 +77,7 @@ export function useDecideWorkflowApproval() {
       choice?: string;
       note?: string;
     }) => decideWorkflowApproval(id, approved, final, choice, note),
-    onSuccess: async (approval) => {
-      await queryClient.invalidateQueries({ queryKey: qk.workflows.all() });
-      toast.success(approval.status === "approved" ? t("decisionApproved") : t("decisionRejected"));
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.workflows.all() }),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
 }

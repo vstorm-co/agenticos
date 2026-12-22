@@ -14,6 +14,7 @@ is a wrong finding in front of the person it was written for.
 
 import json
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -47,6 +48,7 @@ from app.repositories import (
     watch_repo,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
@@ -220,10 +222,14 @@ class WatchLook:
                 self.db, watch_id=watch.id, limit=RECENT_TITLES
             ),
         }
-        ctx = AuthContext(
-            user_id=user.id,
-            organization_id=organization.id,
-            role=member.role,
+        deferred = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization.id, user_id=user.id
+        )
+        if deferred is None:
+            await self._mark_attempt(watch=watch, at=now, status=WatchAttemptStatus.ACCESS_REVOKED)
+            return 0
+        ctx = replace(
+            deferred,
             fired_as_creator="schedule",
             routine_id=watch.id,
             routine_kind="watch",

@@ -73,7 +73,11 @@ function RunDialogContent({ pending, pageTitle, onCancel, onConfirm }: ContentPr
         <DialogTitle>
           <bdi>{showValue(action.name)}</bdi>
         </DialogTitle>
-        <DialogDescription>{t("actions.why", { page: isolated(pageTitle) })}</DialogDescription>
+        <DialogDescription>
+          {t(action.kind === "agent" ? "actions.whyAgent" : "actions.why", {
+            page: isolated(pageTitle),
+          })}
+        </DialogDescription>
       </DialogHeader>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm">
         <div>

@@ -202,11 +202,11 @@ export function StartJourney<T extends string>({
       {variant !== "studio" && (
         <div className={styles.journeyTeam}>
           <span>
-            <AvatarFace seed="architect" />
+            <AvatarFace seed="agenticos" />
           </span>
           <p>
-            <strong>{t("architectName")}</strong>
-            {t("architectAside")}
+            <strong>{t("agenticosName")}</strong>
+            {t("agenticosAside")}
           </p>
         </div>
       )}

@@ -1,8 +1,8 @@
 """Saving a visual as an app and reading its pictures, through the app.
 
 The service's own rules are pinned in `tests/test_visual_service.py`. What is left
-is the wiring: saving is gated on `artifacts:edit`, the caller's context reaches
-the service, and a picture is answered with a type and a policy that runs nothing.
+is the wiring: the publisher reaches the service, which checks the locked target,
+and pictures have a content type and a policy that runs nothing.
 """
 
 from collections.abc import Iterator
@@ -14,9 +14,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.main import app
 from app.schemas.visual import VisualPublished
+from app.services.visual import Visual
 
 pytestmark = pytest.mark.anyio
 
@@ -77,14 +78,42 @@ async def test_saving_a_visual_reaches_the_service_with_the_caller(service: Magi
 
 
 @pytest.mark.security
-async def test_saving_takes_artifacts_edit(service: MagicMock) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role="no-such-role"
+async def test_saving_a_new_visual_refuses_an_edit_only_key(
+    mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = AuthContext(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        role=OrgRoleName.MEMBER,
+        key_scopes=frozenset({Perm.AGENTS_RUN, Perm.ARTIFACTS_EDIT}),
     )
-    service.publish = AsyncMock()
+    monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: context)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, _db)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_redis, lambda: mock_redis)
+    visual = Visual(
+        id="toolu_1",
+        title="Flow",
+        kind="svg",
+        content="<svg/>",
+        agent_id=uuid4(),
+        run_id=None,
+        images={},
+    )
+    monkeypatch.setattr("app.services.visual.ConversationService.get_conversation", AsyncMock())
+    monkeypatch.setattr("app.services.visual.rebuild", AsyncMock(return_value=visual))
+    monkeypatch.setattr("app.services.visual.agent_repo.get", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr("app.services.visual.resolve_access", AsyncMock(return_value=True))
+    lookup = AsyncMock(return_value=None)
+    insert = AsyncMock()
+    monkeypatch.setattr("app.services.artifact.artifact_repo.get_for_update", lookup)
+    monkeypatch.setattr("app.services.artifact.artifact_repo.create", insert)
+
     response = await _call("POST", f"{BASE}/publish", json={"name": "flow"})
+
     assert response.status_code == 403
-    service.publish.assert_not_called()
+    assert "artifacts:create" in response.text
+    lookup.assert_awaited_once()
+    insert.assert_not_awaited()
 
 
 @pytest.mark.security
@@ -124,8 +153,10 @@ async def test_a_thread_opened_by_its_link_carries_its_drawings(mock_redis: Magi
                 args={"title": "Flow", "kind": "svg", "content": "<svg/>", "secret": "x"},
                 status="completed",
                 result="Drew 'Flow' as visual `d`.",
+                ui_visibility=None,
             )
         ],
+        role_perms=None,
     )
     conversation = SimpleNamespace(
         id=uuid4(), organization_id=uuid4(), project_id=None, title="Shared", messages=[message]

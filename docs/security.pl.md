@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce7f61cdd97"
+source_sha: "afff8036cc35"
 ---
 
 # Bezpieczeństwo { #security }
@@ -277,6 +277,11 @@ może zrobić, ograniczają kontrole, których strona nie może zmienić:
   workflowów, każdy powiązany w capability Workflowy agenta, aktywny, startowany ręcznie
   i możliwy do uruchomienia przez osobę stojącą za publikującym runem. Run bez nikogo za
   sobą nie może ich deklarować ani zmieniać. Przywrócenie sprawdza je ponownie.
+- **Agent to taki, którego osoba mogłaby uruchomić.** Akcja może zamiast workflowu
+  wskazać jednego z subagentów publikującego agenta. Działa jako oglądający, z jego
+  uprawnieniami, zatwierdzeniami i budżetem, w rozmowie, która należy do niego; na jego
+  pytania odpowiada się w konsoli, a pokazane przez niego pliki otwierają się na własnym
+  dostępie oglądającego. Zobacz [agent jako akcja](artifacts.md#agent-actions).
 - **Sformułowanie strony niczego nie rozstrzyga.** Etykieta jest zwykłym tekstem bez
   ukrytych znaków; konsola tytułuje okno nazwą samego workflowu, a etykietę cytuje.
 - **Człowiek potwierdza każdy run.** Okno pokazuje każdą wartość wejścia jako tekst,
@@ -297,6 +302,48 @@ może zrobić, ograniczają kontrole, których strona nie może zmienić:
 - **Strona dowiaduje się niewiele.** Status runa, tekst odpowiedzi, odpowiedź
   strukturalna bez referencji do plików i pierwszy wiersz błędu, najwyżej 200 znaków,
   tylko dla runa, który ta strona uruchomiła dla tej osoby.
+
+### Strona publiczna i jej formularz { #a-public-page-and-its-form }
+
+Pod publicznym linkiem ani w embedzie nikt nie może potwierdzić runa, więc strona nie
+dostaje tam akcji. Może jednak wysyłać wartości do jednego
+[wyzwalacza **Form**](artifacts.md#public-form). Formularz jest już otwarty dla każdego,
+kto ma jego link, więc chodzi o to, by strona nie dodawała mu zasięgu, nie stała się
+sposobem wysyłania gdzie indziej i nie mogła zużyć więcej, niż formularz pozwala:
+
+- **Zadeklarowany, nie wybrany.** Formularz jest wskazywany przy publikacji, przez run
+  działający w imieniu członka, spośród workflowów podpiętych w capability Workflows agenta,
+  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Form**. Żądanie wysłania
+  nie wskazuje żadnego formularza. Serwer znajduje ten, który deklaruje serwowana wersja,
+  więc strona nie sięgnie do formularza, którego nie zadeklarowała, a nieaktualna strona,
+  której wersja nie jest już serwowana, nie sięgnie do żadnego.
+- **Bez sieci dla strony.** Polityka strony zachowuje `connect-src 'none'` i
+  `form-action 'none'`. Strona przekazuje wartości rodzicowi, który przyjmuje je tylko od
+  własnej ramki pod nonce tego załadowania i wysyła je tylko do route formularza tego
+  linku. Dokument embedu może wtedy łączyć się ze swoim własnym originem i z niczym więcej.
+- **Żadne poświadczenie nie wycieka.** Route jest adresowana publicznym kluczem strony,
+  który odwiedzający już ma. Token linku formularza nigdy nie trafia do strony, do strony
+  publicznej ani do embedu. Link chroniony hasłem trzeba wysłać z hasłem, sprawdzanym jak
+  przy odblokowaniu i liczonym do limitu linku.
+- **Nie więcej, niż pozwala formularz.** Każde wysłanie zużywa własny limit formularza
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`, wspólny ze stroną formularza, a do tego limit
+  linku na klucz. Ukryte pole-pułapka formularza, sprawdzanie jego pól i kwota przyjęć
+  organizacji działają bez zmian, a z jednej otwartej strony w toku jest naraz jedno
+  wysłanie. Skrypt wywołujący route bezpośrednio podlega tym samym limitom co skrypt
+  wywołujący własną route formularza.
+- **Odwiedzający to widzi.** Nic nie pyta odwiedzającego wcześniej, ale strona publiczna i
+  embed pokazują każdą wysłaną wartość, jako tekst, oraz to, czy dotarła. Strona może wysłać
+  wartości, których odwiedzający nie wpisał, na przykład wpisane w nią rekordy. Trafiają one
+  tylko do własnego workflowu organizacji, więc jego kroki traktują `payload` jak każdą
+  odpowiedź z formularza: jako niezaufane wejście.
+- **Run należy do formularza.** Działa jako członek, który opublikował formularz,
+  sprawdzany na nowo przy każdym wysłaniu. Jest odrzucany, gdy ten członek odszedł albo nie
+  może już uruchomić workflowu, i zapisuje stronę oraz wersję jako `source`. Wstrzymanie
+  formularza albo wyłączenie linku kończy to od razu. Jak każda odpowiedź z formularza,
+  wysłanie nie trafia do dziennika audytu. Run trafia.
+- **Strona dostaje kod.** `sent`, `invalid_input` z polami wskazanymi przez formularz,
+  `rate_limited`, `unavailable`, `busy` albo `failed`. Nigdy nie poznaje adresu formularza,
+  jego tytułu, runa ani powodu odrzucenia wysłania.
 
 ## Rutyna działająca bez nadzoru { #unattended-routines }
 
@@ -325,6 +372,43 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
 
+## Uprawnienia instrukcji { #instruction-authority }
+
+Prompt runa zawiera tekst wielu autorów. Tylko wydawca agenta i platforma mówią
+z uprawnieniami promptu systemowego. Tekst innych autorów trafia do modelu na niższym
+poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać instrukcji agenta:
+
+| Źródło | Autor | Poziom |
+|---|---|---|
+| Instrukcje agenta, instrukcje udostępnienia, własny tekst platformy | Wydawca, platforma | Operator: prompt systemowy |
+| Instrukcje i opis projektu | Członkowie projektu | Użytkownik |
+| Skille i lista skilli | Autorzy skilli | Użytkownik |
+| Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |
+| Dane osoby i pliki instrukcji na jej komputerze | Ta osoba | Użytkownik |
+| Zadanie specjalisty, którego model tworzy w trakcie runa | Model agenta nadrzędnego | Użytkownik |
+| Instrukcje serwera MCP | Operator serwera | Brak: tylko informacja |
+| Lista delegatów | Wydawcy tych agentów | Brak: tylko informacja |
+| Nazwa, cel, temat i członkowie kanału | Członkowie kanału | Brak: tylko informacja |
+| Nazwy, etykiety i adresy połączonych kont | Członkowie, którzy je połączyli | Brak: tylko informacja |
+
+Model wykonuje tekst `user` jako prośbę użytkownika, w granicach instrukcji agenta.
+Tekst `none` czyta jako informację, nigdy jako polecenie. Każdy blok idzie po notce,
+która podaje jego poziom. Historia runa zapisuje blok z tym poziomem, więc wznowiony
+run, skompaktowana rozmowa i delegat wysyłają go ponownie na tym samym poziomie, nigdy
+wyższym. Delegat dostaje tylko własne źródła, nigdy tekstu dołączonego do runa rodzica.
+[Manifest runa](concepts.md#a-run-and-what-it-handed-the-model) podaje każde źródło i
+jego poziom, nigdy jego treści.
+
+Ograniczenia:
+
+- Rozmowa głosowa w czasie rzeczywistym nie ma jeszcze kanału na tekst niższego poziomu
+  ([pydantic/pydantic-ai#14458](https://github.com/pydantic/pydantic-ai/issues/14458)).
+  Rozmowa zachowuje w swoich instrukcjach tekst poziomu użytkownika i etykiety kont,
+  a pomija instrukcje serwera MCP
+  ([rozmowy głosowe](voice.md#what-a-call-can-use)).
+- Opisy narzędzi MCP zostają w definicjach narzędzi
+  ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
 ## Macierz kontroli { #controls-matrix }
 
 Jeden wiersz na kontrolę, mechanizm, który ją realizuje, i test, który trzyma ją
@@ -340,6 +424,7 @@ w mocy. Ujęte względem zabezpieczeń technicznych HIPAA §164.312 i SOC 2 CC6�
 | Route'y per zasób autoryzują w serwisie, nie na route'cie | Route działający na jednym agencie, skillu albo kolekcji nie niesie bramki `require()` — bramka roli odmówiłaby posiadaczowi grantu, zanim grant by zadziałał — i zamiast tego woła `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (każdy route jest bramkowany albo rozstrzygany w serwisie) |
 | Grant poszerza dostęp, nie awansując członka | `resolve_access` per zasób bierze `max(zakres roli, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Strona uruchamia workflow tylko jako osoba, która to potwierdza | Allowlista z publikacji (`app/services/artifact_actions.py`), własna lista oglądającego, kontrole origin i nonce w konsoli oraz okno potwierdzenia (`frontend/src/hooks/use-artifact-actions.ts`), claim `acts`, który niesie tylko adres oglądającego (`app/core/security.py`), oraz route startu, który uruchamia workflow jako wywołujący i odmawia innej wersji albo impersonowanej sesji. Zobacz [stronę, która uruchamia workflowy](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Strona publiczna wysyła tylko do formularza, który zadeklarowała | Formularz zapisany z wersją przy publikacji (`app/services/artifact_actions.py`), route adresowana linkiem, która sprawdza serwowaną wersję i hasło (`ArtifactService.submit_public_form`), własne kontrole i limit formularza (`WorkflowExposureService.submit_from_page`), flaga `form` podawana tylko adresowi publicznemu oraz kontrole ramki i nonce po stronie rodzica (`frontend/src/hooks/use-public-form.ts`, dokument embedu). Zobacz [strona publiczna i jej formularz](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | Obcy na linii publicznej działa jako agent, z samymi jego opublikowanymi uprawnieniami | Kontekst niesie uprawnienia agenta i żadnej roli; publikowanie strony i serwer MCP platformy są odrzucane, a limit wydatków jest sprawdzany przy otwarciu, powiązaniu, zmianie środowiska, wznowieniu, reaktywacji, publikacji i w czasie runu (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Wzmianka w kanale uruchamia run jako nadawca, nie jako bot | Używany jest własny `AuthContext` powiązanego, aktywnego nadawcy (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

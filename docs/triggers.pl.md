@@ -1,5 +1,5 @@
 ---
-source_sha: "6f569f108f8c"
+source_sha: "802cad62b263"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -352,6 +352,8 @@ na inne źródło to nowy trigger: usuń ten, utwórz tamten.
 
 ## Gmail (~1 minuta i żadnego sekretu nigdzie) { #gmail-1-minute-and-no-secret-anywhere }
 
+Ustaw **Limit znaków w treści wiadomości** (`event_config.body_limit`) w zakresie od 1 do 20 000. Domyślnie agent dostaje 2000 znaków z wiadomości, która uruchomiła rutynę. Dłuższy tekst zużywa więcej budżetu. Pola wstawiane wprost do instrukcji mają osobne limity. Ze względu na zewnętrznego nadawcę rutyna zdarzeniowa nie może używać kont osobistych, nawet gdy działa jako twórca.
+
 Gmail jest odpytywany, więc konfiguracja to ekran zgody i nic poza tym.
 
 1. **Podłącz konto.** _Routines → New event trigger → Gmail → Connect account_.
@@ -414,8 +416,12 @@ Gmail, więc konfiguracja to znowu ekran zgody.
 1. **Zarejestruj aplikację** w centrum administracyjnym Microsoft Entra: webowy
    redirect URI `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`, sekret
    klienta i delegowane uprawnienia Microsoft Graph `Mail.Read`,
-   `Mail.Read.Shared` oraz `offline_access`. Żadne z nich nie wymaga zgody
-   administratora.
+   `Mail.Read.Shared`, `Mail.ReadWrite`, `Mail.ReadWrite.Shared` oraz
+   `offline_access`. Żadne z nich nie wymaga zgody administratora. Dwa uprawnienia
+   `ReadWrite` są dla kroku workflow [Oznacz
+   wiadomość](reference/workflow-nodes.md#outlook-message-mark). Połączenie
+   utworzone, zanim o nie proszono, nadal czyta i trzeba je podłączyć ponownie, by
+   pozwolić na zapis.
 2. **Zapisz ją w Vault** jako sekret **Microsoft OAuth app**
    (`microsoft_oauth_app`): identyfikator albo domena tenanta, client id i wartość
    sekretu. `organizations` jako tenanta użyj tylko dla aplikacji zarejestrowanej

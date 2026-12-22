@@ -130,9 +130,9 @@ export default function ChannelsPage() {
         description={t("pageDescription")}
         actions={
           canManage ? (
-            <Button data-tour="channels-new" onClick={() => setAdding(true)}>
+            <Button data-phone-create data-tour="channels-new" onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4" />
-              {t("addChannel")}
+              <span className="max-md:sr-only">{t("addChannel")}</span>
             </Button>
           ) : undefined
         }
@@ -173,6 +173,7 @@ export default function ChannelsPage() {
                 // Its own words, not the header's: two buttons reading "Add
                 // channel" is one control a screen reader announces twice.
                 cta={{
+                  repeatsPageCreate: true,
                   label: (
                     <>
                       <Plus className="h-3.5 w-3.5" />

@@ -1,5 +1,5 @@
 ---
-source_sha: "3e5746cd74c2"
+source_sha: "2453a3b306af"
 ---
 
 # Instalación { #install }
@@ -200,11 +200,10 @@ esto recorre esa cadena una vez:
 | Un propietario | `admin@example.com` / `admin123`, o `--email` / `--password` |
 | Una entrada en el vault | Tu clave de provider, sellada para esa organización |
 | Un perfil de modelo | `gpt-4.1`, `claude-sonnet-4-6`, `gemini-2.5-pro` o `openai/gpt-4.1`, según de qué provider sea la clave |
-| Dos agents | El **Architect**, en la esquina de cada página, y **AgenticOS**, ambos publicados si hay una clave |
+| Un agent | **AgenticOS**, publicado si hay una clave. El **Architect** está desactivado por defecto; **Organización → IA y servicios** lo activa |
 
 Ahora abre <http://localhost:3000>, inicia sesión como `admin@example.com` /
-`admin123` y pregunta algo a cualquiera de los dos: a **AgenticOS** en
-**Chat**, o al **Architect** desde la esquina de cualquier página.
+`admin123` y pregunta algo a **AgenticOS** en **Chat**.
 
 AgenticOS es un agent de uso general: lee antes de actuar, planifica un trabajo de
 varios pasos, edita archivos y ejecuta comandos en su sandbox, investiga en la web,
@@ -214,23 +213,23 @@ volver, dice qué podría hacer si se encendiera una capability, recuerda tus
 preferencias y cambia el idioma de la consola cuando se lo pides. Cada agent que
 creas desde cero empieza como una copia suya.
 
-El Architect construye agents contigo, una decisión cada vez, desde lo que el
-agent debe hacer hasta un agent probado y publicado; también encuentra agents,
-runs y bases de conocimiento, y explica por qué falló un run y cuánto costó.
+También construye agents contigo, una decisión cada vez, desde lo que el agent
+debe hacer hasta un agent probado y publicado, y explica por qué falló un run y
+cuánto costó. El **Architect**, un asistente en la esquina de cada página que hace
+lo mismo, está desactivado por defecto; **Organización → IA y servicios** lo activa.
 
-Abre cualquiera de los dos en el Builder para ver cómo: cada una de esas cosas es
+Abre AgenticOS en el Builder para ver cómo: cada una de esas cosas es
 una capability que alguien encendió, y las instrucciones del agent son un campo de
 texto que puedes cambiar.
 
 !!! tip "¿Todavía sin clave de provider?"
 
-    Deja `BOOTSTRAP_API_KEY` fuera. Todo se crea igualmente y los dos agents se
-    guardan como **drafts** en vez de publicados — un agent sin modelo no puede
+    Deja `BOOTSTRAP_API_KEY` fuera. Todo se crea igualmente y AgenticOS se
+    guarda como **draft** en vez de publicado — un agent sin modelo no puede
     responder, y publicar uno que falla en su primer mensaje es peor que no
     publicarlo.
 
-    Añade una clave en **Settings → AI providers** y después publica AgenticOS. El
-    Architect se publica solo con el primer modelo de la organización.
+    Añade una clave en **Settings → AI providers** y después publica AgenticOS.
 
 !!! note "`make seed` es otra cosa"
 
@@ -319,7 +318,7 @@ Y dónde está cada cosa:
 | API | <http://localhost:8000> |
 | Documentación OpenAPI | <http://localhost:8000/docs> |
 | Admin al estilo de Django | <http://localhost:8000/admin> |
-| Background jobs | <http://localhost:3000/admin/background-jobs> - como propietario del despliegue |
+| Background jobs | <http://localhost:3000/admin/system#jobs> - como propietario del despliegue |
 | Postgres | `localhost:5432` (`postgres` / `postgres`) - publicado solo por el archivo override del clon |
 | Redis | `localhost:6379` - lo mismo |
 

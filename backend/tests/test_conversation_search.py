@@ -111,6 +111,48 @@ class TestWhoMayHearTheAnswer:
         assert await toolset.search_conversations(ctx, "pricing") == _IN_A_ROOM
         assert await toolset.read_conversation(ctx, str(THREAD)) == _IN_A_ROOM
 
+    @pytest.mark.security
+    async def test_a_shared_web_transcript_cannot_read_the_speakers_personal_history(self):
+        deps = _deps()
+        deps.audience = RunAudience(user_id=PERSON, shared_transcript=True)
+        ctx = _ctx(deps)
+        tools = ConversationSearchToolset(max_results=10)
+
+        assert await tools.search_conversations(ctx, "pricing") == _IN_A_ROOM
+        assert await tools.read_conversation(ctx, str(THREAD)) == _IN_A_ROOM
+        assert await ConversationSearch().get_instructions()(ctx) == ""
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("shared", [False, True])
+    async def test_live_shares_are_checked_even_when_the_run_started_private(self, shared):
+        deps = _deps()
+        deps.conversation_id = THREAD
+        ctx = _ctx(deps, retry=1)
+        tools = ConversationSearchToolset(max_results=10)
+
+        with (
+            patch(
+                "app.services.conversation_search.destination_is_shared",
+                new=AsyncMock(return_value=shared),
+            ),
+            patch(
+                "app.services.conversation_search.search", new=AsyncMock(return_value=[])
+            ) as search,
+            patch(
+                "app.services.conversation_search.read", new=AsyncMock(return_value=None)
+            ) as read,
+        ):
+            answer = await tools.search_conversations(ctx, "pricing")
+            transcript = await tools.read_conversation(ctx, str(THREAD))
+        if shared:
+            assert answer == transcript == _IN_A_ROOM
+            search.assert_not_awaited()
+            read.assert_not_awaited()
+        else:
+            assert "No conversation" in answer and "No conversation" in transcript
+            search.assert_awaited_once()
+            read.assert_awaited_once()
+
     async def test_an_anonymous_visitor_has_nothing_to_search(self):
         """A widget or an embed runs as the publisher standing in for whoever is
         typing, so there is no person whose conversations these are. Keying on the

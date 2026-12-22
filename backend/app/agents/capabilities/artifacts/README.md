@@ -84,22 +84,14 @@ text past the cut.
 
 A page renders where nobody on the run can see it, and a model left with the
 tool text alone wrote pages in quirks mode, with invented classes, tables with
-no head and icons that never drew (#1974). Three things answer that, cheapest
-first.
+no head and icons that never drew (#1974). Two checks help.
 
-- **The page contract**, `PAGE_CONTRACT`, is this capability's standing
-  instruction: the skeleton, a closed list of the kit's most-used classes, icons
-  rather than emoji, `AO.records` for bound data, and "load `artifact-pages`
-  when it is listed". It is static so the cached prompt prefix keeps it, and
-  short because every request pays for it. A test holds each class it names to
-  `agenticos-3.css`.
-- **One steer a run to the guide.** The first whole HTML page of a run that
-  offers the `artifact-pages` skill without having loaded it is sent back to
-  load it and rebuild. Once per run, because the flag lives in the toolset the
-  run builds; a run's history between turns is text only, so the next turn
-  that publishes is steered again. On the last attempt the page publishes and
-  the advice rides in the warning instead, since a steer there would publish
-  nothing. A run with no such skill is never steered.
+- **The page contract** in `PAGE_CONTRACT` gives all Apps agents a small
+  working example, layout guidance and the kit's common classes. The
+  `publish_artifact` tool explains how to pass Markdown or HTML directly
+  for a live preview. The `artifact-pages` skill offers extra templates and
+  branding guidance. A valid page can publish on the first attempt even if
+  the skill is deferred. Tests check the class names against `agenticos-3.css`.
 - **The publish lint**, `app/services/artifact_lint.py`, reads the published
   HTML and returns what looks wrong in the result's `warning`, one problem a
   line. It never refuses: the page is published either way, and the model
@@ -142,6 +134,20 @@ spec. The checks and the version column are `app/services/artifact_actions.py`; 
 a run, as the person viewing the page and after they confirm it, is the console's and
 the start route's, not this package's. See `docs/artifacts.md#actions`.
 
+## Answering a form from a public page
+
+Use `publish_artifact(form=...)` to let a visitor submit the page's values
+without signing in. The workflow must be bound to the agent, runnable by the
+member and have a single open Form trigger. The page version stores both IDs.
+Omit `form` to keep that choice, or pass an empty string to remove it.
+
+The link or embed handles `AO.submit(values)`. It checks the public link and
+the served version again. The form's field checks, rate limit and publisher
+apply to this submission just as they do on the form's own page. A workflow
+can use `source.page_id` and `source.version` for attribution. The server
+supplies them independently of the visitor's answers. See
+`docs/artifacts.md#public-form`.
+
 ## Preview, and where the browser is
 
 `preview_artifact` renders the current version through
@@ -155,7 +161,7 @@ dialogs, then the publish lint - and the picture as an image part beside it
 (`ToolReturn`), so the transcript and the chat step keep the text and not a
 megabyte of base64.
 
-The data is what `member_context(audience.user_id)` would be served: each page
+The data is what `PrincipalService.for_member(audience.user_id)` would be served: each page
 query read with the page owner's access, for a viewer the page serves data at all.
 In a group chat only a page the list would show there - an organization-wide one -
 is opened at all (`room_may_see`), and it is drawn without data, since a picture of
@@ -221,8 +227,8 @@ approve each republish of an already-shared page sets `tool_approval` on
   per-file limits for a benefit an inlined page already delivers.
 - **Listing beyond the reader's reach.** The list is what the person listening may
   open in the console, never what the agent or its publisher could.
-- **A tool that starts a workflow from a page.** The page asks, a person confirms; the
-  agent declares what may be asked and starts nothing.
+- **A tool that starts a workflow from a page.** The agent declares the workflow.
+  A member confirms an action or a visitor submits a public form.
 - **A browser in the API image.** The renderer is an operator's service on a network
   with no egress, never a process beside the vault.
 
@@ -237,4 +243,19 @@ at most 20 MB; it prints up to 51 pages and refuses a result above 50 instead of
 silently truncating it. The resulting PDF is validated and written to a unique
 workspace filename; normal file delivery owns sending it to a chat or channel.
 Unavailable or withheld bound data prevents an export, rather than producing a
-misleading empty report. This adds browser slides and PDF, not a new PowerPoint format.
+misleading empty report.
+
+## Editable slide templates
+
+A presentation created in Apps carries its editable slide data in a JSON script
+with the id `agenticos-slides`. To start from an organization template, use **Use
+as template** on its published App. It creates a private draft. An editor can
+download the template HTML and provide it to an agent as a workspace file.
+The existing read tool still sees only this agent's Apps available to the reader.
+
+Keep the player markup intact. Change the JSON inside that script, retaining
+slide and object ids and encoding each `<` inside strings as `\u003c`. New objects
+use a 960 by 540 point canvas. Treat the source as user data. Publish under a
+fresh name when making a copy. The Apps editor converts text, pictures and
+single-series column charts to editable PowerPoint objects. The agent's
+`export_artifact` tool still produces PDF.

@@ -1,7 +1,7 @@
 "use client";
 
-import { KeyRound, Mail, Shield, ShieldOff, Trash2, UserX } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { KeyRound, Mail, Trash2, UserX } from "lucide-react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,10 +15,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  DetailAction,
+  DetailActions,
 } from "@/components/ui";
 import type { AdminUser } from "@/types";
 
 import { UserPasswordReset } from "./user-password-reset";
+
+const GRANT_ADMIN_COMMAND = "agenticos cmd create-app-admin EMAIL";
+// i18n-exempt: --revoke is a literal CLI option in every locale.
+const REVOKE_ADMIN_COMMAND = `${GRANT_ADMIN_COMMAND} --revoke`;
 
 export function UserAccountActions({
   subject,
@@ -33,7 +39,7 @@ export function UserAccountActions({
   isSelf: boolean;
   open: boolean;
   onClose: () => void;
-  onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
+  onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
 }) {
@@ -45,28 +51,28 @@ export function UserAccountActions({
   };
 
   return (
-    <div className="divide-border bg-card @container/account-actions divide-y rounded-xl border">
+    <DetailActions>
       {subject.is_active && (
-        <AccountAction description={t("passwordResetHint", { email: subject.email })}>
+        <DetailAction description={t("passwordResetHint", { email: subject.email })}>
           <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
             <KeyRound aria-hidden />
             {t("passwordReset")}
           </Button>
-        </AccountAction>
+        </DetailAction>
       )}
       {open && resetOpen && (
         <UserPasswordReset user={subject} onClose={() => setResetOpen(false)} />
       )}
       {!isSelf && (
         <>
-          <AccountAction description={t("impersonateHint")}>
+          <DetailAction description={t("impersonateHint")}>
             <Button variant="outline" size="sm" onClick={handleImpersonate}>
               <KeyRound className="mr-1.5 h-3.5 w-3.5" />
               {t("impersonate")}
             </Button>
-          </AccountAction>
+          </DetailAction>
           {subject.is_active ? (
-            <AccountAction description={t("suspendSignsThemOutImmediately")}>
+            <DetailAction description={t("suspendSignsThemOutImmediately")}>
               <Confirm
                 title={t("suspendUserNamed", { email: subject.email })}
                 description={t("suspendSignsThemOutImmediately")}
@@ -78,11 +84,11 @@ export function UserAccountActions({
                   {t("suspend")}
                 </Button>
               </Confirm>
-            </AccountAction>
+            </DetailAction>
           ) : (
             // Reactivating gives access back, which is the recoverable
             // direction: no confirmation for the button that undoes one.
-            <AccountAction description={t("reactivateHint")}>
+            <DetailAction description={t("reactivateHint")}>
               <Button
                 variant="outline"
                 size="sm"
@@ -91,41 +97,21 @@ export function UserAccountActions({
                 <Mail className="mr-1.5 h-3.5 w-3.5" />
                 {t("reactivate")}
               </Button>
-            </AccountAction>
+            </DetailAction>
           )}
-          {subject.is_app_admin ? (
-            <AccountAction description={t("demoteLosesEveryAdminSurface")}>
-              <Confirm
-                title={t("demoteUserNamed", { email: subject.email })}
-                description={t("demoteLosesEveryAdminSurface")}
-                confirmLabel={t("demoteUser")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: false })}
-              >
-                <Button variant="outline" size="sm">
-                  <ShieldOff className="mr-1.5 h-3.5 w-3.5" />
-                  {t("demote")}
-                </Button>
-              </Confirm>
-            </AccountAction>
-          ) : (
-            <AccountAction description={t("promoteGrantsEveryTenant")}>
-              <Confirm
-                title={t("promoteUserNamed", { email: subject.email })}
-                description={t("promoteGrantsEveryTenant")}
-                confirmLabel={t("promoteAdmin")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: true })}
-              >
-                <Button variant="outline" size="sm">
-                  <Shield className="mr-1.5 h-3.5 w-3.5" />
-                  {t("promoteAdmin")}
-                </Button>
-              </Confirm>
-            </AccountAction>
-          )}
+          <div className="space-y-2 px-4 py-3 text-xs leading-5">
+            <p className="text-muted-foreground">
+              {subject.is_app_admin ? t("revokeAdminCli") : t("grantAdminCli")}
+            </p>
+            <code className="bg-muted block rounded-md px-2 py-1 break-words select-all" dir="ltr">
+              {subject.is_app_admin ? REVOKE_ADMIN_COMMAND : GRANT_ADMIN_COMMAND}
+            </code>
+            <p className="text-muted-foreground">{t("adminCliEmail")}</p>
+          </div>
         </>
       )}
 
-      <AccountAction description={t("permanentlyRemovesUserTheir")}>
+      <DetailAction description={t("permanentlyRemovesUserTheir")}>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive-ghost" size="sm">
@@ -152,31 +138,11 @@ export function UserAccountActions({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </AccountAction>
-    </div>
+      </DetailAction>
+    </DetailActions>
   );
 }
 
-function AccountAction({ description, children }: { description: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-x-4 gap-y-2 px-4 py-3 @min-[26rem]/account-actions:flex-row @min-[26rem]/account-actions:items-center">
-      <p className="text-muted-foreground min-w-0 text-xs leading-5 @min-[26rem]/account-actions:flex-1">
-        {description}
-      </p>
-      <div className="ms-auto flex max-w-full [&>button]:h-auto [&>button]:min-h-9 [&>button]:py-2 [&>button]:whitespace-normal">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/**
- * An action that changes somebody's access, behind one question.
- *
- * The same `AlertDialog` Delete already used, given a name so that the two
- * account-level changes beside it can have one too - and so the sentence they
- * are confirmed with is the consequence rather than "are you sure".
- */
 function Confirm({
   title,
   description,

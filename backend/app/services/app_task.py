@@ -58,8 +58,10 @@ from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.project import Project
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
+from app.db.session import get_worker_db_context
 from app.repositories import app_task as task_repo
 from app.repositories import member_repo, user_repo
+from app.repositories import project as project_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.app_task import (
@@ -67,16 +69,20 @@ from app.schemas.app_task import (
     AppTaskCreate,
     AppTaskEventRead,
     AppTaskFileRead,
+    AppTaskFiling,
     AppTaskList,
     AppTaskRead,
     AppTaskRunRead,
     AppTaskSummary,
+    AutomaticAppTaskCreate,
+    valid_folder_name,
 )
 from app.schemas.artifact import ArtifactActionRunStarted
 from app.schemas.presented_file import PresentedFile, PresentedFileOrigin
 from app.services import artifact_actions
-from app.services.access import PROJECT, member_context, resolve_access
+from app.services.access import PROJECT, resolve_access
 from app.services.artifact_consent import as_themselves
+from app.services.authz import PrincipalService
 from app.services.file_storage import delete_files_best_effort, get_file_storage
 from app.services.project import ProjectService, project_path
 from app.services.workflow_execution.staged_files import StagedFile, checked_input, input_name
@@ -135,6 +141,29 @@ def _invalid(field: str, message: str) -> BadRequestError:
     return BadRequestError(message=message, details={"field": field})
 
 
+def filing_folder(rule: AppTaskFiling, output: object, occupied: set[str], now: datetime) -> str:
+    """Select a folder under the configured root while the caller owns the Project lock."""
+    folder = project_path(rule.root)
+    if rule.group_by is not None:
+        value = output.get(rule.group_by) if isinstance(output, dict) else None
+        if not isinstance(value, str) or not valid_folder_name(value):
+            raise BadRequestError(
+                message=f"Workflow output {rule.group_by} must be a single safe folder name"
+            )
+        folder = project_path(posixpath.join(folder, value))
+    if folder not in occupied:
+        return folder
+    if rule.collision == "fail":
+        raise BadRequestError(message="The Project folder is already in use")
+    timestamp = now.astimezone(UTC).strftime("%Y-%m-%d_%H-%M-%S")
+    candidate = posixpath.join(folder, timestamp)
+    index = 1
+    while candidate in occupied:
+        index += 1
+        candidate = posixpath.join(folder, f"{timestamp}_{index}")
+    return candidate
+
+
 class AppTaskService:
     """App tasks: who may read and continue them, their files, runs and results."""
 
@@ -167,6 +196,10 @@ class AppTaskService:
             await self._acting_member(ctx)
         if task.project_id is None:
             if ctx.user_id is None or task.created_by_user_id != ctx.user_id:
+                raise missing
+            # A key needs a named scope for personal App data (F-961), same idea
+            # as personal_key_needs for settings - creator alone is not enough.
+            if not PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW):
                 raise missing
             return task, None
         try:
@@ -233,6 +266,42 @@ class AppTaskService:
         )
 
     # Tasks --------------------------------------------------------------------
+
+    async def automatic(
+        self, ctx: AuthContext, artifact: Artifact, data: AutomaticAppTaskCreate, workflow: str
+    ) -> AppTaskRead:
+        """Reserve one task per confirmation and stage files until the workflow has run."""
+        await self._acting_member(ctx)
+        rule = AppTaskFiling(workflow_id=data.workflow_id, **data.destination.model_dump())
+        project = await self.projects.get(ctx, rule.project_id, perm=Perm.PROJECTS_USE)
+        await project_repo.get(
+            self.db, project.id, organization_id=ctx.organization_id, for_update=True
+        )
+        identity = uuid5(artifact.id, f"{ctx.subject_id}:{data.request_id}")
+        previous = await task_repo.get(self.db, identity, organization_id=ctx.organization_id)
+        if previous is not None:
+            if (
+                previous.filing is None
+                or AppTaskFiling.model_validate(previous.filing).model_copy(
+                    update={"reserved": False}
+                )
+                != rule
+            ):
+                raise ConflictError(message="This request already has a different destination")
+            return await self.read(ctx, identity)
+        task = await task_repo.create(
+            self.db,
+            task_id=identity,
+            organization_id=ctx.organization_id,
+            artifact_id=artifact.id,
+            project_id=project.id,
+            folder=project_path(rule.root),
+            filing=rule.model_dump(mode="json"),
+            created_by_user_id=ctx.user_id,
+            title=workflow[:200],
+        )
+        await self._event(ctx, task, AppTaskEventKind.CREATED, folder=task.folder)
+        return await self.read(ctx, task.id)
 
     async def create(
         self, ctx: AuthContext, artifact: Artifact, data: AppTaskCreate
@@ -337,15 +406,17 @@ class AppTaskService:
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
             project_ids=project_ids,
+            include_personal=PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW),
             **filters,
         )
         counts = await task_repo.counts(self.db, [row.id for row in rows])
         names = await self._names([row.created_by_user_id for row in rows])
         titles = await self._app_titles(ctx, [row.artifact_id for row in rows])
+        agent_statuses = await task_repo.agent_statuses(self.db, [row.id for row in rows])
         items = []
         for row in rows:
             runs = await task_repo.runs(self.db, row.id, organization_id=ctx.organization_id)
-            row = await self._synced(row, runs)
+            row = await self._synced(row, runs, agent_status=agent_statuses.get(row.id))
             items.append(await self._summary(row, titles, names, counts.get(row.id, (0, 0)), runs))
         return AppTaskList(items=items, total=total)
 
@@ -357,8 +428,8 @@ class AppTaskService:
         """
         task, project = await self._task(ctx, task_id, act=False)
         runs = await task_repo.runs(self.db, task.id, organization_id=ctx.organization_id)
-        task = await self._synced(task, runs)
         events = await task_repo.events(self.db, task.id)
+        task = await self._synced(task, runs, agent_status=await self._agent_status(task))
         files = await task_repo.files(self.db, task.id)
         names = await self._names(
             [task.created_by_user_id]
@@ -437,11 +508,27 @@ class AppTaskService:
             ],
         )
 
-    async def _synced(self, task: AppTask, runs: Sequence[WorkflowRun]) -> AppTask:
-        """The task with the status its latest run now has; kept once that run expires."""
-        if not runs:
+    async def _agent_status(self, task: AppTask) -> str | None:
+        return (await task_repo.agent_statuses(self.db, [task.id])).get(task.id)
+
+    async def _synced(
+        self,
+        task: AppTask,
+        runs: Sequence[WorkflowRun],
+        *,
+        agent_status: str | None,
+    ) -> AppTask:
+        """The task with the status its latest run now has; kept once that run expires.
+
+        When its latest submission was an agent's (#3898), `agent_status` is the status
+        that run has now, however it was answered or resumed since.
+        """
+        if agent_status is not None:
+            status = agent_status
+        elif runs:
+            status = task_status_of(runs[-1].status).value
+        else:
             return task
-        status = task_status_of(runs[-1].status).value
         if status != task.status:
             task.status = status
             await self.db.flush()
@@ -463,6 +550,10 @@ class AppTaskService:
             id=task.id,
             artifact_id=task.artifact_id,
             app_title=titles.get(task.artifact_id, ""),
+            automatic=task.filing is not None,
+            pending_group=AppTaskFiling.model_validate(task.filing).group_by
+            if task.filing and not task.filing["reserved"]
+            else None,
             project_id=task.project_id,
             folder=task.folder,
             title=task.title,
@@ -472,6 +563,7 @@ class AppTaskService:
             created_by_name=names.get(task.created_by_user_id),
             workflow_ids=workflow_ids,
             workflow_names=[workflow_names[w] for w in workflow_ids if w in workflow_names],
+            conversation_id=task.conversation_id,
             run_count=counts[0],
             deliverable_count=counts[1],
             created_at=task.created_at,
@@ -598,7 +690,7 @@ class AppTaskService:
         name = input_name(filename)
         content_type = checked_input(name, data)
         original = None
-        if project is not None and task.folder is not None:
+        if project is not None and task.folder is not None and task.filing is None:
             original = await self.projects.add_file_beside(
                 ctx,
                 project.id,
@@ -632,7 +724,7 @@ class AppTaskService:
         data = await self.projects.file_bytes(ctx, project_id, path=path)
         name = input_name(posixpath.basename(path))
         content_type = checked_input(name, data)
-        same = project is not None and project.id == project_id
+        same = project is not None and project.id == project_id and task.filing is None
         return await self._add_input(
             ctx,
             task,
@@ -713,6 +805,10 @@ class AppTaskService:
         """The task, on a new revision when a run was already started on its current one."""
         if task.revision not in await task_repo.submitted_revisions(self.db, task.id):
             return task
+        if task.filing is not None:
+            raise ConflictError(
+                message="This submission is closed. Start another submission to add files."
+            )
         task = await task_repo.touch(
             self.db, task, now=datetime.now(UTC), revision=task.revision + 1
         )
@@ -720,6 +816,20 @@ class AppTaskService:
         return task
 
     # Runs ---------------------------------------------------------------------
+
+    async def for_agent_action(
+        self, ctx: AuthContext, task_id: UUID, artifact: Artifact
+    ) -> AppTask:
+        """The task an App's agent action runs for, when the caller may continue it (#3898).
+
+        Raises:
+            NotFoundError: No such task in this App, or not the caller's to read.
+            AuthorizationError: The caller may read the task but not continue it.
+        """
+        task, _project = await self._task(ctx, task_id, act=True)
+        if task.artifact_id != artifact.id:
+            raise NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
+        return task
 
     async def submit(
         self,
@@ -753,6 +863,11 @@ class AppTaskService:
         task, _project = await self._task(ctx, task_id, act=True)
         if task.artifact_id != artifact.id:
             raise NotFoundError(message=NOT_FOUND, details={"task_id": str(task_id)})
+        if (
+            task.filing is not None
+            and AppTaskFiling.model_validate(task.filing).workflow_id != workflow_id
+        ):
+            raise BadRequestError(message="This task is for a different workflow")
         if idempotency_key is not None:
             earlier = await task_repo.submission(self.db, task.id, idempotency_key)
             if earlier is not None:
@@ -774,7 +889,7 @@ class AppTaskService:
                 event.details.get("input_digest") == digest
                 and run is not None
                 and run.execution_principal_user_id == ctx.user_id
-                and not WorkflowRunStatus(run.status).is_terminal
+                and (task.filing is not None or not WorkflowRunStatus(run.status).is_terminal)
             ):
                 if idempotency_key is not None:
                     await self._event(
@@ -786,6 +901,12 @@ class AppTaskService:
                     )
                 return ArtifactActionRunStarted(run_id=run.id, status=run.status)
             retry = retry or same_work
+        if task.filing is not None and task.revision in await task_repo.submitted_revisions(
+            self.db, task.id
+        ):
+            raise ConflictError(
+                message="This submission has already run. Start a new submission for another run."
+            )
         payload, staged = await self._staged(ctx, task, workflow_id, run_input)
         started = await artifact_actions.start_action(
             self.db,
@@ -860,13 +981,16 @@ class AppTaskService:
             payload[field.name] = refs[0] if field.type == "file" else refs
         return payload, staged
 
-    async def collect(self, organization_id: UUID, run_id: UUID) -> int:
+    async def collect(
+        self, organization_id: UUID, run_id: UUID, *, pause_after_reservation: bool = False
+    ) -> int | None:
         """Deliver an ended run's output files to its task, as the run's own principal.
 
         A Project task's go into `<folder>/results` under their own names, never over
         an existing file; a personal task keeps its own copy. Called once per run, by the
         job its ending queues; a run already delivered for, or one that did not succeed,
-        only updates the task's status. Answers how many files were delivered.
+        only updates the task's status. Return the number of delivered files, or
+        None when the worker must commit its reservation before writing files.
         """
         run = await workflow_run_repo.get_run(self.db, run_id, organization_id=organization_id)
         # A task deleted meanwhile has let go of its runs (`app_task_id` is set null).
@@ -882,7 +1006,7 @@ class AppTaskService:
         ):
             return 0
         runs = await task_repo.runs(self.db, task.id, organization_id=organization_id)
-        await self._synced(task, runs)
+        await self._synced(task, runs, agent_status=await self._agent_status(task))
         if run.status != WorkflowRunStatus.SUCCEEDED.value or any(
             event.workflow_run_id == run.id
             and event.kind
@@ -891,7 +1015,7 @@ class AppTaskService:
         ):
             return 0
         refs = list({ref.file_id: ref for ref in file_refs(run.output)}.values())
-        if not refs:
+        if not refs and task.filing is None:
             # Recorded all the same: the page stops waiting for files once it reads this.
             await self._event(
                 None,
@@ -903,8 +1027,8 @@ class AppTaskService:
             )
             return 0
         principal = (
-            await member_context(
-                self.db, organization_id=organization_id, user_id=run.execution_principal_user_id
+            await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=run.execution_principal_user_id
             )
             if run.execution_principal_user_id is not None
             else None
@@ -918,9 +1042,26 @@ class AppTaskService:
                 reason="The person who started this run is no longer a member",
             )
             return 0
+        if pause_after_reservation and task.filing and not task.filing["reserved"]:
+            try:
+                await self._reserve_folder(principal, task, run)
+            except (NotFoundError, AuthorizationError, BadRequestError) as exc:
+                await self._event(
+                    None,
+                    task,
+                    AppTaskEventKind.DELIVERY_FAILED,
+                    run_id=run.id,
+                    actor_user_id=principal.user_id,
+                    reason=exc.message[:300],
+                    delivered=0,
+                )
+                return 0
+            return None
         return await self._deliver_run(principal, task, run, refs)
 
-    async def redeliver(self, ctx: AuthContext, task_id: UUID, run_id: UUID) -> AppTaskRead:
+    async def redeliver(
+        self, ctx: AuthContext, task_id: UUID, run_id: UUID, *, group_name: str | None = None
+    ) -> AppTaskRead:
         """Save a run's results again, as the caller, after their delivery failed.
 
         For whoever may continue the task: the run need not run again, and the person
@@ -934,6 +1075,24 @@ class AppTaskService:
             ConflictError: The run's results were delivered, or are not ready.
             BadRequestError: The run's files are no longer kept.
         """
+        pending = await task_repo.get(self.db, task_id, organization_id=ctx.organization_id)
+        if pending and pending.filing and not pending.filing["reserved"]:
+            # An external workspace write survives a request rollback. Keep its folder
+            # in an independent transaction before writing, as the worker does.
+            async with get_worker_db_context() as db:
+                reservation = AppTaskService(db)
+                task, run, _ = await reservation._retry_sources(ctx, task_id, run_id, group_name)
+                await reservation._reserve_folder(ctx, task, run, group_name)
+            self.db.expire(pending)
+            group_name = None
+        task, run, refs = await self._retry_sources(ctx, task_id, run_id, group_name)
+        await self._deliver_run(ctx, task, run, refs)
+        return await self.read(ctx, task.id)
+
+    async def _retry_sources(
+        self, ctx: AuthContext, task_id: UUID, run_id: UUID, group_name: str | None
+    ) -> tuple[AppTask, WorkflowRun, list[FileRef]]:
+        """Lock and recheck the caller, delivery status and retained results in this transaction."""
         task, _project = await self._task(ctx, task_id, act=True)
         run = await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None or run.app_task_id != task.id:
@@ -955,8 +1114,16 @@ class AppTaskService:
                 continue
             if await self._delivery_source(run, ref) is None:
                 raise BadRequestError(message=RESULT_FILES_EXPIRED, details={"run_id": str(run.id)})
-        await self._deliver_run(ctx, task, run, refs)
-        return await self.read(ctx, task.id)
+        if group_name is not None and (
+            not task.filing
+            or task.filing["reserved"]
+            or not task.filing["group_by"]
+            or not valid_folder_name(group_name)
+        ):
+            raise BadRequestError(
+                message="Only an unresolved grouping field can be corrected with a safe folder name"
+            )
+        return task, run, refs
 
     async def _delivery_source(self, run: WorkflowRun, ref: FileRef) -> WorkflowFile | None:
         return await workflow_file_repo.get_for_run(
@@ -966,20 +1133,86 @@ class AppTaskService:
             workflow_run_id=run.id,
         )
 
+    @staticmethod
+    def _missing_result(task: AppTask) -> None:
+        if task.filing is not None:
+            raise BadRequestError(message=RESULT_FILES_EXPIRED)
+
+    async def _reserve_folder(
+        self, principal: AuthContext, task: AppTask, run: WorkflowRun, group_name: str | None = None
+    ) -> AppTaskFiling:
+        rule = AppTaskFiling.model_validate(task.filing)
+        if task.project_id != rule.project_id or task.folder is None:
+            raise BadRequestError(message="The submission has no matching Project")
+        await self.projects.get(principal, rule.project_id, perm=Perm.PROJECTS_USE)
+        if not rule.reserved:
+            await project_repo.get(
+                self.db, rule.project_id, organization_id=task.organization_id, for_update=True
+            )
+            _, _, listing = await self.projects.files(principal, rule.project_id)
+            if listing.truncated or listing.unreadable_reason:
+                raise BadRequestError(
+                    message="Could not read the complete Project file list. Retry delivery later."
+                )
+            occupied = await task_repo.reserved_folders(
+                self.db, project_id=rule.project_id, organization_id=task.organization_id
+            )
+            for entry in listing.entries:
+                name = str(entry.get("path", "")).strip("/")
+                while name:
+                    occupied.add(name)
+                    name = posixpath.dirname(name)
+            output = {rule.group_by: group_name} if group_name is not None else run.output
+            reserved = filing_folder(rule, output, occupied, datetime.now(UTC))
+            task.folder = reserved
+            task.title = reserved[-200:]
+            task.filing = rule.model_copy(update={"reserved": True}).model_dump(mode="json")
+            await self.db.flush()
+        return rule
+
+    async def _file_originals(
+        self, principal: AuthContext, task: AppTask, run: WorkflowRun
+    ) -> None:
+        rule = await self._reserve_folder(principal, task, run)
+        assert task.folder is not None
+        parent = (
+            task.folder if rule.layout == "flat" else posixpath.join(task.folder, INPUTS_FOLDER)
+        )
+        for source in await task_repo.active_inputs(self.db, task.id):
+            if source.project_path is not None:
+                continue
+            if source.storage_path is None:
+                raise BadRequestError(message=NO_LONGER_KEPT)
+            source.project_path = await self.projects.add_file_beside(
+                principal,
+                rule.project_id,
+                folder=parent,
+                name=source.filename,
+                data=await get_file_storage().load(source.storage_path),
+                reuse_identical=True,
+            )
+
     async def _deliver_run(
-        self, principal: AuthContext, task: AppTask, run: WorkflowRun, refs: Sequence[FileRef]
+        self,
+        principal: AuthContext,
+        task: AppTask,
+        run: WorkflowRun,
+        refs: Sequence[FileRef],
     ) -> int:
         """Deliver `refs` as `principal` and record how it ended; answers how many were."""
         delivered = 0
         kept = {row.id for row in await task_repo.deliverables_of_run(self.db, run.id)}
         storage = get_file_storage()
         try:
+            if task.filing is not None:
+                await self._file_originals(principal, task, run)
             for index, ref in enumerate(refs, start=1):
                 file_id = _deliverable_id(task, run, ref)
                 if file_id in kept:
                     continue
                 source = await self._delivery_source(run, ref)
                 if source is None:
+                    self._missing_result(task)
                     continue
                 data = await storage.load(source.storage_path)
                 name = input_name(source.filename or f"result-{index}")
@@ -1050,7 +1283,9 @@ class AppTaskService:
             project_file = await self.projects.add_file_beside(
                 principal,
                 task.project_id,
-                folder=posixpath.join(task.folder, RESULTS_FOLDER),
+                folder=task.folder
+                if task.filing and task.filing["layout"] == "flat"
+                else posixpath.join(task.folder, RESULTS_FOLDER),
                 name=name,
                 data=data,
                 reuse_identical=True,

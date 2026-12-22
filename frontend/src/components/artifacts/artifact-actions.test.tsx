@@ -618,6 +618,107 @@ describe("a page asking the console to run an action", () => {
       expect((bridge as DataBridge | null)?.paused).toEqual([]);
     });
 
+    describe("an agent the page names (#3898)", () => {
+      const REVIEW: ArtifactActionView = {
+        kind: "agent",
+        workflow_id: null,
+        agent_id: "ag1",
+        name: "Reviewer",
+        label: "Review",
+        fields: [
+          {
+            name: "prompt",
+            label: "Request",
+            type: "text",
+            required: true,
+            description: null,
+            options: [],
+          },
+        ],
+      };
+      const ASKING: ArtifactActionRun = {
+        ...RUNNING,
+        status: "awaiting_answer",
+        paused: true,
+        run_path: "/chat?id=c1",
+        agent_run_id: "run-9",
+        conversation_id: "c1",
+        questions: [
+          { tool_call_id: "q1", questions: [{ question: "Which quarter?", allow_custom: true }] },
+        ],
+        results: [],
+      };
+
+      it("is started on the agent's route, read on its own, and shown as a card, not a paused line", async () => {
+        useArtifactViewMock.mockReturnValue(viewOf({ actions: [REVIEW] }));
+        const start = vi
+          .spyOn(apiClient, "post")
+          .mockResolvedValue({ run_id: "req1", status: "queued" });
+        const read = get().mockResolvedValue(ASKING);
+        let bridge: DataBridge | null = null;
+        const { frame, sent } = page(
+          <ArtifactFrame
+            artifactId="a1"
+            versionId={null}
+            title="Q3 page"
+            onBridge={(lent) => (bridge = lent)}
+          />,
+        );
+        await open(frame, { action: "ag1", input: { prompt: "Check March" } });
+        expect(screen.getByText(/asks this agent to work as you/)).toBeInTheDocument();
+        await act(async () => fireEvent.click(runButton()));
+        expect(start).toHaveBeenCalledWith("/apps/a1/versions/v1/agent-actions/ag1/runs", {
+          input: { prompt: "Check March" },
+        });
+        await advance(500);
+        expect(read).toHaveBeenCalledWith("/apps/a1/actions/agent-runs/req1");
+        expect(sent().at(-1)).toMatchObject({
+          status: "awaiting_answer",
+          paused: true,
+          questions: [
+            { question: "Which quarter?", header: null, options: [], multi_select: false },
+          ],
+          results: [],
+        });
+        const lent = bridge as DataBridge | null;
+        expect(lent?.paused).toEqual([]);
+        expect(lent?.agentRuns).toEqual([{ runId: "req1", name: "Reviewer", run: ASKING }]);
+
+        act(() => lent?.dismiss("req1"));
+        expect((bridge as DataBridge | null)?.agentRuns).toEqual([]);
+      });
+
+      it("is read again once answered, after the console stopped reading it", async () => {
+        useArtifactViewMock.mockReturnValue(viewOf({ actions: [REVIEW] }));
+        vi.spyOn(apiClient, "post").mockResolvedValue({ run_id: "req1", status: "queued" });
+        const read = get().mockResolvedValue(ASKING);
+        let bridge: DataBridge | null = null;
+        const { frame } = page(
+          <ArtifactFrame
+            artifactId="a1"
+            versionId={null}
+            title="Q3 page"
+            onBridge={(lent) => (bridge = lent)}
+          />,
+        );
+        await open(frame, { action: "ag1", input: { prompt: "Check March" } });
+        await act(async () => fireEvent.click(runButton()));
+        await advance(11 * 60 * 1000);
+        const reads = read.mock.calls.length;
+        await advance(60_000);
+        expect(read).toHaveBeenCalledTimes(reads);
+
+        // Still being read: answering does not start a second reader.
+        read.mockResolvedValue({ ...ASKING, status: "running", paused: false, questions: [] });
+        act(() => (bridge as DataBridge | null)?.answered("req1"));
+        act(() => (bridge as DataBridge | null)?.answered("req1"));
+        act(() => (bridge as DataBridge | null)?.answered("unknown"));
+        await advance(500);
+        expect(read).toHaveBeenCalledTimes(reads + 1);
+        expect((bridge as DataBridge | null)?.agentRuns[0]?.run.status).toBe("running");
+      });
+    });
+
     describe("a run that stays paused", () => {
       const waiting = {
         ...RUNNING,

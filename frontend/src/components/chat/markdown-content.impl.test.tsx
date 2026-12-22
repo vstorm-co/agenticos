@@ -2,9 +2,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import * as shell from "@/hooks/use-shell";
+import { AnswerContext } from "./answer-context";
 import { MediaSurfaceContext } from "@/lib/generated-media";
 import { useOrgStore } from "@/stores/org-store";
 import { MarkdownContent, pictureAddress } from "./markdown-content.impl";
+import { MarkdownFences } from "./markdown-fences";
 
 function markdown(content: string, onCiteClick?: (index: number) => void) {
   return render(<MarkdownContent content={content} onCiteClick={onCiteClick} />);
@@ -25,6 +28,26 @@ function markdown(content: string, onCiteClick?: (index: number) => void) {
  * is read out of the highlighter's token tree rather than assumed to be a string.
  */
 describe("rendering an answer", () => {
+  it("uses the document's renderer only for its registered fence language", () => {
+    const { container } = render(
+      <MarkdownFences value={{ "table-view": (source) => <output>{source}</output> }}>
+        <MarkdownContent content={"~~~table-view\nOrders\n~~~\n\n~~~text\nInventory\n~~~"} />
+      </MarkdownFences>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Orders");
+    expect(container.querySelectorAll("pre")).toHaveLength(1);
+    expect(container.querySelector("pre")).toHaveTextContent("Inventory");
+  });
+
+  it("preserves inline code in an inert link and spells out the destination", () => {
+    const { container } = render(
+      <MarkdownContent content="[Read `file`](https://example.test/guide)" inertLinks />,
+    );
+    expect(container.querySelector("a, img")).toBeNull();
+    expect(container.querySelector("code")).toHaveTextContent("file");
+    expect(container.querySelector("bdi")).toHaveTextContent("https://example.test/guide");
+  });
+
   it("puts no syntax-tree node on the page as an attribute", () => {
     const { container } = markdown(
       "## Heading\n\nText with `code` and [a link](https://example.com).\n\n- item\n\n> quote\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```py\nx = 1\n```\n\n---",
@@ -67,6 +90,27 @@ describe("rendering an answer", () => {
 
     expect(screen.getByRole("columnheader", { name: "name" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Acme" })).toBeInTheDocument();
+  });
+
+  it("breaks a table cell's lines where a parser wrote <br>, and shows other HTML as text", () => {
+    markdown(
+      [
+        "| Date of<br>change | Ver-<br/>sion | Note |",
+        "| --- | --- | --- |",
+        "| 27 Feb | 2 | <b>bold</b> <br > |",
+      ].join("\n"),
+    );
+
+    const header = screen.getByRole("columnheader", { name: /^Date of\s*change$/ });
+    expect(header.querySelector("br")).not.toBeNull();
+    expect(header).not.toHaveTextContent("<br>");
+    expect(
+      screen.getByRole("columnheader", { name: /^Ver-\s*sion$/ }).querySelector("br"),
+    ).not.toBeNull();
+    const note = screen.getAllByRole("cell")[2]!;
+    expect(note).toHaveTextContent("<b>bold</b>");
+    expect(note.querySelector("b")).toBeNull();
+    expect(note.querySelector("br")).not.toBeNull();
   });
 
   it("keeps a figure on one line and a sentence free to wrap", () => {
@@ -171,6 +215,72 @@ describe("rendering an answer", () => {
     expect(container.querySelector(".lucide-external-link")).toBeNull();
   });
 
+  it("opens the phone's own published app locally and leaves unrelated URLs alone", () => {
+    const phone = vi
+      .spyOn(shell, "useShell")
+      .mockReturnValue({ platform: "ios", version: "1", window: "main", vibrancy: false });
+    const artifactId = "866b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+    const app = "/apps/" + artifactId + "?org=o";
+    const other = "http://localhost:3000/apps/966b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+    try {
+      render(
+        <AnswerContext value={{ messageId: "1", sources: [], publishedApps: [{ artifactId }] }}>
+          <MarkdownContent
+            content={
+              "[Plane](http://localhost:3000" +
+              app +
+              ") [Other](" +
+              other +
+              ") [Site](https://elsewhere.test" +
+              app +
+              ")"
+            }
+          />
+        </AnswerContext>,
+      );
+      const link = screen.getByRole("link", { name: "Plane" });
+      expect(link).toHaveAttribute("href", app);
+      expect(link).not.toHaveAttribute("target");
+      expect(screen.getByRole("link", { name: "Other" })).toHaveAttribute("href", other);
+      expect(screen.getByRole("link", { name: "Site" })).toHaveAttribute("target", "_blank");
+    } finally {
+      phone.mockRestore();
+    }
+  });
+
+  it("uses the current conversation as the return destination for a raw app link on a phone", () => {
+    const phone = vi.spyOn(shell, "useShell").mockReturnValue({
+      platform: "ios",
+      version: "1",
+      window: "main",
+      vibrancy: false,
+    });
+    const original = window.location.href;
+    const chat = "/pl/chat?id=866b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+    const app = "/apps/7b41bada-7fb7-43ce-b175-f6375bbf0d7b?version=v2";
+    const url = window.location.origin + app;
+    try {
+      window.history.replaceState(null, "", chat + "&draft=private");
+      render(
+        <MarkdownContent
+          content={`<${url}>\n\n<https://docs.example/article>\n\nUse \`npm start\`.`}
+          conversationAnswer
+        />,
+      );
+      const link = screen.getByRole("link", { name: "Open the app" });
+      expect(link).toHaveAttribute("href", app + "&returnTo=" + encodeURIComponent(chat));
+      expect(link).not.toHaveAttribute("target");
+      expect(screen.getByRole("link", { name: "docs.example" })).toHaveAttribute(
+        "target",
+        "_blank",
+      );
+      expect(screen.getByText("npm start").tagName).toBe("CODE");
+    } finally {
+      window.history.replaceState(null, "", original);
+      phone.mockRestore();
+    }
+  });
+
   it("names an app link by what it is, and opens it here", () => {
     const href = `${window.location.origin}/apps/866b63c3-92b5-4ac7-82b9-8e97b6f09b9f?org=o`;
     markdown(`Link: [${href}](${href})`);
@@ -237,14 +347,56 @@ describe("rendering an answer", () => {
     expect(container.querySelector("pre")).toHaveTextContent("print(1)");
   });
 
+  it("keeps live text in one node without restarting animations on replay", () => {
+    const text = "A series of tool results. ".repeat(100);
+    const { container, rerender } = render(<MarkdownContent content={text} streaming />);
+    const paragraph = container.querySelector("p")!;
+    expect(paragraph.childNodes).toHaveLength(1);
+    expect(container.querySelector(".stream-word")).toBeNull();
+    rerender(<MarkdownContent content={text + "done"} />);
+    expect(container.querySelector("p")).toBe(paragraph);
+    expect(paragraph).toHaveTextContent("done");
+    rerender(<MarkdownContent content="Setup" streaming="replay" />);
+    expect(container.querySelector(".stream-word")).toHaveTextContent("Setup");
+  });
+
   it("calls an unlabelled block text rather than leaving the header blank", () => {
     markdown("```\nsome output\n```");
 
     expect(screen.getByText("text")).toBeInTheDocument();
   });
 
+  it.each(["", "text", "plaintext"])("keeps a %s fence on one grid as it streams", (lang) => {
+    const diagram = "  Etap 1 ───┐\n            │\n  Etap 2 ◀──┘";
+    const start = "```" + lang + "\n" + diagram;
+    const { container, rerender } = render(<MarkdownContent content={start} streaming />);
+    const block = container.querySelector("pre");
+    const code = block?.querySelector("code");
+    expect(block).toHaveClass("overflow-x-auto", "whitespace-pre", "markdown-text-diagram");
+    expect(code).toHaveClass("block");
+    expect(code).not.toHaveClass("bg-foreground/8");
+    expect(code).not.toHaveClass("box-decoration-clone");
+    expect(code?.textContent).toBe(diagram + "\n");
+    rerender(<MarkdownContent content={start + "\n```"} />);
+    expect(container.querySelector("pre code")?.textContent).toBe(diagram + "\n");
+  });
+
+  it("keeps indented text unboxed and copies its exact whitespace", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      const { container } = markdown("    heading\n      one   two\n\n      three");
+      const block = container.querySelector("pre code");
+      expect(block).not.toHaveClass("rounded");
+      expect(block?.parentElement).not.toHaveClass("markdown-text-diagram");
+      await userEvent.click(screen.getByRole("button", { name: /copy/i }));
+      expect(writeText).toHaveBeenCalledWith("heading\n  one   two\n\n  three\n");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("styles an inline code span differently from a block", () => {
-    // Inline code has no language class; that absence is what tells them apart.
     markdown("Use `npm install` first.");
 
     expect(screen.getByText("npm install")).toHaveClass("bg-foreground/8");
@@ -541,6 +693,8 @@ it("renders direct video links in documents without autoplay and leaves chat lin
   expect(container.querySelector("video")).toHaveAttribute("controls");
   expect(container.querySelector("video")).not.toHaveAttribute("autoplay");
   expect(container.querySelector("video")).toHaveAttribute("preload", "none");
+  rerender(<MarkdownContent content="[](https://cdn.example.com/demo.mp4)" documentMedia />);
+  expect(container.querySelector("video")).toHaveAccessibleName("https://cdn.example.com/demo.mp4");
   rerender(<MarkdownContent content={content} />);
   expect(container.querySelector("video")).toBeNull();
   expect(screen.getByRole("link", { name: "Demo" })).toHaveAttribute(

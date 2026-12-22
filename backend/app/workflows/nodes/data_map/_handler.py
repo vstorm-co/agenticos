@@ -41,6 +41,7 @@ class FieldMapping(BaseModel):
     source_path: str = Field(
         min_length=1,
         max_length=_expr.MAX_EXPRESSION_LENGTH,
+        json_schema_extra={"x-expression": "source"},
         description="A JMESPath expression over the input, for example source.payload.email.",
     )
     coerce_to: Coercion = "json"

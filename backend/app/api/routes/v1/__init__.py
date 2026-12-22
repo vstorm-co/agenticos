@@ -19,12 +19,13 @@ from app.api.routes.v1 import (
 )
 from app.api.routes.v1 import admin_users, auth, mfa, users
 from app.api.routes.v1 import admin_ratings
+from app.api.routes.v1 import content_reports
 from app.api.routes.v1 import oauth
 from app.api.routes.v1 import push
 from app.api.routes.v1 import sessions
 from app.api.routes.v1 import conversations
 from app.api.routes.v1 import admin_conversations
-from app.api.routes.v1 import me_channel_link
+from app.api.routes.v1 import me_agenda, me_channel_link
 from app.api.routes.v1 import me_connected_accounts
 from app.api.routes.v1 import me_mcp_connections
 from app.api.routes.v1 import org_connected_accounts
@@ -55,7 +56,7 @@ from app.api.routes.v1 import stats
 from app.api.routes.v1 import context_changes, skill_changes, skill_checks
 from app.api.routes.v1 import workspaces as agent_workspaces
 from app.api.routes.v1 import skills as agent_skills
-from app.api.routes.v1 import artifacts
+from app.api.routes.v1 import artifact_documents, artifact_slides, artifact_workspace, artifacts
 from app.api.routes.v1 import visuals
 from app.api.routes.v1 import context as context_files
 from app.api.routes.v1 import datasets
@@ -212,6 +213,9 @@ v1_router.include_router(virtual_table_triggers.router, prefix="/tables", tags=[
 # Apps were called artifacts until #2071. The old paths stay as deprecated
 # aliases for the v1 policy's 90 days (docs/api.md), so a script written against
 # them keeps working while it is moved.
+v1_router.include_router(artifact_documents.router, prefix="/apps", tags=["apps"])
+v1_router.include_router(artifact_slides.router, prefix="/apps", tags=["apps"])
+v1_router.include_router(artifact_workspace.router, prefix="/apps", tags=["apps"])
 v1_router.include_router(artifacts.router, prefix="/apps", tags=["apps"])
 v1_router.include_router(app_tasks.router, tags=["apps:tasks"])
 v1_router.include_router(artifacts.public_router, prefix="/public/apps", tags=["apps:public"])
@@ -295,6 +299,7 @@ v1_router.include_router(
 )
 v1_router.include_router(me_suggestions.router, prefix="/me/suggestions", tags=["me:suggestions"])
 v1_router.include_router(me_watches.router, prefix="/me/watches", tags=["me:watches"])
+v1_router.include_router(me_agenda.router, prefix="/me/agenda", tags=["me:agenda"])
 
 v1_router.include_router(
     me_channel_link.router, prefix="/me/channel-link", tags=["me:channel-link"]
@@ -320,6 +325,9 @@ v1_router.include_router(
 v1_router.include_router(admin_users.router, prefix="/admin/users", tags=["admin:users"])
 
 v1_router.include_router(channels.router, prefix="/channels", tags=["channels"])
+v1_router.include_router(
+    content_reports.router, prefix="/content-reports", tags=["content-reports"]
+)
 
 v1_router.include_router(telegram_webhook.router, prefix="/telegram", tags=["telegram"])
 v1_router.include_router(sms_webhook.router, prefix="/sms", tags=["sms"])

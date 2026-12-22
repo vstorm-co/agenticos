@@ -16,6 +16,7 @@ from app.api.deps import (
     EmbeddingProbeSvc,
     IngestionSvc,
     KnowledgeBaseSvc,
+    ProjectSvc,
     RAGDocumentSvc,
     SyncSourceSvc,
     VectorStoreSvc,
@@ -37,8 +38,10 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseDetailRead,
     KnowledgeBaseList,
     KnowledgeBaseUpdate,
+    ProjectDocumentImport,
 )
 from app.schemas.rag import (
+    KBDocumentQuery,
     RAGDocumentPages,
     RAGIngestionStatus,
     RAGIngestResponse,
@@ -59,6 +62,7 @@ from app.schemas.sync_source import (
     SyncSourceUpdate,
 )
 from app.services.ingestion_config import parse_override
+from app.services.project import project_path
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -88,7 +92,7 @@ async def list_knowledge_bases(
     "",
     response_model=KnowledgeBaseDetailRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def create_knowledge_base(
     data: KnowledgeBaseCreate,
@@ -113,7 +117,7 @@ async def create_knowledge_base(
 @router.post(
     "/embedding-probe",
     response_model=EmbeddingProbeResult,
-    dependencies=[Depends(require(Perm.COLLECTIONS_EDIT))],
+    dependencies=[Depends(require(Perm.COLLECTIONS_CREATE))],
 )
 async def probe_new_embedding(
     data: NewEmbeddingProbeRequest, service: EmbeddingProbeSvc, ctx: Auth
@@ -214,18 +218,18 @@ async def list_kb_documents(
     service: KnowledgeBaseSvc,
     rag_doc_service: RAGDocumentSvc,
     ctx: Auth,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
-    filename: str | None = Query(None, max_length=255),
+    query: Annotated[KBDocumentQuery, Query()],
 ) -> Any:
     """List documents ingested into a Knowledge Base.
 
     `filename` returns only the documents with exactly that name: a search
     result or an agent's citation names its file, and this is how the console
-    opens the original from one.
+    opens the original from one. Use `name_contains` for a literal substring,
+    `parser=unrecorded` for legacy files and `status=missing_pictures` for partial
+    results. Sorting defaults to newest first and applies before pagination.
     """
     await service.get(kb_id, ctx=ctx)
-    return await rag_doc_service.list_for_kb(kb_id=kb_id, skip=skip, limit=limit, filename=filename)
+    return await rag_doc_service.list_for_kb(kb_id=kb_id, query=query)
 
 
 @router.get("/{kb_id}/ingestion", response_model=RAGIngestionStatus)
@@ -245,6 +249,42 @@ async def get_kb_ingestion(
     """
     await service.get(kb_id, ctx=ctx)
     return await rag_doc_service.ingestion_for_kb(kb_id)
+
+
+@router.post(
+    "/{kb_id}/documents/from-project",
+    response_model=RAGIngestResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def import_project_document(
+    kb_id: UUID,
+    data: ProjectDocumentImport,
+    service: KnowledgeBaseSvc,
+    projects: ProjectSvc,
+    rag_doc_service: RAGDocumentSvc,
+    vector_store: VectorStoreSvc,
+    ctx: Auth,
+) -> Any:
+    """Copy one original into the base and queue normal parsing and indexing.
+
+    Requires write access to this base and read access to the shared project.
+    The original remains in place. The copy has the knowledge base's audience
+    and lifecycle. The response identifies the queued document, not its contents.
+    """
+    kb = await service.get_for_write(kb_id, ctx=ctx)
+    path = project_path(data.path)
+    content = await projects.file_bytes(ctx, data.project_id, path=path)
+    return await rag_doc_service.dispatch_upload(
+        ctx=ctx,
+        collection=kb,
+        file_data=content,
+        filename=path.rsplit("/", 1)[-1],
+        replace=False,
+        vector_store=vector_store,
+        organization_id=ctx.organization_id,
+        knowledge_base_id=kb.id,
+        index=True,
+    )
 
 
 @router.post(

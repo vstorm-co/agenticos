@@ -1,5 +1,5 @@
 ---
-source_sha: "57b7ce7f4204"
+source_sha: "3ff259f55dd7"
 ---
 
 # API HTTP { #the-http-api }
@@ -369,7 +369,7 @@ ostatniej decyzji, inaczej zostanie zakończony.
 Run zadany na czacie webowym konsoli również kontynuuje serwer, gdy osoba
 rozstrzygnie jego ostatnie oczekujące zatwierdzenie, a jego postęp dociera na czat
 jako bieżąca tura. Gdy decyzja została zapisana, worker kontynuuje wykonanie
-również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji.
+również po przekroczeniu limitu czasu proxy. Osoba, która uruchomiła czat, może zatrzymać wznowione wykonanie podczas podglądu. Pozostali mogą zamknąć swój podgląd. Wywołanie, o które poprosiła aplikacja MCP, nadal zostaje dla aplikacji. Decyzja klucza w takim runie również niczego nie kontynuuje; jeśli osoba go nie wznowi, run zostaje zakończony 15 minut po tej decyzji.
 
 Mówi o tym `continues_in_chat`: jest na `ApprovalRead`, na `AgentRunRead` (pojedynczy odczyt)
 i w wyniku wznowienia oraz odpowiedzi. Na `POST /agents/{id}/run` zawsze jest false,
@@ -606,8 +606,8 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` zwraca linie od najnowszej - według `created_at`,
 potem `seq`, czyli miejsca, które linia zajęła w logu przy zapisie. Zawężają je
 `node_instance_id` (jeden krok), `outcome` (port albo `error`; powtórz go, by dopasować dowolny z kilku, a wiersz, który
-wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa albo jego
-pierwsze 4 lub więcej znaków), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
+wyszedł kilkoma portami, pasuje do każdego z nich), `run` (id runa, jego
+pierwsze 4 lub więcej znaków albo `last` dla najnowszego runa, który zapisał linię), `q` (tekst w wiadomości) oraz okno czasu `from` (włącznie)
 i `to` (wyłącznie); `include_test=true` dodaje linie zapisane przez runy testowe. `skip`
 i `limit` przeglądają wynik - `limit` to najwyżej 100 - a `total` liczy wszystkie
 pasujące linie, więc klient pobiera strony, aż `skip` go osiągnie.
@@ -782,8 +782,8 @@ Każdy działa z kluczem organizacji w `$AGENTICOS_KEY` i adresem API w `$BASE`.
 Utwórz klucz w **Ustawienia → API** z uprawnieniami, które przykład
 wymienia; konsola pokaże klucz raz.
 
-**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view` i
-`collections:edit` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
+**Wgraj dokument do bazy wiedzy i przeszukaj ją** — klucz z `collections:view`,
+`collections:edit` i `collections:create` (preset _Zasilanie bazy wiedzy_). Ingest działa w tle, więc
 wyszukiwanie zaraz po wgraniu może jeszcze nie znaleźć dokumentu; jego status
 pokazuje `GET /api/v1/kb/$KB_ID/documents`, a `GET /api/v1/kb/$KB_ID/ingestion`
 odpowiada `complete`, gdy żaden nie jest już przetwarzany.
@@ -871,6 +871,11 @@ Dwa endpointy WebSocket, dla dwóch odbiorców.
 Oba strumieniują tokeny w miarę ich napływania (agent z guardrailem na wyjściu
 streamuje krok po kroku, zobacz [Guardrails](reference/capabilities.md#guardrails))
 i oba tworzą zwyczajny run, z tymi samymi księgami co wszystko inne.
+
+Gdy późniejsza próba zastąpi odpowiedź, która właśnie płynie, oba wysyłają
+`response_replaced`: odrzuć to, co żądanie wysłało od `model_request_start`.
+Ramki są opisane w
+[ramkach socketu](channels.md#the-raw-websocket).
 
 Trzeci, **`/api/v1/ws/events`**, tylko nasłuchuje. Dzięki niemu otwarta konsola
 [nadąża za zmianami wprowadzonymi gdzie indziej](console.md#changes-made-elsewhere):

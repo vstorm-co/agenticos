@@ -7,6 +7,7 @@ from app.workflows.nodes.agent_run._handler import (
     AgentRunInput,
     AgentRunOutput,
     AgentVersionPin,
+    check_config,
     check_resources,
     handle,
 )
@@ -20,7 +21,8 @@ register(
         name="Run an agent",
         category="agent",
         description=(
-            "Run a published agent from the catalog at a pinned version and use its answer."
+            "Run a published agent from the catalog - at a pinned version, or at whichever "
+            "version is live when the step runs - and use its answer."
         ),
         kind="action",
         config_schema=AgentRunConfig,
@@ -35,5 +37,6 @@ register(
         handler=handle,
         spends_budget=True,
         resource_check=check_resources,
+        config_check=check_config,
     )
 )

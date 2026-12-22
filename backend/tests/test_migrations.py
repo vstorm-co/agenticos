@@ -1181,6 +1181,9 @@ def test_workflow_migrations_preserve_main_notification_types(table: str) -> Non
             "workflow_log_alert",
             "channel_binding_requested",
             "channel_binding_decided",
+            "content_reported",
+            "workflow_input_requested",
+            "table_cells_review",
         ):
             assert f"'{event}'" in definition
     finally:
@@ -4265,6 +4268,7 @@ class TestServiceConnectionsRename:
                 "service_connections_ck_service_connections_kind_check",
                 "service_connections_ck_service_connections_deployment_k_44ad",
                 "service_connections_price_embedding_check",
+                "service_connections_vision_model_check",
             }
             fk = next(
                 f
@@ -4586,7 +4590,6 @@ def test_desktop_install_snooze_round_trip_preserves_accounts_and_matches_models
 
 def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_models() -> None:
     from app.db.models.event_source import EventDelivery, EventSource, EventSourceCredential
-    from app.db.models.organization import Organization
 
     previous = "0389_eval_arm_answer_prices"
     result = _alembic("upgrade", previous)
@@ -4596,15 +4599,15 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
     try:
         with DatabaseSession(engine) as db:
             db.execute(_HISTORICAL_USER_INSERT, {"id": actor, "email": f"{actor}@example.test"})
-            db.add(
-                Organization(
-                    id=organization,
-                    name="History",
-                    slug=f"history-{organization}",
-                    created_by_user_id=actor,
-                )
+            db.execute(
+                _HISTORICAL_ORGANIZATION_INSERT,
+                {
+                    "id": organization,
+                    "name": "History",
+                    "slug": f"history-{organization}",
+                    "owner": actor,
+                },
             )
-            db.flush()
             db.add(
                 EventSourceCredential(
                     id=secret,

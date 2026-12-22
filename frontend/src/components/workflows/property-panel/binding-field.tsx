@@ -7,16 +7,18 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 import { Input, Label, Textarea } from "@/components/ui";
+import { JsonProblemMessage } from "@/components/ui/json-problem-message";
 import { SchemaForm } from "@/components/agents/schema-form";
 import { availableSourceNodes, isDynamic } from "@/components/workflows/validation";
 import { carriesField, droppedField, observedFits } from "@/lib/workflows/field-drag";
+import { fieldPathText, parseFieldPath, parseTemplate } from "@/lib/workflows/template-text";
 import { plainType } from "@/lib/workflows/plain-types";
 import type { Binding, NodeCatalog, Uuid, WorkflowGraph } from "@/lib/workflows/types";
 
 import {
   bindingFor,
   candidateForBinding,
-  candidateForField,
+  referenceCandidate,
   isNodeOutput,
   literalBinding,
   literalValueOf,
@@ -35,6 +37,9 @@ import {
   unwrapOptional,
   type Schema,
 } from "./schema-model";
+import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { ExpressionInput, expressionPath } from "./expression-input";
+import { MessageButtons, editableButtons } from "./message-buttons";
 import { TextValueField } from "./text-value-field";
 
 export interface BindingFieldProps {
@@ -63,6 +68,8 @@ export interface BindingFieldProps {
    * typed value; editing writes a binding, which takes its place.
    */
   configValue?: unknown;
+  /** A typed configuration control, e.g. a table column's option picker. */
+  literalControl?: React.ReactNode;
 }
 
 /**
@@ -95,6 +102,7 @@ export function BindingField({
   onUpsert,
   onRemove,
   configValue,
+  literalControl,
 }: BindingFieldProps) {
   const t = useTranslations("workflows");
   // A template or an imported graph may set the value in `config`; blank here,
@@ -110,12 +118,24 @@ export function BindingField({
   const label = labelOf(schema, name);
   const own = unwrapOptional(schema);
   const names = useMemo(() => nodeNames(graph, catalog), [graph, catalog]);
+  const stepData = useWorkflowEditorStore((s) => s.stepData);
   const candidates = useMemo(
-    () => sourceCandidates(graph, catalog, targetNodeId, schema),
-    [graph, catalog, targetNodeId, schema],
+    () =>
+      sourceCandidates(
+        graph,
+        catalog,
+        targetNodeId,
+        schema,
+        binding?.source.kind === "node_output"
+          ? { nodeId: binding.source.node_id, path: binding.source.field_path }
+          : undefined,
+        stepData,
+      ),
+    [graph, catalog, targetNodeId, schema, binding, stepData],
   );
   const idPrefix = `bind-${targetField.replace(/[^a-zA-Z0-9]+/g, "-")}`;
 
+  const literalValue = literalValueOf(binding);
   const current = candidateForBinding(candidates, binding);
   const bindTo = (candidate: SourceCandidate, extraPath: readonly string[]) =>
     onUpsert(
@@ -129,15 +149,40 @@ export function BindingField({
   const [dropProblem, setDropProblem] = useState<string | null>(null);
   const reads = isNodeOutput(binding);
   const fileLiteral = literalValueOf(binding);
-  const textual = !reads && (takesText(schema) || binding?.source.kind === "template");
+  const textual =
+    !reads &&
+    ((literalControl === undefined && takesText(schema)) || binding?.source.kind === "template");
+  const resolve = (nodeId: Uuid, path: string[]) =>
+    referenceCandidate(candidates, graph, catalog, targetNodeId, schema, nodeId, path);
+  // A typed field consumes the whole value. Text templates keep their own
+  // cursor-aware editing, including mixed text and several placeholders.
+  const acceptReference = (text: string): boolean => {
+    if (disabled || textual || !/^\s*\{\{[^{}]*\}\}\s*$/.test(text)) return false;
+    const parsed = parseTemplate(text.trim(), names, (nodeId, path) => {
+      const match = resolve(nodeId, path);
+      return match
+        ? { kind: "node_output", node_id: nodeId, port: match.candidate.port, field_path: path }
+        : null;
+    });
+    if ("unknown" in parsed) {
+      setDropProblem(t("templateUnknown", { placeholder: parsed.unknown }));
+      return true;
+    }
+    const source = parsed.parts[0];
+    if (source && typeof source !== "string") {
+      setDropProblem(null);
+      onUpsert({ target_node_id: targetNodeId, target_field: targetField, source });
+    }
+    return true;
+  };
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDropping(false);
     // Text takes a dropped field as a placeholder instead (`TextValueField`).
-    if (textual) return;
+    if (disabled || textual) return;
     const field = droppedField(event);
     if (field === null) return;
-    const found = candidateForField(candidates, field.nodeId, field.path);
+    const found = resolve(field.nodeId, field.path);
     // A field inside a free-form value has no declared type: the run it came from
     // says what it holds.
     const fits =
@@ -162,14 +207,57 @@ export function BindingField({
     setDropping(true);
   };
 
-  const menu = (
+  const computed =
+    binding?.source.kind === "node_output" && binding.source.expression != null
+      ? binding.source
+      : undefined;
+  const expressionCandidates = useMemo(
+    () => (disabled ? [] : sourceCandidates(graph, catalog, targetNodeId, {}, undefined, stepData)),
+    [graph, catalog, targetNodeId, stepData, disabled],
+  );
+  const expressionAction = !disabled && (
     <DataSourceMenu
-      candidates={candidates}
+      expression
+      label={t("exprAction", { field: label })}
       names={names}
-      label={t("dataSourceRead", { field: label })}
-      pressed={reads}
-      onPick={(candidate) => bindTo(candidate, [])}
+      candidates={expressionCandidates}
+      pressed={computed !== undefined}
+      onPick={(candidate) =>
+        onUpsert({
+          target_node_id: targetNodeId,
+          target_field: targetField,
+          source: {
+            kind: "node_output",
+            node_id: candidate.nodeId,
+            port: candidate.port,
+            field_path: [],
+            expression: expressionPath(candidate.fieldPath) || "@",
+          },
+        })
+      }
     />
+  );
+  const menu = (
+    <div className="flex shrink-0 items-center">
+      <DataSourceMenu
+        candidates={candidates}
+        names={names}
+        label={t("dataSourceRead", { field: label })}
+        pressed={reads}
+        current={
+          current?.candidate ??
+          (binding?.source.kind === "node_output"
+            ? {
+                nodeId: binding.source.node_id,
+                port: binding.source.port,
+                fieldPath: binding.source.field_path,
+              }
+            : undefined)
+        }
+        onPick={(candidate) => bindTo(candidate, [])}
+      />
+      {expressionAction}
+    </div>
   );
   const description = typeof own["description"] === "string" ? own["description"] : undefined;
 
@@ -197,51 +285,70 @@ export function BindingField({
             </div>
           )}
         </div>
-        <div className="border-border bg-muted/40 flex min-h-9 items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
-          <Braces aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
-          <span className="truncate">
-            {current === undefined
-              ? t("dataSourceGone")
-              : sourceText(current.candidate, names, candidates)}
-            {current !== undefined && current.extraPath.length > 0 && (
-              <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
-            )}
-          </span>
-          {/* Past a free-form value the type is whatever the run holds there,
+        {computed && binding ? (
+          <ExpressionInput
+            label={t("exprFrom", { step: names.get(computed.node_id) ?? computed.node_id })}
+            refSource={computed}
+            context={{ graph, catalog, bindings, nodeId: targetNodeId }}
+            value={computed.expression ?? ""}
+            disabled={disabled}
+            onChange={(expression) => onUpsert({ ...binding, source: { ...computed, expression } })}
+          />
+        ) : (
+          <>
+            <div className="border-border bg-muted/40 flex min-h-9 items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+              <Braces aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
+              <span className="truncate">
+                {current === undefined
+                  ? t("dataSourceGone")
+                  : sourceText(current.candidate, names, candidates)}
+                {current !== undefined && current.extraPath.length > 0 && (
+                  <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
+                )}
+              </span>
+              {/* Past a free-form value the type is whatever the run holds there,
               not the value's own, so `body › title` is not called an object. */}
-          {current !== undefined && current.extraPath.length === 0 && (
-            <span className="text-muted-foreground ml-auto shrink-0 text-xs">
-              {t(`dataType.${plainType(current.candidate.typeToken)}`)}
-            </span>
-          )}
-        </div>
-        {current?.candidate.dynamic && (
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-path`} className="text-muted-foreground text-xs">
-              {t("bindingPathLabel")}
-            </Label>
-            <Input
-              // Uncontrolled, so a half-typed path is not written on every key;
-              // keyed so another node's or another source's path starts fresh.
-              key={`${targetNodeId}:${current.candidate.key}`}
-              id={`${idPrefix}-path`}
-              className="font-mono text-base md:text-xs"
-              placeholder={t("bindingPathPlaceholder")}
-              disabled={disabled}
-              defaultValue={current.extraPath.join(".")}
-              onBlur={(event) =>
-                bindTo(
-                  current.candidate,
-                  event.target.value
-                    .split(".")
-                    .map((part) => part.trim())
-                    .filter((part) => part.length > 0),
-                )
-              }
-            />
-          </div>
+              {current !== undefined && current.extraPath.length === 0 && (
+                <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+                  {t(`dataType.${plainType(current.candidate.typeToken)}`)}
+                </span>
+              )}
+            </div>
+            {current?.candidate.dynamic && (
+              <div className="space-y-1">
+                <Label htmlFor={`${idPrefix}-path`} className="text-muted-foreground text-xs">
+                  {t("bindingPathLabel")}
+                </Label>
+                <Input
+                  // Uncontrolled, so a half-typed path is not written on every key;
+                  // keyed so another node's or another source's path starts fresh.
+                  key={`${targetNodeId}:${current.candidate.key}`}
+                  id={`${idPrefix}-path`}
+                  className="font-mono text-base md:text-xs"
+                  placeholder={t("bindingPathPlaceholder")}
+                  disabled={disabled}
+                  defaultValue={fieldPathText(current.extraPath)}
+                  onBlur={(event) =>
+                    bindTo(
+                      current.candidate,
+                      parseFieldPath(event.target.value)
+                        .map((part) => part.trim())
+                        .filter(Boolean),
+                    )
+                  }
+                />
+              </div>
+            )}
+          </>
         )}
         {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      </div>
+    );
+  } else if (literalControl !== undefined && !textual) {
+    control = (
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">{literalControl}</div>
+        {!disabled && menu}
       </div>
     );
   } else if (own["x-workflow-file"] === true) {
@@ -269,9 +376,24 @@ export function BindingField({
         )}
       </div>
     );
+  } else if (own["x-widget"] === "message-buttons" && editableButtons(literalValue)) {
+    control = (
+      <MessageButtons
+        items={literalValue}
+        disabled={disabled}
+        actions={disabled ? undefined : menu}
+        error={error}
+        onChange={(items) =>
+          items.length
+            ? onUpsert(literalBinding(targetNodeId, targetField, items))
+            : onRemove(targetNodeId, targetField)
+        }
+      />
+    );
   } else if (textual) {
     control = (
       <TextValueField
+        expressionAction={expressionAction}
         targetNodeId={targetNodeId}
         targetField={targetField}
         label={label}
@@ -294,7 +416,6 @@ export function BindingField({
       />
     );
   } else {
-    const literalValue = literalValueOf(binding);
     control =
       isDynamic(own) || takesJson(schema) ? (
         <JsonLiteral
@@ -315,7 +436,7 @@ export function BindingField({
         />
       ) : (
         <div className={own["type"] === "boolean" ? "flex items-start gap-3" : "relative"}>
-          <div className={cn("min-w-0", own["type"] === "boolean" ? "flex-1" : "[&_label]:pr-16")}>
+          <div className={cn("min-w-0", own["type"] === "boolean" ? "flex-1" : "[&_label]:pr-24")}>
             <SchemaForm
               schema={singleFieldSchema(name, schema, required)}
               value={literalValue === undefined ? {} : { [name]: literalValue }}
@@ -329,11 +450,12 @@ export function BindingField({
               }}
             />
           </div>
-          {!disabled && (
-            <div className={own["type"] === "boolean" ? "shrink-0" : "absolute top-0 right-0"}>
-              {menu}
-            </div>
-          )}
+          {!disabled &&
+            (own["type"] === "boolean" ? (
+              menu
+            ) : (
+              <div className="absolute top-0 right-0">{menu}</div>
+            ))}
         </div>
       );
   }
@@ -351,6 +473,18 @@ export function BindingField({
       onDragOver={over}
       onDragLeave={() => setDropping(false)}
       onDrop={drop}
+      onPaste={(event) => {
+        if (!computed && acceptReference(event.clipboardData.getData("text/plain")))
+          event.preventDefault();
+      }}
+      onChangeCapture={(event) => {
+        if (
+          literalControl !== undefined &&
+          event.target instanceof HTMLInputElement &&
+          acceptReference(event.target.value)
+        )
+          event.stopPropagation();
+      }}
     >
       {control}
       {dropProblem !== null && <p className="text-destructive text-xs">{dropProblem}</p>}
@@ -387,7 +521,8 @@ function JsonLiteral({
   onChange: (value: unknown) => void;
 }) {
   const t = useTranslations("workflows");
-  const [invalid, setInvalid] = useState(false);
+  // The text that did not parse: it is what the message points into.
+  const [invalid, setInvalid] = useState<string | null>(null);
   return (
     <div className="space-y-1.5">
       <div className="flex min-h-6 items-center justify-between gap-2">
@@ -408,19 +543,24 @@ function JsonLiteral({
         onBlur={(event) => {
           const text = event.target.value.trim();
           if (text === "") {
-            setInvalid(false);
+            setInvalid(null);
             onChange(undefined);
             return;
           }
           try {
             onChange(JSON.parse(text));
-            setInvalid(false);
+            setInvalid(null);
           } catch {
-            setInvalid(true);
+            setInvalid(text);
           }
         }}
       />
-      {invalid && <p className="text-destructive text-xs">{t("bindingJsonInvalid")}</p>}
+      {invalid !== null && (
+        <>
+          <JsonProblemMessage text={invalid} />
+          <p className="text-muted-foreground text-xs">{t("bindingJsonInvalid")}</p>
+        </>
+      )}
       {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
     </div>
   );

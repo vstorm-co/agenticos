@@ -223,6 +223,7 @@ export function RunHistoryTab({
               <>
                 {periodControl}
                 <ListFilters
+                  compact
                   mobilePopover
                   active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
                 >
@@ -365,7 +366,6 @@ export function RunHistoryTab({
                   />
                   <ListCardFootRow className="shrink-0">
                     <PaginationBar
-                      showSinglePage
                       page={page}
                       pageSize={PAGE_SIZE}
                       total={total}

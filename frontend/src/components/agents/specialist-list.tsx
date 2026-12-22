@@ -194,7 +194,7 @@ function SpecialistEditor({
   const clash = clashes.has(specialist.name);
   // A control the caller may not use is not rendered - promoting creates an
   // agent, which takes `agents:edit`, the same permission `create` is gated on.
-  const canPromote = can(Perm.agentsEdit);
+  const canPromote = can(Perm.agentsCreate);
 
   const onPromote = () =>
     promote.mutate(
@@ -349,24 +349,21 @@ function SpecialistResources({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label>{t("specialistModel")}</Label>
-          <ModelProfilePicker
-            profiles={profiles}
-            profilesStatus={profilesStatus}
-            value={specialist.model_profile_id ?? null}
-            disabled={disabled}
-            onChange={(model_profile_id) => onChange({ model_profile_id })}
-          />
-        </div>
-        <DelegationModeField
-          id="specialist-mode"
-          value={specialist.preferred_mode ?? null}
-          disabled={disabled}
-          onChange={(preferred_mode) => onChange({ preferred_mode })}
-        />
-      </div>
+      {/* The model's two fields take the row, as in the Builder; the hand-back
+          choice sits under them rather than squeezing them into half of it. */}
+      <ModelProfilePicker
+        profiles={profiles}
+        profilesStatus={profilesStatus}
+        value={specialist.model_profile_id ?? null}
+        disabled={disabled}
+        onChange={(model_profile_id) => onChange({ model_profile_id })}
+      />
+      <DelegationModeField
+        id="specialist-mode"
+        value={specialist.preferred_mode ?? null}
+        disabled={disabled}
+        onChange={(preferred_mode) => onChange({ preferred_mode })}
+      />
 
       <SpecialistCapabilities
         catalog={catalog}

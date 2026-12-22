@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { useWorkflowRun } from "@/hooks";
+import { stepSettingsDigest } from "@/lib/workflows/step-settings";
 import { stepDataOf } from "@/lib/workflows/step-data";
 import type { NodeDefinition } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -26,18 +27,20 @@ export function DebugRun({
   onDone: () => void;
 }) {
   const t = useTranslations("pages.workflows");
-  const { run, nodes } = useWorkflowRun(runId);
+  const { run, nodes, graph: runGraph } = useWorkflowRun(runId);
   const graph = useWorkflowEditorStore((state) => state.graph);
   const pinOutputs = useWorkflowEditorStore((state) => state.pinOutputs);
   const mergeStepData = useWorkflowEditorStore((state) => state.mergeStepData);
   const done = useRef(false);
 
   useEffect(() => {
-    if (done.current || graph === null || run === null || nodes.length === 0) return;
+    if (done.current || graph === null || run === null || runGraph === null || nodes.length === 0)
+      return;
     done.current = true;
     const kinds = new Map(catalog.map((definition) => [definition.id, definition.kind]));
     const inDraft = new Map(graph.nodes.map((node) => [node.id, node]));
     const pins: Record<string, Record<string, unknown>> = {};
+    const digests: Record<string, string> = {};
     for (const row of nodes) {
       const node = inDraft.get(row.node_instance_id);
       if (
@@ -49,12 +52,13 @@ export function DebugRun({
         continue;
       }
       pins[node.id] = row.output;
+      digests[node.id] = stepSettingsDigest(runGraph, node.id);
     }
-    mergeStepData(stepDataOf(runId, nodes));
-    if (Object.keys(pins).length > 0) pinOutputs(pins);
+    mergeStepData(stepDataOf(runId, nodes, runGraph));
+    if (Object.keys(pins).length > 0) pinOutputs(pins, digests);
     toastDone(t("runDebugPinned", { count: Object.keys(pins).length }));
     onDone();
-  }, [graph, run, nodes, catalog, runId, pinOutputs, mergeStepData, onDone, t]);
+  }, [graph, run, runGraph, nodes, catalog, runId, pinOutputs, mergeStepData, onDone, t]);
 
   return null;
 }

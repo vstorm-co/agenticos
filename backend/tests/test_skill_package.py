@@ -141,7 +141,7 @@ def test_count_and_byte_limits_are_refused(monkeypatch: pytest.MonkeyPatch) -> N
         read_package_zip(zipped(FILES))
     monkeypatch.setattr(skill_package, "MAX_SKILL_FILE_BYTES", 1000)
     monkeypatch.setattr(skill_package, "MAX_SKILL_PACKAGE_BYTES", len(BODY))
-    with pytest.raises(BadRequestError, match="32 MiB"):
+    with pytest.raises(BadRequestError, match="100 MiB"):
         read_package_files(FILES)
     with pytest.raises(BadRequestError, match="compressed"):
         read_package_zip(zipped(FILES))
@@ -199,7 +199,7 @@ def test_nested_skill_document_is_an_inert_resource_when_root_is_explicit() -> N
 
 
 @pytest.mark.anyio
-async def test_package_service_refuses_creation_without_edit_permission() -> None:
+async def test_package_service_refuses_creation_without_create_permission() -> None:
     from uuid import uuid4
 
     from app.core.exceptions import AuthorizationError

@@ -59,6 +59,7 @@ def catalog(monkeypatch: pytest.MonkeyPatch) -> tuple[CatalogEntry, ...]:
 
 @pytest.fixture
 def repositories(monkeypatch: pytest.MonkeyPatch) -> ListingRepositories:
+    monkeypatch.setattr(mcp_catalog, "organization_entries", AsyncMock(return_value=()))
     monkeypatch.setattr(mcp_listing.ConsoleCatalogService, "policies", AsyncMock(return_value=()))
     repositories = ListingRepositories(
         organization=AsyncMock(return_value=([], 0)),
@@ -129,6 +130,32 @@ def _check(key: str, outcome: CheckOutcome) -> McpServerCheck:
         tools=None,
         read_only_tools=None,
     )
+
+
+async def test_personal_templates_belong_to_one_organization(caller, repositories, monkeypatch):
+    from app.schemas.mcp_connection import McpPersonalField
+
+    entry = CatalogEntry(
+        key=f"org-int-{caller.organization_id.hex}",
+        name="Internal",
+        description="",
+        category="custom",
+        auth=CatalogAuth.TOKEN,
+        url="https://internal.example.com/mcp",
+        personal_fields=(McpPersonalField(name="KEY", label="Key", header="X-API-Key"),),
+        grant=uuid4(),
+    )
+    monkeypatch.setattr(mcp_catalog, "organization_entries", AsyncMock(return_value=(entry,)))
+    own = _connection(caller, name="helpdesk", url=entry.url, key=entry.key, scope="user")
+    other = _connection(
+        caller, name="helpdesk2", url=entry.url, key=f"org-int-{uuid4().hex}", scope="user"
+    )
+    repositories.personal.return_value = ([own, other], 2)
+    page = await mcp_listing.page(AsyncMock(), ctx=caller, state="connected")
+    assert page.total == 1 and page.items[0].connection_ids == (own.id,)
+    assert page.items[0].field_revision == entry.field_revision
+    gallery = await mcp_listing.catalog_for_reader(AsyncMock(), caller)
+    assert gallery.items[0].key == entry.key
 
 
 async def test_connected_includes_custom_and_off_page_servers_without_catalog_search(
@@ -862,6 +889,7 @@ async def test_approved_custom_org_server_is_discoverable_without_org_management
     offered = await mcp_listing.page(db, ctx=member)
     assert len(offered.items) == 1 and offered.items[0].name == "Approved custom"
     assert offered.items[0].custom and offered.total == 1
+    assert offered.items[0].connection_ids == ()
     assert (await mcp_listing.catalog_for_reader(db, member)).items[0].name == "Approved custom"
     monkeypatch.setattr(
         mcp_listing.ConsoleCatalogService,

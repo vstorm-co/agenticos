@@ -257,6 +257,9 @@ async def test_a_previewed_parse_carries_its_pictures_and_who_read_them(monkeypa
             "bbox": (10.0, 20.0, 110.0, 220.0),
             "page_size": (595.0, 842.0),
             "scan": False,
+            # Stored before skipped pictures had a reason: read back without one.
+            "reason": None,
+            "refers_to": None,
         }
     ]
 

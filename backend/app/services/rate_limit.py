@@ -47,11 +47,13 @@ import hashlib
 import logging
 import secrets
 import time
-from collections.abc import AsyncGenerator, Callable
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncGenerator, Callable, Generator
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
+from threading import Lock
 from uuid import UUID
 
+from anyio import fail_after
 from redis.exceptions import RedisError
 from starlette.requests import HTTPConnection
 
@@ -177,6 +179,12 @@ async def consume(*, surface: str, caller: str, limit: Limit) -> Decision:
     return Decision(allowed=True, retry_after_seconds=0)
 
 
+@dataclass(slots=True)
+class _LocalWindow:
+    opened: float
+    count: int = 0
+
+
 class LocalWindows:
     """A per-process fixed window, for the attempts the shared limiter could not count.
 
@@ -196,21 +204,25 @@ class LocalWindows:
     """
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self._windows: dict[str, tuple[int, float]] = {}
+        self._windows: dict[str, _LocalWindow] = {}
         self._clock = clock
 
     def __len__(self) -> int:
         return len(self._windows)
 
-    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+    def window(self, caller: str, window_seconds: int) -> _LocalWindow:
+        """A transfer keeps this object even if the next window replaces it."""
         now = self._clock()
         for key in [
-            k for k, (_n, opened) in self._windows.items() if now - opened >= window_seconds
+            k for k, window in self._windows.items() if now - window.opened >= window_seconds
         ]:
             del self._windows[key]
-        count, opened = self._windows.get(caller, (0, now))
-        self._windows[caller] = (count + 1, opened)
-        return count < attempts
+        return self._windows.setdefault(caller, _LocalWindow(now))
+
+    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+        window = self.window(caller, window_seconds)
+        window.count += 1
+        return window.count <= attempts
 
 
 _floor = LocalWindows()
@@ -271,6 +283,17 @@ def api_key_limit() -> Limit:
     return Limit(attempts=settings.RATE_LIMIT_API_KEY_PER_MINUTE)
 
 
+def attachment_read_limit() -> Limit:
+    """How many chat attachments one person may send to a parser connection, per minute."""
+    return Limit(attempts=settings.CHAT_ATTACHMENT_READS_PER_MINUTE)
+
+
+def organization_attachment_read_limit() -> Limit:
+    """How many chat attachments one organization may send to its parser connections, per
+    minute, whoever uploads them."""
+    return Limit(attempts=settings.CHAT_ATTACHMENT_ORG_READS_PER_MINUTE)
+
+
 def ml_limit() -> Limit:
     """What one caller may ask the standalone ML services for, per minute."""
     return Limit(attempts=settings.RATE_LIMIT_ML_PER_MINUTE)
@@ -299,6 +322,28 @@ def table_write_limit() -> Limit:
     are each tiny (#1823).
     """
     return Limit(attempts=settings.RATE_LIMIT_TABLE_WRITES_PER_MINUTE)
+
+
+RECORD_COMMENTS_PER_MINUTE = 20
+"""Far above a person typing, and the bound on how fast one member's comments fan out:
+each can name up to 20 readers of the table, and each named reader is told in the app
+and by email (#3959 review)."""
+
+
+def record_comment_limit() -> Limit:
+    """What one member may write as record comments in one organization, per minute."""
+    return Limit(attempts=RECORD_COMMENTS_PER_MINUTE)
+
+
+MEMORY_WRITES_PER_MINUTE = 30
+"""Far above a person reviewing their memory, and the bound on how fast one member's
+claims and notes grow the shared database: each write keeps its revision and an audit
+entry, and a shared note takes up to 100,000 characters (#3959 review)."""
+
+
+def memory_write_limit() -> Limit:
+    """What one member may write into memory in one organization, per minute."""
+    return Limit(attempts=MEMORY_WRITES_PER_MINUTE)
 
 
 def artifact_data_limit() -> Limit:
@@ -581,6 +626,31 @@ async def workflow_webhook_ip_allowed(connection: HTTPConnection) -> Decision:
     )
 
 
+_office_lock = Lock()
+_exporting: set[UUID] = set()
+
+
+@contextmanager
+def office_export_slot(organization_id: UUID) -> Generator[None]:
+    """Reserve capacity for one full export request before reading its body.
+
+    DOCX and PPTX share at most half the file pool (two slots at most) and
+    a single organization cannot take both. Reject surplus work without waiting.
+    """
+    maximum = max(1, min(2, settings.FILE_IO_MAX_WORKERS // 2))
+    with _office_lock:
+        if organization_id in _exporting or len(_exporting) >= maximum:
+            raise RateLimitError(
+                message="Too many active Office exports", details={"retry_after_seconds": 1}
+            )
+        _exporting.add(organization_id)
+    try:
+        yield
+    finally:
+        with _office_lock:
+            _exporting.remove(organization_id)
+
+
 ARTIFACT_CONTENT_LOADS_PER_MINUTE = 10
 """How often one signed artifact address may be loaded in a minute.
 
@@ -611,6 +681,129 @@ async def artifact_content_allowed(token: str) -> Decision:
         surface="artifact_content",
         caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
         limit=Limit(attempts=ARTIFACT_CONTENT_LOADS_PER_MINUTE),
+    )
+
+
+ARTIFACT_FILE_LOADS_PER_MINUTE = 360
+"""One frame can contain 300 slide objects plus range and preview requests."""
+
+
+@dataclass(frozen=True, slots=True)
+class _ArtifactStream:
+    organization_id: UUID
+    public: bool
+    caller_digest: bytes
+
+
+# This pool protects one API process. The organization byte budget below
+# applies across workers. Only admitted streams occupy the bounded list.
+_STREAMS_PER_WORKER = 16
+_STREAMS_PER_ORG = 10
+_PUBLIC_STREAMS_PER_WORKER = 10
+_PUBLIC_STREAMS_PER_ORG = 8
+_STREAMS_PER_CALLER = 6
+_stream_lock = Lock()
+_streams: list[_ArtifactStream] = []
+
+
+@contextmanager
+def artifact_stream(organization_id: UUID, *, public: bool, caller: str) -> Generator[None]:
+    """Reserve capacity for other organizations and for signed-in readers.
+
+    Use the verified App owner and audience. Issuing more signed addresses
+    cannot bypass the organization cap. Never retain a bearer token in the pool.
+    """
+    stream = _ArtifactStream(organization_id, public, hashlib.sha256(caller.encode()).digest())
+    with _stream_lock:
+        owned = [s for s in _streams if s.organization_id == organization_id]
+        if (
+            len(_streams) >= _STREAMS_PER_WORKER
+            or len(owned) >= _STREAMS_PER_ORG
+            or owned.count(stream) >= _STREAMS_PER_CALLER
+            or (
+                public
+                and (
+                    sum(s.public for s in owned) >= _PUBLIC_STREAMS_PER_ORG
+                    or sum(s.public for s in _streams) >= _PUBLIC_STREAMS_PER_WORKER
+                )
+            )
+        ):
+            raise RateLimitError(
+                message="Too many active App downloads", details={"retry_after_seconds": 1}
+            )
+        _streams.append(stream)
+    try:
+        yield
+    finally:
+        with _stream_lock:
+            _streams.remove(stream)
+
+
+# Split the 1 GiB per-organization allowance between two independent audiences.
+ARTIFACT_BYTES_PER_AUDIENCE = 512 * 1024 * 1024
+_artifact_bytes = LocalWindows()
+
+
+@dataclass(slots=True)
+class ArtifactTransfer:
+    sent: int = 0
+
+
+def _download_limit() -> RateLimitError:
+    return RateLimitError(
+        message="App download limit exceeded", details={"retry_after_seconds": 60}
+    )
+
+
+@asynccontextmanager
+async def artifact_transfer(
+    organization_id: UUID, amount: int, *, public: bool
+) -> AsyncGenerator[ArtifactTransfer]:
+    """Admit the whole range before headers, then charge only completed sends.
+
+    Track the same window locally even while Redis is healthy. Each reservation
+    has a unique ID so cleanup is safe after a timeout, retry or window rollover.
+    """
+    audience = "public" if public else "members"
+    key = f"ratelimit:artifact_bytes:org:{organization_id}:{audience}"
+    window = _artifact_bytes.window(key, 60)
+    if window.count + amount > ARTIFACT_BYTES_PER_AUDIENCE:
+        raise _download_limit()
+    transfer = ArtifactTransfer()
+    token = secrets.token_hex(16)
+    redis = _redis
+    window.count += amount
+    try:
+        if redis is not None:
+            try:
+                with fail_after(2):
+                    allowed = await redis.reserve_bytes(
+                        key, token, amount=amount, maximum=ARTIFACT_BYTES_PER_AUDIENCE, ttl=60
+                    )
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_reservation_unavailable", exc_info=True)
+            else:
+                if not allowed:
+                    redis = None
+                    raise _download_limit()
+        yield transfer
+    finally:
+        window.count -= amount - transfer.sent
+        if redis is not None:
+            try:
+                # A disconnect can cancel the request's task during cleanup.
+                with fail_after(2, shield=True):
+                    await redis.settle_bytes(key, token, sent=transfer.sent)
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_settlement_unavailable", exc_info=True)
+
+
+async def artifact_file_allowed(token: str) -> Decision:
+    """Count all attachment reads for one signed page separately from its reloads."""
+    return await consume(
+        surface="artifact_file",
+        caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
+        limit=Limit(attempts=ARTIFACT_FILE_LOADS_PER_MINUTE),
     )
 
 

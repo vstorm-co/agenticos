@@ -1,5 +1,5 @@
 ---
-source_sha: "369e4ff82c40"
+source_sha: "57e1e8a06c52"
 ---
 
 # Conceptos { #concepts }
@@ -300,9 +300,9 @@ distinguir un run desatendido del de una persona. Cada disparo es su propio run
 en Activity, y sus respuestas se acumulan en una única conversación de registro
 que el trigger abre una vez — de forma anticipada, en el momento en que se crea
 el trigger, así que es un elemento en el que puedes pulsar antes de que se haya
-disparado nunca. Un trigger también puede publicar cada respuesta en un canal o
-chat de grupo de Teams en el que esté el bot de su organización
-([Microsoft Teams](channels.md#microsoft-teams)).
+disparado nunca. Un trigger también puede hacer que el bot de Teams de su agente
+publique cada respuesta en un canal de equipo, o en un chat de grupo en el que esté
+quien lo creó ([Microsoft Teams](channels.md#microsoft-teams)).
 
 ### Dos formas de disparar { #two-ways-to-fire }
 
@@ -531,6 +531,15 @@ Una petición que **falló** es una entrada más de esa cascada, con streaming o
 provider pone la URL que falla — y por tanto una clave en su query string — en
 esa cadena.
 
+Una respuesta cuyo stream **terminó antes del evento final del provider** se marca
+como `incomplete`. El run actúa sobre ella como si estuviera entera, y su estado
+dice completado, así que esta marca es donde se ve una respuesta cortada. Cada
+entrada indica además el paso de la petición al que respondió y qué intento fue.
+Cuando un fallback o un reintento probó el paso antes, la entrada enumera esos
+intentos — el modelo, si lanzó una excepción o su respuesta fue rechazada, y la
+clase de la excepción — y una respuesta que un intento posterior reemplazó se marca
+como `replaced`.
+
 ---
 
 ## Tres más, porque se confunden con facilidad { #three-more-because-they-are-easy-to-confuse }
@@ -624,6 +633,10 @@ Un tercer tipo se sitúa por debajo del inline: un **especialista dinámico**,
 inventado por el modelo en tiempo de ejecución bajo
 [`allow_dynamic`](reference/capabilities.md#delegation).
 
+El encargo que el modelo escribe para él llega al especialista como la petición del
+usuario, por debajo de las instrucciones propias de la plataforma, nunca como su prompt
+del sistema ([autoridad de las instrucciones](security.md#instruction-authority)).
+
 Es un especialista que ni siquiera está escrito en el spec de un padre, y no se
 persiste en ninguna parte — guardar uno significaría publicar un agent, y
 publicar es una acción de una persona.
@@ -698,7 +711,7 @@ puede delegar en qué.
 
 La calificación, la generación de casos y las propuestas de mejora utilizan ayudantes definidos en código. Se configuran en el dataset y no aparecen como agents que crear o editar en el catálogo. Architect y los asistentes de AgenticOS siguen siendo agents normales del producto.
 
-**Grading** elige el modelo, las instrucciones, los criterios y el umbral. **Settings** elige modelos e instrucciones para generación y mejora, con el mismo selector y editor Markdown que Agent Builder. Las instrucciones iniciales vienen del código. Los cambios requieren `datasets:edit`; añadir un modelo también requiere `connections:manage`.
+**Grading** elige el modelo, las instrucciones, los criterios y el umbral. **Settings** elige modelos e instrucciones para generación y mejora, con el mismo selector y editor Markdown que Agent Builder. Las instrucciones iniciales vienen del código. Los cambios requieren `datasets:edit`; añadir un modelo también requiere `models:manage`.
 
 Las generaciones, solicitudes de autoría y sesiones de mejora conservan el modelo y las instrucciones de su inicio. Los cambios afectan a trabajos posteriores. Las identidades históricas y versiones publicadas se mantienen para atribución, budgets y pins antiguos; no consumen el cupo de agents de usuario.
 

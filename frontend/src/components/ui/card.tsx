@@ -9,6 +9,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
+      data-ui-card
       className={cn(
         "bg-card text-card-foreground border-border min-w-0 rounded-xl border",
         className,

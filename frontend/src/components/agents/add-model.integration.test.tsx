@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,7 +17,7 @@ import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
  * The pure helpers - `modelPlaceholder`, `modelHint`, `modelIdIsWellFormed` -
  * already have unit tests in `add-model.test.tsx`. What is asserted here is the
  * form around them, where the rules that matter live: no key means no model, one
- * key needs no question, and the key is chosen from the vault rather than typed.
+ * key stays selectable, and the key is chosen from the vault rather than typed.
  */
 
 interface Secret {
@@ -36,7 +36,7 @@ interface ProviderCapabilities {
   supports_base_url: boolean;
   requires_base_url?: boolean;
   keyless: boolean;
-  apis: ("chat" | "responses" | "decisions")[];
+  apis: ("chat" | "responses" | "decisions" | "interactions")[];
   native_api: "chat" | "responses" | null;
   regions?: ("eu" | "eea" | "global")[];
   api_from_model?: boolean;
@@ -48,6 +48,8 @@ const state = {
   purposes: [] as SecretPurpose[],
   catalog: [] as ProviderCapabilities[],
   secrets: [] as Secret[],
+  listError: null as Error | null,
+  refreshKeys: vi.fn(),
   profiles: [] as { label: string }[],
   models: [] as {
     id: string;
@@ -104,7 +106,11 @@ vi.mock("@/hooks", () => ({
     profiles: state.profiles,
   }),
   useSecretPurposes: () => ({ purposes: state.purposes }),
-  useSecrets: () => ({ secrets: state.secrets }),
+  useSecrets: () => ({
+    secrets: state.secrets,
+    refetch: state.refreshKeys,
+    listError: state.listError,
+  }),
   useProviderModels: (
     providerId: string,
     baseUrl?: string,
@@ -141,7 +147,14 @@ vi.mock("@/components/vault/inline-secret", () => ({
   }) => {
     onCreatedSecret.handler = onCreated;
     return (
-      <button type="button" disabled={disabled} onClick={() => onCreated("s-new")}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => {
+          state.secrets = [secret({ id: "s-new" })];
+          onCreated("s-new");
+        }}
+      >
         Store a key
       </button>
     );
@@ -152,11 +165,24 @@ vi.mock("@/components/vault/inline-secret", () => ({
 // callback, under a label that says which of the two it rendered.
 vi.mock("@/components/vault/chatgpt-sign-in", () => ({
   InlineChatGPTSignIn: ({ onCreated }: { onCreated: (id: string) => void }) => (
-    <button type="button" onClick={() => onCreated("s-chatgpt")}>
+    <button
+      type="button"
+      onClick={() => {
+        state.secrets = [secret({ id: "s-chatgpt", purpose: "openai_codex" })];
+        onCreated("s-chatgpt");
+      }}
+    >
       Sign in instead
     </button>
   ),
 }));
+
+/** Pricing is folded until custom prices are set; open it, then flip its switch. */
+async function toggleCustomPrices(user: ReturnType<typeof userEvent.setup>) {
+  const fold = screen.getByRole("button", { name: /^(Profile settings|Pricing)$/ });
+  if (fold.getAttribute("aria-expanded") !== "true") await user.click(fold);
+  await user.click(screen.getByRole("switch"));
+}
 
 function purpose(id: string, label: string): SecretPurpose {
   return {
@@ -223,13 +249,15 @@ beforeEach(() => {
   state.loadingModels = false;
   state.canRefresh = true;
   state.listingError = null;
+  state.listError = null;
+  state.refreshKeys.mockReset();
   refreshModels.mockReset();
   state.createProfile = { mutateAsync: vi.fn().mockResolvedValue({ id: "p-1" }), isPending: false };
   state.updateProfile = { mutateAsync: vi.fn().mockResolvedValue({ id: "p-1" }), isPending: false };
   // The form only exists for a caller holding `connections:manage`, and most of
   // what is asserted below is about the form rather than about the vault - so
   // the default caller may also store a key, and the tests that care say so.
-  state.permissions = [Perm.secretsEdit, Perm.budgetsManage];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate, Perm.budgetsManage];
   onCreatedSecret.handler = undefined;
 });
 
@@ -368,15 +396,30 @@ describe("the add-model form", () => {
     expect(screen.getByText(/No OpenAI key in the vault yet/)).toBeInTheDocument();
   });
 
-  it("asks no question when there is exactly one key", async () => {
-    // A select with a single option is a decision about nothing.
+  it("offers a single vault key directly and refreshes the choices on open", async () => {
     state.secrets = [secret()];
     mount();
     await pickProvider("OpenAI");
+    const key = screen.getByLabelText("Key");
+    expect(key).toHaveTextContent("OpenAI prod");
+    expect(key).toHaveTextContent("····3123");
+    expect(screen.getByRole("link", { name: "Open the Vault" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    await userEvent.click(key);
+    expect(screen.getByRole("option", { name: /OpenAI prod/ })).toBeVisible();
+    expect(state.refreshKeys).toHaveBeenCalledOnce();
+  });
 
-    expect(screen.queryByLabelText("Key")).toBeNull();
-    expect(screen.getByText(/Using/)).toBeInTheDocument();
-    expect(screen.getByText("OpenAI prod")).toBeInTheDocument();
+  it("distinguishes a failed vault read from an empty list", async () => {
+    state.listError = new Error("offline");
+    mount();
+    await pickProvider("OpenAI");
+    expect(screen.getByRole("alert")).toHaveTextContent("The vault could not be read");
+    expect(screen.queryByText(/No OpenAI key/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(state.refreshKeys).toHaveBeenCalledOnce();
   });
 
   it("asks which key once there is more than one", async () => {
@@ -475,8 +518,12 @@ describe("the add-model form", () => {
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("option", { name: /gpt-5/i }));
 
-    await userEvent.click(screen.getByRole("button", { name: "Name it something else" }));
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    const settings = screen.getByRole("button", { name: "Profile settings" });
+    await userEvent.click(settings);
     await userEvent.type(screen.getByLabelText("Name"), "Cheap tier");
+    await userEvent.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(screen.getByRole("button", { name: "Add model" }));
 
     expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
@@ -493,6 +540,32 @@ describe("the add-model form", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Add model" }));
 
+    expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
+  });
+
+  it("saves a picked model by itself in a picker, with no Add model to press", async () => {
+    state.secrets = [secret()];
+    const { onCreated } = mount({ autoSave: true });
+    await pickProvider("OpenAI");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /gpt-5/i }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ id: "p-1" }));
+    expect(state.createProfile.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
+  });
+
+  it("waits for the button when the picked model is to be named first", async () => {
+    state.secrets = [secret()];
+    const { onCreated } = mount({ autoSave: true });
+    await pickProvider("OpenAI");
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
+    await userEvent.type(screen.getByLabelText("Name"), "My model");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /gpt-5/i }));
+
+    expect(onCreated).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
     expect(onCreated).toHaveBeenCalledWith({ id: "p-1" });
   });
 
@@ -1205,6 +1278,30 @@ describe("choosing which of OpenAI's APIs a model's requests go to", () => {
     // Azure's Responses API depends on the key's api_version, so its hint says so.
     expect(screen.getByText(/recent api_version on the Azure key/)).toBeInTheDocument();
   });
+
+  it("offers Google's Interactions API only when asked for, and sends it", async () => {
+    state.purposes = [...state.purposes, purpose("google", "Google Gemini")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("google", "Google Gemini", {
+        apis: ["chat", "interactions", "decisions"],
+        native_api: null,
+      }),
+    ];
+    state.secrets = [secret({ purpose: "google" })];
+    state.models = [{ id: "gemini-3-flash", name: "Gemini 3 Flash" }];
+    mount();
+    await pickProvider("Google Gemini");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /Gemini 3 Flash/ }));
+
+    expect(screen.getByLabelText("API")).toHaveTextContent("Standard generation");
+    expect(screen.getByText(/full conversation with store=false/)).toBeInTheDocument();
+    await pickApi("Interactions API");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    expect(sent()).toEqual(expect.objectContaining({ provider: "google", api: "interactions" }));
+  });
 });
 
 describe("choosing where a Stav model's requests run", () => {
@@ -1313,7 +1410,7 @@ describe("choosing where a Stav model's requests run", () => {
     });
 
     expect(screen.getByLabelText("Region")).toHaveTextContent("EU only");
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("asks no API question; the model's listing answers it", async () => {
@@ -1502,6 +1599,7 @@ describe("the model the agent is already on", () => {
         await userEvent.click(screen.getByLabelText("Model"));
         await userEvent.click(screen.getByRole("option", { name: /Current model/ }));
       }
+      await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
       const tokens = screen.getByLabelText("Max tokens");
       await userEvent.clear(tokens);
       await userEvent.type(tokens, "0");
@@ -1529,6 +1627,7 @@ describe("the model the agent is already on", () => {
     );
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("option", { name: /Current model/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
     expect(screen.getByLabelText("Reasoning effort")).toHaveTextContent("low");
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("option", { name: /Alternate model/ }));
@@ -1544,6 +1643,14 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("option", { name: /Current model/ }));
     expect(screen.getByLabelText("Reasoning effort")).toHaveTextContent("high");
+  });
+
+  it("does not offer Update model for a saved model whose API the form does not ask", () => {
+    // OpenRouter stores "chat" though it offers no API to choose; the untouched form
+    // read null and offered Update model with nothing changed.
+    state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
+    render(<AddModel selected={inUse({ api: "chat" })} onCreated={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("does not treat reordered JSONB model defaults as unsaved changes", () => {
@@ -1563,7 +1670,6 @@ describe("the model the agent is already on", () => {
         onCreated={created}
       />,
     );
-    expect(screen.getByText("In use")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
@@ -1579,6 +1685,7 @@ describe("the model the agent is already on", () => {
           onCreated={created}
         />,
       );
+      await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
       if (dirty) {
         await userEvent.click(screen.getByLabelText("Reasoning effort"));
         await userEvent.click(screen.getByRole("option", { name: "medium" }));
@@ -1605,6 +1712,7 @@ describe("the model the agent is already on", () => {
     const { unmount } = render(
       <AddModel selected={selected} generationSettings onCreated={vi.fn()} />,
     );
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
     expect(screen.getByLabelText("Reasoning effort")).toHaveTextContent("low");
     await userEvent.click(screen.getByLabelText("Reasoning effort"));
     await userEvent.click(screen.getByRole("option", { name: "high" }));
@@ -1627,9 +1735,10 @@ describe("the model the agent is already on", () => {
         onCreated={vi.fn()}
       />,
     );
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
     expect(screen.getByLabelText("Reasoning effort")).toHaveTextContent("high");
     expect(screen.getByLabelText("Max tokens")).toHaveValue(6144);
-    expect(screen.getByText("In use")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("keeps the active model visible while folding connection details and retaining endpoint edits", async () => {
@@ -1638,7 +1747,7 @@ describe("the model the agent is already on", () => {
     mount({ selected: inUse(), collapseConnection: true });
     expect(screen.getByLabelText("Provider")).toHaveTextContent("OpenRouter");
     expect(screen.getByLabelText("Model")).toHaveTextContent("openai/gpt-5.5");
-    expect(screen.getByText("In use")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Endpoint")).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Connection settings · OpenRouter · Default API" }),
@@ -1678,14 +1787,15 @@ describe("the model the agent is already on", () => {
     expect(screen.getByLabelText("Model")).toHaveTextContent("openai/gpt-5.5");
   });
 
-  it("says the model is in use and offers nothing to press until a field changes", async () => {
+  it("keeps an unchanged profile free of redundant status and save actions", async () => {
     // What makes pre-filling the form safe. Without it, opening the panel and
     // pressing the button would create a duplicate profile every time - and the
     // "Use this model" that replaced that selected the model already selected.
     state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
     mount({ selected: inUse() });
 
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByText("In use")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add model" })).not.toBeInTheDocument();
   });
 
@@ -1718,9 +1828,9 @@ describe("the model the agent is already on", () => {
     // typed is making something new whatever its first two fields say.
     state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
     mount({ selected: inUse() });
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Name it something else" }));
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
     await userEvent.type(screen.getByLabelText("Name"), "the cheap one");
 
     expect(screen.getByRole("button", { name: "Add model" })).toBeInTheDocument();
@@ -1733,7 +1843,7 @@ describe("the model the agent is already on", () => {
     });
 
     expect(screen.getByLabelText("API")).toHaveTextContent("Chat Completions");
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("updates rather than reuses once another API has been picked", async () => {
@@ -1770,7 +1880,7 @@ describe("the model the agent is already on", () => {
       secret({ id: "s-2", purpose: "openrouter", name: "Router key two" }),
     ];
     mount({ selected: inUse({ secret_id: "s-1" }) });
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByLabelText("Key"));
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
@@ -1788,7 +1898,7 @@ describe("the model the agent is already on", () => {
   });
 
   it("offers a separate model when the caller cannot rebind a model with custom prices", async () => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     state.secrets = [
       secret({ id: "s-1", purpose: "openrouter", name: "Router key" }),
       secret({ id: "s-2", purpose: "openrouter", name: "Router key two" }),
@@ -1810,11 +1920,67 @@ describe("the model the agent is already on", () => {
     expect(state.updateProfile.mutateAsync).not.toHaveBeenCalled();
   });
 
-  it("offers a model whose key was deleted the key the vault has", async () => {
-    // `secret_id` went NULL with the key. "In use" above it would say nothing
-    // needs doing, when nothing can run on it until it has a key again.
+  it("waits for a visible replacement when switching models with a stale binding", async () => {
+    state.secrets = [secret({ id: "s-9", purpose: "openrouter", name: "Team key" }), secret()];
+    state.models = [{ id: "anthropic/claude-sonnet-4.6", name: "Claude Sonnet 4.6" }];
+    mount({
+      selected: inUse({ secret_id: "inaccessible" }),
+      collapseConnection: true,
+      autoSave: true,
+    });
+    expect(screen.getByLabelText("Key")).toHaveTextContent("Choose a key");
+    expect(screen.getByLabelText("Key")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: /Connection settings/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /Claude Sonnet/ }));
+    expect(state.createProfile.mutateAsync).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByLabelText("Key"));
+    expect(screen.queryByRole("option", { name: /OpenAI prod/ })).toBeNull();
+    await userEvent.click(screen.getByRole("option", { name: /Team key/ }));
+    await waitFor(() =>
+      expect(state.createProfile.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ secret_id: "s-9", model: "anthropic/claude-sonnet-4.6" }),
+      ),
+    );
+    expect(state.updateProfile.mutateAsync).not.toHaveBeenCalled();
+    expect(screen.queryByText(/deleted or can no longer/)).toBeNull();
+  });
+
+  it("refreshes the vault when access changes between choosing and saving", async () => {
+    state.secrets = [
+      secret({ purpose: "openrouter" }),
+      secret({ id: "s-2", name: "Team key", purpose: "openrouter" }),
+    ];
+    state.models = [{ id: "vendor/next", name: "New model" }];
+    state.createProfile.mutateAsync.mockRejectedValueOnce(
+      new ApiError(400, "Key unavailable", {
+        error: { code: "BAD_REQUEST", message: "Key unavailable", details: { secret_id: "s-1" } },
+      }),
+    );
+    mount({ selected: inUse(), collapseConnection: true, autoSave: true });
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /New model/ }));
+    await waitFor(() => expect(state.refreshKeys).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText("Key")).toHaveTextContent("Choose a key");
+    await userEvent.click(screen.getByLabelText("Key"));
+    await userEvent.click(screen.getByRole("option", { name: /Team key/ }));
+    await waitFor(() =>
+      expect(state.createProfile.mutateAsync).toHaveBeenLastCalledWith(
+        expect.objectContaining({ secret_id: "s-2" }),
+      ),
+    );
+    expect(state.createProfile.mutateAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires confirmation before rebinding a shared model after its key is deleted", async () => {
     state.secrets = [secret({ id: "s-9", purpose: "openrouter", name: "New router key" })];
-    mount({ selected: inUse({ secret_id: null, missing_key: true }) });
+    mount({ selected: inUse({ secret_id: null, missing_key: true }), autoSave: true });
+    await userEvent.click(screen.getByLabelText("Key"));
+    await userEvent.click(screen.getByRole("option", { name: /New router key/ }));
+    expect(state.updateProfile.mutateAsync).not.toHaveBeenCalled();
 
     expect(screen.queryByText("In use")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Update model" }));
@@ -1856,7 +2022,7 @@ describe("the model the agent is already on", () => {
 
     expect(screen.getByLabelText("Key")).toHaveTextContent("No key - the endpoint needs none");
     expect(screen.queryByText(/Using/)).not.toBeInTheDocument();
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("will not take away the endpoint a keyless model needs", async () => {
@@ -1893,7 +2059,7 @@ describe("the model the agent is already on", () => {
     await userEvent.click(screen.getByLabelText("Key"));
     await userEvent.click(screen.getByRole("option", { name: /No key/ }));
 
-    expect(screen.getByText("In use")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
   });
 
   it("is a new model again once it is given a name of its own", async () => {
@@ -1905,7 +2071,7 @@ describe("the model the agent is already on", () => {
 
     await userEvent.click(screen.getByLabelText("Key"));
     await userEvent.click(screen.getByRole("option", { name: /Router key two/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Name it something else" }));
+    await userEvent.click(screen.getByRole("button", { name: "Profile settings" }));
     await userEvent.type(screen.getByLabelText("Name"), "Router, second account");
 
     expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
@@ -2494,7 +2660,7 @@ it("saves negotiated pricing on the current profile and can restore automatic pr
     fallback_profile_ids: [],
   };
   const view = render(<AddModel selected={selected} onCreated={vi.fn()} />);
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.type(screen.getByLabelText("Input tokens"), "0");
   await user.type(screen.getByLabelText("Output tokens"), "5");
   await user.click(screen.getByRole("button", { name: "Update model" }));
@@ -2513,7 +2679,7 @@ it("saves negotiated pricing on the current profile and can restore automatic pr
       onCreated={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(state.updateProfile.mutateAsync).toHaveBeenLastCalledWith(
     expect.objectContaining({ changes: expect.objectContaining({ custom_pricing: null }) }),
@@ -2527,7 +2693,7 @@ it("creates a model with custom rates only after both required prices are filled
   await pickProvider("OpenAI");
   await user.click(screen.getByLabelText("Model"));
   await user.click(screen.getByRole("option", { name: /gpt-5/i }));
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   expect(screen.getByRole("button", { name: "Add model" })).toBeDisabled();
   await user.type(screen.getByLabelText("Input tokens"), "0");
   await user.type(screen.getByLabelText("Output tokens"), "7.25");
@@ -2546,7 +2712,7 @@ it("starts a different model with automatic pricing", async () => {
   await pickProvider("OpenAI");
   await user.click(screen.getByLabelText("Model"));
   await user.click(screen.getByRole("option", { name: /gpt-5/i }));
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.type(screen.getByLabelText("Input tokens"), "2");
   await user.type(screen.getByLabelText("Output tokens"), "5");
   await user.click(screen.getByLabelText("Model"));
@@ -2562,7 +2728,7 @@ it("starts a different model with automatic pricing", async () => {
 it.each(["openai", "subscription:claude"])(
   "hides %s price controls without budget authority",
   (fixedProviderId) => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     mount({ fixedProviderId });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Input tokens")).not.toBeInTheDocument();
@@ -2594,7 +2760,7 @@ it("uses configured currencies when editing and restoring subscription pricing",
     changes: { custom_pricing: { input: "2", output: "5", currency: "EUR" } },
   });
 
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(state.updateProfile.mutateAsync).toHaveBeenNthCalledWith(2, {
     id: "sub",
@@ -2621,7 +2787,7 @@ it("shows a failed subscription price update and allows retrying it", async () =
   const pending = vi.fn();
   state.updateProfile.mutateAsync.mockRejectedValueOnce(new Error("pricing unavailable"));
   mount({ selected, onCreated, onCreationPendingChange: pending });
-  await user.click(screen.getByRole("switch"));
+  await toggleCustomPrices(user);
   await user.click(screen.getByRole("button", { name: "Update model" }));
   expect(await screen.findByText("pricing unavailable")).toBeVisible();
   expect(onCreated).not.toHaveBeenCalled();

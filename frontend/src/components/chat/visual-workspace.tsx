@@ -12,13 +12,15 @@ import {
 import { Code2, Shapes, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { HighlightedCode } from "@/components/files/code-highlight";
 import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PortalContainerContext } from "@/components/ui/portal-container";
 import { ConsoleToaster } from "@/components/ui/console-toaster";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { useVisualWorkspace } from "./chat-workspace-context";
-import { ChatWorkspaceTabs } from "./chat-workspace-tabs";
+import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
+import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { useVisualWorkspaceLayout } from "./use-visual-workspace-layout";
 
 /** One live document across inline, code and docked views; over the chat where it cannot dock. */
@@ -26,9 +28,12 @@ export function VisualWorkspace({
   visualId,
   title,
   content,
+  language,
   code,
   onCodeChange,
   actions,
+  subtitle,
+  zoomControls,
   dialogs,
   layerRef,
   children,
@@ -36,9 +41,12 @@ export function VisualWorkspace({
   visualId: string;
   title: string;
   content: string;
+  language: string | null;
   code: boolean;
   onCodeChange: (code: boolean) => void;
   actions: ReactNode;
+  subtitle?: ReactNode;
+  zoomControls?: ReactNode;
   dialogs?: ReactNode;
   layerRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -75,7 +83,27 @@ export function VisualWorkspace({
     : undefined;
   return (
     <PortalContainerContext.Provider value={workspace.open ? (portal ?? undefined) : undefined}>
-      <div style={workspace.open ? { height: inlineHeight } : undefined}>
+      {/* Full screen covers the transcript, so the drawing's height is kept under
+          it and the scroll position survives coming back. Docked beside the chat,
+          that height was an empty hole in the answer; a line says where it went. */}
+      <div style={workspace.open && !docked ? { height: inlineHeight } : undefined}>
+        {docked && (
+          <div
+            data-visual-elsewhere
+            className="border-foreground/10 text-muted-foreground flex min-h-11 items-center gap-2 rounded-xl border py-1.5 pr-1.5 pl-3 text-[13px]"
+          >
+            <Shapes className="size-4 shrink-0" aria-hidden />
+            <span className="text-foreground min-w-0 truncate font-medium">{title}</span>
+            <span className="shrink-0 text-xs">{t("shownBeside")}</span>
+            <button
+              type="button"
+              onClick={dismiss}
+              className="hover:bg-accent hover:text-foreground focus-visible:ring-ring ml-auto h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+            >
+              {t("showHere")}
+            </button>
+          </div>
+        )}
         <div
           ref={ref}
           id={id}
@@ -94,6 +122,8 @@ export function VisualWorkspace({
             workspace.open
               ? "bg-background fixed z-30 flex min-h-0 min-w-0 flex-col border-l shadow-xl"
               : "bg-transparent",
+            workspace.open && !docked && FULLSCREEN_SAFE,
+            workspace.open && workspace.shared && WORKSPACE_RAIL,
           )}
         >
           {workspace.open && <ChatWorkspaceTabs panel="visuals" />}
@@ -109,15 +139,20 @@ export function VisualWorkspace({
             />
           )}
           {workspace.open && (
-            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4">
+            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-3">
               <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
-              {actions}
-              {!workspace.shared && (
-                <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
-                  <X />
-                </IconButton>
-              )}
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-medium">{title}</h2>
+                {subtitle}
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {actions}
+                {!workspace.shared && (
+                  <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
+                    <X />
+                  </IconButton>
+                )}
+              </div>
             </header>
           )}
           <Tabs
@@ -126,31 +161,39 @@ export function VisualWorkspace({
             className={workspace.open ? "flex min-h-0 flex-1 flex-col" : undefined}
           >
             {workspace.open && (
-              <TabsList aria-label={t("workspaceViews")} className="shrink-0 px-3">
-                <TabsTrigger value="preview">
-                  <Shapes className="size-3.5" />
-                  {t("previewTab")}
-                </TabsTrigger>
-                <TabsTrigger value="code">
-                  <Code2 className="size-3.5" />
-                  {t("codeTab")}
-                </TabsTrigger>
-              </TabsList>
+              <div className="@container/tools flex shrink-0 items-center gap-1 pr-2 shadow-[inset_0_-1px_0_var(--color-border)]">
+                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2 shadow-none">
+                  <TabsTrigger value="preview" title={t("showVisual")}>
+                    <Shapes className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("previewTab")}</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="code" title={t("showCode")}>
+                    <Code2 className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("codeTab")}</span>
+                  </TabsTrigger>
+                </TabsList>
+                {zoomControls}
+              </div>
             )}
+            {/* Opened beside the chat, the drawing keeps a margin from the tabs
+                above it and the panel's edges, as the code view does. */}
             <TabsContent
               forceMount
               hidden={code}
               value="preview"
-              className="relative m-0 min-h-0 flex-1"
+              className={cn("relative m-0 min-h-0 flex-1", workspace.open && "p-3")}
             >
               {children}
             </TabsContent>
-            <TabsContent value="code" className="m-0 min-h-0 flex-1 overflow-auto">
+            <TabsContent
+              value="code"
+              className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
+            >
               <pre
-                className="bg-foreground/[0.04] h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap"
+                className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
                 style={workspace.open ? { maxHeight: "none" } : undefined}
               >
-                {content}
+                <HighlightedCode text={content} language={language} />
               </pre>
             </TabsContent>
           </Tabs>

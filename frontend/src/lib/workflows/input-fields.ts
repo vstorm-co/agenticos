@@ -37,6 +37,14 @@ export function isFileField(field: Pick<InputField, "type">): boolean {
   return FILE_FIELD_TYPES.includes(field.type);
 }
 
+/**
+ * Whether a form's public page fills the field from its own address - the query
+ * parameter of the field's name: `prefill` into the box, `hidden` without one.
+ */
+export const FROM_LINK = ["never", "prefill", "hidden"] as const;
+
+export type FromLink = (typeof FROM_LINK)[number];
+
 export interface InputField {
   name: string;
   label: string | null;
@@ -44,6 +52,7 @@ export interface InputField {
   required: boolean;
   description: string | null;
   options: string[];
+  from_link: FromLink;
 }
 
 /** What a field's name must look like: a path segment a binding can name. */
@@ -57,6 +66,10 @@ export const MAX_OPTIONS = 50;
 
 function isInputFieldType(value: unknown): value is InputFieldType {
   return typeof value === "string" && (INPUT_FIELD_TYPES as readonly string[]).includes(value);
+}
+
+function fromLinkOf(value: unknown): FromLink {
+  return FROM_LINK.find((mode) => mode === value) ?? "never";
 }
 
 function textOrNull(value: unknown): string | null {
@@ -92,6 +105,7 @@ export function inputFieldsOf(config: Record<string, unknown>): InputField[] {
         required: field["required"] !== false,
         description: textOrNull(field["description"]),
         options,
+        from_link: fromLinkOf(field["from_link"]),
       },
     ];
   });
@@ -173,6 +187,92 @@ export function initialValues(fields: readonly InputField[]): Record<string, For
   return Object.fromEntries(
     fields.map((field) => [field.name, field.type === "boolean" ? false : ""]),
   );
+}
+
+/**
+ * The Run form's values for an input a run had before: the inverse of
+ * `runInputFrom`. A file field is never filled - a reference names one run's
+ * file - and a value of the wrong type for its field is left out rather than
+ * shown as something it is not. So is a list the form's lines cannot give back
+ * as it was: an item that is empty, spans lines or has spaces around it.
+ */
+export function formValuesFrom(
+  fields: readonly InputField[],
+  input: Readonly<Record<string, unknown>>,
+): Record<string, FormValue> {
+  const values: Record<string, FormValue> = {};
+  for (const field of fields) {
+    const value = input[field.name];
+    if (isFileField(field)) continue;
+    switch (field.type) {
+      case "boolean":
+        if (typeof value === "boolean") values[field.name] = value;
+        break;
+      case "number":
+      case "integer":
+        if (typeof value === "number" && Number.isFinite(value)) values[field.name] = String(value);
+        break;
+      case "string_list":
+        if (
+          Array.isArray(value) &&
+          value.every(
+            (item) =>
+              typeof item === "string" &&
+              item !== "" &&
+              item === item.trim() &&
+              !item.includes("\n"),
+          )
+        )
+          values[field.name] = value.join("\n");
+        break;
+      default:
+        if (typeof value === "string") values[field.name] = value;
+    }
+  }
+  return values;
+}
+
+/** A page address's query, as Next.js hands a page its `searchParams`. */
+export type LinkQuery = Readonly<Record<string, string | string[] | undefined>>;
+
+const LINK_TRUE = new Set(["true", "1", "yes", "on"]);
+
+/**
+ * The values a form's link fills in: for each field that takes one, the query
+ * parameter of its name. A list takes the parameter repeated, one item each. A
+ * hidden value that would not fit its field is left out rather than sent: the
+ * visitor has no box to correct it in, and the field is optional by rule.
+ */
+export function linkedValues(
+  fields: readonly InputField[],
+  query: LinkQuery,
+): Record<string, FormValue> {
+  const values: Record<string, FormValue> = {};
+  for (const field of fields) {
+    if (
+      isFileField(field) ||
+      fromLinkOf(field.from_link) === "never" ||
+      !Object.hasOwn(query, field.name)
+    )
+      continue;
+    const raw = query[field.name];
+    if (raw === undefined) continue;
+    const all = typeof raw === "string" ? [raw] : raw;
+    const first = all[0];
+    if (first === undefined) continue;
+    const value: FormValue =
+      field.type === "boolean"
+        ? LINK_TRUE.has(first.trim().toLowerCase())
+        : field.type === "string_list"
+          ? all.join("\n")
+          : first;
+    if (field.from_link === "hidden") {
+      const fits = fieldValue(field, value, undefined);
+      if (fits !== null && "problem" in fits) continue;
+    }
+    values[field.name] = value;
+  }
+  return values;
 }
 
 /** Why a field's value cannot start the run. */

@@ -1,5 +1,5 @@
 ---
-source_sha: "be720216b670"
+source_sha: "66957d502e2c"
 ---
 
 # Sandbox { #the-sandbox }
@@ -112,6 +112,18 @@ Pin żyje w checkoucie, nie w `AGENTICOS_VERSION`, więc host, który ręcznie
 przypina albo wycofuje backend, robi też checkout tagu tego wydania ([Przypnij wydanie](deploy.md#the-images)).
 Instalacja bez checkoutu, taka jak ta z `scripts/quickstart.sh`, pobiera zamiast
 tego `docker-compose.yml` tego wydania ([Instalacja](install.md)).
+
+Aktualizator hosta przenosi nowe przypięcie razem z wydaniem. Odmawia obrazu
+innego niż w locku wydania, wydania, które zmienia wolumeny, porty albo
+użytkownika usługi, oraz eksportera plików projektu na żywo pozostawionego na
+innej wersji ([przewodnik operatora](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Zachowany stan zostaje na hoście:
+przejście między 0.3.0 a 0.4.0 z zachowanymi kontenerami zachowało pliki
+nazwanego workspace'u, jego trwały katalog domowy i zachowany profil Browser w
+obu kierunkach. Tokeny sesji wydane przed odtworzeniem usługi są potem
+odrzucane; platforma przechowuje tylko identyfikatory sesji i podłącza się
+ponownie własnym tokenem połączenia.
 
 Ruchomy tag już raz to zepsuł (#2484). Zapisany w pamięci podręcznej
 `sandboxd:0.2` obsługiwał starsze API niż to, którym mówił klient, i każde
@@ -584,7 +596,7 @@ Co się trzyma:
 - żadnej sieci, chyba że runtime o nią prosi, a robią to oba dostarczane runtime'y;
 - 2 CPU, 512 procesów i 64 MiB `tmpfs` pod `/tmp` na sandbox, plus
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) na każde polecenie oraz
-  `SANDBOXD_MAX_READ_BYTES` (8 MiB) na każdy odczyt;
+  `SANDBOXD_MAX_READ_BYTES` (100 MiB w Compose) na każdy odczyt;
 - `SANDBOXD_SANDBOX_UID: 10001` — sandbox działa jako użytkownik
   nieuprzywilejowany, a nie jako root, i każdy plik zapisany przez agenta należy
   na hoście do tego uid. **Musi to być własny uid usługi**: otwarcie sesji robi
@@ -730,7 +742,7 @@ Plik, którego nie da się przeczytać po rozpoczęciu pobierania, jest pomijany
 wymieniony, z powodem podanym przez host, w `NOT-INCLUDED.txt` w głównym folderze
 zipa (`_NOT-INCLUDED.txt`, jeśli folder ma plik o tej nazwie). To plik usunięty po
 wylistowaniu albo większy niż własny limit odczytu hosta (`SANDBOXD_MAX_READ_BYTES`,
-domyślnie 8 MiB). Jeśli host przestanie odpowiadać albo po wylistowaniu pliki urosną
+domyślnie 100 MiB w Compose). Jeśli host przestanie odpowiadać albo po wylistowaniu pliki urosną
 ponad limit bajtów, strumień się zatrzymuje, a pobrany plik jest niekompletny i się
 nie otworzy.
 
@@ -900,10 +912,10 @@ Przejęcie sterowania, faktyczne ręczne wejście i oddanie sterowania są aktyw
 
 Pulpit zachowywany w sandboxie wymaga kontenerowego executora o zakresie konwersacji, użytkownika, agenta lub projektu. Istniejące pulpity o czasie życia jednego uruchomienia, korzystające z efemerycznych executorów run/channel, zachowują dotychczasową fabrykę uruchomienia i nie mogą być otwierane ręcznie między uruchomieniami. End i wygaśnięcie bezczynności zamykają własny widok oraz sesję sterowania; nie niszczą współdzielonego daemona ani kontenera workspace, których cykl życia zależy od osobnej konfiguracji. Własne konteksty przeglądarki i oddzielne pulpity E2B są usuwane.
 
-Zachowany prywatny pulpit Docker może utrzymywać osobną [ścieżkę plików
-projektu](projects.pl.md#what-an-agent-gets-in-a-project) po zakończeniu runu agenta.
-Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na plikach nie
-przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
+Prywatny pulpit Docker może zachować własną [ścieżkę do plików projektu](projects.pl.md#what-an-agent-gets-in-a-project)
+po zakończeniu pracy agenta. Polecenie w środowisku agenta może przygotować pulpit.
+Narzędzia do obsługi plików projektu działają bez otwierania pulpitu. Dostęp do plików
+nie wydłuża czasu bezczynności. Zamknięcie sesji pulpitu cofa dostęp do ścieżki.
 
 ## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
 

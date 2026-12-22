@@ -33,6 +33,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_mcp_app_view_token
 from app.db.models.agent import AgentStatus
 from app.services import mcp_app as module
+from app.services.authz import PrincipalService
 from app.services.mcp_app import McpAppService
 
 pytestmark = pytest.mark.anyio
@@ -171,7 +172,7 @@ def world(monkeypatch):
 
     action_authorizer = AsyncMock(side_effect=authorize)
     monkeypatch.setattr(module, "authorize_app_action", action_authorizer)
-    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
     monkeypatch.setattr(module.agent_run_repo, "get_run", AsyncMock(return_value=source_run))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=source_agent))
     source_access = AsyncMock(return_value=True)
@@ -357,7 +358,7 @@ class TestPage:
         self, world, monkeypatch
     ):
         token = self._token(world)
-        monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=None))
 
         with pytest.raises(NotFoundError):
             await world.service.page(token)
@@ -793,6 +794,78 @@ class TestResourceRead:
                 uri="file:///etc/passwd",
             )
         world.get_conversation.assert_not_awaited()
+
+
+async def _enter(world: Any, entry: str) -> object:
+    """Reach the call's page through one of the ways a reader can."""
+    where = {
+        "conversation_id": world.message.conversation_id,
+        "message_id": world.call.message_id,
+        "tool_call_id": "call-1",
+    }
+    if entry == "frame":
+        return await world.service.frame(world.ctx, **where)
+    if entry == "page":
+        return await world.service.page(TestPage._token(TestPage(), world))
+    if entry == "call_tool":
+        return await _relay(world)
+    if entry == "read_resource":
+        return await world.service.read_resource(world.ctx, **where, uri="ui://charts/other.html")
+    return await world.service.action_approval(world.ctx, **where, approval_id=uuid4())
+
+
+ENTRIES = ["frame", "page", "call_tool", "read_resource", "action_approval"]
+
+
+class TestHiddenCalls:
+    """A page is its call's result, so a call its agent's author hid has no page
+    for anyone else, however they reach for it."""
+
+    @pytest.fixture
+    def sees(self, world, monkeypatch):
+        from app.schemas.mcp_app import McpAppApprovalRead
+
+        monkeypatch.setattr(
+            module,
+            "approval_status",
+            AsyncMock(return_value=McpAppApprovalRead(status="pending", can_decide=False)),
+        )
+        world.message.agent_id = uuid4()
+        sees = AsyncMock(return_value=False)
+        monkeypatch.setattr(module.AgentRegistryService, "may_see_hidden_calls", sees)
+        return sees
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("visibility", ["redacted", "private"])
+    @pytest.mark.parametrize("entry", ENTRIES)
+    async def test_a_hidden_call_s_page_is_gone_for_whoever_did_not_build_the_agent(
+        self, world, sees, entry, visibility
+    ):
+        world.call.ui_visibility = visibility
+
+        with pytest.raises(NotFoundError):
+            await _enter(world, entry)
+
+        assert sees.await_args.args == (world.ctx, world.message.agent_id)
+        assert world.server.read is None
+        world.audit.assert_not_awaited()
+
+    @pytest.mark.parametrize("visibility", ["redacted", "private"])
+    @pytest.mark.parametrize("entry", ENTRIES)
+    async def test_whoever_may_view_the_agent_s_configuration_still_gets_it(
+        self, world, sees, entry, visibility
+    ):
+        world.call.ui_visibility = visibility
+        sees.return_value = True
+
+        assert await _enter(world, entry) is not None
+
+    @pytest.mark.parametrize("entry", ENTRIES)
+    async def test_a_shown_call_asks_nobody_who_built_the_agent(self, world, sees, entry):
+        world.call.ui_visibility = None
+
+        assert await _enter(world, entry) is not None
+        sees.assert_not_awaited()
 
 
 class TestServerFailures:

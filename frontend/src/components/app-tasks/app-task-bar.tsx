@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ProjectFilingSettings } from "./project-filing-settings";
+import type { ArtifactActionView } from "@/types/artifact";
 import { AppTaskResults } from "@/components/app-tasks/app-task-results";
 import { AppTaskStatusBadge } from "@/components/app-tasks/app-task-status";
 import { AppTaskUnsaved } from "@/components/app-tasks/app-task-unsaved";
@@ -34,6 +36,7 @@ interface Props {
   /** The task named in the address could not be read: deleted, or not the reader's. */
   missing: boolean;
   onSelect: (taskId: string | null) => void;
+  filingActions?: ArtifactActionView[];
 }
 
 /**
@@ -41,7 +44,15 @@ interface Props {
  * files are kept, how it stands and what it delivered. The task is in the address
  * (`?task=`), so a refresh or a link from the Project opens the same one.
  */
-export function AppTaskBar({ artifactId, appTitle, taskId, open, missing, onSelect }: Props) {
+export function AppTaskBar({
+  artifactId,
+  appTitle,
+  taskId,
+  open,
+  missing,
+  onSelect,
+  filingActions,
+}: Props) {
   const t = useTranslations("artifacts.tasks");
   const [creating, setCreating] = useState(false);
   const task = open?.task ?? null;
@@ -72,6 +83,14 @@ export function AppTaskBar({ artifactId, appTitle, taskId, open, missing, onSele
         )}
       </div>
       <div className="ms-auto flex items-center gap-1.5">
+        {task?.conversation_id && (
+          <Button size="sm" variant="ghost" asChild>
+            <Link href={`${ROUTES.CHAT}?id=${encodeURIComponent(task.conversation_id)}`}>
+              {t("conversation")}
+            </Link>
+          </Button>
+        )}
+        {filingActions && <ProjectFilingSettings artifactId={artifactId} actions={filingActions} />}
         {task !== null && <ResultsButton task={task} projectName={open?.projectName} />}
         <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
           <Plus className="h-3.5 w-3.5" aria-hidden />

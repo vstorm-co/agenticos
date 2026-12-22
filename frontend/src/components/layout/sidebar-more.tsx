@@ -8,7 +8,9 @@ import { useConsolePresentation } from "@/components/settings/console-experience
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
@@ -17,21 +19,34 @@ import { NAV_GROUPS, type NavItem } from "@/lib/nav-sections";
 import { cn } from "@/lib/utils";
 import type { Permission } from "@/types/permissions";
 
+/** One of the sidebar's groups, holding only what the person's selection hides. */
+export interface HiddenGroup {
+  /** The group's heading in the full sidebar; null for the unnamed first group. */
+  labelKey: string | null;
+  items: NavItem[];
+}
+
 /**
- * The hidden destinations a person may open, in the sidebar's own order.
+ * The hidden destinations a person may open, under the sidebar's own headings
+ * and in its order.
  *
  * The same two filters the sidebar applies - the groups it draws and the
  * permission each entry needs - so More never offers a page the full sidebar
- * would have refused to show this person.
+ * would have refused to show this person. A group with nothing hidden is left out.
  */
 export function hiddenDestinations(
   hidden: readonly string[],
   can: (permission: Permission) => boolean,
-): NavItem[] {
+): HiddenGroup[] {
   const names = new Set(hidden);
   return NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly)
-    .flatMap((group) => group.items)
-    .filter((item) => names.has(item.labelKey) && (!item.permission || can(item.permission)));
+    .map((group) => ({
+      labelKey: group.labelKey,
+      items: group.items.filter(
+        (item) => names.has(item.labelKey) && (!item.permission || can(item.permission)),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /**
@@ -50,9 +65,11 @@ export function SidebarMore({
   const t = useTranslations("nav");
   const { can } = usePermissions();
   const { hiddenNavigation = [] } = useConsolePresentation();
-  const items = hiddenDestinations(hiddenNavigation, can);
-  if (items.length === 0) return null;
+  const groups = hiddenDestinations(hiddenNavigation, can);
+  if (groups.length === 0) return null;
   const label = t("more");
+  const sections = groups.filter((group) => group.labelKey !== null);
+  const wide = sections.length > 1 && sections.flatMap((group) => group.items).length > 7;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,6 +81,7 @@ export function SidebarMore({
           aria-label={collapsed ? label : undefined}
           className={cn(
             SIDEBAR_NAV_LINK,
+            "data-[state=open]:bg-accent data-[state=open]:text-foreground",
             collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5 text-left",
           )}
         >
@@ -71,15 +89,48 @@ export function SidebarMore({
           {collapsed ? null : <span className="truncate">{label}</span>}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={collapsed ? "right" : "top"} align="start" className="w-56">
-        {items.map((item) => (
-          <DropdownMenuItem key={item.href} asChild>
-            <Link href={item.href} onClick={onNavigate}>
-              <item.icon className="size-4" aria-hidden />
-              {t(item.labelKey)}
-            </Link>
-          </DropdownMenuItem>
-        ))}
+      {/* Flow whole sections down each column, in the same order as keyboard
+          navigation. Keep the height limit on the outer scroller so a short
+          window never pushes links into a third, off-screen column. */}
+      <DropdownMenuContent
+        side="right"
+        align="end"
+        sideOffset={16}
+        collisionPadding={12}
+        className={cn("w-64 scrollbar-thin p-2", wide && "md:w-[28rem]")}
+      >
+        <div
+          className={cn(
+            wide && "md:columns-2 md:gap-4 md:[column-rule:1px_solid_var(--color-border)]",
+          )}
+        >
+          {groups.map((group) => (
+            <DropdownMenuGroup
+              key={group.labelKey ?? "main"}
+              className={cn(
+                "break-inside-avoid-column",
+                group.labelKey === null &&
+                  "border-border [column-span:all] not-only:mb-1 not-only:border-b not-only:pb-2",
+              )}
+            >
+              {group.labelKey !== null && (
+                <DropdownMenuLabel className="pt-2 pb-1">{t(group.labelKey)}</DropdownMenuLabel>
+              )}
+              {group.items.map((item) => (
+                <DropdownMenuItem
+                  key={item.href}
+                  asChild
+                  className="min-h-8 gap-2.5 rounded-lg py-1.5"
+                >
+                  <Link href={item.href} onClick={onNavigate}>
+                    <item.icon className="text-muted-foreground size-4" aria-hidden />
+                    <span className="min-w-0 wrap-anywhere">{t(item.labelKey)}</span>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          ))}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

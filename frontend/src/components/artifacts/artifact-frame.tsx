@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FrameComments, type FrameDiscussion } from "./frame-comments";
 import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { ConfirmDialog } from "@/components/ui";
 import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
 import {
@@ -16,6 +17,7 @@ import {
   useAskingGate,
   type AskingGate,
   type OpenTask,
+  type AgentRunView,
   type PausedRun,
 } from "@/hooks/use-artifact-actions";
 import { presentedFileAccess } from "@/lib/presented-file";
@@ -231,7 +233,7 @@ export function useLinkRequests(
 }
 
 interface ArtifactFrameViewProps {
-  /** App preference, independent of the console; authored CSS stays in control. */
+  /** Override the console preference for this frame. Authored CSS stays in control. */
   theme?: ArtifactTheme;
   /** A signed content address the server minted for this viewer. */
   url: string;
@@ -240,7 +242,7 @@ interface ArtifactFrameViewProps {
   className?: string;
   /**
    * The caller that talks to the page: the frame's element, and each load of it.
-   * None on the public link, whose pages are never live.
+   * The public link passes one only to answer its page's form; it is never live.
    */
   bridge?: {
     frame: React.RefObject<HTMLIFrameElement | null>;
@@ -256,7 +258,7 @@ export function ArtifactFrameView({
   title,
   className,
   bridge,
-  theme = "light",
+  theme,
 }: ArtifactFrameViewProps) {
   const own = useRef<HTMLIFrameElement>(null);
   const frame = bridge?.frame ?? own;
@@ -273,7 +275,10 @@ export function ArtifactFrameView({
         title={title}
         sandbox={ARTIFACT_SANDBOX}
         referrerPolicy="no-referrer"
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border bg-white", className)}
+        className={cn(
+          "h-full min-h-[32rem] w-full rounded-lg border [background-color:Canvas]",
+          className,
+        )}
       />
       <LinkRequestDialog pending={pending} onDone={close} />
     </>
@@ -311,6 +316,12 @@ export interface DataBridge {
   actions: ArtifactActionView[];
   /** Runs the page started that now wait on someone. */
   paused: PausedRun[];
+  /** Agent runs the page started, with their questions and presented files (#3898). */
+  agentRuns: AgentRunView[];
+  /** An agent run's questions were answered. */
+  answered: (runId: string) => void;
+  /** The person closed an agent run's card. */
+  dismiss: (runId: string) => void;
 }
 
 /** What a view that carries no actions offers: the same list every time. */
@@ -354,6 +365,10 @@ export function LinkRequestDialog({
 }
 
 interface ArtifactFrameProps {
+  /** Keep a placeholder over the chat preview until the iframe loads. */
+  previewSkeleton?: boolean;
+  /** Release the streamed draft on load or when opening this version fails. */
+  onPreviewSettled?: () => void;
   theme?: ArtifactTheme;
   artifactId: string;
   /** A kept version to show, or null for the current one. */
@@ -365,6 +380,7 @@ interface ArtifactFrameProps {
    * same object until one does, so a caller may keep it in state.
    */
   onBridge?: (bridge: DataBridge) => void;
+  discussion?: FrameDiscussion;
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -375,6 +391,7 @@ interface ArtifactFrameProps {
   task?: OpenTask | null;
   /** A run of the task moved, so what the console shows of it is read again. */
   onTaskRun?: (taskId: string) => void;
+  onAutomaticTask?: (taskId: string) => void;
 }
 
 /** The fields the page's actions take files in: the only ones it may ask the person files for. */
@@ -412,10 +429,14 @@ export function ArtifactFrame({
   versionId,
   title,
   className,
+  previewSkeleton,
+  onPreviewSettled,
   onBridge,
+  discussion,
   fetchReasons = false,
   theme,
   task = null,
+  onAutomaticTask,
   onTaskRun,
 }: ArtifactFrameProps) {
   const t = useTranslations("artifacts");
@@ -481,6 +502,9 @@ export function ArtifactFrame({
     nonce,
     enabled: actionsEnabled,
     open: task,
+    automatic: onAutomaticTask
+      ? { artifactId, workflows: actions, select: onAutomaticTask }
+      : undefined,
     fileFields,
     asking,
   });
@@ -526,10 +550,10 @@ export function ArtifactFrame({
   // One object per change of either, and the callback read from a ref: a caller
   // passing an inline `onBridge` that stores the bridge in state would otherwise
   // re-render, hand a new callback, and be called again, forever.
-  const { paused } = run;
+  const { paused, agentRuns, answered, dismiss } = run;
   const bridge = useMemo<DataBridge>(
-    () => ({ refresh, status, actions, paused }),
-    [refresh, status, actions, paused],
+    () => ({ refresh, status, actions, paused, agentRuns, answered, dismiss }),
+    [refresh, status, actions, paused, agentRuns, answered, dismiss],
   );
   const report = useRef(onBridge);
   useEffect(() => {
@@ -539,12 +563,18 @@ export function ArtifactFrame({
     report.current?.(bridge);
   }, [bridge]);
 
+  const settled = !view.isLoading && (!view.data || loadedNonce === nonce);
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
+
+  if (view.isLoading && onPreviewSettled) return null;
+  if (view.isLoading && previewSkeleton) return <PreviewSkeleton className="rounded-none" />;
   if (view.isLoading)
     return (
-      <Skeleton
-        role="status"
-        aria-label={ts("loading")}
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border", className)}
+      <PreviewSkeleton
+        label={ts("loading")}
+        className={cn("relative h-full min-h-[32rem] w-full rounded-lg border", className)}
       />
     );
   if (view.data === undefined) {
@@ -565,6 +595,12 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
+      {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
+        <PreviewSkeleton className="rounded-none" />
+      )}
+      {discussion && (
+        <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />
+      )}
       <ArtifactRunDialog
         pending={run.pending}
         pageTitle={title}

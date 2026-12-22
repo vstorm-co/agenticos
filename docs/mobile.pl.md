@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "d9f7675f2dbb"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -22,14 +22,12 @@ dla iOS, Kotlin dla Androida - w `mobile/src-tauri/`.
 
 ## Dostępność i samodzielna instalacja { #availability-and-self-installation }
 
-!!! info "Buildy mobilne służą do rozwoju, nie do publicznej dystrybucji"
+!!! info "iPhone w App Store, Android do rozwoju"
 
-    Budujemy aplikację mobilną w CI, ale obecnie nie publikujemy jej w TestFlight,
-    App Store ani Google Play i nie udostępniamy wspieranego wydania mobilnego do
-    pobrania. Aby korzystać z natywnej aplikacji już teraz, zbuduj i zainstaluj ją
-    samodzielnie, a następnie połącz z wdrożeniem AgenticOS prowadzonym przez Ciebie
-    lub Twoją organizację. Nie zapewniamy hostowanego serwera AgenticOS ani kont
-    Apple do podpisywania aplikacji.
+    Aplikacja na iPhone jest w [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Łączy się z wdrożeniem
+    AgenticOS prowadzonym przez Ciebie lub Twoją organizację; nie zapewniamy
+    hostowanego serwera AgenticOS. Androida nie ma w Google Play ani we wspieranym
+    wydaniu do pobrania: zbuduj i zainstaluj go samodzielnie, jak opisano niżej.
 
 Workflow **Apps** buduje debugowy APK Androida i niepodpisaną aplikację symulatora
 iOS. Są to kontrole deweloperskie, nie wydania sklepowe. Buildu symulatora iOS nie
@@ -64,7 +62,8 @@ serwera, do którego może dotrzeć; z lokalnym workspace'em telefon się nie po
 Workflow wydawniczy włącza dystrybucję osobno dla każdej platformy. Android używa
 `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS używa `AGENTICOS_TESTFLIGHT_ENABLED=true`
 i konfiguracji podpisywania opisanej w [wydaniach aplikacji](desktop.md#installers-and-updates).
-Zwykłe buildy CI pozostają aktywne.
+Przy `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` wydanie, które zmieniło aplikację,
+trafia też do review w App Store. Zwykłe buildy CI pozostają aktywne.
 
 ## Logowanie { #signing-in }
 
@@ -105,7 +104,7 @@ ponownie sprawdza zgodę.
 
 **Ustawienia → Aplikacja mobilna → Zmień serwer** otwiera zapisane połączenia.
 Nadaj serwerowi nazwę, zeskanuj kolejny kod lub wpisz adres. Limit wynosi 20
-serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera dashboard z
+serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera czat z
 zachowaną sesją. Cookies i dane offline nie są kopiowane między originami;
 wylogowanie lub zmiana konta nadal usuwa jego pamięć urządzenia. Serwery muszą mieć
 różne nazwy hostów: porty nie izolują cookies. Usunięcie wpisu nie usuwa danych
@@ -153,7 +152,8 @@ Nie dodano zależności od Firebase.
 | Przeglądarka albo konsola dodana do ekranu głównego | Web Push, z własnym kluczem wdrożenia | Ustawienia → Powiadomienia |
 
 Powiadomienia każdego zdarzenia - e-mail, push - wybiera się osobno w Ustawienia →
-Powiadomienia. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
+Powiadomienia, gdzie nagłówek kolumny kanału włącza lub wyłącza go też dla wszystkich
+zdarzeń naraz. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
 
 Push zarejestrowany przez sesję przestaje być wysyłany po jej odwołaniu lub
 wygaśnięciu. Powiązany token działa tylko wtedy, gdy sesja należy do tego samego
@@ -177,9 +177,11 @@ na Androidzie - pokazują to, co dla ciebie trwa:
 - pytanie, na którego odpowiedź czeka agent, otwierające jego rozmowę;
 - rozmowę głosową w toku, z zegarem, mówiącą, kiedy agent o coś pyta.
 
-Link aktywności otwiera kolejkę akceptacji. Sam nigdy nie zatwierdza ani nie
-odrzuca narzędzia: sprawdź argumenty i wybierz w aplikacji. Starsze linki
-zatwierdzenia i odrzucenia również otwierają podgląd bez podejmowania decyzji.
+Po odblokowaniu aplikacji przycisk **Sprawdź akceptację** otwiera tę konkretną
+prośbę w kolejce. Aplikacja sprawdza, czy nadal czeka ona na decyzję, i pokazuje
+argumenty. Zatwierdzasz lub odrzucasz prośbę w aplikacji. Jeśli jest już
+niedostępna, zamknij komunikat, żeby wrócić do listy. Starsze linki otwierają
+kolejkę bez podejmowania decyzji.
 
 **Widżety.** Widżet podglądu liczy akceptacje czekające na ciebie i twoje runy w
 toku, z czasem, kiedy je policzono, oraz część miesięcznego budżetu organizacji,
@@ -187,6 +189,13 @@ która została, gdy ma ona limit. Widżet przypiętych agentów otwiera nowy cz
 agentem przypiętym na jego stronie; na Androidzie przypięcie stawia też skrót w
 launcherze z twarzą agenta. Liczby pochodzą z konsoli i odświeżają się, ilekroć je
 odczyta.
+
+Na iPhonie widżet szybkiego czatu otwiera nową rozmowę, skrzynkę lub listę
+agentów. Przyciski głosowe uruchamiają dyktowanie lub połączenie. Widżet
+ostatnich rozmów prowadzi do maksymalnie dwóch twoich czatów. Widać w nim
+nazwę agenta i czas, bez tytułu ani treści wiadomości. Pomija rozmowy wyciszone
+i zarchiwizowane. Ukrycie podglądu powiadomień ukrywa też listę rozmów.
+Otwórz aplikację, żeby ją odświeżyć.
 
 **Skróty.** Menu długiego przytrzymania ikony, Skróty i Siri, przycisk czynności i
 Centrum sterowania na iOS oraz kafelek Szybkich ustawień na Androidzie zaczynają
@@ -198,7 +207,13 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 
 ## W aplikacji { #in-the-app }
 
-- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie systemowy selektor zdjęć udostępnia tylko wybrane elementy. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Po wybraniu pola edycji skrzynka odbiorcza i podpowiedzi ustępują miejsca.
+- **Kto odpowiada.** U góry czatu, na środku, widać wybranego agenta. Stuknij jego nazwę, aby wybrać agenta lub workflow dla następnej wiadomości. Stuknij `+`, aby zmienić model, tryb zatwierdzania lub dodać plik. Na długiej liście możesz wyszukać agenta lub workflow po nazwie albo opisie. Stuknij gwiazdkę, aby ustawić domyślnego agenta dla nowych rozmów.
+- **Panele i listy.** Przeciągnij uchwyt lub tytuł panelu w dół, żeby go zamknąć. Po krótkim, powolnym przeciągnięciu panel pozostanie otwarty. Gdy wrócisz ze szczegółów bezpośrednio do listy, aplikacja podświetli wybrany wiersz, jeśli nadal jest dostępny.
+- **Zakres dat.** W Przeglądzie lub Aktywności stuknij okres i wybierz **Własny zakres**. Stuknij dwie daty w dowolnej kolejności. Między stuknięciami możesz zmienić miesiąc. Wybierz **Wstecz**, aby wrócić do listy okresów bez zmiany filtra.
+- **Skrzynka odbiorcza.** Otwórz powiązaną rozmowę lub omów wpis z agentem. Pozostałe akcje znajdziesz w menu wpisu.
+- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie i Androidzie otwiera się od razu wybrana funkcja. Jeśli wystąpi błąd, możesz ponowić próbę bez utraty szkicu. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
+- **Dyktowanie na iPhonie.** Jeśli agent korzysta z dyktowania na serwerze, nagranie przetwarza jego dostawca. W pozostałych przypadkach zezwól na rozpoznawanie mowy, gdy poprosi o to iOS. Możesz dyktować do minuty na raz, chyba że organizacja ustawiła krótszy limit.
+- **Sterowanie dotykiem.** Na wąskim ekranie wybierz „Uporządkuj” w menu powiększenia grafu workflow. Rączka, zaznaczanie, dopasowanie widoku i przyciski przypadków w zbiorze danych mają osobne pola dotyku.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.
@@ -212,13 +227,29 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
-- **Menu przesunięciem palca.** Przesuń palcem od lewej krawędzi, żeby otworzyć
-  nawigację, i z powrotem, żeby ją zamknąć. Menu idzie za palcem; puść je za
-  połową drogi albo szybko machnij, a dokończy ruch. Kanwa workflow i wszystko,
-  co jest przewinięte w bok, zachowują własne przeciąganie.
+- **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.
+  W aplikacji i mobilnej przeglądarce tryb **Czat**
+  udostępnia wyszukiwarkę, wybór organizacji, nowy czat, skrzynkę odbiorczą
+  i powiadomienia. W czacie menu zawiera też listę rozmów. Na dole znajdziesz
+  konfigurację krok po kroku i swoje konto. Wybierz **Deweloper**, aby zobaczyć wszystkie dostępne
+  strony. Aplikacja i przeglądarka zapamiętują wybór osobno. W Ustawieniach, panelu administratora i widokach szczegółów przesuń palcem
+  w prawo, aby wrócić. Na stronach głównych ten gest otwiera menu. Przesuń
+  w lewo, by zamknąć menu. Przesuń kartę skrzynki odbiorczej w bok, by zobaczyć kolejną.
+- **Edycja dokumentów.** Stuknij ołówek w podglądzie aplikacji, by edytować szkic. Narzędzia formatowania znajdziesz nad klawiaturą. Przesuń pasek w bok, by zobaczyć kolejne. W menu **⋯** znajdziesz kod źródłowy, historię, powiązane dane i udostępnianie.
+- **Załączniki na iPhonie.** Zdjęcia i pliki otwierają się na połowie ekranu.
+  Przeciągnij uchwyt w górę, aby zobaczyć więcej, lub w dół, aby anulować.
+- **Zgoda przed pierwszą wiadomością.** Aplikacja na telefon pyta raz na
+  konto, zanim cokolwiek trafi do modelu. Pytanie wymienia dostawców AI i modele
+  skonfigurowane w organizacji. Pole wiadomości otwiera się po wyrażeniu zgody,
+  a zgoda jest zapisana przy koncie, więc ponowna instalacja albo drugi telefon
+  nie pytają znowu. Zobacz
+  [ochronę danych](data-protection.md#what-leaves-the-deployment).
+- **Zgłaszanie i blokowanie.** Flaga pod wiadomością
+  [zgłasza ją](governance.md#reported-messages) i może zablokować członka
+  zespołu.
 - **Okrągłe przyciski i arkusze.** Przyciski górnego paska są okrągłe i unoszą się
   nad stroną, a krawędź paska pojawia się dopiero, gdy strona pod niego wjedzie.
-  Arkusz ma przycisk zamknięcia po lewej i tytuł na środku. Stuknij linię nad
+  Arkusz ma przycisk zamknięcia po prawej i tytuł na środku. Stuknij linię nad
   odpowiedzią, np. „Worked for 12s · 3 steps”, żeby otworzyć jej kroki w arkuszu,
   na osi czasu.
 
@@ -236,10 +267,12 @@ błędy i rozmowy do podjęcia z dashboardu. Kopia jest zapieczętowana kluczem,
 którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu albo zmianie
 organizacji; zwykła karta przeglądarki nie trzyma niczego.
 
-Bez sieci konsola pokazuje tę kopię pod paskiem mówiącym, kiedy ją zapisano.
-Wiadomość napisana offline czeka nad polem wiadomości, przetrwa zamknięcie
-aplikacji i wysyła się, gdy połączenie wróci; taka, którą serwer odrzuci, wraca
-oznaczona „Nie wysłano” z powodem.
+Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości
+z kolejki przetrwają zamknięcie aplikacji. Otwarta rozmowa wyśle oczekujące
+wiadomości po odzyskaniu połączenia. Stuknij **Zobacz kolejkę**, żeby sprawdzić
+liczbę wiadomości w pozostałych rozmowach. Otwórz każdą z nich, aby je wysłać.
+Wstrzymaną wysyłkę możesz wznowić w rozmowie. Jeśli serwer odrzucił wiadomość,
+oznaczenie „Nie wysłano” i powód pozostaną widoczne do ponowienia lub usunięcia.
 
 ## Zainstaluj konsolę zamiast tego { #installing-the-console-instead }
 

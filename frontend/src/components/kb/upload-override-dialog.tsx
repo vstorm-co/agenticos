@@ -14,7 +14,16 @@ import {
   Input,
   Label,
 } from "@/components/ui";
-import { ingestionOverride, ingestionProblems, overrideSize } from "@/lib/ingestion-config";
+import {
+  ingestionOverride,
+  ingestionProblems,
+  isConnectedParser,
+  overrideSize,
+} from "@/lib/ingestion-config";
+import type { ConnectedPdfParser } from "@/types";
+
+/** A collection on no connected parser lets an upload pick none of them. */
+const NO_CONNECTED_PARSERS: readonly ConnectedPdfParser[] = [];
 import { cn } from "@/lib/utils";
 import type { IngestionConfig, IngestionOverride } from "@/types";
 import { useChanged } from "@/hooks/use-changed";
@@ -114,7 +123,9 @@ export function UploadOverrideDialog({
             value={draft}
             onChange={setDraft}
             errors={problems}
-            docling={config.pdf_parser === "docling"}
+            connectedParsers={
+              isConnectedParser(config.pdf_parser) ? [config.pdf_parser] : NO_CONNECTED_PARSERS
+            }
             connectionLocked
             onDraftInvalid={setDraftInvalid}
           />

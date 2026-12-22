@@ -1,16 +1,10 @@
 "use client";
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslations } from "next-intl";
 import { SettingsRow } from "@/components/settings/settings-section";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-} from "@/components/ui";
+import { Switch } from "@/components/ui";
+import { InheritedSwitch } from "./inherited-switch";
 import {
   CHAT_HOME_ITEMS,
   type ChatHomeItem,
@@ -25,6 +19,8 @@ export function ChatHomeControls({
   defaults,
   availability,
   disabled = false,
+  className,
+  children,
   onChange,
 }: {
   mode: "availability" | "inheritance";
@@ -32,12 +28,15 @@ export function ChatHomeControls({
   defaults?: ChatHomeOptions;
   availability?: ChatHomeOptions;
   disabled?: boolean;
+  className?: string;
+  /** More rows of the same list, laid out with these. */
+  children?: ReactNode;
   onChange: (field: ChatHomeItem, value: boolean | null) => void;
 }) {
   const t = useTranslations("consoleExperience");
   const id = useId();
   return (
-    <div>
+    <div className={className}>
       {CHAT_HOME_ITEMS.map((field) => {
         const allowed = availability?.[field] !== false;
         const inherited = defaults?.[field] !== false;
@@ -59,34 +58,15 @@ export function ChatHomeControls({
                   aria-describedby={`${fieldId}-hint`}
                 />
               ) : (
-                <Select
-                  value={
-                    value?.[field] === null || value?.[field] === undefined
-                      ? "inherit"
-                      : value[field]
-                        ? "show"
-                        : "hide"
-                  }
+                <InheritedSwitch
+                  id={fieldId}
+                  label={t(`items.${field}.label`)}
+                  override={value?.[field]}
+                  inherited={inherited && allowed}
                   disabled={disabled || !allowed}
-                  onValueChange={(next) =>
-                    onChange(field, next === "inherit" ? null : next === "show")
-                  }
-                >
-                  <SelectTrigger
-                    id={fieldId}
-                    className="w-56 max-w-full"
-                    aria-describedby={`${fieldId}-hint`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="inherit">
-                      {t(inherited ? "inheritShown" : "inheritHidden")}
-                    </SelectItem>
-                    <SelectItem value="show">{t("show")}</SelectItem>
-                    <SelectItem value="hide">{t("hide")}</SelectItem>
-                  </SelectContent>
-                </Select>
+                  describedBy={`${fieldId}-hint`}
+                  onChange={(next) => onChange(field, next)}
+                />
               )
             }
           >
@@ -94,6 +74,7 @@ export function ChatHomeControls({
           </SettingsRow>
         );
       })}
+      {children}
     </div>
   );
 }

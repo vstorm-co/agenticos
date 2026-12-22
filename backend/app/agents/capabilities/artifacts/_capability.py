@@ -22,6 +22,8 @@ class Artifacts(AbstractCapability[AgentDepsT]):
 
     table_grants: Mapping[UUID, frozenset[str]]
     workflow_ids: frozenset[UUID] = frozenset()
+    agent_ids: frozenset[UUID] = frozenset()
+    """The subagents a page this agent publishes may run (#3898)."""
     screenshot: bool = True
     _toolset: AbstractToolset[Any] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -30,9 +32,8 @@ class Artifacts(AbstractCapability[AgentDepsT]):
     def get_instructions(self) -> str:
         """The page contract: skeleton, classes, icons and bound data, before the first page.
 
-        The tool text alone reached a model that skipped the `artifact-pages` skill,
-        and every page it wrote looked broken; this reaches it whether or not the
-        skill is bound. Static, so the cached prompt prefix keeps it.
+        This static prefix gives every Apps agent the same authoring rules,
+        including runs with no page skill or with deferred tools.
         """
         return PAGE_CONTRACT
 
@@ -41,6 +42,7 @@ class Artifacts(AbstractCapability[AgentDepsT]):
             self._toolset = build_artifacts_toolset(
                 table_grants=self.table_grants,
                 workflow_ids=self.workflow_ids,
+                agent_ids=self.agent_ids,
                 screenshot=self.screenshot,
             )
         return self._toolset

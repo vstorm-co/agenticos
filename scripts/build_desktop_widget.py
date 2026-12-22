@@ -48,8 +48,11 @@ def sign(bundle: Path, entitlements: Path, env: dict[str, str]) -> None:
         p12.chmod(0o600)
         keychain = str(folder / "widget.keychain-db")
         password = os.urandom(24).hex()
+        searched = re.findall(r'"([^"]+)"', run(["security", "list-keychains", "-d", "user"], env))
         run(["security", "create-keychain", "-p", password, keychain], env)
         try:
+            # codesign resolves the identity through the user search list even with --keychain.
+            run(["security", "list-keychains", "-d", "user", "-s", *searched, keychain], env)
             run(["security", "unlock-keychain", "-p", password, keychain], env)
             run(
                 [
@@ -104,7 +107,10 @@ def sign(bundle: Path, entitlements: Path, env: dict[str, str]) -> None:
                 env,
             )
         finally:
-            run(["security", "delete-keychain", keychain], env)
+            try:
+                run(["security", "list-keychains", "-d", "user", "-s", *searched], env)
+            finally:
+                run(["security", "delete-keychain", keychain], env)
 
 
 def build(root: Path = ROOT) -> Path:

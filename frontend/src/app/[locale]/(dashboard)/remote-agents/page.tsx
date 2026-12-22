@@ -32,7 +32,7 @@ export default function RemoteAgentsPage() {
   } = usePermissions();
   const canRead = can(Perm.agentsView);
   const { agents, isLoading, error, retry, register, refresh, remove } = useExternalAgents(canRead);
-  const canManage = can(Perm.agentsEdit);
+  const canManage = can(Perm.agentsCreate);
   const [registering, setRegistering] = useState(false);
 
   return (
@@ -42,9 +42,13 @@ export default function RemoteAgentsPage() {
         description={t("pageDescription")}
         actions={
           canManage ? (
-            <Button data-tour="remote-agents-register" onClick={() => setRegistering(true)}>
+            <Button
+              data-phone-create
+              data-tour="remote-agents-register"
+              onClick={() => setRegistering(true)}
+            >
               <Plus className="h-4 w-4" />
-              {t("register")}
+              <span className="max-md:sr-only">{t("register")}</span>
             </Button>
           ) : undefined
         }

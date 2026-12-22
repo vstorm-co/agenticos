@@ -88,6 +88,8 @@ vi.mock("@/hooks", async () => {
   const { useUrlState } =
     await vi.importActual<typeof import("@/hooks/use-url-state")>("@/hooks/use-url-state");
   return {
+    // The attachment reader section lists the document parser connections.
+    useServiceConnections: () => ({ connections: [] }),
     useUrlState,
     useAgent: () => ({
       agent: {

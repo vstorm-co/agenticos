@@ -69,6 +69,15 @@ describe("PullToRefresh", () => {
     await waitFor(() => expect(screen.queryByTestId("pull-to-refresh")).toBeNull());
   });
 
+  it("does not refresh the page on a pull starting in the chat Inbox", () => {
+    const refetch = vi.spyOn(client, "refetchQueries");
+    const target = page();
+    screen.getByTestId("inner").setAttribute("data-chat-home-inbox", "");
+    pull(target, [300]);
+    expect(refetch).not.toHaveBeenCalled();
+    expect(haptic).not.toHaveBeenCalled();
+  });
+
   it("springs back without refreshing short of the point", async () => {
     const refetch = vi.spyOn(client, "refetchQueries");
     const target = page();

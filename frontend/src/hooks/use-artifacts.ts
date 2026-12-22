@@ -151,6 +151,14 @@ export function useArtifactAgents(enabled: boolean) {
   return { agents: data?.items ?? [], isLoading };
 }
 
+export function useArtifactDetail(artifactId: string) {
+  return useQuery({
+    queryKey: qk.artifacts.detail(artifactId),
+    queryFn: () => apiClient.get<ArtifactDetail>(`/apps/${artifactId}`),
+    retry: false,
+  });
+}
+
 /**
  * One artifact, its kept versions, and what a member with `edit` may do to it.
  *
@@ -166,11 +174,7 @@ export function useArtifact(artifactId: string) {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
 
-  const detail = useQuery({
-    queryKey: qk.artifacts.detail(artifactId),
-    queryFn: () => apiClient.get<ArtifactDetail>(`/apps/${artifactId}`),
-    retry: false,
-  });
+  const detail = useArtifactDetail(artifactId);
   const versions = useQuery({
     queryKey: qk.artifacts.versions(artifactId),
     queryFn: () => apiClient.get<ArtifactVersionList>(`/apps/${artifactId}/versions`),
@@ -248,10 +252,7 @@ export function useArtifact(artifactId: string) {
       on
         ? apiClient.put<ArtifactDetail>(`/apps/${artifactId}/follow`)
         : apiClient.delete<ArtifactDetail>(`/apps/${artifactId}/follow`),
-    onSuccess: (artifact) => {
-      queryClient.setQueryData(qk.artifacts.detail(artifactId), artifact);
-      toast.success(t(artifact.following ? "followed" : "unfollowed"));
-    },
+    onSuccess: (artifact) => queryClient.setQueryData(qk.artifacts.detail(artifactId), artifact),
     onError: fail,
   });
   const remove = useMutation({
@@ -528,6 +529,24 @@ export function usePublicArtifactUnlock(publicKey: string) {
   const { apiUrl } = usePublicConfig();
   return useMutation({
     mutationFn: (password: string) => unlockPublicArtifact(apiUrl, publicKey, password),
+  });
+}
+
+/** A scriptless frame is used only when the server has no screenshot renderer.
+ * Its short-lived address must not refresh the open chat panel's frame. */
+export function useThumbnailFrame(artifactId: string, versionId: string) {
+  const org = useOrgStore((state) => state.activeOrgId);
+  const user = useAuthStore((state) => state.user?.id ?? null);
+  return useQuery({
+    queryKey: [...qk.artifacts.thumbnail(artifactId, versionId, org, user), "frame"],
+    queryFn: () =>
+      apiClient.get<ArtifactView>(
+        `/apps/${artifactId}/view?version_id=${encodeURIComponent(versionId)}`,
+      ),
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

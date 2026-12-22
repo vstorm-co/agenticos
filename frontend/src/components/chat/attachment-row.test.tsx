@@ -62,6 +62,32 @@ describe("the composer's attachment row", () => {
     expect(screen.queryByRole("button", { name: "Later attachments" })).toBeNull();
   });
 
+  it("measures fixed-width cards when their count changes, not on every keystroke", () => {
+    const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(224);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(390);
+    const { rerender } = render(
+      <AttachmentRow count={1}>
+        <span>uploading</span>
+      </AttachmentRow>,
+    );
+    width.mockClear();
+    rerender(
+      <AttachmentRow count={1}>
+        <span>report.csv</span>
+      </AttachmentRow>,
+    );
+    expect(width).not.toHaveBeenCalled();
+
+    width.mockReturnValue(456);
+    rerender(
+      <AttachmentRow count={2}>
+        <span>report.csv</span>
+        <span>notes.txt</span>
+      </AttachmentRow>,
+    );
+    expect(screen.getByRole("button", { name: "Later attachments" })).toBeVisible();
+  });
+
   it("offers arrows once there is more than fits, and pages by a card", async () => {
     sized({ scrollWidth: 2000, clientWidth: 400 });
     // jsdom implements no scrolling at all, so the method has to be planted

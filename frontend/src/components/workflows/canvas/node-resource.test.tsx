@@ -41,6 +41,12 @@ describe("resourcePin", () => {
       versionId: "v3",
     });
     expect(resourcePin(step({ agent: { agent_id: "a1" } }))).toMatchObject({ versionId: null });
+    expect(resourcePin(step({ agent: { agent_id: "a1", follow_live: true } }))).toEqual({
+      kind: "agent",
+      id: "a1",
+      versionId: null,
+      followLive: true,
+    });
     expect(resourcePin(step({ table: { table_id: "t1" } }))).toEqual({ kind: "table", id: "t1" });
     expect(resourcePin(step({ workflow_id: "w1" }))).toEqual({ kind: "workflow", id: "w1" });
     expect(resourcePin(step({ model_profile_id: "p1" }))).toEqual({ kind: "model", id: "p1" });
@@ -64,6 +70,14 @@ describe("ResourceLine", () => {
     expect(screen.getByText("Lead scorer · v3")).toBeInTheDocument();
     rerender(<ResourceLine pin={{ kind: "agent", id: "a1", versionId: null }} fallback="Agents" />);
     expect(screen.getByText("Lead scorer")).toBeInTheDocument();
+  });
+
+  it("names an agent that follows the live version, with the version a run used", () => {
+    const live = { kind: "agent", id: "a1", versionId: null, followLive: true } as const;
+    const { rerender } = render(<ResourceLine pin={live} fallback="Agents" />);
+    expect(screen.getByText("Lead scorer · live")).toBeInTheDocument();
+    rerender(<ResourceLine pin={live} fallback="Agents" agentVersion={5} />);
+    expect(screen.getByText("Lead scorer · live (v5)")).toBeInTheDocument();
   });
 
   it("names a table or a workflow, and says what kind of step it is for one it cannot see", () => {

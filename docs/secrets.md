@@ -169,7 +169,7 @@ is refused.
 
 `microsoft_oauth_app` has the same fields and is spent differently: the Outlook
 trigger's connect flow signs a person in through it, with the delegated
-`Mail.Read` of whoever consents - their own mailbox and the shared ones they can
+`Mail.Read` and `Mail.ReadWrite` of whoever consents - their own mailbox and the shared ones they can
 already open - where an `entra_app` acts with the application permissions granted
 for the whole tenant. Like `github_oauth_app` it must be org-visible, and there
 must be exactly one. See [Outlook](triggers.md#outlook-1-minute-and-no-secret-anywhere).
@@ -203,7 +203,7 @@ copying a token. The Vault dialog asks for a name, the app's key and its secret,
 and shows the redirect URI to register on the app. **Authorize with Dropbox**
 sends the browser to Dropbox, which asks the account to allow the app to read
 file metadata, file content and the account's info (`files.metadata.read`,
-`files.content.read`, `account_info.read`). Adding one needs `secrets:edit`. The
+`files.content.read`, `account_info.read`). Adding one needs `secrets:create`. The
 app must exist first: [Dropbox setup](howto/configure-sync-sources.md#dropbox-setup)
 walks through creating it.
 
@@ -423,9 +423,11 @@ placeholder. A credential an agent needs belongs in the vault or a connection.
 | Permission | Grants |
 |---|---|
 | `secrets:view` | See that a secret exists, its kind, its label |
-| `secrets:edit` | Create, rotate, delete |
+| `secrets:create` | Store a new secret |
+| `secrets:edit` | Rotate, delete |
 | `mcp:manage` | Organization MCP connections and their credentials |
-| `connections:manage` | Org-wide credentials: model provider connections and sync-source integrations |
+| `connections:manage` | Org-wide credentials: sync-source integrations and sandbox hosts |
+| `models:manage` | Model profiles: their provider, endpoint and key |
 
 Scopes differ by role — an Owner edits any secret in the organization, a Member
 edits only their own. A secret can also be shared to a specific member or agent

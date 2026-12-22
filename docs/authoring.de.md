@@ -1,5 +1,5 @@
 ---
-source_sha: "7226c898717a"
+source_sha: "687510422f79"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -40,7 +40,10 @@ den Runs des Agents der letzten 30 Tage:
   blockiert wurden;
 - positiv bewertete Antworten, als Kontrast.
 
-Ein unbewerteter, erfolgreicher Run sagt nichts aus und wird nicht gelesen.
+Ein [späteres Ergebnis](#outcomes) zählt wie eine Bewertung: ein `bad` mit den
+negativ bewerteten Antworten, Label und Notiz als deren Kommentar gelesen, ein
+`good` als Kontrast. Ein unbewerteter, erfolgreicher Run sagt nichts aus und wird
+nicht gelesen.
 Ebenso wenig ein Test aus dem Testpanel des Builders oder der Run eines
 Delegierten.
 
@@ -59,6 +62,25 @@ Gibt es mehr zu lesen, als in eine Anfrage passt, werden die Runs zuerst in
 Gruppen gelesen, und die Vorschläge entstehen aus dem, was jede Gruppe zeigte.
 
 Wird das Konto einer Person, deren Daten als Beleg dienen, während der Modellverarbeitung gelöscht, wird das gesamte erzeugte Ergebnis verworfen: Zusammenfassungen, vorgeschlagene Inhalte und die aufgezeichneten Modelleingaben und -ausgaben des Helfers. Der Auftrag endet mit einer Erklärung und kann mit aktuellen Belegen neu gestartet werden. Bereits entstandene Kosten bleiben erfasst.
+
+### Später gemeldete Ergebnisse { #outcomes }
+
+Ob eine Antwort funktioniert hat, zeigt sich oft erst nach dem Run: Der Kunde hat
+geantwortet, der Deal ist abgeschlossen, die E-Mail kam zurück. Melden Sie es mit
+`POST /runs/{run_id}/outcomes` - ein `label` wie `deal_won`, ein `verdict` aus
+`good`, `bad` oder `neutral` und optional `value`, `note` und wann es geschah -
+oder lassen Sie einen Agenten es mit dem Plattform-Tool `report_run_outcome`
+melden. Beides braucht `runs:view` und `agents:run`, sodass ein schreibgeschützter
+Schlüssel keine Belege schreiben kann, und ein noch laufender Run wird abgelehnt.
+Dasselbe Label erneut zu melden ersetzt es, ein wiederholendes System zählt also
+nicht doppelt; ein Run hält höchstens 20 Labels.
+
+Ein `bad`-Ergebnis wird dann hier gelesen, und ein mit **Zum Dataset hinzufügen**
+aus dieser Antwort behaltener Fall übernimmt es als Notiz, wenn niemand die
+Antwort kommentiert hat; Evals dieses Datasets messen daran. Die Run-Details in
+Aktivität listen seine Ergebnisse. Eine Notiz sind die Worte der meldenden Person:
+ihr Datenexport enthält sie, und ihre Löschung entfernt sie überall, wohin sie
+kopiert wurde.
 
 ### Jedes Zitat wird geprüft { #every-quote-is-checked }
 
@@ -345,7 +367,7 @@ sich seitdem geändert hat - bei einer Skill-Änderung wie bei einer Datei.
 
 ## Einen neuen Agent beschreiben { #describing-a-new-agent }
 
-Die Aktion **Mit Architect erstellen** im Dialog öffnet das [Architekt](console.md#the-assistant)-Widget, ohne einen Prompt zu senden oder einen Agent anzulegen. Beschreiben Sie dort Ihren Bedarf; der Architekt fragt, bevor er einen gewöhnlichen Entwurf anlegt.
+Die Aktion **Mit AgenticOS erstellen** im Dialog öffnet einen neuen Chat mit AgenticOS, in dessen Eingabefeld die Bitte steht, einen Agent zu bauen; gesendet wird nichts. Beschreiben Sie dort Ihren Bedarf; AgenticOS fragt, bevor er einen gewöhnlichen Entwurf anlegt. **Einen Agent daraus machen** und **Einen Skill daraus machen** unter einem Chat-Beitrag sowie die Agent-Karten von Vorschlägen und Einrichtungsvorschlägen öffnen denselben Chat mit eingetragener Bitte.
 
 ## Kosten und Budget { #cost-and-budget }
 
@@ -676,7 +698,7 @@ siehe [Varianten eines Skills suchen](skills.md#searching-variants-of-a-skill).
 
 Der Assistent kann **Ein Skill wäre sinnvoll** vorschlagen, wenn ein wiederverwendbarer Ablauf in mindestens drei verschiedenen Quellantworten vorkommt. Jede Textstelle muss in der Antwort selbst stehen; Kommentare allein belegen keinen wiederholten Ablauf. Die Karte zeigt Name, Beschreibung, vollständigen Inhalt, Begründung und geprüfte Belege. Eine Evaluation bindet einen temporären Skill nur an den Kandidaten: Sie erstellt weder einen Skill-Datensatz noch eine veröffentlichte Version.
 
-**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Entwurf des Agenten. Dafür sind `skills:edit` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
+**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Entwurf des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
 
 Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er wartet unter **Zu prüfen** in der Gruppe Neue Skills mit vollständigem Text. **Verwerfen** verschiebt ihn nach **Entschieden**, und Rückgängig holt ihn zurück. **Create skill** öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Create skill** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
 

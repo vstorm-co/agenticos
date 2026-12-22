@@ -51,6 +51,25 @@ const BROKEN: KBParsedPicture = {
   description: "",
 };
 
+const GROUPED: KBParsedPicture = {
+  page_num: 1,
+  fate: "skipped",
+  bbox: [120, 220, 200, 300],
+  page_size: [600, 800],
+  description: "",
+  reason: "grouped",
+  refers_to: 1,
+};
+const CLIPPED: KBParsedPicture = {
+  page_num: 1,
+  fate: "skipped",
+  bbox: null,
+  page_size: [600, 800],
+  description: "",
+  reason: "clipped",
+  refers_to: null,
+};
+
 const RealObserver = global.IntersectionObserver;
 
 /** Every observed element is near the screen as soon as it is observed. */
@@ -133,6 +152,26 @@ describe("PreviewChunk", () => {
     expect(within(figure).getByRole("img")).toHaveAccessibleName("The picture this describes");
     expect(readKBDocumentPicture).toHaveBeenCalledWith("kb", "doc", id);
     expect(readKBDocumentPage).not.toHaveBeenCalled();
+  });
+
+  it("reads a description whose picture links somewhere as a picture too", async () => {
+    vi.mocked(readKBDocumentPicture).mockResolvedValue(new Blob(["png"], { type: "image/png" }));
+    const id = "5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17";
+    render(
+      <PreviewChunk
+        kbId="kb"
+        docId="doc"
+        chunk={`<image_description id="${id}" link="https://example.org/a?b=1&amp;c=2">A pump.</image_description>`}
+        pageNum={1}
+        pictures={[]}
+        model={null}
+      />,
+      { wrapper },
+    );
+
+    const figure = screen.getByText("A pump.").closest("figure")!;
+    await waitFor(() => expect(within(figure).getByRole("img")).toBeVisible());
+    expect(screen.queryByText(/image_description/)).toBeNull();
   });
 
   it("still reads a description indexed before pictures were kept", () => {
@@ -289,6 +328,19 @@ describe("UnreadPictures", () => {
     expect(within(list).getByText("1 picture the model could not describe")).toBeVisible();
   });
 
+  it("gives each skipped picture a line with its reason and the picture that describes it", () => {
+    render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, GROUPED, CLIPPED]} />, {
+      wrapper,
+    });
+
+    const list = screen.getByRole("list", { name: "Pictures not read" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(list).getByText("Described together with picture 1, as one picture"),
+    ).toBeVisible();
+    expect(within(list).getByText("Cut away: nothing of it shows on the page")).toBeVisible();
+  });
+
   it("says nothing when every picture was read or waits for the index", () => {
     render(<UnreadPictures kbId="kb" docId="doc" pictures={[CHART, WAITING, SCAN]} />, {
       wrapper,
@@ -328,6 +380,23 @@ describe("OriginalPages", () => {
     // A picture with no box has nowhere to be framed.
     expect(screen.queryByTitle("The model could not describe it")).toBeNull();
     expect(container.querySelector("[data-page='1']")).not.toBeNull();
+  });
+
+  it("frames a skipped picture with the reason it is not described on its own", () => {
+    render(
+      <OriginalPages
+        kbId="kb"
+        docId="doc"
+        pages={[{ page_num: 1, width: 600, height: 800 }]}
+        pictures={[CHART, GROUPED, { ...GROUPED, reason: "hidden", refers_to: null }]}
+      />,
+      { wrapper },
+    );
+
+    expect(
+      screen.getByTitle("Described together with picture 1, as one picture"),
+    ).toBeInTheDocument();
+    expect(screen.getByTitle("Covered by a picture laid over it")).toBeInTheDocument();
   });
 
   it("does not fetch a page that has not come near", () => {

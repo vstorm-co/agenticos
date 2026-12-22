@@ -1,9 +1,11 @@
 "use client";
+import { ListFilters } from "@/components/ui/list-filters";
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
 
 import { use, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Link2, MailPlus, MoreHorizontal, UserPlus, Users } from "lucide-react";
+import { ChevronRight, Link2, MailPlus, Plus, UserPlus, Users } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ErrorState } from "@/components/states";
@@ -46,6 +48,7 @@ import {
 } from "@/components/ui";
 import {
   useAssignableRoles,
+  useRoleLabel,
   useAuth,
   useInvitations,
   useMembers,
@@ -53,13 +56,16 @@ import {
   useRoleCatalog,
 } from "@/hooks";
 import { Perm } from "@/types/permissions";
+import { heldRoleKey } from "@/lib/assignable-roles";
 import type { OrganizationMember } from "@/types";
 import { formatDate } from "@/lib/utils";
+import { OrgAttachmentReader } from "@/components/teams/org-attachment-reader";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { MemberAccountActivitySection } from "@/components/settings/account-activity";
+import { ContentReportsSection } from "@/components/orgs/content-reports-section";
 import { SectionCard } from "@/components/settings/settings-section";
 import { SettingsDrafts } from "@/components/settings/settings-drafts";
 
@@ -81,8 +87,19 @@ export default function OrgMembersPage({ params }: PageProps) {
   const locale = useLocale();
   const { id } = use(params);
   const { user } = useAuth();
-  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(id);
-  const { invitations, fetchInvitations, revokeInvitation } = useInvitations(id);
+  const tenantId = useTenantId();
+  const {
+    can,
+    isLoaded,
+    isLoading: permissionsLoading,
+    error: permissionsError,
+  } = usePermissions();
+  const canView = tenantId === id && isLoaded && can(Perm.membersView);
+  const canManage = tenantId === id && isLoaded && can(Perm.membersManage);
+  const { members, isLoading, error, fetchMembers, changeRole, removeMember } = useMembers(
+    canView ? id : "",
+  );
+  const { invitations, fetchInvitations, revokeInvitation } = useInvitations(canManage ? id : "");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const memberDetails = members.find((member) => member.user_id === selectedId);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -97,24 +114,22 @@ export default function OrgMembersPage({ params }: PageProps) {
     fetchInvitations();
   }, [fetchMembers, fetchInvitations]);
 
-  const { can, isLoading: permissionsLoading } = usePermissions();
   const assignable = useAssignableRoles();
+  const roleLabel = useRoleLabel();
   // Every row's role control is derived from the catalog, so a catalog that
   // never arrived leaves the table showing labels - the same pixels a Viewer
   // sees, and a different fact. Said, above the table (#1028).
   const { error: rolesError } = useRoleCatalog();
   // Derived from the server's permission catalog rather than a role-name check,
   // so adding a role that may manage members needs no change here.
-  const canManage = can(Perm.membersManage);
   const canSettings = can(Perm.orgSettings);
-  const tenantId = useTenantId();
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
   const { org, tab, tabParam, canConfigureAssistant, canSystemServices } =
     useOrganizationSettings();
   const visibleMembers = members.filter((member) => {
     const needle = memberQuery.trim().toLocaleLowerCase(locale);
     return (
-      (roleFilter === "all" || member.role === roleFilter) &&
+      (roleFilter === "all" || heldRoleKey(member) === roleFilter) &&
       `${member.full_name ?? ""} ${member.email}`.toLocaleLowerCase(locale).includes(needle)
     );
   });
@@ -227,10 +242,13 @@ export default function OrgMembersPage({ params }: PageProps) {
     return cols;
   }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
 
+  if (tab === "members" && permissionsError)
+    return <ErrorState description={getErrorMessage(permissionsError, tErrors)} />;
+
   return (
     <div className="flex flex-1 flex-col space-y-4">
       <section
-        hidden={tab !== "members"}
+        hidden={tab !== "members" || (!canView && !permissionsLoading)}
         aria-label={t("members")}
         className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
       >
@@ -246,32 +264,36 @@ export default function OrgMembersPage({ params }: PageProps) {
           action={
             canManage && (
               <>
-                {/* One primary action on a phone: the link folds into the menu beside it. */}
+                {/* The same two invitation options share one add button on phones. */}
                 <Button
                   variant="outline"
-                  className="max-sm:hidden"
+                  className="max-md:hidden"
                   onClick={() => setLinkOpen(true)}
                 >
                   <Link2 aria-hidden />
                   {t("inviteLink")}
                 </Button>
-                <Button className="max-sm:flex-1" onClick={() => setInviteOpen(true)}>
+                <Button className="max-md:hidden" onClick={() => setInviteOpen(true)}>
                   <UserPlus aria-hidden />
                   {t("inviteTeammate")}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
+                      data-phone-create
                       type="button"
                       size="icon"
-                      variant="outline"
-                      className="sm:hidden"
-                      aria-label={tc("showMore")}
+                      className="md:hidden"
+                      aria-label={t("inviteTeammate")}
                     >
-                      <MoreHorizontal aria-hidden />
+                      <Plus aria-hidden />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent data-phone-actions align="end">
+                    <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
+                      <UserPlus aria-hidden />
+                      {t("inviteTeammate")}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
                       <Link2 aria-hidden />
                       {t("inviteLink")}
@@ -282,28 +304,44 @@ export default function OrgMembersPage({ params }: PageProps) {
             )
           }
           controls={
-            <>
+            <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
               <SearchInput
+                className="min-w-0 max-md:flex-1"
                 value={memberQuery}
                 onChange={setMemberQuery}
                 placeholder={t("searchMembers")}
               />
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("allRoles")}</SelectItem>
-                  {Array.from(new Set(members.map((member) => member.role)))
-                    .sort()
-                    .map((role) => (
-                      <SelectItem key={role} value={role} className="capitalize">
-                        {role}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </>
+              <ListFilters
+                compact
+                mobilePopover
+                active={0}
+                desktopInline={{
+                  active: Number(roleFilter !== "all"),
+                  controls: (
+                    <Select value={roleFilter} onValueChange={setRoleFilter}>
+                      <SelectTrigger
+                        className="w-auto min-w-36 capitalize"
+                        aria-label={t("filterRole")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("allRoles")}</SelectItem>
+                        {Array.from(new Set(members.map(heldRoleKey)))
+                          .sort()
+                          .map((role) => (
+                            <SelectItem key={role} value={role} className="capitalize">
+                              {roleLabel(role)}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  ),
+                }}
+              >
+                {null}
+              </ListFilters>
+            </div>
           }
           counted={
             isLoading || permissionsLoading || error
@@ -336,6 +374,28 @@ export default function OrgMembersPage({ params }: PageProps) {
               clientPagination
               stackOnNarrow
               columns={columns}
+              phoneRow={(member) => (
+                <PhoneResourceRow
+                  name={member.full_name || member.email}
+                  label={t("memberDetails", { name: member.full_name || member.email })}
+                  subtitle={[member.user_id === user?.id && t("you"), member.role]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  avatar={
+                    <EntityAvatar
+                      seed={member.user_id}
+                      name={member.full_name || member.email}
+                      imageSrc={`/api/users/avatar/${member.user_id}`}
+                      hasImage={!!member.avatar_url}
+                      colorSlot={member.avatar_color}
+                      className="size-10 shrink-0 text-sm"
+                      ariaHidden
+                    />
+                  }
+                  aria-haspopup="dialog"
+                  onOpen={() => setSelectedId(member.user_id)}
+                />
+              )}
               rows={visibleMembers}
               // Keep the 2FA column stable while the organization permissions load.
               loading={isLoading || permissionsLoading}
@@ -395,7 +455,7 @@ export default function OrgMembersPage({ params }: PageProps) {
                       )}
                     </p>
                   </div>
-                  <MemberRoleBadge role={inv.role} />
+                  <MemberRoleBadge role={inv.role} name={inv.custom_role_name} />
                   {canManage && (
                     <Button
                       variant="ghost"
@@ -422,12 +482,14 @@ export default function OrgMembersPage({ params }: PageProps) {
           {org && <OrgSpendingLimit org={org} />}
           {org && <OrgApprovalWaiver org={org} />}
           {org && <OrgAgentsPerChat org={org} />}
+          {org && <OrgAttachmentReader org={org} />}
           {org && <OrgRoutineTrust org={org} />}
           {org && <OrgPublicAttribution org={org} />}
           {org && <OrgPublicLiveData org={org} />}
         </SettingsDrafts>
       </section>
       {tab === "security" && org && canSettings && <OrgMfaPolicy org={org} />}
+      {tab === "reports" && <ContentReportsSection key={id} />}
       {tab === "account-activity" && <MemberAccountActivitySection key={id} organizationId={id} />}
       <section
         hidden={tab !== "assistant"}
@@ -465,6 +527,7 @@ export default function OrgMembersPage({ params }: PageProps) {
           showMfa={showMfaStatus}
           activityOrganizationId={canSeeMemberActivity ? id : undefined}
           roles={assignable}
+          roleLabel={roleLabel}
           onClose={() => setSelectedId(null)}
           onRoleChange={(role) => changeRole(memberDetails.user_id, role)}
           onRemove={() => setRemoving(memberDetails)}
@@ -492,8 +555,10 @@ export default function OrgMembersPage({ params }: PageProps) {
           }
         }}
       />
-      <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} orgId={id} />
-      <InviteLinkDialog open={linkOpen} onOpenChange={setLinkOpen} orgId={id} />
+      {canManage && (
+        <InviteMemberDialog open={inviteOpen} onOpenChange={setInviteOpen} orgId={id} />
+      )}
+      {canManage && <InviteLinkDialog open={linkOpen} onOpenChange={setLinkOpen} orgId={id} />}
     </div>
   );
 }

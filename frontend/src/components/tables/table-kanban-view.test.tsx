@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +19,10 @@ vi.mock("@/lib/api-client", async () => {
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("motion/react", async (original) => ({
+  ...(await original<typeof import("motion/react")>()),
+  useReducedMotion: vi.fn(() => false),
+}));
 
 const GROUP_BY: ColumnDef = {
   id: "status",
@@ -130,6 +135,52 @@ beforeEach(() => {
 });
 
 describe("TableKanbanView", () => {
+  it("reads no records while the running sprint is unknown, and offers the lookup again", async () => {
+    mockLanes({ o1: [record("r1", "o1")] });
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url.endsWith("/sprint")) throw new Error("down");
+      return { items: [], total: 0 };
+    });
+    render(
+      <TableKanbanView
+        tableId="t1"
+        viewId="v1"
+        columns={COLUMNS}
+        groupByColumnId="status"
+        kanban={{
+          sprint: { link_field: "sprint", start_field: "s", end_field: "e", done_lanes: [] },
+        }}
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+
+    expect(await screen.findByText(/could not be read/)).toBeInTheDocument();
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(screen.queryByText("Record r1")).not.toBeInTheDocument();
+
+    vi.mocked(apiClient.get).mockResolvedValue({
+      view_id: "v1",
+      sprint: null,
+      next_sprint: null,
+      day: null,
+      days: null,
+      unit: "records",
+      total: 0,
+      done: 0,
+      records: 0,
+      open_records: [],
+      burndown: [],
+      assignees: [],
+      capped: false,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalled());
+  });
+
   it("lists a card's other fields under its title, the empty ones left out", async () => {
     const NOTE: ColumnDef = { ...TITLE, id: "note", label: "Note" };
     const extra = (n: number): ColumnDef => ({ ...TITLE, id: `x${n}`, label: `Extra ${n}` });
@@ -163,11 +214,13 @@ describe("TableKanbanView", () => {
       { wrapper },
     );
     expect(await screen.findByText("Ada")).toBeInTheDocument();
-    // Not the title or the lane's own column, not an empty note, and at most four.
+    // Not the title or the lane's own column, not an empty note, and at most
+    // four: values without a column of labels, a ticked box by its name.
     expect(screen.getByText("Paid")).toBeInTheDocument();
-    expect(screen.getByText("Extra 3")).toBeInTheDocument();
-    expect(screen.queryByText("Note")).not.toBeInTheDocument();
-    expect(screen.queryByText("Status")).not.toBeInTheDocument();
+    expect(screen.getByText("three")).toBeInTheDocument();
+    expect(screen.getByTitle("Extra 3")).toHaveTextContent("Extra 3: three");
+    expect(screen.queryByText(/Note/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Status/)).not.toBeInTheDocument();
     unmount();
 
     // A column the screen hides is not on the card either.
@@ -186,7 +239,80 @@ describe("TableKanbanView", () => {
     );
     expect(await screen.findByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Paid")).toBeInTheDocument();
-    expect(screen.queryByText("Extra 1")).not.toBeInTheDocument();
+    expect(screen.queryByText("one")).not.toBeInTheDocument();
+  });
+
+  it("keeps the key and title in a numbered card's reduced-motion drag preview", async ({
+    onTestFinished,
+  }) => {
+    vi.mocked(useReducedMotion).mockReturnValue(true);
+    onTestFinished(() => {
+      vi.mocked(useReducedMotion).mockReset();
+    });
+    const KEY: ColumnDef = {
+      ...TITLE,
+      id: "key",
+      label: "Key",
+      type: "autonumber",
+      prefix: "TASK",
+    };
+    const POINTS: ColumnDef = { ...TITLE, id: "points", label: "Points", type: "number" };
+    mockLanes({
+      o1: [
+        {
+          ...record("a", "o1"),
+          values: { key: 5, status: "o1", name: "Ship the board", points: 5 },
+        },
+      ],
+    });
+    render(
+      <TableKanbanView
+        tableId="t1"
+        columns={[KEY, GROUP_BY, TITLE, POINTS]}
+        groupByColumnId="status"
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+    const title = await screen.findByRole("button", { name: "Ship the board" });
+    expect(screen.getByText("TASK-5")).toBeInTheDocument();
+    expect(screen.getByTitle("Points")).toHaveTextContent("Points: 5Points");
+    fireEvent.pointerDown(title, { pointerId: 1, button: 0, clientX: 120, clientY: 80 });
+    fireEvent.pointerMove(title, { pointerId: 1, clientX: 140, clientY: 130 });
+    const preview = document.querySelector<HTMLElement>("[data-kanban-drag-preview]");
+    expect(preview).toHaveTextContent("TASK-5");
+    expect(preview).toHaveTextContent("Ship the board");
+    expect(preview?.style.transform).toContain("translate3d");
+    expect(preview?.style.transform).not.toMatch(/rotate|scale/);
+    fireEvent.pointerCancel(title, { pointerId: 1 });
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
+  it("totals a rating field for each lane", async () => {
+    const rating: ColumnDef = { ...TITLE, id: "rating", label: "Stars", type: "rating" };
+    mockLanes({
+      o1: [3, 5].map((score) => {
+        const row = record(String(score), "o1");
+        return { ...row, values: { ...row.values, rating: score } };
+      }),
+    });
+    render(
+      <TableKanbanView
+        tableId="t1"
+        columns={[...COLUMNS, rating]}
+        kanban={{ card_sum_field: "rating" }}
+        groupByColumnId="status"
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+    expect(await screen.findByText("8 Stars")).toBeVisible();
   });
 
   it("shows a fallback message when the grouping column is not a single_select", () => {
@@ -205,8 +331,9 @@ describe("TableKanbanView", () => {
     expect(screen.getByText(/needs a single-select grouping column/i)).toBeInTheDocument();
   });
 
-  it("keeps every lane stretched with a flexible content area even for empty lanes", async () => {
-    mockLanes({ o1: [record("r1", "o1")], o2: [], none: [], archived: [] });
+  it("keeps long and empty lanes in one content-sized row inside the scrolling board", async () => {
+    const cards = Array.from({ length: 25 }, (_, i) => record("task-" + i, "o1"));
+    mockLanes({ o1: cards, o2: [], none: [], archived: [] });
     const { container } = render(
       <TableKanbanView
         tableId="t1"
@@ -219,16 +346,56 @@ describe("TableKanbanView", () => {
       />,
       { wrapper },
     );
-    await screen.findByText("Record r1");
+    const last = await screen.findByText("Record task-24");
     const board = container.querySelector("[data-kanban-board]");
-    expect(board).toHaveClass("flex-1", "items-stretch");
+    expect(board).toHaveClass("grid", "grid-flow-col", "items-stretch", "overflow-auto");
     const lanes = container.querySelectorAll("[data-kanban-lane]");
     expect(lanes).toHaveLength(4);
+    expect(lanes[0]).toContainElement(last);
     for (const lane of lanes) {
-      expect(lane).toHaveClass("min-h-full");
-      expect(lane.children[1]).toHaveClass("flex-1");
+      expect(lane.parentElement).toBe(board);
+      expect(lane).not.toHaveClass("min-h-full");
+      expect(lane.children[1]).toHaveClass("grow");
     }
     expect(await screen.findAllByText("No records")).toHaveLength(3);
+  });
+
+  it("scrolls on the body of a card and drags from its touch handle", async () => {
+    mockLanes({ o1: [record("r1", "o1")] });
+    const { container } = render(
+      <TableKanbanView
+        tableId="t1"
+        columns={COLUMNS}
+        groupByColumnId="status"
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+    const title = await screen.findByRole("button", { name: "Record r1" });
+    const grip = container.querySelector("[data-kanban-handle]");
+    if (!(grip instanceof HTMLElement)) throw new Error("Missing drag handle");
+    expect(grip).toHaveClass("touch-none");
+    for (const target of [title, grip]) {
+      fireEvent.pointerDown(target, {
+        pointerType: "touch",
+        pointerId: 6,
+        button: 0,
+        clientX: 32,
+        clientY: 120,
+      });
+      fireEvent.pointerMove(target, {
+        pointerType: "touch",
+        pointerId: 6,
+        clientX: 124,
+        clientY: 160,
+      });
+      expect(!!document.querySelector("[data-kanban-drag-preview]")).toBe(target === grip);
+      fireEvent.pointerCancel(target, { pointerId: 6 });
+      expect(document.querySelector("[data-kanban-drag-preview]")).toBeNull();
+    }
   });
 
   it("drags the full card fields at their original width and pointer grab position", async () => {
@@ -1072,6 +1239,45 @@ describe("TableKanbanView", () => {
       );
       expect(toast.error).toHaveBeenCalledWith("Record not found");
       expect(apiClient.patch).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry a drop into No value after another editor cleared the field", async () => {
+      mockLanes({ o1: [record("r1", "o1")] });
+      vi.mocked(apiClient.patch).mockRejectedValueOnce(conflict409());
+      vi.mocked(apiClient.get).mockResolvedValue({
+        ...record("r1", null, 2),
+        values: { name: "Record r1" },
+      });
+      renderBoard();
+      const card = (await screen.findByText("Record r1")).closest("div[draggable]");
+      const lane = screen.getByText("No value").closest("[data-kanban-lane]");
+      if (!(card instanceof HTMLElement) || !lane) throw new Error("Missing card or lane");
+      dragStart(card);
+      fireEvent.drop(lane);
+      await screen.findByText(/someone else changed this record/i);
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/r1", {
+        expected_revision: 1,
+        values: { status: null },
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: /reload and reapply/i }));
+      await waitFor(() =>
+        expect(screen.queryByText(/someone else changed this record/i)).toBeNull(),
+      );
+      expect(apiClient.patch).toHaveBeenCalledTimes(1);
+    });
+
+    it("moves an older record with no saved status out of the unassigned lane", async () => {
+      mockLanes({ none: [{ ...record("r1", null), values: { name: "Record r1" } }] });
+      vi.mocked(apiClient.patch).mockResolvedValue(record("r1", "o1", 2));
+      renderBoard();
+      await moveVia("Record r1", "Open");
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith("/tables/t1/records/r1", {
+          expected_revision: 1,
+          values: { status: "o1" },
+        }),
+      );
     });
 
     it("a reload that finds the card already in the pending lane needs no retry", async () => {

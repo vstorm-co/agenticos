@@ -1,10 +1,20 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Download, MoreHorizontal, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
+import {
+  FlaskConical,
+  Download,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Share2,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { visibilityAccess } from "@/components/sharing/audience-chip";
 import {
   Badge,
   Button,
@@ -60,13 +70,16 @@ export function DatasetHeader({
 
   return (
     <PageHeader
+      className="dataset-heading"
       title={dataset.name}
+      phoneIcon={<FlaskConical />}
+      access={visibilityAccess(dataset.visibility, (key) => t(`visibility.${key}`))}
       description={dataset.description ?? undefined}
       breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: dataset.name }]}
       badges={
         <>
           {dataset.latest_version > 0 && (
-            <Badge variant="outline">
+            <Badge variant="outline" className="max-md:sr-only">
               {t("versionNumber", { number: dataset.latest_version })}
             </Badge>
           )}
@@ -121,7 +134,7 @@ export function DatasetHeader({
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent data-phone-actions align="end">
               {dataset.can_edit && (
                 <DropdownMenuItem onSelect={onEditDetails}>
                   <Pencil className="h-4 w-4" />

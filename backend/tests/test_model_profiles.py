@@ -10,6 +10,7 @@ agent run.
 import json
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -26,12 +27,14 @@ from pydantic_ai.models.openrouter import OpenRouterModel
 from app.agents.model_resolver import (
     PROVIDERS,
     ModelRequestSpec,
+    ProfileFallback,
     ProviderSpec,
     ResolvedCredential,
     build_model,
     get_provider,
     lacks_key,
 )
+from app.agents.openrouter_cost import OpenRouterCostModel
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -344,6 +347,11 @@ class TestProviderCatalog:
             ("cline", "https://api.cline.bot/api/v1/"),
             ("martllm", "https://api.martllm.com/v1/"),
             ("requesty", "https://router.requesty.ai/v1/"),
+            ("atlara", "https://api.atlara.ai/v1/"),
+            ("straitly", "https://api.straitly.ai/v1/"),
+            ("bf16", "https://api.bf16.ai/v1/"),
+            ("worldrouter", "https://inference-api.worldrouter.ai/v1/"),
+            ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -356,10 +364,19 @@ class TestProviderCatalog:
         from app.services.model_catalog import CUSTOM_LISTINGS, LISTINGS
 
         monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-key")
+        needs_profile_rates = provider in {
+            "martllm",
+            "requesty",
+            "atlara",
+            "straitly",
+            "bf16",
+            "cheaper_inference",
+            "worldrouter",
+        }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider in {"martllm", "requesty"}:
+        if needs_profile_rates:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -373,7 +390,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider in {"martllm", "requesty"}:
+        if needs_profile_rates:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -384,6 +401,13 @@ class TestProviderCatalog:
             BadRequestError, match=re.escape(f"{PROVIDERS[provider].name} requires a vault")
         ):
             build_model(ResolvedCredential(provider=provider, secret=NoSecret()), "m")
+
+    def test_worldrouter_preserves_the_catalog_routing_suffix_for_inference(self) -> None:
+        credential = ResolvedCredential(
+            provider="worldrouter", secret=ApiKeySecret(api_key="test-key")
+        )
+        model_id = "sonnet-4-6:value-lite"
+        assert build_model(credential, model_id).model_name == model_id
 
     def test_plan_usage_is_never_priced_as_metered_api_tokens(self) -> None:
         from pydantic_ai.usage import RequestUsage
@@ -575,7 +599,9 @@ class TestProviderCatalog:
         credential = ResolvedCredential(
             provider="openrouter", secret=ApiKeySecret(api_key="sk-or-test")
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
 
         assert isinstance(model, OpenRouterModel)
         assert model.profile.get("openrouter_supports_cache_control") is True
@@ -587,7 +613,9 @@ class TestProviderCatalog:
             secret=ApiKeySecret(api_key="sk-or-test"),
             base_url="https://eu.openrouter.ai/api/v1",
         )
-        model = build_model(credential, "anthropic/claude-opus-4.1")
+        built = build_model(credential, "anthropic/claude-opus-4.1")
+        assert isinstance(built, OpenRouterCostModel)
+        model = built.wrapped
         assert isinstance(model, OpenRouterModel)
         assert str(model.client.base_url) == "https://eu.openrouter.ai/api/v1/"
         assert model.profile.get("openrouter_supports_cache_control") is True
@@ -616,7 +644,7 @@ class TestProviderCatalog:
         assert offering == {
             "openai": ("responses", "chat", "decisions"),
             "openai_chatgpt": ("responses",),
-            "google": ("chat", "decisions"),
+            "google": ("chat", "interactions", "decisions"),
             "openrouter": ("chat", "decisions"),
             "typesafe": ("decisions",),
             "system-one": ("decisions",),
@@ -1661,6 +1689,7 @@ class TestResolution:
         ctx = _ctx()
         secret = _vault_secret(ctx)
         fallback = _profile(ctx, secret, model="gpt-4o-mini")
+        fallback.params = {"temperature": 0.9}
         profile = _profile(ctx, secret, fallbacks=[fallback.id])
 
         with (
@@ -1679,7 +1708,9 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["gpt-4o-mini"]
+        assert [(entry.model, entry.params) for entry in spec.fallbacks] == [
+            ("gpt-4o-mini", {"temperature": 0.9})
+        ]
         assert isinstance(spec.build(), FallbackModel)
 
     @pytest.mark.anyio
@@ -1714,7 +1745,7 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["whisper-1"]
+        assert [entry.model for entry in spec.fallbacks] == ["whisper-1"]
 
     @pytest.mark.anyio
     async def test_a_fallback_whose_key_is_gone_is_skipped_not_raised(self):
@@ -1769,7 +1800,7 @@ class TestResolution:
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
         assert fetch.call_args.args[1] == [link.id for link in chain[:MAX_FALLBACK_DEPTH]]
-        assert [model for _, model in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
+        assert [entry.model for entry in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
 
 
 class TestASignInIsItsOwnersAlone:
@@ -1786,7 +1817,7 @@ class TestASignInIsItsOwnersAlone:
             params={},
             credential=primary,
             secret_id=None,
-            fallbacks=[(fallback, "gpt-5.6") for fallback in fallbacks],
+            fallbacks=[ProfileFallback(fallback, "gpt-5.6") for fallback in fallbacks],
         )
 
     @staticmethod
@@ -1811,6 +1842,51 @@ class TestASignInIsItsOwnersAlone:
             return await ModelProfileService(_db()).resolve(ctx or _ctx())
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("visibility", "owned", "allowed"),
+        [
+            ("org", False, True),
+            ("org", True, False),
+            ("private", True, False),
+            ("team", False, False),
+        ],
+    )
+    async def test_only_organization_codex_models_allow_unattended_spend(
+        self, visibility: str, owned: bool, allowed: bool
+    ) -> None:
+        ctx = _ctx()
+        secret = _vault_secret(ctx, purpose="openai_codex", value=codex_secret())
+        secret.kind = SecretKind.OPENAI_CODEX.value
+        secret.visibility = visibility
+        secret.owner_user_id = ctx.user_id if owned else None
+        profile = _profile(ctx, secret, provider="openai_codex")
+        service = ModelProfileService(_db())
+        with patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(return_value=secret),
+        ):
+            credential = await service.resolve_credential(ctx.organization_id, profile)
+        spec = self._spec(credential, credential, self._sign_in())
+        for caller in (
+            replace(ctx, api_key_id=uuid.uuid4()),
+            replace(ctx, subject_is_publisher_fallback=True),
+        ):
+            if allowed:
+                resolved = await self._resolve(spec, sees=False, ctx=caller)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(AuthorizationError):
+                    await self._resolve(spec, sees=True, ctx=caller)
+        with patch.object(ModelProfileService, "_resolve_in", AsyncMock(return_value=spec)):
+            if allowed:
+                resolved = await service.resolve_for_organization(ctx.organization_id)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(BadRequestError):
+                    await service.resolve_for_organization(ctx.organization_id)
+
+    @pytest.mark.anyio
     async def test_its_owner_runs_on_it(self):
         spec = self._spec(self._sign_in())
         assert await self._resolve(spec, sees=True) is spec
@@ -1831,7 +1907,7 @@ class TestASignInIsItsOwnersAlone:
     async def test_a_fallback_on_somebody_s_sign_in_is_left_out_of_the_chain(self):
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=False)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -1870,7 +1946,7 @@ class TestASignInIsItsOwnersAlone:
         )
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=True, ctx=ctx)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_background_work_never_runs_on_one(self):
@@ -1894,7 +1970,7 @@ class TestASignInIsItsOwnersAlone:
             AsyncMock(return_value=self._spec(key, self._sign_in(), key)),
         ):
             resolved = await ModelProfileService(_db()).resolve_for_organization(uuid.uuid4())
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_a_key_is_the_agent_s_whoever_runs_it(self):
@@ -3153,7 +3229,7 @@ async def test_fallback_resolution_keeps_its_own_vault_identity_and_generation()
     ):
         resolved = await ModelProfileService(_db()).resolve(ctx, profile_id=primary.id)
     assert resolved.credential.credential_id == primary_key.id
-    [(credential, model)] = resolved.fallbacks
+    [(credential, model, _)] = resolved.fallbacks
     assert model == fallback.model
     assert credential.credential_id == fallback_key.id != resolved.credential.credential_id
     assert credential.authorization_generation == fallback_key.authorization_generation

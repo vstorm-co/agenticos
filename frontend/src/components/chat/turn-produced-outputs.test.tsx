@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MediaSurfaceContext } from "@/lib/generated-media";
 import { useOrgStore } from "@/stores/org-store";
 import type { ToolCall } from "@/types";
-import { TurnProducedOutputs } from "./turn-produced-outputs";
+import { producedCalls, TurnProducedOutputs } from "./turn-produced-outputs";
 vi.mock("./tool-results/workspace", () => ({
   WorkspaceFileCard: ({ path }: { path: string }) => <span>{path}</span>,
 }));
@@ -234,6 +234,34 @@ it("keeps repeated writes to one file as a single produced document", () => {
   expect(screen.getAllByText("report.md")).toHaveLength(1);
 });
 
+it("shows a page published as an App as the App alone, until a later edit changes it", () => {
+  const app = JSON.stringify({
+    kind: "artifact",
+    artifact_id: "a1",
+    version_id: "v1",
+    version: 1,
+    title: "Bill splitter",
+  });
+  const write = call("write_file", "created", {
+    id: "write",
+    args: { path: "bill-splitter.html" },
+  });
+  const publish = call("publish_artifact", app, {
+    id: "publish",
+    args: { name: "bill-splitter", path: "./bill-splitter.html" },
+  });
+  const view = render(<TurnProducedOutputs calls={[write, publish]} />);
+  expect(view.container).toBeEmptyDOMElement();
+
+  const edit = call("edit_file", "edited", { id: "edit", args: { path: "bill-splitter.html" } });
+  view.rerender(<TurnProducedOutputs calls={[write, publish, edit]} />);
+  expect(screen.getByText("bill-splitter.html")).toBeInTheDocument();
+
+  const refused = { ...publish, result: "Error: the page is too large" };
+  view.rerender(<TurnProducedOutputs calls={[write, refused]} />);
+  expect(screen.getByText("bill-splitter.html")).toBeInTheDocument();
+});
+
 it("does not show a file card when a completed SDK write reports an explicit failure", () => {
   const view = render(
     <TurnProducedOutputs
@@ -295,24 +323,37 @@ vi.mock("@/components/files", () => ({
   PresentedFileCard: ({ file }: { file: { path: string } }) => <span>presented:{file.path}</span>,
 }));
 
-it("draws a presented file once, and no card for a refusal", () => {
-  const presented = JSON.stringify({
-    presented_file: {
-      origin: { kind: "project", project_id: "p-1" },
-      path: "Quotes/proposal.xlsx",
-      name: "proposal.xlsx",
-      size: 10,
-    },
-    note: "shown",
-  });
-  render(
-    <TurnProducedOutputs
-      calls={[
-        call("present_file", presented, { id: "a" }),
-        call("present_project_file", presented, { id: "b" }),
-        call("present_file", "No file exists at that path.", { id: "c" }),
-      ]}
-    />,
-  );
-  expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
-});
+it.each(["present_project_file", "agenticos_present_project_file"])(
+  "draws a file from %s once, and no card for a refusal",
+  (tool) => {
+    const presented = JSON.stringify({
+      presented_file: {
+        origin: { kind: "project", project_id: "p-1" },
+        path: "Quotes/proposal.xlsx",
+        name: "proposal.xlsx",
+        size: 10,
+      },
+      note: "shown",
+    });
+    const fromPlatform = tool === "agenticos_present_project_file";
+    const presentation_kind = fromPlatform ? "platform" : null;
+    if (fromPlatform) {
+      expect(
+        producedCalls([
+          call(tool, presented),
+          call(tool, presented, { presentation_kind: "generic" }),
+        ]),
+      ).toEqual([]);
+    }
+    render(
+      <TurnProducedOutputs
+        calls={[
+          call(tool, presented, { id: "a", presentation_kind }),
+          call(tool, presented, { id: "b", presentation_kind }),
+          call("present_file", "No file exists at that path.", { id: "c" }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
+  },
+);

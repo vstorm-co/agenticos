@@ -55,7 +55,7 @@ import hashlib
 import json
 import logging
 from collections import Counter
-from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
@@ -94,7 +94,12 @@ from pydantic_ai.realtime import (
 )
 from pydantic_ai.run import AgentRun as AgentIteration
 from pydantic_ai.run import AgentRunResult
-from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolApproved
+from pydantic_ai.tools import (
+    DeferredToolRequests,
+    DeferredToolResults,
+    ToolApproved,
+    ToolUIVisibility,
+)
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_ai.workspaces import Workspace, WorkspaceUnavailableError
@@ -108,6 +113,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import prompt_variables
 from app.agents.a2a_delegate import a2a_delegate, held_a2a_delegate
+from app.agents.approval import NOBODY_WAITS
 from app.agents.ask_user import (
     QUESTION_DEFERRED_KIND,
     QuestionItem,
@@ -123,6 +129,7 @@ from app.agents.audience import (
     acting_for_no_person,
     acting_impersonated,
     derive_audience,
+    quoting,
     run_person_for,
 )
 from app.agents.cache_watch import tally
@@ -210,6 +217,7 @@ from app.agents.capabilities.sandbox import (
 from app.agents.capabilities.sandbox._identity import SessionScope
 from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
+from app.agents.capabilities.sandbox._stale import StaleFilesPort, StaleProjectFiles
 from app.agents.capabilities.skills import (
     SKILL_BODIES_RESOURCE,
     SKILL_USE_LOG_RESOURCE,
@@ -218,8 +226,9 @@ from app.agents.capabilities.skills import (
     served_skills,
     tool_identities,
 )
-from app.agents.capabilities.subagents import SubagentsConfig, acting_delegate
+from app.agents.capabilities.subagents import ActingDelegate, SubagentsConfig, acting_delegate
 from app.agents.capabilities.tool_output_limits import SPILL_LOG_RESOURCE
+from app.agents.chat_presentation import with_chat_presentation
 from app.agents.code_checkpoint import CodeCheckpoint
 from app.agents.computer_on_use import ComputerAccessCallback, RequestComputerOnUse
 from app.agents.connect_on_use import (
@@ -241,6 +250,7 @@ from app.agents.factory import (
 )
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
 from app.agents.isolation import (
     CallRow,
     RunIsolation,
@@ -261,10 +271,9 @@ from app.agents.mcp import (
 from app.agents.mcp_apps import McpAppRecord
 from app.agents.model_context import ModelContextCheck, checking_model_context
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
-from app.agents.named_urls import addresses_named_in
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
-from app.agents.observability import current_trace_id
-from app.agents.person_briefing import Person, with_person
+from app.agents.observability import current_trace_id, current_traceparent, run_span
+from app.agents.person_briefing import Person, person_briefing
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
 from app.agents.run_counts import (
@@ -311,7 +320,9 @@ from app.agents.subagent_runtime import (
     SubagentRuntime,
 )
 from app.agents.system_agents import for_the_platform, refuse_system_agent, searches
+from app.agents.tool_identity import ask_all_refused, hides_tools
 from app.agents.tool_names import taken_tool_names
+from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
@@ -329,6 +340,7 @@ from app.core.exceptions import (
     RunExecutionError,
     RunFailedError,
 )
+from app.core.logfire_setup import tracing_person
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
@@ -341,6 +353,7 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import (
     CHANNEL_SURFACES,
     AgentRun,
+    ApprovalDecidedVia,
     ApprovalStatus,
     PartialReason,
     RunOrder,
@@ -373,7 +386,6 @@ from app.repositories import (
     intercepted_tool_call_repo,
     knowledge_base_repo,
     knowledge_gap_repo,
-    member_repo,
     message_rating_repo,
     organization_repo,
     run_manifest_repo,
@@ -385,12 +397,13 @@ from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
-from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
+from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance, MessageRead
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
 from app.schemas.user import WorkingHours
 from app.services import change_feed
+from app.services.access import SKILL, accessible_ids
 from app.services.agent_registry import (
     DEFAULT_GRANTED_SCOPES,
     DELEGATION_CAPABILITY_ID,
@@ -410,6 +423,7 @@ from app.services.approvals import (
     runs_as_its_person,
     withhold,
 )
+from app.services.attachment_reading import turn_files
 from app.services.attachments import (
     UPLOAD_DIR,
     AttachmentRouter,
@@ -417,6 +431,7 @@ from app.services.attachments import (
     find_earlier_attachments,
     restore_earlier_attachments,
 )
+from app.services.authz import PrincipalService
 from app.services.channel_link import mcp_servers_link
 from app.services.channels.attachments import (
     ChannelFileBudget,
@@ -435,6 +450,7 @@ from app.services.channels.formatting import (
     for_stranger,
     house_style,
     runtime_context,
+    screen_channel_reference,
 )
 from app.services.channels.handback import (
     STOPPED_NOTICE,
@@ -456,6 +472,7 @@ from app.services.conversation import (
 )
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
+from app.services.file_limits import check_chat_files
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
     AccountNote,
@@ -477,6 +494,7 @@ from app.services.mirage_mounts import MirageMountService
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import ModelProfileService, reaches_a_sign_in
 from app.services.notifications import NotificationService
+from app.services.operator_plan import PlanGrant
 from app.services.organization import OrganizationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.personal_model_key import PersonalModelKeyService
@@ -484,14 +502,19 @@ from app.services.personal_model_policy import (
     personal_delegate_problem,
     require_personal_model_run,
 )
+from app.services.personal_policy import delegates_personal_mcp_for
+from app.services.plan_coordinator import PlanConsent, PlanCoordinator
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
+from app.services.reaction_groups import reactions_by_message
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
 from app.services.run_heartbeat import run_heartbeat
 from app.services.run_project_workspace import RunProjectWorkspace
+from app.services.run_state import WITHHELD as WITHHELD_STATE
+from app.services.run_state import RunStateService
 from app.services.sandbox_workspace import (
     SANDBOX_CAPABILITY_ID,
     OpenWorkspace,
@@ -505,11 +528,14 @@ from app.services.screened_replay import screen_history, screened_copy
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_workspace import SKILLS_ROOT, MaterialisedSkills, collect_changes
 from app.services.skill_workspace import materialise as materialise_skills
-from app.services.skills import SkillService
+from app.services.skills import SkillService, UnavailableReason, UnavailableSkill
 from app.services.spend import (
+    OrganizationSpend,
     budget_window,
+    hour_start,
     month_start,
     organization_monthly_spend,
+    organization_spend_breakdown,
     organization_spend_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -517,6 +543,7 @@ from app.services.transcript import (
     STOPPED_TOOL_RESULT,
     RecordedToolCall,
     TranscriptService,
+    run_messages,
     settled_apps_in,
     settled_calls_in,
     tool_calls_in,
@@ -683,31 +710,6 @@ def _secret_addresses(spec: AgentSpec) -> dict[UUID, list[str]]:
         if urls:
             addresses.setdefault(binding.secret_id, []).extend(urls)
     return addresses
-
-
-# Where a person typed what the run reads: not email, whose body quotes others, nor
-# the API, a schedule or a workflow, which a program or a stored instruction wrote.
-_TYPED_SURFACES = frozenset({RunSurface.WEB, *CHANNEL_SURFACES} - {RunSurface.EMAIL})
-_PERSON_MESSAGES_READ = 200
-
-
-async def _person_pages(
-    db: AsyncSession,
-    *,
-    conversation_id: UUID | None,
-    person: UUID | None,
-    surface: RunSurface,
-    said: str | None,
-) -> frozenset[str] | None:
-    """The page addresses the run's person wrote in this conversation, or `None`."""
-    if person is None or surface not in _TYPED_SURFACES:
-        return None
-    words = [] if said is None else [said]
-    if conversation_id is not None:
-        words += await conversation_repo.words_of(
-            db, conversation_id, author_user_id=person, limit=_PERSON_MESSAGES_READ
-        )
-    return frozenset().union(*(addresses_named_in(text) for text in words))
 
 
 def _secret_ids(spec: AgentSpec) -> list[UUID]:
@@ -1162,6 +1164,11 @@ class AdmittedAs(BaseModel):
             "and on an API key it is the key's holder (#1343)."
         ),
     )
+    provenance_user_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda user_id: user_id is None,
+        description="Original caller ID for the history fingerprint only. Grants no personal access.",
+    )
     audience_user_id: UUID | None = Field(
         default=None,
         description=(
@@ -1246,6 +1253,16 @@ class AdmittedAs(BaseModel):
             "under its fallback rule either way."
         ),
     )
+    quotes_others: bool = Field(
+        default=False,
+        exclude_if=lambda flag: not flag,
+        description=(
+            "Whether the input quotes what other people wrote - an agent asked in a "
+            "record's comment thread - so every platform write waits for the person "
+            "and none of their own reads is offered. Kept so a resume holds the same "
+            "line; a run parked before this existed resumes as it was admitted."
+        ),
+    )
     impersonated: bool = Field(
         default=False,
         description=(
@@ -1280,6 +1297,7 @@ class PausedRunState(BaseModel):
     tool_call_ids: dict[str, str] = Field(
         description="Approval id -> the tool call it parked, so a decision can be replayed"
     )
+    traceparent: str | None = Field(default=None, exclude_if=lambda value: value is None)
     guardrail_revision: int | None = Field(
         default=None, ge=0, exclude_if=lambda value: value is None
     )
@@ -1299,7 +1317,21 @@ class PausedRunState(BaseModel):
         exclude_if=lambda value: value is None,
         description="The decision that queued this park's server-owned channel continuation",
     )
+    key_decided_approval_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The key's decision that settled this park's last call on a run a person "
+            "started; nothing continues it, so the stranded sweep ends it"
+        ),
+    )
     selected_project_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
+    stopped_plans: list[UUID] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description="Approved plans a step of which failed before the park; they cover "
+        "nothing after it",
+    )
     selected_project_generation: UUID | None = None
     selected_execution_target: ProjectExecutionTarget | None = None
     project_context_observed: bool = False
@@ -1452,8 +1484,11 @@ class ParkedApproval:
 
     routine_consented_by: UUID | None = None
     tool_consented_by: UUID | None = None
+    plan_approval_id: UUID | None = None
+    """The approved plan that stood in for this call's click, with `tool_consented_by`
+    naming the person who approved it (#3904)."""
     always_asks: bool = False
-    """Only a person's answer to this call may let it run - see `ApprovalRequest.always_asks`."""
+    """The tool requires a personal decision. See `ApprovalRequest.always_asks`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
     standing: bool = False
@@ -1529,8 +1564,27 @@ class ApprovalChannel:
     the delegate's place, and start it over to ask its own question again - for as
     long as somebody keeps approving. Consumed on use, like `decided`."""
 
+    carded: frozenset[str] = frozenset()
+    """The `continuing` calls somebody approved on their own card, on an earlier park.
+
+    Only these are named to the people asked; one a remembered approval, the
+    conversation's mode or an approved plan let through stays as private as it ran.
+    """
+
+    nobody_waits: bool = False
+    """Refuse a gated call at once instead of parking the run (#3959).
+
+    Set for an agent whose spec says `unattended_approval: continue`, in a run
+    nobody follows (`_unattended`). Nothing is recorded: no card waits, and no
+    later replay runs the call. A routine's standing consent still grants what it
+    covers; the web chat's consents are never set on such a run."""
+
+    held_back: int = 0
+    """How many gated calls `nobody_waits` refused, for the run's row: the morning
+    briefing tells the person a run left them something to do by hand."""
+
     standing_consent_by: UUID | None = None
-    """Who granted every gated call on this run in advance, or `None`.
+    """Who granted optional approvals on this run in advance, or `None`.
 
     Set only for a web chat turn whose session asked for
     `ApprovalMode.APPROVE_ALL`, and only after `prepare` has checked that this
@@ -1542,7 +1596,25 @@ class ApprovalChannel:
     approval channel, and standing consent must not become the way a schedule
     approves itself."""
 
+    full_chat_consent: AuthContext | None = None
+    """The signed-in person who selected full approval in the web composer.
+    Keep the old optional grant separate so older clients and parked runs
+    cannot acquire broader consent during an upgrade."""
+
     tool_consent: Callable[[ApprovalRequest], Awaitable[UUID | None]] | None = None
+
+    plan_consent: PlanConsent | None = None
+    """The person's approved plan that covers a platform call exactly, if any (#3904).
+
+    Asked even for a call that always asks: `plan_may_cover` decides which tools a
+    plan may stand in for, and the plan card told the person before they clicked.
+    `PlanCoordinator` decides when each covered step may run."""
+
+    stopped_plans: set[UUID] = field(default_factory=set)
+    """Plans whose step failed earlier in this run, kept across a park, and the
+    set the coordinator adds this run's failures to, which the park stores."""
+
+    _plans: PlanCoordinator | None = field(init=False, repr=False)
 
     requested: list[ParkedApproval] = field(default_factory=list)
     """Audit entries for pending and automatically granted calls.
@@ -1554,6 +1626,13 @@ class ApprovalChannel:
     rows do not exist yet while the run is going, and re-reading them would be a
     query per parked call to recover what this object already had in hand.
     """
+
+    def __post_init__(self) -> None:
+        self._plans = (
+            None
+            if self.plan_consent is None
+            else PlanCoordinator(self.plan_consent, stopped=self.stopped_plans)
+        )
 
     async def live(
         self,
@@ -1599,7 +1678,10 @@ class ApprovalChannel:
             # The replayed call's own arguments: the history it is replayed from
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
-            return ApprovalGranted(request.tool_args)
+            return ApprovalGranted(request.tool_args, on_card=request.tool_call_id in self.carded)
+        if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
+            self.hold_back()
+            return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
         context = None if request.describe is None else await request.describe()
@@ -1622,10 +1704,87 @@ class ApprovalChannel:
         # added to `parked`, because nothing is waiting - `paused_state` names the
         # calls a resume has to answer, and this one already ran (#925).
         consenting = None
-        if not request.always_asks:
+        if self.full_chat_consent is not None:
+            person = self.full_chat_consent
+            # The same authority as a click by the run owner. The tool still
+            # checks its own permissions when it executes.
+            if not may_approve(
+                person,
+                tool_id=request.tool_name,
+                always_asks=request.always_asks,
+                platform_call=request.platform_call,
+                person_id=person.user_id,
+                content_hidden=False,
+            ):
+                return ApprovalRejected("You cannot approve this tool call.")
+            consenting = person.user_id
+        elif not request.always_asks:
             consenting = self.standing_consent_by or request.routine_consented_by
             if consenting is None and delegate is None and self.tool_consent is not None:
                 consenting = await self.tool_consent(request)
+        if self._plans is None:
+            self._record(request, approval_id, context, consenting, None, delegate)
+        else:
+            already = consenting
+            grant = await self._plans.admit(
+                request,
+                eligible=already is None and delegate is None and request.platform_call,
+                uses=self._plan_uses,
+                record=lambda grant: self._record(
+                    request,
+                    approval_id,
+                    context,
+                    already if grant is None else grant.person,
+                    None if grant is None else grant.plan_approval_id,
+                    delegate,
+                ),
+            )
+            if grant is not None:
+                return ApprovalGranted(
+                    request.tool_args,
+                    on_result=partial(self._plans.settled, grant.plan_approval_id),
+                )
+        if consenting is not None:
+            return ApprovalGranted(request.tool_args)
+        return ApprovalPending()
+
+    def hold_back(self) -> None:
+        """Count one gated call refused because nobody follows the run."""
+        self.held_back += 1
+
+    async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
+        """Count a platform call that needs no approval as its plan's next step (#3959 review).
+
+        Recorded under the plan like a step its approval granted, so the steps after
+        it keep their place across a park, and its failure stops the rest. A call no
+        plan lists next runs as it would have, with nothing recorded.
+        """
+        if self._plans is None or acting_delegate() is not None:
+            return None
+        approval_id = uuid4()
+        grant = await self._plans.admit(
+            request,
+            eligible=True,
+            uses=self._plan_uses,
+            record=lambda grant: (
+                None
+                if grant is None
+                else self._record(
+                    request, approval_id, None, grant.person, grant.plan_approval_id, None
+                )
+            ),
+        )
+        return None if grant is None else partial(self._plans.settled, grant.plan_approval_id)
+
+    def _record(
+        self,
+        request: ApprovalRequest,
+        approval_id: UUID,
+        context: dict[str, str] | None,
+        consenting: UUID | None,
+        plan_approval_id: UUID | None,
+        delegate: ActingDelegate | None,
+    ) -> None:
         if consenting is None:
             self.parked[str(approval_id)] = request.tool_call_id
         self.requested.append(
@@ -1642,6 +1801,7 @@ class ApprovalChannel:
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
                 tool_consented_by=consenting,
+                plan_approval_id=plan_approval_id,
                 subagent=None if delegate is None else delegate.name,
                 # The delegate's own agent, which is *not* `self.agent_id`: that one
                 # is the agent whose run this is and what the row is scoped by. Null
@@ -1650,9 +1810,10 @@ class ApprovalChannel:
                 task_id=None if delegate is None else delegate.task_id,
             )
         )
-        if consenting is not None:
-            return ApprovalGranted(request.tool_args)
-        return ApprovalPending()
+
+    def _plan_uses(self, plan_approval_id: UUID) -> int:
+        """The plan's steps this run granted since it last parked, whichever step."""
+        return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:
@@ -1738,6 +1899,97 @@ def _delegation_frames(
     return frames(by_parent.get(None, []))
 
 
+_UNATTENDED = frozenset(
+    {RunSurface.FOLLOW_UPS, RunSurface.PROACTIVE, RunSurface.SCHEDULE, RunSurface.TABLE}
+)
+
+
+def _unattended(ctx: AuthContext, *, surface: RunSurface, routine: bool) -> bool:
+    """Whether nobody follows the run to answer an approval (#3959).
+
+    A routine, a watch, an event trigger, a schedule, the platform's own initiative
+    and a table cell. Not a chat or a channel, where a person reads the card; not
+    the API, whose caller resumes it; not a workflow step, whose graph waits by
+    design.
+    """
+    return (
+        routine
+        or ctx.routine_id is not None
+        or ctx.fired_as_creator is not None
+        or surface in _UNATTENDED
+    )
+
+
+def _nobody_answers(
+    approvals: ApprovalChannel, isolation: RunIsolation | None
+) -> NobodyAnswers | None:
+    """What denies, inside the run, a deferral nobody will answer, or `None`.
+
+    Only for the runs that declared nobody will: an eval, and an unattended run
+    whose agent carries on. Every other run keeps parking for a person.
+    """
+    if isolation is not None:
+        return NobodyAnswers.for_eval()
+    if approvals.nobody_waits:
+        return NobodyAnswers.for_unattended(held_back=approvals.hold_back)
+    return None
+
+
+_NOBODY_WRITING = frozenset(
+    {
+        RunSurface.API,
+        RunSurface.A2A,
+        RunSurface.EMBED,
+        RunSurface.EVAL,
+        RunSurface.FOLLOW_UPS,
+        RunSurface.PROACTIVE,
+        RunSurface.SCHEDULE,
+        RunSurface.TABLE,
+        RunSurface.WORKFLOW,
+    }
+)
+"""Surfaces where no person wrote the message the run answers."""
+
+
+def _with_the_person(
+    ctx: AuthContext, audience: RunAudience, *, surface: RunSurface, routine: bool
+) -> bool:
+    """Whether the run is a conversation with the person it is for (#3959).
+
+    Where a waivable platform tool's `never` stands: the person wrote the message,
+    reads the answer alone and can undo what was done. Not a routine, a trigger or
+    a workflow step, where nobody is watching; not a room, a project chat, a chat
+    shared with anybody, even to view or by public link, or a visitor; not an API key, which is a script holding their
+    credential.
+    """
+    return (
+        audience.user_id is not None
+        and audience.private
+        and not audience.shared_transcript
+        and not routine
+        and ctx.fired_as_creator is None
+        and ctx.routine_id is None
+        and surface not in _NOBODY_WRITING
+    )
+
+
+@dataclass(frozen=True)
+class _StateRequest:
+    """The state variables a run's own agent names, and whether it may read them.
+
+    Settled before the renderer runs because the answer needs the audience: the
+    person's Inbox and connections are written only where they alone read the
+    answer (`app.services.run_state`).
+    """
+
+    names: frozenset[str]
+    agent_id: UUID
+    time_zone: str
+    owner: AuthContext | None
+    """The run's own person, as `_run_owner_context` rebuilds them on a resume."""
+    private: bool
+
+
 @dataclass(frozen=True)
 class _RunRendering:
     """What a run fills into instructions: its `{{variables}}`, and its person.
@@ -1751,9 +2003,10 @@ class _RunRendering:
     variables: Callable[[AgentSpec], AgentSpec]
     person: Person | None
 
-    def for_the_run(self, spec: AgentSpec) -> AgentSpec:
-        """`spec` as the run's own agent reads it: variables filled, the person after."""
-        return with_person(self.variables(spec), self.person)
+    def person_text(self) -> list[StandingText]:
+        """The person's section, which they wrote, for the run's own agent only."""
+        briefing = person_briefing(self.person) if self.person is not None else None
+        return [] if briefing is None else [StandingText("person", briefing)]
 
 
 _NOT_ENDED = frozenset(
@@ -1818,6 +2071,9 @@ class _ResumePlan:
     own agent's are not here; they come off `PausedRunState.dynamic_specialists`
     under the `None` key.
     """
+
+    carded: frozenset[str] = frozenset()
+    """The `continuing` calls approved on a card of their own: see `ApprovalChannel.carded`."""
 
 
 def _native_approval_tools(state: PausedRunState) -> dict[str | None, frozenset[str]]:
@@ -2034,6 +2290,13 @@ class PreparedRun:
     the run.
     """
 
+    unavailable_skills: list[UnavailableSkillNotice] = field(default_factory=list)
+    """The agent's bound skills this run could not load, for a chat to say so.
+
+    The model is told the same in its instructions. Every surface gets that and
+    the log line; only a chat has somebody to show a notice to.
+    """
+
     personal_service_gaps: list[PersonalServiceGap] = field(default_factory=list)
     """The agent's personal MCP services this person cannot reach on this turn.
 
@@ -2200,15 +2463,13 @@ class PreparedRun:
         if not self.channel_authors:
             self.channel_authors.update(channel_author_references(list(history or [])))
         if not (
-            self.channel_context
-            or self.channel_author_context
+            self.channel_author_context
             or self.run.channel_identity_id is not None
             or self.channel_authors
         ):
             return []
         return [
             ChannelReference(
-                self.channel_context,
                 author_context=self.channel_author_context,
                 author_identity_id=self.run.channel_identity_id,
                 screen=input_screen_for(self.spec),
@@ -2231,6 +2492,9 @@ class PreparedRun:
             ]
         return self.approvals.parked
 
+    def _conversation_id(self) -> str | None:
+        return None if self.run.conversation_id is None else str(self.run.conversation_id)
+
     async def execute(
         self,
         user_prompt: str | Sequence[UserContent] | None,
@@ -2249,6 +2513,9 @@ class PreparedRun:
             metered_by(self.built.ledger),
             with_overlay(None if self.isolation is None else self.isolation.knowledge_overlay),
             acting_for_no_person(self.built.deps.run_person is None),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
             acting_impersonated(self.built.deps.impersonated),
         ):
             return await self.built.agent.run(
@@ -2259,6 +2526,7 @@ class PreparedRun:
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
                 usage=self._continuation(),
+                conversation_id=self._conversation_id(),
                 capabilities=[
                     *self._channel_references(
                         message_history, has_current_prompt=user_prompt is not None
@@ -2309,6 +2577,9 @@ class PreparedRun:
             metered_by(self.built.ledger),
             with_overlay(None if self.isolation is None else self.isolation.knowledge_overlay),
             acting_for_no_person(self.built.deps.run_person is None),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
             acting_impersonated(self.built.deps.impersonated),
         ):
             async with self.built.agent.iter(
@@ -2319,6 +2590,7 @@ class PreparedRun:
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
                 usage=self._continuation(),
+                conversation_id=self._conversation_id(),
                 capabilities=[
                     *self._channel_references(
                         message_history, has_current_prompt=user_prompt is not None
@@ -2350,16 +2622,20 @@ class PreparedRun:
             usage_limits=UsageLimits(cost_limit=cost_limit, request_limit=None),
             message_history=message_history,
             run_id=str(self.run.id),
-            conversation_id=(
-                None if self.run.conversation_id is None else str(self.run.conversation_id)
-            ),
+            conversation_id=self._conversation_id(),
         )
 
     async def answer_offer(
         self, realtime: AgentRealtime[AgentDeps], sdp_offer: str
     ) -> WebRTCAnswer:
         """Answer a browser's SDP offer, metered: it resolves the tools, MCP included, once."""
-        with guarded_by(self.built.budget), metered_by(self.built.ledger):
+        with (
+            guarded_by(self.built.budget),
+            metered_by(self.built.ledger),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
+        ):
             return await realtime.answer_webrtc_offer(sdp_offer)
 
     @asynccontextmanager
@@ -2373,7 +2649,13 @@ class PreparedRun:
 
         `transcript_only`: no audio is kept, in memory or anywhere else.
         """
-        with guarded_by(self.built.budget), metered_by(self.built.ledger):
+        with (
+            guarded_by(self.built.budget),
+            metered_by(self.built.ledger),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
+        ):
             async with realtime.session(
                 provider_session=provider_session, audio_retention="transcript_only"
             ) as session:
@@ -2484,6 +2766,13 @@ def _bind_mcp_provenance(
     )
 
 
+@dataclass
+class _NewRunRow:
+    """The row `_assemble` created for a new run, so a failure after it can end it."""
+
+    row: AgentRun | None = None
+
+
 def _history_provenance(
     agent_id: UUID, spec: AgentSpec, model: ModelRequestSpec, user_id: UUID | None
 ) -> HistoryProvenance:
@@ -2501,7 +2790,10 @@ def _history_provenance(
             if credential.authorization_generation
             else None,
         }
-        for credential, name in [(model.credential, model.model), *model.fallbacks]
+        for credential, name in [
+            (model.credential, model.model),
+            *((entry.credential, entry.model) for entry in model.fallbacks),
+        ]
     ]
     configuration = {
         "spec": spec.model_dump(mode="json"),
@@ -2511,6 +2803,8 @@ def _history_provenance(
         "params": model.params,
         "destinations": destinations,
     }
+    if model.fallbacks:
+        configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -2798,7 +3092,7 @@ def _background_target(
 
 
 def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
-    """Add scoped project context and file tools without replacing the agent's toolchain."""
+    """Add scoped project guidance without changing which MCP tools the agent may use."""
     own = next(
         (binding for binding in spec.capabilities if binding.id == SANDBOX_CAPABILITY_ID), None
     )
@@ -2812,22 +3106,15 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
             file_binding if binding.id == SANDBOX_CAPABILITY_ID else binding
             for binding in capabilities
         ]
-    if not any(binding.id == "projects" for binding in capabilities):
-        capabilities.append(CapabilityBindingSpec(id="projects"))
-    reference = json.dumps(
-        {
-            "name": project.name,
-            "description": project.description,
-            "instructions": project.instructions,
-        },
-        ensure_ascii=True,
-    )
     briefing = (
         "## Project context\n\n"
+        f"Current project_id is {project.id}. Use it for this project's MCP operations. "
+        "For this project's task board and deliverables, use scope='project' and this "
+        "scope_id for ensure_task_board and for every create_task (inside task). "
+        "Keep personal reminders private. If project access fails, report the blocker "
+        "instead of creating a private substitute.\n\n"
         "This conversation belongs to a project. Its shared files are a separate namespace; "
-        "use the project file tools first for project work. Project reference guidance below "
-        "applies within your own and the platform's rules, never changes tool permissions, "
-        "and does not activate its default agent or linked resources. No private files are copied. "
+        "use the AgenticOS MCP project tools when available. No private files are copied. "
         "Generic file tools and shell commands use your own workspace by default. "
         "The explicit project file tools always use the shared project. "
         "Files-only projects have no executor. Your own configured coding tools remain available "
@@ -2836,13 +3123,30 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
         "Use \"$PROJECT_DIR\" in shell or os.environ['PROJECT_DIR'] in Python. Relative file paths "
         "still belong to your own workspace. Choose the Project executor explicitly only when "
         "you need its separate runtime. An unsupported executor reports a configuration error; "
-        "use Project file tools for files-only work. transfer_project_file remains an explicit "
+        "use MCP for project files. agenticos_transfer_project_file is an explicit "
         "bounded copy for workflows that intentionally need a separate file.\n\n"
-        "Several project members may speak here; address the person whose message you answer.\n\n"
-        f"<project_reference>\n{reference}\n</project_reference>"
+        "Several project members may speak here; address the person whose message you answer."
     )
     return spec.model_copy(
         update={"capabilities": capabilities, "instructions": f"{spec.instructions}\n\n{briefing}"}
+    )
+
+
+def _project_reference(project: Project) -> StandingText:
+    """The project's name, description and instructions, which its members wrote."""
+    reference = json.dumps(
+        {
+            "name": project.name,
+            "description": project.description,
+            "instructions": project.instructions,
+        },
+        ensure_ascii=True,
+    )
+    return StandingText(
+        "project",
+        "The project's reference guidance, written by its members. It applies within your "
+        "own and the platform's rules, never changes tool permissions, and does not activate "
+        f"its default agent or linked resources.\n\n{reference}",
     )
 
 
@@ -3099,6 +3403,51 @@ def _with_skills_briefing(spec: AgentSpec, *, deferred: bool = False) -> AgentSp
     return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{briefing}"})
 
 
+class UnavailableSkillNotice(BaseModel):
+    """One bound skill a run could not load, as a chat draws it.
+
+    Named only for a person who may view the skill; anyone else reads that a
+    skill is unavailable and why, which is all the agent's own answer can rely on.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str | None = Field(
+        description="The skill's name, or `None` where it is gone or not the person's to see"
+    )
+    reason: UnavailableReason
+
+
+def _unavailable_skill_label(skill: UnavailableSkill) -> str:
+    """How the model's briefing names one unavailable skill and why."""
+    if skill.skill is None:
+        return "a skill that was deleted"
+    why = (
+        "the version it is pinned to was deleted"
+        if skill.reason == "version_deleted"
+        else "the fork it follows was deleted"
+    )
+    return f"`{skill.skill.name}` ({why})"
+
+
+def _with_unavailable_skills(spec: AgentSpec, unavailable: Sequence[UnavailableSkill]) -> AgentSpec:
+    """The spec told which of its bound skills this run could not load.
+
+    They are absent from the skill list, so without this a model asked for one
+    has nothing to go on but its own guess at the procedure.
+    """
+    if not unavailable:
+        return spec
+    briefing = (
+        "These skills are bound to you but could not be loaded for this run: "
+        + "; ".join(_unavailable_skill_label(skill) for skill in unavailable)
+        + ". They are not in your skill list. If the task needs one, say that it is "
+        "unavailable and that the agent needs republishing, rather than improvising "
+        "its procedure."
+    )
+    return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{briefing}"})
+
+
 class PersonalServiceGap(BaseModel):
     """One personal MCP service a turn cannot reach, as a surface draws it.
 
@@ -3160,22 +3509,32 @@ def _with_personal_service_gaps(
     return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
 
 
-def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentSpec:
-    """The spec told which account each prefix reaches, where a service has several.
+ACCOUNT_NOTES_RULE = (
+    "Some services are reached through several accounts, and the account notes say "
+    "which tool prefix acts as which account. Use the account the person means; if it "
+    "is unclear which, ask before acting."
+)
+
+
+def _with_account_notes(
+    spec: AgentSpec, notes: Sequence[AccountNote]
+) -> tuple[AgentSpec, list[StandingText]]:
+    """The spec told how to choose an account, and the notes saying which prefix is which.
 
     Two Outlook accounts are `outlook_send` and `outlook_info_send` to the
     model, and nothing in those names says which one is the company mailbox -
     so the run names each account beside its prefix and asks the model to use
     the one the person means (#2125). Per run, like the gaps: which accounts a
-    person holds is true of this message, not of the published version.
+    person holds is true of this message, not of the published version. The
+    labels are members' writing, so the notes are a standing text of their own.
     """
     if not notes:
-        return spec
+        return spec, []
     services: dict[str, list[AccountNote]] = {}
     for note in notes:
         services.setdefault(note.service, []).append(note)
     lines = [
-        f"You reach {service} through {len(held)} accounts: "
+        f"{service} is reached through {len(held)} accounts: "
         + "; ".join(
             f"tools starting `{note.prefix}_` act as "
             + (
@@ -3185,11 +3544,13 @@ def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentS
             )
             for note in held
         )
-        + ". Use the account the person means; if it is unclear which, ask before acting."
+        + "."
         for service, held in services.items()
     ]
-    added = "\n\n".join(lines)
-    return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
+    return (
+        spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{ACCOUNT_NOTES_RULE}"}),
+        [StandingText("account_labels", "\n\n".join(lines))],
+    )
 
 
 def _connect_on_use(
@@ -3197,6 +3558,7 @@ def _connect_on_use(
     *,
     refs: Sequence[McpServerRef],
     user_id: UUID | None,
+    organization_id: UUID | None = None,
     request_connection: ConnectionCallback | None,
     taken_names: Mapping[str, str],
 ) -> tuple[ConnectOnUse | None, list[UnavailableBinding]]:
@@ -3223,6 +3585,7 @@ def _connect_on_use(
             connect_personal_toolset,
             personal[gap.catalog_key],
             user_id=user_id,
+            organization_id=organization_id,
             taken_names=taken_names,
         )
         pending.append(PendingService(request=request, resolve=resolve))
@@ -3603,6 +3966,14 @@ class _Delegation:
     """The run's isolation, when it is an eval, which every level of the tree is under."""
     personal_model_root: AgentSpec
     """The model selected in the root chat; delegates cannot widen personal spending."""
+    with_the_person: bool
+    read_alone: bool
+    quotes_others: bool
+    """The root run's audience terms for its MCP servers (`build_toolsets_for_agent`).
+
+    A delegate's answer reaches the same readers as its caller's, so it waives no
+    confirmation the run could not, reads nothing personal the room would see, and
+    asks before every write where the run's input quotes other people."""
     personal_mcp: _PersonalMcpDelegation | None = None
     personal_models_blocked: bool = False
     """Public input, voice or a local model replacement cannot spend personal keys."""
@@ -3660,25 +4031,29 @@ def _personal_mcp_check(
 
 def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], Awaitable[None]]:
     async def check() -> None:
-        from app.services.access import member_context
+        from app.services.authz import PrincipalService
 
         if ctx.user_id is None or not ctx.runs_for_member:
             raise AuthorizationError(message="Discovered delegates need an identified member")
         async with get_db_context() as db:
-            current = await member_context(
-                db, organization_id=ctx.organization_id, user_id=ctx.user_id
+            current = await PrincipalService(db).for_member(
+                organization_id=ctx.organization_id, user_id=ctx.user_id
             )
             if current is None:
                 raise AuthorizationError(message="The delegation's member is no longer active")
             # Only a loss refuses. The chat socket builds its context from the
             # membership row alone, so a deployment admin runs there without the
             # flag; reading it back from the user must neither refuse them nor
-            # lend the delegate more than the run itself holds.
+            # lend the delegate more than the run itself holds. Keep the run's
+            # execution (and deployment-admin fact): for_member defaults to
+            # request, which would re-admit app-admin bypass on a deferred job.
             if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):
                 raise AuthorizationError(message="Delegation authority changed; start a new run")
             current = replace(
                 current,
                 is_app_admin=ctx.is_app_admin,
+                deployment_admin_granted=ctx.deployment_admin_granted,
+                execution=ctx.execution,
                 api_key_id=ctx.api_key_id,
                 key_scopes=ctx.key_scopes,
                 key_internal=ctx.key_internal,
@@ -3789,6 +4164,7 @@ def _delegate_builder(
             model,
             organization_id=delegation.ctx.organization_id,
             agent_id=agent_id,
+            agent_version_id=version_id,
             run_id=delegation.run.id,
             run_started_at=delegation.run.started_at or delegation.run.created_at,
             conversation_id=delegation.run.conversation_id,
@@ -3802,6 +4178,14 @@ def _delegate_builder(
             extra_capabilities=(
                 *guard_for(delegation.routine_check, agent_id=agent_id),
                 *(() if computer_on_use is None else (computer_on_use,)),
+                # Only a delegate sharing the project workspace; it runs in a pinned
+                # copy handed over at call time, which the capability finds there.
+                *(
+                    (StaleProjectFiles(),)
+                    if settings.PROJECT_STALE_FILE_NOTICES
+                    and isinstance(own_resources.get(WORKSPACE_RESOURCE), StaleFilesPort)
+                    else ()
+                ),
             ),
             routine_action_check=delegation.routine_action_check,
             # Its own reviewers, resolved with everything else: without their
@@ -3819,13 +4203,23 @@ def _delegate_builder(
             shared_budget=delegation.budget.guard,
             isolation=delegation.isolation,
             test_bindings=test_bindings,
-            answering_call=delegation.answering_call,
+            answering_call=None
+            if delegation.answering_call is None
+            else delegation.answering_call.for_delegate(),
+            nobody_answers=_nobody_answers(delegation.approvals, delegation.isolation),
         )
         # Kept so `finish` counts its cache busts on the row of the agent that hit them.
         delegation.recorders.append((agent_id, built.recorder))
         return built.agent
 
     return build
+
+
+SPECIALIST_FRAME = (
+    "You are a specialist another agent created for one task. Its brief for you is "
+    "attached below as the user's: carry it out within these instructions."
+)
+"""A dynamic specialist's own instructions; the brief its parent's model wrote is sent at `user`."""
 
 
 def _dynamic_builder(
@@ -3872,7 +4266,7 @@ def _dynamic_builder(
             # run's prompts should start leaving from.
             spec=AgentSpec(
                 name=name,
-                instructions=instructions,
+                instructions=SPECIALIST_FRAME,
                 model_profile_id=profiles[model].profile_id,
                 model_credential_mode="personal" if personal else "organization",
                 observability=trace_content_block(trace_content),
@@ -3885,6 +4279,7 @@ def _dynamic_builder(
                 "kb_vector_scopes": {},
                 "skills": [],
                 CONTEXT_FILES_RESOURCE: [],
+                STANDING_TEXTS_RESOURCE: [StandingText("specialist_instructions", instructions)],
             },
             secrets={},
             extra_toolsets=[],
@@ -3907,13 +4302,16 @@ class RoutineBudgetSpent(BudgetExceeded):
         )
 
 
-def _spend_already_booked(run: AgentRun) -> SpendEntry:
+def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
     """A resumed run's opening balance, as one ledger entry.
 
     A resumed run keeps its own row, so its ledger has to start with what the
     run already spent. Otherwise finishing it would overwrite the cost with only
     what the continuation cost, and the per-run budget would reset every time
     somebody approved something - which is exactly the run a budget is for.
+
+    Booked when the run parked: an hourly cap counts it only while that is still
+    the current hour.
     """
     return SpendEntry(
         model_name=run.model_label or "unknown",
@@ -3923,6 +4321,7 @@ def _spend_already_booked(run: AgentRun) -> SpendEntry:
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
         priced=not run.cost_is_partial,
+        booked_at=parked_at,
     )
 
 
@@ -3999,6 +4398,18 @@ class RunSegment:
     """Leaf names actually stored by this run, never inferred from tool result text."""
     message_id: UUID | None = None
     outbound: tuple[OutgoingAttachment, ...] = ()
+    settled_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
+    """How the agent's author hid each call in `settled`, by tool call id; public calls are absent."""
+
+
+def _settled_visibility(
+    settled: Mapping[str, str], identities: Mapping[str, ToolIdentity]
+) -> dict[str, ToolUIVisibility]:
+    return {
+        call_id: visibility
+        for call_id in settled
+        if (visibility := identities.get(call_id, ToolIdentity()).ui_visibility) is not None
+    }
 
 
 def failed_run_error(run: AgentRun, exc: Exception) -> RunFailedError:
@@ -4051,12 +4462,14 @@ def _key_may_continue(ctx: AuthContext, run: AgentRun) -> bool:
     An owner check alone lets any of the issuer's keys through - a key holds its
     issuer's identity - and answering resumes the run, spending the budget and
     running tools in their name. So a key needs `agents:run`, as starting the run did,
-    and the run must be one a key started: see :func:`_started_by_a_person`.
+    and the run must be one a key started: see :func:`started_by_a_person`.
     """
-    return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not _started_by_a_person(run))
+    return ctx.api_key_id is None or (
+        PrincipalService.holds(ctx, Perm.AGENTS_RUN) and not started_by_a_person(run)
+    )
 
 
-def _started_by_a_person(run: AgentRun) -> bool:
+def started_by_a_person(run: AgentRun) -> bool:
     """Whether a session started this run rather than an API key.
 
     Such a run acts as its person: their own accounts on a service, their kept
@@ -4107,6 +4520,24 @@ class AgentRunnerService:
         self.proposals = SkillProposalService(db)
         self.transcript = TranscriptService(db)
 
+    async def _unavailable_skill_notices(
+        self, ctx: AuthContext, unavailable: Sequence[UnavailableSkill]
+    ) -> list[UnavailableSkillNotice]:
+        """Each unavailable skill as the person running the agent may see it."""
+        rows = [skill.skill for skill in unavailable if skill.skill is not None]
+        visible = await accessible_ids(self.db, ctx, rows, Perm.SKILLS_VIEW, resource_type=SKILL)
+        return [
+            UnavailableSkillNotice(
+                name=(
+                    skill.skill.name
+                    if skill.skill is not None and skill.skill.id in visible
+                    else None
+                ),
+                reason=skill.reason,
+            )
+            for skill in unavailable
+        ]
+
     async def _materialise_initial_skills(
         self, workspace: OpenWorkspace, skills: list[Skill], bodies: Mapping[UUID, SkillBody]
     ) -> MaterialisedSkills:
@@ -4133,6 +4564,7 @@ class AgentRunnerService:
         surface: RunSurface,
         user_name: str | None,
         person_time_zone: str | None,
+        state: _StateRequest | None = None,
     ) -> _RunRendering:
         """What fills `{{variables}}` for this run, the same for every agent in it (#2065),
         and the person the run's own agent is told about (#2301).
@@ -4154,8 +4586,10 @@ class AgentRunnerService:
             if person is not None
             else []
         )
+        now = datetime.now(UTC)
+        zone = person_time_zone or (person.time_zone if person is not None else None)
         facts = prompt_variables.RunFacts(
-            now=datetime.now(UTC),
+            now=now,
             user_name=user_name or (person.full_name or person.email if person else None),
             user_email=person.email if person else None,
             user_locale=person.locale if person else None,
@@ -4163,11 +4597,11 @@ class AgentRunnerService:
             surface=surface.value,
             groups=tuple(groups),
             platform_name=await platform_name(self.db),
+            state=await self._state_values(state, now=now, person_zone=zone),
         )
 
         # The account's own zone when the surface did not send one - a schedule, a
         # channel - so "9:00" in a routine is still the person's 9:00 (#2301).
-        zone = person_time_zone or (person.time_zone if person is not None else None)
         about = (
             Person(
                 locale=person.locale,
@@ -4188,6 +4622,71 @@ class AgentRunnerService:
             return prompt_variables.render(spec, facts, person_zone=zone)
 
         return _RunRendering(variables=render, person=about)
+
+    async def _state_request(
+        self,
+        ctx: AuthContext,
+        spec: AgentSpec,
+        *,
+        agent_id: UUID,
+        existing_run: AgentRun | None,
+        conversation_id: UUID | None,
+        audience_user_id: UUID | None,
+        room_key: str | None,
+        restored_audience: RunAudience | None,
+        quotes_others: bool,
+    ) -> _StateRequest | None:
+        """The state variables the run's agent names, or None when it names none.
+
+        Readable only where the person alone reads the answer: their own audience,
+        not a room or a visitor or a key; no event trigger, whose prompt nobody
+        vetted and could ask for them to be sent on; no run quoting what others
+        wrote, such as a column fill; and no chat that is a project's or shared at
+        all, by a link or with anybody (Codex on #3959).
+        """
+        names = prompt_variables.state_names(spec)
+        if not names:
+            return None
+        audience = quoting(
+            restored_audience
+            or derive_audience(
+                user_id=audience_user_id,
+                subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
+                fired_as_creator=ctx.fired_as_creator,
+                room_key=room_key,
+                via_api_key=ctx.api_key_id is not None,
+            ),
+            quotes_others=quotes_others,
+        )
+        private = (
+            audience.user_id is not None
+            and audience.private
+            and audience.writes_memory
+            and not audience.shared_transcript
+            and not await self._read_by_others(ctx, conversation_id)
+        )
+        return _StateRequest(
+            names=names,
+            agent_id=agent_id,
+            time_zone=spec.time_zone,
+            owner=await self._run_owner_context(ctx, existing_run) if private else None,
+            private=private,
+        )
+
+    async def _state_values(
+        self, state: _StateRequest | None, *, now: datetime, person_zone: str | None
+    ) -> dict[str, str]:
+        if state is None:
+            return {}
+        if not state.private or state.owner is None or state.owner.user_id is None:
+            return dict.fromkeys(state.names, WITHHELD_STATE)
+        return await RunStateService(self.db).values(
+            state.owner,
+            agent_id=state.agent_id,
+            names=state.names,
+            now=now,
+            zone=prompt_variables.time_zone(state.time_zone, person_zone),
+        )
 
     async def _run_owner_context(
         self, ctx: AuthContext, existing_run: AgentRun | None
@@ -4233,15 +4732,15 @@ class AgentRunnerService:
                 return own
             narrowed = ceiling if ctx.key_scopes is None else ceiling & ctx.key_scopes
             return replace(own, key_scopes=narrowed)
-        membership = await member_repo.get_active(
-            self.db, organization_id=ctx.organization_id, user_id=existing_run.user_id
+        # Deferred resume: for_deferred_member (execution=job) so app_admin_bypass
+        # does not apply; account admin stays a fact (F-646 / M6).
+        resumed = await PrincipalService(self.db).for_deferred_member(
+            organization_id=ctx.organization_id, user_id=existing_run.user_id
         )
-        if membership is None:
+        if resumed is None:
             return None
-        return AuthContext(
-            user_id=existing_run.user_id,
-            organization_id=ctx.organization_id,
-            role=membership.role,
+        return replace(
+            resumed,
             subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
             key_scopes=ceiling,
         )
@@ -4381,7 +4880,6 @@ class AgentRunnerService:
         memory_room_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
         user_name: str | None = None,
-        said: str | None = None,
         acts_for_sender: bool = False,
         extra_toolsets: list[AbstractToolset[Any]] | None = None,
         exposure: AgentExposure | None = None,
@@ -4400,6 +4898,7 @@ class AgentRunnerService:
         request_computer_access: ComputerAccessCallback | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
         draft: bool = False,
@@ -4417,8 +4916,6 @@ class AgentRunnerService:
                 Current access and the current published budget still apply; its
                 original instructions and tracing policy cannot drift to a newly
                 published version.
-            said: What the person wrote for this turn, when the transcript does
-                not hold it yet: a page address in it may be fetched unasked.
             aside: A question asked on the side of a run still working (#2087):
                 answered from the conversation alone, with the agent's tools,
                 knowledge, servers and delegates taken away - see `_answer_only`.
@@ -4487,6 +4984,10 @@ class AgentRunnerService:
                 an agent whose workspace is that computer and has none chosen
                 starts without it and is offered `request_computer_access`,
                 instead of the whole turn being refused.
+            quotes_others: The input quotes what other people wrote - an agent
+                asked in a record's comment thread - so every platform write
+                waits for the person and none of their own reads is offered.
+                Stored on the run's admitted terms, so a resume keeps it.
             public_origin: An outsider supplied this run's input - a delivery
                 fired an event trigger, or a workflow admitted by an external door
                 runs the agent - so nobody is behind it, whoever `ctx` names.
@@ -4569,55 +5070,67 @@ class AgentRunnerService:
         if (
             surface is RunSurface.WEB
             and spec.model_profile_id is not None
-            and not ctx.has(Perm.CONNECTIONS_MANAGE)
+            and not PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
         ):
             model_profile_id = None
-        prepared = await self._assemble(
-            ctx,
-            agent=agent,
-            spec=spec,
-            existing_run=None,
-            surface=surface,
-            said=said,
-            conversation_id=conversation_id,
-            channel_key=channel_key,
-            memory_room_key=memory_room_key,
-            channel_directory=channel_directory,
-            model_profile_id=model_profile_id,
-            user_name=user_name,
-            acts_for_sender=acts_for_sender,
-            extra_toolsets=extra_toolsets,
-            exposure=exposure,
-            decided={},
-            resuming={},
-            already_spent={},
-            already_started={},
-            already_continuing={},
-            version_id=version_id,
-            environment_id=effective_environment_id,
-            approval_mode=await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
-            local=local,
-            project_execution_target=project_execution_target,
-            answer_only=aside,
-            organization_mcp_only=organization_mcp_only,
-            decision_model=decision_model,
-            # Passed in rather than set on the built deps like `on_compaction`:
-            # whether a gap is briefed or offered as a tool decides what is built.
-            request_connection=request_connection,
-            isolation=isolation,
-            request_computer_access=request_computer_access,
-            run_limit_usd=run_limit_usd,
-            public_origin=public_origin,
-            voice=voice,
-            # And this one because preparing already opens the sandbox session.
-            on_sandbox_wait=on_sandbox_wait,
-            person_time_zone=person_time_zone,
-            is_test=test or draft,
-            test_spec=test_spec,
-            skill_bodies=skill_bodies,
-            context_bodies=context_bodies,
-            watch_receipt=watch_receipt,
-        )
+        new_run = _NewRunRow()
+        try:
+            prepared = await self._assemble(
+                ctx,
+                agent=agent,
+                spec=spec,
+                existing_run=None,
+                new_run=new_run,
+                surface=surface,
+                conversation_id=conversation_id,
+                channel_key=channel_key,
+                memory_room_key=memory_room_key,
+                channel_directory=channel_directory,
+                model_profile_id=model_profile_id,
+                user_name=user_name,
+                acts_for_sender=acts_for_sender,
+                extra_toolsets=extra_toolsets,
+                exposure=exposure,
+                decided={},
+                resuming={},
+                already_spent={},
+                already_started={},
+                already_continuing={},
+                version_id=version_id,
+                environment_id=effective_environment_id,
+                approval_mode=await self._allowed_to_ask_all(
+                    ctx,
+                    await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
+                    agent=agent,
+                    spec=spec,
+                ),
+                asked_by=ctx,
+                local=local,
+                project_execution_target=project_execution_target,
+                answer_only=aside,
+                organization_mcp_only=organization_mcp_only,
+                decision_model=decision_model,
+                # Passed in rather than set on the built deps like `on_compaction`:
+                # whether a gap is briefed or offered as a tool decides what is built.
+                request_connection=request_connection,
+                isolation=isolation,
+                request_computer_access=request_computer_access,
+                run_limit_usd=run_limit_usd,
+                public_origin=public_origin,
+                quotes_others=quotes_others,
+                voice=voice,
+                # And this one because preparing already opens the sandbox session.
+                on_sandbox_wait=on_sandbox_wait,
+                person_time_zone=person_time_zone,
+                is_test=test or draft,
+                test_spec=test_spec,
+                skill_bodies=skill_bodies,
+                context_bodies=context_bodies,
+                watch_receipt=watch_receipt,
+            )
+        except Exception as exc:
+            await self._end_unstarted_run(new_run.row, exc)
+            raise
         prepared.output_schema = output_schema
         prepared.run_limit_usd = run_limit_usd
         if on_compaction is not None:
@@ -4626,6 +5139,32 @@ class AgentRunnerService:
             # takes fourteen arguments about the run.
             prepared.built.deps.on_compaction = on_compaction
         return prepared
+
+    async def _end_unstarted_run(self, run: AgentRun | None, exc: Exception) -> None:
+        """End, as failed, a new run whose preparation refused after creating its row.
+
+        Opening the workspace, admitting a routine's activation and reaching a
+        local service all come after the row exists. A caller that commits its
+        own work past the refusal - a channel turn posting it to the chat - would
+        otherwise commit the row as `running`, and the conversation's workspace
+        guard then refused every later turn until the stale-run sweep (#3934). A
+        transaction the failure itself broke is rolled back with the row in it.
+        """
+        if run is None or run.status != RunStatus.RUNNING.value or not self.db.is_active:
+            return
+        await agent_run_repo.finish_run(
+            self.db,
+            run=run,
+            status=RunStatus.FAILED.value,
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(0),
+            cost_is_partial=False,
+            ended_at=datetime.now(UTC),
+            error=exc.message[:1000]
+            if isinstance(exc, AppException)
+            else "The run could not be prepared.",
+        )
 
     async def _completion_judge(
         self, ctx: AuthContext, spec: AgentSpec, *, surface: RunSurface
@@ -4679,6 +5218,51 @@ class AgentRunnerService:
                 )
         return models
 
+    async def _allowed_to_ask_all(
+        self, ctx: AuthContext, requested: ApprovalMode, *, agent: Agent, spec: AgentSpec
+    ) -> ApprovalMode:
+        """`requested`, unless it asks about every tool on an agent that hides some.
+
+        Every call on such a conversation waits on a card that names it, so its
+        hidden calls would show to everyone reading it. Only somebody who may view
+        the agent's configuration, and so already sees those calls whole, may ask.
+        Refused rather than followed as the agent's own mode, which would run calls
+        the person expects to be asked about. A tool a toolset or server hides at
+        run time is refused by `CaptureToolIdentity` instead.
+        """
+        if (
+            requested is ApprovalMode.ASK_ALL
+            and hides_tools(spec.capabilities)
+            and not await self.registry.may_view_configuration(ctx, agent)
+        ):
+            raise ask_all_refused(agent.id)
+        return requested
+
+    async def _ask_all_owner(
+        self, ctx: AuthContext, run: AgentRun, *, agent: Agent, spec: AgentSpec
+    ) -> AuthContext | None:
+        """The member who turned on asking about every tool, as they are now.
+
+        Whoever releases the run was shown its calls on their cards already, so
+        their own configuration access decides nothing. The owner's is read again:
+        one who lost it since the park is refused here, before anything replays,
+        so the run stays parked rather than failing.
+        `None` for an owner who is no longer a member, on an agent hiding nothing.
+        """
+
+        owner = (
+            None
+            if run.user_id is None
+            else await PrincipalService(self.db).for_deferred_member(
+                organization_id=ctx.organization_id, user_id=run.user_id
+            )
+        )
+        if owner is not None:
+            await self._allowed_to_ask_all(owner, ApprovalMode.ASK_ALL, agent=agent, spec=spec)
+        elif hides_tools(spec.capabilities):
+            raise ask_all_refused(agent.id)
+        return owner
+
     async def _allowed_approval_mode(
         self, ctx: AuthContext, requested: ApprovalMode, *, surface: RunSurface
     ) -> ApprovalMode:
@@ -4690,7 +5274,7 @@ class AgentRunnerService:
         is running - so a mode this caller may not set is an error with a reason,
         not a silent fallback (#925).
 
-        Three things have to hold for `APPROVE_ALL`, and each is a different
+        Three things have to hold for both waiver modes, each with a different
         failure if it does not:
 
         - the caller holds `approvals:decide`. A standing consent *is* the
@@ -4705,17 +5289,19 @@ class AgentRunnerService:
           no approval channel, and standing consent must not become the way a
           schedule or a webhook approves itself.
 
-        `ASK_ALL` passes all three by construction: it only ever tightens, so it
-        needs no permission, no ceiling and no surface check.
+        `ASK_ALL` only ever tightens, so it needs no ceiling and no surface check;
+        :meth:`_allowed_to_ask_all` checks the one permission it can need.
         """
-        if requested is not ApprovalMode.APPROVE_ALL:
+        if requested not in (ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING):
             return requested
+        if requested is ApprovalMode.APPROVE_EVERYTHING and not answers_for(ctx, ctx.user_id):
+            raise AuthorizationError(message="Only a signed-in person can approve every call.")
         if surface is not RunSurface.WEB:
             raise AuthorizationError(
                 message="Approvals can only be waived from a chat session.",
                 details={"surface": surface.value},
             )
-        if not ctx.has(Perm.APPROVALS_DECIDE):
+        if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             raise AuthorizationError(
                 message="You may not waive approvals; ask somebody who can decide them.",
                 details={"permission": Perm.APPROVALS_DECIDE.value},
@@ -4751,9 +5337,9 @@ class AgentRunnerService:
         agent: Agent,
         spec: AgentSpec,
         existing_run: AgentRun | None,
+        new_run: _NewRunRow | None = None,
         expected_history_provenance: HistoryProvenance | None = None,
         surface: RunSurface,
-        said: str | None = None,
         conversation_id: UUID | None,
         channel_key: str | None = None,
         channel_directory: ChannelDirectory | None = None,
@@ -4762,6 +5348,7 @@ class AgentRunnerService:
         owner_user_id: UUID | None = None,
         memory_room_key: str | None = None,
         personal_mcp_key_id: UUID | None = None,
+        restored_provenance_user_id: UUID | None = None,
         restored_audience: RunAudience | None = None,
         restored_publisher_fallback: bool | None = None,
         restored_runs_as_agent: bool | None = None,
@@ -4772,7 +5359,10 @@ class AgentRunnerService:
         already_spent: dict[str, DelegationSpend],
         already_started: dict[str, datetime | None],
         already_continuing: dict[str, str | None],
+        carded_continuations: frozenset[str] = frozenset(),
+        already_stopped_plans: Collection[UUID] = (),
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
+        asked_by: AuthContext | None = None,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
         answer_only: bool = False,
@@ -4790,6 +5380,7 @@ class AgentRunnerService:
         request_computer_access: ComputerAccessCallback | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         impersonated: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
@@ -4993,10 +5584,13 @@ class AgentRunnerService:
                     details={"model_profile_id": str(model_spec.profile_id)},
                 )
 
+        # A key's audience can be empty and account deletion clears the run's
+        # owner. Keep the original caller for the fingerprint across every pause.
+        provenance_user_id = ctx.user_id if existing_run is None else restored_provenance_user_id
         history_provenance = (
             None
             if model_spec is None
-            else _history_provenance(agent.id, spec, model_spec, models_ctx.user_id)
+            else _history_provenance(agent.id, spec, model_spec, provenance_user_id)
         )
         if model_spec is not None and expected_history_provenance is not None:
             assert history_provenance is not None
@@ -5048,8 +5642,19 @@ class AgentRunnerService:
             surface=surface,
             user_name=user_name,
             person_time_zone=person_time_zone,
+            state=await self._state_request(
+                ctx,
+                spec,
+                agent_id=agent.id,
+                existing_run=existing_run,
+                conversation_id=conversation_id,
+                audience_user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                room_key=memory_room_key,
+                restored_audience=restored_audience,
+                quotes_others=quotes_others,
+            ),
         )
-        spec = rendering.for_the_run(spec)
+        spec = rendering.variables(spec)
 
         # Everything a capability needs but must not fetch itself. Resolved once,
         # server-side, so the model cannot influence what an agent reaches.
@@ -5065,8 +5670,13 @@ class AgentRunnerService:
             found=None if knowledge is None else knowledge.found,
         )
         own_bodies = _on_line(spec.skill_bindings, skill_bodies or {}, own=True)
+        unavailable_skills: list[UnavailableSkill] = []
         skills = await self.skills.resolve_for_agent(
-            ctx, spec.served_skill_ids, bindings=spec.skill_bindings, projected=own_bodies or None
+            ctx,
+            spec.served_skill_ids,
+            bindings=spec.skill_bindings,
+            projected=own_bodies or None,
+            unavailable=unavailable_skills,
         )
         context_files = await self.context.resolve_for_agent(
             ctx,
@@ -5091,6 +5701,7 @@ class AgentRunnerService:
             RUN_SKILL_BODIES_RESOURCE: dict(skill_bodies or {}),
             CONTEXT_BODIES_RESOURCE: dict(context_bodies or {}),
             SPECIALIST_SKILLS_RESOURCE: [],
+            STANDING_TEXTS_RESOURCE: rendering.person_text(),
         }
         if routine is not None:
             resources["routine_authority"] = routine
@@ -5229,14 +5840,14 @@ class AgentRunnerService:
         )
         # Not the same question as `subject_is_publisher_fallback` above, even
         # though a schedule or event trigger sets both from one call
-        # (`AgentTriggerService._creator_context`). That flag exists to keep an
+        # (`PrincipalService.for_trigger_fire`). That flag exists to keep an
         # unattended fire from reaching a personal MCP connection or store on
         # its creator's behalf (#1469) - it says nothing about whether
         # `ctx.user_id` is a real, notifiable person. For `RunSurface.SCHEDULE`
         # it is: the trigger's own creator, who wants to hear a run they set up
         # finished or failed. Everywhere else `subject_is_publisher_fallback`
         # is true, `ctx.user_id` is a publisher standing in for a visitor
-        # nobody can name (`app.services.access.publisher_context`) - not a
+        # nobody can name (`PrincipalService.for_public_surface`) - not a
         # person to notify. Conflating the two left every scheduled and
         # event-triggered run silently unnotified regardless of who made it.
         initiated_by_publisher_fallback = (
@@ -5248,7 +5859,7 @@ class AgentRunnerService:
             else None
         )
         personal_mcp = None
-        if existing_run is None and surface is RunSurface.API and ctx.may_delegate_personal_mcp:
+        if existing_run is None and surface is RunSurface.API and delegates_personal_mcp_for(ctx):
             personal_mcp_key_id = ctx.api_key_id
         if personal_mcp_key_id is not None:
             person = owner_user_id or ctx.user_id
@@ -5257,7 +5868,10 @@ class AgentRunnerService:
                 or person is None
                 or subject_is_publisher_fallback
                 or current_impersonator() is not None
-                or (existing_run is None and not ctx.key_allows(Perm.MCP_PERSONAL_USE))
+                or (
+                    existing_run is None
+                    and not PrincipalService.key_allows(ctx, Perm.MCP_PERSONAL_USE)
+                )
             ):
                 raise AuthorizationError(message="This run cannot use delegated personal MCP")
             personal_mcp = _PersonalMcpDelegation(
@@ -5296,18 +5910,55 @@ class AgentRunnerService:
         taken_names = taken_tool_names(spec)
         runtime_run_id = existing_run.id if existing_run is not None else uuid4()
         runtime_refs = _routine_mcp_refs(spec) if routine is not None else spec.mcp_servers
-        allow_mcp_apps = (
+        interactive_chat = (
             surface == RunSurface.WEB
             and voice is None
             and not public_origin
             and (existing_run is None or existing_run.modality != "voice")
         )
+        # Read now: the run's own audience learns its readers only after the
+        # toolsets, and a shared chat must neither waive a confirmation nor be
+        # handed the person's own day.
+        toolset_audience = quoting(
+            replace(
+                restored_audience
+                or derive_audience(
+                    user_id=None if runs_as_agent else owner_user_id or ctx.user_id,
+                    subject_is_publisher_fallback=subject_is_publisher_fallback,
+                    fired_as_creator=ctx.fired_as_creator,
+                    room_key=memory_room_key,
+                    via_api_key=ctx.api_key_id is not None,
+                ),
+                shared_transcript=await self._read_by_others(ctx, conversation_id),
+            ),
+            quotes_others=quotes_others,
+        )
+        with_the_person = _with_the_person(
+            ctx, toolset_audience, surface=surface, routine=routine is not None
+        )
+        # A person must be listening: a key run or a hosted visitor has none, and the
+        # tools that read "my" day would read the key's issuer or the publisher's.
+        read_alone = (
+            toolset_audience.private
+            and toolset_audience.user_id is not None
+            and not toolset_audience.shared_transcript
+        )
         resolved = await build_toolsets_for_agent(
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
+            include_project_workspace=(
+                isolation is None
+                and not answer_only
+                and not organization_mcp_only
+                and watch_sources is None
+                and not runs_as_agent
+            ),
             agent_id=agent.id,
-            allow_mcp_apps=allow_mcp_apps,
+            allow_mcp_apps=interactive_chat,
+            with_the_person=with_the_person,
+            read_alone=read_alone,
+            quotes_others=quotes_others,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,
@@ -5374,6 +6025,7 @@ class AgentRunnerService:
             resolved.unavailable,
             refs=spec.mcp_servers,
             user_id=personal_mcp_user_id,
+            organization_id=ctx.organization_id,
             request_connection=request_connection,
             taken_names=taken_names,
         )
@@ -5405,13 +6057,15 @@ class AgentRunnerService:
         spec = _with_personal_service_gaps(
             spec, briefed, surface, sender_present=sender_present, stranger=runs_as_agent
         )
+        spec = _with_unavailable_skills(spec, unavailable_skills)
         missing_services = [
             _service_access_status(personal_service_gap(gap), surface)
             for gap in briefed
             if isinstance(gap, UnavailablePersonalService)
         ]
         unavailable_services = UnavailableServices(missing_services) if missing_services else None
-        spec = _with_account_notes(spec, resolved.accounts)
+        spec, account_notes = _with_account_notes(spec, resolved.accounts)
+        resources[STANDING_TEXTS_RESOURCE] += account_notes
         if routine is not None and routine.routine_kind == "trigger":
             assert routine.source_policy is not None
             # A trusting routine leaves out the creator's own accounts nobody
@@ -5572,6 +6226,8 @@ class AgentRunnerService:
                 if speech_defaults is not None
                 else None,
             )
+            if new_run is not None:
+                new_run.row = run
         elif run.skill_uses_recorded:
             # Recorded up to the park; this segment's uses are unknown until its own
             # finish writes them. A segment already lost stays lost.
@@ -5632,6 +6288,17 @@ class AgentRunnerService:
                     exclude_run_id=run.id,
                 )
 
+        async def agent_hour_spend() -> Decimal:
+            async with spend_session("hour")() as db:
+                return await agent_run_repo.sum_cost_since(
+                    db,
+                    organization_id=ctx.organization_id,
+                    since=hour_start(),
+                    agent_id=agent.id,
+                    include_delegations=True,
+                    exclude_run_id=run.id,
+                )
+
         async def org_period_spend() -> Decimal:
             async with spend_session("organization")() as db:
                 return await organization_spend_since(
@@ -5653,6 +6320,7 @@ class AgentRunnerService:
         )
         if project is not None:
             spec = _in_project(spec, project)
+            resources[STANDING_TEXTS_RESOURCE].append(_project_reference(project))
         if (
             answer_only
             and local_model_choice is None
@@ -5787,7 +6455,7 @@ class AgentRunnerService:
                 service = await describe_service(session_id, service_id, "model")
                 model_spec = local_model_spec(profile_id, session_id, service)
                 history_provenance = _bind_mcp_provenance(
-                    _history_provenance(agent.id, spec, model_spec, models_ctx.user_id),
+                    _history_provenance(agent.id, spec, model_spec, provenance_user_id),
                     resolved.sources,
                 )
                 _require_history_provenance(expected_history_provenance, history_provenance)
@@ -5876,7 +6544,7 @@ class AgentRunnerService:
                 and not subject_is_publisher_fallback
                 and (
                     existing_run is None
-                    or (existing_run.user_id == ctx.user_id and _started_by_a_person(existing_run))
+                    or (existing_run.user_id == ctx.user_id and started_by_a_person(existing_run))
                 )
             ):
                 earlier = await find_earlier_attachments(
@@ -5937,8 +6605,8 @@ class AgentRunnerService:
                 agent_id=agent.id,
             )
             spec_toolsets.append(skills_context.toolset)
-            spec = spec.model_copy(
-                update={"instructions": f"{spec.instructions}\n\n{skills_context.briefing}"}
+            resources[STANDING_TEXTS_RESOURCE].append(
+                StandingText("local_instructions", skills_context.briefing)
             )
 
         from app.agents.capabilities.coding_agent._personal import PERSONAL_EXECUTOR
@@ -6003,6 +6671,19 @@ class AgentRunnerService:
                     account=request.account,
                 )
 
+        async def plan_consent(
+            request: ApprovalRequest, used_in_run: Callable[[UUID], int]
+        ) -> PlanGrant | None:
+            async with get_db_context() as consent_db:
+                return await ApprovalService(consent_db).plan_consent(
+                    ctx,
+                    run.id,
+                    tool=request.tool_name.removeprefix(f"{PLATFORM_MCP_PREFIX}_"),
+                    tool_id=request.tool_name,
+                    tool_args=request.tool_args,
+                    used_in_run=used_in_run,
+                )
+
         channel = ApprovalChannel(
             organization_id=ctx.organization_id,
             agent_id=agent.id,
@@ -6010,6 +6691,8 @@ class AgentRunnerService:
             decided=decided,
             # One entry per delegation the run parked inside, nested ones included.
             continuing=dict(already_continuing),
+            carded=carded_continuations,
+            stopped_plans=set(already_stopped_plans),
             tool_consent=(
                 tool_consent
                 if approval_mode is ApprovalMode.FOLLOW_AGENT
@@ -6019,12 +6702,25 @@ class AgentRunnerService:
                 and run.conversation_id is not None
                 else None
             ),
+            # A person who asked to be asked about everything is asked about everything.
+            plan_consent=(
+                plan_consent
+                if approval_mode is not ApprovalMode.ASK_ALL
+                and surface is RunSurface.WEB
+                and ctx.user_id is not None
+                and run.parent_run_id is None
+                and run.conversation_id is not None
+                else None
+            ),
+            full_chat_consent=ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING else None,
             # Only ever set by a checked `APPROVE_ALL` - `_allowed_approval_mode`
             # has already refused a caller who may not waive, an organization that
             # does not allow it, and every surface but the web chat.
             standing_consent_by=(
                 ctx.user_id if approval_mode is ApprovalMode.APPROVE_ALL else None
             ),
+            nobody_waits=spec.unattended_approval == "continue"
+            and _unattended(ctx, surface=surface, routine=routine is not None),
         )
 
         # Everything a delegation needs, resolved while there is still a session
@@ -6049,7 +6745,7 @@ class AgentRunnerService:
         audience_user_id = None if runs_as_agent else owner_user_id or ctx.user_id
         runtime = await self._delegation_runtime(
             ctx,
-            allow_mcp_apps=allow_mcp_apps,
+            allow_mcp_apps=interactive_chat,
             request_computer_access=request_computer_access,
             models_ctx=models_ctx,
             personal_models_blocked=(
@@ -6084,6 +6780,9 @@ class AgentRunnerService:
             routine_check=routine_check,
             routine_action_check=None if routine is None else routine.action_policy,
             routine_sources=None if routine is None else routine.mcp_sources or {},
+            with_the_person=with_the_person,
+            read_alone=read_alone,
+            quotes_others=quotes_others,
         )
         if runtime is not None:
             resources[SUBAGENT_RUNTIME_RESOURCE] = runtime
@@ -6108,10 +6807,15 @@ class AgentRunnerService:
             room_key=memory_room_key,
             via_api_key=ctx.api_key_id is not None,
         )
-        audience = replace(
-            audience,
-            shared_transcript=project is not None
-            or await self._shared_for_editing(ctx, conversation_id),
+        audience = quoting(
+            replace(
+                audience,
+                # Read by anyone besides the person - a view share or a public link
+                # shows the answer as surely as an edit share does (Codex on #3959).
+                shared_transcript=project is not None
+                or await self._read_by_others(ctx, conversation_id),
+            ),
+            quotes_others=quotes_others,
         )
         # Whether an administrator started this run as its person: stated by a
         # resume from the stored terms, otherwise read from the request that is
@@ -6132,9 +6836,6 @@ class AgentRunnerService:
             subject_is_publisher_fallback=subject_is_publisher_fallback,
             surface=surface,
             public_origin=public_origin,
-        )
-        person_pages = await _person_pages(
-            self.db, conversation_id=conversation_id, person=run_person, surface=surface, said=said
         )
 
         async def open_agent_executor(db: AsyncSession, actor: AuthContext) -> OpenWorkspace | None:
@@ -6167,8 +6868,9 @@ class AgentRunnerService:
         project_capable = (
             project is not None
             or workspace is not None
+            or resolved.project_context is not None
             or any(
-                binding.enabled and binding.id in ("projects", SANDBOX_CAPABILITY_ID)
+                binding.enabled and binding.id == SANDBOX_CAPABILITY_ID
                 for binding in spec.capabilities
             )
         )
@@ -6229,10 +6931,15 @@ class AgentRunnerService:
                     project,
                     execution_target=project_execution_target or "agent",
                 )
+            if resolved.project_context is not None:
+                resolved.project_context.port = project_workspace
             resources[PROJECT_WORKSPACE_RESOURCE] = project_workspace
             if workspace is not None and (local is None or local.folder is None):
                 resources[WORKSPACE_RESOURCE] = project_workspace.workspace
         hand_off: CallWorker | None = None
+        may_see_hidden_calls = approval_mode is not ApprovalMode.ASK_ALL or (
+            asked_by is not None and await self.registry.may_view_configuration(asked_by, agent)
+        )
         handed = [] if voice is None else handed_off(spec)
         if voice is not None and handed:
             call = voice.options
@@ -6247,6 +6954,7 @@ class AgentRunnerService:
                     model_spec,
                     organization_id=ctx.organization_id,
                     agent_id=agent.id,
+                    agent_version_id=run.agent_version_id,
                     run_id=run.id,
                     run_started_at=run.started_at or run.created_at,
                     conversation_id=run.conversation_id,
@@ -6259,7 +6967,6 @@ class AgentRunnerService:
                     routine_action_check=None if routine is None else routine.action_policy,
                     audience=audience,
                     run_person=run_person,
-                    person_pages=person_pages,
                     impersonated=impersonated,
                     acts_as_agent=runs_as_agent,
                     granted_scopes=DEFAULT_GRANTED_SCOPES,
@@ -6269,6 +6976,7 @@ class AgentRunnerService:
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+                    may_see_hidden_calls=may_see_hidden_calls,
                     shared_budget=run_budget.guard,
                     answering_call=call,
                 )
@@ -6406,11 +7114,34 @@ class AgentRunnerService:
                         desktop_environment.finish
                     )
 
+        # Resolved once per run; a resumed run keeps the snapshot its first turn read.
+        channel_context = (
+            restored_channel_context
+            if existing_run is not None
+            else ""
+            if channel_directory is None
+            else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
+        )
+        if channel_context:
+            resources[STANDING_TEXTS_RESOURCE].append(
+                StandingText(
+                    "channel_context",
+                    screen_channel_reference(channel_context, input_screen_for(spec)),
+                )
+            )
+
+        # Only the main answer reaches the rich chat renderer. By now the run's
+        # tool restrictions are final and the voice twin and delegates are separate.
+        if interactive_chat and not runs_as_agent and spec.output_schema is None:
+            spec = with_chat_presentation(spec)
+
         built = build_agent(
             spoken_spec if voice is not None else spec,
             model_spec,
             organization_id=ctx.organization_id,
+            conversation_project_id=project.id if project is not None else None,
             agent_id=agent.id,
+            agent_version_id=run.agent_version_id,
             run_id=run.id,
             run_started_at=run.started_at or run.created_at,
             conversation_id=run.conversation_id,
@@ -6419,7 +7150,6 @@ class AgentRunnerService:
             user_name=user_name,
             audience=audience,
             run_person=run_person,
-            person_pages=person_pages,
             impersonated=impersonated,
             acts_as_agent=runs_as_agent,
             granted_scopes=DEFAULT_GRANTED_SCOPES,
@@ -6444,8 +7174,19 @@ class AgentRunnerService:
                 *(() if computer_on_use is None else (computer_on_use,)),
                 *guard_for(routine_check, agent_id=agent.id),
                 *(() if routine is None else routine.tools_off(spec)),
+                *(
+                    (StaleProjectFiles(project_workspace),)
+                    if settings.PROJECT_STALE_FILE_NOTICES and project_workspace is not None
+                    else ()
+                ),
             ),
             agent_period_spend=agent_period_spend,
+            # The hourly breaker binds only work nobody is following (#3959).
+            agent_hour_spend=(
+                agent_hour_spend
+                if _unattended(ctx, surface=surface, routine=routine is not None)
+                else None
+            ),
             org_period_spend=org_period_spend,
             org_monthly_budget_usd=organization.monthly_budget_usd,
             run_limit_usd=run_limit_usd,
@@ -6453,6 +7194,7 @@ class AgentRunnerService:
             request_approval=None if organization_mcp_only else channel,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+            may_see_hidden_calls=may_see_hidden_calls,
             # Both from one read of the conversation (see
             # `_recorded_conversation_state`): the request overhead, without which
             # a one-request turn cannot tell a window with no room for a summary
@@ -6464,6 +7206,7 @@ class AgentRunnerService:
             test_bindings=test_bindings,
             voice=None if voice is None else voice.options,
             offer_setup_tools=not (answer_only or organization_mcp_only),
+            nobody_answers=_nobody_answers(channel, isolation),
         )
 
         # Both only assignable now, and both before the run starts. The guard and
@@ -6495,13 +7238,7 @@ class AgentRunnerService:
             mcp_origins=resolved.origins,
             workspace_at_start=started_with,
             automatic_outbound=surface not in _CHANNEL_SURFACES and channel_directory is None,
-            channel_context=(
-                restored_channel_context
-                if existing_run is not None
-                else ""
-                if channel_directory is None
-                else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
-            ),
+            channel_context=channel_context,
             history_provenance=history_provenance,
             shared_history=audience.room_key is not None or audience.shared_transcript,
             channel_authors=dict(restored_channel_authors or {}),
@@ -6518,6 +7255,7 @@ class AgentRunnerService:
                 for gap in briefed
                 if isinstance(gap, UnavailablePersonalService)
             ],
+            unavailable_skills=await self._unavailable_skill_notices(ctx, unavailable_skills),
             delegations=delegations,
             knowledge_searches=search_log,
             skill_uses=skill_log,
@@ -6535,6 +7273,7 @@ class AgentRunnerService:
                 personal_mcp_key_id=personal_mcp_key_id
                 if personal_mcp is not None and personal_mcp.required
                 else None,
+                provenance_user_id=provenance_user_id,
                 audience_user_id=audience.user_id,
                 audience_room_key=audience.room_key,
                 audience_writes_memory=audience.writes_memory,
@@ -6543,6 +7282,7 @@ class AgentRunnerService:
                 subject_is_publisher_fallback=subject_is_publisher_fallback,
                 runs_as_agent=runs_as_agent,
                 public_origin=public_origin,
+                quotes_others=quotes_others,
                 impersonated=impersonated,
             ),
             isolation=isolation,
@@ -6600,6 +7340,9 @@ class AgentRunnerService:
         routine_action_check: RoutineToolCheck | None = None,
         routine_sources: dict[UUID, McpSourceIdentity] | None = None,
         personal_mcp: _PersonalMcpDelegation | None = None,
+        with_the_person: bool,
+        read_alone: bool,
+        quotes_others: bool,
     ) -> SubagentRuntime | None:
         """The delegation tree this run may reach, or `None` if it delegates to none.
 
@@ -6636,6 +7379,10 @@ class AgentRunnerService:
                 exactly as its parent's is.
             answering_call: The call the tree works for, when it is a call's
                 text twin that delegates (#54): see `_Delegation.answering_call`.
+            with_the_person: The run's own audience terms for its MCP servers,
+                held by every delegate: see `_Delegation.with_the_person`.
+            read_alone: As `with_the_person`.
+            quotes_others: As `with_the_person`.
 
         Raises:
             BadRequestError: If a pin names a version that is gone, if a delegate
@@ -6686,6 +7433,9 @@ class AgentRunnerService:
             routine_check=routine_check,
             routine_action_check=routine_action_check,
             routine_sources=routine_sources,
+            with_the_person=with_the_person,
+            read_alone=read_alone,
+            quotes_others=quotes_others,
         )
         # `max_depth` counts levels of delegation *including this agent's own*, so
         # the budget left below this level is one less. The subtraction is the whole
@@ -7118,6 +7868,7 @@ class AgentRunnerService:
         )
         return ResolvedSubagent(
             name=specialist.name,
+            trace_content=spec.trace_content != "none",
             description=specialist.description,
             build=_delegate_builder(
                 delegation,
@@ -7332,6 +8083,9 @@ class AgentRunnerService:
             personal_sources=delegation.routine_sources,
             organization_sources=delegation.routine_sources,
             taken_names=taken_tool_names(runnable),
+            with_the_person=delegation.with_the_person,
+            read_alone=delegation.read_alone,
+            quotes_others=delegation.quotes_others,
             # The run's own person, as for the parent: on a resume `ctx` is the
             # approver's, and a delegate must not carry their authority either.
             platform_credential=await self._platform_credential(
@@ -7354,12 +8108,15 @@ class AgentRunnerService:
             sender_present=delegation.sender_present,
             stranger=delegation.runs_as_agent,
         )
-        runnable = _with_account_notes(runnable, resolved.accounts)
+        runnable, account_notes = _with_account_notes(runnable, resolved.accounts)
+        if account_notes:
+            delegate_resources[STANDING_TEXTS_RESOURCE] = account_notes
         secrets = await self.secrets.resolve_for_bindings(
             ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
         )
         return ResolvedSubagent(
             name=delegate.slug,
+            trace_content=runnable.trace_content != "none",
             # What the parent's model reads before deciding to delegate. The name
             # is the fallback because a delegate with no description still has to
             # be describable - "helper" gets ignored, but an empty string is not
@@ -7569,6 +8326,22 @@ class AgentRunnerService:
         if scope in SHARED_SCOPES:
             return True
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
+
+    async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+        """Whether people besides the person read the conversation: a chat in a
+        project, or one shared at all - a public link or a view share shows the
+        next turns as surely as an edit share does."""
+        if conversation_id is None:
+            return False
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        in_project = (
+            conversation is not None
+            and conversation.organization_id == ctx.organization_id
+            and conversation.project_id is not None
+        )
+        return in_project or await conversation_share_repo.has_reader_share(
+            self.db, conversation_id, organization_id=ctx.organization_id
+        )
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""
@@ -8013,6 +8786,7 @@ class AgentRunnerService:
                 # approver is looking at "send_email", not at "email".
                 tool_id=parked.tool_name,
                 tool_args=parked.tool_args,
+                tool_call_id=parked.tool_call_id,
                 capability_tool_id=parked.capability_tool_id,
                 context=parked.context,
                 account=parked.account,
@@ -8036,6 +8810,7 @@ class AgentRunnerService:
                     if parked.standing
                     else None
                 ),
+                plan_approval_id=parked.plan_approval_id,
             )
 
     @staticmethod
@@ -8141,6 +8916,7 @@ class AgentRunnerService:
         budget_scope: BudgetScope | None = None,
         budget: BudgetExceeded | None = None,
         partial_reason: PartialReason | None = None,
+        capture_trace: bool = True,
     ) -> AgentRun:
         """Record what the run consumed and how it ended.
 
@@ -8150,11 +8926,10 @@ class AgentRunnerService:
         reached however the run ended, and the run somebody most wants a trace for
         is the one that failed.
 
-        The id is read here rather than accepted as a parameter, which is what it
-        used to be. No caller ever passed one, so the write was guarded by a
-        condition that was always false and `AgentRunRead.logfire_trace_id` -
-        documented as a deep link into the trace - was null on every row ever
-        written (#206).
+        The execution scope keeps the span current here. If a checkpoint has no
+        saved parent, a traced resume saves its new trace ID and, if it parks
+        again, the parent for the next segment.
+        Set `capture_trace=False` when settling before execution begins.
 
         `paused_state` is what a parked run is resumed from. Passing nothing
         clears it, which is what makes a finished run un-resumable rather than
@@ -8297,6 +9072,9 @@ class AgentRunnerService:
             await agent_run_repo.record_workspace_origins(
                 self.db, run=prepared.run, origins=origins
             )
+        active_trace_id = current_trace_id() if capture_trace else None
+        if parked is not None and active_trace_id is not None:
+            parked.traceparent = current_traceparent()
         finished = await agent_run_repo.finish_run(
             self.db,
             run=prepared.run,
@@ -8310,12 +9088,15 @@ class AgentRunnerService:
             ended_at=datetime.now(UTC),
             error=error,
             partial_reason=partial_reason if status == RunStatus.COMPLETED else None,
-            logfire_trace_id=current_trace_id(),
+            # A missing ID leaves both fields untouched, including a previous segment's destination.
+            logfire_trace_id=active_trace_id,
+            logfire_project_url=prepared.built.logfire_project_url,
             paused_state=None if parked is None else parked.model_dump(mode="json"),
             # Added to what the run's earlier segments counted: a resumed run is
             # the same row, built again with a fresh tally.
             tool_args_repaired=(prepared.run.tool_args_repaired or 0)
             + prepared.built.repairs.count,
+            held_back_calls=prepared.approvals.held_back,
             cache_busts=cache.busts,
             cache_expiries=cache.expiries,
             cache_missed_tokens=cache.missed_tokens,
@@ -8504,6 +9285,7 @@ class AgentRunnerService:
                     for specialist in prepared.stash.registered.get(None, [])
                 ],
                 "plan": plan,
+                "stopped_plans": sorted(prepared.approvals.stopped_plans, key=str),
                 "generated_files": sorted(prepared.built.deps.generated_files),
                 "code_checkpoints": dict(prepared.built.deps.code_continuations.checkpoints),
                 "selected_project_id": None
@@ -8715,6 +9497,7 @@ class AgentRunnerService:
         structured: list[dict[str, Any]] | None = None,
         run_limit_usd: Decimal | None = None,
         public_origin: bool = False,
+        quotes_others: bool = False,
         parks_questions: bool = False,
         steering: SteeringInbox | None = None,
         aside: bool = False,
@@ -8787,6 +9570,7 @@ class AgentRunnerService:
 
         `public_origin` says an outsider supplied the input, so no member is
         behind the run - see :meth:`prepare`.
+        `quotes_others` says the input quotes other people - see :meth:`prepare`.
 
         `output_schema` asks for an answer of that shape in place of the
         version's own, and `structured` is filled with the answer as an object
@@ -8819,6 +9603,8 @@ class AgentRunnerService:
         caller learns which run to read (#2121). The other surfaces answer a
         failure their own way and keep the original exception.
         """
+        if attachments and conversation_id is not None:
+            await check_chat_files(self.db, attachments, conversation_id=conversation_id)
         if aside:
             # Said as the person asked it; told to the model as a side question.
             said = prompt if said is None else said
@@ -8827,7 +9613,6 @@ class AgentRunnerService:
             ctx,
             agent_id,
             surface=surface,
-            said=said,
             conversation_id=conversation_id,
             channel_key=channel_key,
             memory_room_key=memory_room_key,
@@ -8845,6 +9630,7 @@ class AgentRunnerService:
             output_schema=output_schema,
             run_limit_usd=run_limit_usd,
             public_origin=public_origin,
+            quotes_others=quotes_others,
             aside=aside or result_only,
             organization_mcp_only=organization_mcp_only,
             decision_model=decision_model,
@@ -8874,15 +9660,24 @@ class AgentRunnerService:
         assembled: str | list[Any] = prompt
         attachment_context: str | None = None
         if attachments:
+            can_parse = prepared.spec.skip_document_text_companions or (
+                prepared.workspace is not None and prepared.workspace.parses_documents
+            )
             router = AttachmentRouter(
                 prepared.workspace.workspace if prepared.workspace is not None else None,
-                can_parse=prepared.spec.skip_document_text_companions
-                or (prepared.workspace is not None and prepared.workspace.parses_documents),
+                can_parse=can_parse,
                 # Screened before a file is written, not only once the run starts
                 # (#2559): a refused file must not outlive its turn.
                 screen=input_edge,
             )
-            assembled = await router.build_prompt(prompt, attachments)
+            # Read the way this agent reads documents (#3986); the rows stay as stored.
+            read = await turn_files(
+                attachments,
+                organization_id=prepared.run.organization_id,
+                spec=prepared.spec,
+                reads_originals=can_parse and prepared.workspace is not None,
+            )
+            assembled = await router.build_prompt(prompt, read)
             attachment_context = router.context or None
             if redacts and attachment_context is not None:
                 attachment_context = scrubbed(attachment_context)
@@ -8959,7 +9754,7 @@ class AgentRunnerService:
         """
         if (
             for_decision
-            and not ctx.has(Perm.APPROVALS_DECIDE)
+            and not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
             and not answers_for(ctx, run.user_id)
         ):
             raise AuthorizationError(
@@ -9184,6 +9979,8 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
+        # The park wrote `ended_at`; resuming clears it, so read it while the claim holds it.
+        parked_at = run.ended_at or run.updated_at or run.created_at
         if live_surface is not None and (
             run.surface != RunSurface.WEB.value
             or run.user_id != ctx.user_id
@@ -9200,12 +9997,20 @@ class AgentRunnerService:
                 message="This run was parked without the state needed to continue it",
                 details={"run_id": str(run_id)},
             )
-        if ctx.api_key_id is not None and _started_by_a_person(run):
+        if ctx.api_key_id is not None and started_by_a_person(run):
             raise AuthorizationError(
                 message="A run a person started is continued from a session, not with an API key",
                 details={"run_id": str(run_id)},
             )
         state = PausedRunState.model_validate(run.paused_state)
+        if state.admitted_as.approval_mode is ApprovalMode.APPROVE_EVERYTHING:
+            if not answers_for(ctx, run.user_id):
+                raise AuthorizationError(
+                    message="Only the person who approved this run can resume it."
+                )
+            await self._allowed_approval_mode(
+                ctx, state.admitted_as.approval_mode, surface=RunSurface(run.surface)
+            )
         if state.delegations and "project_delegation_pinned" not in state.model_fields_set:
             raise BadRequestError(
                 message="This delegated run paused before workspace target pinning was available. Start a new turn instead of replaying its pending tools.",
@@ -9258,6 +10063,11 @@ class AgentRunnerService:
             plan.results.calls[question] = given.get(question, DECLINED)
 
         agent, spec = await self._parked_spec(ctx, run)
+        asked_by = (
+            await self._ask_all_owner(ctx, run, agent=agent, spec=spec)
+            if state.admitted_as.approval_mode is ApprovalMode.ASK_ALL
+            else None
+        )
         # The continuation traces where the original did: the environment that
         # routed the run still owns its observability.
         spec = await self._with_environment_observability(
@@ -9303,10 +10113,18 @@ class AgentRunnerService:
             # path where somebody had said no (#1326), and read a direct message
             # as a channel (#1343).
             approval_mode=state.admitted_as.approval_mode,
+            asked_by=asked_by,
             local=state.admitted_as.local,
             project_execution_target=state.admitted_as.project_execution_target,
             model_profile_id=state.admitted_as.model_profile_id,
             expected_history_provenance=state.history_provenance,
+            # Older pauses only have the run owner or, for a deleted session
+            # owner, the saved audience. Never substitute the approver.
+            restored_provenance_user_id=(
+                state.admitted_as.provenance_user_id
+                or run.user_id
+                or state.admitted_as.audience_user_id
+            ),
             acts_for_sender=state.admitted_as.acts_for_sender and run.user_id is not None,
             personal_mcp_key_id=state.admitted_as.personal_mcp_key_id,
             # Whose run this is, not who is resuming it. An approver is allowed
@@ -9334,6 +10152,7 @@ class AgentRunnerService:
                 "public_origin" not in state.admitted_as.model_fields_set
                 and RunSurface(run.surface) is RunSurface.SCHEDULE
             ),
+            quotes_others=state.admitted_as.quotes_others,
             impersonated=state.admitted_as.impersonated,
             extra_toolsets=None,
             exposure=exposure,
@@ -9353,6 +10172,8 @@ class AgentRunnerService:
             already_spent=plan.spent,
             already_started=plan.started,
             already_continuing=plan.continuing,
+            carded_continuations=plan.carded,
+            already_stopped_plans=state.stopped_plans,
             # The specialists each level kept before it parked, rebuilt into that
             # level's fresh registry before the replay so `task` reaches them again.
             # `None` is the run's own agent, off the flat state list; a nested
@@ -9388,7 +10209,7 @@ class AgentRunnerService:
             )
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
-        prepared.built.ledger.book(_spend_already_booked(run))
+        prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
         # What the run made before parking is still its own: the starting image a
         # parked `generate_video` names was drawn earlier in this same run.
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
@@ -9465,6 +10286,7 @@ class AgentRunnerService:
                     on_run_open=opened,
                     check_model_request=check_model_request,
                     stream=frames.drive if frames is not None else None,
+                    traceparent=state.traceparent,
                 )
                 if await self._settle_unrun_approvals(run, plan.results):
                     await self.db.commit()
@@ -9483,7 +10305,9 @@ class AgentRunnerService:
             # Cancellation may arrive while the trace opens, before `_run`
             # takes responsibility for terminal accounting and workspace cleanup.
             if run.status == RunStatus.RUNNING.value:
-                await self.finish(prepared, status=RunStatus.CANCELLED, paused_state=None)
+                await self.finish(
+                    prepared, status=RunStatus.CANCELLED, paused_state=None, capture_trace=False
+                )
                 await self.db.commit()
             if await self._settle_unrun_approvals(run, plan.results):
                 await self.db.commit()
@@ -9530,7 +10354,7 @@ class AgentRunnerService:
                 run.user_id == ctx.user_id
                 or (
                     run.status == RunStatus.AWAITING_APPROVAL.value
-                    and ctx.has(Perm.APPROVALS_DECIDE)
+                    and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
                 )
             )
         )
@@ -9552,7 +10376,7 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        decider = ctx.has(Perm.APPROVALS_DECIDE) and run.status in (
+        decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and run.status in (
             RunStatus.AWAITING_APPROVAL.value,
             RunStatus.CANCELLED.value,
         )
@@ -9908,7 +10732,7 @@ class AgentRunnerService:
             )
         if run.user_id != ctx.user_id:
             raise AuthorizationError(message="Only the person it asked can answer this question")
-        if ctx.api_key_id is not None and _started_by_a_person(run):
+        if ctx.api_key_id is not None and started_by_a_person(run):
             raise AuthorizationError(
                 message="A run a person started is answered from a session, not with an API key",
                 details={"run_id": str(run_id)},
@@ -10027,17 +10851,35 @@ class AgentRunnerService:
                 )
             decided[tool_call_id] = (
                 ApprovalGranted(
-                    tool_args=approval.tool_args, decided_by=approval.decided_by_user_id
+                    tool_args=approval.tool_args,
+                    decided_by=approval.decided_by_user_id,
+                    on_card=True,
                 )
                 if approval.status == ApprovalStatus.APPROVED.value
-                else ApprovalRejected(note=approval.note)
+                else ApprovalRejected(note=approval.note, on_card=True)
             )
             # "Approved" here means "let this call reach the tool pipeline", not
             # "do it": the gate is the only place allowed to decide that, and it
             # reads the verdict above. Denying here instead would give refusals
             # two sources of truth.
             approved_args[tool_call_id] = approval.tool_args
-        return decided, _resume_plan(state, approved_args)
+        plan = _resume_plan(state, approved_args)
+        # A delegate numbers its calls separately, so a row is this continuation's
+        # only when the same level asked it, named the way the row names its asker.
+        asked_by = {frame.task_id: frame.subagent for frame in state.delegations}
+        level = {
+            call: None if parent is None else asked_by.get(parent, "")
+            for call, parent in plan.continuing.items()
+        }
+        carded = frozenset(
+            approval.tool_call_id
+            for approval in approvals
+            if approval.decided_via == ApprovalDecidedVia.CLICK.value
+            and approval.capability_tool_id == "task"
+            and approval.tool_call_id in level
+            and approval.subagent_name == level[approval.tool_call_id]
+        )
+        return decided, replace(plan, carded=carded)
 
     async def _test_connections(
         self, ctx: AuthContext, *, environment_id: UUID | None
@@ -10089,6 +10931,11 @@ class AgentRunnerService:
         merged = ObservabilitySpec(
             token_secret_id=token_secret_id,
             service_name=environment.service_name or (base.service_name if base else None),
+            # Only the agent's own token has corresponding project slugs.
+            organization=base.organization
+            if base and environment.logfire_token_secret_id is None
+            else None,
+            project=base.project if base and environment.logfire_token_secret_id is None else None,
             environment=environment.name,
             content=base.content if base else "full",
         )
@@ -10213,6 +11060,7 @@ class AgentRunnerService:
         on_run_open: Callable[[AgentRun], Awaitable[None]] | None = None,
         check_model_request: Callable[[AsyncSession], Awaitable[None]] | None = None,
         on_segment: Callable[[RunSegment], Awaitable[None]] | None = None,
+        traceparent: str | None = None,
     ) -> RunSegment:
         """Execute the agent and account for it, however it ends.
 
@@ -10291,288 +11139,308 @@ class AgentRunnerService:
         model_content = (
             None if said is None else screened_copy(said, attachment_context, input_edge)
         )
-        try:
-            message_history = await ConversationService(self.db).history_for_provenance(
-                message_history, prepared.history_provenance
-            )
-            message_history = screen_history(message_history, input_edge)
-            prepared.model_context_check = model_context_check(
-                prepared.run.conversation_id, message_history, check_model_request
-            )
-            if isinstance(message_history, ModelHistory):
-                await check_history_snapshot(self.db, prepared.run.conversation_id, message_history)
-            if on_run_open is not None:
-                await on_run_open(prepared.run)
-            await self.db.commit()
-            await change_feed.publish_run(
-                prepared.run, "created" if deferred_tool_results is None else "updated"
-            )
-            # Stamped alive while the model works, so a process dying under it
-            # is noticed in minutes (`app.services.run_heartbeat`).
-            async with (
-                run_heartbeat(prepared.run.id),
-                task_execution(
-                    prepared.admitted_as.conversation_task_id,
-                    prepared.run.organization_id,
-                    prepared.run.id,
-                ),
-            ):
-                result = await self._answer(
-                    prepared,
-                    user_prompt=user_prompt,
-                    message_history=message_history,
-                    deferred_tool_results=deferred_tool_results,
-                    stream=stream,
+        with run_span(prepared.run.id, prepared.built.agent.instrument, traceparent=traceparent):
+            try:
+                message_history = await ConversationService(self.db).history_for_provenance(
+                    message_history, prepared.history_provenance
                 )
-            # `new_messages`, not `all_messages`: a resumed run is handed
-            # everything up to the park as history, and the wider list would
-            # write the first attempt's calls again under the same run.
-            if not isinstance(result.output, DeferredToolRequests) and not prepared.shared_history:
-                # A room or edit-shared chat may expose the visible answer, but
-                # its next author must not inherit this person's private tool data.
-                # Offloaded before it is stored, if the agent asked for it. The
-                # chat runner does the same with the same helper: hooking one of
-                # the two gave the capability to the WebSocket chat and to
-                # nothing else (#55).
-                history_snapshot = bounded_stored_history(
-                    await offloaded_history(
-                        prepared.built.capabilities,
-                        dump_messages(
-                            without_standing_instructions(
-                                result.all_messages(), channel_authors=prepared.channel_authors
-                            )
-                        ),
+                message_history = screen_history(message_history, input_edge)
+                prepared.model_context_check = model_context_check(
+                    prepared.run.conversation_id, message_history, check_model_request
+                )
+                if isinstance(message_history, ModelHistory):
+                    await check_history_snapshot(
+                        self.db, prepared.run.conversation_id, message_history
                     )
+                if on_run_open is not None:
+                    await on_run_open(prepared.run)
+                await self.db.commit()
+                await change_feed.publish_run(
+                    prepared.run, "created" if deferred_tool_results is None else "updated"
                 )
-            new_messages = result.new_messages()
-            called = tool_calls_in(
-                new_messages,
-                identities=prepared.built.deps.tool_identities,
-                definitions=prepared.built.deps.tool_definitions,
-                scripts=prepared.built.deps.code_continuations.script_calls,
-                omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
-            )
-            # And what the *inherited* calls returned. On a resume the approved
-            # call was made by the previous execution, so only its return is new -
-            # `tool_calls_in` has nothing to hang it on and drops it, which left
-            # the one call a person reviewed as the one call with no recorded
-            # output anywhere (agenticos#506).
-            settled = settled_calls_in(new_messages)
-            settled_apps = settled_apps_in(new_messages)
-            status, output, structured, paused = _classify_output(
-                result,
-                parked=prepared.checkpointed_approvals(),
-                history_revision=message_history.revision
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_frontier=message_history.frontier
-                if isinstance(message_history, ModelHistory)
-                else None,
-                history_provenance=prepared.history_provenance,
-                live=prepared.stash.live,
-            )
-            if status is RunStatus.COMPLETED:
-                partial_reason = _partial_reason(result, prepared.stash.live)
-            if paused is not None:
-                paused.tool_identities = {
-                    call.tool_call_id: ToolIdentity(call.tool_id, call.presentation_kind)
-                    for call in called
-                }
-                logger.info(
-                    "Run %s parked on %d approval(s)", prepared.run.id, len(paused.tool_call_ids)
-                )
-            finished_cleanly = True
-        except ChannelTurnStopped as exc:
-            if exc.reason == "lease_lost":
-                terminal_owned = False
-                raise asyncio.CancelledError("Channel execution lease lost") from exc
-            status = RunStatus.CANCELLED
-            error = str(exc)
-            finished_cleanly = True
-        except ConversationTaskStopped:
-            status = RunStatus.CANCELLED
-            error = "This background topic is no longer active."
-            finished_cleanly = True
-        except asyncio.CancelledError:
-            # The caller went away, or a delegation this run sits under was
-            # stopped. Cancelled is not failed, and the tokens spent up to here
-            # were still spent.
-            status = RunStatus.CANCELLED
-            logger.info("Run %s cancelled", prepared.run.id)
-            raise
-        except BudgetExceeded as exc:
-            # Not a malfunction - the platform working. Recorded separately so
-            # an operator filtering for problems does not wade through it.
-            status = RunStatus.BUDGET_EXCEEDED
-            error = str(exc)
-            budget_scope = exc.scope
-            budget = exc
-            logger.info("Run %s stopped by budget: %s", prepared.run.id, exc)
-            finished_cleanly = True
-        except GuardrailBlocked as exc:
-            # A refusal, not a malfunction - its own status for the same reason
-            # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
-            # the content that tripped it, so it is safe to store on the row.
-            status = RunStatus.GUARDRAIL_BLOCKED
-            error = str(exc)
-            logger.info("Run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
-            finished_cleanly = True
-        except ToolLoopStopped as exc:
-            # The guard warned the model and it looped again - the platform
-            # stopping a run that was spending for nothing, not a malfunction.
-            status = RunStatus.LOOP_STOPPED
-            error = str(exc)
-            logger.info("Run %s stopped for looping: %s", prepared.run.id, exc)
-            finished_cleanly = True
-        except Exception as exc:
-            error = run_failure_summary(exc)
-            logger.exception("Agent run %s failed", prepared.run.id)
-            raise
-        finally:
-            # None of this terminal-persistence sequence may replace the
-            # exception that ended the run. A `stop` cancels the turn, and any of
-            # these writes raising - a serialization failure, a constraint the
-            # delegation savepoints did not catch, a connection dropped mid-turn -
-            # would otherwise surface as a failed turn instead of a cancelled one
-            # (#235); the commit is only the last of them, and `finish`/`record`
-            # hit the same connection first. If the run ended cleanly there is
-            # nothing else wrong, so a persistence failure does surface. Committed
-            # here rather than left to the session context: that exit rolls back
-            # on any exception and is skipped entirely by a cancellation, so a run
-            # that failed, was stopped or ran out of budget would otherwise vanish
-            # from the history somebody opens.
-            if not terminal_owned:
-                await self.db.rollback()
-            else:
-                try:
-                    await self.finish(
+                # Stamped alive while the model works, so a process dying under it
+                # is noticed in minutes (`app.services.run_heartbeat`).
+                async with (
+                    run_heartbeat(prepared.run.id),
+                    task_execution(
+                        prepared.admitted_as.conversation_task_id,
+                        prepared.run.organization_id,
+                        prepared.run.id,
+                    ),
+                ):
+                    result = await self._answer(
                         prepared,
-                        status=status,
-                        error=error,
-                        paused_state=paused,
-                        budget_scope=budget_scope,
-                        budget=budget,
-                        partial_reason=partial_reason,
+                        user_prompt=user_prompt,
+                        message_history=message_history,
+                        deferred_tool_results=deferred_tool_results,
+                        stream=stream,
                     )
-                    if prepared.run.status == RunStatus.FAILED.value:
-                        status = RunStatus.FAILED
-                        paused = None
-                    # So a run that failed, parked or was stopped still says what was
-                    # asked and what it managed to do.
-                    message_id = await self.transcript.record(
-                        prepared.run,
-                        prompt=said,
-                        model_content=model_content,
-                        answer=output,
-                        attachments=attachments,
-                        steers=None if status is RunStatus.GUARDRAIL_BLOCKED else steers,
-                        # Replayed after the prompt on every later turn, where the input
-                        # edge no longer looks: a refused turn keeps none of it (#2578).
-                        attachment_context=(
-                            None if status is RunStatus.GUARDRAIL_BLOCKED else attachment_context
-                        ),
-                        tool_calls=called,
-                        settled=settled,
-                        settled_apps=settled_apps,
-                        scripts=prepared.built.deps.code_continuations.script_calls,
-                        omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
-                        # So the step the run stopped on reads "awaiting approval" when
-                        # the conversation is read back, not as a call that ran (#601).
-                        parked=frozenset(paused.tool_call_ids.values()) if paused else frozenset(),
-                        question_tool_call_ids=paused.questions if paused else (),
-                        model_label=prepared.built.model_label,
-                        mcp_origins=prepared.mcp_origins,
-                        draft_tools=draft_tool_names(prepared.spec),
-                        # The last request's own size, for the anchor a replayed history
-                        # is measured against - see `build_message_history`.
-                        context_used_tokens=prepared.built.context.latest,
-                    )
-                    # After the rows, because what is stored beside a summary is how
-                    # far it reaches: recorded before them it would stop short of this
-                    # turn and replay it twice. A channel thread is long-lived and
-                    # never rolls over, so without this every message past the window
-                    # buys its own summary of a history one turn longer (#49).
-                    if prepared.run.conversation_id is not None:
-                        conversations = ConversationService(self.db)
-                        if history_snapshot is not None and message_id is not None:
-                            await conversations.keep_summary(
-                                prepared.run.conversation_id,
-                                history_snapshot,
-                                expected_revision=message_history.revision
-                                if isinstance(message_history, ModelHistory)
-                                else None,
-                                expected_frontier=message_history.frontier
-                                if isinstance(message_history, ModelHistory)
-                                else None,
-                                through_message_id=str(message_id),
-                                provenance=prepared.history_provenance,
-                            )
-                        # On every turn, not only a summarising one: it is what the
-                        # *next* turn needs before it has a response of its own.
-                        if prepared.built.context.overhead is not None:
-                            await conversations.keep_overhead(
-                                prepared.run.conversation_id, prepared.built.context.overhead
-                            )
-                        # How far the reminder cadence advanced this turn, so the next
-                        # one resumes it. Only when the counter has moved off zero,
-                        # which it does exactly when a reminders capability ran this
-                        # turn or a previous one recorded it - so an agent that has
-                        # none never writes an empty blob, and `keep_reminder_state`
-                        # skips a value unchanged since it was seeded.
-                        if prepared.built.reminder_state.request_count:
-                            await conversations.keep_reminder_state(
-                                prepared.run.conversation_id,
-                                prepared.built.reminder_state.snapshot(),
-                            )
-                        await self.keep_plan(prepared, status=status)
-                    if deferred_tool_results is not None:
-                        from app.services.routine_delivery import RoutineDeliveryService
-
-                        await RoutineDeliveryService(self.db).queue(prepared.run, answer=output)
-
-                    # Persist required handback in the same transaction as this segment,
-                    # including failures and cancellations. Delivery never replays tools.
-                    if on_segment is not None:
-                        await on_segment(
-                            RunSegment(
-                                output=output,
-                                channel_destination=prepared.channel_destination,
-                                run=prepared.run,
-                                tool_calls=called,
-                                settled=settled,
-                                structured=structured,
-                                delegations=tuple(prepared.delegations),
-                                generated_files=frozenset(prepared.built.deps.generated_files),
-                                outbound=tuple(prepared.outbound),
-                            )
+                # `new_messages`, not `all_messages`: a resumed run is handed
+                # everything up to the park as history, and the wider list would
+                # write the first attempt's calls again under the same run.
+                if (
+                    not isinstance(result.output, DeferredToolRequests)
+                    and not prepared.shared_history
+                ):
+                    # A room or edit-shared chat may expose the visible answer, but
+                    # its next author must not inherit this person's private tool data.
+                    # Offloaded before it is stored, if the agent asked for it. The
+                    # chat runner does the same with the same helper: hooking one of
+                    # the two gave the capability to the WebSocket chat and to
+                    # nothing else (#55).
+                    history_snapshot = bounded_stored_history(
+                        await offloaded_history(
+                            prepared.built.capabilities,
+                            dump_messages(
+                                without_standing_instructions(
+                                    result.all_messages(), channel_authors=prepared.channel_authors
+                                )
+                            ),
                         )
-                    await self.db.commit()
-                    await change_feed.publish_run(prepared.run, "updated")
-                except Exception:
-                    if finished_cleanly:
-                        raise
-                    logger.exception(
-                        "Could not persist the terminal state of run %s", prepared.run.id
                     )
+                new_messages = run_messages(result)
+                called = tool_calls_in(
+                    new_messages,
+                    identities=prepared.built.deps.tool_identities,
+                    definitions=prepared.built.deps.tool_definitions,
+                    scripts=prepared.built.deps.code_continuations.script_calls,
+                    omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
+                )
+                # And what the *inherited* calls returned. On a resume the approved
+                # call was made by the previous execution, so only its return is new -
+                # `tool_calls_in` has nothing to hang it on and drops it, which left
+                # the one call a person reviewed as the one call with no recorded
+                # output anywhere (agenticos#506).
+                settled = settled_calls_in(new_messages)
+                settled_apps = settled_apps_in(new_messages)
+                status, output, structured, paused = _classify_output(
+                    result,
+                    parked=prepared.checkpointed_approvals(),
+                    history_revision=message_history.revision
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_frontier=message_history.frontier
+                    if isinstance(message_history, ModelHistory)
+                    else None,
+                    history_provenance=prepared.history_provenance,
+                    live=prepared.stash.live,
+                )
+                if status is RunStatus.COMPLETED:
+                    partial_reason = _partial_reason(result, prepared.stash.live)
+                if paused is not None:
+                    paused.tool_identities = {
+                        call.tool_call_id: ToolIdentity(
+                            call.tool_id, call.presentation_kind, call.ui_visibility
+                        )
+                        for call in called
+                    }
+                    logger.info(
+                        "Run %s parked on %d approval(s)",
+                        prepared.run.id,
+                        len(paused.tool_call_ids),
+                    )
+                finished_cleanly = True
+            except ChannelTurnStopped as exc:
+                if exc.reason == "lease_lost":
+                    terminal_owned = False
+                    raise asyncio.CancelledError("Channel execution lease lost") from exc
+                status = RunStatus.CANCELLED
+                error = str(exc)
+                finished_cleanly = True
+            except ConversationTaskStopped:
+                status = RunStatus.CANCELLED
+                error = "This background topic is no longer active."
+                finished_cleanly = True
+            except asyncio.CancelledError:
+                # The caller went away, or a delegation this run sits under was
+                # stopped. Cancelled is not failed, and the tokens spent up to here
+                # were still spent.
+                status = RunStatus.CANCELLED
+                logger.info("Run %s cancelled", prepared.run.id)
+                raise
+            except BudgetExceeded as exc:
+                # Not a malfunction - the platform working. Recorded separately so
+                # an operator filtering for problems does not wade through it.
+                status = RunStatus.BUDGET_EXCEEDED
+                error = str(exc)
+                budget_scope = exc.scope
+                budget = exc
+                logger.info("Run %s stopped by budget: %s", prepared.run.id, exc)
+                finished_cleanly = True
+            except GuardrailBlocked as exc:
+                # A refusal, not a malfunction - its own status for the same reason
+                # `BUDGET_EXCEEDED` is. The message names the edge and the refusal, not
+                # the content that tripped it, so it is safe to store on the row.
+                status = RunStatus.GUARDRAIL_BLOCKED
+                error = str(exc)
+                logger.info("Run %s blocked by a %s guardrail", prepared.run.id, exc.edge)
+                finished_cleanly = True
+            except ToolLoopStopped as exc:
+                # The guard warned the model and it looped again - the platform
+                # stopping a run that was spending for nothing, not a malfunction.
+                status = RunStatus.LOOP_STOPPED
+                error = str(exc)
+                logger.info("Run %s stopped for looping: %s", prepared.run.id, exc)
+                finished_cleanly = True
+            except Exception as exc:
+                error = run_failure_summary(exc)
+                logger.exception("Agent run %s failed", prepared.run.id)
+                raise
+            finally:
+                # None of this terminal-persistence sequence may replace the
+                # exception that ended the run. A `stop` cancels the turn, and any of
+                # these writes raising - a serialization failure, a constraint the
+                # delegation savepoints did not catch, a connection dropped mid-turn -
+                # would otherwise surface as a failed turn instead of a cancelled one
+                # (#235); the commit is only the last of them, and `finish`/`record`
+                # hit the same connection first. If the run ended cleanly there is
+                # nothing else wrong, so a persistence failure does surface. Committed
+                # here rather than left to the session context: that exit rolls back
+                # on any exception and is skipped entirely by a cancellation, so a run
+                # that failed, was stopped or ran out of budget would otherwise vanish
+                # from the history somebody opens.
+                if not terminal_owned:
+                    await self.db.rollback()
+                else:
+                    try:
+                        await self.finish(
+                            prepared,
+                            status=status,
+                            error=error,
+                            paused_state=paused,
+                            budget_scope=budget_scope,
+                            budget=budget,
+                            partial_reason=partial_reason,
+                        )
+                        if prepared.run.status == RunStatus.FAILED.value:
+                            status = RunStatus.FAILED
+                            paused = None
+                        # So a run that failed, parked or was stopped still says what was
+                        # asked and what it managed to do.
+                        message_id = await self.transcript.record(
+                            prepared.run,
+                            prompt=said,
+                            model_content=model_content,
+                            answer=output,
+                            attachments=attachments,
+                            steers=None if status is RunStatus.GUARDRAIL_BLOCKED else steers,
+                            # Replayed after the prompt on every later turn, where the input
+                            # edge no longer looks: a refused turn keeps none of it (#2578).
+                            attachment_context=(
+                                None
+                                if status is RunStatus.GUARDRAIL_BLOCKED
+                                else attachment_context
+                            ),
+                            tool_calls=called,
+                            settled=settled,
+                            settled_apps=settled_apps,
+                            scripts=prepared.built.deps.code_continuations.script_calls,
+                            omitted_scripts=prepared.built.deps.code_continuations.omitted_script_calls,
+                            # So the step the run stopped on reads "awaiting approval" when
+                            # the conversation is read back, not as a call that ran (#601).
+                            parked=frozenset(paused.tool_call_ids.values())
+                            if paused
+                            else frozenset(),
+                            question_tool_call_ids=paused.questions if paused else (),
+                            model_label=prepared.built.model_label,
+                            mcp_origins=prepared.mcp_origins,
+                            draft_tools=draft_tool_names(prepared.spec),
+                            # The last request's own size, for the anchor a replayed history
+                            # is measured against - see `build_message_history`.
+                            context_used_tokens=prepared.built.context.latest,
+                        )
+                        # After the rows, because what is stored beside a summary is how
+                        # far it reaches: recorded before them it would stop short of this
+                        # turn and replay it twice. A channel thread is long-lived and
+                        # never rolls over, so without this every message past the window
+                        # buys its own summary of a history one turn longer (#49).
+                        if prepared.run.conversation_id is not None:
+                            conversations = ConversationService(self.db)
+                            if history_snapshot is not None and message_id is not None:
+                                await conversations.keep_summary(
+                                    prepared.run.conversation_id,
+                                    history_snapshot,
+                                    expected_revision=message_history.revision
+                                    if isinstance(message_history, ModelHistory)
+                                    else None,
+                                    expected_frontier=message_history.frontier
+                                    if isinstance(message_history, ModelHistory)
+                                    else None,
+                                    through_message_id=str(message_id),
+                                    provenance=prepared.history_provenance,
+                                )
+                            # On every turn, not only a summarising one: it is what the
+                            # *next* turn needs before it has a response of its own.
+                            if prepared.built.context.overhead is not None:
+                                await conversations.keep_overhead(
+                                    prepared.run.conversation_id, prepared.built.context.overhead
+                                )
+                            # How far the reminder cadence advanced this turn, so the next
+                            # one resumes it. Only when the counter has moved off zero,
+                            # which it does exactly when a reminders capability ran this
+                            # turn or a previous one recorded it - so an agent that has
+                            # none never writes an empty blob, and `keep_reminder_state`
+                            # skips a value unchanged since it was seeded.
+                            if prepared.built.reminder_state.request_count:
+                                await conversations.keep_reminder_state(
+                                    prepared.run.conversation_id,
+                                    prepared.built.reminder_state.snapshot(),
+                                )
+                            await self.keep_plan(prepared, status=status)
+                        if deferred_tool_results is not None:
+                            from app.services.routine_delivery import RoutineDeliveryService
 
-        return RunSegment(
-            output=output,
-            channel_destination=prepared.channel_destination,
-            run=prepared.run,
-            tool_calls=called,
-            settled=settled,
-            structured=structured,
-            delegations=tuple(prepared.delegations),
-            generated_files=frozenset(prepared.built.deps.generated_files),
-            message_id=message_id,
-            outbound=tuple(prepared.outbound),
-        )
+                            await RoutineDeliveryService(self.db).queue(prepared.run, answer=output)
+
+                        # Persist required handback in the same transaction as this segment,
+                        # including failures and cancellations. Delivery never replays tools.
+                        if on_segment is not None:
+                            await on_segment(
+                                RunSegment(
+                                    output=output,
+                                    channel_destination=prepared.channel_destination,
+                                    run=prepared.run,
+                                    tool_calls=called,
+                                    settled=settled,
+                                    settled_visibility=_settled_visibility(
+                                        settled, prepared.built.deps.tool_identities
+                                    ),
+                                    structured=structured,
+                                    delegations=tuple(prepared.delegations),
+                                    generated_files=frozenset(prepared.built.deps.generated_files),
+                                    outbound=tuple(prepared.outbound),
+                                )
+                            )
+                        await self.db.commit()
+                        await change_feed.publish_run(prepared.run, "updated")
+                    except Exception:
+                        if finished_cleanly:
+                            raise
+                        logger.exception(
+                            "Could not persist the terminal state of run %s", prepared.run.id
+                        )
+
+            return RunSegment(
+                output=output,
+                channel_destination=prepared.channel_destination,
+                run=prepared.run,
+                tool_calls=called,
+                settled=settled,
+                settled_visibility=_settled_visibility(
+                    settled, prepared.built.deps.tool_identities
+                ),
+                structured=structured,
+                delegations=tuple(prepared.delegations),
+                generated_files=frozenset(prepared.built.deps.generated_files),
+                message_id=message_id,
+                outbound=tuple(prepared.outbound),
+            )
 
     async def run_chat_askers(
         self, ctx: AuthContext, run_ids: Sequence[UUID]
     ) -> dict[UUID, ChatAskerRead]:
         """The channel account that asked, without attributing it to the publisher."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions", details={"required": [Perm.RUNS_VIEW.value]}
             )
@@ -10732,7 +11600,7 @@ class AgentRunnerService:
         limit: int = 100,
         whole_conversation: bool = False,
         for_model: bool = False,
-    ) -> tuple[AgentRun, list[Message], int]:
+    ) -> tuple[AgentRun, list[Message | MessageRead], int]:
         """One run, and the turns it produced - authorized, not owned.
 
         `whole_conversation` widens the read to every turn of the thread the run
@@ -10772,8 +11640,9 @@ class AgentRunnerService:
         the human transcript retains its complete history by default.
 
         Returns:
-            The run, its turns oldest-first, and the total number of them - the
-            last so a paged read still knows the size of the whole.
+            The run, its turns oldest-first with the calls the reader may see
+            (:mod:`app.services.tool_visibility`), and the total number of them -
+            the last so a paged read still knows the size of the whole.
 
         Raises:
             NotFoundError: The run is not in the caller's organization - whether
@@ -10784,7 +11653,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10816,7 +11685,7 @@ class AgentRunnerService:
             total = await conversation_repo.count_messages_by_run(
                 self.db, run.id, for_model=for_model
             )
-        return run, messages, total
+        return run, await ConversationService(self.db).shown_calls(messages, ctx), total
 
     async def get_run_attachment(self, ctx: AuthContext, run_id: UUID, file_id: UUID) -> ChatFile:
         """One file that arrived with a turn of this run - authorized as the run is.
@@ -10846,7 +11715,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10896,7 +11765,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10910,7 +11779,8 @@ class AgentRunnerService:
         configuration_allowed = (
             await self.registry.may_view_configuration(ctx, agent)
             if agent is not None
-            else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL
+            else ctx.user_id is not None
+            and PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) is Scope.ALL
         )
         if not configuration_allowed:
             return RunManifest(
@@ -10966,7 +11836,7 @@ class AgentRunnerService:
         and their prompts carry a dataset's name, guidance and knowledge. A run records
         no dataset, so reading any of it needs view access to every dataset.
         """
-        if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return {}
         sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
@@ -10995,9 +11865,13 @@ class AgentRunnerService:
         - `rating_comment` is the most recent down rating's comment, or absent.
           The panel shows "what people said was wrong", so an up rating's note is
           not it, and when more than one person objected the latest word is shown.
+        - `reactions` are the emoji people put on the turn, grouped as the chat
+          shows them. They are not ratings and count for nothing in quality
+          numbers; Activity shows them beside the thumbs so a reader sees what
+          the people in the chat said about the answer.
 
         Every id in `message_ids` gets an entry, so a caller can attach the result
-        to each turn without a membership test; a turn nobody rated maps to three
+        to each turn without a membership test; a turn nobody rated maps to
         empty answers, which is how a plain turn stays indistinguishable from a
         rated one until somebody actually rated it.
         """
@@ -11016,11 +11890,13 @@ class AgentRunnerService:
         comments = await message_rating_repo.get_down_rating_comments_for_messages(
             self.db, message_ids=message_ids
         )
+        reactions = await reactions_by_message(self.db, message_ids, ctx.user_id)
         return {
             message_id: {
                 "user_rating": user_ratings.get(message_id),
                 "rating_count": counts.get(message_id),
                 "rating_comment": comments.get(message_id),
+                "reactions": reactions.get(message_id, []),
             }
             for message_id in message_ids
         }
@@ -11035,11 +11911,9 @@ class AgentRunnerService:
         the row regardless, because it is useful to anybody with Logfire access
         even with no URL in the product.
 
-        Resolved per run rather than once per deployment because
-        `ObservabilitySpec` exists to send *one agent's* traces to a client's own
-        project - so a link built from the deployment's slugs would point at a
-        project that does not contain this run. The agent's own slugs win; the
-        deployment's are the fallback for every agent that redirects nothing.
+        New runs record the chosen exporter alongside the trace ID. An empty
+        string means the destination was unknown. Only legacy rows have NULL.
+        Avoid guessing past environment settings for those older traces.
 
         Offered on the detail read only. Resolving it needs the version's stored
         spec, which is a lookup per row, and a list of fifty runs has no use for
@@ -11050,21 +11924,41 @@ class AgentRunnerService:
         boundary - a spec fetched by id alone would be one place a listing could
         widen.
         """
-        if run.logfire_trace_id is None:
+        if run.organization_id != ctx.organization_id or run.logfire_trace_id is None:
+            return None
+        if run.logfire_project_url is not None:
+            if not run.logfire_project_url:
+                return None
+            return f"{run.logfire_project_url}?q=trace_id%3D%27{run.logfire_trace_id}%27"
+        if run.environment_id is not None:
             return None
         organization, project = settings.LOGFIRE_ORGANIZATION, settings.LOGFIRE_PROJECT
+        observability = _observability_of(run.test_spec) if run.test_spec is not None else None
         if run.agent_version_id is not None:
             version = await agent_repo.get_version(
                 self.db, run.agent_version_id, organization_id=ctx.organization_id
             )
-            observability = None if version is None else _observability_of(version.spec)
-            if observability is not None and observability.organization and observability.project:
-                organization, project = observability.organization, observability.project
+            if version is None:
+                return None
+            observability = _observability_of(version.spec)
+        if observability is not None and observability.token_secret_id is not None:
+            organization, project = observability.organization, observability.project
         if not organization or not project:
             return None
         return (
             f"{settings.LOGFIRE_BASE_URL.rstrip('/')}/{organization}/{project}"
             f"?q=trace_id%3D%27{run.logfire_trace_id}%27"
+        )
+
+    async def window_spend(
+        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+    ) -> OrganizationSpend:
+        """Use UTC month boundaries for charges retained after run deletion."""
+        return await organization_spend_breakdown(
+            self.db,
+            ctx.organization_id,
+            since.astimezone(UTC) if since.tzinfo else since.replace(tzinfo=UTC),
+            until=until,
         )
 
     async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:

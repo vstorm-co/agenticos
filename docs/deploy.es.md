@@ -1,5 +1,5 @@
 ---
-source_sha: "bea7bc691289"
+source_sha: "bc9888ca51e9"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -440,7 +440,7 @@ IPv6. Instala la plantilla dentro del contexto `http`, por ejemplo como
 `/etc/nginx/conf.d/agenticos.conf`, y ejecuta `nginx -t` antes de recargar.
 
 El host de la API y las rutas multipart enumeradas de la consola fijan
-`client_max_body_size 55m;`: el mayor de
+`client_max_body_size 105m;`: el mayor de
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` y
 `ML_MAX_UPLOAD_SIZE_MB`, más 5 MiB para el formato multipart. Aumenta los límites
 del proxy en **ambos** hosts cuando subas el mayor ajuste. Nginx permite solo
@@ -844,6 +844,7 @@ al pasar.
 | **Código** | Despliega el commit anterior: `workflow_dispatch` con su sha, o `scripts/deploy.sh`. Las imágenes siguen en el registro, así que esto es una descarga y no una construcción. Un commit sin imágenes `sha-<short>` - más antiguo que `images.yml`, o con su ejecución perdida - se publica primero con `gh workflow run images.yml --ref main -f sha=<commit>`; el despliegue nombra ese comando cuando se rinde de esperar |
 | **Esquema** | `agenticos db downgrade --revision=-1`, y después despliega el código que le corresponde |
 | **Datos** | `pg_restore` del volcado, y después comprueba la migración que el código espera |
+| **Servicio de sandbox** | Vuelve con el código: los archivos compose de la release anterior nombran su `sandboxd`, así que despliega desde esa etiqueta, como hace `scripts/deploy.sh`. Los workspaces y perfiles de Browser conservados se quedan en `SANDBOX_WORKSPACE_ROOT`. Un host con el actualizador sigue su [guía del operador](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#returning-to-the-previous-sandboxd) |
 
 Volver el código atrás **a través de una migración es una decisión, no un
 comando**. El código antiguo se encuentra con un esquema que nunca ha visto; si

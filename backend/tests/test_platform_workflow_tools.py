@@ -192,15 +192,25 @@ async def test_the_catalog_is_discovered_before_full_step_schemas_are_read() -> 
     api.request = AsyncMock(return_value={"items": [entry], "total": 1})
     tools = {tool.name: tool for tool in platform_tools(api)}
     brief = await tools["list_workflow_nodes"].function()
+    api.request.assert_awaited_with("GET", "/workflows/node-catalog", params={"compact": True})
     assert brief["items"][0]["id"] == "http.request"
     assert "config_schema" not in brief["items"][0]
     full = await tools["get_workflow_node"].function(definition_id="http.request", section="full")
+    api.request.assert_awaited_with(
+        "GET", "/workflows/node-catalog", params={"definition_id": "http.request"}
+    )
     assert full["id"] == "http.request" and "config_schema" in full
+    api.request.return_value = {"items": [entry, {**entry, "version": 2}], "total": 2}
+    assert (await tools["get_workflow_node"].function("http.request"))["version"] == 2
+    assert (await tools["get_workflow_node"].function("http.request", version=1))["version"] == 1
     api.refuse.return_value = {"error": "Missing"}
     assert await tools["get_workflow_node"].function(definition_id="made.up") == {
         "error": "Missing"
     }
     api.refuse.assert_called_once()
+    assert await tools["get_workflow_node"].function("http.request", version=99) == {
+        "error": "Missing"
+    }
 
 
 @pytest.mark.parametrize(

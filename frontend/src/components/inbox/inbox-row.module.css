@@ -1,13 +1,18 @@
+/* Keep the title readable when the action needs its own row. */
 .row {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.5rem 0.75rem;
   padding: 1rem;
+  border-radius: var(--radius-xl);
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 150ms ease;
 }
-.row:hover {
-  background: color-mix(in oklab, var(--color-muted) 40%, transparent);
+@media (hover: hover) {
+  .row:hover {
+    background: color-mix(in oklab, var(--color-muted) 40%, transparent);
+  }
 }
 .mark {
   width: 2.25rem;
@@ -35,18 +40,38 @@
   overflow-wrap: anywhere;
 }
 .actions {
-  grid-column-start: 2;
+  grid-column-start: 3;
+  grid-row-start: 1;
+  align-self: start;
+  margin-top: -0.375rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
   min-width: 0;
 }
+@media (width < 48rem) {
+  .row:has(.actions.controls) {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+  .row .actions.controls {
+    grid-column: 2;
+    grid-row: 2;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    margin-top: 0.125rem;
+  }
+}
 .approvalRow {
   padding: 1rem;
 }
 .approvalRow [data-approval-actions] {
-  justify-content: flex-end;
+  justify-content: flex-start;
+}
+/* A phone keeps the decision small and under what it decides, not a row of
+   full-height buttons pushed to the right. */
+.approvalRow [data-approval-actions] > button {
+  min-block-size: 2.25rem;
 }
 @media (min-width: 640px) {
   .row,
@@ -55,21 +80,15 @@
   }
 }
 @container inbox (min-width: 42rem) {
-  .row {
-    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
-  }
   .approvalRow [data-approval-body] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  /* The actions sit level with the title, where the eye starts the row. */
   .approvalRow [data-approval-actions] {
-    align-self: center;
+    align-self: start;
+    justify-content: flex-end;
     max-inline-size: 19rem;
-  }
-  .actions {
-    grid-column-start: 3;
-    grid-row-start: 1;
-    align-self: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -87,5 +106,15 @@
 @media (pointer: coarse) {
   .controls :is(button, a) {
     min-block-size: 2.75rem;
+  }
+}
+
+@media (width < 40rem) {
+  .approvalRow {
+    border-radius: var(--radius-xl);
+  }
+  .row {
+    gap: 0.375rem 0.625rem;
+    padding: 0.875rem 0.75rem;
   }
 }

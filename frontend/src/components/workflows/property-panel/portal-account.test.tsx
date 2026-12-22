@@ -21,8 +21,11 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
   useSecrets: () => ({ kinds: [], create: { mutateAsync: state.create, isPending: false } }),
   usePermissions: () => ({
+    scopeOf: () => (state.canManage ? "shared" : "none"),
     can: (permission: string) =>
-      permission === Perm.secretsEdit ? state.canStore : state.canManage,
+      permission === Perm.secretsEdit || permission === Perm.secretsCreate
+        ? state.canStore
+        : state.canManage,
   }),
   usePortals: () => ({ items: state.items, isLoading: state.isLoading }),
   usePortalPollInterval: () => ({ mutateAsync: state.save, isPending: false }),
@@ -52,6 +55,16 @@ const outlook = (action: string) => ({
   action,
 });
 
+const outlookMark = (canWrite: boolean) => ({
+  portal: {
+    key: "microsoft",
+    name: "Outlook",
+    connect_blocked_by: null,
+    connection_covers_write_scopes: canWrite,
+  },
+  action: "create",
+});
+
 const assign = vi.fn();
 beforeEach(() => {
   state.canManage = true;
@@ -64,10 +77,94 @@ beforeEach(() => {
 });
 
 describe("PortalAccount", () => {
+  it.each(["trigger.gmail", "trigger.outlook"])(
+    "asks for a portal grant when %s only has a native account",
+    (trigger) => {
+      const source = trigger === "trigger.gmail" ? gmail("create") : outlook("create");
+      state.items = [
+        {
+          ...source,
+          portal: {
+            ...source.portal,
+            connection_id: "native",
+            connection_choices: [{ id: "native" }],
+          },
+        },
+      ];
+      render(<PortalAccount account={ACCOUNT_TRIGGERS[trigger]!} />);
+      expect(screen.queryByRole("button", { name: "Use another account" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Connect" })).toBeVisible();
+    },
+  );
+
+  it("explains missing OAuth setup even when a native mailbox is available", () => {
+    const source = gmail("create", "oauth_app_secret");
+    state.items = [
+      {
+        ...source,
+        portal: {
+          ...source.portal,
+          connection_id: "native",
+          connection_choices: [{ id: "native" }],
+        },
+      },
+    ];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.gmail"]!} />);
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+    expect(screen.getByRole("link")).toBeVisible();
+  });
+
   it("says a connected mailbox is read", () => {
     state.items = [gmail("create")];
     render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.gmail"]!} />);
     expect(screen.getByText(/mailbox is connected/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Use another account" })).toBeVisible();
+  });
+
+  it.each([
+    ["trigger.gmail", gmail("create"), "https://google/consent"],
+    ["trigger.outlook", outlook("create"), "https://microsoft/consent"],
+    ["outlook.message.mark", outlookMark(true), "https://microsoft/consent"],
+  ])(
+    "reconnects a connected %s mailbox with another account, once confirmed",
+    async (trigger, item, consent) => {
+      state.items = [item];
+      vi.mocked(portalConnectUrl).mockResolvedValue(consent);
+      render(<PortalAccount account={ACCOUNT_TRIGGERS[trigger]!} />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Use another account" }));
+      expect(screen.getByText(/the current account is replaced/)).toBeVisible();
+      expect(assign).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+      expect(portalConnectUrl).toHaveBeenCalledWith(item);
+      expect(assign).toHaveBeenCalledWith(consent);
+    },
+  );
+
+  it("keeps the current account when switching is cancelled", async () => {
+    state.items = [outlook("create")];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.outlook"]!} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Use another account" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(portalConnectUrl).not.toHaveBeenCalled();
+    expect(screen.queryByText(/the current account is replaced/)).toBeNull();
+  });
+
+  it("offers no other account to a member without mcp:manage, nor for GitHub", () => {
+    state.canManage = false;
+    state.items = [outlook("create")];
+    const { unmount } = render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.outlook"]!} />);
+    expect(screen.queryByRole("button", { name: "Use another account" })).toBeNull();
+    unmount();
+
+    state.canManage = true;
+    state.items = [
+      { portal: { key: "github", name: "GitHub", connect_blocked_by: null }, action: "create" },
+    ];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.github"]!} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -168,7 +265,7 @@ describe("PortalAccount", () => {
     state.items = [outlook("create")];
     const { unmount } = render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.outlook"]!} />);
     expect(screen.getByText(/Microsoft 365 mailbox is connected/)).toBeVisible();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
     unmount();
 
     state.items = [outlook("connect")];
@@ -182,6 +279,33 @@ describe("PortalAccount", () => {
     state.items = [outlook("reauthorize")];
     render(<PortalAccount account={ACCOUNT_TRIGGERS["trigger.outlook"]!} />);
     expect(screen.getByText(/needs connecting again/)).toBeVisible();
+  });
+
+  it("asks to reconnect an Outlook grant that may only read, for the step that marks mail", async () => {
+    state.items = [outlookMark(false)];
+    vi.mocked(portalConnectUrl).mockResolvedValue("https://microsoft/consent");
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/connected to read only/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(assign).toHaveBeenCalledWith("https://microsoft/consent");
+  });
+
+  it("asks for no reconnect once the Outlook grant may change mail", () => {
+    state.items = [outlookMark(true)];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/this step may change its mail/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Reconnect" })).toBeNull();
+  });
+
+  it("hides reconnecting for writing from a member without mcp:manage", () => {
+    state.canManage = false;
+    state.items = [outlookMark(false)];
+    render(<PortalAccount account={ACCOUNT_TRIGGERS["outlook.message.mark"]!} />);
+
+    expect(screen.getByText(/connected to read only/)).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("hides connecting the Outlook mailbox from a member without mcp:manage", () => {

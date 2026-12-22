@@ -78,6 +78,21 @@ async def get_level(
     return max(levels, key=GRANT_ORDER.__getitem__) if levels else None
 
 
+async def discussion_access(
+    db: AsyncSession, organization_id: UUID, user_id: UUID, artifact_id: UUID
+) -> set[str]:
+    """Combine the member's direct and current group permissions, just like access to the page."""
+    rows = await db.scalars(
+        select(ResourceGrant.discussion).where(
+            ResourceGrant.organization_id == organization_id,
+            ResourceGrant.resource_type == "artifact",
+            ResourceGrant.resource_id == artifact_id,
+            _reaches_member(organization_id, user_id),
+        )
+    )
+    return {value for value in rows if value}
+
+
 async def list_shared_ids(
     db: AsyncSession,
     *,
@@ -140,6 +155,7 @@ async def upsert(
     resource_id: UUID,
     level: GrantLevel,
     created_by_user_id: UUID | None = None,
+    discussion: str | None = None,
 ) -> ResourceGrant:
     """Share a resource with a member, replacing any existing level."""
     result = await db.execute(
@@ -163,6 +179,7 @@ async def upsert(
         db.add(grant)
     else:
         grant.level = level.value
+    grant.discussion = discussion
     await db.flush()
     await db.refresh(grant)
     return grant
@@ -189,6 +206,21 @@ async def revoke(
     return bool(removed)
 
 
+async def revoke_for_member(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+    """Remove every grant made to this person in this organization, of any resource type.
+
+    Grants to a group they belong to are not touched: those go with the group
+    membership. Returns how many were removed.
+    """
+    return await _delete_rows(
+        db,
+        delete(ResourceGrant).where(
+            ResourceGrant.organization_id == organization_id,
+            ResourceGrant.subject_user_id == user_id,
+        ),
+    )
+
+
 async def upsert_for_group(
     db: AsyncSession,
     *,
@@ -198,6 +230,7 @@ async def upsert_for_group(
     resource_id: UUID,
     level: GrantLevel,
     created_by_user_id: UUID | None = None,
+    discussion: str | None = None,
 ) -> ResourceGrant:
     """Share a resource with a group, replacing any existing level."""
     result = await db.execute(
@@ -221,6 +254,7 @@ async def upsert_for_group(
         db.add(grant)
     else:
         grant.level = level.value
+    grant.discussion = discussion
     await db.flush()
     await db.refresh(grant)
     return grant

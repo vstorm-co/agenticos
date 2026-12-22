@@ -23,7 +23,6 @@ from app.agents.audience import RunAudience
 from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
-from app.agents.named_urls import addresses_named_in
 from app.agents.run_counts import CarriedRunCounts
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
@@ -97,6 +96,8 @@ class AgentDeps:
     # The thread the run answers in, where it has one. What a tool keeps between
     # turns is the conversation's, even in a sandbox several conversations share.
     conversation_id: UUID | None = None
+    # The conversation's admitted project, independent of temporary file selections.
+    conversation_project_id: UUID | None = None
     # A durable delegation or its result, assigned by the runner and restored on resume.
     conversation_task_id: UUID | None = None
 
@@ -113,9 +114,6 @@ class AgentDeps:
     # action needs a person refuses when this is `None`, so the default fails
     # closed - a deps built without it reaches nothing that needs one.
     run_person: UUID | None = None
-    # Page addresses that person wrote here, as `named_urls.page_address` spells them;
-    # `None` where nobody typed what the run reads, so no call is released for it.
-    person_pages: frozenset[str] | None = None
     phone_call_id: UUID | None = None
     tool_definitions: dict[str, ToolIdentity] = field(default_factory=dict)
     tool_identities: dict[str, ToolIdentity] = field(default_factory=dict)
@@ -211,13 +209,6 @@ class AgentDeps:
     carried_counts: CarriedRunCounts | None = None
     """What the parked run this one continues had counted: steps, tool calls, limits."""
 
-    def named_pages(self) -> frozenset[str] | None:
-        """The person's pages, with those in corrections they sent while this run worked."""
-        if self.person_pages is None:
-            return None
-        steered = () if self.steering is None else self.steering.delivered
-        return self.person_pages.union(*(addresses_named_in(text) for text in steered))
-
     def clone_for_subagent(self, max_depth: int = 0) -> AgentDeps:
         """The deps a delegated run gets.
 
@@ -293,12 +284,12 @@ class AgentDeps:
             user_name=self.user_name,
             acts_as_agent=self.acts_as_agent,
             run_person=self.run_person,
-            person_pages=self.named_pages(),
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,
             run_started_at=self.run_started_at,
             conversation_id=self.conversation_id,
+            conversation_project_id=self.conversation_project_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,
             redacts_question_secrets=self.redacts_question_secrets,

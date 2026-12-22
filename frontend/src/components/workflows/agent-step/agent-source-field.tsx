@@ -24,6 +24,7 @@ export function AgentSourceField({
   const pin: AgentVersionRef = {
     agent_id: typeof ref.agent_id === "string" ? ref.agent_id : null,
     version_id: typeof ref.version_id === "string" ? ref.version_id : null,
+    ...(ref.follow_live === true ? { follow_live: true } : {}),
   };
   return (
     <div className="space-y-3">

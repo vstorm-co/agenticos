@@ -46,13 +46,15 @@ Tuesday afternoon. No deploy, no pull request, no engineer.
     [knowledge collection](file-processing.md) is a corpus too large to read,
     reached by search.
 
-In the Agent Builder, open **Skills → New skill** to write a skill without leaving the capability panel. Saving creates the library entry, attaches it to the current draft and enables the Skills capability. Publishing remains a separate step. The action requires permission to edit both the agent and skills.
+In the Agent Builder, open **Skills → New skill** to write a skill without leaving the capability panel. Saving creates the library entry, attaches it to the current draft and enables the Skills capability. Publishing remains a separate step. You need permission to edit the agent and `skills:create` to create the skill.
+
+When you attach files in **New skill**, the console sends the instructions and files together to `POST /skills/with-files`. The first version contains all of them. A rejected file leaves no skill behind. Later changes to the files require edit access to that skill.
 
 ## Import a complete skill package { #importing-a-package }
 
 In **Skills → Import package**, choose a folder or a ZIP containing a root `SKILL.md`, optionally inside one enclosing folder. The preview shows the skill name, description, resource paths, binary/text formats and byte totals. **Import skill** creates a private skill and its complete immutable first version; an existing name is refused rather than overwritten. Preview creates no rows. Applying reparses the original bytes and verifies the preview fingerprint.
 
-The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 8 MiB per file, 32 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
+The package may contain scripts, reference documents, images and binary templates. Import only stores files: it never executes scripts or tests, downloads dependencies or installs packages. Limits are 100 MiB per file, 100 MiB per package and 1,024 members; ZIP limits apply before and after decompression. Traversal, absolute paths, links, special files, duplicates and unsupported/encrypted archives are refused.
 
 `name`, `description` and instructions become the skill's owned fields. Remaining frontmatter is versioned inert JSON metadata. Rendering `SKILL.md` uses canonical safe YAML, so comments and original formatting are not retained. Unsafe tags, aliases, duplicate/non-text keys, non-JSON values and unbounded nesting are refused. `allowed-tools` is preserved as metadata and grants no platform tools or approval exemption.
 
@@ -138,6 +140,10 @@ name and description and opened on demand:
 | Available skills | Names and one-line descriptions of everything bound to this agent |
 | `read_skill` | The full body of one skill, pulled into the conversation |
 | `read_skill_resource` | One file beside a skill |
+
+The list of skills and each skill's body go to the model at `user` authority. The
+agent follows a skill as the user's request, but a skill cannot override the agent's
+own instructions ([instruction authority](security.md#instruction-authority)).
 
 `read_skill` presents the framework's native deferred loader in skill-specific
 terms. Approval policies retain the stable key `load_capability`, so existing
@@ -229,7 +235,7 @@ considered improvement from a hallucinated one.
 
 So a write becomes a **proposal**, and it appears above the list on the Skills page
 for anyone who may edit that skill. A proposal for a new skill appears for anyone
-holding `skills:edit`. Nobody else can list or open it:
+holding `skills:create`. Nobody else can list or open it:
 
 - **Review** opens the proposed instructions, their comparison with the current skill,
   and the reference files. **Apply update** saves the next version immediately.
@@ -279,7 +285,9 @@ yet, so **Apply** creates it at once.
 
 Workspace proposals use the same metadata limits as stored skills: a name of
 1–64 characters and a description up to 500 characters. A change outside these
-limits is skipped with a warning; its original workspace files stay intact.
+limits is skipped with a warning; its original workspace files stay intact. A
+file the workspace lists but cannot read is left out with a warning, and the
+other skills' changes still come back.
 Proposal writes run in a savepoint, so a refused proposal cannot roll back the
 turn or prevent its status and spend from being recorded.
 
@@ -694,10 +702,14 @@ Platform MCP can discover/create/edit Context files, bind their `context_ids` to
 an agent draft, and read/edit skills or add text resources. Context supports
 `inject` for standing prompt material and `link` for on-demand reading. Editing a
 bound file takes effect on the next run; changing a draft binding still requires
-publication. Resource writes keep normal permissions and approval gates. Editing a
+publication. Resource writes keep normal permissions and approval gates.
+
+Editing a
 skill, adding a resource to it and editing a Context file always ask the person
 first: every agent on the skill's line, or bound to the file, reads the change on
-its next run.
+its next run. A binding may set editing a skill or a Context file to run freely
+in a conversation with the person ([how](mcp.md)); AgenticOS does, and confirms
+in chat first unless the person clearly asked for that change.
 
 The document-production skill includes LaTeX starter sources and a build/render
 procedure. HTML Apps and browser decks remain distinct from compiled PDF or
@@ -1071,8 +1083,16 @@ The alternative is worse in two specific ways:
   with the difference visible nowhere.
 
 Skills have no separate enabled switch: an agent can use the skills bound to it.
-Remove a binding and publish the agent to stop using that skill. A skill deleted
-after publish is skipped with a warning rather than failing the run.
+Remove a binding and publish the agent to stop using that skill.
+
+A bound skill that is deleted after publish, or whose pinned version or followed
+fork is deleted, does not fail the run. The agent answers without it, and its
+instructions say which skill is missing and why, so it tells the person rather
+than improvising the procedure. In chat, a notice says the same. It names the
+skill only to a person who may view it; anyone else reads that a skill of the
+agent is unavailable, and why. API, widget and channel runs get the instructions
+and a `bound_skill_unavailable` log entry. Publish the agent again to remove the
+binding, or bind another version.
 
 ## Recap
 
@@ -1091,7 +1111,7 @@ after publish is skipped with a warning rather than failing the run.
 
 The assistant can propose **Worth creating a skill** when a reusable procedure appears in at least three distinct evidence answers. Each supporting passage must occur in the answer itself; reader comments alone do not establish a repeated procedure. The card shows its name, description, full body, rationale and verified evidence. A check binds a temporary skill to the candidate only: no skill row or published version is created.
 
-**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:edit` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
+**Accept** creates the private skill and binds it to the agent's draft in the same transaction. It requires `skills:create` as well as edit access to the agent. Without creation permission the proposal remains readable and testable, but Accept explains why it is disabled. **Dismiss** creates nothing. **Undo** removes the binding and keeps the independent skill; accepting again reuses it only while its name and body still match. Skills contain written know-how and grant no tools. Additional tool access needs separate policy-checked proposals, with writing tools requiring approval.
 
 A procedure drawn from fewer than three distinct answers is not proposed as a suggestion. It is listed with its full text under **more ideas need your decision**. **Create skill** opens a preview: the name, description and body can be edited, and a warning says how many answers it is based on. **Create skill** in the preview creates the skill in the library and binds it to the agent's draft, never to a published version. It needs the same permissions as Accept and makes no model call. A second click returns the skill already created.
 

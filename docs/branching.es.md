@@ -1,5 +1,5 @@
 ---
-source_sha: "98b351796193"
+source_sha: "25ba8e1da2d4"
 ---
 
 # Ramas y qué las protege { #branches-and-what-protects-them }
@@ -298,7 +298,11 @@ un camino de release que nadie sabe describir.
 
 El backend corre semanalmente, con los frameworks de agentes agrupados aparte de
 todo lo demás — se mueven rápido y este código está pensado para seguirles el
-paso. El frontend corre mensualmente, tras un enfriamiento de siete días.
+paso. `fastmcp` y `fastmcp-slim` forman un grupo propio: `fastmcp` no contiene
+código y fija `fastmcp-slim` a su propia versión, una fijación que el override de
+uv del backend sustituye, así que ambos se proponen juntos y
+`tests/test_fastmcp_override.py` falla si se separan. El frontend corre
+mensualmente, tras un enfriamiento de siete días.
 
 Dependabot propone actualizaciones de las dependencias **directas**. Todo lo que
 cuelga de ellas se mueve solo cuando una directa se lo lleva por delante, y por eso
@@ -307,6 +311,30 @@ el lock entero — paquetes transitivos incluidos —, ejecuta la suite completa
 él y abre una issue si eso rompe algo. No se hace commit de nada; la actualización
 se tira junto con el runner. `make deps-upgrade-all` es lo mismo en local, y es la
 manera de reproducir una issue roja salida de ahí.
+
+Los frameworks de agentes tienen además una comprobación más estrecha, solo para
+ellos. `pydantic-ai-slim` fija `pydantic-graph` de forma exacta y
+`pydantic-ai-harness` fija slim de forma exacta, así que los tres se mueven como
+una sola tupla, y `pydantic-ai-skills` se apoya en ambos; el grupo
+`agent-frameworks` contiene los cuatro. `.github/workflows/agent-frameworks.yml`
+ejecuta `make test-agent-frameworks` (Code Mode y sus checkpoints, guardrails y
+revisores, Skills, delegación anidada) en dos variantes: con la tupla que fija el
+lock y con la más reciente que permite el resto del lock. `pydantic-monty` se
+queda en su versión fijada en ambas, porque mover Monty tiene que tener en cuenta
+los checkpoints de Code Mode en pausa.
+
+Se ejecuta cada semana y a mano, como `dependency-freshness.yml`, y también en
+un pull request o un push a `main` que cambie `backend/pyproject.toml` o
+`backend/uv.lock`, incluida una actualización de frameworks de Dependabot.
+Ambas pruebas se ejecutan también al cambiar los puntos de control de Code Mode,
+los filtros de entrada o la detección de bucles.
+
+El resumen del job nombra la tupla probada junto a la versión más reciente, y un
+fallo la nombra en su anotación. Cuando la versión más reciente no se resuelve,
+la variante `next` avisa y el resumen recoge la explicación del resolvedor. Para
+reproducir esa variante, ejecuta en `backend/` `uv lock --upgrade-package` para
+los cuatro paquetes del grupo y `uv sync --dev`, y luego
+`make test-agent-frameworks`.
 
 Dos cosas al respecto no son obvias, y ambas costaron tiempo antes de entenderse:
 

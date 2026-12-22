@@ -388,19 +388,20 @@ describe("OnboardingTour", () => {
     );
   });
 
-  it("offers the section's create flow when a '?' walk runs to its end", async () => {
-    // Every section's "?" ends by asking whether to make the thing the section
-    // is for - the re-entry into the interactive flows.
-    // The Skills walk ends on a skill's own page, which is where the reader is.
+  it.each([
+    ["/skills/skill-1", "create-skill"],
+    [ROUTES.SETTINGS_MEMORY, "create-memory"],
+    [ROUTES.SETTINGS_NOTIFICATIONS, null],
+  ])("offers the appropriate create flow when a '?' walk ends on %s", async (path, offer) => {
     servePermissions(OWNER);
-    nav.pathname = "/skills/skill-1";
+    nav.pathname = path;
     useOnboardingStore.setState({ isOpen: true, index: 99, mode: "page" });
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
     render(<OnboardingTour />, { wrapper });
     await waitFor(() => expect(spotlight.highlight).toHaveBeenCalled());
 
     act(() => shownStep().popover?.onNextClick?.(undefined, {} as DriveStep, {} as never));
-    expect(useOnboardingStore.getState().offer).toBe("create-skill");
+    expect(useOnboardingStore.getState().offer).toBe(offer);
   });
 
   it.each([
@@ -534,7 +535,7 @@ describe("the tables walk", () => {
     if (!useOnboardingStore.getState().isOpen) useOnboardingStore.getState().openTour();
     render(<OnboardingTour />, { wrapper });
 
-    await waitFor(() => expect(shownStep().popover?.title).toBe("Your tables"));
+    await waitFor(() => expect(shownStep().popover?.title).toBe("Start from a template"));
   });
 });
 
@@ -586,7 +587,7 @@ describe("OnboardingTour's light", () => {
     expect(activateTab).not.toHaveBeenCalled();
   });
 
-  it("spotlights deployment access on a phone without lighting its hidden tab", async () => {
+  it("activates the scrollable deployment access tab before spotlighting its setting", async () => {
     servePermissions(OWNER);
     nav.pathname = "/admin/settings";
     useOnboardingStore.setState({
@@ -605,7 +606,6 @@ describe("OnboardingTour's light", () => {
     try {
       render(
         <>
-          <style>{'[role="tablist"][aria-label="Deployment settings"] { display: none; }'}</style>
           <DeploymentSettingsLayout
             identity={<p>Identity fields</p>}
             access={
@@ -613,6 +613,7 @@ describe("OnboardingTour's light", () => {
                 Password sign-in setting
               </button>
             }
+            files={null}
             notices={null}
             services={null}
             operations={null}
@@ -627,11 +628,9 @@ describe("OnboardingTour's light", () => {
       );
       const target = await screen.findByRole("button", { name: "Password sign-in setting" });
       await waitFor(() => expect(light.focus).toHaveBeenCalledWith(target));
-      expect(screen.getByRole("combobox", { name: "Deployment settings" })).toHaveTextContent(
-        "Access & accounts",
-      );
-      expect(pulse).not.toHaveBeenCalled();
-      expect(activateTab).toHaveBeenCalledWith(expect.any(HTMLElement), { moveFocus: false });
+      const access = screen.getByRole("tab", { name: "Access & accounts", selected: true });
+      expect(pulse).toHaveBeenCalledWith(access, expect.any(AbortSignal), expect.any(Number));
+      expect(activateTab).toHaveBeenCalledWith(access);
     } finally {
       window.history.replaceState(null, "", previousUrl);
       vi.mocked(waitForElement).mockImplementation(async () => ({}) as Element);

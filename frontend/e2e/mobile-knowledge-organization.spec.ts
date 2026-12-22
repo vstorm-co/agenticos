@@ -1,5 +1,12 @@
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowMatching, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  COLLEAGUE_EMAIL,
+  confirmItIsYou,
+  nowMatching,
+  submitDialog,
+  readWithoutModel,
+} from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
@@ -43,6 +50,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),
@@ -51,9 +59,13 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   const kb = await nowMatching(page.request, "/api/kb", (row) => row.name === name, name);
   const kbId = String(kb.id);
   await page.goto(`/rag/${kbId}`);
-  // On a phone the header's secondary actions, Edit among them, fold under ⋯.
+  // Keep the upload shortcut and put its one-off settings in the same sheet as Edit.
+  await expectTouchTarget(page.getByRole("button", { name: "Upload", exact: true }));
+  await expect(page.getByRole("button", { name: "Upload options", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "More page actions", exact: true }).click();
+  await expectTouchTarget(page.getByRole("button", { name: /Upload with different settings/ }));
   await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "More page actions" })).toBeHidden();
   const ingestion = page.getByRole("dialog");
   await ingestion.getByRole("button", { name: "Chunking and parsing details" }).click();
   await ingestion.getByLabel("Chunk size", { exact: true }).fill("1200");
@@ -125,7 +137,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     "Done",
   );
   const fileRow = page.getByRole("row").filter({ hasText: "refund-policy.txt" });
-  const preview = fileRow.getByRole("button", { name: "Preview file", exact: true });
+  const preview = fileRow.getByRole("button", { name: "refund-policy.txt", exact: true });
   const more = fileRow.getByRole("button", {
     name: "More actions for refund-policy.txt",
     exact: true,
@@ -135,18 +147,22 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     await expectTouchTarget(control);
     const action = await control.boundingBox();
     if (!action) throw new Error("Expected a visible document action");
+    expect(action.x).toBeGreaterThanOrEqual(0);
     expect(action.x + action.width).toBeLessThanOrEqual(320);
   };
   await expectFileActionFits(preview);
   await expectFileActionFits(more);
-  await preview.click();
+  await expect(preview).toHaveAccessibleDescription(/txt · \d+ B · 1 chunk/);
+  await preview.getByText(/1 chunk$/).tap();
   await expect(page.getByRole("dialog")).toContainText(policy);
-  await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const downloadPath = `**/api/kb/${kbId}/documents/*/download`;
   await page.route(downloadPath, (route) =>
     route.fulfill({ status: 403, json: { detail: "Controlled download refusal" } }),
   );
   await more.tap();
+  await expectFileActionFits(page.getByRole("menuitem", { name: "Preview file", exact: true }));
   await expectFileActionFits(download);
   await expectFileActionFits(page.getByRole("menuitem", { name: "Remove document", exact: true }));
   await download.click();
@@ -160,11 +176,9 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   const downloadedPath = await downloaded.path();
   expect(downloadedPath).not.toBeNull();
   expect(await readFile(downloadedPath!, "utf8")).toBe(policy);
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );
@@ -209,17 +223,12 @@ test("phone organization forms save identity, budget, voice and retention", asyn
     .getByRole("button", { name: "Change organization avatar", exact: true })
     .boundingBox();
   expect(avatarBounds!.x + avatarBounds!.width).toBeLessThanOrEqual(320);
-  const leave = async () => {
-    const workspace = page.getByRole("dialog", { name: "Edit workspace", exact: true });
-    if (await workspace.isVisible())
-      await workspace.getByRole("button", { name: "Close", exact: true }).click();
-    else
-      await page
-        .getByRole("navigation", { name: "Breadcrumb" })
-        .getByRole("link", { name: "Organizations", exact: true })
-        .click();
-  };
-  await leave();
+  const workspace = page.getByRole("dialog", { name: "Edit workspace", exact: true });
+  const closeWorkspace = () => workspace.getByRole("button", { name: "Close", exact: true }).tap();
+  const organizations = page
+    .getByRole("banner")
+    .getByRole("link", { name: "Organizations", exact: true });
+  await closeWorkspace();
   const guard = page.getByRole("dialog", { name: "You have unsaved changes" });
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
   await expect(field).toHaveValue(edited);
@@ -228,15 +237,17 @@ test("phone organization forms save identity, budget, voice and retention", asyn
       ? route.fulfill({ status: 409, json: { detail: "Organization changed elsewhere" } })
       : route.continue(),
   );
-  await leave();
+  await closeWorkspace();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(guard).toBeHidden();
   await expect(field).toHaveValue(edited);
   await page.unroute(`**/api/orgs/${org.id}`);
-  await leave();
+  await closeWorkspace();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Edit workspace", exact: true })).toBeHidden();
-  await leave();
+  await expect(workspace).toBeHidden();
+  await expect(page.getByRole("heading", { name: edited, exact: true })).toBeVisible();
+  await expectTouchTarget(organizations);
+  await organizations.tap();
   await expect(page).toHaveURL(/\/orgs$/);
   await page.goto(`${path}?tab=governance`);
   const budget = page.getByRole("textbox", { name: "Limit (USD)", exact: true });
@@ -245,23 +256,21 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   const length = page.getByRole("textbox", { name: "Max recording length", exact: true });
   await length.fill("8");
-  await leave();
+  await organizations.tap();
   await guard.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/orgs$/);
   await page.goto(`${path}?tab=profile`);
   await expect(field).toHaveValue(edited);
-  await page
-    .getByRole("dialog", { name: "Edit workspace", exact: true })
-    .getByRole("button", { name: "Close", exact: true })
-    .click();
+  await closeWorkspace();
   await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   await expect(length).toHaveValue("8");
   await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.goto(`/orgs/${org.id}/retention`);
-  const runs = page.getByRole("spinbutton", { name: "Runs and their manifests", exact: true });
-  await runs.fill("30");
+  // A period is picked from a list; 30 days is one of its presets.
+  const runs = page.getByRole("combobox", { name: "Runs and their manifests", exact: true });
+  await runs.selectOption("30");
   const back = () => sections.getByRole("link", { name: "Members", exact: true }).click();
   await back();
   await guard.getByRole("button", { name: "Stay", exact: true }).click();
@@ -282,17 +291,30 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await page.goto(`/orgs/${org.id}/retention`);
   await expect(runs).toHaveValue("30");
   await page.goto(path);
-  await page.getByRole("button", { name: "Invite teammate", exact: true }).click();
-  const invitation = page.getByRole("dialog");
+  // Wait for the member list to replace its empty state before opening the menu.
+  await expect(
+    page
+      .getByRole("region", { name: "Members", exact: true })
+      .getByRole("button", { name: /^Details for / })
+      .first(),
+  ).toBeVisible();
+  const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
+  await expect(invite).toHaveAttribute("aria-haspopup", "menu");
+  await invite.tap();
+  const inviteByEmail = page.getByRole("menuitem", { name: "Invite teammate", exact: true });
+  await expectTouchTarget(inviteByEmail);
+  await inviteByEmail.tap();
+  const invitation = page.getByRole("dialog", { name: "Invite member", exact: true });
   await invitation
     .getByRole("textbox", { name: "Email address", exact: true })
     .fill("phone-review@example.invalid");
-  const inviteSubmit = invitation.getByRole("button", {
-    name: /Send invitation|Invite member|Send invite/,
-    exact: false,
-  });
-  await expect(inviteSubmit).toBeVisible();
+  const inviteSubmit = invitation.getByRole("button", { name: "Send invite", exact: true });
+  await expect(inviteSubmit).toBeEnabled();
+  await expectTouchTarget(inviteSubmit);
   await invitation.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(invitation).toBeHidden();
+  await organizations.tap();
+  await expect(page).toHaveURL(/\/orgs$/);
   await switchOrg(page, "Personal");
   await confirmItIsYou(page);
   expect((await page.request.delete(`/api/orgs/${org.id}`)).ok()).toBe(true);
@@ -309,33 +331,41 @@ test("phone member actions stay in view and removal waits for confirmation", asy
   const colleague = await nowMatching(
     page.request,
     `/api${path}`,
-    (row) => row.email === "colleague@example.com",
+    (row) => row.email === COLLEAGUE_EMAIL,
     "seeded colleague",
   );
   await page.goto(path);
-  const row = page.getByRole("row").filter({ hasText: "colleague@example.com" });
-  await expect(row).toBeVisible();
-  const details = row.getByRole("button", { name: "Details for Colleague", exact: true });
-  await details.click();
-  const member = page.getByRole("dialog", { name: "Colleague", exact: true });
-  await expect(member).toContainText("colleague@example.com");
-  const remove = member.getByRole("button", { name: "Remove Colleague", exact: true });
+  const details = page
+    .getByRole("region", { name: "Members", exact: true })
+    .getByRole("button", { name: "Details for Colleague", exact: true });
+  await expectTouchTarget(details);
+  await details.tap();
+  // The sheet is titled with the name over the email.
+  const member = page.getByRole("dialog", { name: /^Colleague\b/ });
+  await expect(member.getByText(COLLEAGUE_EMAIL, { exact: true })).toBeVisible();
+  const role = member.getByRole("combobox", {
+    name: `Role for ${COLLEAGUE_EMAIL}`,
+    exact: true,
+  });
+  const fits = async (controls: Locator[]) => {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const control of controls) {
+        const bounds = await control.boundingBox();
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+        await expectTouchTarget(control);
+      }
+    }
+  };
+  await fits([role]);
+  // Removing and forgetting are on the sheet's own tab, each beside what it does.
+  await member.getByRole("tab", { name: "Account actions", exact: true }).click();
+  const remove = member.getByRole("button", { name: "Remove from organization", exact: true });
   const forget = member.getByRole("button", {
     name: "Forget what agents know about Colleague",
     exact: true,
   });
-  const role = member.getByRole("combobox", {
-    name: "Role for colleague@example.com",
-    exact: true,
-  });
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 740 });
-    for (const control of [remove, forget, role]) {
-      const bounds = await control.boundingBox();
-      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      await expectTouchTarget(control);
-    }
-  }
+  await fits([remove, forget]);
   await forget.click();
   const forgetDialog = page.getByRole("dialog", {
     name: "Forget what agents know about Colleague",
@@ -361,5 +391,6 @@ test("phone member actions stay in view and removal waits for confirmation", asy
   await expect(removalDialog).toBeVisible();
   await removalDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await member.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(row).toBeVisible();
+  await expect(member).toBeHidden();
+  await expect(details).toBeVisible();
 });

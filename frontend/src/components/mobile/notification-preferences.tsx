@@ -19,7 +19,7 @@ import {
 } from "@/lib/mobile/notifications";
 import { Label } from "@/components/ui/label";
 
-function usePreferences() {
+export function useMobilePreferences() {
   const user = useAuthStore((s) => s.user?.id);
   const org = useTenantId();
   const key = qk.mobile.pushPreferences(user, org);
@@ -35,7 +35,7 @@ function usePreferences() {
 }
 export function MobileNotificationPreferences() {
   const t = useTranslations("mobile.setup");
-  const { query, save } = usePreferences();
+  const { query, save } = useMobilePreferences();
   return (
     <SectionCard title={t("privacyTitle")} description={t("privacyHint")}>
       {query.data ? (
@@ -70,7 +70,7 @@ export function MobileConversationNotifications({
 }: {
   conversationId: string | null;
 }) {
-  const { query, save } = usePreferences();
+  const { query, save } = useMobilePreferences();
   const t = useTranslations("mobile.setup");
   if (!conversationId || !query.data) return null;
   const prefs = query.data;

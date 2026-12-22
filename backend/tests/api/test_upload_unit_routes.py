@@ -134,7 +134,7 @@ async def test_upload_override_to_docling_without_connection_refused(
 ) -> None:
     """The uploader never sent a connection id, so the refusal names no field.
 
-    Naming `docling_connection_id` would mark a control the upload form does not
+    Naming `parser_connection_id` would mark a control the upload form does not
     have; the message says what is true of the collection instead.
     """
     service = RAGDocumentService(MagicMock())
@@ -167,7 +167,7 @@ async def test_upload_to_a_docling_collection_with_a_paused_connection_refused(
     """Checked on every upload, and named without a field the uploader never sent."""
     collection.ingestion_config = {
         "pdf_parser": "docling",
-        "docling_connection_id": str(uuid.uuid4()),
+        "parser_connection_id": str(uuid.uuid4()),
     }
     service = RAGDocumentService(MagicMock())
     app.dependency_overrides[deps.get_rag_document_service] = lambda: service
@@ -202,7 +202,7 @@ async def test_an_app_collection_checks_its_docling_connection_as_the_collection
     upload override that turns Docling on."""
     collection.scope = KBScope.APP.value
     collection.organization_id = None
-    collection.ingestion_config = {"docling_connection_id": str(uuid.uuid4())}
+    collection.ingestion_config = {"parser_connection_id": str(uuid.uuid4())}
     service = RAGDocumentService(MagicMock())
     app.dependency_overrides[deps.get_rag_document_service] = lambda: service
     lookup = AsyncMock(return_value=None)
@@ -234,3 +234,52 @@ async def test_a_kb_upload_can_ask_not_to_be_indexed(
     assert (indexed.status_code, stored.status_code) == (202, 202)
     flags = [call.kwargs["index"] for call in documents.dispatch_upload.await_args_list]
     assert flags == [True, False]
+
+
+async def test_import_uses_original_bytes_and_the_authorized_destination(
+    client: AsyncClient, documents: MagicMock, collection: KnowledgeBase
+) -> None:
+    project_id = uuid.uuid4()
+    original = b"%PDF-1.4\x00\xff"
+    project = MagicMock(file_bytes=AsyncMock(return_value=original))
+    app.dependency_overrides[deps.get_project_service] = lambda: project
+    response = await client.post(
+        f"{_PATHS[1]}/from-project",
+        json={"project_id": str(project_id), "path": "kb/handbook.pdf"},
+    )
+    assert response.status_code == 202
+    assert response.json()["status"] == "processing"
+    args = documents.dispatch_upload.await_args.kwargs
+    project.file_bytes.assert_awaited_once_with(args["ctx"], project_id, path="kb/handbook.pdf")
+    assert args["collection"] is collection
+    assert args["knowledge_base_id"] == collection.id
+    assert args["organization_id"] == _ORGANIZATION
+    assert args["file_data"] == original
+    assert args["filename"] == "handbook.pdf"
+    assert args["index"] and not args["replace"]
+
+
+@pytest.mark.parametrize("reason", ["project", "base", "path"])
+async def test_project_import_requires_both_resources_and_a_valid_path(
+    client: AsyncClient, documents: MagicMock, reason: str
+) -> None:
+    from app.core.exceptions import NotFoundError
+
+    denied = NotFoundError(message="Not found", details={})
+    project = MagicMock(file_bytes=AsyncMock(side_effect=denied))
+    app.dependency_overrides[deps.get_project_service] = lambda: project
+    if reason == "base":
+        app.dependency_overrides[deps.get_knowledge_base_service] = lambda: MagicMock(
+            get_for_write=AsyncMock(side_effect=denied)
+        )
+    response = await client.post(
+        f"{_PATHS[1]}/from-project",
+        json={
+            "project_id": str(uuid.uuid4()),
+            "path": "../outside.pdf" if reason == "path" else "kb/file.pdf",
+        },
+    )
+    assert response.status_code == (400 if reason == "path" else 404)
+    if reason != "project":
+        project.file_bytes.assert_not_awaited()
+    documents.dispatch_upload.assert_not_awaited()

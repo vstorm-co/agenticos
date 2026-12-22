@@ -30,7 +30,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
@@ -65,6 +65,7 @@ from app.schemas.channel_bot import (
     WhatsAppCustomerRead,
     WhatsAppLateTemplateChoice,
 )
+from app.services.authz import PrincipalService
 from app.services.channels import (
     INBOUND_PATHS,
     SECRET_MINTED_BY_US,
@@ -110,6 +111,7 @@ from app.services.channels.whatsapp_graph import (
     WhatsAppTokenRefused,
 )
 from app.services.channels.whatsapp_templates import LateTemplate, to_stored, usable_templates
+from app.services.custom_role import choice_of, ctx_role_perms, may_assign
 from app.services.speech_to_text import is_offered as stt_is_offered
 from app.services.speech_to_text_settings import SpeechToTextSettingsService
 from app.services.transcription import TranscriptionService
@@ -1142,14 +1144,21 @@ class ChannelBotService:
             name=ref.name,
         )
 
-    async def teams_conversations(self) -> list[TeamsConversation]:
-        """Where a trigger may post: the team channels this organization's Teams bots
-        are in. A group chat is private to its participants and a personal chat is
-        somebody's own, so neither is offered."""
-        return await teams_conversation_repo.list_shared(
-            self.db,
-            organization_id=self._org_id,
-            types=teams_conversation_repo.POSTABLE_TYPES,
+    async def teams_conversations(
+        self, *, user_id: UUID | None, agent_id: UUID | None
+    ) -> list[TeamsConversation]:
+        """Where a routine this person sets up may post (#3854).
+
+        The team channels this organization's Teams bots are in, and the group
+        chats Teams says the person is in. With `agent_id`, only the
+        conversations of that agent's own bot. A personal chat is somebody's own,
+        so it is never offered.
+        """
+        # Imported here: the membership check imports this module.
+        from app.services.channels.teams_post import postable_for
+
+        return await postable_for(
+            self.db, organization_id=self._org_id, user_id=user_id, agent_id=agent_id
         )
 
     async def slack_manifest(self, bot_id: UUID) -> dict[str, Any]:
@@ -1549,10 +1558,13 @@ class ChannelBotService:
         if bot.platform != "discord":
             return
         for mapping in await discord_role_mapping_repo.list_for_bot(self.db, channel_bot_id=bot.id):
-            if not ctx.has(Perm.MEMBERS_MANAGE) or (
+            if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE) or (
                 mapping.role is not None
                 and (
-                    not ctx.has(Perm.ROLES_MANAGE) or mapping.role not in assignable_roles(ctx.role)
+                    not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
+                    or not may_assign(
+                        ctx_role_perms(ctx), choice_of(mapping.role, mapping.custom_role)
+                    )
                 )
             ):
                 raise AuthorizationError(

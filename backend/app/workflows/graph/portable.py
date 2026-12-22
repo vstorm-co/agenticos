@@ -248,7 +248,9 @@ def portable(graph: WorkflowGraph) -> tuple[WorkflowGraph, list[Unresolved]]:
             unresolved.extend(
                 Unresolved(node.id, names[node.id], field, kind) for field, kind in found
             )
-        nodes.append(node.model_copy(update={"config": config, "pinned_output": None}))
+        nodes.append(
+            node.model_copy(update={"config": config, "pinned_output": None, "pin_digest": None})
+        )
     bindings = []
     for binding in graph.bindings:
         if binding.source.kind in ("table", "file"):

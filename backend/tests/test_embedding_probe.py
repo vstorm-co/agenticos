@@ -529,6 +529,28 @@ class TestAProbeOfAKnowledgeBase:
 
         assert (await service.estimate_kb_change(_ctx(), kb.id)).calls == 1
 
+    async def test_each_chunk_is_re_embedded_as_the_text_it_was_stored_from(
+        self, identity: TargetIdentity
+    ) -> None:
+        """A chunk marked with the rules loses its address; one stored before keeps it."""
+        kb = _kb()
+        linked = "Prices are on [the pricing page](https://example.com/pricing)."
+        stored = [
+            StoredChunk(content=linked, embedding=[1.0, 0.0]),
+            StoredChunk(content=linked + " Updated.", embedding=[0.0, 1.0], embedding_text=2),
+        ]
+        by_text = {linked: [1.0, 0.0], "Prices are on the pricing page. Updated.": [0.0, 1.0]}
+
+        with patch(
+            _EMBED, new=AsyncMock(side_effect=lambda **kwargs: by_text[kwargs["text"]])
+        ) as embed:
+            result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
+                _ctx(), kb.id, KbEmbeddingProbeRequest()
+            )
+
+        assert result.passed
+        assert [call.kwargs["text"] for call in embed.await_args_list] == list(by_text)
+
     async def test_only_what_the_request_names_is_proposed(self, identity: TargetIdentity) -> None:
         kb = _kb()
         service = _service(_store(), kb)

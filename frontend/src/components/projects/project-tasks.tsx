@@ -13,9 +13,16 @@ import type { Project } from "@/types/projects";
 /**
  * The project's task board, shown in place: the same table `/tables/<id>`
  * opens, without its own header. A project with no board yet offers to start
- * one to whoever may create tables and use the project.
+ * one to project users who may create tables and edit tasks.
  */
-export function ProjectTasks({ project }: { project: Project }) {
+export function ProjectTasks({
+  project,
+  actionsSlot = null,
+}: {
+  project: Project;
+  /** The page header's place for the board's New task. */
+  actionsSlot?: HTMLElement | null;
+}) {
   const t = useTranslations("durableTasks");
   const { can } = usePermissions();
   const { boards, ensure } = useDurableTasks();
@@ -23,13 +30,21 @@ export function ProjectTasks({ project }: { project: Project }) {
     (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
   );
 
-  if (board) return <TableDetail id={board.table_id} embedded />;
-  const canStart = project.can_use && can(Perm.tablesCreate);
+  if (board)
+    return (
+      <TableDetail
+        id={board.table_id}
+        embedded
+        actionsSlot={actionsSlot}
+        loadingAs="skeleton-board"
+      />
+    );
+  // A project's board is a Kanban one: lanes stand in for it while boards load.
+  if (boards.isLoading) return <LoadingState variant="skeleton-board" />;
+  const canStart = project.can_use && can(Perm.tablesCreate) && can(Perm.tablesEdit);
   return (
-    <ListCard namedByPage fill title={t("tasks")} empty={!boards.isLoading && !boards.error}>
-      {boards.isLoading ? (
-        <LoadingState variant="skeleton-list" rows={4} />
-      ) : boards.error ? (
+    <ListCard namedByPage fill title={t("tasks")} empty={!boards.error}>
+      {boards.error ? (
         <ListCardEmpty error={boards.error} onRetry={() => void boards.refetch()} />
       ) : (
         <ListCardEmpty

@@ -2,18 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import { useUrlState } from "@/hooks/use-url-state";
-import { Bell, Loader2, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Files, Loader2, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { SettingsSaveBar } from "@/components/settings/settings-save-bar";
-import { SectionPicker } from "@/components/ui/section-picker";
 
 const SECTIONS = [
   { id: "identity", icon: Palette },
   { id: "access", icon: ShieldCheck },
+  { id: "files", icon: Files },
   { id: "notices", icon: Bell },
   { id: "services", icon: Smartphone },
   { id: "operations", icon: Server },
@@ -36,7 +36,7 @@ type Props = Record<Section, ReactNode> & {
 /**
  * Keep drafts mounted across sections, including independently saved credentials.
  *
- * On the administration page the five sections share one draft and one save bar at
+ * On the administration page the sections share one draft and one save bar at
  * the foot of the column. The guided setup keeps its own header instead, because
  * its button continues the setup even when nothing was changed.
  */
@@ -102,17 +102,10 @@ export function DeploymentSettingsLayout({
         </div>
       )}
       <Tabs value={active} onValueChange={changeSection} className="min-w-0 space-y-4">
-        <SectionPicker
-          label={t("title")}
-          active={active}
-          sections={SECTIONS.map((section) => ({ ...section, label: t(section.id) }))}
-          onChange={changeSection}
-          className="md:hidden"
-        />
-        <TabsList aria-label={t("title")} className="hidden md:flex" data-responsive-tab-activation>
+        <TabsList aria-label={t("title")}>
           {SECTIONS.map(({ id, icon: Icon }) => (
             <TabsTrigger key={id} value={id} data-tour={`deployment-${id}-tab`} className="gap-2">
-              <Icon className="size-4 shrink-0" aria-hidden />
+              <Icon className="hidden size-4 shrink-0 md:block" aria-hidden />
               {t(id)}
             </TabsTrigger>
           ))}

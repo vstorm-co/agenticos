@@ -9,6 +9,13 @@ from pydantic import Field
 from app.schemas.base import BaseSchema
 
 
+class WorkspaceUploadProgress(BaseSchema):
+    """Bytes accepted through this part, or zero after cancellation."""
+
+    path: str
+    received: int
+
+
 class WorkspaceFileRead(BaseSchema):
     """One file in a workspace, as a listing shows it."""
 

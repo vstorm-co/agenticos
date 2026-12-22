@@ -33,6 +33,7 @@ from uuid import UUID
 
 from app.core.permissions import AuthContext
 from app.services.workflow_execution import budget
+from app.workflows.contracts.io import RunSource
 from app.workflows.contracts.script import ScriptResume
 
 
@@ -58,6 +59,14 @@ class ChatSource:
 
 
 @dataclass(frozen=True, slots=True)
+class ButtonWake:
+    """A posted card woke on a reply or on its deadline (choice is None)."""
+
+    choice: str | None
+    message_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class DispatchContext:
     """Everything a node handler may need to know about where it is running."""
 
@@ -74,6 +83,7 @@ class DispatchContext:
     `AgentRunnerService` reads this to choose `resume` over `run`: calling
     `run` again on a wake would silently drop an approved call by re-sending
     the original prompt to a fresh agent."""
+    button_wake: ButtonWake | None = None
     script_resume: ScriptResume | None = None
     """Saved state and result for the workflow interpreter after a child action finishes."""
     claim: ClaimState = field(default_factory=ClaimState)
@@ -120,6 +130,9 @@ class DispatchContext:
     impersonated: bool = False
     """Whether an administrator started this run's chain while impersonating its principal -
     `WorkflowRun.impersonated`. An agent step under it carries the fact onto its run."""
+    source: RunSource | None = None
+    """The page the run was started from - `WorkflowRun.source_artifact_id` and
+    `source_version_number`, written by the server, never by the run's input."""
 
 
 @dataclass(slots=True)

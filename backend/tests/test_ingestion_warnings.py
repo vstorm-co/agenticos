@@ -29,7 +29,7 @@ from app.services.rag.image_describer import (
     ImageModelUnusable,
     PydanticAIImageDescriber,
 )
-from app.services.rag.ingestion import IngestionService
+from app.services.rag.ingestion import IngestionService, PictureRetry
 from app.services.rag.models import (
     Document,
     DocumentImage,
@@ -405,3 +405,47 @@ class TestEveryPathThatCompletesAnIngestPassesTheWarning:
         )
 
         assert documents.complete_ingestion.await_args.kwargs["warnings"] == WARNED
+
+
+@pytest.mark.parametrize("failed", [0, 1, 2])
+async def test_retry_only_replaces_an_improved_index_under_its_own_id(failed: int) -> None:
+    document = _document(PictureOutcome(failed=failed, total=5))
+    processor = MagicMock(process_file=AsyncMock(return_value=document))
+    store = MagicMock(insert_document=AsyncMock(), delete_document=AsyncMock())
+    service = IngestionService(processor=processor, vector_store=store)
+    result = await service.ingest_file(
+        filepath=Path("a.pdf"),
+        collection_name="docs",
+        rag_document_id=uuid.uuid4(),
+        picture_retry=PictureRetry("published", 2, PictureFailures(failed=2, total=5)),
+    )
+    store.delete_document.assert_not_awaited()
+    if failed == 2:
+        assert result.refused
+        store.insert_document.assert_not_awaited()
+    else:
+        assert result.document_id == "published"
+        assert document.chunked_pages and document.chunked_pages[0].parent_doc_id == "published"
+        assert store.insert_document.await_args.kwargs["refresh_attempt"] == 2
+        expected = IngestionWarnings(image_description=PictureFailures(failed=1, total=5))
+        assert result.warnings == (expected if failed else None)
+
+
+async def test_terminal_picture_retry_failure_keeps_the_index_and_warning(monkeypatch) -> None:
+    doc = MagicMock(
+        id=uuid.uuid4(),
+        status="processing",
+        vector_document_id="published",
+        ingestion_warnings=STORED,
+    )
+    monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=doc))
+    update = AsyncMock()
+    monkeypatch.setattr(rag_document_repo, "update_status", update)
+    await RAGDocumentService(MagicMock()).fail_ingestion(str(doc.id), "Not available", attempt=2)
+    assert update.await_args is not None
+    assert update.await_args.kwargs == {
+        "status": "done",
+        "error_message": "Not available",
+        "expected_attempt": 2,
+        "only_processing": True,
+    }

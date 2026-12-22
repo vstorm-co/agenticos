@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Database,
   ChevronDown,
   Loader2,
   Pencil,
@@ -14,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   Button,
   DropdownMenu,
@@ -21,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ROUTES } from "@/lib/constants";
 import type { KnowledgeBase } from "@/types";
 
@@ -57,12 +60,26 @@ export function KBDetailHeader({
   onDelete: () => void;
 }) {
   const t = useTranslations("pages.kb");
+  const phone = usePhoneLayout();
   const tCommon = useTranslations("common");
+  const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
+  const upload = (
+    <Button
+      onClick={onChooseFiles}
+      disabled={isUploading}
+      className={phone ? "size-11" : "rounded-r-none"}
+    >
+      {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+      <span className="max-md:sr-only">{isUploading ? t("uploading") : t("upload")}</span>
+    </Button>
+  );
   return (
     <PageHeader
       className="mb-4"
       breadcrumbs={[{ label: t("knowledgeBases"), href: ROUTES.RAG }, { label: kb.name }]}
       title={kb.name}
+      phoneIcon={<Database />}
+      access={access}
       description={kb.description}
       descriptionMode="summary"
       secondaryActions={
@@ -85,6 +102,14 @@ export function KBDetailHeader({
       // The rare actions. Settings is not here: the "How documents are read"
       // tab edits the same thing, beside what it shows.
       menu={[
+        phone &&
+          mayEdit && {
+            kind: "item",
+            label: t("uploadWithDifferentSettings"),
+            icon: SlidersHorizontal,
+            onSelect: onUploadWithSettings,
+            disabled: isUploading,
+          },
         {
           kind: "item",
           label: t("refresh"),
@@ -105,19 +130,12 @@ export function KBDetailHeader({
           },
       ]}
       actions={
-        mayEdit && (
-          // The per-upload departures sit on the action they modify, behind the
-          // arrow: the collection's own settings are the header's Settings, and a
-          // one-off is the exception, not the way settings are changed.
-          <div className="flex items-center">
-            <Button onClick={onChooseFiles} disabled={isUploading} className="rounded-r-none">
-              {isUploading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Upload className="h-4 w-4" />
-              )}
-              {isUploading ? t("uploading") : t("upload")}
-            </Button>
+        mayEdit &&
+        (phone ? (
+          upload
+        ) : (
+          <div data-split-button className="inline-flex items-stretch">
+            {upload}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -137,7 +155,7 @@ export function KBDetailHeader({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        )
+        ))
       }
     />
   );

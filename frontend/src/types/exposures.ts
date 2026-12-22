@@ -126,7 +126,7 @@ export interface ExposureTool {
 }
 
 export interface ExposureList {
-  items: Exposure[];
+  items: (Exposure | Pick<Exposure, "surface" | "is_active">)[];
   total: number;
 }
 

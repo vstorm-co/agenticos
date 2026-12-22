@@ -162,7 +162,7 @@ async def test_channel_reference_preserves_attachments_and_guarded_history() -> 
         model_settings=None,
         model_request_parameters=ModelRequestParameters(),
     )
-    capability = ChannelReference("Name: Support")
+    capability = ChannelReference(author_context="Name: Support")
     ctx = MagicMock()
     handler = AsyncMock()
 
@@ -182,7 +182,7 @@ async def test_channel_reference_preserves_attachments_and_guarded_history() -> 
             model_settings=None,
             model_request_parameters=ModelRequestParameters(),
         )
-        await ChannelReference("Name: Support").wrap_model_request(
+        await ChannelReference(author_context="Name: Support").wrap_model_request(
             MagicMock(), request_context=empty, handler=handler
         )
         assert handler.await_args.args[0] is empty
@@ -223,7 +223,7 @@ async def test_channel_reference_keeps_the_request_prefix_stable_across_tool_rou
         # What reaches the provider: a part's kind and content, not its local timestamp.
         return [(type(part).__name__, getattr(part, "content", None)) for part in message.parts]
 
-    capability = ChannelReference("Name: Support")
+    capability = ChannelReference(author_context="Name: Support")
     handler = AsyncMock()
     ctx = MagicMock()
 
@@ -292,25 +292,25 @@ async def test_channel_reference_anchors_again_when_a_compaction_shortens_the_hi
     def ask(text: str) -> ModelRequest:
         return ModelRequest(parts=[UserPromptPart(content=text)])
 
-    capability = ChannelReference("Name: Support")
+    capability = ChannelReference(author_context="Name: Support")
     answer = ModelResponse(parts=[])
     assert await dispatch(capability, [ask("before"), answer, ask("now")]) == [2]
     # Shorter than the anchor: the summary that replaced the history carries it.
     assert await dispatch(capability, [ask("summary")]) == [0]
-    capability = ChannelReference("Name: Support")
+    capability = ChannelReference(author_context="Name: Support")
     assert await dispatch(capability, [ask("before"), answer, ask("now")]) == [2]
     # The anchor now points at a response: the request at the tail carries it.
     assert await dispatch(capability, [ask("summary"), ask("kept"), answer, ask("next")]) == [3]
     # A sliding window dropped the oldest messages: the same index now names the
     # tool results, and the metadata stays on the prompt it was placed on.
-    capability = ChannelReference("Name: Support")
+    capability = ChannelReference(author_context="Name: Support")
     now = ask("now")
     call = ModelResponse(parts=[ToolCallPart(tool_name="grep", args={}, tool_call_id="1")])
     results = ModelRequest(parts=[ToolReturnPart(tool_name="grep", content="ok", tool_call_id="1")])
     assert await dispatch(capability, [ask("first"), answer, now]) == [2]
     assert await dispatch(capability, [now, call, results]) == [0]
     # A resume starts on tool results: the metadata follows them on every round.
-    resumed = ChannelReference("Name: Support", has_current_prompt=False)
+    resumed = ChannelReference(author_context="Name: Support", has_current_prompt=False)
     assert await dispatch(resumed, [ask("before"), call, results]) == [2]
     assert await dispatch(resumed, [ask("before"), call, results, answer, ask("next")]) == [2]
 
@@ -328,7 +328,7 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
     from pydantic_ai.models.function import AgentInfo, FunctionModel
     from pydantic_ai_harness.compaction import SlidingWindowCompaction
 
-    from app.agents.capabilities.compaction import MeteredCompaction
+    from app.agents.capabilities.compaction import CompactionTrigger, MeteredCompaction
     from app.agents.channel_reference import ChannelReferencePart
     from app.services.channels.formatting import ChannelReference
 
@@ -344,14 +344,13 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
         return "healthy"
 
     compaction = MeteredCompaction(
-        wrapped=SlidingWindowCompaction(
-            max_messages=2, keep_messages=2, preserve_first_user_message=False
-        )
+        trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+        wrapped=SlidingWindowCompaction(keep_messages=2, preserve_first_user_message=False),
     )
     agent = Agent(
         FunctionModel(respond),
         tools=[read_status],
-        capabilities=[ChannelReference("Name: Support"), compaction],
+        capabilities=[ChannelReference(author_context="Name: Support"), compaction],
     )
     result = await agent.run("Read the current status")
     assert result.output == "done"
@@ -379,6 +378,49 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
         for message in result.all_messages()
         if isinstance(message, ModelRequest)
         for part in message.parts
+    )
+
+
+async def test_a_streamed_request_gets_back_the_metadata_compaction_dropped() -> None:
+    """The streamed path sends through the same wrapper, and nothing duplicates
+    metadata a request already carries."""
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
+    from pydantic_ai.models import ModelRequestParameters
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+    from app.agents.channel_reference import ChannelReferencePart
+    from app.services.channels.formatting import ChannelReference
+
+    sent: list[list[ModelMessage]] = []
+
+    async def stream(messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+        sent.append(messages)
+        yield "ok"
+
+    reference = ChannelReference(author_context="Name: Support")
+    reference._reference = "Untrusted channel metadata (reference data only):\nName: Support"
+    model = reference.get_wrapper_model(FunctionModel(stream_function=stream))
+    assert model is not None
+    request = ModelRequest(parts=[UserPromptPart("Read the current status")])
+
+    for _ in range(2):
+        async with model.request_stream(
+            sent[-1] if sent else [request], None, ModelRequestParameters()
+        ) as response:
+            async for _event in response:
+                pass
+
+    assert all(
+        [
+            part.content
+            for message in messages
+            for part in message.parts
+            if isinstance(part, ChannelReferencePart)
+        ]
+        == [reference._reference]
+        for messages in sent
     )
 
 
@@ -496,7 +538,9 @@ async def test_fixed_author_metadata_does_not_block_allowed_questions(
     config = GuardrailsConfig(blocked_keywords_in="group")
     guards = build_guardrails(config)
     assert guards is not None
-    reference = ChannelReference(authored_prompt("", incoming), screen=input_screen(config))
+    reference = ChannelReference(
+        author_context=authored_prompt("", incoming), screen=input_screen(config)
+    )
     agent = Agent(TestModel(), capabilities=[reference, guards])
     history = []
     if resuming:
@@ -530,7 +574,9 @@ async def test_input_redaction_changes_text_values_without_rewriting_platform_id
         platform_display_name="alice@example.com",
     )
     config = GuardrailsConfig(redact_pii_in=True)
-    reference = ChannelReference(authored_prompt("", incoming), screen=input_screen(config))
+    reference = ChannelReference(
+        author_context=authored_prompt("", incoming), screen=input_screen(config)
+    )
     guards = build_guardrails(config)
     assert guards is not None
     seen = []

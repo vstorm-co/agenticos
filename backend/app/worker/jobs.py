@@ -20,6 +20,7 @@ from typing import Literal, Self
 from uuid import UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic_ai.tools import ToolUIVisibility
 
 
 class Pool(enum.StrEnum):
@@ -167,6 +168,31 @@ class ChannelMessage(Payload):
     metadata: dict[str, JsonValue] = Field(default_factory=dict)
 
 
+class ChannelPress(Payload):
+    """A press on an approval or a question, to continue its run in the chat's queue.
+
+    The press as the platform reported it, acknowledged before it was queued. Its
+    acknowledgement and form handles are left out: Discord's is the interaction's
+    own bearer token, and settling a prompt needs neither. `server_url` is the
+    bot's Matrix server, so erasing a person finds their queued presses.
+    """
+
+    organization_id: UUID
+    bot_id: UUID
+    authorization_generation: UUID
+    prompt_id: UUID
+    platform: str = Field(max_length=32)
+    platform_user_id: str = Field(max_length=255)
+    server_url: str = ""
+    platform_chat_id: str = Field(max_length=512)
+    value: str = Field(max_length=256)
+    platform_username: str | None = None
+    message_id: str | None = None
+    prompt_text: str | None = Field(default=None, max_length=8 * 1024, repr=False)
+    delivery_id: str | None = None
+    locale: str = "en"
+
+
 class EmailDelivery(Payload):
     organization_id: UUID
     bot_id: UUID
@@ -202,6 +228,7 @@ class ChannelHandbackCall(Payload):
     tool_name: str
     args: dict[str, JsonValue]
     result: str | None = None
+    ui_visibility: ToolUIVisibility | None = None
 
 
 class ChannelHandbackFile(Payload):
@@ -266,6 +293,21 @@ class IngestDocument(Payload):
     """Which dispatch of the document this is (#1598) - not the job's attempt."""
     replace_own_only: bool = False
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
+    retry_pictures: bool = False
+
+
+class ReadChatFile(Payload):
+    """Read a chat attachment's text with its organization's (or agent's) document parser.
+
+    `read_by` is the reader the file was set to when this was queued and `read_id` this
+    read's own name on the row; a turn that switched the file to another reader, or
+    queued another read, meanwhile owns the row, and this read settles nothing.
+    """
+
+    file_id: UUID
+    organization_id: UUID
+    read_by: str
+    read_id: UUID
 
 
 class ParseDocument(Payload):
@@ -350,6 +392,28 @@ class ContinueWebChat(Payload):
     """The decision that queued this, so a run that moved on since is left alone."""
 
 
+class FillColumn(Payload):
+    """Fill the next cells of one column's fill (#3900); the fill row holds its queue."""
+
+    organization_id: UUID
+    fill_id: UUID
+
+
+class ImportTableFile(Payload):
+    """Import the next rows of a CSV file into a table; the import row holds where it got."""
+
+    organization_id: UUID
+    import_id: UUID
+
+
+class CommentReply(Payload):
+    """Where a run asked from a record comment posts its answer (#3900)."""
+
+    table_id: UUID
+    record_id: UUID
+    thread_id: UUID
+
+
 class RunAgent(Payload):
     """An asynchronous `POST /agents/{id}/run`: who asked, and what they sent."""
 
@@ -371,6 +435,21 @@ class RunAgent(Payload):
     """Transient claim metadata, never stored: a worker may steer only its own live attempt."""
     steer_target: UUID | None = Field(default=None, exclude_if=lambda target: target is None)
     """The compatible attempt running when this message arrived. Otherwise a normal turn."""
+    reply: CommentReply | None = Field(default=None, exclude_if=lambda reply: reply is None)
+    """For a run asked from a record comment: the thread its answer is posted to."""
+    app_task_id: UUID | None = Field(default=None, exclude_if=lambda task: task is None)
+    """The App task an App's agent action ran for (#3898); its status follows the run."""
+    app_submission_id: UUID | None = Field(
+        default=None, exclude_if=lambda submission: submission is None
+    )
+    """The task's submission this run is: only the latest one sets the task's status."""
+    artifact_id: UUID | None = Field(default=None, exclude_if=lambda artifact: artifact is None)
+    """The App whose agent action asked for this run: the only page that may read it."""
+    parks_questions: bool = Field(default=False, exclude_if=lambda parks: not parks)
+    """Park on an `ask_user` question for the person to answer later, as an App's run does."""
+    quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
+    """The prompt quotes what other people wrote - a record's document asked to be
+    drafted into - so the run reaches nothing personal and every write waits."""
 
 
 class AdvanceImprovement(Payload):
@@ -496,6 +575,18 @@ class ThinkForPerson(Payload):
     refresh_open: bool = False
 
 
+class LearnFromCorrection(Payload):
+    """A person's edit of one part of an agent's draft, to be read for a writing preference (#3959)."""
+
+    organization_id: UUID
+    user_id: UUID
+    conversation_id: UUID
+    tool_call_id: str = Field(max_length=100)
+    version: int = Field(ge=0)
+    field: int = Field(ge=0)
+    text: str
+
+
 class ExtractMemory(Payload):
     """One finished chat run, to be read for what a later conversation should remember (#2090)."""
 
@@ -510,6 +601,28 @@ class ExtractMemory(Payload):
         if self.audience_room_key is not None and self.audience_user_id is None:
             raise ValueError("Room capture requires the runner's admitted person")
         return self
+
+
+class DeliverMemoryInbox(Payload):
+    """Recheck and deliver one shared memory transition."""
+
+    organization_id: UUID
+    claim_id: UUID
+    previous_id: UUID
+    rule_version: int
+    policy_version: int
+    revision_at: datetime
+    change: Literal["changed", "cancelled", "review"]
+    source: Literal["gmail", "webhook", "reviewed"]
+    source_event_id: UUID | None = None
+
+
+class BackfillMemoryObjects(Payload):
+    """One bounded step of a backfill requested by an organization owner."""
+
+    organization_id: UUID
+    requested_by: UUID
+    cutoff: datetime
 
 
 class LookThroughWatch(Payload):
@@ -715,6 +828,16 @@ PARSE_DOCUMENT = Task(
     priority=Priority.INTERACTIVE,
     cancellable=False,
 )
+# Two attempts, as ingestion: a parser that is down may be up for the second, and a
+# person is waiting on the file in the composer either way.
+READ_CHAT_FILE = Task(
+    kind="read-chat-file",
+    payload_type=ReadChatFile,
+    pool=Pool.INGEST,
+    max_attempts=2,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+)
 SYNC_COLLECTION = Task(
     kind="sync-collection",
     payload_type=SyncCollection,
@@ -851,6 +974,36 @@ NOTIFY_WEB_CHAT_COMPLETION = Task(
 )
 
 
+# A batch of an agent column's cells, one agent run each. Each cell is written and
+# taken off the fill's queue in one transaction, so a worker that died mid-batch loses
+# no cell and writes none twice; the cell it was on runs again, which may pay for that
+# one model call twice. A batch ends after `CELLS_PER_JOB` cells and queues the next.
+FILL_COLUMN = Task(
+    kind="fill-column",
+    payload_type=FillColumn,
+    pool=Pool.AGENT,
+    max_attempts=3,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
+# A batch of rows at a time, each in its own transaction with the offset it reached,
+# then the next batch queued: a retry re-reads nothing already written.
+IMPORT_TABLE_FILE = Task(
+    kind="import-table-file",
+    payload_type=ImportTableFile,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=10),
+    priority=Priority.BULK,
+)
+SWEEP_TABLE_IMPORTS = Task(
+    kind="sweep-table-imports",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -976,6 +1129,40 @@ EXTRACT_MEMORY = Task(
     pool=Pool.AGENT,
     max_attempts=1,
     timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+# One attempt for the same reason as EXTRACT_MEMORY: a lost lesson costs nothing
+# the person cannot teach again, and a retry would pay for the same read twice.
+LEARN_FROM_CORRECTION = Task(
+    kind="learn-from-correction",
+    payload_type=LearnFromCorrection,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+DELIVER_MEMORY_INBOX = Task(
+    kind="deliver-memory-inbox",
+    payload_type=DeliverMemoryInbox,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=1),
+    priority=Priority.SCHEDULED,
+)
+SHADOW_MEMORY_INBOX = Task(
+    kind="shadow-memory-inbox",
+    payload_type=DeliverMemoryInbox,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=3),
+    priority=Priority.BULK,
+)
+BACKFILL_MEMORY_OBJECTS = Task(
+    kind="backfill-memory-objects",
+    payload_type=BackfillMemoryObjects,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=1),
     priority=Priority.BULK,
 )
 # One attempt, like the nightly look: a model call on the person's limit, and the
@@ -1134,6 +1321,7 @@ SWEEP_REFRESH_HISTORY = _sweep("sweep-refresh-history")
 EXPIRE_CASE_KEY_DRAFTS = _sweep("expire-case-key-drafts")
 REAP_STALE_RUNS = _sweep("reap-stale-runs")
 SWEEP_TEARDOWN_RESERVATIONS = _sweep("sweep-teardown-reservations")
+SWEEP_PAGE_UPLOADS = _sweep("sweep-page-uploads")
 SWEEP_RAG_SCRATCH = _sweep("sweep-rag-scratch")
 APPLY_RETENTION = _sweep("apply-retention", timeout=timedelta(hours=2))
 SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
@@ -1284,6 +1472,18 @@ PROCESS_CHANNEL_MESSAGE = Task(
     retry_refusal="Send a new message after checking the run; an interrupted action may already have executed",
 )
 
+# The same queue as the chat's messages: a press that continues a run must not
+# run beside a turn of the same conversation (#3934).
+PROCESS_CHANNEL_PRESS = Task(
+    kind="process-channel-press",
+    payload_type=ChannelPress,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(hours=1),
+    priority=Priority.INTERACTIVE,
+    retry_refusal="Press the button again after checking the run; an approved action may already have executed",
+)
+
 PROCESS_CHANNEL_DELIVERY = Task(
     kind="process-channel-delivery",
     payload_type=ChannelDelivery,
@@ -1353,10 +1553,14 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        FILL_COLUMN,
+        IMPORT_TABLE_FILE,
+        SWEEP_TABLE_IMPORTS,
         SEND_ADDRESS_PROOF,
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
         PROCESS_CHANNEL_MESSAGE,
+        PROCESS_CHANNEL_PRESS,
         PROCESS_CHANNEL_DELIVERY,
         PROCESS_EMAIL_DELIVERY,
         PROCESS_WHATSAPP_DELIVERY,
@@ -1376,6 +1580,7 @@ TASKS: dict[str, TaskKind] = {
         REVERT_CODING_TASK,
         INGEST_DOCUMENT,
         PARSE_DOCUMENT,
+        READ_CHAT_FILE,
         SYNC_COLLECTION,
         SYNC_SOURCE,
         FIRE_TRIGGER,
@@ -1408,12 +1613,17 @@ TASKS: dict[str, TaskKind] = {
         WORKFLOW_DISPATCH_NODE,
         THINK_FOR_PERSON,
         EXTRACT_MEMORY,
+        LEARN_FROM_CORRECTION,
+        DELIVER_MEMORY_INBOX,
+        SHADOW_MEMORY_INBOX,
+        BACKFILL_MEMORY_OBJECTS,
         LOOK_THROUGH_WATCH,
         BRIEF_PERSON,
         INSTALL_ROLE_PACK,
         WELCOME_MEMBER,
         CLEANUP_EXTERNAL_STATE,
         DISCARD_VECTOR_DOCUMENT,
+        WIPE_SUBSCRIPTION_ACCOUNTS,
         RETIRE_DROPBOX_GRANT,
         CHECK_AGENT_TRIGGERS,
         POLL_PORTAL_GRANTS,
@@ -1430,6 +1640,7 @@ TASKS: dict[str, TaskKind] = {
         EXPIRE_CASE_KEY_DRAFTS,
         REAP_STALE_RUNS,
         SWEEP_TEARDOWN_RESERVATIONS,
+        SWEEP_PAGE_UPLOADS,
         SWEEP_RAG_SCRATCH,
         APPLY_RETENTION,
         SWEEP_NOTIFICATIONS,

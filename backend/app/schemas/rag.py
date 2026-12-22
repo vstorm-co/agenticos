@@ -6,11 +6,28 @@ from pydantic import Field, computed_field, field_validator
 
 from app.core.secret_kinds import SecretKind
 from app.schemas.base import BaseSchema
-from app.services.ingestion_config import IngestionOverride
+from app.services.ingestion_config import IngestionOverride, PdfParserName
 from app.services.rag.citation import cited_page
 from app.services.rag.config import DEFAULT_COLLECTION_NAME
 from app.services.rag.filters import RetrievalFilters
 from app.services.rag.models import IngestionWarnings
+
+
+class KBDocumentQuery(BaseSchema):
+    """Filter and order the collection before taking a page. An exact filename remains available for citations."""
+
+    model_config = {"str_strip_whitespace": False}
+
+    skip: int = Field(0, ge=0)
+    limit: int = Field(50, ge=1, le=100)
+    filename: str | None = Field(None, max_length=255)
+    name_contains: str | None = Field(None, max_length=255)
+    parser: PdfParserName | Literal["unrecorded"] | None = None
+    status: (
+        Literal["stored", "processing", "done", "error", "parsing", "missing_pictures"] | None
+    ) = None
+    sort_by: Literal["filename", "parser", "status"] | None = None
+    direction: Literal["asc", "desc"] = "asc"
 
 
 class RAGSearchRequest(BaseSchema):
@@ -102,6 +119,10 @@ class RAGIngestionStatus(BaseSchema):
             "`complete` once every one has finished or failed. A failed document does "
             "not hold it at `indexing`; it is counted in `failed_count`."
         ),
+    )
+    parsing_count: int = Field(
+        default=0,
+        description="Originals being parsed for preview, independent of indexing and document list filters.",
     )
     processing_count: int = Field(
         default=0, description="Documents queued or being ingested - neither finished nor failed"
@@ -223,15 +244,21 @@ class RAGParsedPicture(BaseSchema):
     `description` is what the model said, for a `described` picture only. A
     preview sends nothing to the model, so what it finds is `pending`: read when
     the document is indexed. `scan` marks a whole page with no text layer, which
-    PyMuPDF's OCR hands to the same model.
+    PyMuPDF's OCR hands to the same model. A `skipped` picture is not described on
+    its own: `reason` says why, and `refers_to` is the place (from 1) in this list of
+    the picture that describes it, when there is one.
     """
 
     page_num: int
-    fate: Literal["described", "failed", "too_small", "pending"]
+    fate: Literal["described", "failed", "too_small", "too_large", "pending", "skipped"]
     bbox: tuple[float, float, float, float] | None = None
     page_size: tuple[float, float] | None = None
     description: str = ""
     scan: bool = False
+    reason: Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"] | None = (
+        None
+    )
+    refers_to: int | None = None
 
 
 class RAGParsedContent(BaseSchema):

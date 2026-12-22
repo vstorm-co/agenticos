@@ -103,6 +103,7 @@ async def test_an_upload_not_to_be_indexed_is_stored_and_queues_nothing(
         ingestion_config=IngestionConfig().model_dump(mode="json"),
     )
 
+    monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
     accepted = await RAGDocumentService(session).dispatch_upload(
         ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
         collection=collection,
@@ -294,6 +295,8 @@ async def test_a_preview_settles_on_the_row_through_the_repository(session, monk
                 "page_size": [595.0, 842.0],
                 "description": "A wiring diagram.",
                 "scan": False,
+                "reason": None,
+                "refers_to": None,
             }
         ],
     }

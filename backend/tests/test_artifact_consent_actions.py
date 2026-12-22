@@ -10,6 +10,7 @@ audience never opens a version that waits for consent.
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -23,7 +24,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import Visibility
 from app.schemas.artifact import (
@@ -37,6 +38,7 @@ from app.schemas.virtual_table import ColumnDef
 from app.services import artifact as artifacts
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import AUTO_CONSENT_TEXTS, AUTO_CONSENT_WORDING, Served
+from app.services.authz import PrincipalService
 from app.services.virtual_tables import TableSource
 
 pytestmark = pytest.mark.anyio
@@ -183,7 +185,6 @@ def _stubs(
             "member_repo.get_active": AsyncMock(
                 return_value=MagicMock(id=membership) if membership else None
             ),
-            "member_context": AsyncMock(return_value=owner),
             "user_repo.get_by_id": AsyncMock(return_value=MagicMock(full_name="Olga Owner")),
             "resource_grant_repo.list_for_resource": AsyncMock(
                 return_value=[
@@ -196,6 +197,7 @@ def _stubs(
                 return_value={GRANTEE: "ann@example.com", GONE: None}
             ),
             "group_repo.get_names": AsyncMock(return_value={SALES: "Sales"}),
+            "custom_role_repo.names_holding": AsyncMock(return_value=[]),
             "resource_grant_repo.lower_edit_data": AsyncMock(return_value=2),
             "resolve_access": access,
             "record_audit": audit,
@@ -203,6 +205,9 @@ def _stubs(
             "_notify_followers": told,
         }.items():
             stack.enter_context(patch(f"{PATH}.{target}", new=value))
+        stack.enter_context(
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner))
+        )
         stack.enter_context(patch(f"{PATH}.VirtualTableService.table_source", new=table_source))
         yield {"audit": audit, "written": written, "settled": settled, "told": told}
 
@@ -490,6 +495,19 @@ class TestAutoConsent:
 
 
 class TestTheDisclosure:
+    async def test_custom_roles_that_open_every_page_are_named_too(self) -> None:
+        owner = _ctx()
+        artifact = _artifact(owner)
+        latest = _version(artifact)
+        with (
+            _stubs(artifact, latest=latest, owner=owner),
+            patch(
+                f"{PATH}.custom_role_repo.names_holding", new=AsyncMock(return_value=["Auditor"])
+            ),
+        ):
+            disclosure = await _service().disclosure(owner, artifact.id, latest.id)
+        assert disclosure.roles == ["owner", "admin", "builder", "operator", "Auditor"]
+
     async def test_it_says_the_query_the_tables_and_the_roles_that_open_every_page(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
@@ -503,6 +521,25 @@ class TestTheDisclosure:
         assert disclosure.roles == ["owner", "admin", "builder", "operator"]
         assert (disclosure.visibility, disclosure.problem) == ("org", None)
         assert (disclosure.people, disclosure.groups) == (["ann@example.com"], ["Sales"])
+
+    @pytest.mark.security
+    async def test_consent_preserves_the_audience_without_member_addresses(self) -> None:
+        owner = replace(
+            _ctx(),
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.ARTIFACTS_VIEW, Scope.OWN), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
+        )
+        artifact = _artifact(owner)
+        latest = _version(artifact)
+        with (
+            _stubs(artifact, latest=latest, owner=owner),
+            patch("app.repositories.member.get_emails_for_users", new_callable=AsyncMock) as emails,
+        ):
+            disclosure = await _service().disclosure(owner, artifact.id, latest.id)
+        assert disclosure.people == sorted([str(GRANTEE), str(GONE)])
+        assert disclosure.groups == ["Sales"]
+        emails.assert_not_awaited()
 
     async def test_an_admin_sees_the_words_beside_why_the_owner_cannot_share_them(self) -> None:
         owner = _ctx()
@@ -537,13 +574,22 @@ class TestTheDisclosure:
 
 class TestWhatTheAudienceOpens:
     @pytest.mark.security
-    async def test_a_member_opens_the_consented_version_not_the_pending_one(self) -> None:
+    @pytest.mark.parametrize(
+        ("access", "expected"),
+        [(set(), "hidden"), ({"view"}, "view"), ({"view", "comment"}, "comment")],
+    )
+    async def test_a_member_opens_the_consented_version_not_the_pending_one(
+        self, access: set[str], expected: str
+    ) -> None:
         owner = _ctx()
         member = _ctx(org=owner.organization_id)
         artifact = _artifact(owner)
         consented = _version(artifact, number=1, state=ConsentState.CONSENTED)
         pending = _version(artifact, number=2)
-        with _stubs(artifact, latest=pending, served=consented, owner=owner, can_edit=False):
+        with (
+            _stubs(artifact, latest=pending, served=consented, owner=owner, can_edit=False),
+            patch(f"{PATH}.resource_grant_repo.discussion_access", return_value=access),
+        ):
             view = await _service().view(member, artifact.id)
             detail = await _service().read(member, artifact.id)
             with pytest.raises(NotFoundError):
@@ -553,6 +599,7 @@ class TestWhatTheAudienceOpens:
         assert detail.current_version is not None
         assert detail.current_version.number == 1
         assert detail.consent is None
+        assert detail.discussion == expected
         assert older.version.number == 1
 
     async def test_an_older_version_the_audience_may_open_is_served_without_data(self) -> None:
@@ -767,10 +814,24 @@ class TestWhatARunReadsBack:
         artifact = _artifact(owner)
         with (
             _stubs(artifact, latest=_version(artifact), owner=owner),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=None)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
         ):
             served = await self._served_to(artifact, uuid.uuid4())
         assert served.version is None
+
+    @pytest.mark.security
+    async def test_an_owner_who_left_is_served_what_the_audience_is_not_the_latest(
+        self,
+    ) -> None:
+        """Owning the page lends nothing once the membership has ended (F-240)."""
+        owner = _ctx()
+        artifact = _artifact(owner)
+        with (
+            _stubs(artifact, latest=_version(artifact), owner=owner),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)),
+        ):
+            served = await self._served_to(artifact, owner.user_id)
+        assert (served.version, served.data) == (None, False)
 
     async def test_an_editor_reads_the_latest_so_an_edit_lands_on_it(self) -> None:
         owner = _ctx()
@@ -779,7 +840,7 @@ class TestWhatARunReadsBack:
         latest = _version(artifact)
         with (
             _stubs(artifact, latest=latest, owner=owner),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=editor)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=editor)),
         ):
             served = await self._served_to(artifact, editor.user_id)
         assert (served.version, served.data) == (latest, False)

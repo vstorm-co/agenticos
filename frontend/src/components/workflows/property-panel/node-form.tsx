@@ -55,7 +55,7 @@ import {
 } from "@/hooks";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { useOrgStore } from "@/stores";
-import { COMPUTED_TYPES, type ColumnDef } from "@/types/tables";
+import { READ_ONLY_TYPES, type ColumnDef } from "@/types/tables";
 import { columnLabelFold } from "@/lib/workflows/column-label-fold";
 import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
@@ -82,6 +82,7 @@ import {
 } from "@/lib/workflows/triggers";
 
 import { BindingField } from "./binding-field";
+import { ExpressionInput } from "./expression-input";
 import { type ConditionRoot, ConditionField, useConditionFields } from "./condition-field";
 import { AgentSourceField } from "@/components/workflows/agent-step/agent-source-field";
 import {
@@ -90,8 +91,9 @@ import {
   useMcpToolSchema,
 } from "@/components/workflows/pickers/mcp-tool-picker";
 import { newFilter } from "@/components/tables/record-filters";
-import { FilterColumnField } from "./filter-column-field";
+import { FilterColumnField, SortColumnField } from "./filter-column-field";
 import { FilterValueField } from "./filter-value-field";
+import { TeamsCardFields } from "./teams-card-fields";
 import { ReplyMailboxPicker } from "./reply-mailbox-picker";
 import { NotificationChannels } from "./notification-channels";
 import { FormPageForm } from "./form-page-form";
@@ -256,6 +258,11 @@ function setKey(
   return next;
 }
 
+function operandShape(op: unknown) {
+  if (op === "in") return "list";
+  return op === "is_null" ? "boolean" : "scalar";
+}
+
 /** Replace one element of an array immutably. */
 function replaceAt<T>(items: readonly T[], index: number, value: T): T[] {
   return items.map((item, i) => (i === index ? value : item));
@@ -331,7 +338,7 @@ function ModelProfilePin({
       purpose={purpose}
       profiles={profiles}
       profilesStatus={profilesStatus}
-      allowAdd={can(Perm.connectionsManage)}
+      allowAdd={can(Perm.modelsManage)}
       value={strOrNull(value)}
       onChange={(id) => onChange(id ?? undefined)}
       disabled={disabled}
@@ -408,6 +415,7 @@ function ResourcePin({
     const current: AgentVersionRef = {
       agent_id: strOrNull(ref["agent_id"]),
       version_id: strOrNull(ref["version_id"]),
+      ...(ref["follow_live"] === true ? { follow_live: true } : {}),
     };
     return (
       <AgentVersionPicker value={current} onChange={onChange} disabled={disabled} error={error} />
@@ -560,6 +568,27 @@ function ConfigLeaf({
     );
   }
 
+  const root = schema["x-expression"];
+  if (root === "source" || root === "item") {
+    return (
+      <>
+        <ExpressionInput
+          root={root}
+          label={labelOf(schema, name)}
+          context={{
+            graph: ctx.graph,
+            catalog: ctx.catalog,
+            bindings: ctx.bindings,
+            nodeId: ctx.node.id,
+          }}
+          value={typeof value === "string" ? value : ""}
+          disabled={ctx.disabled}
+          onChange={(next) => onChange(next || undefined)}
+        />
+        {error && <p className="text-destructive text-xs">{error}</p>}
+      </>
+    );
+  }
   const condition = schema["x-condition"];
   if (condition === "item" || condition === "value") {
     return (
@@ -699,6 +728,12 @@ function ConfigCondition({
   const fields = useConditionFields(root, ctx.node.id, ctx.graph, ctx.catalog, ctx.bindings);
   return (
     <ConditionField
+      context={{
+        graph: ctx.graph,
+        catalog: ctx.catalog,
+        bindings: ctx.bindings,
+        nodeId: ctx.node.id,
+      }}
       root={root}
       label={labelOf(schema, name)}
       required={required}
@@ -847,6 +882,7 @@ function ConfigUnion({
 
 /** An array of objects: add / remove / reorder repeatable rows over the recursive renderer. */
 function ConfigArray({
+  bindFilterValues,
   shape,
   label,
   path,
@@ -855,6 +891,7 @@ function ConfigArray({
   value,
   onChange,
 }: {
+  bindFilterValues: boolean;
   shape: { items: Schema };
   label: string;
   path: (string | number)[];
@@ -936,13 +973,32 @@ function ConfigArray({
           </div>
           {fields.map((child) => {
             const childPath = [...path, index, child.name];
-            const childValue = record(row)[child.name];
-            const childChange = (next: unknown) =>
-              onChange(replaceAt(rows, index, setKey(record(row), child.name, next)));
-            const node = (
+            const field = bindingFieldPath(childPath);
+            const operandSource =
+              bindFilterValues && child.name === "value"
+                ? bindingFor(ctx.bindings, ctx.node.id, field)?.source
+                : undefined;
+            const childValue =
+              operandSource?.kind === "literal" ? operandSource.value : record(row)[child.name];
+            const childChange = (next: unknown) => {
+              if (operandSource?.kind === "literal") ctx.removeBinding(ctx.node.id, field);
+              let updated = setKey(record(row), child.name, next);
+              if (
+                prefix.join("/") === "filters" &&
+                child.name === "op" &&
+                operandShape(childValue) !== operandShape(next)
+              ) {
+                const target = bindingFieldPath([...path, index, "value"]);
+                if (bindFilterValues && bindingFor(ctx.bindings, ctx.node.id, target))
+                  ctx.removeBinding(ctx.node.id, target);
+                updated = setKey(updated, "value", undefined);
+              }
+              onChange(replaceAt(rows, index, updated));
+            };
+            const renderField = (schema = child.schema) => (
               <ConfigNode
                 key={child.name}
-                schema={child.schema}
+                schema={schema}
                 name={child.name}
                 required={child.required}
                 path={childPath}
@@ -952,8 +1008,7 @@ function ConfigArray({
                 onChange={childChange}
               />
             );
-            if (prefix.join("/") !== "filters") return node;
-            const field = bindingFieldPath(childPath);
+            if (prefix.join("/") !== "filters") return renderField();
             const fieldId = `cfg-${field.replace(/[^a-zA-Z0-9]+/g, "-")}`;
             const tableId = strOrNull(record(ctx.node.config["table"])["table_id"]);
             if (child.name === "column_id") {
@@ -968,6 +1023,10 @@ function ConfigArray({
                   // Another column starts the row afresh: the old operator or
                   // operand may not suit it, and would stay where nobody sees it.
                   onPick={(column) => {
+                    const target = bindingFieldPath([...path, index, "value"]);
+                    if (bindFilterValues && bindingFor(ctx.bindings, ctx.node.id, target)) {
+                      ctx.removeBinding(ctx.node.id, target);
+                    }
                     const { value: operand, ...fresh } = newFilter(column);
                     onChange(
                       replaceAt(
@@ -980,8 +1039,8 @@ function ConfigArray({
                 />
               );
             }
-            if (child.name !== "value") return node;
-            return (
+            if (child.name !== "value") return renderField();
+            const control = (
               <FilterValueField
                 key={child.name}
                 id={fieldId}
@@ -991,8 +1050,38 @@ function ConfigArray({
                 value={childValue}
                 error={ctx.errors.get(field)}
                 disabled={ctx.disabled}
-                fallback={node}
+                fallback={(type) =>
+                  renderField(
+                    type === undefined ? child.schema : { type, title: child.schema["title"] },
+                  )
+                }
                 onChange={childChange}
+              />
+            );
+            if (!bindFilterValues) return control;
+            return (
+              <BindingField
+                key={child.name}
+                targetNodeId={ctx.node.id}
+                targetField={field}
+                name={child.name}
+                schema={child.schema}
+                required={child.required}
+                bindings={ctx.bindings}
+                graph={ctx.graph}
+                catalog={ctx.catalog}
+                error={ctx.errors.get(field)}
+                disabled={ctx.disabled}
+                literalControl={control}
+                onUpsert={(binding) => {
+                  if (record(row)["value"] !== undefined)
+                    onChange(replaceAt(rows, index, setKey(record(row), "value", undefined)));
+                  ctx.upsertBinding(binding);
+                }}
+                onRemove={(id, target) => {
+                  ctx.removeBinding(id, target);
+                  if (childValue !== undefined) childChange(undefined);
+                }}
               />
             );
           })}
@@ -1136,12 +1225,25 @@ function ConfigNode({
   if (shape.kind === "array") {
     return (
       <ConfigArray
+        bindFilterValues={!ctx.actionAlias && schema["x-bindable-filter-values"] === true}
         shape={shape}
         label={label}
         path={path}
         defs={defs}
         ctx={ctx}
         value={value}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (ctx.node.definition_id === "table.record.query" && path.join("/") === "sort/by") {
+    return (
+      <SortColumnField
+        tableId={strOrNull(record(ctx.node.config["table"])["table_id"])}
+        value={value}
+        disabled={ctx.disabled}
+        error={ctx.errors.get(bindingFieldPath(path))}
         onChange={onChange}
       />
     );
@@ -1199,7 +1301,7 @@ function TableValues(props: FieldProps) {
   for (const column of table.columns.filter(
     (column) =>
       !column.archived &&
-      !COMPUTED_TYPES.has(column.type) &&
+      !READ_ONLY_TYPES.has(column.type) &&
       (selected === null || selected.includes(column.id)),
   )) {
     const key = keyOf(column);
@@ -1487,20 +1589,26 @@ function NodeFields({
   // argument - each bound on its own as `arguments/<name>` - not one object.
   const toolArguments =
     toolSchema !== null && isRecord(toolSchema["properties"]) ? (toolSchema as Schema) : null;
-  const inputFields = (
+  const allInputs = (
     inputSchema === null ? [] : objectFields(inputSchema, defsOf(inputSchema))
   ).map((entry) =>
     toolArguments !== null && entry.name === MCP_ARGUMENTS
       ? { ...entry, schema: { ...toolArguments, title: labelOf(entry.schema, entry.name) } }
       : entry,
   );
+  const teamsCard =
+    definition.id === "teams.message.send" || definition.id === "teams.message.update";
+  const cardFields = teamsCard ? allInputs.filter(({ name }) => name.startsWith("card_")) : [];
+  const inputFields = teamsCard
+    ? allInputs.filter(({ name }) => !name.startsWith("card_"))
+    : allInputs;
   const configDefs = configSchema === null ? {} : defsOf(configSchema);
   const inputDefs = {
     ...(inputSchema === null ? {} : defsOf(inputSchema)),
     ...(toolArguments === null ? {} : defsOf(toolArguments)),
   };
 
-  if (configFields.length === 0 && inputFields.length === 0) {
+  if (configFields.length === 0 && allInputs.length === 0) {
     const hint = TRIGGER_HINTS[definition.id];
     return (
       <p className="text-muted-foreground text-xs">
@@ -1774,6 +1882,15 @@ function NodeFields({
             )}
           </div>
         ),
+      )}
+      {cardFields.length > 0 && (
+        <TeamsCardFields
+          fields={cardFields}
+          configured={cardFields.some(({ name }) => bound(name) || errors.has(name))}
+          renderField={(entry) => (
+            <InputNode {...entry} path={[entry.name]} defs={inputDefs} ctx={ctx} />
+          )}
+        />
       )}
       {(folded > 0 || allShown) && (
         <button

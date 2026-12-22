@@ -6,24 +6,28 @@ import WidgetKit
 struct GlanceArgs: Decodable {
   let approvals: Int
   let running: Int
-  /// Percent of the organization's monthly cap left; absent with no cap to read.
   let budget_left: Int?
 }
 
-/// The home-screen and lock-screen widgets' counts (#2097): the iOS half of
-/// `widget.rs`. The console sends what it just counted; it is kept in the App
-/// Group, with the time, for the widget extension to draw.
+private struct RecentArgs: Decodable {
+  let recent: [WidgetChat]
+}
+
+/// Only the console talks to the server. Widgets draw its last snapshot.
 class WidgetPlugin: Plugin {
   @objc public func clear(_ invoke: Invoke) throws {
-    guard let defaults = AppGroup.defaults else {
-      invoke.reject("The app group is missing from this build.")
-      return
-    }
-    for key in [AppGroup.Glance.approvals, AppGroup.Glance.running, AppGroup.Glance.budgetLeft, AppGroup.Glance.countedAt, AppGroup.pinnedAgents] {
-      defaults.removeObject(forKey: key)
-    }
-    if let faces = AppGroup.faces, FileManager.default.fileExists(atPath: faces.path) {
-      try FileManager.default.removeItem(at: faces)
+    try WidgetStore.remove(.recent)
+    try WidgetStore.remove(.counts)
+    try WidgetStore.remove(.pinned)
+    if WidgetStore.devGroup == nil {
+      // Remove the previous release's individual keys as well.
+      for key in [AppGroup.Glance.approvals, AppGroup.Glance.running,
+                  AppGroup.Glance.budgetLeft, AppGroup.Glance.countedAt] {
+        AppGroup.defaults?.removeObject(forKey: key)
+      }
+      if let faces = AppGroup.faces, FileManager.default.fileExists(atPath: faces.path) {
+        try FileManager.default.removeItem(at: faces)
+      }
     }
     DispatchQueue.main.async {
       UIApplication.shared.shortcutItems = []
@@ -34,15 +38,28 @@ class WidgetPlugin: Plugin {
 
   @objc public func update(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(GlanceArgs.self)
-    guard let defaults = AppGroup.defaults else {
-      invoke.reject("The app group is missing from this build.")
+    try WidgetStore.write(.counts, WidgetCounts(
+      approvals: args.approvals, running: args.running, budgetLeft: args.budget_left,
+      countedAt: Date()))
+    WidgetCenter.shared.reloadTimelines(ofKind: "co.vstorm.agenticos.glance")
+    invoke.resolve()
+  }
+
+  @objc public func recent(_ invoke: Invoke) throws {
+    let chats = try invoke.parseArgs(RecentArgs.self).recent
+    guard chats.count <= 2, chats.allSatisfy({ !$0.agent.isEmpty && $0.agent.count <= 64 }) else {
+      invoke.reject("Invalid recent chats.")
       return
     }
-    defaults.set(args.approvals, forKey: AppGroup.Glance.approvals)
-    defaults.set(args.running, forKey: AppGroup.Glance.running)
-    defaults.set(args.budget_left ?? -1, forKey: AppGroup.Glance.budgetLeft)
-    defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Glance.countedAt)
-    WidgetCenter.shared.reloadAllTimelines()
+    if chats.isEmpty {
+      try WidgetStore.remove(.recent)
+    } else if WidgetStore.read(.recent, as: [WidgetChat].self) != chats {
+      try WidgetStore.write(.recent, chats)
+    } else {
+      invoke.resolve()
+      return
+    }
+    WidgetCenter.shared.reloadTimelines(ofKind: "co.vstorm.agenticos.recent")
     invoke.resolve()
   }
 }

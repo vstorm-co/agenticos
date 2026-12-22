@@ -470,6 +470,73 @@ describe("ConnectOwnServerDialog", () => {
     expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/for you/i));
   });
 
+  describe("a server that takes personal fields (#4194)", () => {
+    const REVISION = "a".repeat(64);
+    const FIELDS_ENTRY: McpCatalogEntry = {
+      ...TOKEN_ENTRY,
+      key: "acme",
+      name: "Acme",
+      url: "https://mcp.acme.example/mcp",
+      field_revision: REVISION,
+      personal_fields: [
+        {
+          name: "KEY",
+          label: "API key",
+          description: "",
+          type: "password",
+          required: true,
+          sensitive: true,
+          header: "X-Acme-Key",
+        },
+        {
+          name: "WORKSPACE",
+          label: "Workspace",
+          description: "",
+          type: "text",
+          required: false,
+          sensitive: false,
+          header: "X-Acme-Workspace",
+        },
+      ],
+    };
+
+    // Without the revision the server cannot tell the fields were filled in
+    // against the definition it holds, and refuses the connection.
+    it("sends the required and optional fields with the revision they were filled against", async () => {
+      render(<ConnectOwnServerDialog entry={FIELDS_ENTRY} onClose={vi.fn()} />, { wrapper });
+
+      await userEvent.type(screen.getByLabelText(/^API key/), "synthetic-key");
+      await userEvent.type(screen.getByLabelText(/^Workspace/), "team-a");
+      await submit();
+
+      await waitFor(() =>
+        expect(createOwn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            catalog_key: "acme",
+            field_revision: REVISION,
+            auth_fields: { KEY: "synthetic-key", WORKSPACE: "team-a" },
+          }),
+        ),
+      );
+    });
+
+    it("sends the revision with only the required field when the optional one is left empty", async () => {
+      render(<ConnectOwnServerDialog entry={FIELDS_ENTRY} onClose={vi.fn()} />, { wrapper });
+
+      await userEvent.type(screen.getByLabelText(/^API key/), "synthetic-key");
+      await submit();
+
+      await waitFor(() =>
+        expect(createOwn).toHaveBeenCalledWith(
+          expect.objectContaining({
+            field_revision: REVISION,
+            auth_fields: { KEY: "synthetic-key" },
+          }),
+        ),
+      );
+    });
+  });
+
   it("starts OAuth on the personal scope, with the catalog key", async () => {
     vi.mocked(startMcpOAuth).mockResolvedValue({ authorization_url: "https://consent.example" });
     const opened = { location: { href: "" }, opener: {}, close: vi.fn() };

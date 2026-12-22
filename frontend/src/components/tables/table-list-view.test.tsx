@@ -2,7 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { TableDisplayContext } from "./table-display-context";
 import { TableListView } from "./table-list-view";
+import { DEFAULT_TABLE_DISPLAY } from "@/lib/table-display";
 import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 
 const columns: ColumnDef[] = [
@@ -57,6 +59,21 @@ function record(values: Record<string, CellValue>): RecordRead {
 }
 
 describe("TableListView", () => {
+  it("wraps a record's name and values when the view wraps text", () => {
+    render(
+      <TableDisplayContext.Provider value={{ ...DEFAULT_TABLE_DISPLAY, wrap_text: true }}>
+        <TableListView
+          columns={columns}
+          records={[record({ c1: "Ada", c2: "Engineer" })]}
+          isLoading={false}
+          onOpenRecord={vi.fn()}
+        />
+      </TableDisplayContext.Provider>,
+    );
+    expect(screen.getByText("Ada")).toHaveClass("whitespace-pre-wrap");
+    expect(screen.getByText("Engineer")).toHaveClass("whitespace-pre-wrap");
+  });
+
   it("shows a loading skeleton when loading with no records yet", () => {
     const { container } = render(
       <TableListView columns={columns} records={[]} isLoading onOpenRecord={vi.fn()} />,

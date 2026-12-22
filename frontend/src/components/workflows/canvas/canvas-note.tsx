@@ -75,9 +75,11 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
     <div
       data-note-id={note.id}
       className={cn(
-        "group text-foreground relative h-full w-full overflow-hidden rounded-xl border px-4 pt-10 pb-4 text-sm shadow-sm",
+        "group text-foreground relative h-full w-full overflow-hidden rounded-xl border px-4 pt-10 pb-6 text-sm shadow-sm",
         TINTS[color].card,
-        selected && "ring-foreground/15 ring-1",
+        draft !== null
+          ? "ring-foreground/60 ring-2 ring-inset"
+          : selected && "ring-foreground/15 ring-1",
       )}
       onDoubleClick={() => !readOnly && draft === null && setDraft(note.text)}
     >
@@ -172,7 +174,7 @@ export function CanvasNoteCard({ data, selected }: NodeProps<CanvasNoteNode>) {
           // Opened by the double-click that asked for it.
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
-          className="nodrag nowheel h-full resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+          className="nodrag nowheel h-full max-h-none min-h-0 resize-none rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:outline-none enabled:hover:bg-transparent"
           onChange={(event) => setDraft(event.target.value)}
           onBlur={finish}
           onKeyDown={(event) => {

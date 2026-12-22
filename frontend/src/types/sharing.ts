@@ -41,6 +41,7 @@ export type SharingResourceType =
   | "project";
 
 interface GrantBase {
+  discussion?: "view" | "comment" | null;
   id: string;
   resource_type: string;
   resource_id: string;
@@ -90,6 +91,7 @@ export interface ResourceSharing {
 export type ShareInput = (
   { subject_user_id: string; level: GrantLevel } | { subject_group_id: string; level: GrantLevel }
 ) & {
-  /** Granting `edit_data`: the id of the text the person confirmed; see `EDIT_DATA_WORDING`. */
+  discussion?: "view" | "comment";
+  /** Granting `edit_data`: the id of the text the person confirmed; only supported by the API. */
   confirmed?: string;
 };

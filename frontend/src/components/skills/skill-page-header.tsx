@@ -2,10 +2,19 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { ExternalLink, GitBranch, GitMerge, Pencil, Sparkles, Trash2 } from "lucide-react";
+import {
+  BookOpen,
+  ExternalLink,
+  GitBranch,
+  GitMerge,
+  Pencil,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   Badge,
   Button,
@@ -81,12 +90,15 @@ export function SkillPageHeader({
   onDelete?: (() => void) | null;
 }) {
   const t = useTranslations("skills.page");
+  const access = useAudienceAccess(skill.visibility);
   const { can } = usePermissions();
   // Improving and merging read the line's runs, so they are an editor's who may read them.
   const merger = skill.can_edit === true && can(Perm.runsView);
   return (
     <PageHeader
-      title={<span className="font-mono">{skill.name}</span>}
+      title={<span className="md:font-mono">{skill.name}</span>}
+      phoneIcon={<BookOpen />}
+      access={access}
       description={skill.description}
       descriptionMode="summary"
       breadcrumbs={
@@ -134,48 +146,54 @@ export function SkillPageHeader({
       ]}
       // The tour's fork stop points at the "…": New fork lives in it.
       menuTour={onFork ? "skill-new-fork" : undefined}
+      secondaryActions={
+        (fullViewHref || merger) && (
+          <>
+            {fullViewHref && (
+              <Button variant="outline" asChild>
+                <Link href={fullViewHref}>
+                  <ExternalLink className="size-4" aria-hidden />
+                  {t("openFullView")}
+                </Link>
+              </Button>
+            )}
+            {merger && (
+              <Button variant="outline" asChild data-tour="skill-improve">
+                <Link href={improveHref}>
+                  <Sparkles className="h-4 w-4" aria-hidden />
+                  {line === null ? t("improve") : t("improveFork", { name: line })}
+                </Link>
+              </Button>
+            )}
+            {merger && merges?.empty && (
+              <Held
+                icon={GitMerge}
+                label={t("catchUp", { name: merges.fork })}
+                reason={t("nothingToMerge")}
+              />
+            )}
+            {merger && merges?.catchUp && (
+              <Button variant="outline" asChild data-tour="skill-catch-up">
+                <Link href={merges.catchUp}>
+                  <GitMerge className="h-4 w-4" aria-hidden />
+                  {t("catchUp", { name: merges.fork })}
+                </Link>
+              </Button>
+            )}
+          </>
+        )
+      }
       actions={
-        <>
-          {fullViewHref && (
-            <Button variant="outline" asChild>
-              <Link href={fullViewHref}>
-                <ExternalLink className="size-4" aria-hidden />
-                {t("openFullView")}
-              </Link>
-            </Button>
-          )}
-          {merger && (
-            <Button variant="outline" asChild data-tour="skill-improve">
-              <Link href={improveHref}>
-                <Sparkles className="h-4 w-4" aria-hidden />
-                {line === null ? t("improve") : t("improveFork", { name: line })}
-              </Link>
-            </Button>
-          )}
-          {merger && merges?.empty && (
-            <Held
-              icon={GitMerge}
-              label={t("catchUp", { name: merges.fork })}
-              reason={t("nothingToMerge")}
-            />
-          )}
-          {merger && merges?.catchUp && (
-            <Button variant="outline" asChild data-tour="skill-catch-up">
-              <Link href={merges.catchUp}>
-                <GitMerge className="h-4 w-4" aria-hidden />
-                {t("catchUp", { name: merges.fork })}
-              </Link>
-            </Button>
-          )}
-          <Button data-tour="skill-edit" loading={opening} onClick={onEdit}>
-            <Pencil className="h-4 w-4" aria-hidden />
+        <Button data-tour="skill-edit" loading={opening} onClick={onEdit}>
+          <Pencil className="h-4 w-4" aria-hidden />
+          <span className="max-md:sr-only">
             {skill.can_edit
               ? line === null
                 ? t("editSkill")
                 : t("editFork", { name: line })
               : t("open")}
-          </Button>
-        </>
+          </span>
+        </Button>
       }
     />
   );

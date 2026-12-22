@@ -384,7 +384,7 @@ describe("useApprovals", () => {
     });
   });
 
-  it("says which way a decision went", async () => {
+  it("decides without a toast: the approval leaves the queue", async () => {
     const { toast } = await import("sonner");
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
     vi.mocked(apiClient.post).mockResolvedValue({ status: "approved" });
@@ -392,20 +392,11 @@ describe("useApprovals", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     await result.current.decide.mutateAsync({ id: "ap1", approved: true });
-
-    expect(toast.success).toHaveBeenCalledWith("Approved");
-  });
-
-  it("says a rejection as a rejection, in the catalog's words", async () => {
-    const { toast } = await import("sonner");
-    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
-    vi.mocked(apiClient.post).mockResolvedValue({ status: "rejected" });
-    const { result } = renderHook(() => useApprovals(), { wrapper });
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-
     await result.current.decide.mutateAsync({ id: "ap1", approved: false });
 
-    expect(toast.success).toHaveBeenCalledWith("Rejected");
+    expect(apiClient.post).toHaveBeenCalledWith("/approvals/ap1", { approved: false });
+    expect(toast.success).not.toHaveBeenCalledWith("Approved");
+    expect(toast.success).not.toHaveBeenCalledWith("Rejected");
   });
 
   it("leaves a decision on a chat run to the server and says so", async () => {
@@ -925,4 +916,22 @@ describe("MCP Apps approval decisions", () => {
       });
     },
   );
+});
+
+describe("deciding a call a workflow's agent step parked on", () => {
+  it("decides without resuming the run, which its workflow continues", async () => {
+    vi.clearAllMocks();
+    vi.mocked(apiClient.post).mockResolvedValue({
+      status: "approved",
+      continues_in_chat: false,
+      run_id: "workflow-agent-run",
+    });
+    const { result } = renderHook(() => useDecideApproval({ resumesRun: false }), { wrapper });
+    await result.current.mutateAsync({ id: "approval", approved: true });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect(apiClient.post).toHaveBeenCalledWith("/approvals/approval", {
+      approved: true,
+      note: undefined,
+    });
+  });
 });

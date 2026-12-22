@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "531cae3a8bfb"
+source_sha: "f34af69a7c6e"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -34,6 +34,12 @@ Ein Organisations- oder Kontowechsel beendet den Konsolenanruf und bricht
 laufenden Aufbau sowie Wiederverbindungen ab. Wird die Mikrofonfreigabe erst
 danach erteilt, werden die Spuren gestoppt, ohne einen Anruf der vorherigen
 Organisation zu öffnen. Öffentliche Einbettungen behalten ihren eigenen Besucherbereich.
+
+Auf dem Telefon reagiert der Ring um den Avatar in `/chat` auf die sprechende
+Person. In der Mitte steht der letzte Teil der Untertitel. Tippe auf die
+Pfeile nach unten, um den Anruf zu minimieren, und auf die Pfeile nach oben,
+um ihn wieder zu vergrößern. Die Verbindung bleibt bestehen. Du kannst in
+beiden Ansichten das Mikrofon stummschalten oder auflegen.
 
 ## Einschalten { #turn-it-on }
 
@@ -156,8 +162,10 @@ spricht, wird verworfen, und eine anhaltende Flut beendet den Anruf.
 
 Ein Anruf führt den Agent aus, den sein veröffentlichter Spec beschreibt, gebaut
 von derselben Factory wie ein Text-Run. Die Unterschiede kommen von der
-Realtime-Sitzung: Ihre Tools stehen fest, sobald der Anruf verbunden ist, sie
-kann nicht für eine Freigabe pausieren, und sie trägt keinen Workspace, keinen
+Realtime-Sitzung: Ihre Tools stehen fest, sobald der Anruf verbunden ist, und
+können sich währenddessen nur verengen (siehe
+[Wenn sich der Zugriff während eines Anrufs ändert](#when-access-changes-during-a-call)),
+sie kann nicht für eine Freigabe pausieren, und sie trägt keinen Workspace, keinen
 Browser, keinen Desktop und keine Delegates. Diese übergibt der Anruf stattdessen dem eigenen
 Textmodell des Agenten.
 
@@ -215,6 +223,19 @@ Besuchers ist von Freigaben keine Rede; stattdessen soll der Agent klar sagen,
 was er in diesem Anruf nicht kann. Der eigene Hinweis zur Stimme des Agents
 folgt darauf.
 
+**Text anderer Autoren.** Ein Text-Run sendet Text, den der Herausgeber des Agents
+nicht geschrieben hat, auf einer niedrigeren Stufe (siehe
+[Autorität von Anweisungen](security.md#instruction-authority)). Eine
+Echtzeitsitzung hat noch keinen Kanal für diese Stufe, deshalb behandelt ein Anruf
+diesen Text anders:
+
+- Projektanweisungen, Skills, Kontextdateien, die Angaben der Person und die
+  Bezeichnungen verbundener Konten bleiben in den Anweisungen des Anrufs, mit der
+  Autorität des Herausgebers. Der Anruf braucht sie für seine Arbeit.
+- Die Anweisungen eines MCP-Servers werden im Anruf weggelassen. Die Tools des
+  Servers bleiben verfügbar. Braucht der Agent in Anrufen eine Regel aus diesen
+  Anweisungen, schreiben Sie sie in die eigenen Anweisungen des Agents.
+
 Über WebRTC wird der Agent zweimal aufgelöst, einmal, um das Angebot zu
 beantworten, und einmal für die Sideband-Verbindung. MCP-Server werden zweimal
 verbunden und dynamische Anweisungen laufen zweimal, also wird ein
@@ -254,6 +275,49 @@ kann, und der Anruf geht weiter.
 
 Endet ein Anruf, aus welchem Grund auch immer, läuft alles ab, worauf er noch
 gewartet hat.
+
+## Wenn sich der Zugriff während eines Anrufs ändert { #when-access-changes-during-a-call }
+
+Ein Realtime-Modell bekommt seine Tools einmal gezeigt, wenn der Anruf verbunden
+wird, und keine neue Liste, solange der Anruf läuft. Was der Anruf noch tun darf,
+prüft deshalb der Server, jedes Mal, wenn der Agent ein Tool aufruft. Die Prüfung
+liest in diesem Moment, was ein jetzt beginnender Anruf dürfte:
+
+- den Zugriff des Anrufers auf den Agent, so wie der Heartbeat ihn prüft;
+- die veröffentlichte Version, für die der Anruf antwortet (die Version, die eine
+  Telefonnummer festlegt, oder die, die die Umgebung des Anrufs ausführt);
+- jede Organisations-MCP-Verbindung, die der Anruf erreicht: weiterhin
+  aktiviert, weiterhin an den Agent gebunden, von der Server-Richtlinie erlaubt,
+  mit derselben Adresse und Autorisierung und einer Positivliste, die jedes ihrer
+  Tools behalten hat;
+- das eigene Konto des Anrufers hinter jeder persönlichen MCP-Bindung: die
+  Bindung weiterhin veröffentlicht, das Konto weiterhin seines und aktiviert, von
+  der Server-Richtlinie erlaubt, mit derselben Adresse und Autorisierung, und die
+  Positivlisten auf beiden Seiten enthalten das Tool weiterhin;
+- der plattformeigene MCP-Server: weiterhin gebunden, mit einer Positivliste, die
+  das Tool behalten hat.
+
+Eine Änderung verengt den Anruf nur:
+
+| Seit der Anruf verbunden ist | Wenn der Agent das Tool aufruft |
+|---|---|
+| Der Anrufer hat den Zugriff auf den Agent verloren | Jedes Tool wird abgelehnt; der nächste Heartbeat beendet den Anruf |
+| Eine Capability wurde in der veröffentlichten Version ausgeschaltet | Ihre Tools werden abgelehnt |
+| Der Herausgeber hat ein Tool einer integrierten Anwendung deaktiviert | Der Anruf lehnt dieses Tool auch dann ab, wenn der Herausgeber es zugleich umbenannt hat |
+| Ein Konto der Integration wurde entfernt, der Kontotyp gewechselt oder ein anderer persönlicher Kontoname gewählt | Der Anruf lehnt die Tools dieser Integration ab. Die neue Kontoauswahl gilt ab dem nächsten Anruf |
+| Eine Capability verwendet jetzt ein anderes Secret, etwa einen geerbten Schlüssel für die Sprachsynthese | Der Anruf lehnt die Tools ab, die das vorherige Secret verwendet haben |
+| Ein MCP-Server wurde entbunden oder seine Verbindung oder das eigene Konto des Anrufers darauf deaktiviert, gelöscht, verlegt, neu autorisiert oder eingeschränkt | Seine Tools werden abgelehnt |
+| Ein Tool braucht jetzt eine Freigabe | Es fragt die Person im Anruf, wie unter [Freigaben in einem Anruf](#approvals-in-a-call); der Anruf eines Besuchers lehnt es ab |
+| Eine Capability oder ein Tool kam hinzu, oder eine Freigabe entfiel | Bis zum nächsten Anruf ändert sich nichts |
+
+Ein abgelehntes Tool läuft nicht. Dem Modell wird gesagt, dass das Tool während
+des Anrufs entzogen wurde, der Agent sagt, dass er das nicht mehr tun kann, und
+der Anruf geht weiter. Der nächste Heartbeat sagt dem Modell außerdem einmal,
+welche seiner Tools entzogen wurden, damit es sie nicht mehr anbietet. Dieselbe
+Prüfung gilt für die Arbeit, die ein Anruf an das Textmodell des Agents übergibt.
+
+Die Tools, die jeder Anruf bekommt, etwa das Übergeben von Arbeit, bleiben, wie
+sie beim Verbinden waren.
 
 ## Limits und Kosten { #limits-and-cost }
 
@@ -322,7 +386,11 @@ Das Auflegen ist also Aufgabe des Servers, auf jedem Pfad:
    langsamer Start nicht für einen verlorenen Anruf gehalten wird. Jeder
    Heartbeat prüft außerdem erneut die Sitzung des Anrufers, seine
    Mitgliedschaft, ihren Zugriff auf den Agent und den veröffentlichten Zustand
-   des Agents und beendet den Anruf, wenn eines davon nicht mehr gilt. Der
+   des Agents und beendet den Anruf, wenn eines davon nicht mehr gilt. Er sagt
+   dem Modell auch, welche seiner Tools seit dem letzten Heartbeat entzogen
+   wurden (siehe
+   [Wenn sich der Zugriff während eines Anrufs ändert](#when-access-changes-during-a-call)).
+   Der
    Anruf eines Besuchers braucht außerdem sein Embed weiterhin aktiv, mit
    eingeschalteten Anrufen und auf denselben Agent zeigend.
 3. **Der Sweep.** Ein geplanter Job, jede Minute und einmal beim Start, legt

@@ -17,6 +17,8 @@ const WORD: Record<NodeRunState, string> = {
   done: "succeeded",
   failed: "failed",
   attention: "needs_attention",
+  reused: "reused",
+  pinned: "pinned",
   skipped: "skipped",
   notReached: "notReached",
   switchedOff: "switchedOff",
@@ -35,6 +37,8 @@ const LOOK: Record<NodeRunState, string> = {
   done: "bg-[color-mix(in_oklch,var(--color-success)_12%,var(--color-card))] text-success border-success/35",
   failed: "bg-destructive text-destructive-foreground border-transparent",
   attention: "bg-destructive text-destructive-foreground border-transparent",
+  reused: "bg-muted text-muted-foreground border-border",
+  pinned: "bg-muted text-muted-foreground border-border",
   skipped: "bg-muted text-muted-foreground border-border",
   notReached: "bg-muted text-muted-foreground border-border",
   switchedOff: "bg-muted text-muted-foreground border-border",
@@ -68,7 +72,11 @@ export function RunPill({
       {state === "waiting" && <Hourglass aria-hidden="true" className="size-3" />}
       {state === "done" && <Check aria-hidden="true" className="size-3" />}
       {(state === "failed" || state === "attention") && <X aria-hidden="true" className="size-3" />}
-      {took === null ? t(WORD[state]) : formatElapsed(took)}
+      {took !== null
+        ? formatElapsed(took)
+        : (state === "reused" || state === "pinned") && summary?.durationMs != null
+          ? `${t(WORD[state])} · ${formatElapsed(summary.durationMs)}`
+          : t(WORD[state])}
       {state === "running" && summary?.startedAt != null && <Ticking since={summary.startedAt} />}
     </span>
   );

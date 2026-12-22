@@ -1,5 +1,6 @@
 "use client";
 
+import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -16,7 +17,7 @@ const EXCERPT_CHARS = 280;
 
 /** A message as one short line, the way the server quotes it. */
 export function replyExcerpt(text: string): string {
-  const flat = text.split(/\s+/).filter(Boolean).join(" ");
+  const flat = markdownAsText(text).split(/\s+/).filter(Boolean).join(" ");
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
 }
 
@@ -91,7 +92,10 @@ export function ReplyingTo({ reply, onCancel }: { reply: MessageReply; onCancel:
   const t = useTranslations("chat.reply");
   const author = useQuotedAuthor(reply, []);
   return (
-    <div className="border-foreground/20 bg-foreground/[0.025] mx-3 mt-3 mb-1 flex min-w-0 items-start gap-2.5 rounded-r-lg border-l-2 py-2 pr-1.5 pl-2.5">
+    <div
+      data-reply-preview
+      className="border-foreground/20 bg-foreground/[0.025] mx-3 mt-3 mb-1 flex min-w-0 items-start gap-2.5 rounded-r-lg border-l-2 py-2 pr-1.5 pl-2.5"
+    >
       <CornerUpLeft className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-foreground/85 text-xs leading-5">

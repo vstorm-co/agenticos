@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, Paperclip, ThumbsDown } from "lucide-react";
 
+import { ReactionChips } from "@/components/chat/reaction-chips";
 import { CopyButton } from "@/components/chat/copy-button";
 import { TableCallReadout } from "@/components/chat/tool-results/table-call";
 import { MarkdownContent } from "@/components/chat/markdown-content";
@@ -388,6 +389,10 @@ function TimelineTurn({
       {message.files && message.files.length > 0 && (
         <TurnAttachments runId={runId} files={message.files} />
       )}
+
+      {/* What the people in the chat said with emoji, read-only here: a
+          reaction is not a rating, but it is what they made of the answer. */}
+      <ReactionChips groups={message.reactions ?? []} onToggle={null} className="mt-2" />
 
       {/* The words somebody left with a thumb down - the complaint, beside the
           answer it judged. */}

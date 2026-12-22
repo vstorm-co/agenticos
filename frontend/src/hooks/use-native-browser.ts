@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/api-error";
@@ -57,7 +58,7 @@ export function useNativeBrowser(id: string) {
   useEffect(() => {
     const element = viewport.current;
     if (!element) return;
-    const mount = crypto.randomUUID();
+    const mount = clientUuid();
     let disposed = false;
     let queued = false;
     let sequence = Promise.resolve();

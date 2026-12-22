@@ -12,8 +12,9 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, SystemPromptPart
 
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.conversation import ToolCall
 from app.repositories import conversation_repo, conversation_share_repo
 from app.repositories.conversation import RunOutcome
@@ -386,7 +387,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         conv = MockConversation(id=conv_id, user_id=None)
         trigger = MagicMock(agent_id=uuid4())
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -394,6 +394,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -419,7 +420,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         """
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -427,6 +427,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -461,12 +462,12 @@ class TestATriggerRunLogReadsThroughItsAgent:
         is even resolved (Codex security P2, #537)."""
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = False
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch("app.services.conversation.PrincipalService.holds", return_value=False),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             share.get_share = AsyncMock(return_value=None)
@@ -1072,17 +1073,17 @@ class TestConversationServiceListConversations:
         project = uuid4()
 
         with (
-            patch("app.services.conversation.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.conversation.project_repo") as projects,
         ):
-            members.get = AsyncMock()
+            members.get_active = AsyncMock()
             projects.visible_ids = AsyncMock(return_value=[project])
 
             found = await service.visible_project_ids(reader, TEST_ORG_ID, reader=ctx)
 
         assert found == [project]
-        members.get.assert_not_awaited()
-        assert projects.visible_ids.call_args.kwargs["see_all"] is True
+        members.get_active.assert_not_awaited()
+        assert projects.visible_ids.call_args.kwargs["view_scope"] is Scope.ALL
 
     @pytest.mark.anyio
     async def test_a_context_without_a_role_reaches_no_project(self, service: ConversationService):
@@ -2033,7 +2034,9 @@ class TestConversationServiceLinkFiles:
     @pytest.fixture
     def mock_db(self) -> AsyncMock:
         """Create mock database session."""
-        return AsyncMock()
+        db = AsyncMock()
+        db.scalar.return_value = None
+        return db
 
     @pytest.fixture
     def service(self, mock_db: AsyncMock) -> ConversationService:
@@ -2194,6 +2197,7 @@ class TestSayingATurnWasStopped:
                 "app.services.conversation.conversation_share_repo.get_share",
                 AsyncMock(return_value=SimpleNamespace(permission="view")),
             ),
+            patch("app.services.conversation.reactions_by_message", AsyncMock(return_value={})),
         ):
             ratings.get_user_ratings_for_messages = AsyncMock(return_value={})
             ratings.get_rating_counts_for_messages = AsyncMock(return_value={})
@@ -2201,6 +2205,43 @@ class TestSayingATurnWasStopped:
                 conv_id, organization_id=TEST_ORG_ID, user_id=uuid4()
             )
             return items, total
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("status", ["running", "failed"])
+    async def test_only_the_dangling_question_recovers_steps(
+        self, service: ConversationService, status: str
+    ):
+        from app.agents.failures import REAPED_ERROR
+
+        conv_id, run_id = uuid4(), uuid4()
+        error = REAPED_ERROR if status == "failed" else None
+        with (
+            patch("app.services.conversation.conversation_repo") as repo,
+            patch(
+                "app.services.conversation.live_turn.recent_steps", AsyncMock(return_value=["read"])
+            ) as read,
+        ):
+            repo.get_conversation_by_id = AsyncMock(
+                return_value=MockConversation(id=conv_id, organization_id=TEST_ORG_ID)
+            )
+            repo.favourite_ids = AsyncMock(return_value=set())
+            repo.get_messages_by_conversation = AsyncMock(
+                return_value=[
+                    MockMessage(run_id=run_id),
+                    MockMessage(role="assistant", run_id=run_id),
+                    MockMessage(run_id=run_id),
+                ]
+            )
+            repo.count_messages = AsyncMock(return_value=3)
+            repo.run_outcomes = AsyncMock(
+                return_value={run_id: RunOutcome(status=status, duration_ms=None, error=error)}
+            )
+            repo.conversation_cost = AsyncMock(return_value=None)
+            items, _total = await self._listed(service, conv_id)
+        read.assert_awaited_once_with(conv_id, run_id)
+        assert [item.run_step_names for item in items] == [[], [], ["read"]]
+        if error:
+            assert "Check for changes before retrying" in items[-1].run_error
 
     @pytest.mark.anyio
     async def test_a_turn_carries_how_its_run_ended(self, service: ConversationService):
@@ -2273,6 +2314,38 @@ class TestSayingATurnWasStopped:
         assert items[0].run_error == (
             CONTENT_FILTER_SUMMARY if "ContentFilterError" in stored else None
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("status", "stored", "reason"),
+        [
+            (
+                "awaiting_approval",
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+                ASK_ALL_OWNER_LOST_CONFIGURATION,
+            ),
+            ("awaiting_approval", None, None),
+            ("awaiting_approval", "Some other note", None),
+            ("failed", ASK_ALL_OWNER_LOST_CONFIGURATION, None),
+        ],
+    )
+    async def test_a_turn_says_why_its_decided_run_still_waits(
+        self, service: ConversationService, status: str, stored: str | None, reason: str | None
+    ):
+        conv_id, run_id = uuid4(), uuid4()
+        with patch("app.services.conversation.conversation_repo") as repo:
+            repo.get_conversation_by_id = AsyncMock(
+                return_value=MockConversation(id=conv_id, organization_id=TEST_ORG_ID)
+            )
+            repo.favourite_ids = AsyncMock(return_value=set())
+            repo.get_messages_by_conversation = AsyncMock(return_value=[MockMessage(run_id=run_id)])
+            repo.count_messages = AsyncMock(return_value=1)
+            repo.run_outcomes = AsyncMock(
+                return_value={run_id: RunOutcome(status=status, duration_ms=10, error=stored)}
+            )
+            repo.conversation_cost = AsyncMock(return_value=None)
+            items, _total = await self._listed(service, conv_id)
+        assert items[0].run_waiting_reason == reason
 
 
 class TestWhatTheThreadCost:
@@ -2350,6 +2423,81 @@ class TestTheThreadAModelIsGivenBack:
         message = MockMessage(role=role, content=content, id=row_id)
         message.context_used_tokens = used
         return message
+
+    async def test_a_file_read_after_its_turn_is_given_with_that_turn(self, monkeypatch):
+        """The stored briefing said the text was not ready; a later turn that does
+        not attach the file again still gets it (Codex on #3991)."""
+        from app.services.attachments import STILL_BEING_READ
+
+        conversation = MockConversation()
+        waited = self._row("user", "Summarise it")
+        waited.attachment_context = (
+            f"\n---\nAttached file: scan.pdf (1 KB, pdf)\n{STILL_BEING_READ}"
+            " [read by connection:one]"
+            "\n---\nAttached file: memo.pdf\nIts text follows."
+        )
+        plain = self._row("user", "And this?")
+        plain.attachment_context = "\n---\nAttached file: memo.pdf\nIts text follows."
+        late = [
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="# Lease",
+            ),
+            # Another run read it since with a reader this agent does not use
+            # (Codex on #3991).
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="scan.pdf",
+                read_by="connection:two",
+                read_status="ready",
+                parsed_content="other reader",
+            ),
+            SimpleNamespace(
+                message_id=waited.id,
+                filename="memo.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="twice",
+            ),
+            SimpleNamespace(
+                message_id=None,
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="lost",
+            ),
+            SimpleNamespace(
+                message_id=uuid4(),
+                filename="scan.pdf",
+                read_by="connection:one",
+                read_status="ready",
+                parsed_content="elsewhere",
+            ),
+        ]
+        read = AsyncMock(return_value=late)
+        monkeypatch.setattr(
+            conversation_repo, "get_conversation_by_id", AsyncMock(return_value=conversation)
+        )
+        monkeypatch.setattr(
+            conversation_repo,
+            "get_recent_messages",
+            AsyncMock(return_value=[waited, self._row("assistant", "Not ready yet."), plain]),
+        )
+
+        with patch("app.services.conversation.chat_file_repo.settled_since_sent", new=read):
+            history = await ConversationService(AsyncMock()).model_history(
+                conversation.id, limit=50
+            )
+
+        first = history[0].parts[0].content
+        assert "The document parser has since read scan.pdf." in first
+        assert "# Lease" in first
+        assert "twice" not in first and "lost" not in first and "elsewhere" not in first
+        assert "other reader" not in first
+        assert list(read.await_args.args[1]) == [waited.id]
 
     async def test_a_conversation_with_no_summary_is_read_from_its_transcript(self, monkeypatch):
         conversation = MockConversation()

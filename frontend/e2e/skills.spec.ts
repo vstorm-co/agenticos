@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 
 import {
   AUTH_STATE,
@@ -18,6 +19,19 @@ test.use({ storageState: AUTH_STATE });
  */
 const SKILLS_GRID = "/skills?arrange=none";
 
+async function expectSkillEditor(page: Page, width: number) {
+  const modal = page.getByRole("dialog", { name: SEEDED_SKILL_NAME, exact: true });
+  await expect(modal).toBeVisible();
+  await expect(modal.getByLabel(/Instructions source/)).toHaveValue(SEEDED_SKILL_CONTENT);
+  await expect(modal.getByRole("tab", { name: "Version tree", exact: true })).toHaveCount(0);
+  await expect(modal.getByRole("heading", { name: SEEDED_SKILL_NAME, exact: true })).toBeVisible();
+  const bounds = await modal.boundingBox();
+  if (!bounds) throw new Error("The skill editor has no visible bounds");
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+  return modal;
+}
+
 /**
  * A skill's save makes a new version on one line, live at once for every agent
  * following that line. The gallery has to list what exists, a skill's page has to
@@ -30,31 +44,37 @@ const SKILLS_GRID = "/skills?arrange=none";
  */
 
 test.describe("Skills", () => {
-  for (const width of [390, 1440]) {
-    test(`a skill opens in a readable modal with a full-view link at ${width}px`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(SKILLS_GRID);
-      await skillCard(page, SEEDED_SKILL_NAME).click();
-      const modal = page.getByRole("dialog", { name: SEEDED_SKILL_NAME, exact: true });
-      await expect(modal).toBeVisible();
-      await expect(modal.getByLabel(/Instructions source/)).toHaveValue(SEEDED_SKILL_CONTENT);
-      await expect(modal.getByRole("tab", { name: "Version tree", exact: true })).toHaveCount(0);
-      await expect(
-        modal.getByRole("heading", { name: SEEDED_SKILL_NAME, exact: true }),
-      ).toBeVisible();
-      const bounds = await modal.boundingBox();
-      expect(bounds).not.toBeNull();
-      expect(bounds!.x).toBeGreaterThanOrEqual(0);
-      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-      const fullView = modal.getByRole("button", { name: "Open full view", exact: true });
-      await fullView.click();
-      await expect(page).toHaveURL(/\/skills\/[^?]+\?tab=content$/);
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(pageHeading(page, SEEDED_SKILL_NAME)).toBeVisible();
-    });
-  }
+  test("a phone opens the skill page directly and its editor fits at 390px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(SKILLS_GRID);
+    const main = page.getByRole("main");
+    const link = main.getByRole("link", { name: SEEDED_SKILL_NAME, exact: true });
+    await expect(link).toHaveAttribute("href", /^\/skills\/[^/?]+$/);
+    await link.click();
+    await expect(page).toHaveURL(/\/skills\/[^/?]+$/);
+    await expect(pageHeading(page, SEEDED_SKILL_NAME)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await main.getByRole("tab", { name: "Content", exact: true }).click();
+    const content = main.getByRole("tabpanel", { name: "Content", exact: true });
+    await expect(content).toContainText(SEEDED_SKILL_DESCRIPTION);
+    await main.getByRole("button", { name: "Edit", exact: true }).click();
+    const modal = await expectSkillEditor(page, 390);
+    await modal.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(modal).toBeHidden();
+    await expect(page).toHaveURL(/\/skills\/[^/?]+\?tab=content$/);
+    await expect(content).toBeVisible();
+  });
+
+  test("a skill opens in a readable modal with a full-view link at 1440px", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(SKILLS_GRID);
+    await skillCard(page, SEEDED_SKILL_NAME).click();
+    const modal = await expectSkillEditor(page, 1440);
+    await modal.getByRole("button", { name: "Open full view", exact: true }).click();
+    await expect(page).toHaveURL(/\/skills\/[^?]+\?tab=content$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(pageHeading(page, SEEDED_SKILL_NAME)).toBeVisible();
+  });
 
   test("the gallery lists the organization's skills", async ({ page }) => {
     await page.goto(SKILLS_GRID);

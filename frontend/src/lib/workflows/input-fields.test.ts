@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   type InputField,
   fieldCaption,
+  formValuesFrom,
   initialValues,
   inputFieldsOf,
+  linkedValues,
   inputSchemaOf,
   isFileField,
   payloadSchema,
@@ -37,6 +39,7 @@ function field(patch: Partial<InputField> = {}): InputField {
     required: true,
     description: null,
     options: [],
+    from_link: "never",
     ...patch,
   };
 }
@@ -310,5 +313,144 @@ describe("serverFieldProblems", () => {
     expect(serverFieldProblems([{ field: "seats.0", type: "int_type" }], fields).problems).toEqual({
       seats: "integer",
     });
+  });
+});
+
+describe("formValuesFrom", () => {
+  const fields = [
+    field({ name: "email" }),
+    field({ name: "devices", type: "string_list" }),
+    field({ name: "price", type: "number" }),
+    field({ name: "seats", type: "integer" }),
+    field({ name: "urgent", type: "boolean" }),
+    field({ name: "due", type: "date" }),
+    field({ name: "plan", type: "choice", options: ["basic", "pro"] }),
+  ];
+  const input = {
+    email: "a@b.co",
+    devices: ["leaf-01", "leaf-02"],
+    price: 12.5,
+    seats: 3,
+    urgent: true,
+    due: "2026-12-10",
+    plan: "pro",
+  };
+
+  it("is the inverse of runInputFrom for every field type", () => {
+    expect(runInputFrom(fields, formValuesFrom(fields, input))).toEqual({ input });
+  });
+
+  it("leaves an optional field out again when the input did not hold it", () => {
+    // A switch is always sent, off when untouched, so it is not a field that can be left out.
+    const optional = fields
+      .filter((entry) => entry.type !== "boolean")
+      .map((entry) => ({ ...entry, required: false }));
+    expect(runInputFrom(optional, formValuesFrom(optional, { email: "a@b.co" }))).toEqual({
+      input: { email: "a@b.co" },
+    });
+  });
+
+  it("never fills a file field, whatever the input holds for it", () => {
+    const files = [field({ name: "cv", type: "file" }), field({ name: "scans", type: "files" })];
+    const ref = { kind: "file", file_id: "f1", content_type: "text/plain", byte_size: 1 };
+    expect(formValuesFrom(files, { cv: ref, scans: [ref] })).toEqual({});
+  });
+
+  it("skips a value of the wrong type instead of showing it as something else", () => {
+    const values = formValuesFrom(fields, {
+      email: 5,
+      devices: "a",
+      price: "x",
+      seats: null,
+      urgent: "yes",
+      due: 20261210,
+      plan: ["pro"],
+      unknown: "ignored",
+    });
+    expect(values).toEqual({});
+  });
+
+  it("leaves out a list its lines would give back changed, so a run never sends it altered", () => {
+    for (const devices of [["rack\nslot"], ["leaf-01", ""], [" leaf-01"]]) {
+      expect(formValuesFrom(fields, { devices })).toEqual({});
+    }
+  });
+});
+
+describe("linkedValues", () => {
+  it("ignores file references and inherited query properties", () => {
+    const fields = [
+      field({ name: "invoice", from_link: "prefill", type: "file" }),
+      field({ name: "docs", from_link: "hidden", type: "files", required: false }),
+      field({ name: "constructor", from_link: "prefill" }),
+    ];
+    expect(linkedValues(fields, { invoice: "x", docs: ["a", "b"] })).toEqual({});
+  });
+
+  it("reads whether a field comes from the link, and treats anything unknown as never", () => {
+    const fields = inputFieldsOf({
+      fields: [
+        { name: "offer", type: "text", from_link: "prefill" },
+        { name: "utm", type: "text", required: false, from_link: "hidden" },
+        { name: "email", type: "text", from_link: "always" },
+        { name: "plan", type: "text" },
+      ],
+    });
+    expect(fields.map((entry) => entry.from_link)).toEqual(["prefill", "hidden", "never", "never"]);
+  });
+
+  it("fills only the fields that take the link, by their names", () => {
+    const fields = [
+      field({ name: "email" }),
+      field({ name: "offer", from_link: "prefill" }),
+      field({ name: "campaign", required: false, from_link: "hidden" }),
+      field({ name: "missing", from_link: "prefill" }),
+    ];
+    expect(
+      linkedValues(fields, { email: "a@example.com", offer: "review", campaign: ["24doa", "x"] }),
+    ).toEqual({ offer: "review", campaign: "24doa" });
+  });
+
+  it("distinguishes an absent query value from an explicitly empty field", () => {
+    const fields = [
+      field({ name: "offer", from_link: "prefill" }),
+      field({ name: "campaign", required: false, from_link: "hidden" }),
+      field({ name: "email", from_link: "prefill" }),
+    ];
+    expect(linkedValues(fields, { offer: undefined, campaign: undefined, email: "" })).toEqual({
+      email: "",
+    });
+  });
+
+  it("types a switch and a list from the link", () => {
+    const fields = [
+      field({ name: "yes", type: "boolean", from_link: "prefill" }),
+      field({ name: "no", type: "boolean", from_link: "prefill" }),
+      field({ name: "items", type: "string_list", from_link: "prefill" }),
+      field({ name: "none", from_link: "prefill" }),
+    ];
+    expect(linkedValues(fields, { yes: " On ", no: "nope", items: ["a", "b"], none: [] })).toEqual({
+      yes: true,
+      no: false,
+      items: "a\nb",
+    });
+  });
+
+  it("drops a hidden value that would not fit, and keeps a shown one for the visitor to fix", () => {
+    const plan = { type: "choice" as const, options: ["basic", "pro"] };
+    const fields = [
+      field({ name: "hidden_plan", ...plan, required: false, from_link: "hidden" }),
+      field({ name: "hidden_ok", ...plan, required: false, from_link: "hidden" }),
+      field({ name: "hidden_empty", required: false, from_link: "hidden" }),
+      field({ name: "shown_plan", ...plan, from_link: "prefill" }),
+    ];
+    expect(
+      linkedValues(fields, {
+        hidden_plan: "gold",
+        hidden_ok: "pro",
+        hidden_empty: "",
+        shown_plan: "gold",
+      }),
+    ).toEqual({ hidden_ok: "pro", hidden_empty: "", shown_plan: "gold" });
   });
 });

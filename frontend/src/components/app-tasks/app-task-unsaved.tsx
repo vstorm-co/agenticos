@@ -4,7 +4,8 @@ import { RefreshCw, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui";
+import { useState } from "react";
+import { Button, Input, Label } from "@/components/ui";
 import { useAppTaskActions } from "@/hooks/use-app-tasks";
 import { getErrorMessage } from "@/lib/api-error";
 import type { AppTask } from "@/types/app-task";
@@ -18,6 +19,7 @@ export function AppTaskUnsaved({ task }: { task: AppTask }) {
   const t = useTranslations("artifacts.tasks");
   const tErrors = useTranslations("errors");
   const { redeliver } = useAppTaskActions();
+  const [group, setGroup] = useState("");
   const unsaved = task.runs.filter((run) => run.delivery === "failed");
   if (unsaved.length === 0) return null;
 
@@ -39,6 +41,17 @@ export function AppTaskUnsaved({ task }: { task: AppTask }) {
                 </span>
               )}
             </span>
+            {task.can_continue && task.pending_group && (
+              <Label className="w-full">
+                {task.pending_group}
+                <Input
+                  value={group}
+                  maxLength={144}
+                  onChange={(event) => setGroup(event.target.value)}
+                  placeholder={t("folder")}
+                />
+              </Label>
+            )}
             {task.can_continue && (
               <Button
                 size="sm"
@@ -46,7 +59,11 @@ export function AppTaskUnsaved({ task }: { task: AppTask }) {
                 disabled={redeliver.isPending}
                 onClick={() =>
                   redeliver.mutate(
-                    { taskId: task.id, runId: run.id },
+                    {
+                      taskId: task.id,
+                      runId: run.id,
+                      ...(task.pending_group && group.trim() ? { groupName: group.trim() } : {}),
+                    },
                     { onError: (failure) => toast.error(getErrorMessage(failure, tErrors)) },
                   )
                 }

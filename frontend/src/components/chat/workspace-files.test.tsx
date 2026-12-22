@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { conversationApps } from "./chat-apps";
+import { TurnFileLink, TurnFileLinks } from "./turn-file-links";
+import { TurnFiles } from "./turn-files";
+import { TurnProducedOutputs } from "./turn-produced-outputs";
 import { WorkspaceFiles } from "./workspace-files";
+import { useConversationWorkspace } from "@/hooks/use-conversation-workspace";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { useFilePreviewStore } from "@/stores/file-preview-store";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
@@ -40,6 +45,11 @@ vi.mock("@/components/chat/markdown-content", () => ({
   ),
 }));
 
+function FilesWithSummary(props: React.ComponentProps<typeof WorkspaceFiles>) {
+  const { workspace } = useConversationWorkspace(props.conversationId);
+  return <WorkspaceFiles {...props} defaultItems={workspace?.items} />;
+}
+
 function draw(node: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -50,6 +60,11 @@ function draw(node: ReactNode) {
 }
 
 /** The panel is closed by default; every test about its contents opens it. */
+/** The tree, which keeps the folders: the panel opens on its tiles. */
+async function asList() {
+  await userEvent.click(await screen.findByRole("button", { name: "Show as a list" }));
+}
+
 async function openPanel() {
   await userEvent.click(await screen.findByRole("button", { name: /^Show the files/ }));
   await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible());
@@ -229,9 +244,116 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     await waitFor(() => expect(screen.getByRole("button", { name: /report.csv/ })).toBeVisible());
     expect(screen.queryByText("month,total")).toBeNull();
+  });
+
+  it("opens on tiles that peek at each file, with the folders as chips", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [
+          {
+            path: "/out",
+            size: null,
+            is_dir: true,
+            modified_at: null,
+            preview: null,
+            thumbnail: null,
+          },
+          {
+            path: "/out/report.csv",
+            size: 2048,
+            is_dir: false,
+            modified_at: null,
+            preview: "month,total",
+            thumbnail: null,
+          },
+          {
+            path: "/notes/plan.md",
+            size: 12,
+            is_dir: false,
+            modified_at: null,
+            preview: null,
+            thumbnail: null,
+          },
+        ],
+        total: 3,
+      }),
+    );
+    draw(
+      <WorkspaceFiles
+        buttonSlot={document.body}
+        conversationId="c1"
+        attachments={[]}
+        revision={0}
+      />,
+    );
+    await openPanel();
+
+    const tiles = await waitFor(() => {
+      const found = document.querySelector("[data-workspace-tiles]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(within(tiles).getByText("month,total")).toBeInTheDocument();
+    // The folder is a chip to narrow by, never a tile of its own.
+    expect(within(tiles).getAllByRole("listitem")).toHaveLength(2);
+    await userEvent.click(within(tiles).getByRole("button", { name: "notes" }));
+    expect(within(tiles).queryByText("report.csv")).toBeNull();
+    expect(within(tiles).getByText("plan.md")).toBeVisible();
+    await userEvent.click(within(tiles).getByRole("button", { name: "All" }));
+    expect(within(tiles).getByText("report.csv")).toBeVisible();
+  });
+
+  it("peeks at a picture by its thumbnail and at markdown by its first lines", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [
+          {
+            path: "/chart.png",
+            size: 900,
+            is_dir: false,
+            modified_at: null,
+            preview: null,
+            thumbnail: "data:image/png;base64,AAAA",
+          },
+          {
+            path: "/plan.md",
+            size: 12,
+            is_dir: false,
+            modified_at: null,
+            preview: "# Launch plan",
+            thumbnail: null,
+          },
+          { path: "/LICENSE", size: null, is_dir: false, modified_at: null },
+        ],
+        total: 3,
+      }),
+    );
+    draw(
+      <WorkspaceFiles
+        buttonSlot={document.body}
+        conversationId="c1"
+        attachments={[]}
+        revision={0}
+      />,
+    );
+    await openPanel();
+
+    const tiles = await waitFor(() => {
+      const found = document.querySelector("[data-workspace-tiles]");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(tiles.querySelector('img[src^="data:image/png"]')).not.toBeNull();
+    expect(within(tiles).getByText(/Launch plan/)).toBeInTheDocument();
+
+    // Listed, a file with no suffix is named by its kind and shows no weight it lacks.
+    await asList();
+    const row = await screen.findByRole("treeitem", { name: /LICENSE/ });
+    expect(row).not.toHaveTextContent("B");
   });
 
   it("says whose files these are", async () => {
@@ -248,7 +370,65 @@ describe("the workspace panel", () => {
     await waitFor(() => expect(screen.getByText(/This conversation/)).toBeVisible());
   });
 
-  it("reports what a stored workspace is holding in total", async () => {
+  it("lists the chat's App even when only reserved resources use quota", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "/workspace", is_dir: true, size: 0, modified_at: null }],
+        total: 1,
+        bytes_total: 1381139,
+      }),
+    );
+    const apps = conversationApps([
+      {
+        id: "m",
+        role: "assistant",
+        content: "",
+        timestamp: new Date(),
+        toolCalls: [
+          {
+            id: "p",
+            name: "publish_artifact",
+            args: {},
+            status: "completed",
+            result: JSON.stringify({
+              kind: "artifact",
+              artifact_id: "id",
+              version_id: "v",
+              version: 1,
+              title: "Historia Polski",
+            }),
+          },
+        ],
+      },
+    ]);
+    function CurrentApp() {
+      const host = useRequiredChatWorkspace();
+      return host.activePanel === "apps" ? <div>{host.selectedApp?.call.id}</div> : null;
+    }
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <ChatWorkspaceProvider shared apps={apps}>
+          <WorkspaceFiles
+            buttonSlot={document.body}
+            conversationId="c1"
+            attachments={[]}
+            revision={0}
+          />
+          <CurrentApp />
+        </ChatWorkspaceProvider>
+      </QueryClientProvider>,
+    );
+    await openPanel();
+    expect(await screen.findByText("This conversation")).toBeVisible();
+    expect(screen.queryByText(/stored/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show as a list" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Historia Polski/ }));
+    expect(screen.getByText("p")).toBeVisible();
+  });
+
+  it("reports only the bytes of listed files, excluding the internal part of the quota", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(workspace({ bytes_total: 1381139 }));
     draw(
       <WorkspaceFiles
         buttonSlot={document.body}
@@ -304,7 +484,7 @@ describe("the workspace panel", () => {
     vi.mocked(apiClient.get).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
 
     draw(
-      <WorkspaceFiles
+      <FilesWithSummary
         buttonSlot={document.body}
         conversationId="c1"
         attachments={[]}
@@ -364,6 +544,7 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     await waitFor(() => expect(screen.getByText("report.csv")).toBeVisible());
     expect(screen.getByRole("button", { name: "out" })).toBeVisible();
@@ -407,6 +588,7 @@ describe("the workspace panel", () => {
     );
     expect(await screen.findByRole("button", { name: "Show the files" })).toBeVisible();
     await openPanel();
+    await asList();
 
     expect(await screen.findByRole("button", { name: "drafts" })).toBeVisible();
     expect(screen.getByRole("button", { name: "workspace" })).toBeVisible();
@@ -460,6 +642,7 @@ describe("the workspace panel", () => {
       />,
     );
     await openPanel();
+    await asList();
 
     const folder = await screen.findByRole("button", { name: long.slice(1) });
     expect(folder).toHaveAttribute("title", long.slice(1));
@@ -486,6 +669,44 @@ describe("the workspace panel", () => {
     expect(screen.getByText("The sandbox service is unreachable")).not.toBeVisible();
     await userEvent.click(screen.getByText("Technical details"));
     expect(screen.getByText("The sandbox service is unreachable")).toBeVisible();
+  });
+
+  it("defers file locations and listings across closed turns and refreshes on reopen", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const view = (revision: number) => (
+      <QueryClientProvider client={client}>
+        <ChatWorkspaceProvider shared>
+          <WorkspaceFiles
+            buttonSlot={document.body}
+            conversationId="c1"
+            revision={revision}
+            attachments={[]}
+          />
+        </ChatWorkspaceProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view(0));
+    for (let revision = 1; revision <= 5; revision++) rerender(view(revision));
+    expect(readConversationWorkspaceOrigins).not.toHaveBeenCalled();
+    expect(apiClient.get).not.toHaveBeenCalled();
+    await openPanel();
+    expect(await screen.findByText("report.csv")).toBeVisible();
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Escape}");
+    await screen.findByRole("button", { name: /^Show the files/ });
+    for (let revision = 6; revision <= 10; revision++) rerender(view(revision));
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(1);
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "/new.csv", size: 2, is_dir: false, modified_at: null }],
+      }),
+    );
+    await openPanel();
+    expect(await screen.findByText("new.csv")).toBeVisible();
+    expect(readConversationWorkspaceOrigins).toHaveBeenCalledTimes(2);
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
   });
 
   it("re-reads when a turn ends", async () => {
@@ -751,7 +972,7 @@ describe("the workspace panel", () => {
 
   it("says on the button how many files there are to see", async () => {
     draw(
-      <WorkspaceFiles
+      <FilesWithSummary
         buttonSlot={document.body}
         conversationId="c1"
         attachments={[]}
@@ -889,6 +1110,7 @@ describe("the workspace panel", () => {
         />,
       );
       await openPanel();
+      await asList();
       await userEvent.click(
         await screen.findByRole("button", { name: "Download aaaaaaaa-repo as .zip" }),
       );
@@ -969,6 +1191,7 @@ describe("the workspace panel", () => {
         />,
       );
       await openPanel();
+      await asList();
       await userEvent.click(await screen.findByRole("button", { name: "Download empty as .zip" }));
 
       await waitFor(() => expect(names).toEqual(["empty.zip"]));
@@ -1108,7 +1331,7 @@ describe("the workspace panel", () => {
 
     it("counts them on the button beside the agent's own", async () => {
       draw(
-        <WorkspaceFiles
+        <FilesWithSummary
           buttonSlot={document.body}
           conversationId="c1"
           attachments={[attachment()]}
@@ -1326,6 +1549,7 @@ it("groups duplicate file names under their actual folders and opens the full pa
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" revision={0} attachments={[]} />,
   );
   await openPanel();
+  await asList();
   const folder = await screen.findByRole("button", { name: "site" });
   const group = folder.closest("li")!;
   expect(within(group).getByText("index.html")).toBeVisible();
@@ -1356,6 +1580,7 @@ it("retains the listing node, scroll position and collapsed folders behind the r
     <WorkspaceFiles buttonSlot={document.body} conversationId="c1" revision={0} attachments={[]} />,
   );
   await openPanel();
+  await asList();
   const folder = await screen.findByRole("button", { name: "folder" });
   const group = folder.closest("li")!;
   await userEvent.click(folder);
@@ -1386,6 +1611,163 @@ it("switches between files and sources without keeping both panels open", async 
   await waitFor(() => expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull());
   await openPanel();
   expect(useSourcesPanelStore.getState().isOpen).toBe(false);
+});
+
+describe("files produced in the transcript", () => {
+  const fileSource = { kind: "conversation", id: "original" } as const;
+  const write = {
+    id: "write",
+    name: "write_file",
+    args: { path: "out/report.md", content: "# Report" },
+    status: "completed",
+    result: "Wrote 1 lines to /workspace/out/report.md",
+  } as const;
+
+  it("uses the recorded origin and folder for cards and links, even with a namesake in the listing", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/workspace/file?")
+        ? { content: "# Report", truncated: false }
+        : workspace({ items: [{ path: "archive/report.md", is_dir: false, size: 9 }] }),
+    );
+    draw(
+      <>
+        <TurnProducedOutputs calls={[write]} fileSource={fileSource} />
+        <TurnFileLinks calls={[write]} fileSource={fileSource}>
+          <TurnFileLink href="/workspace/out/report.md" label="See report">
+            Fallback
+          </TurnFileLink>
+        </TurnFileLinks>
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[]}
+        />
+      </>,
+    );
+    const card = screen.getByRole("button", { name: "Open report.md" });
+    vi.mocked(apiClient.raw).mockRejectedValueOnce(new Error("offline"));
+    await userEvent.click(screen.getByRole("button", { name: "Download report.md" }));
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
+      "/conversations/original/workspace/raw?path=out%2Freport.md&download=true",
+    );
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(card);
+    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    expect(card).toHaveAttribute("aria-controls", panel.id);
+    expect(await within(panel).findByText("# Report")).toBeVisible();
+    expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).toContain(
+      "/conversations/original/workspace/file?path=out%2Freport.md",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(card);
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByRole("button", { name: "See report" }));
+    expect(await screen.findByRole("heading", { name: "report.md" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
+    expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
+    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  });
+
+  it("switches between a project file and an attachment with the same name", async () => {
+    const attachment = {
+      id: "first",
+      filename: "plan.md",
+      mime_type: "text/markdown",
+      file_type: "text",
+    };
+    useFilePreviewStore.getState().setAvailable([attachment]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, text: async () => "# Attached" }));
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "Quotes/plan.md", is_dir: false, size: 10 }],
+      }),
+    );
+    vi.mocked(apiClient.raw).mockImplementation(async () => new Response("# Project"));
+    const presented = {
+      origin: { kind: "project", project_id: "p-1" },
+      name: "plan.md",
+      path: "Quotes/plan.md",
+      size: 10,
+    };
+    draw(
+      <>
+        <TurnProducedOutputs
+          calls={[
+            {
+              id: "show",
+              name: "present_project_file",
+              args: {},
+              status: "completed",
+              result: JSON.stringify({ presented_file: presented }),
+            },
+          ]}
+        />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[attachment]}
+        />
+      </>,
+    );
+    const card = await screen.findByRole("button", { name: "Open plan.md" });
+    await userEvent.click(card);
+    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    expect(await within(panel).findByText("# Project")).toBeVisible();
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
+      "/projects/p-1/files/raw?path=Quotes%2Fplan.md",
+    );
+    act(() => useFilePreviewStore.getState().open(attachment));
+    expect(await within(panel).findByText("# Attached")).toBeVisible();
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(card);
+    expect(await within(panel).findByText("# Project")).toBeVisible();
+    expect(useFilePreviewStore.getState().openId).toBeNull();
+    act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
+    expect(screen.queryByRole("heading", { name: "plan.md" })).toBeNull();
+  });
+
+  it("keeps the changed-file group navigable in the same panel while the file loads", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/workspace/file?") ? new Promise(() => {}) : workspace(),
+    );
+    draw(
+      <>
+        <TurnFiles
+          message={{
+            id: "m",
+            role: "assistant",
+            content: "Done",
+            timestamp: new Date(),
+            fileSource,
+            toolCalls: [
+              {
+                id: "tc",
+                name: "run_coding_agent",
+                args: {},
+                status: "completed",
+                result: JSON.stringify({ files_changed: ["site/a.md", "site/b.md"] }),
+              },
+            ],
+          }}
+        />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[]}
+        />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "site/a.md" }));
+    const panel = within(await screen.findByRole("tabpanel", { name: "Files" }));
+    expect(panel.getByRole("heading", { name: "a.md" })).toBeVisible();
+    expect(panel.getByRole("status")).toHaveClass("skeleton-sheen");
+    await userEvent.click(panel.getByRole("button", { name: "Next file" }));
+    expect(panel.getByRole("heading", { name: "b.md" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
 
 it("opens transcript attachments in Files, retains the reader across tabs and supports paging", async () => {
@@ -1701,10 +2083,8 @@ it("selects a newly created workspace after a terminal turn instead of reporting
   });
   vi.mocked(apiClient.get).mockResolvedValue(workspace());
   rendered.rerender(view(1));
-  expect(await screen.findByRole("combobox", { name: "File location" })).toHaveTextContent(
-    "Agent files · Analyst",
-  );
   expect(await screen.findByRole("button", { name: /report.csv/ })).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "File location" })).toBeNull();
   expect(
     screen.queryByText("This file location is no longer available. Choose another location."),
   ).not.toBeInTheDocument();

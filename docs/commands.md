@@ -23,6 +23,7 @@ Run these from the project root directory.
 | `make routes` | Show all registered API routes |
 | `make test` | Backend suite plus the 100% gate on the platform layer. Runs across worker processes (`-n auto --maxprocesses 4`); `pytest-cov` combines their data, so the gate is unchanged |
 | `make test-cov` | Run tests with coverage report (HTML + terminal). Runs across worker processes like `make test` |
+| `make test-agent-frameworks` | The contracts with Pydantic AI, its graph, Harness and Skills alone: Code Mode and its checkpoints, guardrails and reviewers, Skills, nested delegation. No database, under a minute. `.github/workflows/agent-frameworks.yml` runs it against the locked tuple and the newest one the lock allows; see [Dependency updates](branching.md#dependency-updates) |
 | `make format` | Auto-format code — ruff on the backend, prettier on the frontend |
 | `make lint` | Every static check: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, the guard scripts (backtick, i18n, routes, banner comments), knip's dependency check, and codespell over the whole tree |
 | `make lint-backend` / `make lint-frontend` | One half of the above. CI runs them in two different jobs, so either can be run on its own |
@@ -157,7 +158,7 @@ The worker runs as one container in the dev stack and starts with `make dev`:
 Job kinds are declared in `app/worker/jobs.py`, their handlers live in
 `app/worker/tasks/` and are bound in `app/worker/handlers.py`, and the
 schedules are in `app/worker/schedules.py`. Watch, retry, cancel and resume on
-the console's **Admin → Background jobs** page, as the deployment's owner.
+the console's **Admin → System → Background jobs** page, as the deployment's owner.
 
 ### Docker (development)
 

@@ -357,7 +357,9 @@ A run asked in the console's web chat is continued by the server too, when a
 person decides its last pending approval, and its progress reaches the chat as
 a live turn. A proxy timeout on the approval request does not interrupt the
 worker once the decision commits. The chat starter can stop the continued run while following it. Other readers can close their live view.
-A call an MCP app asked for is still left to the app.
+A call an MCP app asked for is still left to the app. A key's decision on such a
+run continues nothing either; unless the person resumes it, the run is ended 15
+minutes after that decision.
 
 `continues_in_chat` says so: it is on `ApprovalRead`, on `AgentRunRead` (the single
 read) and on the result of a resume and of an answer. It is always false on
@@ -590,9 +592,11 @@ curl "$BASE/api/v1/workflows/$WORKFLOW_ID/logs/summary?days=30&tz=Europe/Warsaw"
 `GET /api/v1/workflows/{id}/logs` lists newest first - by `created_at`, then by `seq`,
 the position a line took in the log as it was written. Narrow it with `node_instance_id`
 (one step), `outcome` (a port, or `error`; repeat it to match any of several, and a
-line that left by several ports matches each of them), `run` (a run id, or its first 4 or more
-characters), `q` (text in the message) and the time window `from` (inclusive) and `to`
-(exclusive); `include_test=true` adds the lines test runs wrote. `skip` and `limit` page
+line that left by several ports matches each of them), `run` (a run id, its first 4 or more
+characters, or `last` for the newest run that wrote a line), `q` (text in the message) and the time window `from` (inclusive) and `to`
+(exclusive); `include_test=true` adds the lines test runs wrote.
+
+`skip` and `limit` page
 through it - `limit` is at most 100 - and `total` counts every matching line, so a
 client pages until `skip` reaches it.
 
@@ -766,7 +770,8 @@ in `$BASE`. Create the key under **Settings → API** with the permissions the
 example names; the console shows the key once.
 
 **Put a document into a knowledge base and search it** — a key with
-`collections:view` and `collections:edit` (the *Knowledge ingest* preset).
+`collections:view`, `collections:edit` and `collections:create` (the *Knowledge ingest*
+preset).
 Ingestion runs in the background, so a search right after the upload may not find
 the document yet; `GET /api/v1/kb/$KB_ID/documents` shows its status, and
 `GET /api/v1/kb/$KB_ID/ingestion` answers `complete` once none is still processing.
@@ -854,6 +859,11 @@ Two WebSocket endpoints, for two audiences.
 Both stream tokens as they arrive (an agent with an output guardrail streams a step
 at a time, see [Guardrails](reference/capabilities.md#guardrails)) and both produce
 an ordinary run, with the same books as everything else.
+
+When a later attempt replaces the response being streamed, both send
+`response_replaced`: discard what the request streamed since
+`model_request_start`. The frames are listed under
+[the socket's frames](channels.md#the-raw-websocket).
 
 A third, **`/api/v1/ws/events`**, only listens. It is how an open console
 [keeps up with changes made elsewhere](console.md#changes-made-elsewhere):

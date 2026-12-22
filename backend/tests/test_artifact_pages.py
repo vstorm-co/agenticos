@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, get_password_hash
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
@@ -36,6 +36,7 @@ from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Refused
 from app.services.artifact_consent import Served, VersionConsent
 from app.services.artifact_lint import KIT_CLASSES, lint_page
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -214,6 +215,7 @@ class TestPublishingWithAnEnvironmentAndATitle:
         title: str | None,
         expected_version: int | None = None,
         data: bytes = b"<p>new</p>",
+        publisher: AuthContext | None = None,
     ) -> tuple[Any, AsyncMock, AsyncMock]:
         storage = MagicMock()
         storage.save_at = AsyncMock()
@@ -247,8 +249,31 @@ class TestPublishingWithAnEnvironmentAndATitle:
                 media_type=ArtifactMediaType.HTML,
                 data=data,
                 expected_version=expected_version,
+                publisher=publisher,
             )
         return result, environment, locked
+
+    @pytest.mark.security
+    async def test_saving_a_visual_to_an_existing_app_checks_edit_on_the_locked_row(self) -> None:
+        from dataclasses import replace
+
+        editor = replace(_ctx(CUSTOM_ROLE), role_perms=((Perm.ARTIFACTS_EDIT, Scope.OWN),))
+        artifact = _artifact(editor)
+        latest = _version(artifact)
+        result, _, _ = await self._publish(
+            artifact, created=False, latest=latest, title=None, publisher=editor
+        )
+        assert result.version_number == 2
+
+        creator = replace(
+            editor,
+            role_perms=((Perm.ARTIFACTS_CREATE, Scope.ALL),),
+            key_scopes=frozenset({Perm.ARTIFACTS_CREATE}),
+        )
+        with pytest.raises(AuthorizationError):
+            await self._publish(
+                artifact, created=False, latest=latest, title=None, publisher=creator
+            )
 
     async def test_a_new_page_without_a_title_is_titled_with_its_name(self) -> None:
         artifact = _artifact(_ctx())
@@ -360,7 +385,22 @@ class TestLoadingForSharing:
 class TestMay:
     async def test_the_owner_may(self) -> None:
         ctx = _ctx()
-        assert await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_VIEW)
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)):
+            assert await artifacts._may(
+                MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_EDIT
+            )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("perm", [Perm.ARTIFACTS_VIEW, Perm.ARTIFACTS_EDIT])
+    async def test_an_owner_who_left_or_was_deactivated_may_not(self, perm: Perm) -> None:
+        """`for_member` answers `None` for both; ownership lends nothing then (F-240)."""
+        ctx = _ctx()
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)):
+            assert not await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, perm)
+
+    async def test_a_run_for_nobody_reaches_a_page_nobody_owns(self) -> None:
+        page = _artifact(_ctx(), owner_user_id=None)
+        assert await artifacts._may(MagicMock(), page, None, Perm.ARTIFACTS_EDIT)
 
     @pytest.mark.security
     async def test_nobody_reaches_somebody_s_page(self) -> None:
@@ -376,8 +416,9 @@ class TestMay:
     @pytest.mark.security
     async def test_a_member_is_decided_by_resolve_access_with_the_permission_asked(self) -> None:
         with (
-            patch(
-                f"{PATH}.member_context",
+            patch.object(
+                PrincipalService,
+                "for_member",
                 new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER)),
             ),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
@@ -393,15 +434,15 @@ class TestMay:
         self, app_admin: bool
     ) -> None:
         """A deployment administrator who is only a Viewer here is served and may as ALL
-        everywhere else in the service (`member_context`); this answer must not differ."""
+        everywhere else in the service (`for_member`); this answer must not differ."""
         page = _artifact(_ctx())
         with (
             patch(
-                "app.services.access.member_repo.get_active",
+                "app.repositories.member.get_active",
                 new=AsyncMock(return_value=MagicMock(role=OrgRoleName.VIEWER)),
             ),
             patch(
-                "app.services.access.user_repo.get_by_id",
+                "app.repositories.user.get_by_id",
                 new=AsyncMock(return_value=MagicMock(is_app_admin=app_admin)),
             ),
             patch(
@@ -583,7 +624,9 @@ class TestRestoringBindings:
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact, number=8)),
             ),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)) as members,
+            patch.object(
+                PrincipalService, "for_member", new=AsyncMock(return_value=owner)
+            ) as members,
             patch(f"{PATH}.reresolve", new=reresolve),
             patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
             patch(f"{PATH}.consent_for", new=AsyncMock(return_value=_UNBOUND)),
@@ -989,6 +1032,27 @@ class TestTheEmbed:
         counted.assert_awaited_once()
 
     @pytest.mark.security
+    @pytest.mark.parametrize("declared", [False, True])
+    async def test_a_page_with_a_form_gets_the_send_relay_and_nothing_else_does(
+        self, declared: bool
+    ) -> None:
+        artifact = _artifact(_ctx(), public_key="k", embed_origins=["https://a.example.com"])
+        latest = _version(artifact)
+        if declared:
+            latest.actions = [{"form_workflow_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4())}]
+        with (
+            patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=artifact)),
+            patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=latest)),
+            patch(f"{PATH}.artifact_repo.count_public_view", new=AsyncMock()),
+        ):
+            embed = await _service().embed("k")
+        document = embed.document.decode()
+        assert ("agenticos:submit" in document) is declared
+        assert ("/public/apps/k/form" in document) is declared
+        assert ("connect-src 'self'" in embed.policy) is declared
+        assert ("connect-src 'none'" in embed.policy) is not declared
+
+    @pytest.mark.security
     async def test_a_page_behind_a_password_is_not_framed_and_says_where_to_open_it(
         self,
     ) -> None:
@@ -1142,6 +1206,7 @@ class TestTheLibrarySet:
             "removeFile",
             "run",
             "saveTask",
+            "submit",
         }
 
 
@@ -1208,11 +1273,18 @@ class TestThePlatformScript:
             artifacts.base_platform_script() + '<script data-agenticos="data">('
         )
         call = ")(window, document, "
-        config = script[script.rindex(call) + len(call) : script.rindex(");</script>")]
+        start = script.rindex(call) + len(call)
+        config = script[start : script.index(");</script>", start)]
         for raw in ("<", ">", "&", "\u2028", "\u2029"):
             assert raw not in config
         assert "\\u003c/script\\u003e" in config
-        assert json.loads(config) == {"n": "n-0_Q", "live": True, "names": names, "actions": False}
+        assert json.loads(config) == {
+            "n": "n-0_Q",
+            "live": True,
+            "names": names,
+            "actions": False,
+            "form": False,
+        }
         # The link bridge's close and the data bridge's: none from the names.
         assert script.lower().count("</script") == 2
 
@@ -1224,13 +1296,19 @@ class TestPageActionsFlag:
     def _config(document: bytes) -> dict[str, object]:
         script = document.decode()
         call = ")(window, document, "
-        return json.loads(script[script.rindex(call) + len(call) : script.rindex(");</script>")])
+        start = script.rindex(call) + len(call)
+        return json.loads(script[start : script.index(");</script>", start)])
 
     async def _served(
-        self, audience: Literal["member", "public"], *, actions: bool
+        self,
+        audience: Literal["member", "public"],
+        *,
+        actions: bool,
+        actions_of: list[dict[str, str]] | None = None,
     ) -> artifacts.ServedArtifact:
         artifact = _artifact(_ctx(), public_key="k")
         version = _version(artifact)
+        version.actions = actions_of or []
         storage = MagicMock()
         storage.load = AsyncMock(return_value=b"<p>x</p>")
         member = audience == "member"
@@ -1267,6 +1345,23 @@ class TestPageActionsFlag:
     ) -> None:
         served = await self._served(audience, actions=actions)
         assert self._config(served.document)["actions"] is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("audience", ["member", "public"])
+    async def test_a_declared_form_turns_on_submit_for_a_stranger_alone(
+        self, audience: Literal["member", "public"]
+    ) -> None:
+        """A member's page runs actions, confirmed; only a public link's sends to the form."""
+        form = {"form_workflow_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4())}
+        served = await self._served(audience, actions=audience == "member", actions_of=[form])
+        config = self._config(served.document)
+        assert config["form"] is (audience == "public")
+        assert config["actions"] is (audience == "member")
+
+    @pytest.mark.security
+    async def test_a_public_page_without_a_form_cannot_submit(self) -> None:
+        served = await self._served("public", actions=False)
+        assert self._config(served.document)["form"] is False
 
     @pytest.mark.security
     async def test_an_address_with_no_nonce_leaves_it_off(self) -> None:
@@ -1362,7 +1457,7 @@ class TestAgentFilter:
             (item.id, item.name, item.slug, item.has_avatar, item.avatar_color)
             for item in result.items
         ] == [(agent_id, "Reporter", "reporter", True, 3)]
-        assert agents.await_args.kwargs["see_all"] is False
+        assert agents.await_args.kwargs["view_scope"] is Scope.SHARED
         assert agents.await_args.kwargs["shared_ids"] == shared
 
     async def test_the_listing_passes_the_agent_and_names_each_environment(self) -> None:

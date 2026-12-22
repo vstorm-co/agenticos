@@ -15,6 +15,7 @@ from app.agents.platform_describers import _READS, platform_describer
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.eval_run import EvalRunRequest
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -36,7 +37,7 @@ def services(monkeypatch: pytest.MonkeyPatch) -> None:
         return AuthContext(user_id=uuid.UUID(user_id), organization_id=ORG, role="builder")
 
     monkeypatch.setattr("app.agents.platform_describers.get_db_context", context)
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", member)
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", member)
     monkeypatch.setattr(
         "app.services.agent_registry.AgentRegistryService.get",
         AsyncMock(return_value=SimpleNamespace(id=AGENT, name="Support", organization_id=ORG)),
@@ -198,9 +199,7 @@ async def test_a_reader_without_run_access_gets_no_improvement_details(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     member = AuthContext(user_id=PERSON, organization_id=ORG, role="member")
-    monkeypatch.setattr(
-        "app.agents.platform_describers.acting_member", AsyncMock(return_value=member)
-    )
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=member))
     read = AsyncMock()
     monkeypatch.setattr("app.services.improvement_pipeline.ImprovementPipelineService.read", read)
     assert (
@@ -223,7 +222,7 @@ async def test_invalid_nested_eval_references_do_not_break_the_approval_card(run
 
 async def test_an_unjudged_attempt_has_no_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = AuthContext(user_id=PERSON, organization_id=ORG, role="owner", is_app_admin=True)
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=ctx))
     attempt = uuid.uuid4()
     session = SimpleNamespace(
         iterations=[SimpleNamespace(id=attempt, number=1, verdict=None)],
@@ -238,3 +237,23 @@ async def test_an_unjudged_attempt_has_no_verdict(monkeypatch: pytest.MonkeyPatc
         "agenticos_accept_improvement",
         {"agent_id": str(AGENT), "session_id": str(uuid.uuid4()), "attempt": 1, "publish": False},
     ) == {"agent": "Support", "attempt": "1", "verdict": "", "publish": "no"}
+
+
+async def test_a_plan_names_the_steps_its_approval_will_stand_in_for() -> None:
+    step = {"kind": "routine", "name": "Digest", "operation": "new"}
+    plan = {
+        "title": "Vendor review",
+        "steps": [
+            {**step, "tool": "create_routine", "arguments": {"prompt": "Digest"}},
+            {**step, "tool": "publish_agent", "arguments": {"agent_id": str(AGENT)}},
+            {**step, "tool": "create_watch", "arguments": {}, "awaits": ["agent_id"]},
+            {**step, "tool": "create_virtual_table_view", "arguments": {"name": "Board"}},
+        ],
+    }
+    assert await _describe("agenticos_propose_plan", {"plan": plan}) == {
+        "title": "Vendor review",
+        "steps": "4",
+        "covered_count": "2",
+        "covered": "1 4",
+    }
+    assert await _describe("agenticos_propose_plan", {"plan": {"title": "x", "steps": []}}) is None

@@ -55,7 +55,13 @@ class _Service:
     """The settings service, recording what the routes asked it for."""
 
     def __init__(self) -> None:
-        self.read_value = DeploymentSettingsRead(app_name="Acme AI", announcement="Window at 22:00")
+        self.read_value = DeploymentSettingsRead(
+            app_name="Acme AI",
+            announcement="Window at 22:00",
+            upload_ceiling_mb=100,
+            chat_upload_ceiling_mb=100,
+            stored_workspace_bytes=160 * 1024 * 1024,
+        )
         self.branding_value = BrandingRead(app_name="Acme AI")
         self.notice_value = NoticeRead(message="Window at 22:00", level="warning")
         self.stored: str | None = None

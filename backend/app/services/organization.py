@@ -1,5 +1,6 @@
 import contextlib
 import logging
+from dataclasses import replace
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -18,7 +19,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, OrgRoleName, Perm, role_has
+from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
@@ -44,9 +45,12 @@ from app.schemas.organization import (
     OrganizationUpdate,
 )
 from app.services import skill_library, speech_to_text
+from app.services.attachment_reading import reader_kind
+from app.services.authz import PrincipalService
 from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
+from app.services.ingestion_config import IngestionConfigService
 from app.services.invitation_admission import admits
 from app.services.mfa import require_policy_editor, require_policy_session
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -111,6 +115,8 @@ def _org_read(
         console_role_defaults=stored_role_defaults(org.console_role_defaults),
         console_notices=ConsoleNotices.model_validate(org.console_notices or {}),
         chat_cost_visibility=chat_cost_policy(org.chat_cost_visibility),
+        attachment_reader=reader_kind(org.attachment_reader),
+        attachment_reader_connection_id=org.attachment_reader_connection_id,
         chat_home_defaults=ChatHomeOverrides.model_validate(org.chat_home_defaults)
         if org.chat_home_defaults is not None
         else None,
@@ -279,8 +285,8 @@ class OrganizationService:
         from app.services.system_agents import SystemAgentService
 
         await SystemAgentService(self.db).seed(organization_id=organization_id, owner_id=owner_id)
-        # Every organization opens with the Architect and AgenticOS, rather than
-        # waiting for somebody to open the console before it has either.
+        # Every organization opens with AgenticOS, rather than waiting for somebody
+        # to open the console before it has it. The Architect is off by default.
         await AssistantService(self.db).seed(organization_id)
 
     async def _seed_bundled_skills(self, organization_id: UUID, owner_id: UUID) -> None:
@@ -295,10 +301,8 @@ class OrganizationService:
         does not want one deletes it, and nothing puts it back.
         """
         service = SkillService(self.db)
-        ctx = AuthContext(
-            user_id=owner_id,
-            organization_id=organization_id,
-            role=OrgRoleName.OWNER,
+        ctx = PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
         )
         for bundled in skill_library.library():
             try:
@@ -395,6 +399,7 @@ class OrganizationService:
             email,
             placement.default_organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=invitation_token,
         )
         return False
@@ -420,6 +425,7 @@ class OrganizationService:
             email,
             organization_id,
             role=placement.role,
+            custom_role_id=placement.custom_role_id,
             invitation_token=None,
             pending_invitation_id=pending_invitation_id,
         )
@@ -431,6 +437,7 @@ class OrganizationService:
         organization_id: UUID,
         *,
         role: str,
+        custom_role_id: UUID | None = None,
         invitation_token: str | None,
         pending_invitation_id: UUID | None = None,
     ) -> None:
@@ -450,7 +457,11 @@ class OrganizationService:
         ):
             return
         await member_repo.create(
-            self.db, organization_id=organization_id, user_id=user_id, role=role
+            self.db,
+            organization_id=organization_id,
+            user_id=user_id,
+            role=role,
+            custom_role_id=custom_role_id,
         )
         await ProactiveService(self.db).queue_welcome(organization_id, user_id)
 
@@ -538,6 +549,45 @@ class OrganizationService:
         await self._seed_system_agents(org.id, user_id)
         return org
 
+    async def _authority(
+        self,
+        *,
+        org_id: UUID,
+        requester_id: UUID,
+        membership: OrganizationMember,
+        key_scopes: frozenset[Perm] | None = None,
+        authority: AuthContext | None = None,
+    ) -> AuthContext:
+        """Request authority for nested org gates (aligned with route `holds`)."""
+        if authority is not None:
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=org_id,
+            )
+            if key_scopes is not None:
+                bag = replace(bag, key_scopes=key_scopes)
+            return bag
+        # No request bag: role (+ optional key ceiling) only. Routes pass
+        # authority= so app-admin bypass stays aligned with admission.
+        bag = PrincipalService(self.db).for_membership_role(
+            user_id=requester_id,
+            organization_id=org_id,
+            role=membership.role,
+            role_perms=membership.role_perms,
+            custom_role_id=membership.custom_role_id,
+        )
+        if key_scopes is not None:
+            bag = replace(
+                bag,
+                key_scopes=key_scopes,
+                api_key_id=requester_id,
+                deployment_admin_granted=False,
+            )
+        return bag
+
     async def update(
         self,
         org_id: UUID,
@@ -545,6 +595,8 @@ class OrganizationService:
         requester_id: UUID,
         key_scopes: frozenset[Perm] | None = None,
         mfa_verified: bool = False,
+        *,
+        authority: AuthContext | None = None,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -579,9 +631,16 @@ class OrganizationService:
         waiver through its issuer's whole role.
         """
         org, membership = await self.get_for_user(org_id, requester_id)
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            key_scopes=key_scopes,
+            authority=authority,
+        )
 
         def holds(perm: Perm) -> bool:
-            return role_has(membership.role, perm) and (key_scopes is None or perm in key_scopes)
+            return PrincipalService.holds(bag, perm)
 
         wants_budget = "monthly_budget_usd" in data.model_fields_set
         wants_proactive = data.proactive_limit_usd is not None or bool(
@@ -718,6 +777,14 @@ class OrganizationService:
                     details={"from": before_visibility, "to": org.chat_cost_visibility},
                 )
 
+        if data.model_fields_set & {"attachment_reader", "attachment_reader_connection_id"}:
+            org = await self._set_attachment_reader(
+                org,
+                data,
+                requester_id=requester_id,
+                may_view_connections=holds(Perm.CONNECTIONS_VIEW),
+            )
+
         if "chat_home_defaults" in data.model_fields_set:
             org = await organization_repo.set_chat_home_defaults(
                 self.db,
@@ -850,6 +917,61 @@ class OrganizationService:
             avatar_url=data.avatar_url,
         )
 
+    async def _set_attachment_reader(
+        self,
+        org: Organization,
+        data: OrganizationUpdate,
+        *,
+        requester_id: UUID,
+        may_view_connections: bool,
+    ) -> Organization:
+        """Choose what reads documents attached to the organization's chats (#3986).
+
+        A connection is checked as a collection's parser is: a document parser of
+        this organization's, switched on, and one that carries a key is named only
+        with `connections:view` (Codex on #3991), unless it already is the default.
+        Files already uploaded keep their text; a turn reads one again only for an
+        agent whose reader differs from it.
+        """
+        kind = reader_kind(data.attachment_reader or org.attachment_reader)
+        connection_id = data.attachment_reader_connection_id if kind == "connection" else None
+        if kind == "connection":
+            if connection_id is None:
+                raise refused_field(
+                    "attachment_reader_connection_id",
+                    "Choose the document parser connection that reads attachments.",
+                )
+            connection = await IngestionConfigService(self.db).document_parser_service(
+                org.id, connection_id, field="attachment_reader_connection_id"
+            )
+            if (
+                connection.secret_id is not None
+                and not may_view_connections
+                and connection.id != org.attachment_reader_connection_id
+            ):
+                raise AuthorizationError(
+                    message="Naming a keyed document parser connection requires 'connections:view'"
+                )
+        before = (org.attachment_reader, org.attachment_reader_connection_id)
+        org = await organization_repo.set_attachment_reader(
+            self.db, org, reader=kind, connection_id=connection_id
+        )
+        if before != (kind, connection_id):
+            await record_audit(
+                self.db,
+                actor_user_id=requester_id,
+                organization_id=org.id,
+                action="organization.attachment_reader_changed",
+                target_type="organization",
+                target_id=str(org.id),
+                details={
+                    "from": before[0],
+                    "to": kind,
+                    "connection_id": str(connection_id) if connection_id else None,
+                },
+            )
+        return org
+
     async def _set_member_setup(
         self, org: Organization, policy: MemberSetupPolicy | None
     ) -> Organization:
@@ -884,9 +1006,10 @@ class OrganizationService:
         """Merge the named proactivity fields over the stored ones, check, and write.
 
         The model is chosen, never defaulted (#2301): the work spends money nobody
-        asked for in the moment, so turning it on without one - or clearing the
-        one it runs on while it is on - is refused, naming the model field. A
-        profile named must be one of this organization's.
+        asked for in the moment. It may be on without one (#3959): nothing that
+        calls a model runs until a model is chosen, and the morning briefing says
+        so to whoever may choose it. A profile named must be one of this
+        organization's.
         """
         named = data.model_fields_set
         enabled = (
@@ -914,11 +1037,6 @@ class OrganizationService:
                     "proactive_model_profile_id",
                     not_chat_refusal(profile.label, profile.model, outputs),
                 )
-        if enabled and profile_id is None:
-            raise refused_field(
-                "proactive_model_profile_id",
-                "Choose the model the proactive work runs on before turning it on",
-            )
         org = await organization_repo.set_proactivity(
             self.db,
             org,
@@ -1033,13 +1151,26 @@ class OrganizationService:
             max_seconds=max_seconds,
         )
 
-    async def delete(self, org_id: UUID, requester_id: UUID, *, mfa_verified: bool = False) -> None:
+    async def delete(
+        self,
+        org_id: UUID,
+        requester_id: UUID,
+        *,
+        mfa_verified: bool = False,
+        authority: AuthContext | None = None,
+    ) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
 
         if org.is_personal:
             raise BadRequestError(message="Personal organization cannot be deleted")
-        if not role_has(membership.role, Perm.ORG_DELETE):
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            authority=authority,
+        )
+        if not PrincipalService.holds(bag, Perm.ORG_DELETE):
             raise AuthorizationError(message="Only the Owner can delete the organization")
 
         if org.require_mfa is True:
@@ -1208,6 +1339,7 @@ class OrganizationService:
         content_type: str | None,
         *,
         mfa_verified: bool = False,
+        authority: AuthContext | None = None,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 
@@ -1221,7 +1353,13 @@ class OrganizationService:
             raise BadRequestError(message="Avatar image too large. Maximum 2MB.")
 
         org, membership = await self.get_for_user(org_id, requester_id)
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        bag = await self._authority(
+            org_id=org_id,
+            requester_id=requester_id,
+            membership=membership,
+            authority=authority,
+        )
+        if not PrincipalService.holds(bag, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can update the org")
 
         if org.require_mfa is True:

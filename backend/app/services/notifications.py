@@ -68,7 +68,7 @@ from app.core.currency import sum_usd
 from app.core.permissions import OrgRoleName
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
@@ -86,6 +86,7 @@ from app.db.models.skill import Skill
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_log_alert import WorkflowLogAlertRule
+from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import agent as agent_repo
 from app.repositories import agent_exposure as agent_exposure_repo
 from app.repositories import agent_run as agent_run_repo
@@ -98,6 +99,7 @@ from app.repositories import member as member_repo
 from app.repositories import organization as organization_repo
 from app.repositories import user as user_repo
 from app.repositories import watch as watch_repo
+from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.change_event import ChangeEvent
 from app.schemas.eval_suite import EvalSuiteSummary, ThresholdReason
 from app.schemas.improvement import NextStepBlocked
@@ -112,7 +114,7 @@ from app.services.notification_center import (
     absolute_context_url,
 )
 from app.services.outcome import OutcomeService, routine_failure_cause
-from app.services.spend import month_start, organization_spend_since
+from app.services.spend import hour_start, month_start, organization_spend_since
 
 logger = logging.getLogger(__name__)
 
@@ -715,7 +717,13 @@ class NotificationService:
         written = await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.BUDGET_EXCEEDED,
-            occurrence_id=str(run.id),
+            # The hourly breaker refuses every unattended run until the hour ends,
+            # and the owner hears once an hour, not once a refused fire.
+            occurrence_id=(
+                f"{agent.id}:hour:{hour_start(clock):%Y-%m-%dT%H}"
+                if scope is BudgetScope.HOUR
+                else str(run.id)
+            ),
             summary=budget_summary,
             context_url=run_path,
             render_context=render_context,
@@ -848,11 +856,16 @@ class NotificationService:
             f"{approval.tool_id} ({approval.account})" if approval.account else approval.tool_id
             for approval in approvals
         ]
-        asked_by, summary = await self._asked_by(run, agent)
+        # A workflow's step is waiting on the call too: say which workflow (#3938).
+        workflow = (
+            await self._workflow_of(run) if run.surface == RunSurface.WORKFLOW.value else None
+        )
+        asked_by, summary = await self._asked_by(run, agent, workflow=workflow)
         calls = approval_email_calls(approvals)
         left = len(approvals) - len(calls)
         render_context = {
             "agent_name": agent.name,
+            **({"workflow_name": workflow} if workflow is not None else {}),
             **agent_face(agent),
             **_outcome_links(run),
             "tools": ", ".join(tools) if tools else "a tool call",
@@ -926,7 +939,9 @@ class NotificationService:
             return ""
         return user.full_name or user.email
 
-    async def _asked_by(self, run: AgentRun, agent: Agent) -> tuple[str, str]:
+    async def _asked_by(
+        self, run: AgentRun, agent: Agent, *, workflow: str | None
+    ) -> tuple[str, str]:
         """The sentence naming who asked, and the in-app summary, for an approval.
 
         A chat message from an unlinked person runs as the binding's publisher,
@@ -935,6 +950,13 @@ class NotificationService:
         audience is still resolved from `run.user_id`.
         """
         summary = f"{agent.name} is waiting on your approval"
+        if run.surface == RunSurface.WORKFLOW.value:
+            if workflow is None:
+                return "", summary
+            return (
+                f"Asked in the workflow {workflow}.",
+                f"{agent.name} is waiting on your approval in {workflow}",
+            )
         if not (run.initiated_by_publisher_fallback and run.channel_identity_id is not None):
             return "", summary
         identity = await channel_identity_repo.get_by_id(self.db, run.channel_identity_id)
@@ -949,6 +971,22 @@ class NotificationService:
             f"Asked in {platform} by {name} (unverified){through}.",
             f"{agent.name} is waiting on an approval {asked}",
         )
+
+    async def _workflow_of(self, run: AgentRun) -> str | None:
+        """The name of the workflow whose agent step owns `run`, or none once it is gone."""
+        node = await workflow_run_repo.find_node_run_for_agent_run(
+            self.db, run.id, organization_id=run.organization_id
+        )
+        if node is None:
+            return None
+        workflows = await workflow_run_repo.workflows_for_runs(
+            self.db,
+            run_ids={node.workflow_run_id},
+            organization_id=run.organization_id,
+            public_only=False,
+        )
+        workflow = workflows.get(node.workflow_run_id)
+        return workflow.name if workflow is not None else None
 
     async def _chat_bot_name(self, run: AgentRun) -> str | None:
         """The bot the run's chat reached the agent through, or none once it is unbound."""
@@ -1586,9 +1624,23 @@ class NotificationService:
         )
 
     async def briefing(
-        self, *, organization_id: UUID, user_id: UUID, count: int, now: datetime
+        self,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        count: int,
+        now: datetime,
+        finished: int = 0,
+        waiting: int = 0,
+        problems: int = 0,
+        learned: int = 0,
     ) -> None:
-        """A person's morning briefing of what their watches found (#2301).
+        """A person's morning briefing (#2301, #3959).
+
+        `count` is what their watches found; the rest is the day's part, when
+        Daily briefing & suggestions is on: how many of their unattended runs
+        finished overnight, what waits for them, how many failed or hit a budget,
+        and how many things their agents newly remembered. Without the day's part it reads as before.
 
         The same event as an urgent finding - one switch for everything watches
         say - and one row a day: the occurrence is the person and the date.
@@ -1598,17 +1650,66 @@ class NotificationService:
         )
         if not recipients:
             return
+        if finished or waiting or problems or learned:
+            parts = (
+                ("found by watches", count),
+                ("finished overnight", finished),
+                ("waiting for you", waiting),
+                ("failed or stopped overnight", problems),
+                ("new in your memory", learned),
+            )
+            summary = "Morning briefing - " + ", ".join(
+                f"{label}: {value}" for label, value in parts if value
+            )
+            render_context: dict[str, object] = {
+                "wording": "morning",
+                "findings": count,
+                "finished": finished,
+                "waiting": waiting,
+                "problems": problems,
+                "learned": learned,
+            }
+        else:
+            summary = (
+                "Your watches found 1 new thing."
+                if count == 1
+                else f"Your watches found {count} new things."
+            )
+            render_context = {"wording": "briefing", "count": count}
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.FINDING,
             occurrence_id=f"briefing:{user_id}:{now.date().isoformat()}",
-            summary=(
-                "Your watches found 1 new thing."
-                if count == 1
-                else f"Your watches found {count} new things."
-            ),
+            summary=summary,
             context_url=self._link("/inbox", organization_id),
-            render_context={"wording": "briefing", "count": count},
+            render_context=render_context,
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
+    async def briefing_needs_model(
+        self, *, organization_id: UUID, user_id: UUID, now: datetime
+    ) -> None:
+        """Daily briefing & suggestions is on with no model chosen (#3959).
+
+        Said with the morning briefing to a person who may choose the model, once
+        a day, and linked to where it is chosen: a new organization starts with
+        the setting on, and suggestions wait for a model until somebody picks one.
+        """
+        recipients = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=[user_id]
+        )
+        if not recipients:
+            return
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.FINDING,
+            occurrence_id=f"briefing-model:{user_id}:{now.date().isoformat()}",
+            summary="Suggestions are on but no model is chosen yet. Choose one in AI & services.",
+            context_url=self._link(
+                f"/orgs/{organization_id}/members?tab=assistant", organization_id
+            ),
+            render_context={"wording": "briefing_needs_model"},
             organization_id=organization_id,
             use_savepoint=True,
         )
@@ -1709,6 +1810,53 @@ class NotificationService:
             },
             organization_id=run.organization_id,
             use_savepoint=use_savepoint,
+        )
+
+    async def workflow_finished(self, run: WorkflowRun, *, workflow_name: str) -> None:
+        """A workflow run its person asked to hear about ended (#3959 review).
+
+        An agent that started it stopped waiting before it ended, so nobody would
+        otherwise know. It reuses `run_completed` and `run_failed`, whose
+        preferences the person already set, names how the run ended, never its
+        output or error, and links to the run.
+        """
+        if run.execution_principal_user_id is None:
+            return
+        recipients = await member_repo.list_member_ids_for(
+            self.db,
+            organization_id=run.organization_id,
+            user_ids=[run.execution_principal_user_id],
+        )
+        if not recipients:
+            return
+        succeeded = run.status == WorkflowRunStatus.SUCCEEDED.value
+        path = self._link(f"/workflows/{run.workflow_id}/runs/{run.id}", run.organization_id)
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=(
+                NotificationEventType.RUN_COMPLETED
+                if succeeded
+                else NotificationEventType.RUN_FAILED
+            ),
+            occurrence_id=str(run.id),
+            summary=(
+                f"{workflow_name} finished."
+                if succeeded
+                else f"{workflow_name} did not finish: {run.status.replace('_', ' ')}."
+            ),
+            context_url=path,
+            render_context={
+                **(
+                    {"wording": "workflow_finished"}
+                    if succeeded
+                    else {"wording": "workflow_failed", "status": run.status}
+                ),
+                "workflow_name": workflow_name,
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(path),
+            },
+            organization_id=run.organization_id,
+            use_savepoint=True,
         )
 
     async def ingestion_failed(self, doc: RAGDocument, *, attempt: int, error_message: str) -> None:
@@ -2002,6 +2150,114 @@ class NotificationService:
             },
             organization_id=organization_id,
             actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
+    async def mentioned_in_app(
+        self,
+        *,
+        recipient: UUID,
+        app: Artifact,
+        comment: UUID,
+        version_id: UUID | None,
+        author: UUID,
+    ) -> None:
+        """Link to the selected thread. The notification carries no comment body or draft content."""
+        version = f"&version={version_id}" if version_id else "&draft=1"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"app-comment:{comment}:{recipient}",
+            summary=f"You were mentioned in a comment on '{app.title}'.",
+            context_url=self._link(
+                f"/apps/{app.id}?comment={comment}{version}", app.organization_id
+            ),
+            render_context={
+                "resource_kind": "app_comment",
+                "artifact_id": str(app.id),
+                "version_id": str(version_id) if version_id else None,
+                "comment_id": str(comment),
+            },
+            organization_id=app.organization_id,
+            actor_user_id=author,
+            use_savepoint=True,
+        )
+
+    async def mentioned_in_comment(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        record_id: UUID,
+        comment_id: UUID,
+        record_title: str,
+        author: str,
+        excerpt: str,
+        actor_user_id: UUID | None,
+    ) -> None:
+        """Somebody named the recipient with `@` in a comment on a record they can open (#3900).
+
+        One occurrence per comment and recipient, so an edit that names them again
+        tells them once. The link opens the record's page at the comment, and the row
+        is read only while the recipient can still open the table.
+        """
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"comment:{comment_id}:{recipient}",
+            summary=f"{author} mentioned you in a comment on '{record_title}'.",
+            context_url=self._link(
+                f"/tables/{table_id}/records/{record_id}?comment={comment_id}", organization_id
+            ),
+            render_context={
+                "wording": "comment_mentioned",
+                "record_title": record_title,
+                **({"excerpt": excerpt} if excerpt else {}),
+                "resource_kind": "table_record",
+                "resource_id": str(record_id),
+                "table_id": str(table_id),
+                "mentioned_by": author,
+            },
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            use_savepoint=True,
+        )
+
+    async def table_cells_review(
+        self,
+        *,
+        recipient: UUID,
+        organization_id: UUID,
+        table_id: UUID,
+        table_name: str,
+        column_id: UUID,
+        column_label: str,
+        count: int,
+    ) -> None:
+        """An agent filling a column left cells it was unsure of (#3900).
+
+        Told to the member the fill ran as, once per column a day: the occurrence is
+        the column and the day, so a column filled several times in a day is one item
+        to review, not one per fill or per cell. Read only while they can still open
+        the table.
+        """
+        day = datetime.now(UTC).date().isoformat()
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.TABLE_CELLS_REVIEW,
+            occurrence_id=f"cells-review:{column_id}:{day}",
+            summary=f"{count} cells of '{column_label}' in '{table_name}' need your review.",
+            context_url=self._link(f"/tables/{table_id}?review={column_id}", organization_id),
+            render_context={
+                "wording": "table_cells_review",
+                "table_name": table_name,
+                "column_label": column_label,
+                "count": str(count),
+                "resource_kind": "table",
+                "table_id": str(table_id),
+            },
+            organization_id=organization_id,
             use_savepoint=True,
         )
 
@@ -2951,6 +3207,45 @@ class NotificationService:
             organization_id=organization_id,
         )
 
+    async def content_reported(
+        self,
+        *,
+        organization_id: UUID,
+        report_id: UUID,
+        reason: str,
+        agent_answer: bool,
+        blocked_author: bool,
+        reporter_name: str,
+        recipients: Sequence[UUID],
+    ) -> None:
+        """Somebody reported a message, and perhaps blocked who wrote it.
+
+        Told to those who decide reports (see
+        :data:`app.services.content_reports.MEMBERS_MANAGE_ROLES`). Names the reporter
+        and the reason, never the message, which the deciders read in the console.
+        """
+        path = self._link(f"/orgs/{organization_id}/members?tab=reports", organization_id)
+        what = "an agent's answer" if agent_answer else "a member's message"
+        summary = f"{reporter_name} reported {what} as {reason}."
+        if blocked_author:
+            summary = f"{reporter_name} reported {what} as {reason} and blocked its author."
+        render_context = {
+            "report_id": str(report_id),
+            "reason": reason,
+            "app_name": settings.PROJECT_NAME,
+            "page_url": absolute_context_url(path),
+        }
+        for user_id in recipients:
+            await self._center.write(
+                recipients=[user_id],
+                event_type=NotificationEventType.CONTENT_REPORTED,
+                occurrence_id=str(report_id),
+                summary=summary,
+                context_url=path,
+                render_context=render_context,
+                organization_id=organization_id,
+            )
+
     async def workflow_log_alert(
         self,
         rule: WorkflowLogAlertRule,
@@ -2981,6 +3276,8 @@ class NotificationService:
         if rule.node_instance_id is not None:
             query.append(("step", str(rule.node_instance_id)))
         query.extend(("outcome", outcome) for outcome in rule.outcomes)
+        # The log page shows test runs unless told otherwise; an alert counts real runs.
+        query.append(("test", "0"))
         path = self._link(
             f"/workflows/{workflow.id}/logs?{urlencode(query)}", workflow.organization_id
         )
@@ -3147,8 +3444,8 @@ class NotificationService:
         if AlertAudience.CHOSEN in alert.to:
             named.extend(alert.user_ids)
             named.extend(
-                user_id
-                for user_id, _role in await group_repo.audience_members(
+                member.user_id
+                for member in await group_repo.audience_members(
                     self.db, organization_id=organization_id, group_ids=alert.group_ids
                 )
             )

@@ -6,6 +6,7 @@ on API shutdown; they are an enhancement, never a reason to delay an answer.
 
 import asyncio
 import logging
+from dataclasses import replace
 from uuid import UUID
 
 from pydantic_ai import Agent
@@ -26,16 +27,17 @@ from app.agents.capabilities.guardrails import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.failures import run_failure_summary
-from app.agents.observability import inherited_instrumentation
+from app.agents.observability import inherited_instrumentation, run_span
 from app.agents.spec import AgentSpec
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.session import get_db_context
-from app.repositories import agent_repo, agent_run_repo, conversation_repo, member_repo, user_repo
+from app.repositories import agent_repo, agent_run_repo, conversation_repo
 from app.services import chat_room
 from app.services.agent_runner import AgentRunnerService, PreparedRun
+from app.services.authz import PrincipalService
 from app.services.channels.base import IncomingMessage
 from app.services.conversation import ConversationService
 from app.services.run_heartbeat import run_heartbeat
@@ -160,17 +162,13 @@ class FollowUpService:
             stored = None if version is None else version.spec
         if stored is None or (profile := model_profile(AgentSpec.model_validate(stored))) is None:
             return []
-        membership = await member_repo.get_active(
-            self.db, organization_id=organization_id, user_id=parent.user_id
+        deferred = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization_id, user_id=parent.user_id
         )
-        user = await user_repo.get_by_id(self.db, parent.user_id)
-        if membership is None or user is None or not user.is_active:
+        if deferred is None:
             return []
-        ctx = AuthContext(
-            user_id=user.id,
-            organization_id=organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
+        ctx = replace(
+            deferred,
             subject_is_publisher_fallback=parent.initiated_by_publisher_fallback,
             key_scopes=None
             if parent.key_scopes is None
@@ -230,6 +228,12 @@ class FollowUpService:
         return []
 
     async def _generate(
+        self, runner: AgentRunnerService, prepared: PreparedRun, prompt: str, answer: str
+    ) -> list[str]:
+        with run_span(prepared.run.id, prepared.built.agent.instrument):
+            return await self._generate_in_span(runner, prepared, prompt, answer)
+
+    async def _generate_in_span(
         self, runner: AgentRunnerService, prepared: PreparedRun, prompt: str, answer: str
     ) -> list[str]:
         status = RunStatus.FAILED

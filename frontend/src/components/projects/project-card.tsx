@@ -1,12 +1,15 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   ResourceCard,
   ResourceCardHeader,
@@ -22,6 +25,18 @@ import type { Project } from "@/types/projects";
  */
 export function ProjectCard({ project }: { project: Project }) {
   const t = useTranslations("projects");
+  const access = useAudienceAccess(project.visibility, project.shared_groups);
+  const avatar = <ProjectAvatar name={project.name} size="lg" />;
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        href={ROUTES.PROJECT_DETAIL(project.id)}
+        name={project.name}
+        access={access}
+        avatar={avatar}
+      />
+    );
+  }
   return (
     <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
       <Link
@@ -29,7 +44,7 @@ export function ProjectCard({ project }: { project: Project }) {
         className="flex h-full flex-1 flex-col rounded-[inherit] p-3.5 focus-visible:outline-offset-[-2px] sm:p-5"
       >
         <ResourceCardHeader>
-          <ProjectAvatar name={project.name} size="lg" />
+          {avatar}
           <div className="min-w-0 flex-1 space-y-1.5">
             <h3 className="line-clamp-2 font-semibold break-words">{project.name}</h3>
             <AudienceChip visibility={project.visibility} groups={project.shared_groups} />

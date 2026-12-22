@@ -45,6 +45,7 @@ from app.schemas.embedding_probe import (
     NewEmbeddingProbeRequest,
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
+from app.services.authz import PrincipalService
 from app.services.embedding_probe_call import AuthorizeProbe, run_probe_call
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import (
@@ -58,6 +59,8 @@ from app.services.embedding_resolution import (
 )
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag import embedding_providers
+from app.services.rag._embedding_text import embedding_text
+from app.services.rag.activity import single_call
 from app.services.rag.embeddings import EmbeddingProbeError, embed_for_probe
 from app.services.rag.models import StoredChunk
 from app.services.rag.vectorstore import BaseVectorStore
@@ -136,18 +139,30 @@ class EmbeddingProbeService:
         model: str,
         text: str,
         authorize: AuthorizeProbe,
+        *,
+        knowledge_base_id: UUID | None = None,
     ) -> list[float]:
         async def request() -> list[float]:
-            return await embed_for_probe(
-                base_url=target.identity.base_url,
-                api_key=target.api_key,
-                keyless=target.keyless,
-                model=model,
-                text=text,
-                pricing=target.identity.pricing,
-                provider=target.identity.provider,
-                aws_credentials=target.aws_credentials,
-            )
+            async with single_call(
+                "embedding_probe",
+                model,
+                target.identity.provider,
+                {"input": [text]},
+                organization_id=ctx.organization_id,
+                knowledge_base_id=knowledge_base_id,
+            ) as call:
+                vector = await embed_for_probe(
+                    base_url=target.identity.base_url,
+                    api_key=target.api_key,
+                    keyless=target.keyless,
+                    model=model,
+                    text=text,
+                    pricing=target.identity.pricing,
+                    provider=target.identity.provider,
+                    aws_credentials=target.aws_credentials,
+                )
+                call.response = [vector]
+                return vector
 
         return await run_probe_call(
             actor=ctx, identity=target.identity, model=model, authorize=authorize, request=request
@@ -168,7 +183,7 @@ class EmbeddingProbeService:
             BadRequestError: If the connection is not one this base may name, or
                 is not an OpenAI-compatible one.
         """
-        if data.scope == KBScope.APP.value and not ctx.is_app_admin:
+        if data.scope == KBScope.APP.value and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="App admin required to create app-scoped knowledge base"
             )
@@ -188,8 +203,9 @@ class EmbeddingProbeService:
         target = await self._usable(identity, key_field="embedding_endpoint_id", kb=True)
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not current.has(Perm.COLLECTIONS_EDIT) or (
-                data.scope == KBScope.APP.value and not current.is_app_admin
+            if not PrincipalService.holds(current, Perm.COLLECTIONS_CREATE) or (
+                data.scope == KBScope.APP.value
+                and not PrincipalService.app_admin_bypass_for(current)
             ):
                 raise AuthorizationError(
                     message="You may no longer create this knowledge base", details={}
@@ -241,8 +257,8 @@ class EmbeddingProbeService:
         identity = await identify_target(
             self.db, target_settings, organization_id=kb.organization_id
         )
-        if identity.key_source is EmbeddingKeySource.CONNECTION and not ctx.has(
-            Perm.CONNECTIONS_VIEW
+        if identity.key_source is EmbeddingKeySource.CONNECTION and not PrincipalService.holds(
+            ctx, Perm.CONNECTIONS_VIEW
         ):
             # Even an unchanged Test spends the retained connection's key;
             # identifying the target has not unsealed that credential yet.
@@ -268,8 +284,8 @@ class EmbeddingProbeService:
                 raise refused_field(
                     "probe_token", "The embedding settings changed during the Test. Test again."
                 )
-            if found.key_source is EmbeddingKeySource.CONNECTION and not current.has(
-                Perm.CONNECTIONS_VIEW
+            if found.key_source is EmbeddingKeySource.CONNECTION and not PrincipalService.holds(
+                current, Perm.CONNECTIONS_VIEW
             ):
                 raise AuthorizationError(
                     message="You may no longer test this keyed connection", details={}
@@ -339,7 +355,7 @@ class EmbeddingProbeService:
         active = row.is_active
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not current.has(Perm.CONNECTIONS_MANAGE):
+            if not PrincipalService.holds(current, Perm.CONNECTIONS_MANAGE):
                 raise AuthorizationError(
                     message="You may no longer test this connection", details={}
                 )
@@ -483,7 +499,14 @@ class EmbeddingProbeService:
         fresh: list[list[float]] = []
         for made, chunk in enumerate(chunks, start=1):
             try:
-                vector = await self._call(ctx, target, item.model, chunk.content, authorize)
+                vector = await self._call(
+                    ctx,
+                    target,
+                    item.model,
+                    embedding_text(chunk.content, chunk.embedding_text),
+                    authorize,
+                    knowledge_base_id=item.kb.id,
+                )
             except EmbeddingProbeError as error:
                 return ProbeOutcome(error.outcome), None, made
             if len(vector) != len(chunk.embedding):

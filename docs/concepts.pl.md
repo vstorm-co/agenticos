@@ -1,5 +1,5 @@
 ---
-source_sha: "369e4ff82c40"
+source_sha: "57e1e8a06c52"
 ---
 
 # Koncepcje { #concepts }
@@ -294,8 +294,9 @@ używany_ potrafi odróżnić run bez nadzoru od runa człowieka. Każde odpalen
 osobny run w **Aktywności** (Activity), a jego odpowiedzi zbierają się w jednej rozmowie będącej
 dziennikiem runów, którą trigger otwiera raz — zawczasu, w momencie utworzenia
 triggera, więc jest klikalną pozycją, zanim jeszcze kiedykolwiek się odpali.
-Trigger może też publikować każdą odpowiedź na kanale albo w czacie grupowym Teams,
-w którym jest bot jego organizacji ([Microsoft Teams](channels.md#microsoft-teams)).
+Trigger może też zlecić botowi Teams swojego agenta publikowanie każdej odpowiedzi
+na kanale zespołu albo w czacie grupowym, w którym jest jego twórca
+([Microsoft Teams](channels.md#microsoft-teams)).
 
 ### Dwa sposoby odpalania { #two-ways-to-fire }
 
@@ -523,6 +524,14 @@ inny, strumieniowane czy nie. Niesie klasę wyjątku i nigdy jego komunikat, bo 
 providera wstawia w ten ciąg URL, który zawiódł — a więc i klucz w jego query
 stringu.
 
+Odpowiedź, której strumień **skończył się przed końcowym zdarzeniem providera**,
+jest oznaczona `incomplete`. Run działa na niej tak, jakby była cała, a jego status
+mówi „zakończony”, więc to oznaczenie jest miejscem, gdzie widać uciętą odpowiedź.
+Każdy wpis podaje też krok żądania, na który odpowiadał, i którą był próbą. Gdy
+fallback albo ponowienie próbowały tego kroku wcześniej, wpis wymienia te próby —
+model, czy rzuciła wyjątek, czy jej odpowiedź odrzucono, i klasę wyjątku — a
+odpowiedź zastąpioną przez późniejszą próbę oznacza `replaced`.
+
 ---
 
 ## Jeszcze trzy, bo łatwo je pomylić { #three-more-because-they-are-easy-to-confuse }
@@ -616,6 +625,10 @@ Pod tym inline siedzi trzeci rodzaj: **specjalista dynamiczny**, wymyślony prze
 model w czasie uruchomienia pod
 [`allow_dynamic`](reference/capabilities.md#delegation).
 
+Zadanie, które pisze dla niego model, trafia do specjalisty jako prośba użytkownika,
+poniżej własnych instrukcji platformy, nigdy jako jego prompt systemowy
+([uprawnienia instrukcji](security.md#instruction-authority)).
+
 To specjalista, który nie jest nawet zapisany w specu rodzica i nie jest nigdzie
 utrwalany — zachowanie go oznaczałoby opublikowanie agenta, a publikacja jest
 czynnością człowieka.
@@ -688,7 +701,7 @@ dowiedzieć się, kto komu może delegować.
 
 Ocenianie, generowanie przypadków i proponowanie ulepszeń korzystają z pomocników zdefiniowanych w kodzie. Konfiguruje się ich na datasecie; nie występują w katalogu jako agenci do tworzenia i edycji. Architect i asystenci AgenticOS pozostają zwykłymi agentami produktu.
 
-Zakładka **Ocenianie** datasetu wybiera model oceniający, instrukcje, kryteria i próg. **Ustawienia** wybierają model i instrukcje generowania przypadków oraz ulepszania agenta, używając tego samego selektora modeli i edytora Markdown co Agent Builder. Początkowe instrukcje pochodzą z kodu. Zmiany wymagają `datasets:edit`, a dodanie modelu także `connections:manage`.
+Zakładka **Ocenianie** datasetu wybiera model oceniający, instrukcje, kryteria i próg. **Ustawienia** wybierają model i instrukcje generowania przypadków oraz ulepszania agenta, używając tego samego selektora modeli i edytora Markdown co Agent Builder. Początkowe instrukcje pochodzą z kodu. Zmiany wymagają `datasets:edit`, a dodanie modelu także `models:manage`.
 
 Zadania generowania, żądania asystenta i sesje ulepszania zachowują model i instrukcje z chwili startu. Zmiana ustawień dotyczy kolejnych zadań. Historyczne identyfikatory pomocników i opublikowane wersje pozostają w bazie dla historii runów, budżetów i starych przypięć; nie zajmują limitu agentów użytkownika.
 

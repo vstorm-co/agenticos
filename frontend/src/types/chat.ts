@@ -26,6 +26,8 @@ export interface ChatMessageFile {
  * device so closing the app does not lose it (#2097).
  */
 export interface QueuedMessage {
+  /** Replay this saved prompt without linking its files a second time. */
+  retryOf?: string;
   id: string;
   /** A continuation keeps its requesting agent; undefined follows the current picker. */
   agentId?: string | null;
@@ -87,8 +89,11 @@ export interface ChatMessage {
   runWaitingFor?: "approval" | "answer";
   runStartedAt?: Date;
   runFailed?: boolean;
+  runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */
@@ -161,6 +166,8 @@ export interface ChatMessage {
   user_rating?: UserRating;
   /** Aggregate rating counts */
   rating_count?: { likes: number; dislikes: number } | null;
+  /** The emoji people put on this message, grouped, the reader's own marked. */
+  reactions?: ReactionGroup[];
   /** Reasoning trace from extended-thinking models. Rendered dimmed +
    *  collapsible above the final response. */
   thinking?: string;
@@ -178,15 +185,32 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;
   result?: unknown;
   /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
   mcp_app?: McpAppData | null;
+  /**
+   * The approval that let a gated call run, as the stored transcript reads it; a
+   * live turn's calls have none until it is read back.
+   */
+  approval_id?: string | null;
+  /** How that approval was given: a click on the call, standing consent, or a plan. */
+  decided_via?: "click" | "standing" | "plan" | null;
+  /** The plan's own approval, for a call a plan let run. */
+  plan_approval_id?: string | null;
   status:
     | "pending"
     | "running"
@@ -237,6 +261,8 @@ export interface MessagePart {
   setupAgentId?: string;
   id: string;
   type: MessagePartType;
+  /** Derived for display. Only a settled output can identify the answer. */
+  phase?: "progress" | "final" | "partial";
   /** Text for "thinking"/"text" parts, and what the person added for a "steer" (#2087). */
   content?: string;
   /** Tool invocation for "tool" parts. */
@@ -257,8 +283,14 @@ export interface MessagePart {
 
 export type ChartType = "line" | "bar" | "pie" | "area" | "scatter";
 
+export interface ChartSource {
+  name: string;
+  retrieved_at?: string | null;
+}
+
 export interface ChartSeries {
   key: string;
+  sources?: Array<ChartSource | null> | null;
   label?: string | null;
   color?: string | null;
 }
@@ -313,6 +345,7 @@ export type WSEventType =
   | "thinking_delta"
   | "part_start"
   | "tool_call_delta"
+  | "response_replaced"
   | "visual_images"
   | "tool_call"
   | "tool_result"
@@ -333,6 +366,7 @@ export type WSEventType =
   | "compaction_finished"
   | "compaction_impossible"
   | "personal_services_unavailable"
+  | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
   // after an update (#2222) - and then that it is open, or failed to open.
   | "sandbox_preparing"
@@ -799,6 +833,11 @@ export interface Compaction {
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
@@ -912,6 +951,16 @@ export interface PersonalServiceGap {
 }
 
 /**
+ * One of the agent's bound skills this turn could not load, sent once per turn as
+ * `skills_unavailable`. `name` is null where the skill is gone or the person may
+ * not view it.
+ */
+export interface UnavailableSkill {
+  name: string | null;
+  reason: "deleted" | "version_deleted" | "fork_deleted";
+}
+
+/**
  * A run paused on `connect_account`: the agent needs one of the person's own
  * services, and waits while they connect it.
  *
@@ -936,4 +985,14 @@ export interface ConnectionRequest {
   catalog_key: string;
   name: string;
   gap: Exclude<PersonalServiceGapKind, "nobody_to_speak_as">;
+}
+
+/** One emoji on one message, as the reader sees it - `ReactionGroup` on the server. */
+export interface ReactionGroup {
+  emoji: string;
+  count: number;
+  /** Whether the reader is one of those who put it there. */
+  mine: boolean;
+  /** The first few people who reacted, by name, the reader included. */
+  people: string[];
 }

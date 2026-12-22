@@ -21,6 +21,21 @@ REMOVED = (
 )
 
 
+def test_frappe_uses_the_site_endpoint_and_a_bearer_token() -> None:
+    entry = BY_KEY["frappe"]
+    assert entry.url == "" and entry.auth == "token"
+    assert "/api/v2/mcp" in entry.token_hint and "OAuth" in entry.token_hint
+    assert entry.icon == "frappe" and catalog.custom_icon(entry.icon) is not None
+
+
+def test_logbrew_uses_the_hosted_oauth_server() -> None:
+    entry = BY_KEY["logbrew"]
+    assert entry.category == "observability"
+    assert entry.auth == "oauth" and entry.url == "https://logbrew.co/mcp"
+    assert entry.docs_url == "https://docs.logbrew.co/guides/mcp"
+    assert entry.icon == "logbrew" and not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]

@@ -40,12 +40,17 @@ function mayCarryFiles(transfer: DataTransfer | null): boolean {
 export function FileDropZone({
   collectionName,
   onFiles,
+  disabled = false,
+  onTransfer,
   children,
   className,
 }: {
   /** Named in the overlay, so a drop says which collection it will land in. */
   collectionName: string;
+  disabled?: boolean;
   onFiles: (files: FileList) => void;
+  /** Project folders need access to the browser's entry handles during the drop. */
+  onTransfer?: (transfer: DataTransfer) => void;
   children: ReactNode;
   /** Replaces the default bottom padding: a pane that fills the page lays itself out. */
   className?: string;
@@ -81,7 +86,7 @@ export function FileDropZone({
     <div
       className={cn("relative", className ?? "pb-8")}
       onDragEnter={(e) => {
-        if (mayCarryFiles(e.dataTransfer)) {
+        if (!disabled && mayCarryFiles(e.dataTransfer)) {
           dragCounter.current += 1;
           setIsDragging(true);
         }
@@ -107,18 +112,20 @@ export function FileDropZone({
       onDragOver={(e) => {
         if (mayCarryFiles(e.dataTransfer)) {
           e.preventDefault();
-          if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+          if (e.dataTransfer) e.dataTransfer.dropEffect = disabled ? "none" : "copy";
         }
       }}
       onDropCapture={reset}
       onDrop={(e) => {
         if (!mayCarryFiles(e.dataTransfer)) return;
         e.preventDefault();
+        if (disabled) return;
+        if (onTransfer && e.dataTransfer) return onTransfer(e.dataTransfer);
         const files = e.dataTransfer?.files;
         if (files && files.length > 0) onFiles(files);
       }}
     >
-      {isDragging && (
+      {!disabled && isDragging && (
         <div
           aria-hidden="true"
           data-testid="project-file-drop-overlay"

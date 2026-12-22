@@ -14,7 +14,7 @@ import {
   shortModel,
   useSyncedScroll,
 } from "@/components/kb/preview-pages";
-import { Button } from "@/components/ui";
+import { Button, Skeleton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import type { FileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
@@ -54,7 +54,7 @@ export function BesideOriginal({
   children: ReactNode;
 }) {
   const t = useTranslations("kb");
-  const { data: pages } = useQuery({
+  const { data: pages, isLoading } = useQuery({
     queryKey: qk.kb.documentPages(kbId, documentId),
     queryFn: () => getKBDocumentPages(kbId, documentId),
     enabled: kind === "pdf",
@@ -78,7 +78,9 @@ export function BesideOriginal({
         scrollRef={drawn ? sync.original : undefined}
         scrollProps={sync.lead("original")}
       >
-        {drawn ? (
+        {isLoading ? (
+          <Skeleton className="h-full w-full" />
+        ) : drawn ? (
           <OriginalPages kbId={kbId} docId={documentId} pages={pages} pictures={pictures} />
         ) : (
           <FileContent
@@ -171,10 +173,13 @@ function PicturesNote({
   const model = parsed.image_model ?? null;
   const all = parsed.pictures ?? [];
   const scans = all.filter((picture) => picture.scan).length;
-  const pictures = all.filter((picture) => !picture.scan);
+  // A skipped picture is described with another or not at all: not one of the total.
+  const pictures = all.filter((picture) => !picture.scan && picture.fate !== "skipped");
+  const skipped = all.filter((picture) => picture.fate === "skipped").length;
   const pending = pictures.filter((picture) => picture.fate === "pending").length;
   const described = pictures.filter((picture) => picture.fate === "described").length;
   const tooSmall = pictures.filter((picture) => picture.fate === "too_small").length;
+  const tooLarge = pictures.filter((picture) => picture.fate === "too_large").length;
   const scanLine =
     scans > 0
       ? model === null
@@ -211,7 +216,9 @@ function PicturesNote({
       <p className="text-muted-foreground mt-3 text-xs">
         {tooSmall > 0
           ? t("previewPicturesSkipped_too_small", { count: tooSmall })
-          : t("previewNoPictures")}
+          : tooLarge > 0
+            ? t("previewPicturesSkipped_too_large", { count: tooLarge })
+            : t("previewNoPictures")}
       </p>
     );
   return (
@@ -228,6 +235,8 @@ function PicturesNote({
         ...(pending > 0 && scanLine !== null ? [scanLine] : []),
       ]}
       tooSmall={tooSmall}
+      tooLarge={tooLarge}
+      skipped={skipped}
     />
   );
 }
@@ -237,10 +246,14 @@ function WaitingNote({
   title,
   lines = [],
   tooSmall = 0,
+  tooLarge = 0,
+  skipped = 0,
 }: {
   title: string;
   lines?: string[];
   tooSmall?: number;
+  tooLarge?: number;
+  skipped?: number;
 }) {
   const t = useTranslations("kb");
   return (
@@ -254,28 +267,36 @@ function WaitingNote({
           </p>
         ))}
       </div>
-      {tooSmall > 0 && (
-        <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
-          {t("previewTooSmall", { count: tooSmall })}
-        </span>
-      )}
+      {tooSmall > 0 && <SkippedChip label={t("previewTooSmall", { count: tooSmall })} />}
+      {tooLarge > 0 && <SkippedChip label={t("previewTooLarge", { count: tooLarge })} />}
+      {skipped > 0 && <SkippedChip label={t("previewSkipped", { count: skipped })} />}
     </div>
   );
 }
 
-/** A parse's size, as chips beside the pane's title; the overlap caveat on its mark. */
+/** How many pictures a size bound left out, or were not described on their own, beside the waiting note. */
+function SkippedChip({ label }: { label: string }) {
+  return (
+    <span className="border-border text-muted-foreground inline-flex h-6 shrink-0 items-center rounded-full border px-2 text-xs">
+      {label}
+    </span>
+  );
+}
+
+/** A parse's size, below the pane's title; the overlap caveat on its mark. */
 export function ParsedCounts({ parsed }: { parsed: KBParsedContent }) {
   const t = useTranslations("kb");
   const characters = parsed.pages.reduce(
     (total, page) => total + page.chunks.reduce((sum, chunk) => sum + chunk.length, 0),
     0,
   );
-  const chip =
-    "bg-muted text-muted-foreground inline-flex h-5 items-center rounded-full px-2 font-mono text-xs";
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <span className={chip}>{t("chunkCount", { count: parsed.chunk_count })}</span>
-      <span className={chip}>{t("characterCount", { count: characters })}</span>
+    <span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-4 tabular-nums">
+      <span className="whitespace-nowrap">{t("chunkCount", { count: parsed.chunk_count })}</span>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span aria-hidden>·</span>
+        {t("characterCount", { count: characters })}
+      </span>
       {/* The one caveat among the counts: the same words repeated across a chunk
           boundary, which a reader sees a few lines down. */}
       {parsed.chunk_count > 1 && (
@@ -302,7 +323,7 @@ function Pane({
   children,
 }: {
   title: string;
-  /** Beside the title: what the pane holds, counted. */
+  /** Below the title: what the pane holds, counted. */
   meta?: ReactNode;
   action?: ReactNode;
   /** The scrolling body, for a pane that follows another. */
@@ -311,13 +332,13 @@ function Pane({
   children: ReactNode;
 }) {
   return (
-    <section className="border-border bg-background flex min-h-0 flex-col overflow-hidden rounded-xl border">
-      <header className="border-border flex min-h-11 shrink-0 items-center justify-between gap-2 border-b py-1.5 pr-2 pl-3.5">
-        <span className="flex min-w-0 items-center gap-2">
-          <h3 className="text-foreground shrink-0 text-sm font-medium">{title}</h3>
+    <section className="border-border bg-background flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border">
+      <header className="border-border flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b py-2 ps-3.5 pe-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-foreground text-sm font-medium">{title}</h3>
           {meta}
-        </span>
-        {action}
+        </div>
+        {action && <div className="ms-auto flex flex-wrap items-center gap-1">{action}</div>}
       </header>
       <div
         ref={scrollRef}

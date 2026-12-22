@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import type { WorkflowRead } from "@/lib/workflows/types";
 
 import { WorkflowCard } from "./workflow-card";
@@ -48,6 +49,21 @@ function card(overrides: Partial<CardProps> = {}) {
 }
 
 describe("WorkflowCard", () => {
+  it("keeps run history reachable for a phone reader without management controls", ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    card({ canCreate: false, canEdit: false });
+    const row = screen.getByRole("link", { name: "Open Lead follow-up" });
+    const runs = screen.getByRole("link", { name: "Runs of Lead follow-up" });
+    expect(row).toHaveAttribute("href", "/workflows/wf");
+    expect(row).toHaveAccessibleDescription(/Live.*Organization/);
+    expect(runs).toHaveAttribute("href", "/workflows/wf/runs");
+    expect(row).not.toContainElement(runs);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows identity, publication and access with a direct route to run history", () => {
     card();
     expect(screen.getByText("Lead follow-up")).toBeTruthy();

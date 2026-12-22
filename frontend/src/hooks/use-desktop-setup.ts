@@ -67,24 +67,7 @@ export function useDesktopSetup() {
               : "missing",
       href: "/agents",
     },
-    {
-      key: "model",
-      state: !auth.isAuthenticated
-        ? "checking"
-        : assistant.error
-          ? "error"
-          : assistant.isLoading
-            ? "checking"
-            : assistant.assistant?.status === "needs_model"
-              ? "missing"
-              : assistant.assistant?.status === "ready"
-                ? "ready"
-                : "unsupported",
-      href:
-        assistant.assistant?.can_configure && tenant
-          ? `/orgs/${tenant}/members?tab=assistant`
-          : undefined,
-    },
+    modelItem(auth.isAuthenticated, agents, assistant, tenant),
     ...SYSTEM_PERMISSIONS.map((key): SetupItem => ({
       key,
       state: native.status.error
@@ -126,5 +109,43 @@ export function useDesktopSetup() {
         assistant.retry();
       }
     },
+  };
+}
+
+/**
+ * Whether there is a model to answer with. Read from the Architect where an
+ * organization switched it on; otherwise - the default since 2026-12-10 - from
+ * AgenticOS, which publishes on the organization's first usable model.
+ */
+function modelItem(
+  authenticated: boolean,
+  agents: ReturnType<typeof useAgents>,
+  assistant: ReturnType<typeof useAssistant>,
+  tenant: string | null,
+): SetupItem {
+  if (!authenticated) return { key: "model", state: "checking" };
+  if (assistant.error) return { key: "model", state: "error" };
+  if (assistant.isLoading) return { key: "model", state: "checking" };
+  const architect = assistant.assistant;
+  if (architect?.agent_id) {
+    return {
+      key: "model",
+      state:
+        architect.status === "needs_model"
+          ? "missing"
+          : architect.status === "ready"
+            ? "ready"
+            : "unsupported",
+      href: architect.can_configure && tenant ? `/orgs/${tenant}/members?tab=assistant` : undefined,
+    };
+  }
+  if (agents.error) return { key: "model", state: "error" };
+  if (agents.isLoading) return { key: "model", state: "checking" };
+  const starter = agents.agents.find((agent) => agent.is_starter);
+  if (!starter) return { key: "model", state: "unsupported" };
+  return {
+    key: "model",
+    state: starter.status === "published" ? "ready" : "missing",
+    href: starter.can_edit ? `/agents/${starter.id}` : undefined,
   };
 }

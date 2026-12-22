@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
 from app.core.config import settings
-from app.core.exceptions import EmbeddingBudgetError, NotFoundError
+from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
@@ -49,6 +49,7 @@ from app.services.ingestion_config import (
     deployment_defaults,
 )
 from app.services.notifications import NotificationService
+from app.services.rag.activity import document_source
 from app.services.rag.config import DocumentExtensions
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
@@ -63,8 +64,8 @@ from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.filters import Source
 from app.services.rag.image_describer import DescriptionKey
-from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import IngestionResult, IngestionStatus
+from app.services.rag.ingestion import IngestionService, PictureRetry
+from app.services.rag.models import IngestionResult, IngestionStatus, IngestionWarnings
 from app.services.rag.provenance import iso_doc_date
 from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
@@ -351,6 +352,7 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
             job.replace,
             job.attempt,
             replace_own_only=job.replace_own_only,
+            retry_pictures=job.retry_pictures,
         )
         ended = True
         return outcome
@@ -413,7 +415,7 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
         async with rag_scratch.parse_source(
             Path(job.filepath), storage_path=storage_path
         ) as file_path:
-            with metered_by(ledger):
+            with metered_by(ledger), document_source(organization_id, job.rag_document_id):
                 document = await processor.process_file(file_path)
     finally:
         await _record_embedding_spend(
@@ -698,6 +700,7 @@ async def _run_ingestion(
     attempt: int,
     *,
     replace_own_only: bool = False,
+    retry_pictures: bool = False,
 ) -> dict[str, Any]:
     """Parse and index one uploaded document, exactly as its record says to.
 
@@ -718,6 +721,10 @@ async def _run_ingestion(
             # retry could change, so the job ends here (#2681).
             logger.info("Document %s was deleted before it was parsed", rag_document_id)
             return {"status": "deleted", "filename": source_path}
+        if retry_pictures and (
+            record.ingestion_attempt != attempt or record.status != DocumentStatus.PROCESSING
+        ):
+            return {"status": "ended", "filename": source_path}
         organization_id = record.organization_id
         storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
         # Checked again here, not only at upload: the budget can be reached by
@@ -738,6 +745,15 @@ async def _run_ingestion(
             description_cache=_DocumentDescriptionCache(rag_document_id),
             picture_store=_DocumentPictures(rag_document_id),
         )
+        picture_retry = None
+        if retry_pictures:
+            previous = IngestionWarnings.model_validate(
+                record.ingestion_warnings or {}
+            ).image_description
+            if not previous or not record.vector_document_id or processor.image_describer is None:
+                raise RuntimeError("The document is no longer available for picture retry")
+            processor.retry_failures = previous
+            picture_retry = PictureRetry(record.vector_document_id, attempt, previous)
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
         # for an org base, None for an app-scoped one every organization reads.
@@ -760,12 +776,13 @@ async def _run_ingestion(
         # S3 copies have a worker-local mtime; the trusted tenant comes off the row.
         upload_mtime = file_path.stat().st_mtime if file_path.exists() else None
         try:
-            with metered_by(ledger):
+            with metered_by(ledger), document_source(organization_id, UUID(rag_document_id)):
                 result = await ingester.ingest_file(
                     filepath=file_path,
                     rag_document_id=UUID(rag_document_id),
                     collection_name=collection_name,
                     replace=replace,
+                    picture_retry=picture_retry,
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
@@ -841,6 +858,9 @@ async def _run_ingestion(
     # `ingest_file` only sets `document_id` on the branch that returns `DONE` -
     # the two travel together in `IngestionResult`.
     assert result.document_id is not None
+    if picture_retry is not None:
+        # The store published the warning and chunks in one transaction.
+        return {"status": "done", "document_id": result.document_id, "filename": source_path}
 
     try:
         async with get_worker_db_context() as db:
@@ -1044,7 +1064,7 @@ async def _run_sync(
                     description_cache=_DocumentDescriptionCache(row_id),
                     picture_store=_DocumentPictures(row_id),
                 )
-                with metered_by(ledger):
+                with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                     result = await ingester.ingest_file(
                         filepath=filepath,
                         rag_document_id=UUID(row_id),
@@ -1194,9 +1214,9 @@ async def _fail_document(
     the rescuer runs it again. Swallowed, the job was marked settled over a row
     left `processing` for good, which the document's own retry refuses (#2681).
 
-    Failure is the only status this records. Reaching `DONE` needs the vector
-    document's id, which only `_run_ingestion` holds, so it calls
-    `complete_ingestion` itself.
+    A failed picture retry restores the previous indexed document to `DONE`
+    with its warning and the retry error. Other failed ingestions end in
+    `ERROR`. Only `_run_ingestion` can publish a new index.
     """
     from app.services.rag_document import RAGDocumentService
 
@@ -1238,15 +1258,23 @@ async def _refreshable_source_account(
     organization_id: UUID,
     connection_id: UUID,
     provider: Literal["google", "microsoft", "slack", "odoo"],
+    person_id: UUID | None,
+    legacy_binding: bool = False,
 ) -> AccountToken:
     from pydantic import SecretStr
 
     from app.services.integrations import IntegrationService
 
+    if person_id is None and not legacy_binding:
+        raise AuthorizationError(message="The account binding has no active creator")
+
     async def grant() -> AccountToken:
         async with get_worker_db_context() as token_db:
             return await IntegrationService(token_db).source_token(
-                organization_id=organization_id, connection_id=connection_id, provider=provider
+                organization_id=organization_id,
+                connection_id=connection_id,
+                provider=provider,
+                person_id=person_id,
             )
 
     async def renew() -> SecretStr:
@@ -1884,16 +1912,34 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
             "slack",
             "odoo",
         }:
-            credential = await _refreshable_source_account(
-                organization_id=organization_id,
-                connection_id=UUID(str(config["connection_id"])),
-                provider={
-                    "gdrive": "google",
-                    "sharepoint": "microsoft",
-                    "slack": "slack",
-                    "odoo": "odoo",
-                }[source.connector_type],
-            )
+            try:
+                credential = await _refreshable_source_account(
+                    organization_id=organization_id,
+                    connection_id=UUID(str(config["connection_id"])),
+                    provider={
+                        "gdrive": "google",
+                        "sharepoint": "microsoft",
+                        "slack": "slack",
+                        "odoo": "odoo",
+                    }[source.connector_type],
+                    person_id=source.created_by_user_id,
+                    legacy_binding=source.legacy_account_binding,
+                )
+            except AuthorizationError:
+                message = (
+                    "Access to the connected account was lost. Rebind the account before syncing."
+                )
+                await _notify_sync_start_failure(
+                    db,
+                    source=source,
+                    sync_log_id=sync_log_id,
+                    started_at=attempt_started_at,
+                    message=message,
+                )
+                await source_svc.update_after_sync(
+                    source_id, "error", message, expected_knowledge_base_id=status_target_id
+                )
+                return {"status": "error", "message": message}
         else:
             # Read the credential and its generation from the same row.
             credential, generation = await _connector_credential(db, secret_id, organization_id)
@@ -2178,7 +2224,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             description_cache=_DocumentDescriptionCache(row_id),
                             picture_store=_DocumentPictures(row_id),
                         )
-                        with metered_by(ledger):
+                        with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                             result = await ingester.ingest_file(
                                 filepath=local_path,
                                 rag_document_id=UUID(row_id),

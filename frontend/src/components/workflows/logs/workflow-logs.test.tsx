@@ -36,6 +36,7 @@ const logs = vi.hoisted(() => ({
   loading: false,
   refetch: vi.fn(),
   query: vi.fn(),
+  options: vi.fn(),
 }));
 const HTTP = {
   id: "http.request",
@@ -72,8 +73,9 @@ vi.mock("@/hooks", () => ({
         url.set(key, values.length === 0 ? null : values.length === 1 ? values[0] : values),
     ];
   },
-  useWorkflowLogs: (query: LogQuery) => {
+  useWorkflowLogs: (query: LogQuery, options?: { follow: boolean }) => {
     logs.query(query);
+    logs.options(options);
     return {
       entries: logs.entries,
       total: logs.total,
@@ -131,7 +133,32 @@ beforeEach(() => {
   alerts.props.mockReset();
 });
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
 describe("WorkflowLogs", () => {
+  it("keeps the run link and folds each message independently on phones", async () => {
+    viewport.phone = true;
+    try {
+      logs.entries = [
+        entry(),
+        entry({ id: "e2", message: "Second message" }),
+        entry({ id: "e3", message: "" }),
+      ];
+      logs.total = 3;
+      renderRaw(<WorkflowLogs workflowId="wf" />);
+      expect(screen.getByText("Message", { selector: "summary span:first-child" })).toBeVisible();
+      expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/workflows/wf/runs/r1");
+      await userEvent.click(screen.getByText("Fetched 3 leads", { selector: "summary span" }));
+      expect(
+        screen.getByText("Fetched 3 leads", { selector: "pre" }).closest("details"),
+      ).toHaveAttribute("open");
+      expect(
+        screen.getByText("Second message", { selector: "pre" }).closest("details"),
+      ).not.toHaveAttribute("open");
+    } finally {
+      viewport.phone = false;
+    }
+  });
   it("lists the lines with their step, outcome and message, and opens the run that wrote one", async () => {
     logs.entries = [
       entry(),
@@ -147,7 +174,7 @@ describe("WorkflowLogs", () => {
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r2");
   });
 
-  it("asks for the first page with test runs left out until it is told otherwise", () => {
+  it("asks for the first page with test runs included until it is told otherwise", () => {
     render(<WorkflowLogs workflowId="wf" />);
     expect(logs.query).toHaveBeenLastCalledWith({
       workflowId: "wf",
@@ -155,7 +182,7 @@ describe("WorkflowLogs", () => {
       outcomes: undefined,
       from: undefined,
       q: undefined,
-      includeTest: false,
+      includeTest: true,
       page: 0,
     });
   });
@@ -322,10 +349,62 @@ describe("WorkflowLogs", () => {
     expect(screen.getByText("pinned")).toBeTruthy();
   });
 
-  it("turns test runs on from the switch", async () => {
+  it("turns test runs off from the switch in the toolbar, which needs no open filters", async () => {
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByRole("switch", { name: "Test runs" }));
+    expect(url.set).toHaveBeenCalledWith("test", "0");
+    expect(url.set).toHaveBeenCalledWith("page", null);
+  });
+
+  it("leaves test runs out when the address says test=0, counted as a filter", () => {
+    url.values = { test: "0" };
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    expect(logs.query).toHaveBeenLastCalledWith(expect.objectContaining({ includeTest: false }));
+    expect(screen.getByRole("switch", { name: "Test runs" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("1");
+  });
+
+  it("does not count test runs being on, or last run only, as filters", () => {
+    url.values = { run: "last" };
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    expect(screen.getByRole("button", { name: /^Filters/ })).not.toHaveTextContent(/\d/);
+    expect(screen.getByRole("switch", { name: "Test runs" })).toBeChecked();
+  });
+
+  it("shows only the newest run from Last run only, resolved by the server and followed", async () => {
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    expect(logs.options).toHaveBeenLastCalledWith({ follow: false });
+    await userEvent.click(screen.getByRole("switch", { name: "Last run only" }));
+    expect(url.set).toHaveBeenCalledWith("run", "last");
+    expect(url.set).toHaveBeenCalledWith("page", null);
+  });
+
+  it("sends run=last as it is and follows new runs while it is on", () => {
+    url.values = { run: "last" };
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    expect(logs.query).toHaveBeenLastCalledWith(expect.objectContaining({ run: "last" }));
+    expect(logs.options).toHaveBeenLastCalledWith({ follow: true });
+    expect(screen.getByRole("switch", { name: "Last run only" })).toBeChecked();
+  });
+
+  it("names the last run in the run filter, and typing an id turns it off", async () => {
+    url.values = { run: "last" };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("switch", { name: "Include test runs" }));
-    expect(url.set).toHaveBeenCalledWith("test", "1");
+    const box = screen.getByPlaceholderText("Last run");
+    expect(box).toHaveValue("");
+    fireEvent.change(box, { target: { value: "3f2a" } });
+    expect(url.set).toHaveBeenCalledWith("run", "3f2a");
+  });
+
+  it("turns Last run only off from its switch", async () => {
+    url.values = { run: "last" };
+    renderRaw(<WorkflowLogs workflowId="wf" />);
+    await userEvent.click(screen.getByRole("switch", { name: "Last run only" }));
+    expect(url.set).toHaveBeenCalledWith("run", null);
   });
 
   it("searches the message once typing pauses", async () => {
@@ -586,18 +665,28 @@ describe("WorkflowLogs", () => {
   });
 
   it("clears a filter when its Any choice is made again", async () => {
-    url.values = { outcome: "out" };
+    url.values = { outcome: "out", step: "n1" };
     render(<WorkflowLogs workflowId="wf" />);
     await userEvent.click(screen.getByRole("combobox", { name: "Outcome" }));
     await userEvent.click(await screen.findByRole("option", { name: "Any outcome" }));
     expect(url.set).toHaveBeenCalledWith("outcome", null);
+    await userEvent.click(screen.getByRole("combobox", { name: "Step" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Any step" }));
+    expect(url.set).toHaveBeenCalledWith("step", null);
+    expect(url.set).toHaveBeenLastCalledWith("page", null);
   });
 
-  it("turns test runs off from the switch when they are on", async () => {
+  it("turns test runs back on from the switch, leaving the address clean", async () => {
+    url.values = { test: "0" };
+    render(<WorkflowLogs workflowId="wf" />);
+    await userEvent.click(screen.getByRole("switch", { name: "Test runs" }));
+    expect(url.set).toHaveBeenCalledWith("test", null);
+  });
+
+  it("still reads a link that carries test=1 as test runs included", () => {
     url.values = { test: "1" };
     render(<WorkflowLogs workflowId="wf" />);
-    await userEvent.click(screen.getByRole("switch", { name: "Include test runs" }));
-    expect(url.set).toHaveBeenCalledWith("test", null);
+    expect(logs.query).toHaveBeenLastCalledWith(expect.objectContaining({ includeTest: true }));
   });
 
   it("moves between pages, the first page leaving the address clean", async () => {

@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Bot, CalendarClock, Check, ChevronDown, Star } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { ActionSheetHeader } from "@/components/ui/action-sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useComposerOverlay } from "./use-composer-overlay";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { useAgents, usePermissions, useWorkflows } from "@/hooks";
@@ -21,14 +24,12 @@ import type { WorkflowRead } from "@/lib/workflows/types";
 import type { Agent } from "@/types/agents";
 import { Perm } from "@/types/permissions";
 
-/**
- * Whether an agent can be chatted with at all.
- *
- * Published agents can run. The trusted, never-published starter can instead
- * explain model setup; selecting it never executes its draft.
- */
-const isRunnable = (agent: Agent): boolean =>
-  agent.status === "published" || (agent.setup_required === true && agent.can_run === true);
+import { SearchInput } from "@/components/ui/list-controls";
+import { NativeSelect } from "@/components/ui/native-select";
+import { choices, isRunnable, matchesSearch } from "@/lib/explore";
+import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
+
+export { isRunnable };
 
 /**
  * A workflow the chat can hand a message to: one whose live version starts from
@@ -42,12 +43,8 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
   );
 
 /**
- * Who answers, as its own control beside the composer.
- *
- * It was a tab inside a settings popover, which put the most consequential
- * choice in the conversation two clicks behind a slider. It is first-class
- * here, showing the agent's face, because "which of these five agents am I
- * talking to" is answered faster by a picture than by reading five names.
+ * The main phone chat puts the answerer in the title menu. Other chats
+ * use the same list beside the composer.
  *
  * An empty or stale selection resolves to the user's explicit default, then
  * the shipped AgenticOS starter, then the first published agent. The starter
@@ -62,12 +59,25 @@ export const isChattable = (workflow: WorkflowRead): boolean =>
  * agent and version per turn, so a thread that changed hands says so rather
  * than relabelling everything above it.
  */
-export function AgentPicker() {
+export function AgentPicker({
+  header,
+}: {
+  header?: {
+    title: string;
+    label: string;
+    attention: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    actions: ReactNode;
+  };
+} = {}) {
+  const [pickerOpen, setPickerOpen] = useComposerOverlay();
   const t = useTranslations("chat.agentPicker");
   const routinesText = useTranslations("triggers");
   // Archived agents included so a conversation that was had with one still
   // resolves its name; `isRunnable` is what decides who can be picked.
-  const { agents, isLoading, isFetching } = useAgents({ includeArchived: true });
+  const common = useTranslations("common");
+  const { agents, isLoading, isFetching, error, refetch } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectAgent = useAgentSelectionStore((state) => state.select);
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
@@ -79,9 +89,26 @@ export function AgentPicker() {
 
   const options = useRef<HTMLDivElement>(null);
   const runnable = agents.filter(isRunnable);
+  const shortcuts = useQuickAccess();
+  const discovery = useTranslations("explore");
+  const [query, search] = useState("");
+  const [department, setDepartment] = useState("");
+  const departments = choices(runnable.flatMap((a) => a.my_departments ?? []));
+  const visible = runnable
+    .filter(
+      (a) =>
+        matchesSearch(query, a.name, a.description) &&
+        (!department || a.my_departments?.includes(department)),
+    )
+    .sort((a, b) => quickRank(`agent:${a.id}`, shortcuts) - quickRank(`agent:${b.id}`, shortcuts));
   const selected =
     agents.find((agent) => agent.id === selectedAgentId && isRunnable(agent)) ?? null;
   const chattable = workflows.filter(isChattable);
+  const searching = Boolean(header && query.trim());
+  const hidePhoneSearch = runnable.length + (header ? chattable.length : 0) < 8 && !query;
+  const visibleWorkflows = searching
+    ? chattable.filter((workflow) => matchesSearch(query, workflow.name, workflow.description))
+    : chattable;
   const selectedWorkflow = chattable.find((workflow) => workflow.id === selectedWorkflowId) ?? null;
   const answererName = selectedWorkflow?.name ?? selected?.name;
   const routineAgentId = selectedWorkflow === null ? (selected?.id ?? null) : null;
@@ -98,7 +125,7 @@ export function AgentPicker() {
   // read at send time, so this is also what keeps a frame from going out
   // without an agent.
   useEffect(() => {
-    if (isLoading || selected !== null) return;
+    if (isLoading || error || selected !== null) return;
     // Not while the list is being refetched, and that is the whole of this
     // guard. React Query serves the previous answer until the new one lands, so
     // an agent published a second ago is missing from the list this render sees
@@ -112,7 +139,16 @@ export function AgentPicker() {
       runnable.find((agent) => agent.is_starter) ??
       runnable[0];
     if (fallback) selectAgent(fallback.id);
-  }, [isLoading, isFetching, selected, selectedAgentId, runnable, defaultAgentId, selectAgent]);
+  }, [
+    isLoading,
+    isFetching,
+    error,
+    selected,
+    selectedAgentId,
+    runnable,
+    defaultAgentId,
+    selectAgent,
+  ]);
 
   // The history filter uses "agent". Older Inbox notifications use the
   // starter's slug in that parameter, so keep those links working.
@@ -122,14 +158,244 @@ export function AgentPicker() {
   const handedOver = useRef<string | null>(null);
   useEffect(() => {
     if (!wanted || handedOver.current === wanted) return;
-    const named = runnable.find((agent) => agent.id === wanted || agent.slug === wanted);
+    // "agenticos" names the shipped starter, whatever its slug became.
+    const named =
+      runnable.find((agent) => agent.id === wanted || agent.slug === wanted) ??
+      (wanted === "agenticos" ? runnable.find((agent) => agent.is_starter) : undefined);
     if (!named) return;
     handedOver.current = wanted;
     selectAgent(named.id);
   }, [wanted, runnable, selectAgent]);
 
+  function changeOpen(next: boolean) {
+    if (header) header.onOpenChange(next);
+    else setPickerOpen(next);
+    if (!next) {
+      search("");
+      setDepartment("");
+    }
+  }
+
+  const avatar =
+    isLoading && !selected && !selectedWorkflow ? (
+      <Skeleton data-testid="agent-picker-loading-icon" className="size-6 shrink-0 rounded-full" />
+    ) : selectedWorkflow ? (
+      <WorkflowMark />
+    ) : selected ? (
+      <AgentAvatar
+        agentId={selected.id}
+        slug={selected.slug}
+        hasAvatar={selected.has_avatar}
+        colorSlot={selected.avatar_color}
+        size="sm"
+      />
+    ) : (
+      <span className="bg-foreground/8 flex h-6 w-6 items-center justify-center rounded-full">
+        <Bot className="h-3 w-3" />
+      </span>
+    );
+  const filters = (
+    <div
+      className={cn(
+        "space-y-1.5 p-1.5",
+        hidePhoneSearch && !departments.length && !department && "max-md:hidden",
+      )}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowDown" && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+          options.current?.querySelector<HTMLButtonElement>('[role="radio"]')?.focus();
+        }
+      }}
+    >
+      <SearchInput
+        className={cn("w-full sm:w-full", hidePhoneSearch && "max-md:hidden")}
+        placeholder={header && chattable.length ? common("search") : discovery("searchAgents")}
+        value={query}
+        onChange={search}
+      />
+      {(departments.length > 0 || department) && (
+        <NativeSelect
+          className="h-(--field-height) w-full"
+          aria-label={discovery("department")}
+          value={department}
+          onChange={(event) => setDepartment(event.target.value)}
+        >
+          <option value="">{discovery("department")}</option>
+          {departments.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </NativeSelect>
+      )}
+      {!visible.length && (searching ? !visibleWorkflows.length : runnable.length > 0) && (
+        <p role="status" className="text-muted-foreground px-2 py-1 text-sm">
+          {discovery("empty")}
+        </p>
+      )}
+    </div>
+  );
+  const list = (header?.open ?? pickerOpen) && (
+    <>
+      <div
+        ref={options}
+        onKeyDown={(event) => {
+          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+          );
+          if (!buttons.length) return;
+          event.preventDefault();
+          const current = buttons.findIndex((button) => button === document.activeElement);
+          const next =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? buttons.length - 1
+                : current < 0
+                  ? event.key === "ArrowUp"
+                    ? buttons.length - 1
+                    : 0
+                  : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
+                    buttons.length;
+          buttons[next]?.focus();
+        }}
+        className={cn(
+          "scrollbar-thin",
+          !searching &&
+            "max-h-[min(60vh,26rem)] overflow-y-auto max-md:max-h-[min(36dvh,16.75rem)]",
+        )}
+      >
+        <div
+          role="radiogroup"
+          tabIndex={-1}
+          aria-label={t("label")}
+          className="space-y-px outline-none"
+        >
+          {visible.map((agent) => (
+            <AgentOption
+              key={agent.id}
+              agent={agent}
+              selected={selectedWorkflow === null && selectedAgentId === agent.id}
+              isDefault={defaultAgentId === agent.id}
+              onSelect={() => {
+                shortcuts.visit(`agent:${agent.id}`);
+                selectAgent(agent.id);
+                if (header) changeOpen(false);
+              }}
+              onToggleDefault={() => setDefaultAgent(defaultAgentId === agent.id ? null : agent.id)}
+            />
+          ))}
+        </div>
+
+        {visibleWorkflows.length > 0 && (
+          <>
+            <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-[11px]">
+              {t("workflows")}
+            </p>
+            <div role="radiogroup" aria-label={t("workflows")} className="space-y-px">
+              {visibleWorkflows.map((workflow) => (
+                <WorkflowOption
+                  key={workflow.id}
+                  workflow={workflow}
+                  selected={selectedWorkflow?.id === workflow.id}
+                  onSelect={() => {
+                    selectWorkflow(workflow.id);
+                    if (header) changeOpen(false);
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {!searching && routineCount > 0 && routineAgentId !== null && (
+        <Link
+          href={`${ROUTES.ROUTINES}?agent=${encodeURIComponent(routineAgentId)}`}
+          className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground mt-1 flex min-h-11 items-center gap-2 rounded-md border-t px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <CalendarClock className="size-4 shrink-0" aria-hidden />
+          {routinesText("routineCount", { count: routineCount })}
+        </Link>
+      )}
+
+      {error ? (
+        <div className="text-muted-foreground flex items-center justify-between gap-2 px-2 py-2 text-xs">
+          <span role="status">{t("loadFailed")}</span>
+          <button
+            type="button"
+            className="text-foreground hover:bg-foreground/5 shrink-0 rounded-md px-2 py-1"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            {isFetching ? t("loading") : common("retry")}
+          </button>
+        </div>
+      ) : (isLoading || isFetching) && runnable.length === 0 ? (
+        <p className="text-muted-foreground px-2 py-3 text-xs">{t("loading")}</p>
+      ) : (
+        runnable.length === 0 && (
+          <p className="text-muted-foreground px-2 py-3 text-xs leading-relaxed">
+            {t("nonePublished")}
+          </p>
+        )
+      )}
+    </>
+  );
+
+  if (header) {
+    const name = answererName ?? (isLoading ? t("loading") : t("noneSelected"));
+    return (
+      <>
+        <button
+          type="button"
+          data-chat-settings
+          data-chat-settings-trigger
+          data-tour="chat-agent-picker"
+          aria-haspopup="dialog"
+          aria-expanded={header.open}
+          aria-label={[name, header.label].join(" · ")}
+          onClick={() => changeOpen(true)}
+          className="focus-visible:ring-ring active:bg-accent pointer-events-auto relative flex h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 text-start outline-none focus-visible:ring-2"
+        >
+          {avatar}
+          <span className="truncate text-base leading-tight font-semibold">{name}</span>
+          <ChevronDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          {header.attention && (
+            <span
+              aria-hidden
+              data-testid="usage-attention"
+              className="bg-warning absolute end-0 top-1 size-1.5 rounded-full"
+            />
+          )}
+        </button>
+        <Sheet open={header.open} onOpenChange={changeOpen}>
+          <SheetContent
+            side="bottom"
+            focusContent
+            className="bg-background overflow-hidden rounded-t-3xl"
+          >
+            <div data-chat-settings-panel className="contents">
+              <ActionSheetHeader
+                title={header.title}
+                closeLabel={common("close")}
+                onClose={() => changeOpen(false)}
+              />
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pb-3">
+                <div className="bg-card sticky top-0 z-10">{filters}</div>
+                {list}
+                <div className="mt-3" hidden={searching}>
+                  {header.actions}
+                </div>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
   return (
-    <Popover>
+    <Popover open={pickerOpen} onOpenChange={changeOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -149,26 +415,7 @@ export function AgentPicker() {
           // name is a cap rather than permission to shrink.
           className="group/agent bg-foreground/[0.06] hover:bg-foreground/[0.1] data-[state=open]:bg-foreground/[0.12] text-foreground focus-visible:ring-ring touch-hit touch:min-h-10 inline-flex min-w-0 touch-manipulation items-center gap-1.5 rounded-lg py-1 pr-2 pl-1 transition-colors outline-none focus-visible:ring-2"
         >
-          {isLoading && !selected && !selectedWorkflow ? (
-            <Skeleton
-              data-testid="agent-picker-loading-icon"
-              className="size-6 shrink-0 rounded-full"
-            />
-          ) : selectedWorkflow ? (
-            <WorkflowMark />
-          ) : selected ? (
-            <AgentAvatar
-              agentId={selected.id}
-              slug={selected.slug}
-              hasAvatar={selected.has_avatar}
-              colorSlot={selected.avatar_color}
-              size="sm"
-            />
-          ) : (
-            <span className="bg-foreground/8 flex h-6 w-6 items-center justify-center rounded-full">
-              <Bot className="h-3 w-3" />
-            </span>
-          )}
+          {avatar}
           <span className="max-w-[160px] truncate text-sm font-medium">
             {isLoading && !selected && !selectedWorkflow ? (
               <Skeleton data-testid="agent-picker-loading-name" className="h-3.5 w-20 rounded" />
@@ -191,92 +438,15 @@ export function AgentPicker() {
         align="start"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          options.current?.focus();
+          options.current?.querySelector<HTMLElement>('[role="radiogroup"]')?.focus();
         }}
         side="top"
         sideOffset={8}
         collisionPadding={12}
         className="border-border bg-popover w-[min(300px,calc(100vw-1.5rem))] rounded-xl border p-1.5 shadow-md"
       >
-        <div
-          ref={options}
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-            const buttons = Array.from(
-              event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
-            );
-            if (!buttons.length) return;
-            event.preventDefault();
-            const current = buttons.findIndex((button) => button === document.activeElement);
-            const next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? buttons.length - 1
-                  : current < 0
-                    ? event.key === "ArrowUp"
-                      ? buttons.length - 1
-                      : 0
-                    : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) %
-                      buttons.length;
-            buttons[next]?.focus();
-          }}
-          role="radiogroup"
-          aria-label={t("label")}
-          // Scrolls on its own, under the line that says what it is, so an
-          // organization with many agents does not run the menu off the screen.
-          className="max-h-[min(60vh,26rem)] scrollbar-thin space-y-px overflow-y-auto outline-none"
-        >
-          {runnable.map((agent) => (
-            <AgentOption
-              key={agent.id}
-              agent={agent}
-              selected={selectedWorkflow === null && selectedAgentId === agent.id}
-              isDefault={defaultAgentId === agent.id}
-              onSelect={() => selectAgent(agent.id)}
-              onToggleDefault={() => setDefaultAgent(defaultAgentId === agent.id ? null : agent.id)}
-            />
-          ))}
-        </div>
-
-        {routineCount > 0 && routineAgentId !== null && (
-          <Link
-            href={`${ROUTES.ROUTINES}?agent=${encodeURIComponent(routineAgentId)}`}
-            className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground mt-1 flex min-h-11 items-center gap-2 rounded-md border-t px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <CalendarClock className="size-4 shrink-0" aria-hidden />
-            {routinesText("routineCount", { count: routineCount })}
-          </Link>
-        )}
-
-        {chattable.length > 0 && (
-          <>
-            <p className="text-muted-foreground border-foreground/8 mt-1 border-t px-2 pt-2 pb-1 text-[11px]">
-              {t("workflows")}
-            </p>
-            <div role="radiogroup" aria-label={t("workflows")} className="space-y-px">
-              {chattable.map((workflow) => (
-                <WorkflowOption
-                  key={workflow.id}
-                  workflow={workflow}
-                  selected={selectedWorkflow?.id === workflow.id}
-                  onSelect={() => selectWorkflow(workflow.id)}
-                />
-              ))}
-            </div>
-          </>
-        )}
-
-        {isLoading && runnable.length === 0 ? (
-          <p className="text-muted-foreground px-2 py-3 text-xs">{t("loading")}</p>
-        ) : (
-          runnable.length === 0 && (
-            <p className="text-muted-foreground px-2 py-3 text-xs leading-relaxed">
-              {t("nonePublished")}
-            </p>
-          )
-        )}
+        {filters}
+        {list}
       </PopoverContent>
     </Popover>
   );
@@ -313,7 +483,7 @@ function AgentOption({
         role="radio"
         aria-checked={selected}
         onClick={onSelect}
-        className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="phone-press focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset max-md:min-h-11"
       >
         <AgentAvatar
           agentId={agent.id}
@@ -322,15 +492,19 @@ function AgentOption({
           colorSlot={agent.avatar_color}
           size="sm"
         />
-        {/* Names only: in a popover this narrow a description was cut mid-word,
-            and the face and name already say who answers. */}
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate text-[13px] font-medium">{agent.name}</span>
+          <span className="min-w-0 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+            {agent.name}
+          </span>
           {isDefault && (
-            <span className="text-muted-foreground shrink-0 text-xs">{t("default")}</span>
+            <span className="text-muted-foreground shrink-0 text-xs max-md:sr-only">
+              {t("default")}
+            </span>
           )}
         </span>
-        {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
+        {selected && (
+          <Check className="phone-choice-check text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
+        )}
       </button>
       <button
         type="button"
@@ -343,12 +517,11 @@ function AgentOption({
         title={isDefault ? t("defaultForNewChats") : t("makeDefaultForNewChats")}
         onClick={onToggleDefault}
         className={cn(
-          "shrink-0 rounded-md p-1.5 transition-colors",
-          // Off-state stars on every row are four grey outlines competing with the
-          // names; the one that is set is the only one worth showing unasked.
+          "shrink-0 rounded-md p-1.5 transition-colors max-md:grid max-md:size-11 max-md:place-items-center",
+          // Touch users need to see the separate target before tapping it.
           isDefault
             ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            : "text-muted-foreground hover:text-foreground opacity-50 group-hover:opacity-100 focus-visible:opacity-100 md:opacity-0",
         )}
       >
         <Star className={cn("h-3.5 w-3.5", isDefault && "fill-current")} />
@@ -381,13 +554,17 @@ function WorkflowOption({
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
+        "phone-press flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors max-md:min-h-11",
         selected ? "bg-accent" : "hover:bg-accent/60",
       )}
     >
       <WorkflowMark />
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{workflow.name}</span>
-      {selected && <Check className="text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />}
+      <span className="min-w-0 flex-1 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+        {workflow.name}
+      </span>
+      {selected && (
+        <Check className="phone-choice-check text-foreground h-3.5 w-3.5 shrink-0" aria-hidden />
+      )}
     </button>
   );
 }

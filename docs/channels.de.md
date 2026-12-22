@@ -1,5 +1,5 @@
 ---
-source_sha: "52c1394aaf4f"
+source_sha: "10977944fe0e"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -329,6 +329,7 @@ Jeder Frame trägt `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | Der Agent ist im Begriff, Tools zu benutzen. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Ein Schritt. `args` nur, wenn der Betreiber Ergebnisse zeigt. |
 | `tool_call_delta` | `index`, `args_delta` | Die Argumente eines Aufrufs, während sie streamen. |
+| `response_replaced` | `attempt` | Ein späterer Versuch hat die gerade streamende Antwort ersetzt, etwa ein Guardrail, der sie angehalten und selbst geantwortet hat. Verwerfen Sie alles, was diese Anfrage seit `model_request_start` gestreamt hat; der Ersatz streamt danach. Wird immer gesendet: Er trägt keinen Inhalt. |
 | `tool_result` | `tool_call_id`, `content` | Was der Schritt zurückgegeben hat. |
 | `sources` | `names` | Die Dokumente, die eine Suche in der Wissensbasis geliefert hat, beim Namen. **Nur bei einem Widget, dessen Betreiber Quellen eingeschaltet hat**, und nie die Passagen. |
 | `final_result_start` | `tool_name` | Die Antwort wird von einem Output-Tool erzeugt. |
@@ -357,7 +358,7 @@ eine verschlechterte Antwort, kein geparkter Run.
 
 **Ein Client ignoriert, was er nicht zeichnet**, und `widget.js` ist das
 durchgearbeitete Beispiel: es liest `model_request_start`, `text_delta`,
-`final_result`, `complete` und `error` für die Antwort, `tool_call` und
+`response_replaced`, `final_result`, `complete` und `error` für die Antwort, `tool_call` und
 `tool_result`, um jeden Schritt als Chip zu zeigen (*Durchsucht die
 Wissensbasis*), und `sources` für die Dokumente, die eine Antwort genannt hat. Das
 Reasoning ignoriert es mit Absicht. Es trägt das Gesicht des Agents, rendert die
@@ -390,8 +391,11 @@ Ein minimaler Client:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";
@@ -420,6 +424,8 @@ Die letzte Spalte ist Teams (#1985), stellvertretend für die Chat-Plattformen d
 WhatsApp (#2076) liest und sendet Dateien und Sprachnachrichten, antwortet in einer
 Nachricht und bietet Freigaben und Fragen als Schaltflächen an: siehe [WhatsApp](#whatsapp).
 
+Jede Oberfläche wendet dieselbe Regel auf einen Tool-Aufruf an, den sein Agent verbirgt, und entscheidet sie pro Leser: siehe [Verborgene Tool-Aufrufe](governance.md#hidden-tool-calls). Am Socket tragen die Frames eines verborgenen Aufrufs zusätzlich `ui_visibility` und `agent_id`.
+
 | | `/chat` (Dashboard) | Rohes WebSocket | Die öffentliche API | Teams |
 |---|---|---|---|---|
 | Streaming | ja | ja, gefiltert nach dem, was der Betreiber zeigt | **nein** — der POST ist der nicht streamende Weg; eine SSE-Variante ist eine eigene Frage | eine Nachricht, die beim Eintreffen der Antwort umgeschrieben wird |
@@ -428,7 +434,7 @@ Nachricht und bietet Freigaben und Fragen als Schaltflächen an: siehe [WhatsApp
 | `environment_id` | ja | **nein, bewusst** — siehe unten | ja | **nein** — die Bindung entscheidet, wie auf jeder Chat-Plattform |
 | Modell-Übersteuerung | ja | **nein, bewusst**: eine öffentliche Oberfläche darf ihren Besucher nicht wählen lassen, was er ausgibt | **nein**: die Anfrage trägt keine `model_profile_id`. Welche Version läuft, bleibt über `environment_id` die Entscheidung des Aufrufers, und eine Umgebung kann eine anheften, die nie die Standardversion war | **nein**, wie auf jeder Chat-Plattform |
 | `ask_user` | ja | **nein, noch nicht** — siehe unten | **nein, zu Recht**: niemand wartet an einem HTTP-Request, um eine Frage zu beantworten | ja, als Adaptive Card |
-| Verdichtungshinweis | ja | ja | entfällt — es streamt nichts, dem man es sagen könnte | nein — die Antwort kommt, wenn sie fertig ist |
+| Laufende Zusammenfassung | Animation über dem Eingabefeld | Live-Ereignisse | bei synchronen Anfragen nicht verfügbar | Status in bearbeitbaren Antworten und ein Schritt in Slack-Streams |
 | Delegations-Frames | ja | **nein, bewusst**: ein angehängter Sink lässt die Bibliothek pro Kind einen *gestreamten* Request öffnen, also bricht ein Delegierter, dessen Anbieter nicht streamen kann, in dem Moment, in dem jemand zusieht | entfällt — nichts wird gestreamt, worin man sie zeichnen könnte | **nein** — die Antwort kommt, wenn sie fertig ist, ohne gezeichnete Schritte |
 | Freigaben: parken den Lauf | ja | ja | ja | ja |
 | Freigaben: ein Weg zur Entscheidung | ja (`/runs`) | ein Satz, bewusst: einem Fremden mit einem Link zeigt man keine URL in die Konsole eines anderen | ja — das Ergebnis trägt `parked` und nennt, worauf gewartet wird und an welche Freigabe zu senden ist | ja — eine Adaptive Card, entschieden als das Mitglied, das sie drückt |
@@ -611,14 +617,12 @@ lohnt es sich, genau zu sagen, was ein Besucher wohin legen kann.
 
 **Er kann eine Datei speichern**, und nur, wenn der Betreiber den Schalter
 gesetzt hat. Die Bytes gehen denselben Weg wie der Upload eines Mitglieds — die
-MIME-Allow-Liste, `CHAT_MAX_UPLOAD_SIZE_MB` (standardmäßig 10 MB — die eigene
-Obergrenze der Chat-Oberfläche, nicht das größere `MAX_UPLOAD_SIZE_MB` der
-Knowledge Base), der Parser, das Storage-Backend, eine `ChatFile`-Zeile — mit
+MIME-Allow-Liste, `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB), der Parser, das Storage-Backend, eine `ChatFile`-Zeile — mit
 drei Verengungen davor:
 
 | | |
 |---|---|
-| **Eine eigene Obergrenze dieser Oberfläche** | `EMBED_MAX_UPLOAD_SIZE_MB`, standardmäßig 5 MB. Ein Mitglied, das einen fünfzig Megabyte großen Export hochlädt, ist jemand, den die Organisation beschäftigt; dieselbe Erlaubnis auf einem öffentlichen Link ist ein Weg, eine Festplatte von einer Adresse aus zu füllen, die niemand kennt. Es ist eine Obergrenze *zusätzlich zu* `CHAT_MAX_UPLOAD_SIZE_MB`, nie ein Weg daran vorbei |
+| **Eine eigene Obergrenze dieser Oberfläche** | `EMBED_MAX_UPLOAD_SIZE_MB`. Auf einer öffentlichen Seite gilt standardmäßig ein Limit von 5 MiB pro Datei. Das Chatlimit gilt ebenfalls. Alle Besucher einer Seite zusammen können bis zu 100 ausstehende Dateien mit insgesamt höchstens 100 MiB hochladen. Ein stündlicher Auftrag veranlasst die Löschung von Dateien, die nach 24 Stunden noch keiner Nachricht zugeordnet sind. |
 | **Ein Limit pro Adresse und pro Besucher** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, im gemeinsamen Redis, und **beide** müssen es erlauben. Nur den Kontinuitätsschlüssel zu zählen begrenzt nichts: der Browser prägt ihn, und beliebige 32 Hex-Zeichen sind ein gültiger, sodass ein Skript ihn pro Datei variiert. Nur die Adresse zu zählen lässt einen Browser auf einer geteilten Adresse das Kontingent aller verbrauchen |
 | **Drei Dateien pro Nachricht** | Was begrenzt, wie viel vom Prompt einer Runde das Dokument eines anderen ist |
 
@@ -1284,7 +1288,7 @@ Versuch des Relays den Agenten nur einmal startet.
 
 Eingehende Anhänge teilen ein Cache-Limit von 64 MiB kodierter Daten und 1.024 Dateien pro Bot. Jede Zustellung wird atomar gespeichert; bei Erschöpfung folgt 429 mit Retry-After, bevor Dateien oder Verlauf gespeichert werden. Lesen oder Verwerfen gibt die Kapazität sofort frei. Ungelesene Dateien verfallen nach 15 Minuten; die nächste Cache-Operation gewinnt ihre Kapazität zurück. Verarbeitungsfehler entfernen ebenfalls ungenutzte Anhänge. Antworten und Rückfragen bleiben im Verlauf ihrer eigenen Eingangsnachricht, auch wenn inzwischen eine weitere eintrifft.
 
-Der Webhook speichert einen Job `process-email-delivery`, bevor er 200 zurückgibt. Der Job behält den validierten Nachrichteninhalt einschließlich Anhängen; ein API-Neustart oder abgelaufener Cache verliert dadurch keine angenommene Arbeit. Die Message-ID-Deduplizierung wird mit dem Job bestätigt; nach einem Rollback kann die Anfrage wiederholt werden. Worker prüfen Bot und Organisation erneut, serialisieren Zustellungen an denselben Gesprächspartner und zeigen fehlgeschlagene Versuche unter Admin → Background jobs. Beendete Job-Payloads unterliegen `BACKGROUND_JOB_RETENTION_DAYS`; Deployment-Administratoren können sie einsehen.
+Der Webhook speichert einen Job `process-email-delivery`, bevor er 200 zurückgibt. Der Job behält den validierten Nachrichteninhalt einschließlich Anhängen; ein API-Neustart oder abgelaufener Cache verliert dadurch keine angenommene Arbeit. Die Message-ID-Deduplizierung wird mit dem Job bestätigt; nach einem Rollback kann die Anfrage wiederholt werden. Worker prüfen Bot und Organisation erneut, serialisieren Zustellungen an denselben Gesprächspartner und zeigen fehlgeschlagene Versuche unter Admin → System → Background jobs. Beendete Job-Payloads unterliegen `BACKGROUND_JOB_RETENTION_DAYS`; Deployment-Administratoren können sie einsehen.
 
 SMS- und iMessage-Webhooks speichern einen Job `process-channel-delivery`, bevor eine gültige Nachricht bestätigt wird. Payload und Message-ID-Beleg gehören zu einer Datenbanktransaktion; ein Rollback erlaubt Wiederholung und API-Neustarts erhalten angenommene Arbeit. Worker prüfen Organisation, Plattform und Aktivität des Bots erneut und ordnen Zahlenantworten aktuellen Rückfragen zu; abgelaufene SMS-Identitäten können alte Anfragen nicht genehmigen. Zustellungspayloads unterliegen der Aufbewahrung für Hintergrundjobs und sind für Deployment-Administratoren sichtbar.
 
@@ -1861,11 +1865,26 @@ Zustimmungskarte von Teams; in einem Gruppenchat oder Channel nennt die Antwort 
 stattdessen, weil Teams dort keine Datei von einem Bot annimmt. Ein Diagramm wird in
 die Nachricht gezeichnet.
 
-**Ein Trigger kann seine Antwort in Teams posten.** Jede Unterhaltung, in der der Bot
-ist, wird gemerkt, und ein Trigger kann einen der Team-Channels oder Gruppenchats der
-Organisation nennen: Die Antwort jeder Ausführung wird dann dort als neue Nachricht
-gepostet, unter dem Namen des Triggers. Ein persönlicher Chat wird nie angeboten — er
-gehört jemandem.
+**Eine Routine kann ihre Antwort in Teams posten.** Jede Unterhaltung, in der der
+Bot ist, wird gemerkt. Unter **Also post the answer to Teams** nennt eine Routine
+einen Team-Channel, in dem der eigene Bot ihres Agents ist, oder einen Gruppenchat,
+in dem dieser Bot ist und in dem Teams Sie führt. Die Antwort jeder Ausführung postet der Bot
+dann dort als neue Nachricht, unter dem Namen der Routine, ohne dass jemand ihn
+erwähnt. Ein persönlicher Chat wird nie angeboten — er gehört jemandem.
+
+Ein Gruppenchat ist privat für die Menschen darin, daher gelten diese Regeln:
+
+- Nur die Person, die die Routine erstellt hat, kann einen Gruppenchat wählen, und
+  nur einen, in dem Teams ihr verknüpftes Konto führt.
+- Ändert jemand anderes etwas anderes als das Pausieren der Routine, etwa ihre
+  Nachricht, ihren Namen oder ihren Zeitplan, endet das Posten.
+- Vor jedem Post wird Teams erneut gefragt. Hat die Person den Chat verlassen oder
+  ihr Konto getrennt, oder antwortet Teams nicht, wird nichts gepostet.
+
+Das Run-Protokoll behält jede Antwort in jedem Fall. Um Ihr Gedächtnis und Ihre
+Verbindungen aus einem gemeinsamen Chat herauszuhalten, schalten Sie **Als ich
+ausführen** (Run as me) aus: Die Routine läuft dann als der Agent, nur mit dessen
+eigenem Zugriff.
 
 ## Google Chat { #google-chat }
 
@@ -2734,7 +2753,7 @@ ausgeführt. Bot, Chat-Sitzung und Zugriffsrichtlinie werden vor dem Senden erne
 geprüft. Ein Ziel mit widerrufenem Zugriff erhält nichts. Plattformen ohne
 idempotentes Senden können ein Duplikat anzeigen, wenn die Nachricht ankam, aber
 ihre Bestätigung verloren ging. Ausgeschöpfte Versuche stehen unter
-**Admin → Background jobs** (`deliver-channel-handback`).
+**Admin → System → Background jobs** (`deliver-channel-handback`).
 
 ### Routine-Antworten in einem privaten Chat { #routine-answers-in-a-private-chat }
 
@@ -2813,8 +2832,10 @@ Oberfläche, damit Unterschiede zwischen Konsole und Mattermost sichtbar bleiben
 antwortet in der Sprache, in der er gefragt wird. Was der Bot um diese Antwort
 herum ergänzt - die Bewertungskarte und ihr Kommentarformular, `/help` und die
 anderen Befehle, die Einladung zum Verknüpfen, die Antwort auf eine leere
-Antwort - folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt
-hat. Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
+Antwort und was die Nachricht anzeigt, während der Agent arbeitet ("Searching
+the web…", "Preparing the answer…", Slacks "is thinking…", Discords "On it.") -
+folgt der Sprache, die das verknüpfte Mitglied für die Konsole gewählt hat.
+Französisch ist übersetzt; ein noch nicht übersetzter Satz bleibt Englisch.
 Wer nicht verknüpft ist, erhält Englisch, außer auf Discord, wo das
 Bewertungsformular der Sprache des Discord-Clients folgt. Das Befehlsmenü von
 Telegram und das Teams-App-Paket werden einmal pro Bot festgelegt und bleiben
@@ -2843,6 +2864,8 @@ Englisch.
     Discord-Slash- und Nachrichtenkontextbefehle nutzen ebenfalls die dauerhafte Aufnahme. Zugangsdaten für verzögerte Antworten sind im Organisations-Vault verschlüsselt, werden mit Anhang-Handles rotiert und nur während des Routings wiederhergestellt. Angeforderte Antwortdateien werden vor dem Abschluss-Snapshot unter Quote und Aufbewahrung der generierten Organisationsdateien gespeichert; die Wiederherstellung wiederholt keine Tools. Leere Abschlussantworten verwenden einen Statushinweis statt interner Fehler. Eine Stoppanforderung wird vor ihrer Bestätigung bestätigt und bevorzugt die laufende Hauptaufgabe des Absenders gegenüber einer neueren abgeschlossenen Nebenfrage. Der Thread-Import schließt `/btw`-Fragen aus.
 
 - **Der Absender kann während eines Laufs Kontext ergänzen.** Vor der nächsten Modellanfrage übernimmt der Worker bis zu acht wartende Textergänzungen derselben Person im selben Thread. Zugriff und Eingabe-Guardrails werden erneut geprüft. Andere Personen, Dateien, andere Befehle und zu spät eingegangene Ergänzungen bleiben für eine eigene Runde in der Warteschlange. Nur an den Bot gerichtete Nachrichten werden übernommen, auch über Worker-Grenzen hinweg. `/status` und `/stop` (auch `status` und `stop`) betreffen nur den letzten eigenen Hauptlauf in diesem Thread. Stop wirkt vor der nächsten Modellanfrage; eine laufende Aktion kann noch enden. `/btw` verwendet einen unabhängigen Job und läuft immer ohne Werkzeuge, auch wenn ein anderer Worker die Hauptrunde ausführt.
+
+- **Ein Button, der einen Lauf fortsetzt, wartet, bis er an der Reihe ist.** Ein Druck auf Approve, Reject oder eine Antwort wird sofort bestätigt; der Lauf setzt dann in derselben Warteschlange wie die Nachrichten des Threads fort: nach einem dort bereits laufenden Zug und vor Nachrichten, die während der Fortsetzung gesendet werden. Diese warten, statt abgelehnt zu werden, weil der Workspace der Unterhaltung belegt ist. Eine Auswahl bei einer Mehrfachauswahlfrage setzt nichts fort und wird sofort übernommen. Ein Lauf, der während der Vorbereitung abgelehnt wird, wird sofort als fehlgeschlagen erfasst und blockiert den nächsten Zug des Threads nicht.
 
 - **Fehlende persönliche Dienste nennen konkrete Voraussetzungen.** Benötigt der Agent einen nicht verfügbaren persönlichen MCP-Dienst, liefert `check_service_access` Grund, fehlende Schritte und gegebenenfalls einen Einstellungslink. Kanalidentität verknüpfen und Dienst verbinden sind getrennte Schritte. Es startet keine externe Operation, und weder das Konto des Veröffentlichers noch das der Organisation ersetzt das persönliche Konto des Absenders. Antworten aus persönlichen Quellen bleiben für die Teilnehmer des aktuellen Threads sichtbar.
 
@@ -3191,7 +3214,7 @@ Die Diagnose persönlicher Dienste umfasst MCP-Bindungen und native Produkte wie
   Token, und nur sein Besitzer kann ihn stoppen.
 - **Channel-Kontext wird bei jedem Run automatisch ergänzt.** Runs aus Mattermost, Slack, Teams und Telegram erhalten Name, Zweck, Thema, Sichtbarkeit, gemeldete Mitgliederzahl und eine begrenzte sichtbare Mitgliederliste, auch bei bestehenden oder geleerten Bindungs-Prompts. `{channel_members}` benennt die Liste; `{member_list}` bleibt ein Alias. Weitere Platzhalter sind `{channel_name}`, `{channel_purpose}`, `{channel_topic}`, `{channel_visibility}` und `{member_count}`.
 
-    Jede Quelle wird einmal pro Run abgefragt, ohne Cache zwischen Runden: höchstens 50 sichtbare Mitglieder und 2000 Zeichen pro Wert. Telegram liefert Administratoren, nicht alle Mitglieder. Jede Quelle hat fünf Sekunden Zeit; nicht verfügbare Werte bleiben unbekannt. Werte werden abgeflacht und als nicht vertrauenswürdige Gesprächsdaten außerhalb der Systemanweisungen übergeben. Slack liefert Mitglieder-IDs ohne einzelne Profilabfragen. Der editierbare Bindungstext ergänzt diesen Laufzeitkontext.
+    Jede Quelle wird einmal pro Run abgefragt, ohne Cache zwischen Runden: höchstens 50 sichtbare Mitglieder und 2000 Zeichen pro Wert. Telegram liefert Administratoren, nicht alle Mitglieder. Jede Quelle hat fünf Sekunden Zeit; nicht verfügbare Werte bleiben unbekannt. Werte werden abgeflacht und als Information ohne Autorität außerhalb der Systemanweisungen übergeben; ein Platzhalter im Bindungstext bleibt, wie er geschrieben ist, und verweist auf diesen Wert ([Autorität von Anweisungen](security.md#instruction-authority)). Slack liefert Mitglieder-IDs ohne einzelne Profilabfragen. Der editierbare Bindungstext ergänzt diesen Laufzeitkontext.
 
 - **Wählen Sie, ob Gruppen-Erwähnungen einen Run starten.** *Auf Gruppen-Erwähnungen antworten* ist beim Erstellen und Bearbeiten eines Bots standardmäßig aus. Direkte Aufrufe funktionieren weiterhin. Eingeschaltet reagiert der Bot auch auf Mattermost `@all`, `@here` und `@channel`, native Slack-Gruppen-Erwähnungen und strukturierte Teams-Kanal- oder Team-Erwähnungen. Identität, Zugriff und Ratenlimits gelten weiterhin. Codebeispiele und Erwähnungen anderer Personen reichen nicht aus.
 
@@ -3345,11 +3368,17 @@ markiert einen Schritt, der einfach funktioniert hat, also bedeutet eine Markier
 das, was sie sagt.
 
 Sobald die Runde geantwortet hat, **faltet sich die Arbeit über der Antwort in eine
-Zeile** — *Worked for 12s · 3 steps* —, hinter der das Nachdenken, die Aufrufe und
-die kurze Erzählung dazwischen liegen, einen Klick entfernt. Die Dauer ist die des
-Runs, von seinem Start bis zu seinem Ende, sie schließt also das Warten auf eine
-Freigabe ein. Solange die Runde noch arbeitet, steht an derselben Stelle *Working
-for 5s…*, über das ein Licht wandert.
+Zeile**, hinter der das Nachdenken, die Aufrufe und die kurze Erzählung dazwischen
+liegen, einen Klick entfernt. Die Zeile sagt, was die Arbeit hinterlassen hat:
+*Published Bill splitter in 35s · 4 steps* für eine App, *Wrote notes.md* für eine
+Datei, *Made an image* für ein Bild. Arbeit, die nichts hinterlassen hat, sagt, wie
+lange sie gedauert hat: *Worked for 12s · 3 steps*. Die Dauer ist die des Runs, von
+seinem Start bis zu seinem Ende, sie schließt also das Warten auf eine Freigabe ein.
+
+Solange die Runde noch arbeitet, steht an derselben Stelle eine einzige lebendige
+Zeile: der Schritt, der gerade läuft, in einfachen Worten, etwa *Reading notes.md*,
+mit einem wandernden Licht und den Sekunden daneben. Sie wechselt mit jedem Schritt,
+statt zu einer Liste anzuwachsen.
 
 Was nie gefaltet wird, bleibt auf der Seite:
 die drei Arten von Läufen oben, eine Frage, die der Agent gestellt hat, was die

@@ -1,5 +1,5 @@
 ---
-source_sha: "665543487a42"
+source_sha: "d9f7675f2dbb"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -23,13 +23,12 @@ Swift para iOS, Kotlin para Android - en `mobile/src-tauri/`.
 
 ## Disponibilidad e instalación propia { #availability-and-self-installation }
 
-!!! info "Los builds móviles son para desarrollo, no para distribución pública"
+!!! info "iPhone en el App Store, Android para desarrollo"
 
-    Compilamos la aplicación móvil en CI, pero actualmente no la publicamos mediante
-    TestFlight, App Store ni Google Play, ni ofrecemos una versión móvil con soporte
-    para descargar. Para usar la aplicación nativa ahora, debes compilarla e instalarla
-    por tu cuenta y conectarla a un despliegue AgenticOS operado por ti o tu organización.
-    No proporcionamos un servidor AgenticOS alojado ni cuentas Apple para firmar la app.
+    La app de iPhone está en el [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Se conecta a un despliegue
+    AgenticOS operado por ti o tu organización; no proporcionamos un servidor
+    AgenticOS alojado. Android no está en Google Play ni tiene una descarga con
+    soporte: compílalo e instálalo tú mismo, como se describe abajo.
 
 El workflow **Apps** compila una APK de depuración Android y una aplicación sin firma
 para el simulador iOS. Son verificaciones de desarrollo, no versiones de tienda.
@@ -65,7 +64,9 @@ al workspace local.
 El workflow de versiones activa la distribución por separado para cada plataforma.
 Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
 `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
-[versiones de aplicaciones](desktop.md#installers-and-updates). Los builds normales de CI siguen activos.
+[versiones de aplicaciones](desktop.md#installers-and-updates). Con
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, una versión que haya cambiado la app
+también va a la revisión de la App Store. Los builds normales de CI siguen activos.
 
 ## Iniciar sesión { #signing-in }
 
@@ -106,7 +107,7 @@ notificaciones, un botón abre los ajustes del sistema; al volver se revisa el p
 **Ajustes → Aplicación móvil → Cambiar servidor** abre las conexiones guardadas.
 Asigna un nombre, escanea otro código o introduce una dirección. Se guardan hasta
 20 servidores. La dirección existente se migra automáticamente. Volver abre el
-panel con su sesión persistente. Las cookies y los datos sin conexión no se copian
+chat con su sesión persistente. Las cookies y los datos sin conexión no se copian
 entre orígenes; cerrar sesión o cambiar de cuenta sigue borrando su caché del
 dispositivo. Cada servidor debe tener un nombre de host diferente: los puertos no
 aíslan cookies. Quitar una entrada no borra los datos del navegador; cierra sesión
@@ -156,7 +157,8 @@ un permiso del sistema denegado. No se añade Firebase.
 | Un navegador, o la consola añadida a la pantalla de inicio | Web Push, con la clave propia del despliegue | Ajustes → Notificaciones |
 
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
-→ Notificaciones. Una notificación abre su página a través del bloqueo de la app.
+→ Notificaciones, donde el encabezado de columna de un canal también lo activa o
+desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al
@@ -182,9 +184,11 @@ notificación permanente en Android - muestran lo que está en marcha para ti:
 - una llamada de voz en curso, con su reloj, que avisa cuando el agent pregunta
   algo.
 
-Los enlaces de actividad abren la cola de aprobaciones. Nunca aprueban ni
-rechazan una herramienta por sí solos: revisa los argumentos y decide en la app.
-Los enlaces antiguos de aprobación o rechazo también abren la revisión sin decidir.
+Después de desbloquear la app, **Revisar aprobación** abre esa solicitud en la
+cola. La app comprueba que sigue pendiente y muestra los argumentos. Elige
+Aprobar o Rechazar en la app. Si la solicitud ya no está disponible, cierra
+el aviso para volver a la lista. Los enlaces antiguos abren la cola sin tomar
+una decisión.
 
 **Widgets.** El widget de resumen cuenta las aprobaciones que te esperan y tus runs
 en curso, con la hora del recuento, y la parte del budget mensual de la
@@ -192,6 +196,13 @@ organización que queda cuando tiene un límite. El widget de agents fijados abr
 chat nuevo con un agent que fijaste en su página; en Android, fijarlo también pone
 un acceso directo en el launcher con la cara del agent. Las cifras son de la
 consola y se renuevan cada vez que las lee.
+
+En el iPhone, el widget de acceso rápido abre un chat nuevo, la bandeja de
+entrada o la lista de agentes. Los botones de voz inician el dictado o una
+llamada. El widget de chats recientes enlaza hasta dos de tus conversaciones.
+Muestra el nombre del agente y la hora, sin el título ni el texto del mensaje.
+Omite los chats silenciados y archivados. Al ocultar las vistas previas de las
+notificaciones también se oculta la lista. Abre la app para actualizarla.
 
 **Atajos.** El menú de pulsación larga del icono, Atajos y Siri, el botón de
 Acción y el Centro de control en iOS, y un mosaico de Ajustes rápidos en Android
@@ -203,7 +214,13 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 
 ## Dentro de la app { #in-the-app }
 
-- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En el iPhone, el selector de fotos del sistema solo comparte los elementos que elijas. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. La bandeja de entrada y las sugerencias se ocultan al enfocar el editor.
+- **Quién responde.** El agente seleccionado aparece centrado en la parte superior del chat. Toca su nombre para elegir un agente o un flujo de trabajo para el siguiente mensaje. Toca `+` para cambiar el modelo o el modo de aprobación, o para adjuntar un archivo. En las listas largas puedes buscar por nombre o descripción. Toca la estrella para elegir el agente predeterminado de los chats nuevos.
+- **Paneles y listas.** Arrastra el tirador o el título de un panel hacia abajo para cerrarlo. Si lo arrastras despacio una distancia corta y lo sueltas, el panel queda abierto. Cuando vuelvas directamente de la página de detalles a la lista, la aplicación resaltará la fila que abriste si sigue disponible.
+- **Intervalo de fechas.** En el resumen o en la vista de actividad, toca el período y elige un intervalo personalizado. Toca dos fechas en cualquier orden. Puedes cambiar de mes entre las dos selecciones. Vuelve a los períodos predefinidos con la flecha para conservar el filtro anterior.
+- **Bandeja de entrada.** Abre la conversación asociada o comenta el elemento con un agente. Las demás acciones están en el menú del elemento.
+- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En iPhone y Android se abre directamente la opción elegida. Si falla, puedes volver a intentarlo sin perder el borrador. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
+- **Dictado en el iPhone.** Si el agente usa el dictado en el servidor, su proveedor transcribe el audio. En los demás casos, permite el reconocimiento de voz cuando iOS te lo pida. Puedes dictar hasta un minuto por grabación, salvo que tu organización establezca un límite más corto.
+- **Controles táctiles.** En pantallas estrechas, abre el menú de zoom del flujo de trabajo para ordenar el grafo. Los botones de mano, selección y ajuste de vista y las acciones de cada caso del conjunto de datos tienen zonas táctiles separadas.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
   con una vibración cuando soltar va a actuar.
@@ -218,13 +235,30 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
-- **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
-  navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
-  la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
-  y todo lo que está desplazado hacia un lado conservan su propio arrastre.
+- **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.
+  En la app y en el navegador móvil, **Chat** ofrece la
+  búsqueda, el selector de organización, un chat nuevo, la bandeja
+  de entrada y las notificaciones. En el chat, el menú muestra tus conversaciones.
+  La configuración guiada y tu cuenta quedan abajo. Elige **Developer** para ver todas las páginas a
+  las que tienes acceso. La app y el navegador recuerdan la selección por
+  separado. En Configuración, Administración y las vistas de detalles, desliza hacia la derecha para volver.
+  En las páginas principales, este gesto abre el menú. Desliza hacia la izquierda para cerrar.
+  Desliza las tarjetas de la bandeja de entrada para ver los demás elementos.
+- **Editar documentos.** Toca el lápiz en la vista previa de la aplicación para editar el borrador. La barra de formato está sobre el teclado. Deslízala hacia los lados para ver más herramientas. En **⋯** encontrarás el código fuente, el historial, los datos vinculados y las opciones para compartir.
+- **Adjuntos en el iPhone.** Fotos y Archivos se abren a media pantalla.
+  Arrastra el tirador hacia arriba para ver más o hacia abajo para cancelar.
+- **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
+  vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
+  proveedores de IA y los modelos configurados en tu organización. El campo de
+  mensaje se abre después de aceptar, y la aceptación queda guardada en la
+  cuenta, así que una reinstalación o un segundo móvil no vuelven a preguntar.
+  Consulta la [protección de datos](data-protection.md#what-leaves-the-deployment).
+- **Denunciar y bloquear.** La bandera bajo un mensaje
+  [lo denuncia](governance.md#reported-messages) y puede bloquear a un
+  compañero.
 - **Botones redondos y hojas.** Los botones de la barra superior son redondos y
   flotan sobre la página, y su borde aparece solo cuando la página pasa por
-  debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.
+  debajo. Una hoja tiene el botón de cerrar a la derecha y el título centrado.
   Toca la línea sobre una respuesta, como «Worked for 12s · 3 steps», para abrir
   sus pasos en una hoja, sobre una línea de tiempo.
 
@@ -244,10 +278,13 @@ dashboard. La copia está sellada con una clave que ningún script puede leer y 
 borra al cerrar sesión o al cambiar de organización; una pestaña normal del
 navegador no guarda nada.
 
-Sin red, la consola muestra esa copia bajo un aviso que dice cuándo se guardó. Un
-mensaje escrito sin conexión espera sobre el campo de mensaje, sobrevive a cerrar
-la app y se envía cuando vuelve la conexión; uno que el servidor rechaza vuelve
-marcado «No enviado» con el motivo.
+Sin red, la consola muestra la copia guardada y la hora en que se guardó.
+Los mensajes de la cola se conservan al cerrar la app. El chat abierto envía
+los mensajes pendientes al recuperar la conexión. Pulsa **Ver cola** para
+consultar el número de mensajes de cada chat y abre los demás chats uno a uno
+para enviarlos. Puedes reanudar los envíos en pausa en el chat. Si el servidor
+rechaza un mensaje, se muestra «No enviado» con el motivo hasta que lo reenvíes
+o lo elimines.
 
 ## Instalar la consola en su lugar { #installing-the-console-instead }
 

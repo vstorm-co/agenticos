@@ -66,10 +66,38 @@ def test_signing_failure_cleans_keychain(monkeypatch: pytest.MonkeyPatch) -> Non
         calls.append(arguments)
         if arguments[1] == "import":
             raise RuntimeError("import failed")
+        if arguments[1:] == ["list-keychains", "-d", "user"]:
+            return '    "/Users/me/Library/Keychains/login.keychain-db"\n'
         return ""
 
     monkeypatch.setattr(widget, "run", command)
     with pytest.raises(RuntimeError, match="import failed"):
         widget.sign(Path("widget.appex"), Path("entitlements"), {"APPLE_CERTIFICATE": "YQ=="})
+    login = "/Users/me/Library/Keychains/login.keychain-db"
+    assert calls[-2] == ["security", "list-keychains", "-d", "user", "-s", login]
     assert calls[-1][1] == "delete-keychain"
     assert not Path(calls[-1][-1]).parent.exists()
+
+
+def test_signing_searches_the_temporary_keychain(monkeypatch: pytest.MonkeyPatch) -> None:
+    """codesign finds no identity in a keychain outside the user search list."""
+    calls: list[list[str]] = []
+    login = "/Users/me/Library/Keychains/login.keychain-db"
+    identity = "A" * 40
+
+    def command(arguments: list[str], _env: dict[str, str]) -> str:
+        calls.append(arguments)
+        if arguments[1:] == ["list-keychains", "-d", "user"]:
+            return f'    "{login}"\n'
+        if arguments[1] == "find-identity":
+            return f'  1) {identity} "Developer ID Application: Vstorm (TEAM)"\n'
+        return ""
+
+    monkeypatch.setattr(widget, "run", command)
+    widget.sign(Path("widget.appex"), Path("entitlements"), {"APPLE_CERTIFICATE": "YQ=="})
+    keychain = next(call[-1] for call in calls if call[1] == "create-keychain")
+    signing = next(index for index, call in enumerate(calls) if call[0] == "codesign")
+    searched = calls.index(["security", "list-keychains", "-d", "user", "-s", login, keychain])
+    assert searched < signing
+    assert calls[signing][calls[signing].index("--sign") + 1] == identity
+    assert calls[-2] == ["security", "list-keychains", "-d", "user", "-s", login]

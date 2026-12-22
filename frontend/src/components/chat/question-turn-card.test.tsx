@@ -60,3 +60,25 @@ it("keeps offline choices disabled and old question payloads inspectable", () =>
   expect(screen.getByRole("button", { name: /1\s*List/ })).toBeDisabled();
   expect(screen.getByText("Tool details")).toBeVisible();
 });
+
+it("makes answer keys readable and allows keyboard focus and expansion", async () => {
+  const longAnswer = "x".repeat(220);
+  render(
+    <QuestionTurnCard
+      calls={[]}
+      answered={[
+        { header: "client_name", question: "Who is the client?", answer: ["Vstorm"] },
+        { header: "API version", question: "Which version?", answer: [longAnswer] },
+      ]}
+    />,
+  );
+  const summary = screen.getByText("Client name").closest("summary");
+  expect(summary).toHaveTextContent("Vstorm");
+  expect(summary).toHaveTextContent("API version");
+  expect(summary).toHaveTextContent(longAnswer);
+  expect(summary).not.toHaveTextContent("client_name");
+  await userEvent.tab();
+  expect(summary).toHaveFocus();
+  await userEvent.click(screen.getByText("Client name"));
+  expect(screen.getByText("Who is the client?")).toBeVisible();
+});

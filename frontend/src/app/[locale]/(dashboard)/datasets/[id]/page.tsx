@@ -304,7 +304,7 @@ export default function DatasetPage({ params }: PageProps) {
                 title={t("cases")}
                 counted={t("caseCount", { count: cases.total })}
                 controls={
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div data-case-controls className="flex min-w-0 flex-wrap items-center gap-2">
                     {versions.length > 0 && (
                       <VersionSelect
                         versions={versions}
@@ -381,7 +381,6 @@ export default function DatasetPage({ params }: PageProps) {
                       onRemove={editable ? (item) => cases.remove.mutate(item.case_id) : undefined}
                     />
                     <Pager
-                      showSinglePage
                       page={page}
                       pageCount={pageCount}
                       matched={cases.total}

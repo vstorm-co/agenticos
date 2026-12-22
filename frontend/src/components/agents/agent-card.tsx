@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -91,14 +94,14 @@ export interface AgentCardActions {
  */
 export function AgentCard({
   agent,
-  canEdit,
+  canCreate,
   actions,
   busy,
   footer,
   attention,
 }: {
   agent: Agent;
-  canEdit: boolean;
+  canCreate: boolean;
   /** The card's menu - duplicate, archive, delete. Absent for an agent the platform owns. */
   actions?: AgentCardActions;
   busy?: boolean;
@@ -112,8 +115,37 @@ export function AgentCard({
   const locale = useLocale();
   const archived = agent.status === "archived";
   const editable = agent.can_edit === true;
-  const canDuplicate = canEdit && agent.can_view_configuration === true;
+  const canDuplicate = canCreate && agent.can_view_configuration === true;
   const labelled = isSystemAgent(agent.kind) || footer !== undefined;
+  const tAudience = useTranslations("audience");
+  const access = accessSummary(agent, t, tAudience);
+  const avatar = (
+    <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
+      <AgentAvatar
+        agentId={agent.id}
+        slug={agent.slug}
+        hasAvatar={agent.has_avatar}
+        colorSlot={agent.avatar_color}
+        size="lg"
+        className="max-md:size-10"
+      />
+    </StatusRing>
+  );
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={agent.name}
+        href={ROUTES.AGENT_DETAIL(agent.id)}
+        label={tc("openNamed", { name: agent.name })}
+        data-agent-id={agent.id}
+        data-tour={editable ? "agent-card-edit" : undefined}
+        busy={busy}
+        avatar={avatar}
+        access={access}
+        actions={attention ? <AttentionBadge attention={attention} /> : undefined}
+      />
+    );
+  }
 
   return (
     <div className="h-full">
@@ -122,21 +154,14 @@ export function AgentCard({
       >
         <Link
           href={ROUTES.AGENT_DETAIL(agent.id)}
+          data-tour={editable ? "agent-card-edit" : undefined}
+          data-agent-id={agent.id}
           className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
           aria-label={tc("openNamed", { name: agent.name })}
         />
 
         <ResourceCardHeader className="pointer-events-none">
-          <StatusRing tone={AGENT_RING[agent.status]} label={t(AGENT_LABEL[agent.status])}>
-            <AgentAvatar
-              agentId={agent.id}
-              slug={agent.slug}
-              hasAvatar={agent.has_avatar}
-              colorSlot={agent.avatar_color}
-              size="lg"
-              className="max-sm:size-11"
-            />
-          </StatusRing>
+          {avatar}
           <div className="min-w-0 flex-1 space-y-1.5">
             <h3
               className={cn(
@@ -148,7 +173,7 @@ export function AgentCard({
             </h3>
             {/* Beside who may use it, so a warning changes no card's height. */}
             <div className="flex min-w-0 items-center gap-1.5">
-              <AccessChip agent={agent} />
+              <AccessChip icon={access.icon} label={access.label} />
               {attention && <AttentionBadge attention={attention} />}
             </div>
           </div>
@@ -197,10 +222,6 @@ export function AgentCard({
                   icon={Pencil}
                   label={tc("editNamed", { name: agent.name })}
                   href={ROUTES.AGENT_DETAIL(agent.id)}
-                  // The onboarding coach's return leg points here to reopen the very
-                  // agent a guided flow just built — resolved by this id, so a gallery
-                  // of many still returns to the right one.
-                  agentId={agent.id}
                 />
               )}
               {actions && (
@@ -257,10 +278,7 @@ export function AgentCard({
   );
 }
 
-function AccessChip({ agent }: { agent: Agent }) {
-  const t = useTranslations("agents");
-  const tAudience = useTranslations("audience");
-  const { icon: Icon, label } = accessSummary(agent, t, tAudience);
+function AccessChip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
       <Icon className="size-3 shrink-0" aria-hidden />
@@ -275,21 +293,17 @@ function IconAction({
   icon: Icon,
   label,
   href,
-  agentId,
 }: {
   icon: LucideIcon;
   label: string;
   href: string;
-  agentId: string;
 }) {
   return (
     <Link
       href={href}
       aria-label={label}
       title={label}
-      data-tour="agent-card-edit"
-      data-agent-id={agentId}
-      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+      className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:size-11 inline-flex size-8 touch-manipulation items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 max-md:hidden"
     >
       <Icon className="h-4 w-4" />
     </Link>
@@ -317,7 +331,7 @@ function AttentionBadge({ attention }: { attention: AgentAttention }) {
                 type="button"
                 aria-label={label}
                 title={reasons}
-                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative -my-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="text-warning-ink focus-visible:outline-ring hover:bg-warning/10 pointer-events-auto relative -my-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 max-md:size-11"
               >
                 <CircleAlert className="size-4" aria-hidden />
               </button>

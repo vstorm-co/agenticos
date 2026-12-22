@@ -49,13 +49,13 @@ export function SelectionBar({
       role="toolbar"
       aria-label={t("selected", { count })}
       // Above the footer row pinned under the grid, never over its figures.
-      className="border-border bg-popover absolute bottom-12 left-1/2 z-30 flex h-10 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1 rounded-xl border py-1 pr-1 pl-3 text-[13px] whitespace-nowrap shadow-lg"
+      className="border-border bg-popover absolute bottom-12 left-1/2 z-30 flex h-10 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1 rounded-xl border py-1 pr-1 pl-3 text-[13px] whitespace-nowrap shadow-lg max-md:bottom-2 max-md:h-12 max-md:rounded-full"
     >
       <span className="font-medium tabular-nums">{t("selected", { count })}</span>
       <Button
         variant="ghost"
         size="icon-sm"
-        className="text-muted-foreground size-7"
+        className="text-muted-foreground size-7 max-md:size-11"
         aria-label={t("clearSelection")}
         aria-keyshortcuts="Escape"
         title={t("clearSelectionHint")}

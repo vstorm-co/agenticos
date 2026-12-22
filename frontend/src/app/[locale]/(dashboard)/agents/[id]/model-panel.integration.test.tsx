@@ -17,7 +17,7 @@ import type { Permission } from "@/types/permissions";
  * Choosing which model an agent runs on is `agents:edit`. Creating one is not:
  * the form posts `/providers/model-profiles`, and the bin beside a saved model
  * deletes something every agent in the organization may be pointed at - both
- * `connections:manage`. This page passed neither flag conditionally, so a member
+ * `models:manage`. This page passed neither flag conditionally, so a member
  * who may build an agent and not manage its connections was offered the form and
  * told by a 403.
  *
@@ -64,6 +64,8 @@ vi.mock("@/hooks", async () => {
   const { useUrlState } =
     await vi.importActual<typeof import("@/hooks/use-url-state")>("@/hooks/use-url-state");
   return {
+    // The attachment reader section lists the document parser connections.
+    useServiceConnections: () => ({ connections: [] }),
     useUrlState,
     useAgent: () => ({
       agent: state.agentError
@@ -133,6 +135,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       deleteProfile: { mutate: vi.fn() },
       createProfile: { mutateAsync: vi.fn(), isPending: false },
+      updateProfile: { mutateAsync: vi.fn(), isPending: false },
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),
@@ -211,34 +214,37 @@ beforeEach(() => {
 });
 
 describe("the Builder's model panel", () => {
-  it("lets somebody who may manage connections create and delete a model", async () => {
-    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+  it("lets somebody who may manage models create and delete a model", async () => {
+    state.permissions = [Perm.agentsEdit, Perm.modelsManage];
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Add model" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Use a saved model/ }));
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 
-  it("offers no add-model form to a builder without connections:manage", async () => {
+  it("offers no add-model form to an editor without models:manage", async () => {
     await mount();
 
     // The panel is still there and still chooses - what is gone is the write.
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
   });
 
-  it("offers no way to delete a model to that builder either", async () => {
+  it("offers no way to delete a model to that editor either", async () => {
     // A separate claim from creating one: it takes a profile away from under
     // every agent in the organization that is pointed at it.
     await mount();
 
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /^Remove openai/ })).toBeNull();
   });
 
   it("says up front that the org has no model and adding one needs a permission it lacks", async () => {
     // The dead end #591 fixes: a builder with agents:edit but not
-    // connections:manage, in an organization with no model, can create a draft
+    // models:manage, in an organization with no model, can create a draft
     // that publish alone will refuse. The panel says so where the control would
     // have been, not at publish.
     state.profiles = [];
@@ -251,18 +257,19 @@ describe("the Builder's model panel", () => {
     // A model exists; there is no dead end, so the notice would only be noise.
     await mount();
 
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByText(/no model yet/)).toBeNull();
   });
 
   it("stays quiet when the builder can add a model themselves", async () => {
-    // No model, but connections:manage - the add control is theirs, so the
+    // No model, but models:manage - the add control is theirs, so the
     // notice pointing them at an admin would be wrong.
-    state.permissions = [Perm.agentsEdit, Perm.connectionsManage];
+    state.permissions = [Perm.agentsEdit, Perm.modelsManage];
     state.profiles = [];
     await mount();
 
-    expect(await screen.findByRole("button", { name: "Add model" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
     expect(screen.queryByText(/no model yet/)).toBeNull();
   });
 
@@ -442,5 +449,9 @@ it("does not ask a personal-key agent builder to connect an organization model k
   expect(await screen.findByText(/no model yet/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("radio", { name: /Each user connects their own key/ }));
   expect(screen.queryByText(/no model yet/)).toBeNull();
-  expect(screen.getByRole("radio", { name: /openai default/ })).toBeEnabled();
+  await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+  expect(screen.getByRole("option", { name: /openai default/ })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });

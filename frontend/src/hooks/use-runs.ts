@@ -411,7 +411,81 @@ export function useApprovals(options?: {
   };
 }
 
-export function useDecideApproval() {
+/** Review a single link against the live pending queue, independent of the visible page. */
+export function useLinkedApproval(runId: string, id: string) {
+  return useQuery({
+    queryKey: qk.runs.linkedApproval(runId, id),
+    queryFn: async ({ signal }): Promise<ToolApproval | null> => {
+      let skip = 0;
+      for (;;) {
+        const page = await apiClient.get<ApprovalList>("/approvals", {
+          params: { run_id: runId, skip: String(skip) },
+          signal,
+        });
+        const match = page.items.find(
+          (item) => item.id === id && item.run_id === runId && item.status === "pending",
+        );
+        if (match) return match;
+        skip += page.items.length;
+        if (!page.items.length || skip >= page.total) return null;
+      }
+    },
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
+    retry: false,
+    networkMode: "always",
+  });
+}
+
+/**
+ * The calls the given runs are parked on: a workflow run's waiting agent steps (#3938).
+ *
+ * Without `approvals:decide` the server answers only the reader's own platform
+ * calls, so an empty list here means nothing this reader may decide.
+ */
+export function useParkedCalls(runIds: readonly string[]) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.runs.approvalsOf(runIds),
+    queryFn: () => parkedCallsOf(runIds),
+    enabled: runIds.length > 0,
+    refetchInterval: 15_000,
+  });
+  return {
+    // A forced refetch ignores `enabled`; with no run named the queue is unfiltered.
+    approvals: runIds.length > 0 ? (data ?? []) : [],
+    isLoading: runIds.length > 0 && isLoading,
+    error,
+    refetch,
+  };
+}
+
+/** `GET /approvals` takes at most this many `run_id` filters in one request. */
+const RUN_FILTER_LIMIT = 50;
+
+/** The pending calls the runs parked on, asked for in batches the API accepts. */
+async function parkedCallsOf(runIds: readonly string[]): Promise<ToolApproval[]> {
+  if (runIds.length === 0) return [];
+  const batches: string[][] = [];
+  for (let start = 0; start < runIds.length; start += RUN_FILTER_LIMIT) {
+    batches.push(runIds.slice(start, start + RUN_FILTER_LIMIT));
+  }
+  const pages = await Promise.all(
+    batches.map((batch) =>
+      apiClient.get<ApprovalList>("/approvals", {
+        params: batch.map((id): [string, string] => ["run_id", id]),
+      }),
+    ),
+  );
+  return pages.flatMap((page) => page.items);
+}
+
+/**
+ * Decide a parked tool call.
+ *
+ * `resumesRun: false` is for a run something else continues - a workflow's agent
+ * step wakes on the decision by itself, and refuses a resume from the client.
+ */
+export function useDecideApproval({ resumesRun = true }: { resumesRun?: boolean } = {}) {
   const t = useTranslations("pages.runs");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -433,7 +507,7 @@ export function useDecideApproval() {
         toast.success(t(approved ? "decisionApprovedInChat" : "decisionRejectedInChat"));
         return;
       }
-      toast.success(approved ? t("decisionApproved") : t("decisionRejected"));
+      if (!resumesRun) return;
       // A cached page can still include a just-decided row, or omit a pending
       // row on another page. Let the server check the full run after every
       // decision; its still-pending refusal is expected and does not run a model.

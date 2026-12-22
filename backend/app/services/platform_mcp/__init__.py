@@ -120,6 +120,9 @@ A write receipt acknowledges the API request, not a completed background job;
 inspect status and read the saved resource, rather than repeating the write.
 Reuse existing resources; prefer managed task boards for commitments over creating
 a parallel task schema. Read back consequential writes before claiming success.
+Use project scope and the project's UUID for project commitments. Keep personal tasks private.
+Use create_dataset and add_dataset_case for evals. Build workflows with get_workflow_node
+and prepare_workflow_draft. These operations need the corresponding permissions.
 An `error` envelope is an explicit domain refusal, never a successful change.
 Confirm every call annotated destructive with the person first: it publishes, deletes,
 ends or spends, and nothing on this server asks them for you.
@@ -350,7 +353,7 @@ async def _unreachable(scope: Scope, receive: Receive, send: Send) -> None:
 
 
 def platform_tool_catalog() -> tuple[PlatformTool, ...]:
-    """Every tool the platform's server offers, for the Builder to list beside a binding.
+    """Tools on the public platform server, independent of any running agent.
 
     Read off the same definitions `/mcp` serves - names, first lines and which
     ones change something - so the list a person picks from is the list a run
@@ -360,11 +363,19 @@ def platform_tool_catalog() -> tuple[PlatformTool, ...]:
     return platform_tools(PlatformApi(_unreachable, token=lambda: None, on_refusal=_tool_error))
 
 
+def agent_platform_tool_catalog() -> tuple[PlatformTool | PlatformTool[str], ...]:
+    """The agent binding also serves the current run's project workspace over MCP."""
+    from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
+
+    return (*platform_tool_catalog(), *project_tools(ProjectMcpContext()))
+
+
 __all__ = [
     "MCP_PATH",
     "ROUTE_PATHS",
     "PlatformApi",
     "PlatformTool",
+    "agent_platform_tool_catalog",
     "build_platform_mcp",
     "forward",
     "platform_tool_catalog",

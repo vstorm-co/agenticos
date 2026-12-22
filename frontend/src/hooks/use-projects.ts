@@ -32,8 +32,10 @@ import {
   type ProjectChatList,
 } from "@/lib/projects-api";
 import type { UploadProgress } from "@/hooks/use-knowledge-bases";
+import type { ProjectUpload } from "@/lib/project-drop";
 import { useTenantId } from "@/hooks/use-organizations";
 import { qk } from "@/lib/query-keys";
+import { toastDone } from "@/lib/toast";
 import type { ProjectCreate, ProjectUpdate } from "@/types/projects";
 
 export interface ProjectsQuery {
@@ -70,7 +72,7 @@ export function useProjects({
     mutationFn: (input: ProjectCreate) => createProject(input),
     onSuccess: async (project) => {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
-      toast.success(t("created", { name: project.name }));
+      toastDone(t("created", { name: project.name }));
     },
   });
 
@@ -102,7 +104,7 @@ export function useProject(projectId: string) {
     mutationFn: (changes: ProjectUpdate) => updateProject(projectId, changes),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
-      toast.success(t("saved"));
+      toastDone(t("saved"));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -113,7 +115,7 @@ export function useProject(projectId: string) {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
       // Its chats stay, as ordinary ones, so the chat list has changed too.
       await queryClient.invalidateQueries({ queryKey: qk.conversations.all() });
-      toast.success(t("deleted"));
+      toastDone(t("deleted"));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -130,8 +132,9 @@ export function useProject(projectId: string) {
 }
 
 /** A path inside the project for a file being uploaded: a folder upload keeps its tree. */
-export function uploadPath(file: File, folder: string): string {
-  const relative = file.webkitRelativePath || file.name;
+export function uploadPath(file: ProjectUpload, folder: string): string {
+  const relative =
+    "relativePath" in file ? file.relativePath : file.webkitRelativePath || file.name;
   return folder ? `${folder}/${relative}` : relative;
 }
 
@@ -153,22 +156,28 @@ export function useProjectFiles(projectId: string) {
     retry: false,
   });
 
-  const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: qk.projects.detail(projectId) }),
-    [projectId, queryClient],
-  );
+  // Writes share the project's workspace lock. Queue rapid drops and refresh once
+  // after the last move, without invalidating the reader's open file.
+  const scope = { id: `project-files:${projectId}` };
+  const mutationKey = qk.projects.files(projectId);
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.projects.files(projectId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: qk.projects.detail(projectId), exact: true }),
+    ]);
+  }, [projectId, queryClient]);
 
-  // One bar per file still in the air, as a knowledge base's upload shows them:
-  // all of a folder's files are listed at once and go one by one.
   const organizationId = useTenantId();
   const [uploads, setUploads] = useState<UploadProgress[]>([]);
   const nextUpload = useRef(0);
   const failed = t("uploadFailed");
 
   const upload = useMutation({
-    mutationFn: async ({ files, folder }: { files: File[]; folder: string }) => {
-      const queued = files.map((file) => ({
-        file,
+    scope,
+    mutationFn: async ({ files, folder }: { files: ProjectUpload[]; folder: string }) => {
+      const queued = files.map((entry) => ({
+        file: "file" in entry ? entry.file : entry,
+        path: uploadPath(entry, folder),
         uploadId: `${nextUpload.current++}`,
       }));
       setUploads((current) => [
@@ -176,8 +185,9 @@ export function useProjectFiles(projectId: string) {
         ...queued.map(({ file, uploadId }) => ({ uploadId, filename: file.name, percent: 0 })),
       ]);
       try {
-        for (const { file, uploadId } of queued) {
-          await uploadProjectFile(projectId, file, uploadPath(file, folder), {
+        let nextUpdate = 0;
+        for (const { file, uploadId, path } of queued) {
+          await uploadProjectFile(projectId, file, path, {
             organizationId,
             failed,
             onPercent: (percent) =>
@@ -188,6 +198,13 @@ export function useProjectFiles(projectId: string) {
               ),
           });
           setUploads((current) => current.filter((entry) => entry.uploadId !== uploadId));
+          if (Date.now() >= nextUpdate && queued.at(-1)?.uploadId !== uploadId) {
+            nextUpdate = Date.now() + 1000;
+            void queryClient.invalidateQueries(
+              { queryKey: mutationKey, exact: true },
+              { cancelRefetch: false },
+            );
+          }
         }
       } finally {
         // A refusal stops the batch; what had not gone yet is no longer coming.
@@ -196,27 +213,31 @@ export function useProjectFiles(projectId: string) {
       }
       return files.length;
     },
-    onSuccess: (count) => toast.success(t("uploaded", { count })),
+    onSuccess: (count) => toastDone(t("uploaded", { count })),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
     onSettled: refresh,
   });
 
   const addFolder = useMutation({
+    scope,
     mutationFn: (path: string) => createProjectFolder(projectId, path),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
     onSettled: refresh,
   });
 
   const move = useMutation({
+    scope,
+    mutationKey,
     mutationFn: ({ source, destination }: { source: string; destination: string }) =>
       moveProjectPath(projectId, source, destination),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
-    onSettled: refresh,
+    onSettled: () => (queryClient.isMutating({ mutationKey }) === 1 ? refresh() : undefined),
   });
 
   const remove = useMutation({
+    scope,
     mutationFn: (path: string) => removeProjectPath(projectId, path),
-    onSuccess: () => toast.success(t("removed")),
+    onSuccess: () => toastDone(t("removed")),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
     onSettled: refresh,
   });

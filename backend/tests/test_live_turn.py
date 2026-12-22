@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -292,6 +292,18 @@ class TestKeepingATurn:
             await live_turn.publish(turn, kind, {})
         assert store.lists.get(turn.key("trace"), []) == []
 
+    async def test_the_skills_a_turn_could_not_load_are_not_kept_for_other_readers(
+        self, store: _Store
+    ) -> None:
+        """The names were checked against the person who asked, not whoever follows."""
+        turn = await _begin()
+
+        await live_turn.publish(
+            turn, "skills_unavailable", {"skills": [{"name": "refunds", "reason": "deleted"}]}
+        )
+
+        assert store.lists.get(turn.key("trace"), []) == []
+
     async def test_a_parked_question_is_not_broadcast_to_other_conversation_readers(
         self, store: _Store
     ) -> None:
@@ -384,6 +396,77 @@ class TestKeepingATurn:
         assert await live_turn.live_token(CONVERSATION) == older.token
         await live_turn.end(older)
         assert await live_turn.live_token(CONVERSATION) is None
+
+    async def test_partial_tool_streams_keep_the_name_once_per_call(self, store: _Store) -> None:
+        turn = await _begin()
+        turn.run_id = uuid4()
+        call = {"tool_name": "read", "tool_call_id": "a"}
+        await live_turn.publish(turn, "part_start", {"part_type": "TextPart"})
+        await live_turn.publish(turn, "part_start", call)
+        await live_turn.publish(turn, "tool_call", call)
+        await live_turn.publish(turn, "tool_call", {**call, "tool_call_id": "b"})
+        await live_turn.publish(turn, "part_start", {"tool_name": "update", "tool_call_id": "c"})
+        assert await live_turn.recent_steps(UUID(CONVERSATION), turn.run_id) == [
+            "read",
+            "read",
+            "update",
+        ]
+        await live_turn.end(turn)
+
+    @pytest.mark.security
+    async def test_a_private_call_leaves_no_name_for_a_later_reader(self, store: _Store) -> None:
+        turn = await _begin()
+        turn.run_id = uuid4()
+        hidden = {"tool_name": "look_up_account", "tool_call_id": "a", "ui_visibility": "private"}
+        await live_turn.publish(turn, "part_start", hidden)
+        await live_turn.publish(turn, "tool_call", hidden)
+        await live_turn.publish(turn, "tool_call", {**hidden, "ui_visibility": "redacted"})
+        assert await live_turn.recent_steps(UUID(CONVERSATION), turn.run_id) == ["look_up_account"]
+        await live_turn.end(turn)
+
+    async def test_only_recent_names_survive_loss_of_the_writer(self, store: _Store) -> None:
+        turn = await _begin()
+        turn.run_id = run_id = uuid4()
+        for i in range(66):
+            await live_turn.publish(
+                turn, "tool_call", {"tool_name": f"tool_{i}", "args": {"q": "private"}}
+            )
+        await live_turn.publish(turn, "tool_result", {"content": "private"})
+        await store.delete(turn.key("alive"))
+        assert await live_turn.live_token(CONVERSATION) is None
+        assert await live_turn.recent_steps(UUID(CONVERSATION), run_id) == [
+            f"tool_{i}" for i in range(2, 66)
+        ]
+        assert await live_turn.recent_steps(uuid4(), run_id) == []
+        assert await live_turn.recent_steps(UUID(CONVERSATION), uuid4()) == []
+        await live_turn.end(turn)
+        store.fail = True
+        assert await live_turn.recent_steps(UUID(CONVERSATION), run_id) == []
+        live_turn.configure(None)
+        assert await live_turn.recent_steps(UUID(CONVERSATION), run_id) == []
+
+    async def test_replay_batches_text_only_within_one_part(self, store: _Store) -> None:
+        turn = await _begin()
+        frames = [
+            ("text_delta", {"index": 0, "content": "A"}),
+            ("text_delta", {"index": 0, "content": "B"}),
+            ("text_delta", {"index": 1, "content": "C"}),
+            ("text_delta", {"index": 1, "content": "D", "other": 1}),
+            ("tool_call", {"tool_name": "read"}),
+            ("thinking_delta", {"index": 0, "content": "E"}),
+            ("thinking_delta", {"index": 0, "content": "F"}),
+            ("thinking_delta", {"index": 0, "content": "g" * 8192}),
+        ]
+        for kind, data in frames:
+            await live_turn.publish(turn, kind, data)
+        store.on_listen = lambda: live_turn.end(turn)
+        assert await _followed() == [
+            ("text_delta", {"index": 0, "content": "AB"}),
+            *frames[2:5],
+            ("thinking_delta", {"index": 0, "content": "EF"}),
+            frames[-1],
+            (live_turn.END, {"conversation_id": CONVERSATION}),
+        ]
 
     async def test_the_seam_between_trace_and_channel_loses_and_repeats_nothing(
         self, store: _Store
@@ -815,6 +898,10 @@ class TestFollowingFromAnotherSocket:
             )
             with (
                 _chat(AsyncMock(side_effect=slow_model)),
+                patch(
+                    "app.services.agent_session.member_repo.get",
+                    AsyncMock(return_value=SimpleNamespace(role="member")),
+                ) as membership,
                 patch("app.services.agent_session.agent_run_repo.get_run", saved),
             ):
                 await original.handle_frame(_message())
@@ -834,6 +921,11 @@ class TestFollowingFromAnotherSocket:
                     assert payload["turn_id"] == await live_turn.live_token(_CONVERSATION)
 
                     await reloaded.handle_frame({"type": "stop", **payload})
+                    assert membership.await_count == 1
+                    assert membership.await_args.kwargs == {
+                        "organization_id": reloaded.organization_id,
+                        "user_id": reloaded.user.id,
+                    }
                     await shutdown
                     read_more.set()
                     follower = reloaded._follower

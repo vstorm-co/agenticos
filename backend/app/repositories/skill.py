@@ -14,11 +14,12 @@ from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import raiseload, selectinload
 
+from app.core.permissions import Scope
 from app.core.skill_files import ResourceEncoding
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
 from app.repositories._search import contains_ci
-from app.repositories._visibility import shared_with_caller, visible_to_caller
+from app.repositories._visibility import visible_to_caller
 
 SkillSort = Literal["name", "updated"]
 
@@ -118,7 +119,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     search: str | None = None,
@@ -131,8 +132,7 @@ async def list_visible(
     """The skills one member may see, filtered and paged, with the unpaged total.
 
     Args:
-        see_all: True when the caller's role reaches the whole organization;
-            the ownership predicate is then skipped entirely.
+        view_scope: How far the caller may see before explicit grants.
         shared_ids: Skill ids explicitly shared with this member.
         shared_with_me: Narrow to rows deliberately shared with the caller -
             org-visible or explicitly granted, and not their own - whatever
@@ -147,7 +147,7 @@ async def list_visible(
     where = _visible_where(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         search=search,
@@ -175,7 +175,7 @@ async def list_visible_keys(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     search: str | None = None,
@@ -192,7 +192,7 @@ async def list_visible_keys(
     where = _visible_where(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         search=search,
@@ -211,7 +211,7 @@ def _visible_where(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool,
     search: str | None,
@@ -228,26 +228,17 @@ def _visible_where(
     `Security` and `security ` are one shelf typed twice.
     """
     where: list[ColumnElement[bool]] = [Skill.organization_id == organization_id]
-    if shared_with_me:
-        where.append(
-            shared_with_caller(
-                Skill.owner_user_id,
-                Skill.visibility,
-                Skill.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    where.append(
+        visible_to_caller(
+            Skill.owner_user_id,
+            Skill.visibility,
+            Skill.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
+            shared_with_me=shared_with_me,
         )
-    elif not see_all:
-        where.append(
-            visible_to_caller(
-                Skill.owner_user_id,
-                Skill.visibility,
-                Skill.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
-        )
+    )
     if search:
         where.append(
             or_(
@@ -284,7 +275,7 @@ async def list_categories(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     only_ids: Sequence[UUID] | None = None,
@@ -299,7 +290,7 @@ async def list_categories(
     where = _visible_where(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         search=None,
@@ -326,21 +317,21 @@ async def ids_by_name(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: Sequence[UUID],
 ) -> dict[str, UUID]:
     """Visible skill identities for installed gallery markers, never another person's private copy."""
     statement = select(Skill.name, Skill.id).where(Skill.organization_id == organization_id)
-    if not see_all:
-        statement = statement.where(
-            visible_to_caller(
-                Skill.owner_user_id,
-                Skill.visibility,
-                Skill.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+    statement = statement.where(
+        visible_to_caller(
+            Skill.owner_user_id,
+            Skill.visibility,
+            Skill.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
         )
+    )
     result = await db.execute(statement)
     return dict(result.tuples().all())
 

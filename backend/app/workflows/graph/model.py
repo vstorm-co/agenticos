@@ -16,6 +16,7 @@ off the loop's `body` port, is read through `app.workflows.graph.legacy`.
 import json
 import math
 import re
+from collections.abc import Iterator
 from typing import Any, Literal
 from uuid import UUID
 
@@ -94,7 +95,7 @@ def pinned_output_fits(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
-DEFAULT_QUICK_LOG_MESSAGE = "{{step}} → {{outcome}}"
+DEFAULT_QUICK_LOG_MESSAGE = "{{step}} → {{outcome}}: {{output}}{{error}}"
 MAX_QUICK_LOG_MESSAGE = 500
 
 
@@ -112,9 +113,14 @@ class QuickLog(BaseModel):
         min_length=1,
         max_length=MAX_QUICK_LOG_MESSAGE,
         description="The line written, a template. `{{step}}` is the step's name and "
-        "`{{outcome}}` the port it left by, or `error`; `{{field}}` and `{{a.b}}` read "
-        "the step's own output; `{{error.code}}` and `{{error.message}}` read the error "
-        "of a failed step (`error.details` is never available). A reference that has "
+        "`{{outcome}}` the port it left by, or `error`; `{{output}}` is the step's whole "
+        "output as compact JSON and `{{output.a.b}}` a field of it; `{{input}}` and "
+        "`{{input.a.b}}` are the same for what the step was called with, and render "
+        "empty where the input is not known; a bare `{{field}}` or `{{a.b}}` reads the "
+        "output as before (a step whose output has a top-level field named `output` or "
+        "`input` reads it as `{{output.output}}`); `{{error}}` is the error message of a failed step as plain text, and "
+        "`{{error.code}}` and `{{error.message}}` read its parts "
+        "(`error.details` is never available). A reference that has "
         "no value on this run renders empty and never fails the run",
     )
     outputs: tuple[str, ...] | None = Field(
@@ -164,6 +170,13 @@ class NodeInstance(BaseModel):
         default=None,
         description="Data a test run hands on as this step's output instead of running "
         "it. A published version never carries it, so a real run always runs the step",
+    )
+    pin_digest: str | None = Field(
+        default=None,
+        max_length=64,
+        description="A digest of the step's settings when its test data was pinned, so an "
+        "editor can tell the settings changed since. Null without a pin, or for a pin "
+        "saved before it was recorded",
     )
 
     quick_log: QuickLog | None = Field(
@@ -291,6 +304,13 @@ class WorkflowGraph(BaseModel):
                 raise ValueError(f"Duplicate node id: {node.id}")
             seen.add(node.id)
         return self
+
+    def active_bindings(self) -> Iterator[tuple[int, Binding]]:
+        """Only enabled consumers read bindings. Keep the saved indices in errors."""
+        disabled = {node.id for node in self.nodes if node.disabled}
+        for index, binding in enumerate(self.bindings):
+            if binding.target_node_id not in disabled:
+                yield index, binding
 
     @property
     def node_by_id(self) -> dict[UUID, NodeInstance]:

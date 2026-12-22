@@ -10,7 +10,6 @@ import {
   Database,
   HardDrive,
   MapPinned,
-  RefreshCw,
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -18,7 +17,8 @@ import type { LucideIcon } from "lucide-react";
 import { getErrorMessage } from "@/lib/api-error";
 import { ErrorState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button, CardDescription, ListCard } from "@/components/ui";
+import { BackgroundJobsSection } from "@/components/admin/background-jobs/background-jobs-section";
+import { Button } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,6 @@ export default function SystemHealthPage() {
   const {
     data: health = null,
     isPending: loading,
-    isFetching,
     error,
     refetch,
   } = useQuery({
@@ -185,12 +184,6 @@ export default function SystemHealthPage() {
                   />
                   {t(auto ? "autoRefreshOn" : "autoRefreshOff")}
                 </Button>
-                <Button size="sm" variant="outline" onClick={load} disabled={isFetching}>
-                  <RefreshCw
-                    className={cn("h-3.5 w-3.5", isFetching && "motion-safe:animate-spin")}
-                  />
-                  {t("refresh2")}
-                </Button>
               </div>
             </div>
           </section>
@@ -204,67 +197,66 @@ export default function SystemHealthPage() {
           cta={{ label: tc("retry"), onClick: load }}
         />
       ) : (
-        <ListCard title={t("services")} contentClassName="p-0">
-          <ul className="divide-border divide-y">
+        <section aria-labelledby="admin-services-heading" className="space-y-3">
+          <h2 id="admin-services-heading" className="console-section-title">
+            {t("services")}
+          </h2>
+          {/* Tiles rather than a list: six short readings scan across the width,
+              and the one that is not green stands out by its own colour. */}
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {loading &&
               !health &&
               Object.keys(META).map((key) => (
-                <li key={key} className="flex items-start gap-3 px-5 py-4" aria-hidden>
-                  <Skeleton className="mt-0.5 h-9 w-9 shrink-0 rounded-lg" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-5 w-2/3" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </div>
-                  <Skeleton className="h-4 w-16" />
+                <li key={key} className="bg-card rounded-xl border p-4" aria-hidden>
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="mt-3 h-4 w-full" />
                 </li>
               ))}
             {checks.map((check) => {
               const meta = META[check.key];
               const Icon = meta?.icon ?? Database;
               return (
-                <li key={check.key} className="flex items-start gap-3 px-5 py-4">
-                  <span className="bg-muted text-muted-foreground mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-foreground text-sm font-medium">
+                <li
+                  key={check.key}
+                  className={cn(
+                    "bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-4",
+                    check.status === "unhealthy" && "border-destructive/40",
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                    <p className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
                       {meta ? t(meta.words) : check.key}
-                      {meta && (
-                        <span className="text-muted-foreground font-normal">
-                          {" · "}
-                          {t(`${meta.words}Detail`)}
-                        </span>
-                      )}
                     </p>
-                    <CardDescription className="mt-0.5 text-xs">{check.detail}</CardDescription>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 pl-1">
-                    <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap",
+                        STATUS_TEXT[check.status],
+                      )}
+                    >
                       <span
                         aria-hidden
-                        className={cn("h-2 w-2 rounded-full", STATUS_DOT[check.status])}
+                        className={cn("size-2 rounded-full", STATUS_DOT[check.status])}
                       />
-                      <span
-                        className={cn(
-                          "text-xs font-medium whitespace-nowrap",
-                          STATUS_TEXT[check.status],
-                        )}
-                      >
-                        {t(STATUS_WORDS[check.status])}
-                      </span>
-                    </div>
-                    {check.latency_ms !== null && (
-                      <span className="text-muted-foreground text-xs tabular-nums">
-                        {t("latencyMs", { ms: check.latency_ms })}
-                      </span>
-                    )}
+                      {t(STATUS_WORDS[check.status])}
+                    </span>
                   </div>
+                  {meta && (
+                    <p className="text-muted-foreground text-xs">{t(`${meta.words}Detail`)}</p>
+                  )}
+                  <p className="text-muted-foreground text-xs">{check.detail}</p>
+                  {check.latency_ms !== null && (
+                    <span className="text-muted-foreground mt-auto text-xs tabular-nums">
+                      {t("latencyMs", { ms: check.latency_ms })}
+                    </span>
+                  )}
                 </li>
               );
             })}
           </ul>
-        </ListCard>
+        </section>
       )}
+      <BackgroundJobsSection />
     </div>
   );
 }
