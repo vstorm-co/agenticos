@@ -7074,6 +7074,10 @@
       "parent_context": {
         "title": "Çevredeki metni dahil et",
         "description": "Küçükten büyüğe retrieval: eşleşen her chunk'ı çevresindeki metinle döndürür. Eşleştirme ve sıralama her zaman küçük chunk'larda yapılır; eşleşen chunk kısaltılmaz ve eklenen bağlam sınırlıdır."
+      },
+      "read_documents": {
+        "title": "Belgede okumaya devam et",
+        "description": "Yanıt birkaç sayfa sürdüğünde, agent'a bir belgeyi aramanın bulduğu sayfadan başlayarak sırayla okuyan bir araç verir. Yalnızca agent'ın aradığı bilgi tabanlarını okur. Arama onay gerektiriyorsa bu araç için de aynısını ayarlayın."
       }
     },
     "compaction": {
@@ -12730,6 +12734,8 @@
       "presentingFile": "Dosya gösteriliyor…",
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
+      "readingDocument": "Belge okunuyor",
+      "documentText": "Belge metni",
       "documentPicture": "Belge görseli",
       "documentPictureFrom": "{document}, sayfa {page}",
       "resultHidden": "Sonuç gizli",

@@ -80,10 +80,18 @@ class FoundDocument:
     """The document a name stands for, and what one search of it reads."""
 
     name: str
-    only: Mapping[str, frozenset[str]]
-    """The stored documents to read, by collection; one without any is not searched."""
+    files: Mapping[str, tuple[KnownDocument, ...]]
+    """The files to read, by collection; one without any is not searched."""
     older: tuple[OlderEdition, ...]
     """The editions left out because no edition was named."""
+
+    @property
+    def only(self) -> dict[str, frozenset[str]]:
+        """The ids of the stored documents to read, by collection."""
+        return {
+            collection: frozenset(file.vector_document_id for file in files)
+            for collection, files in self.files.items()
+        }
 
 
 @dataclass(frozen=True)
@@ -234,18 +242,16 @@ def _closest(candidates: list[_Candidate], asked: str) -> list[str]:
 def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
     if edition is not None:
         asked = name_key(edition)
-        only = {
-            collection: frozenset(
-                file.vector_document_id
-                for file in files
-                if file.label is not None and name_key(file.label) == asked
+        labelled = {
+            collection: tuple(
+                file for file in files if file.label is not None and name_key(file.label) == asked
             )
             for collection, files in candidate.files.items()
         }
-        only = {collection: ids for collection, ids in only.items() if ids}
-        if not only:
+        labelled = {collection: files for collection, files in labelled.items() if files}
+        if not labelled:
             raise _no_such_edition(candidate)
-        return FoundDocument(name=candidate.name, only=only, older=())
+        return FoundDocument(name=candidate.name, files=labelled, older=())
     left_out = {
         collection: older_editions(
             GroupedFile(
@@ -260,14 +266,15 @@ def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
         )
         for collection, files in candidate.files.items()
     }
+    older = tuple(edition for editions in left_out.values() for edition in editions)
+    skipped = {edition.document_id for edition in older}
     return FoundDocument(
         name=candidate.name,
-        only={
-            collection: frozenset(file.vector_document_id for file in files)
-            - {older.document_id for older in left_out[collection]}
+        files={
+            collection: tuple(file for file in files if file.vector_document_id not in skipped)
             for collection, files in candidate.files.items()
         },
-        older=tuple(older for editions in left_out.values() for older in editions),
+        older=older,
     )
 
 

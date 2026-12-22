@@ -298,6 +298,8 @@ class TestToolDeclarations:
         # checklist) offers the six core tools and would hide the other three from
         # the comparison rather than check them.
         "planning": {"enable_subtasks": True},
+        # `read_document` is offered only when this is set.
+        "knowledge": {"read_documents": True},
         # A terminal has no default folder; one scratch folder is the least it
         # mounts, and its seven tools are the same whatever is mounted.
         "mirage": {"mounts": [{"path": "/scratch/", "backend": "ram", "mode": "write"}]},
@@ -528,7 +530,7 @@ class TestEffectiveTools:
 
     def test_a_rename_keeps_the_id_and_the_declared_description(self):
         """Half an override is an override: the other half falls back to code."""
-        tool, _picture = get("knowledge").effective_tools(
+        tool, *_others = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(name="search_refund_policy")}
         )
 
@@ -548,7 +550,7 @@ class TestEffectiveTools:
         assert shared.always_requires_approval
 
     def test_a_reworded_description_keeps_the_declared_name(self):
-        tool, _picture = get("knowledge").effective_tools(
+        tool, *_others = get("knowledge").effective_tools(
             {"search_documents": ToolOverride(description="Look up the refund policy.")}
         )
 

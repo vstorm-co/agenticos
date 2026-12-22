@@ -1,5 +1,5 @@
 ---
-source_sha: "98d3964f5072"
+source_sha: "65bc0ba74725"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -130,7 +130,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 
 | id | Name | Kategorie | Tools | Scope | Schlüssel | Sprachanruf |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | unverändert |
+| `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
@@ -367,6 +367,7 @@ früher ingestierte Collection keine erneute Ingestion braucht.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | an / aus |
 
 **Ein Dokument, eine Ausgabe.** Das Modell kann ein `document` ganz oder teilweise benennen, um nur dieses zu durchsuchen: seine aktuelle Ausgabe oder die `edition`, die es über ihre Bezeichnung verlangt. Ein Name, der auf mehrere Dokumente oder auf keines passt, durchsucht nichts und liefert bis zu zehn Namen, die funktionieren, nur aus den an den Agent gebundenen Collections. Eine Zeile über den Ergebnissen nennt die Dokumente, deren [ältere Ausgaben](../file-processing.md#editions-of-one-document) ausgelassen wurden. Für eine solche Suche werden keine Filter abgeleitet, und sie zählt nicht als Wissenslücke.
 
@@ -389,6 +390,12 @@ mit derselben ID, ohne das Bild zu öffnen. Die Konsole zeigt es Lesern, die die
 Wissensdatenbank lesen dürfen. In eine Rich-Text-Spalte einer Tabelle geschrieben,
 wird das Bild in die Tabelle kopiert, sodass ihre Leser es unter den Rechten der
 Tabelle sehen.
+
+`read_document` — _Liest in einem Dokument ab einer Stelle weiter._
+
+Nur mit eingeschaltetem `read_documents` verfügbar, das standardmäßig aus ist: Ein früher veröffentlichter Agent braucht womöglich eine Freigabe für die Suche und darf keinen Weg bekommen, ohne sie zu lesen. Schalte es für Antworten ein, die über mehrere Seiten gehen. Braucht `search_documents` bei einem Agent eine Freigabe, verlange sie auch für `read_document`.
+
+Das Modell nennt ein `document`, optional eine `edition` sowie `page` und `chunk` als Startpunkt. Es erhält den Text der Reihe nach, bis etwa 12.000 Zeichen in ganzen Chunks, als einen nummerierten Block pro Seite, den es zitieren kann. Die Antwort endet mit „Continues at page 14, chunk 2.“ oder „End of document.“ Ein Format ohne echte Seiten wie Markdown oder `.docx` zählt nur in Chunks. Liegt ein Dokument an einer Stelle in mehreren Dateien vor, werden deren Namen genannt. Es gilt derselbe Bereich wie bei der Suche.
 
 `default_top_k` greift nur, wenn das Modell nicht selbst eine Anzahl verlangt.
 

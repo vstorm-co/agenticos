@@ -92,7 +92,7 @@ async def test_a_wrong_name_is_an_answer_with_names_and_fails_nothing(world: Wor
     overlay = KnowledgeOverlay(())
     with with_overlay(overlay):
         told = await _ask(world, document="Huose rules")
-    assert "Nothing was searched" in told and "- House rules" in told
+    assert "Nothing was read" in told and "- House rules" in told
     assert not overlay.failed
     world.embedder.embed_query.assert_not_called()
     told = await _ask(world, document="House rules", edition="1999")
@@ -206,7 +206,7 @@ async def test_names_outside_the_scope_are_neither_found_nor_offered(world: Worl
     await world.add("Unbound rules.pdf", ("Not bound", 0.99), kb=sibling)
     for asked in ("Secret rules.pdf", "Unbound rules.pdf"):
         told = await _ask(world, document=asked)
-        assert "Nothing was searched" in told
+        assert "Nothing was read" in told
         assert "Secret" not in told and "Unbound" not in told
 
     name = world.kb.collection_name

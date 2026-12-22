@@ -132,7 +132,7 @@ def _format_results(
     )
 
 
-def _format_choice(error: DocumentChoiceError) -> str:
+def format_choice(error: DocumentChoiceError) -> str:
     """What the model is told when the document it named is not one document.
 
     An answer rather than a retry prompt: a second retry ends the run, and asking
@@ -142,11 +142,11 @@ def _format_choice(error: DocumentChoiceError) -> str:
         return (
             error.message
             if error.editions
-            else f"{error.message} Search without `document`, or with a name from a result."
+            else f"{error.message} Search without `document`, or use a name from a result."
         )
     what = "editions" if error.editions else "documents"
     return (
-        f"{error.message} Nothing was searched. Search again with one of these as "
+        f"{error.message} Nothing was read. Call again with one of these as "
         f"`{'edition' if error.editions else 'document'}`, exactly as written, or ask which "
         "one is meant.\n\n"
         + as_data(
@@ -166,7 +166,7 @@ _active_kb_collections: contextvars.ContextVar[list[str] | None] = contextvars.C
 )
 
 
-async def _scope_of(
+async def scope_of(
     service: RetrievalService,
     name: str,
     organization_id: UUID,
@@ -208,14 +208,14 @@ async def organizational_units_in_scope(
     service = get_retrieval_service()
     units: set[str] = set()
     for name in kb_collection_names:
-        scope = await _scope_of(service, name, organization_id, kb_vector_scopes)
+        scope = await scope_of(service, name, organization_id, kb_vector_scopes)
         values = await service.store.distinct_metadata_values(name, ["organizational_unit"], scope)
         units.update(values.get("organizational_unit", []))
     return sorted(units)
 
 
 @contextmanager
-def _failures_explained(collections: list[str]) -> Generator[None]:
+def failures_explained(collections: list[str], *, operation: str | None = None) -> Generator[None]:
     """Let a refusal through as it is, and turn anything else into one that says enough.
 
     A document that was named and not found is neither: nothing failed, so a check
@@ -246,7 +246,8 @@ def _failures_explained(collections: list[str]) -> Generator[None]:
             message="Knowledge base search failed",
             details={
                 "collections": collections,
-                "operation": "retrieve" if len(collections) == 1 else "retrieve_multi",
+                "operation": operation
+                or ("retrieve" if len(collections) == 1 else "retrieve_multi"),
             },
         ) from e
 
@@ -317,14 +318,14 @@ async def search_knowledge_base(
 
     service: Any = get_retrieval_service()
     try:
-        with _failures_explained(resolved):
+        with failures_explained(resolved):
             # Built from each bound base's own scope, or resolved per name when a
             # caller holds the name alone - never from `organization_id` alone:
             # `AppScope` for a base with no tenant, `TenantScope` for an org one,
             # or an app-scoped base's untagged rows never matched (#1684,
             # FA-039, #2537).
             scopes = {
-                name: await _scope_of(service, name, organization_id, kb_vector_scopes)
+                name: await scope_of(service, name, organization_id, kb_vector_scopes)
                 for name in resolved
             }
             # Before the queries are planned, which a mode may pay a model for: a
@@ -333,7 +334,7 @@ async def search_knowledge_base(
                 scopes, document=document, edition=edition, filters=filters
             )
     except DocumentChoiceError as error:
-        return _format_choice(error)
+        return format_choice(error)
     searched = list(reading.selections)
     one_collection = len(searched) == 1
 
@@ -345,7 +346,7 @@ async def search_knowledge_base(
         query, mode=analysis_mode, max_variants=analysis_max_variants, generate=generate
     )
 
-    with _failures_explained(resolved):
+    with failures_explained(resolved):
         # Several variants are retrieved bare and expanded once after fusion; a
         # single query expands inside its own retrieval, exactly as before #1649.
         fused = len(queries) > 1

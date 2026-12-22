@@ -2444,6 +2444,8 @@
       "presentingFile": "正在顯示檔案…",
       "presentedFile": "檔案已顯示",
       "openingPicture": "正在開啟圖片",
+      "readingDocument": "正在閱讀文件",
+      "documentText": "文件內文",
       "documentPicture": "文件圖片",
       "documentPictureFrom": "{document}，第 {page} 頁",
       "resultHidden": "結果已隱藏",
@@ -16890,6 +16892,10 @@
       "parent_context": {
         "title": "包含周邊文字",
         "description": "small-to-big 檢索：返回每個比對片段及其周圍的文字。比對和排序始終基於小片段，符合的片段不會被縮短，新增的上下文有上限。"
+      },
+      "read_documents": {
+        "title": "在文件中繼續閱讀",
+        "description": "為 agent 提供一個工具，從搜尋找到的頁面開始依序閱讀文件，適用於跨越多頁的答案。它只讀取 agent 搜尋的知識庫。如果搜尋需要核准，請為此工具設定相同的要求。"
       }
     },
     "media": {

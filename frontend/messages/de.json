@@ -2624,6 +2624,8 @@
       "presentingFile": "Datei wird angezeigt…",
       "presentedFile": "Datei angezeigt",
       "openingPicture": "Bild wird geöffnet",
+      "readingDocument": "Dokument wird gelesen",
+      "documentText": "Dokumenttext",
       "documentPicture": "Bild aus Dokument",
       "documentPictureFrom": "{document}, Seite {page}",
       "resultHidden": "Ergebnis verborgen",
@@ -16900,6 +16902,10 @@
       "parent_context": {
         "title": "Umgebenden Text einbeziehen",
         "description": "Small-to-big-Suche: Jeden gefundenen Abschnitt mit dem Text um ihn herum zurückgeben. Abgleich und Ranking laufen immer auf den kleinen Abschnitten, der gefundene Abschnitt wird nie gekürzt, und der zusätzliche Kontext ist begrenzt."
+      },
+      "read_documents": {
+        "title": "In einem Dokument weiterlesen",
+        "description": "Gibt dem Agent ein Werkzeug, das ein Dokument ab einer gefundenen Seite der Reihe nach liest, wenn eine Antwort über mehrere Seiten geht. Es liest nur die Wissensdatenbanken, die der Agent durchsucht. Braucht die Suche eine Freigabe, stelle sie auch für dieses Werkzeug ein."
       }
     },
     "media": {

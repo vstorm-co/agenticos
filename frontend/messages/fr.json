@@ -2576,6 +2576,8 @@
       "presentingFile": "Affichage du fichier…",
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
+      "readingDocument": "Lecture d’un document",
+      "documentText": "Texte du document",
       "documentPicture": "Image du document",
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Résultat masqué",
@@ -16393,6 +16395,10 @@
       "parent_context": {
         "title": "Inclure le texte environnant",
         "description": "Recherche small-to-big : renvoie chaque extrait trouvé avec le texte qui l’entoure. La correspondance et le classement portent toujours sur les petits extraits, l’extrait trouvé n’est jamais raccourci, et le contexte ajouté est borné."
+      },
+      "read_documents": {
+        "title": "Poursuivre la lecture d’un document",
+        "description": "Donne à l’agent un outil qui lit un document dans l’ordre à partir d’une page trouvée par une recherche, pour une réponse qui s’étend sur plusieurs pages. Il ne lit que les bases de connaissances où l’agent cherche. Si la recherche demande une approbation, réglez-la aussi pour cet outil."
       }
     },
     "media": {

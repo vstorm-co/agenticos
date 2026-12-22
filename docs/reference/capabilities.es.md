@@ -1,5 +1,5 @@
 ---
-source_sha: "98d3964f5072"
+source_sha: "65bc0ba74725"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -130,7 +130,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 
 | id | Nombre | Categoría | Herramientas | Scope | Clave | Voz |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | tal cual |
+| `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
@@ -366,6 +366,7 @@ ingerida antes no necesita volver a ingerirse.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | activado / desactivado |
 
 **Un documento, una edición.** El modelo puede nombrar un `document`, entero o en parte, para buscar solo en él: en su edición actual o en la `edition` que pida por su etiqueta. Un nombre que encaja con varios documentos o con ninguno no busca nada y responde con hasta diez nombres que sí funcionan, solo de las colecciones vinculadas al agent. Una línea sobre los resultados nombra los documentos cuyas [ediciones anteriores](../file-processing.md#editions-of-one-document) se dejaron fuera. En una búsqueda así no se infieren filtros, y no cuenta como laguna de conocimiento.
 
@@ -387,6 +388,12 @@ un correo -, el modelo escribe `![pie](picture:<id>)` con el mismo id, sin abrir
 La consola la dibuja para quien puede leer la base de conocimiento. Escrita en una
 columna de texto enriquecido de una tabla, la imagen se copia a la tabla, así que
 sus lectores la ven con los permisos de la tabla.
+
+`read_document` — _Sigue leyendo en un documento, desde un punto de él._
+
+Solo se ofrece con `read_documents` activado, que está desactivado por defecto: un agent publicado antes puede necesitar aprobación para buscar, y no debe obtener una forma de leer sin ella. Actívalo para respuestas que ocupan varias páginas. Si `search_documents` necesita aprobación en un agent, exígela también para `read_document`.
+
+El modelo nombra un `document`, una `edition` opcional y la `page` y el `chunk` donde empezar. Recibe el texto en orden, hasta unos 12.000 caracteres en chunks enteros, como un bloque numerado por página que puede citar. La respuesta termina con «Continues at page 14, chunk 2.» o «End of document.» Un formato sin páginas reales, como Markdown o `.docx`, cuenta solo en chunks. Si un documento se guarda en varios archivos en el mismo lugar, se responde con sus nombres. Se aplica el mismo alcance que en la búsqueda.
 
 `default_top_k` se aplica solo cuando el modelo no pide un número por su cuenta.
 

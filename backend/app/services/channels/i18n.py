@@ -398,6 +398,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "Looking through the documents…",
         "fr": "Je consulte les documents…",
     },
+    "status.tool.read_document": {
+        "en": "Reading a document…",
+        "fr": "Je lis un document…",
+    },
     "status.tool.web_fetch": {
         "en": "Reading a web page…",
         "fr": "Je lis une page web…",

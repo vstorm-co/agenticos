@@ -35,6 +35,11 @@ Two things are versioned separately from this file and worth knowing about:
   `POST /rag/search` and on the Knowledge search step. A name that fits several
   documents or none is answered with the names that work, never with a guess.
   Results name the older editions that were left out. (#4304)
+- Let an agent read on in a document from a page a search found, for answers
+  that run over several pages. Turn on **Read on in a document** in the agent's
+  Knowledge search settings. It is off by default, so published agents gain no
+  tool. If searching needs approval, require it for `read_document` too. See
+  [Capabilities](docs/reference/capabilities.md). (#4304)
 
 ### Fixed
 

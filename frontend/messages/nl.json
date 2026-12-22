@@ -2628,6 +2628,8 @@
       "presentingFile": "Bestand tonen…",
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
+      "readingDocument": "Een document lezen",
+      "documentText": "Documenttekst",
       "documentPicture": "Afbeelding uit document",
       "documentPictureFrom": "{document}, pagina {page}",
       "resultHidden": "Resultaat verborgen",
@@ -17184,6 +17186,10 @@
       "parent_context": {
         "title": "De omringende tekst meenemen",
         "description": "Ophalen van klein naar groot: elke gevonden chunk teruggeven met de tekst eromheen. Matchen en rangschikken gebeuren altijd op de kleine chunks, de gevonden chunk wordt nooit ingekort, en de toegevoegde context is begrensd."
+      },
+      "read_documents": {
+        "title": "Verder lezen in een document",
+        "description": "Geeft de agent een tool die een document op volgorde leest vanaf een pagina die een zoekopdracht vond, voor een antwoord dat over meerdere pagina’s doorloopt. De tool leest alleen de kennisbanken die de agent doorzoekt. Is voor zoeken goedkeuring nodig, stel die dan ook voor deze tool in."
       }
     },
     "media": {

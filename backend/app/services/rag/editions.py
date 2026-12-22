@@ -5,6 +5,7 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import PurePath
 from uuid import UUID
 
@@ -30,6 +31,7 @@ class KnownDocument:
 
     vector_document_id: str
     filename: str
+    added_at: datetime
     group_id: UUID | None = None
     group_name: str | None = None
     label: str | None = None

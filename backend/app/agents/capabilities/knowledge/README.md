@@ -16,6 +16,7 @@ Configuration covers defaults and the optional query-analysis step:
 | `query_analysis_mode` | Optional pre-retrieval query expansion, off by default |
 | `query_analysis_max_variants` | How many rephrasings `multi_query` may add |
 | `parent_context` | Small-to-big retrieval: return each match with its surrounding context |
+| `read_documents` | Offer `read_document`, off by default |
 
 ## Small-to-big retrieval (`parent_context`)
 
@@ -53,6 +54,16 @@ that work, not as a retry, because a second retry ends the run.
 The lookup runs once per call, before the query is expanded. Such a search infers
 no filters, and is not recorded as a sign of a knowledge gap: a poor match says
 that this document does not hold the answer, not that the base does not.
+
+## Reading on (`read_documents`)
+
+`parent_context` adds text around a match within limits fixed before the model
+has read anything. `read_document` lets it go on where the answer does: from a
+page and a chunk, in order, with the place to continue at. A place rather than a
+page range, because Markdown, text and `.docx` files are stored as one page.
+
+It is opt-in. A tool added for everybody would reach published agents without the
+approval they may require for searching (`approval/_policy.py`).
 
 The capability builds to `None` when no collection is bound: advertising a
 search tool that always returns empty is worse than not having one, because the

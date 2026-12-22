@@ -2601,6 +2601,8 @@
       "presentingFile": "Đang hiển thị tệp…",
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
+      "readingDocument": "Đang đọc tài liệu",
+      "documentText": "Nội dung tài liệu",
       "documentPicture": "Hình ảnh trong tài liệu",
       "documentPictureFrom": "{document}, trang {page}",
       "resultHidden": "Đã ẩn kết quả",
@@ -17261,6 +17263,10 @@
       "parent_context": {
         "title": "Bao gồm văn bản xung quanh",
         "description": "Truy xuất small-to-big: trả về mỗi đoạn khớp kèm văn bản quanh nó. Việc khớp và xếp hạng luôn chạy trên các đoạn nhỏ, đoạn khớp không bao giờ bị rút ngắn, và ngữ cảnh thêm vào có giới hạn."
+      },
+      "read_documents": {
+        "title": "Đọc tiếp trong tài liệu",
+        "description": "Cung cấp cho agent một công cụ đọc tài liệu theo thứ tự từ trang mà tìm kiếm đã tìm thấy, khi câu trả lời kéo dài nhiều trang. Công cụ chỉ đọc các kho tri thức mà agent tìm kiếm. Nếu tìm kiếm cần phê duyệt, hãy đặt yêu cầu tương tự cho công cụ này."
       }
     },
     "media": {

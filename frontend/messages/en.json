@@ -2628,6 +2628,8 @@
       "presentingFile": "Showing file…",
       "presentedFile": "File shown",
       "openingPicture": "Opening a picture",
+      "readingDocument": "Reading a document",
+      "documentText": "Document text",
       "documentPicture": "Document picture",
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Result hidden",
@@ -17306,6 +17308,10 @@
       "parent_context": {
         "title": "Include the surrounding text",
         "description": "Small-to-big retrieval: return each matched chunk with the text around it. Matching and ranking always run on the small chunks, the matched chunk is never shortened, and the added context is bounded."
+      },
+      "read_documents": {
+        "title": "Read on in a document",
+        "description": "Gives the agent a tool that reads a document in order from a page a search found, for an answer that goes on over several pages. It reads only the knowledge bases the agent searches. If searching needs approval, set the same for this tool."
       }
     },
     "media": {

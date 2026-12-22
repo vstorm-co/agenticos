@@ -23,6 +23,7 @@ from app.agents.capabilities._generated import admit, store_generated
 from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.knowledge._log import KnowledgeSearchLog
+from app.agents.capabilities.knowledge._read import read_knowledge_document
 from app.agents.capabilities.knowledge._search import (
     organizational_units_in_scope,
     search_knowledge_base,
@@ -207,6 +208,7 @@ def build_knowledge_toolset(
     query_analysis_max_variants: int = 3,
     parent_context: ParentContextMode = ParentContextMode.OFF,
     search_log: KnowledgeSearchLog | None = None,
+    read_documents: bool = False,
 ) -> FunctionToolset[AgentDeps]:
     """A toolset with the search tool and the picture viewer, under the names they are declared with.
 
@@ -229,6 +231,10 @@ def build_knowledge_toolset(
 
     With a `search_log`, every search that succeeds is recorded in it with the
     best similarity it returned, which is what knowledge gaps are found from.
+
+    `read_documents` adds `read_document`. Off unless the agent's author turned it
+    on: a published agent may need approval to search, and a tool it gained without
+    a new version would read the same documents without asking.
     """
 
     async def search_documents(
@@ -391,6 +397,51 @@ def build_knowledge_toolset(
             logger.exception("knowledge_search_failed")
             return _steer_failed_search(ctx, error)
 
+    async def read_document(
+        ctx: RunContext[AgentDeps],
+        document: str,
+        edition: str | None = None,
+        page: int = 1,
+        chunk: int = 0,
+    ) -> str:
+        """Read on in one document, from a place in it.
+
+        Use when a passage from `search_documents` stops before the answer does:
+        "follow these steps" with the steps on the next page, a table that goes on,
+        a rule that names a later section. Search first to find the document and
+        the page: this tool reads the text in order and does not search it.
+
+        Args:
+            document: The name of the document, as a search result gives it, or
+                part of it.
+            edition: Which edition to read, by its label. Omit for the current one.
+            page: The page to start at, as a citation names it.
+            chunk: The chunk on that page to start at. Omit it, or give what
+                "Continues at" said.
+
+        Returns:
+            The text from there, one numbered block per page, followed by
+            "Continues at ..." with the place to call again with, or "End of
+            document.". If the name fits several documents or files, or none, the
+            names to choose from.
+        """
+        names, organization_id = ctx.deps.kb_collection_names, ctx.deps.organization_id
+        if not names or organization_id is None:
+            return "No knowledge base is available to read from."
+        try:
+            return await read_knowledge_document(
+                document=document,
+                edition=(edition or "").strip() or None,
+                page=page,
+                chunk=chunk,
+                kb_collection_names=names,
+                kb_vector_scopes=ctx.deps.kb_vector_scopes,
+                organization_id=organization_id,
+            )
+        except Exception as error:
+            logger.exception("knowledge_read_failed")
+            return _steer_failed_search(ctx, error)
+
     async def view_picture(ctx: RunContext[AgentDeps], picture_id: str) -> ToolReturn | str:
         """Open a picture from a document, to look at it and show it to the user.
 
@@ -462,4 +513,6 @@ def build_knowledge_toolset(
     toolset: FunctionToolset[AgentDeps] = FunctionToolset()
     toolset.add_function(search_documents, takes_ctx=True)
     toolset.add_function(view_picture, takes_ctx=True)
+    if read_documents:
+        toolset.add_function(read_document, takes_ctx=True)
     return toolset

@@ -2628,6 +2628,8 @@
       "presentingFile": "A mostrar ficheiro…",
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
+      "readingDocument": "A ler um documento",
+      "documentText": "Texto do documento",
       "documentPicture": "Imagem do documento",
       "documentPictureFrom": "{document}, página {page}",
       "resultHidden": "Resultado oculto",
@@ -17184,6 +17186,10 @@
       "parent_context": {
         "title": "Incluir o texto ao redor",
         "description": "Recuperação de pequeno para grande: retorna cada trecho encontrado com o texto ao seu redor. A correspondência e a classificação sempre ocorrem nos trechos pequenos, o trecho encontrado nunca é encurtado, e o contexto adicionado é limitado."
+      },
+      "read_documents": {
+        "title": "Continuar a ler num documento",
+        "description": "Dá ao agent uma ferramenta que lê um documento por ordem a partir de uma página encontrada por uma pesquisa, para uma resposta que continua por várias páginas. Lê apenas as bases de conhecimento que o agent pesquisa. Se a pesquisa precisar de aprovação, configure-a também para esta ferramenta."
       }
     },
     "media": {

@@ -2444,6 +2444,8 @@
       "presentingFile": "正在显示文件…",
       "presentedFile": "文件已显示",
       "openingPicture": "正在打开图片",
+      "readingDocument": "正在阅读文档",
+      "documentText": "文档正文",
       "documentPicture": "文档图片",
       "documentPictureFrom": "{document}，第 {page} 页",
       "resultHidden": "结果已隐藏",
@@ -16890,6 +16892,10 @@
       "parent_context": {
         "title": "包含周边文本",
         "description": "small-to-big 检索：返回每个匹配片段及其周围的文本。匹配和排序始终基于小片段，匹配的片段不会被缩短，新增的上下文有上限。"
+      },
+      "read_documents": {
+        "title": "在文档中继续阅读",
+        "description": "为 agent 提供一个工具，从搜索找到的页面开始按顺序阅读文档，适用于跨越多页的答案。它只读取 agent 搜索的知识库。如果搜索需要批准，请为此工具设置相同的要求。"
       }
     },
     "media": {

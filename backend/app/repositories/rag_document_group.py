@@ -150,6 +150,7 @@ async def known_documents(
         select(
             RAGDocument.vector_document_id,
             RAGDocument.filename,
+            RAGDocument.created_at,
             RAGDocumentGroup.id,
             RAGDocumentGroup.name,
             RAGDocument.edition_label,
@@ -164,8 +165,8 @@ async def known_documents(
         .order_by(RAGDocument.created_at, RAGDocument.id)
     )
     return [
-        KnownDocument(vector_id, filename, group_id, group_name, label, position)
-        for vector_id, filename, group_id, group_name, label, position in rows
+        KnownDocument(vector_id, filename, added_at, group_id, group_name, label, position)
+        for vector_id, filename, added_at, group_id, group_name, label, position in rows
         if vector_id is not None
     ]
 

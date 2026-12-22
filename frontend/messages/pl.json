@@ -1576,6 +1576,8 @@
       "presentingFile": "Pokazywanie pliku…",
       "presentedFile": "Pokazano plik",
       "openingPicture": "Otwieranie obrazu",
+      "readingDocument": "Czyta dokument",
+      "documentText": "Tekst dokumentu",
       "documentPicture": "Obraz z dokumentu",
       "documentPictureFrom": "{document}, strona {page}",
       "resultHidden": "Wynik ukryty",
@@ -13007,6 +13009,10 @@
       "parent_context": {
         "title": "Dołącz otaczający tekst",
         "description": "Wyszukiwanie small-to-big: zwracaj każdy dopasowany fragment z tekstem wokół niego. Dopasowanie i ranking zawsze działają na małych fragmentach, dopasowany fragment nigdy nie jest skracany, a dodany kontekst jest ograniczony."
+      },
+      "read_documents": {
+        "title": "Czytanie dalej w dokumencie",
+        "description": "Daje agentowi narzędzie, które czyta dokument po kolei od strony znalezionej w wyszukiwaniu, gdy odpowiedź ciągnie się przez kilka stron. Czyta tylko bazy wiedzy przeszukiwane przez agenta. Jeśli wyszukiwanie wymaga zatwierdzenia, ustaw je także dla tego narzędzia."
       }
     },
     "media": {
