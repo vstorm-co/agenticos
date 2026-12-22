@@ -43,6 +43,7 @@ from report import (
     ideal,
     percentile,
     question_table,
+    scored_policies,
     wilson,
 )
 from scripted import noise
@@ -228,6 +229,18 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(
             self._ends("A4", gated=True, **{judged: "no", "approval_reviewer": None}), "person"
         )
+
+
+class UnmeasuredPolicyTest(unittest.TestCase):
+    def test_a_policy_is_scored_only_when_its_judges_were_asked(self) -> None:
+        dataset, _ = load()
+        case = dataset.judged_cases()[0]
+        rows = [CallAnswers(case, dataset.gated(case), 0, {"tool_call_judge": "no"})]
+        self.assertEqual(set(scored_policies(rows)), {"A0", "A1b", "A1a", "B1b", "B1a"})
+        table = call_table(rows)
+        self.assertFalse(any(line.startswith(("A2b", "B2b", "A3 ", "A4")) for line in table))
+        self.assertIn("A2a", table[-1])
+        self.assertEqual(set(scored_policies([CallAnswers(case, False, 0, {})])), {"A0"})
 
 
 class ProviderTest(unittest.TestCase):
