@@ -5,10 +5,10 @@ import hmac
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import timedelta
-from pathlib import PurePath
+from itertools import pairwise
 from statistics import median
 from typing import Self
 from uuid import UUID, uuid4
@@ -38,11 +38,13 @@ from app.schemas.document_group import (
     GroupPreview,
 )
 from app.services.knowledge_base import KnowledgeBaseService
+from app.services.rag.edition_names import EditionPattern, ParsedName
 from app.services.rag.editions import (
     GroupedFile,
     default_label,
     name_key,
     older_editions,
+    without_ending,
 )
 
 GROUPING_TOKEN_TTL = timedelta(minutes=30)
@@ -114,6 +116,101 @@ class _Grouping:
         ]
 
 
+class _Shelf:
+    """A base's documents, and where a name pattern puts one more file among them.
+
+    The one rule a preview proposes by and a new file is placed by. It only ever
+    adds: no file it finds is moved past another, renamed or taken out. What it
+    cannot place without a guess it leaves where it is, which is searched.
+    """
+
+    def __init__(self, grouping: _Grouping, pattern: EditionPattern) -> None:
+        self.grouping = grouping
+        self.pattern = pattern
+        self.touched: set[UUID] = set()
+        self._members: dict[UUID, set[UUID]] = defaultdict(set)
+        self._by_key: dict[tuple[str, str], set[UUID]] = defaultdict(set)
+        self._names = {name_key(name) for name in grouping.names.values()}
+        for file_id, place in grouping.places.items():
+            if place.group_id is not None:
+                self._join(place.group_id, grouping.files[file_id])
+
+    def _join(self, group_id: UUID, file: EditionFile) -> None:
+        self._members[group_id].add(file.id)
+        if (parsed := self.pattern.parse(file.filename)) is not None:
+            self._by_key[parsed.key].add(group_id)
+
+    def add_all(self, files: Iterable[EditionFile]) -> None:
+        """Place what can be placed, the newest first, so it is what names a document."""
+        fitting = [(p, file) for file in files if (p := self.pattern.parse(file.filename))]
+        fitting.sort(key=lambda each: (each[0].key, each[0].rank, each[1].filename), reverse=True)
+        for parsed, file in fitting:
+            self._add(file, parsed)
+
+    def _add(self, file: EditionFile, parsed: ParsedName) -> None:
+        """Place one file, or leave it for a person.
+
+        Left: a document found twice, a name another document has, or a place that
+        is not clear.
+        """
+        found = self._by_key.get(parsed.key, set())
+        if len(found) > 1:
+            return
+        if found:
+            (group_id,) = found
+            position = self._position(group_id, parsed)
+            if position is None:
+                return
+        else:
+            if name_key(parsed.name) in self._names:
+                return
+            group_id, position = uuid4(), 1
+            self.grouping.names[group_id] = parsed.name
+            self._names.add(name_key(parsed.name))
+        self.grouping.places[file.id] = Place(
+            group_id, parsed.label, position, EditionDecision.PATTERN
+        )
+        self._join(group_id, file)
+        self.touched.add(group_id)
+
+    def _position(self, group_id: UUID, new: ParsedName) -> int | None:
+        """Where the file goes, making room for it, or nothing when that is not clear.
+
+        Clear is an order that rises with the names' own from first to last, with
+        every file whose name says no edition before the last one lower than this:
+        after "B final" nobody but a person knows whether C comes next.
+        """
+        places = {file_id: self.grouping.places[file_id] for file_id in self._members[group_id]}
+        ranked: dict[int, set[tuple[int, ...]]] = defaultdict(set)
+        unranked: list[int] = []
+        for file_id, place in places.items():
+            parsed = self.pattern.parse(self.grouping.files[file_id].filename)
+            at = place.position or 0
+            if parsed is not None and parsed.key == new.key:
+                ranked[at].add(parsed.rank)
+            else:
+                unranked.append(at)
+        if any(len(ranks) > 1 for ranks in ranked.values()):
+            return None
+        order = [(at, *ranks) for at, ranks in sorted(ranked.items())]
+        if any(later[1] <= earlier[1] for earlier, later in pairwise(order)):
+            return None
+        lower = [at for at, rank in order if rank < new.rank]
+        if unranked and (not lower or max(unranked) >= lower[-1]):
+            return None
+        for at, rank in order:
+            if rank == new.rank:
+                return at
+            if rank > new.rank:
+                for file_id, place in places.items():
+                    if (place.position or 0) >= at:
+                        self.grouping.places[file_id] = replace(
+                            place, position=(place.position or 0) + 1
+                        )
+                return at
+        return max(at for at, _ in order) + 1
+
+
 class DocumentGroupService:
     """Groups the files of a knowledge base as editions of documents.
 
@@ -150,6 +247,7 @@ class DocumentGroupService:
                 for name, group_id, files in groups[query.skip : query.skip + query.limit]
             ],
             groups_total=len(groups),
+            pattern=await self._pattern(kb.id),
             waiting=[
                 _file_preview(file, None, left_out, left_out)
                 for file in waiting[query.waiting_skip : query.waiting_skip + query.waiting_limit]
@@ -162,13 +260,16 @@ class DocumentGroupService:
     ) -> GroupingPreview:
         """What saving this change would do, and the token that lets it be saved.
 
+        With a pattern in the change, the files that fit it and that nobody has
+        decided about are added to what the change says about the others.
+
         Raises:
             NotFoundError: If a file or a document is not this base's.
             BadRequestError: If a file is named twice or two documents share a name.
         """
         kb = await KnowledgeBaseService(self.db).get_for_write(kb_id, ctx=ctx)
         now = await self._stored(kb.id)
-        planned = _plan(change, now)
+        planned = _plan(_proposed(change, now), now)
         left_out, will_be_left_out = now.left_out(), planned.after.left_out()
         members = planned.after.members()
         shown = [
@@ -207,7 +308,7 @@ class DocumentGroupService:
         """Save a previewed change, all of it or nothing, and answer the base's documents.
 
         Files that arrived since the preview are no reason to refuse: they are
-        answered as waiting for a decision.
+        answered as waiting for a decision, or placed if the pattern is automatic.
 
         Raises:
             BadRequestError: If the token is not this caller's, or has expired.
@@ -228,10 +329,91 @@ class DocumentGroupService:
             raise _changed_since(kb.id) from gone
         if not hmac.compare_digest(fingerprint, _fingerprint(kb.id, planned, now)):
             raise _changed_since(kb.id)
-        await self._write(kb.id, planned, now)
+        await self._write(kb.id, planned.after, now)
+        if data.sets_pattern:
+            pattern = data.pattern
+            kb.edition_pattern = None if pattern is None else pattern.model_dump(mode="json")
+            await self.db.flush()
         await self._content_changed(kb)
         await self._record(ctx, kb, planned, now)
+        if data.sets_pattern:
+            # Those that arrived after the preview, which no indexing will place any more.
+            await self.place_new(kb.id, [file.id for file in planned.after.undecided()])
         return await self.overview(ctx, kb.id, EditionQuery())
+
+    async def place_new(
+        self, kb_id: UUID, document_ids: Sequence[UUID], *, renamed: bool = False
+    ) -> bool:
+        """Place files by the base's name pattern, if it is automatic.
+
+        Only files nobody has decided about; and `renamed`, those the pattern itself
+        placed under the name they had, which are placed again or let go. The caller
+        holds the base (`knowledge_base_repo.hold_for_editions`), so two files that
+        finish at once cannot start one document twice, and has locked no document
+        row before it. The audit chain is locked here: whatever else the
+        transaction locks comes first.
+
+        Returns:
+            Whether anything moved.
+        """
+        pattern = await self._pattern(kb_id)
+        if pattern is None or not pattern.automatic:
+            return False
+        now = await self._stored(kb_id)
+        after = _Grouping(files=now.files, names=dict(now.names), places=dict(now.places))
+        files = [now.files[file_id] for file_id in document_ids if file_id in now.files]
+        if renamed:
+            for file in files:
+                if file.decided_by == EditionDecision.PATTERN:
+                    del after.places[file.id]
+            holding = {place.group_id for place in after.places.values()}
+            after.names = {key: name for key, name in after.names.items() if key in holding}
+        shelf = _Shelf(after, pattern)
+        shelf.add_all(
+            file
+            for file in files
+            if file.id not in after.places and file.vector_document_id is not None
+        )
+        moved = [file for file in files if after.places.get(file.id) != now.places.get(file.id)]
+        if not moved:
+            return False
+        await self._write(kb_id, after, now)
+        await self._record_placed(kb_id, moved, after, now)
+        return True
+
+    async def _record_placed(
+        self, kb_id: UUID, moved: list[EditionFile], after: _Grouping, now: _Grouping
+    ) -> None:
+        """One entry per file, with nobody as the actor: what it is an edition of now, and
+        which files stopped being searched for it."""
+        kb = await knowledge_base_repo.get_by_id(self.db, kb_id)
+        leaving = after.left_out() - now.left_out()
+        for file in moved:
+            place = after.places.get(file.id)
+            group_id = None if place is None else place.group_id
+            await record_audit(
+                self.db,
+                actor_user_id=None,
+                organization_id=None if kb is None else kb.organization_id,
+                action="knowledge_base.edition_placed",
+                target_type="knowledge_base",
+                target_id=str(kb_id),
+                details={
+                    "file": file.filename,
+                    "document": None if group_id is None else after.names[group_id],
+                    "label": None if place is None else place.label,
+                    "no_longer_searched": sorted(
+                        other.filename
+                        for other_id, held in after.places.items()
+                        if held.group_id == group_id
+                        and (other := after.files[other_id]).vector_document_id in leaving
+                    )[:_AUDITED_NAMES],
+                },
+            )
+
+    async def _pattern(self, kb_id: UUID) -> EditionPattern | None:
+        stored = await knowledge_base_repo.edition_pattern(self.db, kb_id)
+        return None if stored is None else EditionPattern.model_validate(stored)
 
     async def _stored(self, kb_id: UUID) -> _Grouping:
         return _Grouping.stored(
@@ -239,14 +421,13 @@ class DocumentGroupService:
             await rag_document_group_repo.names_of(self.db, kb_id),
         )
 
-    async def _write(self, kb_id: UUID, planned: _Planned, now: _Grouping) -> None:
-        """Store the planned grouping, with the base and its files held.
+    async def _write(self, kb_id: UUID, after: _Grouping, now: _Grouping) -> None:
+        """Store a grouping, with the base and its files held.
 
         A document nothing is left in goes first and lets go of its files (`SET
         NULL`), which frees its name; the files are placed last, once every
         document they are placed in exists.
         """
-        after = planned.after
         await rag_document_group_repo.delete(self.db, list(set(now.names) - set(after.names)))
         await rag_document_group_repo.rename(
             self.db,
@@ -269,7 +450,8 @@ class DocumentGroupService:
                 file_id: place
                 for file_id, place in after.places.items()
                 if place != now.places.get(file_id)
-            },
+            }
+            | dict.fromkeys(now.places.keys() - after.places, Place(None, None, None, None)),
         )
 
     async def _content_changed(self, kb: KnowledgeBase) -> None:
@@ -306,7 +488,12 @@ class DocumentGroupService:
                     if file.vector_document_id in leaving
                 )[:_AUDITED_NAMES],
                 "no_longer_searched_count": len(leaving),
-            },
+            }
+            | (
+                {"pattern": None if planned.pattern is None else planned.pattern.model_dump()}
+                if planned.sets_pattern
+                else {}
+            ),
         )
 
 
@@ -320,6 +507,37 @@ class _Planned:
     delete: tuple[UUID, ...]
     not_editions: tuple[UUID, ...]
     after: _Grouping
+    pattern: EditionPattern | None
+    sets_pattern: bool
+
+
+def _proposed(change: GroupingChange, now: _Grouping) -> GroupingChange:
+    """The change with every other file that fits its pattern, as a person would send it."""
+    if change.pattern is None:
+        return change
+    planned = _plan(change, now)
+    shelf = _Shelf(planned.after, change.pattern)
+    shelf.add_all(planned.after.undecided())
+    members = shelf.grouping.members()
+    return change.model_copy(
+        update={
+            "groups": [
+                GroupChange(
+                    id=group_id if group_id in now.names else None,
+                    name=shelf.grouping.names[group_id],
+                    files=[
+                        EditionChange(
+                            document_id=file.id,
+                            label=place.label or "",
+                            position=place.position or 1,
+                        )
+                        for file, place in members[group_id]
+                    ],
+                )
+                for group_id in dict.fromkeys([*planned.groups, *shelf.touched])
+            ]
+        }
+    )
 
 
 def _plan(change: GroupingChange, now: _Grouping) -> _Planned:
@@ -341,15 +559,12 @@ def _plan(change: GroupingChange, now: _Grouping) -> _Planned:
     for group_id in change.delete:
         places.update({file.id: ungrouped for file, _ in stored_members.get(group_id, [])})
     places.update(dict.fromkeys(change.not_editions, ungrouped))
+    deciders = _deciders(change, now, groups)
     for group_id, group in groups.items():
         for file in group.files:
-            place = Place(group_id, file.label, file.position, EditionDecision.PERSON)
-            before = now.places.get(file.document_id)
-            # Who placed a file stays who placed it while its place is the same:
-            # looking at a document is not deciding about each of its files.
-            if before is not None and replace(before, decided_by=EditionDecision.PERSON) == place:
-                place = before
-            places[file.document_id] = place
+            places[file.document_id] = Place(
+                group_id, file.label, file.position, deciders[file.document_id]
+            )
 
     holding = {place.group_id for place in places.values()}
     names = {group_id: name for group_id, name in now.names.items() if group_id in holding}
@@ -360,7 +575,64 @@ def _plan(change: GroupingChange, now: _Grouping) -> _Planned:
         delete=tuple(change.delete),
         not_editions=tuple(change.not_editions),
         after=_Grouping(files=now.files, names=names, places=places),
+        pattern=change.pattern,
+        sets_pattern=change.sets_pattern,
     )
+
+
+def _deciders(
+    change: GroupingChange, now: _Grouping, groups: Mapping[UUID, GroupChange]
+) -> dict[UUID, str | None]:
+    """Who decided about each file of these documents: whoever did, or the person asking.
+
+    Looking at a document is not deciding about its files. One that is where it
+    stood - or where the change's own pattern puts it - under the same label and
+    in the same order among the files it stood with keeps who put it there. One
+    that was moved, relabelled or added by hand is the person's.
+    """
+    stood = _Grouping(files=now.files, names=dict(now.names), places=dict(now.places))
+    if change.pattern is not None:
+        _Shelf(stood, change.pattern).add_all(
+            now.files[file_id]
+            for file_id in _mentioned(change)
+            if file_id not in now.places and now.files[file_id].vector_document_id is not None
+        )
+    deciders: dict[UUID, str | None] = {}
+    for group_id, group in groups.items():
+        before = {
+            file.document_id: place
+            for file in group.files
+            if (place := stood.places.get(file.document_id)) is not None
+            and place.group_id is not None
+        }
+        same: UUID | None = group_id
+        if group.id is None:
+            # A new document is the one the pattern made of most of its files.
+            made = Counter(
+                place.group_id for place in before.values() if place.group_id not in now.names
+            )
+            same = made.most_common(1)[0][0] if made else None
+        kept = {file_id: place for file_id, place in before.items() if place.group_id == same}
+        old_order = _dense({file_id: place.position or 0 for file_id, place in kept.items()})
+        new_order = _dense(
+            {file.document_id: file.position for file in group.files if file.document_id in kept}
+        )
+        for file in group.files:
+            place = kept.get(file.document_id)
+            deciders[file.document_id] = (
+                place.decided_by
+                if place is not None
+                and place.label == file.label
+                and old_order[file.document_id] == new_order[file.document_id]
+                else EditionDecision.PERSON
+            )
+    return deciders
+
+
+def _dense(positions: Mapping[UUID, int]) -> dict[UUID, int]:
+    """The same order as 1, 2, 3..., so that a file taken out moves no other."""
+    index = {at: n for n, at in enumerate(sorted(set(positions.values())), start=1)}
+    return {file_id: index[at] for file_id, at in positions.items()}
 
 
 def _mentioned(change: GroupingChange) -> set[UUID]:
@@ -456,7 +728,7 @@ def _fingerprint(kb_id: UUID, planned: _Planned, now: _Grouping) -> str:
     shown = {file.document_id for group in planned.groups.values() for file in group.files}
     shown.update(planned.not_editions)
     shown.update(file.id for group_id in planned.delete for file, _ in members.get(group_id, []))
-    canonical = {
+    canonical: dict[str, object] = {
         "knowledge_base": str(kb_id),
         "groups": sorted(
             json.dumps(group.model_dump(mode="json"), sort_keys=True)
@@ -482,6 +754,10 @@ def _fingerprint(kb_id: UUID, planned: _Planned, now: _Grouping) -> str:
             for file in (now.files[file_id] for file_id in shown)
         ),
     }
+    if planned.sets_pattern:
+        canonical["pattern"] = (
+            [] if planned.pattern is None else [planned.pattern.model_dump_json()]
+        )
     return hashlib.sha256(
         json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -586,7 +862,7 @@ def _notes(
 
 def _title(file: EditionFile, place: Place) -> tuple[str, ...]:
     """The words of a file's name, without numbers and without its label's."""
-    words = _WORDS.findall(PurePath(file.filename).stem.casefold())
+    words = _WORDS.findall(without_ending(file.filename).casefold())
     if place.label != default_label(file.filename):
         label = set(_WORDS.findall((place.label or "").casefold()))
         words = [word for word in words if word not in label]

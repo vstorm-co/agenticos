@@ -872,7 +872,7 @@ async def refresh_names(
     sync_source_id: UUID,
     scope: CollectionScope,
     names: dict[str, str],
-) -> None:
+) -> list[UUID]:
     """Give the rows a source claims the names the source now reports, by stored document id.
 
     `names` maps `vector_document_id` to the file's current name. Only rows the
@@ -881,13 +881,17 @@ async def refresh_names(
     column is left out: renaming a row to it would fail the statement, and the
     sync's own ingest path refuses such a file for the same reason. So is a name
     with a NUL byte, which Postgres text cannot hold (`storable_filename`).
+
+    Returns:
+        The rows that were renamed.
     """
+    changed: list[UUID] = []
     pairs = sorted((doc, name) for doc, name in names.items() if storable_filename(name))
     for start in range(0, len(pairs), CLAIM_BATCH):
         renamed = values(column("doc", String), column("name", String), name="renamed").data(
             pairs[start : start + CLAIM_BATCH]
         )
-        await db.execute(
+        rows = await db.scalars(
             sql_update(RAGDocument)
             .where(
                 RAGDocument.vector_document_id == renamed.c.doc,
@@ -899,9 +903,12 @@ async def refresh_names(
                 ),
             )
             .values(filename=renamed.c.name)
+            .returning(RAGDocument.id)
             .execution_options(synchronize_session=False)
         )
+        changed += rows.all()
     await db.flush()
+    return changed
 
 
 async def transfer_claims(db: AsyncSession, *, from_ids: list[UUID], to_id: UUID) -> None:

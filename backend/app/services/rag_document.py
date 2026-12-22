@@ -711,10 +711,12 @@ class RAGDocumentService:
         # A picture refresh writes the same vector document under the row lock it
         # already holds, and moves no edition: taking the base now would invert the
         # order. Everything else decides about editions, so the base comes first.
-        if doc.knowledge_base_id is not None and doc.vector_document_id != vector_document_id:
+        indexed = doc.vector_document_id != vector_document_id
+        kb_id = doc.knowledge_base_id
+        if indexed and kb_id is not None:
             if doc.organization_id is not None:
                 await organization_repo.hold_key_share(self.db, doc.organization_id)
-            await knowledge_base_repo.hold_for_editions(self.db, doc.knowledge_base_id)
+            await knowledge_base_repo.hold_for_editions(self.db, kb_id)
         stored = warnings.model_dump(mode="json", exclude_none=True) if warnings else None
         updated = await rag_document_repo.update_status(
             self.db,
@@ -738,8 +740,9 @@ class RAGDocumentService:
                 attempt,
             )
             return True
+        renamed = False
         if replaced_document_id:
-            await rag_document_group_repo.inherit_place(
+            renamed = await rag_document_group_repo.inherit_place(
                 self.db, doc.id, replaced_vector_id=replaced_document_id
             )
             await self._retire_superseded(
@@ -749,6 +752,8 @@ class RAGDocumentService:
                 source_path=doc.source_path,
             )
         await self._content_changed(doc)
+        if indexed and kb_id is not None:
+            await self._place_by_pattern(kb_id, [doc.id], renamed=renamed)
         # No notification on the way out. A document that indexed cleanly is
         # not news: the collection already shows its status, and one row per
         # file made the ordinary case - thirty files dropped in at once -
@@ -756,6 +761,25 @@ class RAGDocumentService:
         # `ingestion_failed` still fires, and a connector run still reports its
         # whole-attempt figure through `sync_completed`.
         return True
+
+    async def _place_by_pattern(
+        self, knowledge_base_id: UUID, document_ids: list[UUID], *, renamed: bool
+    ) -> bool:
+        """Let the base's name pattern place files, without letting it fail what called it.
+
+        In a savepoint: a file that cannot be placed is indexed and searched all the
+        same, and waits for a person. The caller holds the base.
+        """
+        from app.services.document_group import DocumentGroupService
+
+        try:
+            async with self.db.begin_nested():
+                return await DocumentGroupService(self.db).place_new(
+                    knowledge_base_id, document_ids, renamed=renamed
+                )
+        except Exception:
+            logger.exception("Could not place files by the name pattern of %s", knowledge_base_id)
+            return False
 
     async def cached_image_descriptions(
         self, doc_id: str, key: DescriptionKey, digests: Collection[str]
@@ -1565,10 +1589,31 @@ class RAGDocumentService:
     async def refresh_names(
         self, *, sync_source_id: UUID, scope: CollectionScope, names: dict[str, str]
     ) -> None:
-        """Show the names a sync's source reports for the documents it skipped (`refresh_names`)."""
-        await rag_document_repo.refresh_names(
+        """Show the names a sync's source reports for the documents it skipped (`refresh_names`).
+
+        A file the base's name pattern had placed is placed again under its new name,
+        or let go when it no longer fits. One a person decided about stays.
+        """
+        if names:
+            # Before the rows, the order everything that moves an edition takes.
+            if scope.tenant is not None:
+                await organization_repo.hold_key_share(self.db, scope.tenant)
+            await knowledge_base_repo.hold_for_editions(self.db, scope.knowledge_base_id)
+        renamed = await rag_document_repo.refresh_names(
             self.db, sync_source_id=sync_source_id, scope=scope, names=names
         )
+        if not renamed or not await self._place_by_pattern(
+            scope.knowledge_base_id, renamed, renamed=True
+        ):
+            return
+        if scope.tenant is not None:
+            from app.services.eval_suite import EvalSuiteService
+
+            await EvalSuiteService(self.db).dependency_changed(
+                organization_id=scope.tenant,
+                kind="knowledge_base",
+                resource_id=scope.knowledge_base_id,
+            )
 
     async def add_claims(self, doc_id: str, *, sync_source_ids: set[UUID]) -> None:
         """Claim a settled document for other sources that list its address (`add_claims`)."""

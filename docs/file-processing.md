@@ -1789,6 +1789,33 @@ The current edition is chosen before the other filters: a date range that only a
 
 A solution bundle carries the groups with the documents of the base. Each save is recorded in the audit log.
 
+#### Group by a name pattern { #group-by-a-name-pattern }
+
+Someone who knows that a base's files follow a pattern can let it do the grouping. The preview and save are the same two calls, with a `pattern` in the body:
+
+```json
+{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+```
+
+| Part | Meaning |
+|---|---|
+| `{name}`, `{number}` | Which document it is. At least one is required; `{number}` is digits |
+| `{title}` | Text that may change from one edition to the next |
+| `{edition}` | Required. `order` says what it is: `letters` (Z before AA), `numbers` (1.9 before 1.10) or `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Everything else | Matched as written, in any case. The file's ending is ignored |
+
+The preview adds every indexed file that fits and that nobody has decided about. What a person changes or takes out there is saved as their decision, and **the pattern never changes what a person decided**. Changing or removing the pattern leaves the documents it made.
+
+With `automatic` on, each new file that fits is grouped once it is indexed. It joins the document that has a file of the same name or number, or starts one. An older edition that arrives late goes to its place in the order and does not become current.
+
+A file **waits for a decision**, and is searched meanwhile, when its name does not fit, when two documents match, when its document's name is taken, or when its place is unclear. That is the case after a file such as "B final", or in an order somebody changed.
+
+!!! warning "Leave it off for folders that outsiders can write to"
+
+    A file whose name fits becomes the current edition as soon as it is indexed. Each automatic placement is in the audit log with the files that stopped being searched, and can be undone in one step.
+
+A file the pattern placed is placed again when it is renamed in a source with stable ids, or let go when the new name no longer fits. A solution bundle carries the groups but not the pattern.
+
 ### Where the organizational unit comes from { #where-the-organizational-unit-comes-from }
 
 Two writers, and nothing else sets it. A **sync source** carries a default that every

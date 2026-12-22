@@ -1,5 +1,5 @@
 ---
-source_sha: "57cbdb8b3b16"
+source_sha: "4af04a4385b5"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2021,6 +2021,33 @@ Die aktuelle Ausgabe wird vor den übrigen Filtern bestimmt: Ein Zeitraum, in de
 **Eine neue Kopie behält den Platz der Datei, die sie ersetzt.** Das ist eine Datei, die von derselben Adresse erneut synchronisiert wird, oder ein Upload mit `replace` unter demselben Dateinamen. Eine an der Quelle umbenannte Datei behält ihren Platz, wenn die Quelle stabile IDs hat, wie Google Drive und Dropbox. In S3 und in einem lokalen Ordner ist eine umbenannte Datei eine neue Datei und gehört zu keiner Gruppe, bis jemand sie hinzufügt. Das gilt auch für einen Upload ohne `replace`.
 
 Ein Lösungspaket nimmt die Gruppen zusammen mit den Dokumenten der Wissensdatenbank mit. Jedes Speichern wird im Audit-Log festgehalten.
+
+#### Nach einem Namensmuster gruppieren { #group-by-a-name-pattern }
+
+Wer weiß, dass die Dateien einer Wissensdatenbank einem Muster folgen, kann ihm das Gruppieren überlassen. Vorschau und Speichern sind dieselben zwei Aufrufe, mit einem `pattern` im Body:
+
+```json
+{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+```
+
+| Teil | Bedeutung |
+|---|---|
+| `{name}`, `{number}` | Welches Dokument es ist. Mindestens eines ist nötig; `{number}` sind Ziffern |
+| `{title}` | Text, der sich zwischen Ausgaben ändern darf |
+| `{edition}` | Erforderlich. `order` sagt, was es ist: `letters` (Z vor AA), `numbers` (1.9 vor 1.10) oder `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Alles andere | Muss wörtlich passen, Groß- und Kleinschreibung ist egal. Die Dateiendung wird ignoriert |
+
+Die Vorschau nimmt jede indexierte Datei auf, die passt und über die noch niemand entschieden hat. Was jemand dort ändert oder herausnimmt, wird als dessen Entscheidung gespeichert, und **das Muster ändert nie, was ein Mensch entschieden hat**. Wird das Muster geändert oder entfernt, bleiben die damit angelegten Dokumente.
+
+Mit eingeschaltetem `automatic` wird jede neue passende Datei gruppiert, sobald sie indexiert ist. Sie kommt zu dem Dokument, das eine Datei mit demselben Namen oder derselben Nummer hat, oder beginnt ein neues. Eine spät hinzugefügte ältere Ausgabe kommt an ihren Platz in der Reihenfolge und wird nicht aktuell.
+
+Eine Datei **wartet auf eine Entscheidung** und wird bis dahin durchsucht, wenn ihr Name nicht passt, wenn zwei Dokumente passen, wenn der Name des Dokuments vergeben ist oder wenn ihr Platz unklar ist. Das ist nach einer Datei wie „B final“ der Fall oder in einer Reihenfolge, die jemand geändert hat.
+
+!!! warning "Für Ordner, in die Außenstehende schreiben können, ausgeschaltet lassen"
+
+    Eine Datei mit passendem Namen wird zur aktuellen Ausgabe, sobald sie indexiert ist. Jede automatische Einordnung steht im Audit-Log, mit den Dateien, die nicht mehr durchsucht werden, und lässt sich in einem Schritt rückgängig machen.
+
+Eine vom Muster eingeordnete Datei wird neu eingeordnet, wenn sie in einer Quelle mit stabilen IDs umbenannt wird, oder freigegeben, wenn der neue Name nicht mehr passt. Ein Lösungspaket nimmt die Gruppen mit, nicht aber das Muster.
 
 ### Woher die Organisationseinheit kommt { #where-the-organizational-unit-comes-from }
 

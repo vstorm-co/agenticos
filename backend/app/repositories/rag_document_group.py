@@ -47,7 +47,8 @@ class Place:
     group_id: UUID | None
     label: str | None
     position: int | None
-    decided_by: str
+    decided_by: str | None
+    """Null puts the file back among those nobody has decided about."""
 
 
 async def files_of(db: AsyncSession, knowledge_base_id: UUID) -> list[EditionFile]:
@@ -234,19 +235,22 @@ async def place(db: AsyncSession, places: Mapping[UUID, Place]) -> None:
                 document_group_id=cast(placed.c.group_id, PG_UUID(as_uuid=True)),
                 edition_label=cast(placed.c.label, String),
                 edition_position=cast(placed.c.position, Integer),
-                edition_decided_by=placed.c.decided_by,
+                edition_decided_by=cast(placed.c.decided_by, String),
             )
             .execution_options(synchronize_session=False)
         )
 
 
-async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_id: str) -> None:
+async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_id: str) -> bool:
     """Give a file the place of the earlier copy it replaces, unless it has one of its own.
 
     An earlier copy is a file of the same base at the same address, or - since an
     upload has no address - one of the same name when either of the two is an
     upload. A file the store matched by its bytes alone, under another name, is
     another file and hands nothing on.
+
+    Returns:
+        Whether it took a place from a file of another name: renamed at its source.
     """
     new = RAGDocument.__table__.alias("new_file")
     earlier = (
@@ -255,6 +259,7 @@ async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_
             RAGDocument.edition_label,
             RAGDocument.edition_position,
             RAGDocument.edition_decided_by,
+            RAGDocument.filename,
         )
         .join(
             new,
@@ -276,7 +281,7 @@ async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_
         .limit(1)
         .subquery("earlier")
     )
-    await db.execute(
+    renamed = await db.scalar(
         sql_update(RAGDocument)
         .where(RAGDocument.id == document_id, RAGDocument.edition_decided_by.is_(None))
         .values(
@@ -285,8 +290,10 @@ async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_
             edition_position=earlier.c.edition_position,
             edition_decided_by=earlier.c.edition_decided_by,
         )
+        .returning(RAGDocument.filename != earlier.c.filename)
         .execution_options(synchronize_session=False)
     )
+    return bool(renamed)
 
 
 __all__ = [

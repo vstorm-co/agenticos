@@ -6,12 +6,12 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import PurePath
 from uuid import UUID
 
 MAX_LABEL_LENGTH = 64
 
 _SEPARATORS = re.compile(r"[\s_-]+")
+_ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,9}$")
 
 
 @dataclass(frozen=True)
@@ -90,7 +90,12 @@ def name_key(name: str) -> str:
     return _SEPARATORS.sub(" ", folded).strip()
 
 
+def without_ending(filename: str) -> str:
+    """A file's name without its ending: ".10" in "rules 1.10" is not one."""
+    return _ENDING.sub("", filename) or filename
+
+
 def default_label(filename: str) -> str:
     """The label of a file nobody labelled: its name without the ending."""
     name = one_line(filename)
-    return (PurePath(name).stem or name or "?")[:MAX_LABEL_LENGTH].strip()
+    return (without_ending(name) or "?")[:MAX_LABEL_LENGTH].strip()

@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AfterValidator, Field
 
 from app.schemas.base import BaseSchema
+from app.services.rag.edition_names import EditionPattern
 from app.services.rag.editions import MAX_LABEL_LENGTH, one_line
 
 MAX_GROUPS = 5000
@@ -76,6 +77,19 @@ class GroupingChange(BaseSchema):
         max_length=MAX_FILES,
         description="Files that are an edition of nothing. No name pattern groups them again.",
     )
+    pattern: EditionPattern | None = Field(
+        default=None,
+        description=(
+            "The base's name pattern, saved with the rest. The preview adds every indexed "
+            "file that fits it and that nobody has decided about. Null removes the pattern; "
+            "documents it made stay. Leave it out to keep the pattern as it is."
+        ),
+    )
+
+    @property
+    def sets_pattern(self) -> bool:
+        """Whether the pattern was sent at all: null is an answer too."""
+        return "pattern" in self.model_fields_set
 
 
 class GroupingSave(GroupingChange):
@@ -154,6 +168,9 @@ class EditionOverview(BaseSchema):
 
     groups: list[GroupPreview]
     groups_total: int
+    pattern: EditionPattern | None = Field(
+        default=None, description="The base's name pattern; null when none is set up."
+    )
     waiting: list[FilePreview] = Field(
         description="Indexed files in no document that nobody has decided about, newest first."
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "57cbdb8b3b16"
+source_sha: "4af04a4385b5"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1946,6 +1946,33 @@ La edición actual se elige antes que los demás filtros: un intervalo de fechas
 **Una copia nueva conserva el lugar de la que reemplaza.** Es un archivo sincronizado de nuevo desde la misma dirección, o una subida con `replace` y el mismo nombre de archivo. Un archivo renombrado en su origen conserva su lugar cuando el origen tiene identificadores estables, como Google Drive y Dropbox. En S3 y en una carpeta local, un archivo renombrado es un archivo nuevo, sin grupo hasta que alguien lo añade. Lo mismo ocurre con una subida sin `replace`.
 
 Un paquete de solución lleva los grupos junto con los documentos de la base. Cada guardado queda en el registro de auditoría.
+
+#### Agrupar por un patrón de nombres { #group-by-a-name-pattern }
+
+Quien sabe que los archivos de una base siguen un patrón puede dejar que este los agrupe. La vista previa y el guardado son las mismas dos llamadas, con un `pattern` en el cuerpo:
+
+```json
+{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+```
+
+| Parte | Significado |
+|---|---|
+| `{name}`, `{number}` | Qué documento es. Se necesita al menos uno; `{number}` son dígitos |
+| `{title}` | Texto que puede cambiar de una edición a otra |
+| `{edition}` | Obligatorio. `order` dice qué es: `letters` (Z antes de AA), `numbers` (1.9 antes de 1.10) o `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Todo lo demás | Se compara tal como está escrito, sin distinguir mayúsculas. La extensión del archivo se ignora |
+
+La vista previa añade cada archivo indexado que encaja y sobre el que nadie ha decidido. Lo que alguien cambia o saca allí se guarda como decisión suya, y **el patrón nunca cambia lo que decidió una persona**. Cambiar o quitar el patrón deja los documentos que creó.
+
+Con `automatic` activado, cada archivo nuevo que encaja se agrupa en cuanto se indexa. Se une al documento que tiene un archivo con el mismo nombre o número, o empieza uno. Una edición anterior que llega tarde va a su lugar en el orden y no pasa a ser la actual.
+
+Un archivo **espera una decisión**, y entretanto se busca en él, cuando su nombre no encaja, cuando encajan dos documentos, cuando el nombre de su documento está ocupado o cuando su lugar no está claro. Es lo que ocurre tras un archivo como «B final» o en un orden que alguien cambió.
+
+!!! warning "Déjalo desactivado en carpetas donde pueda escribir gente externa"
+
+    Un archivo cuyo nombre encaja pasa a ser la edición actual en cuanto se indexa. Cada colocación automática queda en el registro de auditoría con los archivos que dejaron de buscarse, y se puede deshacer en un paso.
+
+Un archivo colocado por el patrón se vuelve a colocar cuando cambia de nombre en un origen con identificadores estables, o se suelta cuando el nombre nuevo ya no encaja. Un paquete de solución lleva los grupos, pero no el patrón.
 
 ### De dónde sale la unidad organizativa { #where-the-organizational-unit-comes-from }
 

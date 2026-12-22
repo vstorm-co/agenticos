@@ -1,5 +1,5 @@
 ---
-source_sha: "57cbdb8b3b16"
+source_sha: "4af04a4385b5"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1893,6 +1893,33 @@ Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w któ
 **Nowa kopia zachowuje miejsce tej, którą zastępuje.** Chodzi o plik zsynchronizowany ponownie spod tego samego adresu albo przesłany z `replace` pod tą samą nazwą. Plik, którego nazwę zmieniono w źródle, zachowuje miejsce tam, gdzie źródło ma stałe identyfikatory, jak Google Drive i Dropbox. W S3 i w folderze lokalnym plik o zmienionej nazwie jest nowym plikiem i nie należy do żadnej grupy, dopóki ktoś go nie doda. Tak samo jest z plikiem przesłanym bez `replace`.
 
 Pakiet rozwiązania przenosi grupy razem z dokumentami bazy. Każdy zapis trafia do dziennika audytu.
+
+#### Grupowanie według wzorca nazw { #group-by-a-name-pattern }
+
+Osoba, która wie, że pliki bazy trzymają się wzorca, może zostawić mu grupowanie. Podgląd i zapis to te same dwa wywołania, z polem `pattern` w treści:
+
+```json
+{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+```
+
+| Część | Znaczenie |
+|---|---|
+| `{name}`, `{number}` | Który to dokument. Wymagane jest co najmniej jedno; `{number}` to cyfry |
+| `{title}` | Tekst, który może się zmieniać między wydaniami |
+| `{edition}` | Wymagane. `order` określa, czym jest: `letters` (Z przed AA), `numbers` (1.9 przed 1.10) lub `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Cała reszta | Dopasowywana dosłownie, bez względu na wielkość liter. Rozszerzenie pliku jest pomijane |
+
+Podgląd dodaje każdy zindeksowany plik, który pasuje i o którym nikt nie zdecydował. To, co ktoś tam zmieni lub wyjmie, zapisuje się jako jego decyzja, a **wzorzec nigdy nie zmienia decyzji człowieka**. Zmiana lub usunięcie wzorca zostawia utworzone przez niego dokumenty.
+
+Przy włączonym `automatic` każdy nowy pasujący plik jest grupowany po zindeksowaniu. Dołącza do dokumentu, który ma plik o tej samej nazwie lub numerze, albo zaczyna nowy. Starsze wydanie dodane późno trafia na swoje miejsce w kolejności i nie staje się bieżące.
+
+Plik **czeka na decyzję**, a do tego czasu jest przeszukiwany, gdy jego nazwa nie pasuje, gdy pasują dwa dokumenty, gdy nazwa dokumentu jest zajęta albo gdy jego miejsce jest niejasne. Tak jest po pliku w rodzaju „B final” albo w kolejności, którą ktoś zmienił.
+
+!!! warning "Zostaw to wyłączone dla folderów, do których mogą pisać osoby z zewnątrz"
+
+    Plik o pasującej nazwie staje się bieżącym wydaniem zaraz po zindeksowaniu. Każde automatyczne umieszczenie trafia do dziennika audytu wraz z plikami, które przestały być przeszukiwane, i można je cofnąć jednym krokiem.
+
+Plik umieszczony przez wzorzec jest umieszczany ponownie, gdy zmieni nazwę w źródle ze stałymi identyfikatorami, albo wypuszczany, gdy nowa nazwa już nie pasuje. Pakiet rozwiązania przenosi grupy, ale nie wzorzec.
 
 ### Skąd bierze się jednostka organizacyjna { #where-the-organizational-unit-comes-from }
 

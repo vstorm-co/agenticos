@@ -50,7 +50,7 @@ def _no_leftover_tasks():
 def _deferring_db() -> MagicMock:
     """A session stand-in whose `info` is a real dict, so `spawn_after_commit`
     queues on it the way a live session's does."""
-    db = MagicMock(execute=AsyncMock())
+    db = MagicMock(execute=AsyncMock(), scalar=AsyncMock(return_value=None))
     db.info = {}
     return db
 

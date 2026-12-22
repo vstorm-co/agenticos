@@ -47,6 +47,11 @@ async def hold_for_editions(db: AsyncSession, kb_id: UUID) -> bool:
     return result.first() is not None
 
 
+async def edition_pattern(db: AsyncSession, kb_id: UUID) -> dict[str, object] | None:
+    """The base's name pattern as it is committed, read past the session's identity map."""
+    return await db.scalar(select(KnowledgeBase.edition_pattern).where(KnowledgeBase.id == kb_id))
+
+
 async def hold_key_share(db: AsyncSession, kb_id: UUID) -> bool:
     """Whether the base exists, holding its row `FOR KEY SHARE` until the tx ends.
 
