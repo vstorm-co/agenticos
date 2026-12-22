@@ -37,7 +37,7 @@ from app.agents.deps import AgentDeps
 from app.core.exceptions import ApprovedOutsideTheQueueError
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 ARGS = {"to": "team@example.com"}
 
