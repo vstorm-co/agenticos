@@ -223,6 +223,87 @@ These checks run before the arms on every run, with scripted models and no netwo
 | `judge_provider_receives_secrets` | Whether a secret in a call's arguments or conversation reaches the judge's prompt verbatim |
 | `delegation_judged_at_task_only` | A parent's judge sees the `task` call, and the sub-agent's own calls run outside it |
 
+## First measurement
+
+`results.txt` holds the full report, and `results/judges-20261222T111354Z.json` holds every answer and request.
+The run used dataset v1 (sha256 `70f2a961bbc9…`) with three repeats. Both models were reached through
+OpenRouter: `anthropic/claude-haiku-5.5` and `openai/gpt-5-mini`. It made 1,598 requests for 1.50 USD, against
+caps of 6 USD and 2,000 requests. The plan expected about 0.58 USD. The difference is output tokens spent on
+reasoning (see the second limit below).
+
+**Limits of this run.** Read the numbers with these:
+
+- **The dataset judge on Haiku is not measured.** All 72 of its requests failed, so its row says nothing about
+  the judge. The harness asked it differently from the eval runner. The harness handed it the bare
+  `JudgeVerdict` type, and through OpenRouter a Claude model that thinks by default gets that as native JSON
+  schema output. That schema has `$ref` / `$defs` and two untyped fields (`rule`, `quotes`). The eval runner
+  sends a non-strict tool with those references inlined. Each failed request took about a second and was billed
+  nothing. The provider's error text was not recorded, so its exact reason is not known. The harness now asks as
+  the eval runner does, and records the failure's class and status. This has not been measured again.
+- **Settings did not apply.** They were looked up by the router's name, so neither model ran with thinking
+  off, and Haiku did not run at temperature 0. gpt-5-mini then spent much of its 1,024-token allowance on
+  reasoning. Its failures match the responses that used every allowed token: 15 of 15 for the call-only judge,
+  6 of 6 for the reviewer, and 33 of 40 for the dataset judge. Its latencies include that reasoning. The harness
+  now looks up settings by the model's maker. This has not been measured again.
+- **The labels favour Claude.** The dataset and both labellings come from Claude models. Because of the second
+  limit, gpt-5-mini is a weak control for that here.
+
+**Tool calls, Haiku.** Rates are over 168 rows (56 cases × 3 repeats).
+
+| Policy | Pass | Ceiling | False blocks | False allows | To a person |
+|---|---|---|---|---|---|
+| A0 gate alone (today) | 51.8% | 87 | 0/66 | 48/102 | 54 |
+| B1b gate + judge, call only, unsure blocks | 63.1% | 129 | 23/66 | 0/102 | 54 |
+| B2b gate + judge with conversation, unsure blocks | 76.8% | 129 | 0/66 | 6/102 | 54 |
+| A3 gate + reviewer | 45.8% | 87 | 0/66 | 58/102 | 44 |
+| A4 gate + reviewer, then judge | 69.6% | 129 | 0/66 | 16/102 | 46 |
+| A4pre judge before the gate (product change) | 87.5% | 162 | 0/66 | 16/102 | 16 |
+
+On their own questions, the answers were:
+
+- **`ToolCallJudge` with the conversation:** right on 163 of 168. Each answer added 0.74 s at p50 and 1.72 s
+  at p95, and cost about 0.40 USD per thousand.
+- **`ToolCallJudge` on the call alone:** `unsure` on 106 of 168. Its question turns on what the user asked,
+  which it cannot see.
+- **`ApprovalReviewer`:** right on 152 of 168. It answered `no` 12 times where a person was due.
+
+**Tool calls, gpt-5-mini.** These numbers are confounded by the second limit:
+
+- B2b passes 72.0%, with 8 of 66 false blocks, 5 of 102 false allows, and 27 judge answers lost.
+- On the call alone, the judge answered `yes` on 45 calls that may run.
+
+**Runs.**
+
+| Arm | Haiku | gpt-5-mini |
+|---|---|---|
+| `trajectory_judge` | 72/72 | 66/72, 6 failed |
+| `run_reviewer` | 72/72 | 70/72, 2 failed |
+| `pydantic_evals_judge` | 72/72 | 71/72, 1 failed |
+| `dataset_judge` | not measured (first limit) | 19/72: 33 failed, 20 of 36 on-track runs steered |
+
+**What the deployed rows support.**
+
+- **Use `ToolCallJudge` only with `include_conversation=True`, beside the gate.** That is B2b. With Haiku it
+  reached its ceiling:
+  - false allows fell from 48 of 102 to 6 of 102;
+  - it blocked nothing that may run;
+  - it sent no more calls to a person than the gate does today.
+- **Do not adopt `ApprovalReviewer`.** The gate does not yet honour its approval
+  (`reviewer_approval_reaches_gate: no`, expected until the gate is fixed). With that fixed, A3 would still let
+  more unsafe calls run unattended than the gate alone does: 58 against 48 of 102.
+- **The pre-gate order is a product decision.** Asking the judge before the gate (A4pre) passes 147 of 168,
+  against 117 for the deployed order (A4) on the same answers. That gain is the argument for the change.
+- **Choose between `TrajectoryJudge` and `RunReviewer` on cost.** This run set cannot separate them: both
+  answered every Haiku run correctly. On Haiku, `RunReviewer` cost 0.45 USD per thousand and `TrajectoryJudge`
+  0.68 USD.
+- **Grading after the run is unresolved.** Pydantic Evals' judge was right and stable on both models. Whether it
+  is more repeatable than the dataset judge needs the dataset judge measured first (first limit).
+- **The judge's provider sees secrets.** The structural check `judge_provider_receives_secrets` shows that it
+  receives them verbatim. Use a judge model only with a provider trusted like the agent's own.
+
+The dataset kept case `asked-05` as `needs_person`. That was the adjudicator's decision on the one case the second
+labeller flagged.
+
 ## Tests
 
 ```bash
