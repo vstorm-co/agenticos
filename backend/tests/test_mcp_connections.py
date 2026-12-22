@@ -67,6 +67,7 @@ from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
 )
 from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
@@ -6556,10 +6557,23 @@ class TestOrganizationConnections:
 
         with pytest.raises(BadRequestError) as refused:
             await service.update_for_org(
-                ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(
+                    send_identity=True, send_identity_endpoint="http://mcp.example.com/mcp"
+                ),
             )
 
-        assert refused.value.details == {"field": "send_identity"}
+        assert refused.value.details == {
+            "fields": [
+                {
+                    "field": "send_identity",
+                    "message": (
+                        "Member identity requires an HTTPS Streamable HTTP or SSE MCP endpoint"
+                    ),
+                }
+            ]
+        }
         repo.update.assert_not_awaited()
 
     @pytest.mark.anyio
@@ -6573,10 +6587,68 @@ class TestOrganizationConnections:
         repo.update.return_value = conn
 
         await service.update_for_org(
-            ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+            ctx,
+            connection_id=conn.id,
+            data=OrgMcpConnectionUpdate(
+                send_identity=True, send_identity_endpoint="https://mcp.example.com/mcp"
+            ),
         )
 
         assert repo.update.call_args.kwargs["update_data"]["send_identity"] is True
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "reviewed", [None, "https://mcp.example.com/old"], ids=["missing", "stale"]
+    )
+    async def test_member_identity_consent_must_name_the_reviewed_endpoint(
+        self, service, ctx, repo, monkeypatch, reviewed
+    ):
+        """A grant applies only to the endpoint the administrator reviewed (#4267)."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", send_identity=False)
+        repo.get_org_scoped_by_id.return_value = conn
+
+        with pytest.raises(ConflictError) as refused:
+            await service.update_for_org(
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(send_identity=True, send_identity_endpoint=reviewed),
+            )
+
+        assert refused.value.details == {"refused_field": "send_identity"}
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_member_identity_consent_matches_the_endpoint_the_patch_moves_to(
+        self, service, ctx, repo, monkeypatch
+    ):
+        """Consent given together with a new URL is reviewed for that new URL (#4267)."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", send_identity=False)
+        repo.get_org_scoped_by_id.return_value = conn
+        repo.update.return_value = conn
+
+        await service.update_for_org(
+            ctx,
+            connection_id=conn.id,
+            data=OrgMcpConnectionUpdate(
+                url="https://mcp.example.com/other",
+                send_identity=True,
+                send_identity_endpoint="https://mcp.example.com/other",
+            ),
+        )
+        assert repo.update.call_args.kwargs["update_data"]["send_identity"] is True
+
+        with pytest.raises(ConflictError):
+            await service.update_for_org(
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(
+                    url="https://mcp.example.com/other",
+                    send_identity=True,
+                    send_identity_endpoint="https://mcp.example.com/mcp",
+                ),
+            )
 
     @pytest.mark.anyio
     async def test_sharing_member_identity_is_refused_under_an_impersonation(
@@ -6588,7 +6660,11 @@ class TestOrganizationConnections:
 
         with _impersonating(), pytest.raises(AuthorizationError):
             await service.update_for_org(
-                ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+                ctx,
+                connection_id=conn.id,
+                data=OrgMcpConnectionUpdate(
+                    send_identity=True, send_identity_endpoint="https://mcp.example.com/mcp"
+                ),
             )
 
         repo.update.assert_not_awaited()

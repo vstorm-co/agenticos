@@ -373,6 +373,16 @@ class OrgMcpConnectionUpdate(BaseSchema):
         default=None,
         description="Send a signed member assertion to this HTTPS Streamable HTTP or SSE server.",
     )
+    send_identity_endpoint: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2048,
+        description=(
+            "The endpoint the administrator reviewed when changing member identity "
+            "sharing. Required with `send_identity`; the change is refused with a "
+            "conflict when the connection's endpoint (after this patch) differs."
+        ),
+    )
     label: str | None = Field(
         default=None,
         max_length=64,

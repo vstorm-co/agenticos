@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import anyio
 import httpx
 import httpx2
 import jwt
@@ -54,7 +55,7 @@ async def test_opted_in_member_sends_fresh_identity_to_the_org_server(world, mon
         "get_org_scoped_by_id",
         AsyncMock(return_value=world.connection),
     )
-    monkeypatch.setattr(identity.member_repo, "get_active", AsyncMock(return_value=object()))
+    monkeypatch.setattr(identity.member_repo, "get", AsyncMock(return_value=object()))
     get_user = AsyncMock(return_value=viewer)
     monkeypatch.setattr(identity.user_repo, "get_by_id", get_user)
     monkeypatch.setattr(identity.McpIdentityKeys, "signing_key", AsyncMock(return_value=key))
@@ -237,7 +238,7 @@ def _signing(monkeypatch, connection, *, member, user, linked=None):
     monkeypatch.setattr(
         identity.mcp_connection_repo, "get_org_scoped_by_id", AsyncMock(return_value=connection)
     )
-    monkeypatch.setattr(identity.member_repo, "get_active", AsyncMock(return_value=member))
+    monkeypatch.setattr(identity.member_repo, "get", AsyncMock(return_value=member))
     monkeypatch.setattr(identity.user_repo, "get_by_id", AsyncMock(return_value=user))
     monkeypatch.setattr(identity.channel_identity_repo, "get_by_id", AsyncMock(return_value=linked))
     key = identity._new_key(datetime.now(UTC))
@@ -368,13 +369,23 @@ async def test_an_sse_connection_signs_its_stream_and_its_message_posts(monkeypa
 
     async def server(request: httpx2.Request) -> httpx2.Response:
         seen.append(request)
+        if request.method == "GET":
+            return httpx2.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                stream=_OneChunkBody(b"event: endpoint\ndata: /messages?sessionId=abc\n\n"),
+            )
         return httpx2.Response(200)
 
     client = mcp_apps._app_http_client(identity=dispatch)
     client._transport = httpx2.MockTransport(server)
     async with client:
-        await client.get(connection.url)
+        opened = await client.get(connection.url)
+        assert b"endpoint" in opened.content
         await client.post("https://identity.example/messages?sessionId=abc")
+        # Another path on the same origin was never negotiated, so it is refused.
+        with pytest.raises(httpx2.RequestError):
+            await client.post("https://identity.example/other?sessionId=abc")
         with pytest.raises(httpx2.RequestError):
             await client.post("https://elsewhere.example/messages?sessionId=abc")
     assert [request.url.path for request in seen] == ["/sse", "/messages"]
@@ -595,3 +606,96 @@ async def test_a_page_viewer_is_bound_to_the_source_run(world):
 
     assert result is not None
     assert result.subject.run_id == world.source_run.id
+
+
+class _OneChunkBody(httpx2.AsyncByteStream):
+    """An unbuffered stream, as a real SSE response is (a `content=` body is preloaded)."""
+
+    def __init__(self, chunk: bytes) -> None:
+        self._chunk = chunk
+
+    async def __aiter__(self):
+        yield self._chunk
+
+    async def aclose(self) -> None:
+        return None
+
+
+class _OpenSseBody(httpx2.AsyncByteStream):
+    def __init__(self, queue):
+        self._queue = queue
+
+    async def __aiter__(self):
+        yield b"event: endpoint\ndata: /messages/?session_id=abc\n\n"
+        while True:
+            yield await self._queue.receive()
+
+    async def aclose(self) -> None:
+        return None
+
+
+async def test_an_sse_grant_checks_the_stream_and_the_negotiated_messages_separately():
+    """The stream must be the consented URL and messages must go to the endpoint the
+    server negotiated on it, including after the server names another one (#4267)."""
+    sent: list[tuple[str, str]] = []
+    holder: dict = {}
+
+    async def server(request):
+        sent.append((request.method, str(request.url)))
+        if request.method == "GET":
+            send, receive = anyio.create_memory_object_stream(10)
+            holder["send"] = send
+            return httpx2.Response(
+                200, headers={"content-type": "text/event-stream"}, stream=_OpenSseBody(receive)
+            )
+        return httpx2.Response(202)
+
+    client = mcp_apps._app_http_client(endpoint="https://identity.example/sse")
+    client._transport = httpx2.MockTransport(server)
+    async with client:
+        async with client.stream("GET", "https://identity.example/sse") as stream:
+            chunks = stream.aiter_bytes()
+            await anext(chunks)
+            # Before the negotiated endpoint is known, and anywhere else on the origin.
+            with pytest.raises(httpx2.RequestError, match="negotiated message endpoint"):
+                await client.post("https://identity.example/elsewhere", json={})
+            await client.post("https://identity.example/messages/?session_id=abc", json={})
+            # The server moves the message channel: only the new destination is granted.
+            await holder["send"].send(
+                b": keep-alive\n\nevent: message\ndata: {}\n\n"
+                b"event: endpoint\ndata: /messages/?session_id=def\n\n"
+            )
+            await anext(chunks)
+            with pytest.raises(httpx2.RequestError, match="negotiated message endpoint"):
+                await client.post("https://identity.example/messages/?session_id=abc", json={})
+            await client.post("https://identity.example/messages/?session_id=def", json={})
+        # The stream itself may not be redirected to another path on the origin.
+        with pytest.raises(httpx2.RequestError, match="consented stream"):
+            await client.get("https://identity.example/sse/redirected")
+
+    assert ("POST", "https://identity.example/elsewhere") not in sent
+    assert ("GET", "https://identity.example/sse/redirected") not in sent
+    assert sent.count(("POST", "https://identity.example/messages/?session_id=abc")) == 1
+    assert sent.count(("POST", "https://identity.example/messages/?session_id=def")) == 1
+
+
+async def test_an_sse_endpoint_event_on_another_origin_grants_nothing():
+    grant = mcp_apps._SseGrant(httpx2.URL("https://identity.example/sse"))
+    grant.negotiate(grant.stream, "https://other.example/messages/?session_id=abc")
+    assert grant.messages is None
+    grant.negotiate(grant.stream, "/messages/?session_id=abc")
+    assert grant.messages == httpx2.URL("https://identity.example/messages/?session_id=abc")
+
+
+def test_no_dispatch_without_a_subject_or_without_the_opt_in():
+    connection = _connection()
+    assert (
+        identity.McpIdentityDispatch.bind(connection, None, agent_id=uuid4(), agent_name="Ops")
+        is None
+    )
+    connection.send_identity = False
+    subject = identity.McpIdentitySubject(uuid4(), connection.organization_id, uuid4(), "dashboard")
+    assert (
+        identity.McpIdentityDispatch.bind(connection, subject, agent_id=uuid4(), agent_name="Ops")
+        is None
+    )

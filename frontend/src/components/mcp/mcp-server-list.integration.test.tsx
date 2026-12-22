@@ -1499,6 +1499,7 @@ describe("naming a connection something a person can read", () => {
         expect(apiClient.patch).toHaveBeenCalledWith("/mcp-connections/o1", {
           ...(moved ? { url } : {}),
           send_identity: moved || !enabled,
+          send_identity_endpoint: moved ? url : "https://api.githubcopilot.com/mcp/",
         }),
       );
     },

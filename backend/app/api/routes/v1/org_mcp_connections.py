@@ -258,8 +258,11 @@ async def update_org_mcp_connection(
     """Patch a connection.
 
     An empty auth token clears the credential. Enabling member assertions requires
-    an HTTPS Streamable HTTP endpoint. Changing the URL resets consent unless
-    the patch explicitly enables assertions for the new endpoint.
+    an HTTPS Streamable HTTP or SSE endpoint, and `send_identity_endpoint` must
+    name the endpoint the administrator reviewed: if the connection now points
+    elsewhere, the change is refused with a conflict and consent is asked again.
+    Changing the URL resets consent unless the patch explicitly enables
+    assertions for the new endpoint.
     """
     connection = await service.update_for_org(ctx, connection_id=connection_id, data=data)
     return McpConnectionRead.from_model(connection)

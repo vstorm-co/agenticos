@@ -201,15 +201,18 @@ class McpIdentityDispatch:
             linked = await channel_identity_repo.get_by_id(db, subject.channel_identity_id)
             if linked is None or not linked.is_active or linked.user_id != subject.user_id:
                 raise McpIdentityError(message="The MCP member's channel link changed")
-        member = await member_repo.get_active(
+        # The membership itself, not `get_active`: that query drops a membership
+        # whose account is disabled, which would make a disabled member look like
+        # a non-member and send the shared credential instead of refusing.
+        member = await member_repo.get(
             db, organization_id=subject.organization_id, user_id=subject.user_id
         )
-        user = await user_repo.get_by_id(db, subject.user_id) if member is not None else None
         if member is None:
             # Not a member of the organization, such as an app admin running an
             # agent there: there is no member to vouch for, so the request goes
             # with the shared credential alone, as the issue asks (#4267).
             return None
+        user = await user_repo.get_by_id(db, subject.user_id)
         if user is None or not user.is_active:
             raise McpIdentityError(message="The MCP member is no longer active")
         if user.email_verified_at is None:

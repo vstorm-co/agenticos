@@ -20,6 +20,7 @@ import json
 from collections.abc import AsyncIterator, Mapping
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final, TypedDict
+from urllib.parse import urljoin
 from uuid import UUID
 
 import httpx2
@@ -230,24 +231,96 @@ def personal_headers(headers: Mapping[str, str] | None) -> bool:
     )
 
 
+@dataclasses.dataclass
+class _SseGrant:
+    """What an SSE connection's grant covers: the stream it opened, and the message
+    endpoint the server negotiated on that stream, if it has named one."""
+
+    stream: httpx2.URL
+    messages: httpx2.URL | None = None
+
+    def negotiate(self, base: httpx2.URL, data: str) -> None:
+        target = httpx2.URL(urljoin(str(base), data))
+        if (target.scheme, target.host, target.port) != (
+            self.stream.scheme,
+            self.stream.host,
+            self.stream.port,
+        ):
+            self.messages = None
+            return
+        self.messages = target
+
+
+class _SseEndpointWatch(httpx2.AsyncByteStream):
+    """Pass the SSE stream through unchanged and record each `endpoint` event."""
+
+    def __init__(self, stream: httpx2.AsyncByteStream, grant: _SseGrant, base: httpx2.URL) -> None:
+        self._stream = stream
+        self._grant = grant
+        self._base = base
+        self._buffer = b""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        async for chunk in self._stream:
+            self._buffer += chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+            while (split := self._buffer.find(b"\n\n")) != -1:
+                block, self._buffer = self._buffer[:split], self._buffer[split + 2 :]
+                self._event(block)
+            yield chunk
+
+    def _event(self, block: bytes) -> None:
+        kind = b"message"
+        data: list[bytes] = []
+        for line in block.split(b"\n"):
+            name, _, value = line.partition(b":")
+            value = value.removeprefix(b" ")
+            if name == b"event":
+                kind = value
+            elif name == b"data":
+                data.append(value)
+        if kind == b"endpoint" and data:
+            self._grant.negotiate(self._base, b"\n".join(data).decode("utf-8", "replace"))
+
+    async def aclose(self) -> None:
+        await self._stream.aclose()
+
+
 def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:
     """The MCP SDK can follow same-origin redirects. A field grant covers one exact path.
 
-    An SSE connection posts its messages to the endpoint the server names on the
-    same origin, so there the grant covers that origin rather than one path.
+    An SSE connection opens its stream at the consented URL and posts its messages
+    to the endpoint the server names on that stream. Each phase is checked on its
+    own: the stream request must be the consented URL, and a message must go to
+    the endpoint negotiated on the stream, as last named if the server changes it.
     """
     expected = httpx2.URL(url)
-    sse = infer_transport_type_from_url(url) == "sse"
+    sse = _SseGrant(expected) if infer_transport_type_from_url(url) == "sse" else None
 
     async def check(request: httpx2.Request) -> None:
-        if sse:
-            origin = (request.url.scheme, request.url.host, request.url.port)
-            if origin != (expected.scheme, expected.host, expected.port):
-                raise httpx2.RequestError("MCP credentials cannot leave the consented origin")
+        if sse is not None:
+            if request.method == "GET":
+                if request.url != sse.stream:
+                    raise httpx2.RequestError("MCP credentials cannot leave the consented stream")
+            elif sse.messages is None or request.url != sse.messages:
+                raise httpx2.RequestError(
+                    "MCP credentials cannot leave the negotiated message endpoint"
+                )
         elif request.url != expected:
             raise httpx2.RequestError("MCP credentials cannot follow a redirect")
 
     client.event_hooks["request"].append(check)
+    if sse is not None:
+
+        async def watch(response: httpx2.Response) -> None:
+            if (
+                response.request.method == "GET"
+                and response.request.url == sse.stream
+                and response.headers.get("content-type", "").lower().startswith("text/event-stream")
+                and isinstance(response.stream, httpx2.AsyncByteStream)
+            ):
+                response.stream = _SseEndpointWatch(response.stream, sse, response.request.url)
+
+        client.event_hooks["response"].append(watch)
 
 
 def sign_requests(client: httpx2.AsyncClient, identity: McpIdentityDispatch) -> None:

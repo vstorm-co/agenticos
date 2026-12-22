@@ -78,3 +78,51 @@ async def test_rotation_preserves_the_active_key_until_its_replacement_activates
 
     await repo.prune(db, first.publish_until)
     assert await keys.public_keys() == [replacement.public_jwk]
+
+
+async def _identity_connection(db: AsyncSession, org_id) -> McpConnection:
+    connection = McpConnection(
+        name="identity-server",
+        url="https://identity.example/mcp",
+        scope="org",
+        organization_id=org_id,
+        send_identity=True,
+    )
+    db.add(connection)
+    await db.commit()
+    return connection
+
+
+def _bound(connection: McpConnection, user_id, org_id) -> McpIdentityDispatch:
+    dispatch = McpIdentityDispatch.bind(
+        connection,
+        McpIdentitySubject(user_id, org_id, uuid4(), "api"),
+        agent_id=uuid4(),
+        agent_name="Test agent",
+    )
+    assert dispatch is not None
+    return dispatch
+
+
+async def test_a_disabled_member_account_is_refused_by_the_real_member_lookup(
+    db: AsyncSession, authz_world: World
+) -> None:
+    """The membership row stays after deactivation, so the refusal must come from the
+    account state, while a non-member simply gets no assertion (#4267)."""
+    from app.services.mcp_identity import McpIdentityError
+
+    org_id = authz_world.org_a.id
+    connection = await _identity_connection(db, org_id)
+
+    disabled = authz_world.user("P-DEACTIVATED")
+    assert disabled.is_active is False
+    with pytest.raises(McpIdentityError, match="no longer active"):
+        await _bound(connection, disabled.id, org_id).issue()
+
+    outsider = authz_world.user("P-NON-MEMBER")
+    assert await _bound(connection, outsider.id, org_id).issue() is None
+
+    member = authz_world.user("P-OWNER")
+    member.email_verified_at = datetime.now(UTC)
+    await db.commit()
+    assert await _bound(connection, member.id, org_id).issue() is not None

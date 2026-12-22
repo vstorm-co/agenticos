@@ -84,6 +84,7 @@ from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     ExternalServiceError,
     NotFoundError,
 )
@@ -4072,7 +4073,9 @@ class McpConnectionService:
                 url=data.url or db_connection.url,
             )
         update_data: dict[str, Any] = writable(
-            data, over=McpConnection, exclude={"clear_allowed_tools"}
+            data,
+            over=McpConnection,
+            exclude={"clear_allowed_tools", "send_identity_endpoint"},
         )
         # Consent covers the exact configured URL. A replacement requires a
         # fresh explicit opt-in even if the original recipient was opted in.
@@ -4083,12 +4086,26 @@ class McpConnectionService:
         moved = url != db_connection.url
         if moved and db_connection.send_identity and "send_identity" not in update_data:
             update_data["send_identity"] = False
+        if data.send_identity is not None and (
+            data.send_identity_endpoint is None or data.send_identity_endpoint.strip() != url
+        ):
+            # The row is locked, so this is the endpoint the change would apply
+            # to. A grant or withdrawal made for another endpoint - because the
+            # connection was repointed after the administrator opened it - needs
+            # the administrator to look at the current endpoint and consent again.
+            raise ConflictError(
+                message=(
+                    "The server's endpoint is not the one reviewed for member identity. "
+                    "Reload the connection and choose again for its current endpoint."
+                ),
+                details={"refused_field": "send_identity"},
+            )
         if data.send_identity is True:
             refuse_binding_while_impersonating("Sharing member identity with an MCP server")
             if not supported_endpoint(url):
-                raise BadRequestError(
-                    message="Member identity requires an HTTPS Streamable HTTP or SSE MCP endpoint",
-                    details={"field": "send_identity"},
+                raise refused_field(
+                    "send_identity",
+                    "Member identity requires an HTTPS Streamable HTTP or SSE MCP endpoint",
                 )
         if not moved and update_data.get("send_identity") == db_connection.send_identity:
             update_data.pop("send_identity", None)
