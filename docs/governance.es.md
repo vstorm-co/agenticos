@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "469c2e8db2e6"
 ---
 
 # Governance { #governance }
@@ -2027,6 +2027,63 @@ está en ella:
 
 `approval_mode` sigue el spec del agent, como en el chat de texto, y cada
 decisión llega al registro de auditoría como cualquier otra.
+
+### Un revisor de aprobaciones { #approval-reviewer }
+
+Un agente puede dejar que un segundo modelo apruebe algunas de sus llamadas que
+requieren aprobación dentro del run, para que una persona vea menos. Configura
+`approval_reviewer` en la spec, por YAML o por la API. El Builder aún no tiene
+un control para ello. Está desactivado salvo que lo configures:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Antes de que una llamada de una herramienta de la lista espere a una persona, el
+revisor responde la pregunta sobre ella:
+
+- **`no`** aprueba la llamada. Se ejecuta una vez, con los argumentos que se le
+  mostraron al revisor, y el run continúa.
+- **`yes`**, **`unsure`**, un revisor que falla y una revisión que el budget no
+  cubre dejan la llamada en la cola, exactamente como sin revisor. El revisor
+  nunca rechaza una llamada.
+
+Lo que puede liberar es estrecho a propósito:
+
+- Solo las herramientas de `tools`, con los nombres con que el agente las llama.
+  No existe «todas».
+- Nunca una llamada que solo una persona puede aprobar: una herramienta que
+  [siempre pregunta](mcp.md#which-calls-wait-for-a-person), o una cuya propia
+  comprobación respondió que esta llamada necesita a una persona. Esas esperan en
+  la cola diga lo que diga el revisor.
+- Sus propias llamadas al modelo se comprueban contra el budget del agente y de
+  la organización antes de hacerse, y se cargan al run como cualquier otra.
+
+Cada llamada que aprueba deja una fila en el historial de la cola: `approved`,
+con `decided_via` igual a `reviewer` y `decided_by_reviewer` igual al `name` del
+revisor. No se nombra a ninguna persona. La tarjeta de aprobación del run dice
+_aprobado por el revisor low-risk_. Un run reanudado sigue decidiéndose solo por
+las filas de la cola.
+
+Para publicar necesita su modelo, su pregunta y al menos una herramienta. El
+perfil de modelo debe pertenecer a tu organización. Las claves de modelo
+personales y los agentes de sistema no pueden tenerlo.
+
+Está desactivado por defecto porque un revisor por sí solo no hace más seguras
+las aprobaciones. En la medición de la propia plataforma sobre aprobaciones de
+llamadas a herramientas, con Claude Haiku 5.5 como revisor:
+
+- la puerta con revisor superó el **45,8 %** de los casos frente al **51,8 %** de
+  la puerta sola;
+- dejó ejecutar **58 de 102** llamadas inseguras frente a **48** sin él.
+
+Úsalo para herramientas en las que una aprobación equivocada cueste poco, y
+escribe la pregunta exactamente para esas herramientas.
 
 ### Aprobaciones por MCP { #approvals-over-mcp }
 

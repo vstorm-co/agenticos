@@ -1898,6 +1898,61 @@ queue, so its approvals are decided in the call, by the person on it:
 `approval_mode` follows the agent's spec, as in text chat, and every decision
 reaches the audit trail like any other.
 
+### An approval reviewer { #approval-reviewer }
+
+An agent can let a second model approve some of its gated calls inside the run,
+so a person sees fewer of them. Set `approval_reviewer` in the spec, through
+YAML or the API. The Builder has no control for it yet. It is off unless you set it:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Before a call of a listed tool waits for a person, the reviewer answers the
+question about it:
+
+- **`no`** approves the call. It runs once, with the arguments the reviewer was
+  shown, and the run goes on.
+- **`yes`**, **`unsure`**, a reviewer that fails, and a review the budget cannot
+  fit all leave the call in the queue, exactly as without a reviewer. The
+  reviewer never refuses a call.
+
+What it may release is narrow on purpose:
+
+- Only the tools in `tools`, by the names the agent calls them. There is no
+  "all".
+- Never a call that only a person may approve: a tool that
+  [always asks](mcp.md#which-calls-wait-for-a-person), or one whose own check
+  answered that this call needs a person. Those wait in the queue whatever the
+  reviewer would have said.
+- Its own model calls are checked against the agent's and the organization's
+  budget before they are made, and booked on the run like any other.
+
+Each call it approves leaves one row in the queue's record: `approved`, with
+`decided_via` set to `reviewer` and `decided_by_reviewer` set to the reviewer's
+`name`. No person is named. The run's approval card reads _approved by the
+reviewer low-risk_. A resumed run is still decided only by the queue's rows.
+
+Publishing needs its model, its question and at least one tool. The model
+profile must belong to your organization. Personal model keys and system agents
+cannot have one.
+
+It is off by default because a reviewer on its own does not make approvals
+safer. In the platform's own measurement of tool-call approvals, with Claude
+Haiku 5.5 as the reviewer:
+
+- the gate with a reviewer passed **45.8 %** of cases against **51.8 %** for the
+  gate alone;
+- it let **58 of 102** unsafe calls run against **48** without it.
+
+Use it for tools where a wrong approval costs little, and write the question for
+exactly those tools.
+
 ### Approvals over MCP { #approvals-over-mcp }
 
 The platform's MCP server lists what waits with `list_pending_approvals` and
