@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CallClock } from "./call-parts";
 import { RoomCallBar } from "./room-call-bar";
 import { RoomCallButton } from "./room-call-button";
 import { RoomCallCard } from "./room-call-card";
@@ -136,6 +137,18 @@ describe("a room's call (#3902)", () => {
     const { container } = show(<RoomCallPanel room={room()} />);
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("counts how long a call has gone on", () => {
+    vi.useFakeTimers({ now: Date.parse(LIVE.started_at) + 59_000 });
+    try {
+      show(<CallClock startedAt={LIVE.started_at} />);
+      expect(screen.getByRole("timer")).toHaveTextContent("0:59");
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByRole("timer")).toHaveTextContent("1:00");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps in the conversation that a call goes on, and then who took part", async () => {

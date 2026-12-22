@@ -104,6 +104,10 @@ Two things are versioned separately from this file and worth knowing about:
   The original conversation stays intact. (#3563)
 - Update `wcmatch` to 13.0.2, which fixes a denial of service in glob
   matching (CVE-2026-141598).
+- The backend audit excepts one Pillow advisory (CVE-2026-137940) that has no
+  fixed release. It concerns `ImageMath`, which AgenticOS does not use. The
+  exception ends with the next Pillow version; any other advisory still fails
+  the audit.
 - Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
   (GHSA-wp8c-jm64-5g84).
 - The retention sweep now removes the media the `media` capability offloaded

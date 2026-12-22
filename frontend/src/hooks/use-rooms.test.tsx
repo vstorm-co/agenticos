@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useRoomActions, useRoomMembers, useRooms } from "./use-rooms";
+import { useRoomActions, useRoomMembers, useRoomPeople, useRooms } from "./use-rooms";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useOrgStore } from "@/stores/org-store";
 
@@ -76,6 +76,26 @@ describe("useRoomMembers", () => {
 
     await waitFor(() => expect(result.current.members).toEqual([MEMBER]));
     expect(apiClient.get).toHaveBeenCalledWith("/rooms/r-1/members");
+  });
+});
+
+describe("useRoomPeople", () => {
+  it("keys the room's people by id, and says how far they have read", async () => {
+    const readers = [{ ...MEMBER.person, read_at: "2026-12-14T00:00:00Z" }];
+    vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) =>
+      endpoint === "/rooms/r-1/activity" ? { readers } : { items: [MEMBER], total: 1 },
+    );
+    const { result } = renderHook(() => useRoomPeople("r-1"), { wrapper });
+
+    await waitFor(() => expect(result.current.people.get("u-1")).toEqual(MEMBER.person));
+    await waitFor(() => expect(result.current.readers).toEqual(readers));
+  });
+
+  it("asks nothing outside a room", () => {
+    const { result } = renderHook(() => useRoomPeople(undefined), { wrapper });
+
+    expect(result.current.people.size).toBe(0);
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 

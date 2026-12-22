@@ -146,6 +146,18 @@ describe("under a message", () => {
     expect(screen.getByText("Two dates")).toBeVisible();
   });
 
+  it("leaves a call's line to its card", async () => {
+    const held = { id: "c-1", message_id: "m-1", started_at: "2026-12-14T09:00:00Z" };
+    now = activity({ calls: [{ ...held, minutes: 4, people: [GRACE], notes: "" }] });
+    const { container } = render(
+      <MessageWords roomId="r-launch" messageId="m-1" content="Voice call">
+        <p>Voice call</p>
+      </MessageWords>,
+      { wrapper },
+    );
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
   it("draws nothing for a message nobody kept", async () => {
     now = activity({ pins: [mark({ message_id: "m-9" })] });
     const container = under();

@@ -65,8 +65,10 @@ class MockConversation:
         user_id=None,
         is_archived=False,
         organization_id=None,
+        kind="chat",
     ):
         self.id = id or uuid4()
+        self.kind = kind
         self.title = title
         self.user_id = user_id
         self.organization_id = organization_id or TEST_ORG_ID
@@ -949,6 +951,33 @@ class TestConversationServiceListConversations:
         mock_repo.mark_read.assert_awaited_once_with(
             service.db, user_id=reader, conversation_id=conversation.id
         )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("known", [True, False])
+    async def test_reading_a_room_tells_the_people_in_it(
+        self, service: ConversationService, known: bool
+    ) -> None:
+        room = MockConversation(kind="room")
+        reader = SimpleNamespace(
+            id=uuid4(), full_name="Grace", email="g@x.io", avatar_url=None, avatar_color=None
+        )
+        read_at = datetime(2026, 12, 22, tzinfo=UTC)
+        with (
+            patch("app.services.conversation.conversation_repo") as mock_repo,
+            patch("app.services.conversation.chat_room.read", MagicMock()) as told,
+            patch("app.services.conversation.spawn_after_commit") as spawned,
+            patch.object(service, "get_conversation", AsyncMock(return_value=room)),
+        ):
+            mock_repo.mark_read = AsyncMock(return_value=read_at)
+            mock_repo.users_by_id = AsyncMock(return_value={reader.id: reader} if known else {})
+            await service.mark_read(room.id, organization_id=TEST_ORG_ID, user_id=reader.id)
+
+        assert spawned.call_count == told.call_count == int(known)
+        if known:
+            room_id, seen = told.call_args.args
+            assert room_id == str(room.id)
+            assert (seen["name"], seen["user_id"]) == ("Grace", str(reader.id))
+            assert datetime.fromisoformat(seen["read_at"]) == read_at
 
     @pytest.mark.anyio
     async def test_list_conversations_with_pagination(self, service: ConversationService):
