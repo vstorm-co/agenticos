@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "b3664943408f"
 ---
 
 # Workflows { #workflows }
@@ -78,10 +78,9 @@ Karta przeglądarki może przywrócić transfer po odświeżeniu dla tej samej z
 
 ### Wyszukiwanie, nazywanie i wycofywanie workflow { #finding-naming-and-retiring-a-workflow }
 
-Każda karta mówi, co uruchamia workflow i ile ma kroków oraz jak i kiedy poszedł jego
-ostatni przebieg - do pierwszego przebiegu datę edycji. Obwódka wokół ikony jest
-zielona, gdy workflow jest aktywny, bursztynowa dla szkicu i przerywana dla
-zarchiwizowanego; filtr statusu pokazuje te same kolory.
+Na szerokim ekranie karta zaczyna się od pierwszych kroków workflow, najwyżej czterech.
+Kropka przy statusie jest zielona, gdy workflow jest aktywny, bursztynowa dla szkicu
+i szara dla zarchiwizowanego; filtr statusu pokazuje te same kolory.
 
 Nad kartami wyszukiwanie znajduje workflow po nazwie, opisie lub tagach, filtr tagów
 zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo najnowsze

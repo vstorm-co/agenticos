@@ -1,5 +1,5 @@
 ---
-source_sha: "a781a43a77fd"
+source_sha: "f297c21d8129"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -43,6 +43,8 @@ Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, ti
 En el ordenador, el espacio de trabajo ocupa inicialmente el 55% del ancho del chat. Arrastra el separador para ajustar el ancho entre el 35% y el 65%. Las pestañas de la derecha permiten cambiar entre aplicaciones, visualizaciones, navegador, escritorio y archivos. Cada panel tiene su propio título, estado y herramientas. Al cambiar de pestaña se conservan el ancho del panel y la visibilidad de la lista de conversaciones. En el móvil el panel ocupa toda la pantalla y las pestañas aparecen abajo. Toca **Chat** para volver a la conversación.
 
 Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación. Si te desplazas más de media pantalla por encima del mensaje más reciente, una flecha redonda sobre el cuadro de mensaje vuelve a él y sigue de nuevo la conversación.
+
+Las páginas se apoyan en una hoja redondeada junto a la barra lateral. **Nuevo chat** es el botón oscuro en la parte superior de la barra, la página abierta tiene una fila blanca y la bandeja de entrada cuenta lo pendiente en una insignia violeta.
 
 Plegada a su barra de iconos, la navegación conserva abajo la campana, los ajustes y tu avatar y deja la versión de la consola a la columna completa; una actualización sigue apareciendo como una flecha verde. Un grupo plegado es un solo ⋯ que lo abre, y uno abierto, una simple línea.
 
@@ -94,9 +96,11 @@ Compartir usa los mismos campos, menús y filas compactos que el resto de la con
 
 Apps resuelve los destinos disponibles del recorrido antes del primer paso; el contador excluye los controles ausentes. El último paso visible ofrece Finalizar. La ayuda permanece en la cabecera fija del visor incluso con las demás opciones plegadas.
 
-Las galerías de agentes muestran la publicación mediante un anillo alrededor del avatar. Un indicador ámbar pequeño señala lo que requiere atención y permite consultar el motivo al pasar el cursor, enfocar con el teclado o tocar. Las tarjetas de workflow se centran en nombre, descripción, acceso, publicación y acciones existentes; los disparadores, nodos, etiquetas y estadísticas siguen en el editor, los filtros o el historial. Las etiquetas se introducen en un solo campo, conservando el teclado y la prevención de duplicados.
+En una pantalla ancha, las tarjetas empiezan con una imagen de lo que contienen: la cara de un agente, las primeras filas de una tabla, los tipos de archivo de una base de conocimiento, los primeros pasos de un workflow. El estado o el número de documentos aparece en la esquina; en el móvil estas listas son filas sencillas y un anillo alrededor del avatar o del icono muestra el estado.
 
-Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de agentes, workflows, servidores MCP, aplicaciones y datasets muestran su estado con un anillo alrededor del avatar o del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. Las tarjetas se elevan un poco al señalarlas y se hunden al hacer clic.
+Un indicador ámbar pequeño señala lo que requiere atención y permite consultar el motivo al pasar el cursor, enfocar con el teclado o tocar. Las tarjetas de workflow se centran en nombre, descripción, acceso, publicación y acciones existentes; los disparadores, nodos, etiquetas y estadísticas siguen en el editor, los filtros o el historial. Las etiquetas se introducen en un solo campo, conservando el teclado y la prevención de duplicados.
+
+Los catálogos usan espaciado discreto, metadatos neutros y acciones coherentes. Proyectos, bases de conocimiento y datasets conservan acceso, tamaño y vínculos relevantes sin fechas en las tarjetas. Las tarjetas de servidores MCP, aplicaciones y datasets muestran su estado con un anillo alrededor del icono en lugar de una insignia: verde en uso, ámbar si es un borrador o necesita atención, discontinuo si está archivado o desactivado. Al señalar una tarjeta, el estado aparece en una palabra bajo la imagen, y los lectores de pantalla leen la misma palabra. Las tarjetas se elevan un poco al señalarlas y se hunden al hacer clic.
 
 Las tablas se abren en su propia página de inicio en lugar de una galería: una lista con un filtro según de quién son, plantillas, tablas fijadas con vista previa en vivo y una lista de cambios recientes; consulta [la página de inicio de Tablas](virtual-tables.md#tables-home).
 
@@ -1788,7 +1792,7 @@ Los grupos de la barra lateral se expanden y contraen con suavidad, igual que lo
 
 Abre **Ajustes → Perfil → Apariencia → Shades**. La opción predeterminada en modo claro y oscuro es **Soft**. Las demás opciones son **Deep**, **Contrast** y **Classic**. Elige **Classic** para recuperar los colores originales. Con el estilo **Standard** también cambian el fondo, la barra lateral y los paneles. Los demás estilos conservan sus propios fondos. Puedes cambiar los tonos en **Apariencia** en el menú de tu cuenta. El navegador o la aplicación recuerda tu elección en este dispositivo.
 
-Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Inter** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
+Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Geist** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
 
 **API y MCP** se abre en **Clientes MCP**; **Claves API** es la segunda pestaña y `?access=api` lleva directamente a ella. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil es una columna de tarjetas - identidad, contexto de agentes, apariencia, inicio del chat, cuentas de chat y de programación y claves de modelo personales - cuyos formularios comparten una barra de guardado. Olvidar lo que los agentes recuerdan de ti está bajo la eliminación de la cuenta en **Cuenta y seguridad**. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
 

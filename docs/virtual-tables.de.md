@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "800126d7e52a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -100,14 +100,15 @@ Unter **Tabellen** steht Ihr privates Aufgabenboard an erster Stelle, wenn es
 zur Suche und den Filtern passt. Die übrigen Tabellen folgen nach dem Zeitpunkt
 der letzten Änderung, einschließlich Änderungen an Datensätzen. Jede Karte zeigt
 Eigentümer, Ansichten, Größe und wer die Tabelle zuletzt geändert hat. War es ein
-Agent, sehen Sie seinen Namen. Mit **Filters** filtern Sie nach Eigentümer.
+Agent, sehen Sie seinen Namen. Auf breiten Bildschirmen beginnt
+die Karte mit den ersten drei Spalten und den neuesten Datensätzen. Mit **Filters** filtern Sie nach Eigentümer.
 
 Über den passenden Tabellen zeigt **Seiten** Datensätze mit passenden Titeln an,
 die zuletzt geänderten zuerst. Jeder Treffer öffnet sich als [Seite](#record-page).
 Nur Tabellen mit einer Dokumentspalte liefern Treffer.
 
-Die Routen dahinter: `GET /tables?scope=` mit `sort=home` und den Zählern
-`scopes`, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
+Die Routen dahinter: `GET /tables?scope=` mit `sort=home`, den Zählern
+`scopes` und `previews=true` für die ersten Zeilen der Karten, `GET /tables/templates`, `POST /tables` mit `template` sowie `GET /tables/pages?search=` für Seiten nach Titel. Der
 Titel einer Seite ist die erste Textspalte ihrer Tabelle; die Suche liest die 200
 zuletzt geänderten Tabellen.
 

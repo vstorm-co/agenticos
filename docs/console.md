@@ -36,6 +36,8 @@ The chat workspace opens at 55% of the chat width on desktop. Drag the divider t
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
+Pages sit on a rounded sheet beside the sidebar. **New chat** is the dark button at the top of the sidebar, the open page has a white row, and Inbox counts what waits for you in a violet badge.
+
 Collapsed to its icon rail, the navigation keeps the bell, settings and your avatar at the foot and leaves the console version to the full column, where an update still shows as a green arrow; a folded group is a single ⋯ that opens it, an open one a plain rule.
 
 The /chat conversation list starts open, with its fold control, New chat and search at the top. Folding it to its rail is remembered for your account in this browser until you open it again. As space narrows, the conversation list collapses before application navigation. Opening an automatically collapsed sidebar uses a drawer, keeping room for the chat and workspace. Widening the window restores the layout without changing saved preferences.
@@ -84,9 +86,11 @@ Sharing uses the same compact fields, menus and rows as the rest of the console.
 
 Apps resolve which walkthrough targets exist before showing the first step, so its count excludes unavailable controls. The last visible step offers Finish. Help remains in the persistent viewer header even when other options are folded away.
 
-Agent galleries show publication state as a ring round the avatar. Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
+On a wide screen, cards open with a picture of what they hold: an agent's face, a table's first rows, the kinds of file in a knowledge base, a workflow's first steps. The status or the number of documents sits in the corner; on a phone these lists are plain rows, where a ring round the avatar or icon shows the status.
 
-Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. Agent, workflow, MCP server, app and dataset cards show their state as a ring round the avatar or icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards lift a little when pointed at and press in when clicked.
+Needs attention uses a small amber indicator whose reason is available on hover, keyboard focus or tap. Workflow cards focus on name, description, access, publication and existing actions; triggers, nodes, tags and run statistics remain in their editor, filters or history. Tag entry uses one field and preserves keyboard and duplicate handling.
+
+Resource galleries use restrained spacing, neutral metadata and consistent actions. Projects, knowledge bases and datasets retain access, size and relevant resource links without gallery timestamps. MCP server, app and dataset cards show their state as a ring round the icon instead of a status badge: green in use, amber a draft or needing attention, dashed archived or off. Pointing at a card shows the state in a word under the picture, and screen readers read the same word. Cards lift a little when pointed at and press in when clicked.
 
 Tables open on their own home instead of a gallery: one list with a filter by whose they are, templates, pinned tables with a live preview and a list of recent changes; see [the Tables home](virtual-tables.md#tables-home).
 
@@ -1683,7 +1687,7 @@ Sidebar groups expand and collapse smoothly, and so do the chat list's groups an
 
 In **Settings → Profile → Appearance**, choose **Shades**. **Soft** is the default in light and dark modes. The other options are **Deep**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
 
-Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Inter** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
+Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Geist** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

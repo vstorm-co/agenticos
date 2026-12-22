@@ -1,5 +1,5 @@
 ---
-source_sha: "d6aced28bc8e"
+source_sha: "800126d7e52a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -96,13 +96,16 @@ W widoku **Tabele** Twoja prywatna tabela zadań jest pierwsza, jeśli pasuje do
 wyszukiwania i filtrów. Pozostałe tabele są uporządkowane od ostatnio zmienianych.
 Liczą się też zmiany rekordów. Na każdej karcie widać właściciela, widoki, rozmiar
 tabeli i autora ostatniej zmiany. Jeśli był nim agent, zobaczysz jego nazwę.
+Na szerokim ekranie karta zaczyna się od trzech pierwszych kolumn i najnowszych
+rekordów tabeli.
 Opcja **Filters** pozwala zawęzić listę według właściciela.
 
 Nad znalezionymi tabelami w sekcji **Strony** zobaczysz rekordy o pasujących
 tytułach, od ostatnio zmienianych. Każdy wynik otwiera się jako [strona](#record-page).
 Wyniki pochodzą tylko z tabel z kolumną dokumentu.
 
-Trasy za nią: `GET /tables?scope=` z `sort=home` i licznikami `scopes`,
+Trasy za nią: `GET /tables?scope=` z `sort=home`, licznikami `scopes`
+i `previews=true` dla pierwszych wierszy na kartach,
 `GET /tables/templates`, `POST /tables` z `template` oraz `GET /tables/pages?search=` dla stron po tytule.
 Tytułem strony jest pierwsza kolumna tekstowa jej tabeli; wyszukiwanie czyta 200 tabel,
 które zmieniono ostatnio.

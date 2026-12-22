@@ -75,10 +75,9 @@ The tab can restore a transfer after a page refresh for the same signed-in perso
 
 ### Finding, naming and retiring a workflow { #finding-naming-and-retiring-a-workflow }
 
-Each card says what starts the workflow and how many steps it has, and how its last run
-went and when - its edit date until it has run. The ring round its icon is green when it
-is live, amber for a draft and dashed when it is archived; the status filter shows the
-same colours.
+On a wide screen each card opens with the workflow's first steps, up to four. The dot
+beside its status is green when it is live, amber for a draft and grey when it is
+archived; the status filter shows the same colours.
 
 Above the cards, a search finds a workflow by its name, description or tags, a tag
 filter narrows the list to one tag, and the order is the last edit, the name or the

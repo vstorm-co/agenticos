@@ -1,5 +1,5 @@
 ---
-source_sha: "d9f7675f2dbb"
+source_sha: "f1cd4a9e952f"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -239,6 +239,10 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
+- **Navigationsleiste.** Eine Leiste am unteren Bildschirmrand öffnet **Chat**,
+  **Posteingang**, einen neuen Chat, **Agents** und **Mehr**, das vollständige
+  Menü. In einem geöffneten Gespräch, dessen Menü oben liegt, und beim Tippen
+  verschwindet sie. Sie sehen nur Seiten, die Sie öffnen dürfen.
 - **Mobilmenü.** Die schwebenden Schaltflächen öffnen die Navigation und die Chat-Einstellungen. Tippen Sie unter der letzten Antwort auf **Antworten** oder halten Sie den Bereich neben einer Nachricht gedrückt, um die Aktionen zu öffnen. Halten Sie den Text selbst gedrückt, um ihn auszuwählen. Im Kontomenü schließt sich der Abschnitt „Darstellung“, wenn Sie „Sprache“ öffnen, und umgekehrt.
   In der App und im mobilen Browser bietet **Chat** die Suche,
   den Organisationswechsel, einen neuen Chat, den Posteingang und

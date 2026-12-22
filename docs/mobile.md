@@ -219,6 +219,10 @@ while the app is locked.
   browser's previous, next and Done bar; drag the page to put it away.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
+- **Navigation bar.** A bar at the foot of the screen opens **Chat**, **Inbox**, a
+  new chat, **Agents** and **More**, the full menu. It is gone in an open
+  conversation, whose menu is at the top, and while you type. You see only the
+  pages you may open.
 - **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. In the account menu, opening Language closes Appearance and vice versa.
   In the app and in a phone browser, **Chat** keeps search,
   the organization switcher, New chat, Inbox and notifications in reach.

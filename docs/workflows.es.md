@@ -1,5 +1,5 @@
 ---
-source_sha: "f4436d9115c8"
+source_sha: "b3664943408f"
 ---
 
 # Workflows { #workflows }
@@ -85,10 +85,9 @@ con un paso que este despliegue no tiene se rechaza, y no se crea nada.
 
 ### Encontrar, nombrar y retirar un workflow { #finding-naming-and-retiring-a-workflow }
 
-Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, y cómo y cuándo fue su
-última ejecución - la fecha de edición hasta que se ejecute. El anillo alrededor de su
-icono es verde cuando está en vivo, ámbar si es un borrador y discontinuo si está
-archivado; el filtro de estado muestra los mismos colores.
+En una pantalla ancha, cada tarjeta empieza con los primeros pasos del workflow, cuatro
+como máximo. El punto junto al estado es verde cuando está en vivo, ámbar si es un
+borrador y gris si está archivado; el filtro de estado muestra los mismos colores.
 
 Sobre las tarjetas, una búsqueda encuentra un workflow por su nombre, descripción o
 etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última edición,

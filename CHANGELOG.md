@@ -19,6 +19,28 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
+  full menu. It steps aside in an open conversation and while you type.
+- Cards on wide screens show what they hold: an agent's face and status, a
+  table's first rows, the kinds of file and number of documents in a knowledge
+  base, and a workflow's first steps. Phones keep the plain rows.
+- `GET /tables?previews=true` returns each table's first columns and newest
+  records. Knowledge bases list their `file_types`, and workflows their
+  `first_steps`.
+
+### Changed
+
+- The console has a softer look in light and dark: rounder controls and cards,
+  larger titles and fields, a rounded page beside the sidebar and a dark
+  **New chat** button. The other palettes and styles remain in **Appearance**;
+  **Contrast** keeps strong outlines on every control.
+- Text is set in Geist, which also replaces Inter as the default reply font.
+  Ukrainian and Vietnamese stay in Inter.
+- On phones, page search takes the full line under the title, and the create
+  button sits beside the title.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
