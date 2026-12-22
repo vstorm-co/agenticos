@@ -1397,6 +1397,10 @@ opens its wizard to be read, with what was decided on its last step; see
 
 **Organization settings** puts Members, AI & services, Groups, Directory, Budget and approvals, Security, Data retention, Reports, Account activity and Roles in one row. The visible tabs follow your permissions. Members has name and email search, a role filter, and the latest audited action in the workspace. Open a member to see their joining date and the actions available to you. **Edit workspace** opens the name and avatar dialog. The AI & services cards keep drafts when you switch between the Members, Budget and approvals, Security, and AI & services tabs. Existing `?tab=profile`, `?tab=voice`, and `?tab=proactivity` links still open their settings.
 
+To permanently delete a shared workspace you own, open **Organization settings → Security**
+and choose **Delete organization**. Type the organization’s slug to confirm.
+Personal workspaces are exempt from organization deletion.
+
 **Roles** starts with your assigned organization role when available. Choose **All roles** to compare columns. In **Directory**, search by directory group, organization group, or assigned role. **Data retention** distinguishes an inherited period from an explicit request to keep data indefinitely and shows the effective policy alongside it.
 
 Daily briefing & suggestions is one service, configured once rather than through duplicate controls. Its card also shows spending and recent executions. Memory maintenance has its own model and budget. In a new organization both start on, with monitoring, and wait for a model: nothing that calls one runs until it is chosen, and the morning briefing tells whoever may choose it once a day, linking to **AI & services**. AI Architect keeps its availability switch, without an extra Builder action, greeting editor or disclosure. Other services use the same card header, without an icon tile, with disclosures only where they contain editable settings.

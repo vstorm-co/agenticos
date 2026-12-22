@@ -350,7 +350,7 @@ export function useOrganizations() {
   );
 
   const deleteOrg = useCallback(
-    async (id: string) => {
+    async (id: string): Promise<boolean> => {
       try {
         await apiClient.delete(`/orgs/${id}`);
         writeCache((prev) => prev.filter((o) => o.id !== id));
@@ -360,8 +360,10 @@ export function useOrganizations() {
           setActiveOrgId(null);
         }
         toast.success(t("deleted"));
+        return true;
       } catch {
         toast.error(t("failedDelete"));
+        return false;
       }
     },
     [writeCache, setActiveOrgId, t],

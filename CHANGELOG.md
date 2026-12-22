@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Organization owners can permanently delete a shared workspace from
+  **Organization settings → Security** by confirming its slug. (#4291)
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

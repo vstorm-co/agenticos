@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MembersPage from "./page";
@@ -146,7 +147,16 @@ function serve(
       });
     if (url === "/orgs")
       return Promise.resolve({
-        items: [{ id: "org-1", name: "Acme", avatar_color: null, ...configuration }],
+        items: [
+          {
+            id: "org-1",
+            name: "Acme",
+            slug: "acme",
+            is_personal: false,
+            avatar_color: null,
+            ...configuration,
+          },
+        ],
         total: 1,
       });
     if (url.includes("/members")) {
@@ -516,6 +526,91 @@ describe("the members table's role control", () => {
 
     const details = await openMember("peer@acme.test");
     expect(details.getByRole("combobox")).toBeVisible();
+  });
+});
+
+describe("organization deletion in Security", () => {
+  const settings: MyPermissions["permissions"][number] = {
+    permission: Perm.orgSettings,
+    scope: "all",
+  };
+  const ownerPermissions: MyPermissions["permissions"] = [
+    settings,
+    { permission: Perm.orgDelete, scope: "all" },
+  ];
+
+  async function openSecurity() {
+    await mount();
+    const security = await screen.findByRole("link", { name: "Security" });
+    await userEvent.click(security);
+    expect(security).toHaveAttribute("aria-current", "page");
+  }
+
+  async function openDeletion() {
+    await userEvent.click(await screen.findByRole("button", { name: "Delete organization" }));
+    return within(screen.getByRole("dialog", { name: "Delete Acme?" }));
+  }
+
+  it("requires the slug and returns to Organizations only after deletion succeeds", async () => {
+    serve("owner", ownerPermissions);
+    const response = Promise.withResolvers<void>();
+    vi.mocked(apiClient.delete).mockReturnValueOnce(response.promise);
+    await openSecurity();
+
+    const dialog = await openDeletion();
+    const confirm = dialog.getByRole("button", { name: "Delete organization" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(dialog.getByRole("textbox", { name: /type acme/i }), "acme");
+    await userEvent.click(confirm);
+
+    expect(apiClient.delete).toHaveBeenCalledExactlyOnceWith("/orgs/org-1");
+    expect(confirm).toBeDisabled();
+    expect(confirm).toHaveAttribute("aria-busy", "true");
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    expect(replace).not.toHaveBeenCalled();
+
+    await act(async () => response.resolve());
+    expect(replace).toHaveBeenCalledExactlyOnceWith("/orgs");
+  });
+
+  it("hides deletion from an Admin with organization settings access", async () => {
+    serve("admin", [settings]);
+    await openSecurity();
+
+    expect(screen.queryByRole("button", { name: "Delete organization" })).not.toBeInTheDocument();
+  });
+
+  it("hides deletion for a personal organization", async () => {
+    serve("owner", ownerPermissions, { is_personal: true });
+    await openSecurity();
+
+    expect(screen.queryByRole("button", { name: "Delete organization" })).not.toBeInTheDocument();
+  });
+
+  it("cancels without sending a deletion request", async () => {
+    serve("owner", ownerPermissions);
+    await openSecurity();
+
+    const dialog = await openDeletion();
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
+  it("keeps Security and the confirmation open when deletion fails", async () => {
+    serve("owner", ownerPermissions);
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    await openSecurity();
+
+    const dialog = await openDeletion();
+    await userEvent.type(dialog.getByRole("textbox"), "acme");
+    await userEvent.click(dialog.getByRole("button", { name: "Delete organization" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to delete organization"));
+    expect(replace).not.toHaveBeenCalled();
+    expect(dialog.getByRole("button", { name: "Delete organization" })).toBeEnabled();
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 });
 
