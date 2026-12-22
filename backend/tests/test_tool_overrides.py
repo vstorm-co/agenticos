@@ -44,6 +44,7 @@ from app.agents.capabilities import (
     load_builtins,
     register,
 )
+from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import ApprovalGranted, approval_required_tools
 from app.agents.capabilities.context import CONTEXT_FILES_RESOURCE
 from app.agents.factory import build_agent
@@ -52,6 +53,7 @@ from app.agents.spec import AgentSpec
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.context import ContextFile
 from app.services.agent_runner import ApprovalChannel
+from app.services.integrations.catalog import PRODUCTS
 
 SIDE_EFFECTING = "test_overridable_action"
 SIDE_EFFECTING_TOOL = "do_the_thing"
@@ -310,6 +312,58 @@ async def test_room_knowledge_reads_park_even_when_renamed_and_preapproved(
         spec, _model_spec(), organization_id=channel.organization_id, resources=resources
     )
     assert name not in private.approval_required_tools
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("capability_id", [*sorted(PRODUCTS), "channel_actions", "mirage"])
+def test_a_connected_service_asks_before_every_call_in_a_room(capability_id: str) -> None:
+    config = {"mounts": [{"path": "/data/", "backend": "ram"}]} if capability_id == "mirage" else {}
+    [first, *_] = tools = get_capability(capability_id).tools
+    spec = AgentSpec(
+        name="Mailroom",
+        capabilities=[
+            {
+                "id": capability_id,
+                "config": config,
+                "approval": "never",
+                "tool_overrides": {first.id: {"name": "look_it_up"}},
+            }
+        ],
+    )
+    names = {"look_it_up", *(tool.id for tool in tools[1:])}
+
+    room = build_agent(spec, _model_spec(), organization_id=uuid.uuid4(), in_room=True)
+    private = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+    assert names <= room.approval_required_tools
+    assert not {tool.id for tool in tools if tool.read_only} & private.approval_required_tools
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+async def test_reading_the_organizations_mail_in_a_room_parks_past_standing_consent() -> None:
+    spec = AgentSpec(name="Mailroom", capabilities=[{"id": "gmail", "approval": "never"}])
+    channel = ApprovalChannel(
+        organization_id=uuid.uuid4(),
+        agent_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        standing_consent_by=uuid.uuid4(),
+    )
+    built = build_agent(
+        spec,
+        _model_spec(),
+        organization_id=channel.organization_id,
+        run_id=channel.run_id,
+        request_approval=channel,
+        in_room=True,
+    )
+    with built.agent.override(model=_calling_model("gmail_search_threads", {})):
+        result = await built.agent.run("go", deps=built.deps)
+
+    assert isinstance(result.output, DeferredToolRequests)
+    [pending] = channel.requested
+    assert pending.capability_tool_id == "gmail_search_threads"
+    assert pending.always_asks and not pending.standing and channel.parked
 
 
 def _reference_file(mode: str = "inject") -> ContextFile:

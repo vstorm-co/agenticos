@@ -22,8 +22,9 @@ from app.schemas.room_activity import RoomActivity, RoomCallRead, RoomCatchUp, R
 
 pytestmark = pytest.mark.anyio
 
-ROOM, MESSAGE, PERSON = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+ROOM, MESSAGE, PERSON = uuid.UUID(int=1), uuid.UUID(int=2), uuid.UUID(int=3)
 NOW = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
+# Fixed, because the paths name the tests and every xdist worker must agree on them.
 AT = f"/rooms/{ROOM}"
 EMPTY = RoomActivity(pins=[], decisions=[], polls=[], tasks=[], scheduled=[])
 MISSED = RoomCatchUp(

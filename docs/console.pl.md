@@ -1,5 +1,5 @@
 ---
-source_sha: "f9c5b7a1306d"
+source_sha: "5019892e47e9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1397,7 +1397,7 @@ Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich 
 
 Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
 
-Każde wywołanie narzędzia MCP wymaga osobnego zatwierdzenia, również przy odczycie. Tak samo jest za każdym razem, gdy agent lub jego podagent przeszukuje podłączoną kolekcję albo otwiera ilustrację z dokumentu. Ogólna zgoda nie obejmuje tych odczytów. Zanim je zatwierdzisz, sprawdź, co agent zamierza odczytać, bo jego odpowiedź zobaczy cały pokój. Obszar roboczy istnieje tylko na czas jednej odpowiedzi.
+Każde wywołanie narzędzia MCP wymaga osobnego zatwierdzenia, również przy odczycie. Dotyczy to też każdego użycia konta podłączonego przez organizację (na przykład Gmaila lub Slacka), bota w komunikatorze i terminala z podłączonymi folderami. Tak samo jest za każdym razem, gdy agent lub jego podagent przeszukuje podłączoną kolekcję albo otwiera ilustrację z dokumentu. Ogólna zgoda nie obejmuje tych odczytów. Zanim je zatwierdzisz, sprawdź, co agent zamierza odczytać, bo jego odpowiedź zobaczy cały pokój. Obszar roboczy istnieje tylko na czas jednej odpowiedzi.
 
 W pokojach agent i jego pomocnicy mogą korzystać z przypisanych plików kontekstu tylko na żądanie. Nawet pliki z ustawieniem `inject` nie trafiają do początkowych instrukcji. Udostępnienie listy nazw i opisów oraz każdy odczyt pliku wymagają osobnej zgody uprawnionego członka pokoju. Jeśli agent ma wyłączone narzędzie odczytu, pliki te są w pokoju niedostępne.
 

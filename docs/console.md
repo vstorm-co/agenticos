@@ -1365,7 +1365,7 @@ The people in a room write to each other in it. A message goes to every member a
 
 Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used.
 
-Each MCP call requires fresh approval, including reads. The same applies each time the agent or a delegate searches a connected collection or opens a document picture. A blanket approval cannot authorize these reads. Check what the agent will read before you approve, since its answer goes to the whole room. The workspace lasts for one answer.
+Each MCP call requires fresh approval, including reads. So does each call to an account the organization connected (such as Gmail or Slack), to a messaging bot and in the mounted-folder terminal. The same applies each time the agent or a delegate searches a connected collection or opens a document picture. A blanket approval cannot authorize these reads. Check what the agent will read before you approve, since its answer goes to the whole room. The workspace lasts for one answer.
 
 In rooms, the agent and its delegates can use bound context files only on demand. Even files set to `inject` stay out of the initial prompt. Listing names and descriptions and reading a file each require separate approval from a room member with approval rights. If the agent’s read tool is off, these files are unavailable in rooms.
 

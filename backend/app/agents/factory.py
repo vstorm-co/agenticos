@@ -59,6 +59,9 @@ from app.agents.capabilities.budget import (
     SpendLedger,
     SpendLimit,
 )
+from app.agents.capabilities.channel_actions._contract import (
+    CAPABILITY_ID as CHANNEL_ACTIONS_CAPABILITY_ID,
+)
 from app.agents.capabilities.compaction import (
     CONTEXT_GAUGE_RESOURCE,
     MODEL_CONTEXT_WINDOW_RESOURCE,
@@ -81,6 +84,7 @@ from app.agents.capabilities.media import (
     ORGANIZATION_RESOURCE as MEDIA_ORGANIZATION_RESOURCE,
 )
 from app.agents.capabilities.memory_files import MEMORY_FILES_CAPABILITY_ID
+from app.agents.capabilities.mirage import MIRAGE_CAPABILITY_ID
 from app.agents.capabilities.run_limits import TOOL_NAMES_RESOURCE, tool_names_by_id
 from app.agents.capabilities.skills._loader import SkillLoader
 from app.agents.capabilities.system_reminders import (
@@ -146,6 +150,22 @@ logger = logging.getLogger(__name__)
 # capability added to this list without reading it would be the same defect in
 # reverse. Ids rather than a per-capability predicate: three near-identical
 # `*_requested` helpers said the same thing three times.
+_ASKS_IN_ROOMS = frozenset(
+    {
+        "knowledge",
+        "context",
+        CHANNEL_ACTIONS_CAPABILITY_ID,
+        MIRAGE_CAPABILITY_ID,
+        *PRODUCTS,
+    }
+)
+"""Capabilities whose every call needs a fresh decision in a room.
+
+They read with access the room's members need not have, and a member can plant
+the instruction another member's question then runs. Every connected product is
+here through the catalog, so a new one cannot be left out.
+"""
+
 _AUDIENCE_AWARE = frozenset(
     {
         ARTIFACTS_CAPABILITY_ID,
@@ -516,11 +536,12 @@ def build_agent(
     # never has to re-derive it from two sources.
     # A member without access to the agent can still influence its next
     # question in a room. Resolve renames here so scripts and direct calls
-    # both require a fresh decision before reading a collection or context.
+    # both require a fresh decision before reading a collection, context or a
+    # service the organization connected.
     room_reads = frozenset(
         tool.name
         for binding in spec.capabilities
-        if in_room and binding.enabled and binding.id in {"knowledge", "context"}
+        if in_room and binding.enabled and binding.id in _ASKS_IN_ROOMS
         for tool in capability_def(binding.id).effective_tools(binding.tool_overrides)
     )
     approval_required = approval_required_tools(spec) | room_reads
