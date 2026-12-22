@@ -1,5 +1,5 @@
 ---
-source_sha: "8638e01619a1"
+source_sha: "a8a4198ad0ab"
 ---
 
 # Governance { #governance }
@@ -2015,9 +2015,10 @@ decyzja trafia do śladu audytowego jak każda inna.
 ### Recenzent zatwierdzeń { #approval-reviewer }
 
 Agent może pozwolić drugiemu modelowi zatwierdzać część wywołań wymagających
-zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Ustaw
-`approval_reviewer` w spec, przez YAML albo API. Builder nie ma jeszcze do tego
-kontrolki. Bez tego ustawienia recenzent jest wyłączony:
+zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Dodaj go w
+sekcji _Recenzent zatwierdzeń_ w Builderze, obok limitów, którą widzą tylko osoby
+mogące edytować agenta, albo ustaw `approval_reviewer` w spec. Dopóki go nie
+dodasz, jest wyłączony:
 
 ```yaml
 approval_reviewer:

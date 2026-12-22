@@ -1,5 +1,5 @@
 ---
-source_sha: "8638e01619a1"
+source_sha: "a8a4198ad0ab"
 ---
 
 # Governance { #governance }
@@ -2136,8 +2136,9 @@ Entscheidung erreicht den Audit-Trail wie jede andere.
 
 Ein Agent kann ein zweites Modell einige seiner freigabepflichtigen Aufrufe
 innerhalb des Runs freigeben lassen, sodass eine Person weniger davon sieht.
-Setzen Sie `approval_reviewer` in der Spec, über YAML oder die API. Der Builder
-hat dafür noch kein Bedienelement. Ohne diese Einstellung ist er aus:
+Fügen Sie ihn unter _Freigabeprüfer_ im Builder neben den Limits hinzu, was nur
+sieht, wer den Agent bearbeiten darf, oder setzen Sie `approval_reviewer` in der
+Spec. Solange Sie keinen hinzufügen, ist er aus:
 
 ```yaml
 approval_reviewer:
