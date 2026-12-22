@@ -81,6 +81,13 @@ Two things are versioned separately from this file and worth knowing about:
   The original conversation stays intact. (#3563)
 - Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
   (GHSA-wp8c-jm64-5g84).
+- The retention sweep now removes the media the `media` capability offloaded
+  from an expired conversation's history, as deleting the conversation by
+  hand does. Files earlier sweeps left behind stay in storage; the
+  data-protection report counts them among the files no row names.
+- The data-protection report's retention section no longer says nothing is
+  swept on a schedule. Its note names what the daily `apply-retention` job
+  removes for each organization by its own periods.
 
 ### Upgrading
 

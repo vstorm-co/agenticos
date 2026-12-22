@@ -330,6 +330,10 @@ class TestTheSweep:
         monkeypatch.setattr(f"{MODULE}.TaskService.purge_scope", AsyncMock())
         # One active member, matching the budget the table-sweep tests below already assume.
         monkeypatch.setattr(f"{MODULE}.member_repo.count_active_for_org", AsyncMock(return_value=1))
+        # Every locked thread queues its media prefix, so a cleanup is queued on every pass.
+        monkeypatch.setattr(
+            "app.worker.tasks.teardown_tasks.queue_external_state_cleanup", AsyncMock()
+        )
         return mocks
 
     @staticmethod
@@ -456,6 +460,28 @@ class TestTheSweep:
 
         assert queued.await_args.kwargs["required_paths"] == ["chat/a.pdf"]
         assert queued.await_args.args == (service.db, [], [])
+
+    async def test_a_conversations_offloaded_media_go_by_its_prefix(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """What the `media` capability offloaded is content-addressed and named by no
+        row, so a thread with no attachment still has bytes only its prefix can find."""
+        service = _service()
+        organization_id = self._one_organization(monkeypatch, {"conversations": 30})
+        monkeypatch.setattr(f"{MODULE}.deployment_settings_repo.get", AsyncMock(return_value=None))
+        repo = self._repo(monkeypatch, conversations=2)
+        expiring = [uuid.uuid4(), uuid.uuid4()]
+        repo["lock_expiring_conversations"].return_value = expiring
+        queued = self._cleanup(monkeypatch)
+        monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
+
+        await service.sweep(now=NOW)
+
+        assert queued.await_args.kwargs["prefixes"] == [
+            f"media/{organization_id}/{conversation_id}" for conversation_id in expiring
+        ]
+        assert queued.await_args.kwargs["required_paths"] == []
+        assert queued.await_args.kwargs["organization_id"] == organization_id
 
     async def test_generated_media_unlinked_with_a_conversation_stops_counting(
         self, monkeypatch: pytest.MonkeyPatch
