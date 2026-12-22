@@ -106,7 +106,8 @@ export function StepsPreview({
   icons: readonly ComponentType<{ className?: string }>[];
 }) {
   return (
-    <span className="absolute inset-0 flex items-center justify-center">
+    // Below the chip, which a row of four would otherwise run under.
+    <span className="absolute inset-x-0 top-9 bottom-0 flex items-center justify-center">
       {icons.map((Icon, index) => (
         <Fragment key={index}>
           {index > 0 && <span className="bg-foreground/35 h-0.5 w-7.5" />}
