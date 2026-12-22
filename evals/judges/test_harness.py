@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import arms
 import blind
+import httpx2
 import run as runner
 import structural
 from dataset import Dataset, load
@@ -33,6 +34,8 @@ from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.openrouter import OpenRouterModel
+from pydantic_ai.providers.openrouter import OpenRouterProvider
 from report import (
     POLICIES,
     CallAnswers,
@@ -234,6 +237,39 @@ class ProviderTest(unittest.TestCase):
         self.assertEqual(runner.model_family("anthropic:claude-haiku-5-5"), "anthropic")
         for spec in ("openrouter:anthropic/claude-haiku-5.5", "openrouter:openai/gpt-5-mini"):
             self.assertFalse(runner.PROVIDER_SETTINGS[runner.model_family(spec)]["thinking"])
+
+    def test_a_routed_judge_is_sent_its_settings(self) -> None:
+        sent: list[dict[str, object]] = []
+
+        def capture(request: httpx2.Request) -> httpx2.Response:
+            sent.append(json.loads(request.content))
+            return httpx2.Response(400, json={"error": {"message": "captured", "code": 400}})
+
+        client = httpx2.AsyncClient(transport=httpx2.MockTransport(capture))
+        token = current_slot.set(Slot("arm", "case", 0))
+        try:
+            for name in ("anthropic/claude-haiku-5.5", "openai/gpt-5-mini"):
+                routed = OpenRouterModel(
+                    name, provider=OpenRouterProvider(api_key="placeholder", http_client=client)
+                )
+                model = MeteredModel(
+                    routed,
+                    spec=f"openrouter:{name}",
+                    price=ONE_CENT_PER_TOKEN,
+                    budget=Budget(Decimal(100), 10),
+                    ledger=Ledger(),
+                    timeout_s=5,
+                    max_tokens=10,
+                    provider_settings=runner.provider_settings(f"openrouter:{name}"),
+                )
+                with self.assertRaises(ModelHTTPError):
+                    asyncio.run(Agent(model).run("hello"))
+        finally:
+            current_slot.reset(token)
+        haiku, gpt = sent
+        self.assertEqual(haiku["reasoning"], {"effort": "none"})
+        self.assertEqual(haiku["temperature"], 0.0)
+        self.assertEqual(gpt["reasoning"], {"effort": "minimal"})
 
     def test_the_dataset_judge_answers_through_the_eval_runners_tool(self) -> None:
         seen = []

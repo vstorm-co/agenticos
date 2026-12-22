@@ -41,6 +41,7 @@ from metering import (
     split_model,
 )
 from pydantic_ai.models import Model, infer_model
+from pydantic_ai.models.openrouter import OpenRouterModelSettings
 from pydantic_ai.settings import ModelSettings
 from report import (
     CallAnswers,
@@ -149,10 +150,22 @@ def _selected[T: ToolCase | Trajectory](items: list[T], only: list[str] | None) 
     return [item for item in items if not only or item.id in only]
 
 
+ROUTED_OPENAI_REASONING: OpenRouterModelSettings = {"openrouter_reasoning": {"effort": "minimal"}}
+"""OpenRouter maps `thinking=False` to `low` for OpenAI's reasoning models, which still reason."""
+
+
 def model_family(spec: str) -> str:
     """The provider whose settings apply: a router's own name gives way to the model's maker."""
     provider, name = split_model(spec)
     return name.split("/", 1)[0] if provider == "openrouter" and "/" in name else provider
+
+
+def provider_settings(spec: str) -> ModelSettings:
+    """The settings a judge model is asked with: its maker's, plus what its route needs."""
+    settings: ModelSettings = {**PROVIDER_SETTINGS.get(model_family(spec), {})}
+    if split_model(spec)[0] == "openrouter" and model_family(spec) == "openai":
+        settings.update(ROUTED_OPENAI_REASONING)
+    return settings
 
 
 def _model(
@@ -172,7 +185,7 @@ def _model(
         ledger=ledger,
         timeout_s=args.timeout,
         max_tokens=args.max_tokens,
-        provider_settings=PROVIDER_SETTINGS.get(model_family(spec), {}),
+        provider_settings=provider_settings(spec),
     )
 
 
