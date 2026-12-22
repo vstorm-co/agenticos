@@ -25,6 +25,9 @@ Two things are versioned separately from this file and worth knowing about:
   from an expired conversation's history, as deleting the conversation by
   hand does. Files earlier sweeps left behind stay in storage; the
   data-protection report counts them among the files no row names.
+- The data-protection report's retention section no longer says nothing is
+  swept on a schedule. Its note names what the daily `apply-retention` job
+  removes for each organization by its own periods.
 
 ## [1.131.0] - 2026-12-21
 

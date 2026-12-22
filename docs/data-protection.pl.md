@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3bb1956393"
+source_sha: "e02d211d2081"
 ---
 
 # Ochrona danych { #data-protection }
@@ -549,9 +549,14 @@ docker compose exec app agenticos cmd data-protection-report --older-than 365
 Punkt 4 to ten do załączenia. Wypisuje konfigurację i liczby, nigdy treść:
 żadnego tekstu wiadomości, żadnego dokumentu, żadnej wartości sekretu ani jej
 podpowiedzi, a ustawienie trzymające poświadczenie jest raportowane jako
-ustawione albo nieustawione, nie wypisywane. `--older-than` to rozważany okres
-retencji, w dniach, a ostatnia kolumna jego tabeli retencji pokazuje, co ten
-okres już by usunął.
+ustawione albo nieustawione, nie wypisywane.
+
+`--older-than` to rozważany okres retencji, w dniach, a ostatnia kolumna jego
+tabeli retencji liczy to, co jest od niego starsze. Codzienne zadanie `apply-retention` już czyści każdą organizację
+według jej własnych okresów [retencji](governance.md#retention), więc wiersz,
+który nadal jest liczony, należy do organizacji z dłuższym okresem albo bez
+okresu, albo sweep zostawia go celowo. Notka tabeli wymienia magazyny, do
+których sweep sięga.
 
 Jego ostatnia sekcja liczy bajty, których nie nazywa już żaden wiersz. Usunięcie
 konwersacji albo konta odpina teraz ich załączniki po commicie, więc ta ścieżka

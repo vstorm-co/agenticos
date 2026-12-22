@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3bb1956393"
+source_sha: "e02d211d2081"
 ---
 
 # Protección de datos { #data-protection }
@@ -568,9 +568,14 @@ docker compose exec app agenticos cmd data-protection-report --older-than 365
 El punto 4 es el que hay que adjuntar. Imprime configuración y recuentos, nunca
 contenido: ningún texto de mensaje, ningún documento, ningún valor de secreto ni
 pista de uno, y un ajuste que guarda una credencial se informa como definido o no
-definido en vez de imprimirse. `--older-than` es el periodo de retención que se
-está considerando, en días, y la última columna de su tabla de retención es lo
-que ese periodo ya habría eliminado.
+definido en vez de imprimirse.
+
+`--older-than` es el periodo de retención que se está considerando, en días, y
+la última columna de su tabla de retención cuenta lo que es más antiguo que él. La tarea diaria `apply-retention` ya limpia cada
+organización según sus propios periodos de [retención](governance.md#retention),
+así que una fila que sigue contada pertenece a una organización con un periodo
+más largo o sin periodo, o es una que el sweep conserva a propósito. La nota de
+la tabla nombra los almacenes a los que llega el sweep.
 
 Su última sección cuenta los bytes que ya no nombra ninguna fila. Borrar una
 conversación o una cuenta desvincula ahora sus adjuntos tras el commit, así que

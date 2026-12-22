@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3bb1956393"
+source_sha: "e02d211d2081"
 ---
 
 # Datenschutz { #data-protection }
@@ -583,9 +583,14 @@ docker compose exec app agenticos cmd data-protection-report --older-than 365
 Punkt 4 ist der, den man anhängt. Er gibt Konfiguration und Zählungen aus und
 niemals Inhalt: keinen Nachrichtentext, kein Dokument, keinen Secret-Wert und
 keinen Hinweis darauf, und eine Einstellung, die ein Zugangsdatum hält, wird als
-gesetzt oder ungesetzt gemeldet statt ausgegeben. `--older-than` ist die
-betrachtete Aufbewahrungsfrist in Tagen, und die letzte Spalte seiner
-Aufbewahrungstabelle ist das, was diese Frist bereits entfernt hätte.
+gesetzt oder ungesetzt gemeldet statt ausgegeben.
+
+`--older-than` ist die betrachtete Aufbewahrungsfrist in Tagen, und die letzte
+Spalte seiner Aufbewahrungstabelle zählt, was älter ist als sie. Der tägliche Job
+`apply-retention` bereinigt bereits jede Organisation nach ihren eigenen
+[Aufbewahrungsfristen](governance.md#retention), also gehört eine noch gezählte
+Zeile einer Organisation mit längerer oder ohne Frist, oder der Sweep behält sie
+absichtlich. Die Notiz der Tabelle nennt die Speicher, die der Sweep erreicht.
 
 Sein letzter Abschnitt zählt die Bytes, die keine Zeile mehr benennt. Das Löschen
 einer Konversation oder eines Kontos löst deren Anhänge jetzt nach dem Commit, so

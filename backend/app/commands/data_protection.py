@@ -764,9 +764,15 @@ async def _retention(db: AsyncSession, older_than_days: int) -> Section:
     return Section(
         title=f"Retention exposure (older than {older_than_days} days)",
         note=(
-            "Counts only. Nothing here is swept on a schedule yet except "
-            "sandbox_operations, so every number in the last column is data a "
-            "decided retention period would already have removed."
+            "Counts only. The daily apply-retention job sweeps each organization "
+            "by its own periods - organizations.retention_days within the "
+            "deployment's defaults and ceilings: conversations with their files "
+            "and offloaded media, runs (their spend is kept), workspaces, agent "
+            "memory, uploaded documents and published pages. sandbox_operations "
+            "has a sweep of its own; audit entries are never swept. A row in the "
+            "last column belongs to an organization whose period is longer than "
+            "this one or unset, or is one the sweep keeps on purpose, such as a "
+            "conversation with an unfinished run or a synced document."
         ),
         headers=("Store", "Rows", f"Older than {older_than_days}d"),
         rows=rows,
