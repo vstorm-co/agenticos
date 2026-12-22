@@ -30,6 +30,10 @@ is kept in `AdmittedAs` and a git call parked for approval resumes as the same
 person, and `PersonalGithubToken.authority` rechecks the key before every token
 read, so a revoked key or scope refuses the next call.
 
+`MCP_SERVER_POLICY_FILE` applies to git too: the connection is checked against the
+deployment's and the organization's rule before every token read, so an operator who
+blocks GitHub stops git along with the GitHub tools.
+
 ## How the token stays out of reach
 
 - It reaches git only through the call's environment, as `GIT_CONFIG_*`

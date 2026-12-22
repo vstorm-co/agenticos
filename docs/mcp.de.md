@@ -1,5 +1,5 @@
 ---
-source_sha: "27f47ac36a44"
+source_sha: "44e77a635301"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1184,7 +1184,7 @@ Jede Verbindung muss `deployment` erfüllen. Die Regel für die UUID der Organis
 
 Für `mode` gilt `all` (Standard) oder `allow-list` mit Katalogschlüsseln in `keys`. Eigene Adressen benötigen einen exakten Eintrag in `custom_urls` oder `allow_custom: true`. Letzteres erlaubt mit `all` alle Server. Bei Einschränkungen muss die URL genau dem Katalog entsprechen. Ordnen Sie variablen oder privaten Einträgen unter `endpoints` auf oberster Ebene die genaue URL je Katalogschlüssel zu. Speichern Sie hier keine Zugangsdaten.
 
-Die Prüfung gilt für Erstellung, Anmeldung, Tests, Veröffentlichung von Agenten, Workflow-Aufrufe, MCP Apps und Agentenwerkzeuge in Chat und API. Gesperrte Verbindungen behalten ihre Zugangsdaten und können gelöscht werden. Berechtigungen und Netzwerkprüfungen bleiben gültig. Der integrierte Plattformserver und native verbundene Konten bleiben unabhängig.
+Die Prüfung gilt für Erstellung, Anmeldung, Tests, Veröffentlichung von Agenten, Workflow-Aufrufe, MCP Apps und Agentenwerkzeuge in Chat und API. Gesperrte Verbindungen behalten ihre Zugangsdaten und können gelöscht werden. Berechtigungen und Netzwerkprüfungen bleiben gültig. Der integrierte Plattformserver und native verbundene Konten bleiben unabhängig. Die Capability [Git für GitHub](reference/capabilities.md#github-git) verwendet eine persönliche GitHub-Verbindung; eine Regel, die `github` sperrt, stoppt daher auch ihren nächsten Aufruf.
 
 ### Wie der Katalog gepflegt wird { #how-the-catalog-is-kept }
 

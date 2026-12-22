@@ -1074,7 +1074,7 @@ Every connection must pass `deployment`. The organization UUID can narrow that r
 
 Each rule accepts `mode` of `all` (default) or `allow-list` with catalog `keys`. Custom addresses are blocked unless listed exactly in `custom_urls` or permitted by `allow_custom: true`. The latter with `all` permits every server. Restricted catalog connections must match the catalog URL exactly. For variable or private entries set a top-level `endpoints` map from catalog key to exact URL. Keep credentials out of this file.
 
-The check covers creation, sign-in, probes, agent publication, workflow calls, MCP Apps and agent tools in chat and API runs. A blocked connection keeps its credentials and can still be removed. Existing permissions and outbound network checks still apply. The in-process platform server and native connected accounts are separate.
+The check covers creation, sign-in, probes, agent publication, workflow calls, MCP Apps and agent tools in chat and API runs. A blocked connection keeps its credentials and can still be removed. Existing permissions and outbound network checks still apply. The in-process platform server and native connected accounts are separate. The [Git for GitHub](reference/capabilities.md#github-git) capability uses a personal GitHub connection, so a rule that blocks `github` stops its next call too.
 
 ### How the catalog is kept
 

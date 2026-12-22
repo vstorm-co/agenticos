@@ -13834,7 +13834,7 @@ async def test_a_run_for_the_sender_lends_git_their_own_github_connection():
     ):
         await service.prepare(ctx, agent.id, surface=RunSurface.WEB, acts_for_sender=True)
     assert build.call_args.kwargs["resources"][GITHUB_CREDENTIALS] == PersonalGithubToken(
-        user_id=ctx.user_id
+        user_id=ctx.user_id, organization_id=ctx.organization_id
     )
 
 

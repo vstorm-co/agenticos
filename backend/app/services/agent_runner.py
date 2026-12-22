@@ -6641,6 +6641,7 @@ class AgentRunnerService:
 
             resources[GITHUB_CREDENTIALS] = PersonalGithubToken(
                 user_id=personal_mcp_user_id,
+                organization_id=ctx.organization_id,
                 authority=personal_mcp.check if personal_mcp is not None else None,
             )
 
