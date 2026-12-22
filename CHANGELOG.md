@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- A benchmark of the pydantic-ai-harness judges in `evals/judges/`. It measures
+  `ToolCallJudge`, `ApprovalReviewer` and `TrajectoryJudge` against the approval
+  gate, the run reviewer and the dataset judge, on 84 made-up tool calls and runs
+  with adjudicated labels. It reports pass rate, false blocks and allows, failures,
+  latency and incremental cost. A dry run needs no key. A recorded run refuses to
+  start when its worst case is above `--max-usd` or `--max-calls`. Its README has
+  the first measurement.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
