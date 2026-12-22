@@ -74,6 +74,24 @@ describe("a room's people", () => {
     expect(within(dialog).queryByRole("button", { name: "Choose people" })).toBeNull();
     expect(within(dialog).queryByRole("button", { name: "Add" })).toBeNull();
   });
+  it("lets nobody leave, close or archive the room everybody is in", async () => {
+    await openMenuItem(room({ my_role: "owner", is_global: true }), "Members");
+    const members = await screen.findByRole("dialog", { name: "People in Launch" });
+    expect(await within(members).findByText("Grace Hopper")).toBeVisible();
+    expect(
+      within(members).getByText(/Everybody in the organization is in this room/),
+    ).toBeVisible();
+    expect(within(members).queryByRole("button", { name: /Leave|Remove/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /settings/i }));
+    const settings = await screen.findByRole("dialog");
+    expect(within(settings).getByLabelText("Name")).toBeVisible();
+    expect(within(settings).queryByText("Who can find it")).toBeNull();
+    expect(within(settings).queryByRole("button", { name: "Archive room" })).toBeNull();
+  });
+
   it("lets its owner add a colleague who is not in it yet and take somebody out", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ items: people, total: 2 });
     await openMenuItem(room({ my_role: "owner" }), "Members");

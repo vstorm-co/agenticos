@@ -69,6 +69,8 @@ export function RoomsSection({
   if (order === "unread")
     mine.sort((a, b) => Number(b.unread_count > 0) - Number(a.unread_count > 0));
   if (order === "mentions") mine.sort((a, b) => Number(b.mentioned) - Number(a.mentioned));
+  // Everybody's room keeps its place on top, whatever the order.
+  mine.sort((a, b) => Number(b.is_global ?? false) - Number(a.is_global ?? false));
   const mayCreate = can(Perm.roomsCreate);
   const [page, setPage] = useState(0);
   const directory = useRoomDirectory(page);

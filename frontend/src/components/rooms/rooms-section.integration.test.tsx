@@ -507,3 +507,12 @@ describe("the rooms section", () => {
     expect(screen.queryByRole("region", { name: "Direct messages" })).toBeNull();
   });
 });
+
+it("keeps the organization's own room on top, marked as everybody's", async () => {
+  rooms.push(room({ id: "r-global", name: "Zebra", is_global: true, my_role: "member" }));
+  renderSection();
+  const mark = await screen.findByRole("img", { name: "Everybody in the organization" });
+  const first = screen.getAllByRole("listitem")[0]!;
+  expect(first).toContainElement(mark);
+  expect(first).toHaveTextContent("Zebra");
+});

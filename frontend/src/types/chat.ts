@@ -81,6 +81,8 @@ export type TurnFileSource =
 
 export interface ChatMessage {
   roomRemoved?: boolean;
+  /** The room says its sender joined or left; nobody wrote this. */
+  roomEvent?: "joined" | "left";
   /** A synthetic HTTP resume segment, replaced by its persisted run transcript. */
   isLocalContinuation?: boolean;
   /** Submission correlation, retained when the persistence frame was lost. */

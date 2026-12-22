@@ -32928,6 +32928,14 @@
     "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   },
   "rooms": {
+    "global": "Dành cho cả tổ chức",
+    "globalHint": "Mọi người trong tổ chức đều ở trong phòng này. Họ vào phòng cùng tổ chức và rời đi cùng tổ chức.",
+    "events": {
+      "joined": "{names} đã tham gia",
+      "left": "{names} đã rời đi",
+      "more": "{count} người nữa",
+      "somebody": "Một thành viên cũ"
+    },
     "created": "Đã tạo phòng",
     "saved": "Đã lưu phòng",
     "membersAdded": "Đã thêm người",

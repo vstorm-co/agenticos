@@ -32812,6 +32812,14 @@
     "calendarMeetings": "Mostrar reuniões da minha agenda"
   },
   "rooms": {
+    "global": "Para toda a organização",
+    "globalHint": "Todos da organização estão nesta sala. Entram nela com a organização e saem com ela.",
+    "events": {
+      "joined": "{names} {count, plural, one {entrou} other {entraram}}",
+      "left": "{names} {count, plural, one {saiu} other {saíram}}",
+      "more": "mais {count}",
+      "somebody": "Um ex-membro"
+    },
     "created": "Sala criada",
     "saved": "Sala guardada",
     "membersAdded": "Pessoas adicionadas",

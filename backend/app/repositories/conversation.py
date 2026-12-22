@@ -2509,7 +2509,11 @@ async def get_recent_room_messages(
     then the thread's replies; later room messages and other threads are left out.
     Loaded as `get_recent_messages` loads its window, for the same history.
     """
-    query = select(Message).where(Message.conversation_id == conversation_id)
+    query = select(Message).where(
+        Message.conversation_id == conversation_id,
+        # That somebody joined is for the people; a model would read it as an instruction.
+        Message.role != "system",
+    )
     if thread_root_id is None:
         query = query.where(Message.reply_to_message_id.is_(None))
     else:

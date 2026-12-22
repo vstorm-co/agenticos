@@ -32812,6 +32812,14 @@
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   },
   "rooms": {
+    "global": "Voor de hele organisatie",
+    "globalHint": "Iedereen in de organisatie zit in deze ruimte. Je komt erbij met de organisatie en verlaat hem ook zo.",
+    "events": {
+      "joined": "{names} {count, plural, one {doet mee} other {doen mee}}",
+      "left": "{names} {count, plural, one {is vertrokken} other {zijn vertrokken}}",
+      "more": "nog {count}",
+      "somebody": "Een voormalig lid"
+    },
     "created": "Ruimte aangemaakt",
     "saved": "Ruimte opgeslagen",
     "membersAdded": "Personen toegevoegd",

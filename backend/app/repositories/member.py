@@ -344,6 +344,18 @@ async def get_emails_for_users(
     return {row[0]: row[1] for row in result.all()}
 
 
+async def roles_in(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID | None = None
+) -> dict[UUID, str]:
+    """Everybody's role in the organization, or only this person's."""
+    query = select(OrganizationMember.user_id, OrganizationMember.role).where(
+        OrganizationMember.organization_id == organization_id
+    )
+    if user_id is not None:
+        query = query.where(OrganizationMember.user_id == user_id)
+    return dict((await db.execute(query)).all())
+
+
 async def list_member_ids_for(
     db: AsyncSession,
     *,

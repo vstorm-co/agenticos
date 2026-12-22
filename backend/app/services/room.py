@@ -13,6 +13,7 @@ this" would tell somebody outside a private room that it exists.
 
 from collections.abc import Collection
 from pathlib import PurePosixPath
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -27,7 +28,8 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
@@ -62,6 +64,8 @@ MEMBER = "member"
 
 # Charge small posts and each mention for row overhead, as for chat forks.
 _POST_ROW_BYTES = 1024
+
+_LEAVES_WITH_THE_ORGANIZATION = "Everybody in the organization is in this room"
 
 _REQUIRED = {
     "name": "A room needs a name",
@@ -181,6 +185,63 @@ class RoomService:
         self._announce(room)
         return await self._read(ctx, room)
 
+    async def join_global(self, organization_id: UUID, user_id: UUID | None = None) -> None:
+        """Put somebody new to the organization in the room everybody there is in.
+
+        The room is made with everybody already in the organization when it has none
+        yet: with the organization, or with the second person of a personal one. Its
+        owners are the organization's. Only somebody new, given as `user_id`, is said
+        to have joined.
+        """
+        room = await room_repo.global_room(self.db, organization_id)
+        made = False
+        if room is None:
+            await hold_subject(self.db, LockScope.ROOM_CREATION_PER_ORG, organization_id)
+            room = await room_repo.global_room(self.db, organization_id)
+        if room is None:
+            room = await room_repo.create_global(self.db, organization_id)
+            made = True
+        people = await member_repo.roles_in(
+            self.db, organization_id=organization_id, user_id=None if made else user_id
+        )
+        added = await conversation_member_repo.add(
+            self.db,
+            organization_id=organization_id,
+            conversation_id=room.id,
+            roles={
+                person: OWNER if role == OrgRoleName.OWNER else MEMBER
+                for person, role in people.items()
+            },
+        )
+        self._announce(room)
+        if user_id is not None and user_id in added:
+            await self._note(room, [user_id], "joined")
+
+    async def _note(
+        self, room: Conversation, user_ids: Collection[UUID], event: Literal["joined", "left"]
+    ) -> None:
+        """Say in the room that people joined or left it.
+
+        A message of the room's, not of a person's: nobody has it unread, it answers
+        no search, and no agent reads it. Whom it is about is its author, so their name
+        is read as it is now and goes with their account.
+        """
+        for user_id in user_ids:
+            message = await conversation_repo.create_message(
+                self.db,
+                conversation_id=room.id,
+                role="system",
+                content=f"{event.capitalize()} the room",
+                parts=[{"type": "room_event", "status": event}],
+                author_user_id=user_id,
+            )
+            read = await self._posted(message, user_id)
+            spawn_after_commit(
+                self.db,
+                chat_room.message(str(room.id), read.model_dump(mode="json"), socket=""),
+                name="room-membership",
+            )
+
     async def direct(self, ctx: AuthContext, user_id: UUID) -> RoomRead:
         """The conversation this person has with one colleague, begun if there is none.
 
@@ -299,6 +360,9 @@ class RoomService:
             raise _missing(room_id)
         if not administers:
             _require_owner(member, room)
+        if room.is_global and not {"is_archived", "visibility"}.isdisjoint(values):
+            field = "is_archived" if "is_archived" in values else "visibility"
+            raise refused_field(field, "The organization's own room stays open to everybody")
         if (
             values.get("is_archived") is False
             and room.is_archived
@@ -363,6 +427,7 @@ class RoomService:
         )
         if added:
             self._announce(room)
+            await self._note(room, [one for one in wanted if one in added], "joined")
         return await self._members(room)
 
     async def remove_member(self, ctx: AuthContext, room_id: UUID, user_id: UUID) -> None:
@@ -380,6 +445,8 @@ class RoomService:
         _require_owner(member, room)
         if user_id == ctx.subject_id:
             raise refused_field("user_id", "Leave the room instead of removing yourself")
+        if room.is_global:
+            raise BadRequestError(message=_LEAVES_WITH_THE_ORGANIZATION)
         target = await conversation_member_repo.current(
             self.db, conversation_id=room.id, user_id=user_id
         )
@@ -389,6 +456,7 @@ class RoomService:
             )
         await self._remove(target)
         self._announce(room)
+        await self._note(room, [user_id], "left")
 
     async def join(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
         """Join an open room. Somebody already in it is answered with the room.
@@ -411,6 +479,7 @@ class RoomService:
         )
         if added:
             self._announce(room)
+            await self._note(room, [ctx.subject_id], "joined")
         return await self._read(ctx, room)
 
     async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
@@ -430,6 +499,8 @@ class RoomService:
             raise _missing(room_id)
         if room.direct_key is not None:
             raise BadRequestError(message="A conversation between two people cannot be left")
+        if room.is_global:
+            raise BadRequestError(message=_LEAVES_WITH_THE_ORGANIZATION)
         await self._step_out(room, member)
 
     async def remove_message(
@@ -581,7 +652,7 @@ class RoomService:
         thread: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
-            if answered is None or answered.conversation_id != room.id:
+            if answered is None or answered.conversation_id != room.id or answered.role == "system":
                 raise refused_field("reply_to_message_id", "Reply to a message in this room")
             thread = thread_root(answered)
             if await self.thread_agent(ctx.organization_id, room.id, thread) is not None:
@@ -715,6 +786,8 @@ class RoomService:
             return
         await self._remove(current)
         self._announce(room)
+        if room.direct_key is None:
+            await self._note(room, [member.user_id], "left")
         if current.role != OWNER and room.direct_key is None:
             return
         heir = await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
@@ -723,7 +796,7 @@ class RoomService:
             return
         if heir is not None:
             await conversation_member_repo.set_role(self.db, heir, role=OWNER)
-        else:
+        elif not room.is_global:
             # No owner can rename an empty room. Keep its history closed and
             # release its public name without modifying any messages.
             await room_repo.update(
@@ -891,6 +964,7 @@ class RoomService:
                     "description": room.description,
                     "visibility": room.visibility,
                     "is_archived": room.is_archived,
+                    "is_global": room.is_global,
                     "member_count": counts.get(room.id, 0),
                     "my_role": roles.get(room.id),
                     "unread_count": news.get(room.id, (0, False))[0],

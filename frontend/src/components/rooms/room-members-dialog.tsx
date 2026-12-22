@@ -74,7 +74,9 @@ export function RoomMembersDialog({
         <DialogContent className={cn(DIALOG_SCROLL, DIALOG_FORM)}>
           <DialogHeader>
             <DialogTitle>{t("membersOf", { name: room.name })}</DialogTitle>
-            <DialogDescription>{t("membersHint")}</DialogDescription>
+            <DialogDescription>
+              {t(room.is_global ? "globalHint" : "membersHint")}
+            </DialogDescription>
           </DialogHeader>
           {error && (
             <Button type="button" variant="outline" onClick={() => void refetch()}>
@@ -125,7 +127,7 @@ export function RoomMembersDialog({
                   {person.name}
                 </span>
                 {role === "owner" && <Badge variant="secondary">{t("owner")}</Badge>}
-                {owner && person.user_id !== me && (
+                {owner && !room.is_global && person.user_id !== me && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -144,15 +146,17 @@ export function RoomMembersDialog({
               </li>
             ))}
           </ul>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              className="text-destructive-ink hover:text-destructive-ink"
-              onClick={() => setLeaving(true)}
-            >
-              {t("leave")}
-            </Button>
-          </DialogFooter>
+          {!room.is_global && (
+            <DialogFooter>
+              <Button
+                variant="outline"
+                className="text-destructive-ink hover:text-destructive-ink"
+                onClick={() => setLeaving(true)}
+              >
+                {t("leave")}
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
       <ConfirmDialog

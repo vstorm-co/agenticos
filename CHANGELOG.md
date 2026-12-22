@@ -31,6 +31,9 @@ Two things are versioned separately from this file and worth knowing about:
   between different networks need a STUN or TURN server
   (`ROOM_CALL_STUN_URLS`, `ROOM_CALL_TURN_URLS`,
   `ROOM_CALL_TURN_SECRET`).
+- Everybody in an organization shares a **Global** room, there from the
+  organization's first day. People join it with the organization and leave
+  it with the organization. Every room now says who joined and who left.
 - Write to one colleague under **Direct messages** in Rooms or from their
   card.
 - See which agent has a room's work and which answers next. Anybody in
@@ -89,6 +92,10 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0503_room_message_removal.py` for personal dismissals and shared
   removal markers. Rolling back clears dismissals. It cannot restore
   withdrawn content or deleted attachments.
+- Apply `0504_room_activity.py`, then `0505_global_room.py`. The second one
+  opens a room named **Global** in every shared organization and puts all of
+  its members in it, with the organization's owners as the room's owners. If
+  an open room already has that name, the new one is **Global 2**.
 
 ## [1.131.0] - 2026-12-21
 

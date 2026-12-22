@@ -98,6 +98,17 @@ class Conversation(Base, TimestampMixin):
             "direct_key IS NULL OR (kind = 'room' AND visibility = 'private')",
             name="ck_conversation_direct",
         ),
+        # One room holds the whole organization, for as long as there is one.
+        Index(
+            "uq_conversation_global",
+            "organization_id",
+            unique=True,
+            postgresql_where=text("is_global"),
+        ),
+        CheckConstraint(
+            "NOT is_global OR (kind = 'room' AND visibility = 'open' AND NOT is_archived)",
+            name="ck_conversation_global",
+        ),
         # Conflicts on private names would reveal rooms to non-members.
         Index(
             "uq_conversation_room_name",
@@ -198,6 +209,11 @@ class Conversation(Base, TimestampMixin):
     """A room's `open` (anyone in the organization may find and join it) or
     `private` (members add people). Null for everything that is not a room.
     Either way only members read and write it."""
+    is_global: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    """The organization's own room: everybody joins it with the organization and
+    leaves it with the organization, never on their own."""
     direct_key: Mapped[str | None] = mapped_column(String(73), nullable=True)
     """The two people of a direct conversation, ids in order; null for a room.
 

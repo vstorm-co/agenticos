@@ -30,9 +30,12 @@ export function RoomFields({
   onChange,
   errors,
   creating = false,
+  open = false,
   children,
 }: {
   creating?: boolean;
+  /** The organization's own room is open to everybody and stays so. */
+  open?: boolean;
   children?: ReactNode;
   idPrefix: string;
   draft: RoomDraft;
@@ -71,21 +74,23 @@ export function RoomFields({
         />
       </FormField>
       {!creating && description}
-      <div className="space-y-1.5">
-        <Label id={visibilityLabel}>{t("whoFindsIt")}</Label>
-        <ChoiceGroup
-          labelledBy={visibilityLabel}
-          value={draft.visibility}
-          onChange={(visibility) => onChange({ ...draft, visibility })}
-          options={[
-            { value: "open", label: t("open"), icon: Hash },
-            { value: "private", label: t("private"), icon: Lock },
-          ]}
-        />
-        <p className="text-muted-foreground text-xs">
-          {draft.visibility === "open" ? t("openHint") : t("privateHint")}
-        </p>
-      </div>
+      {!open && (
+        <div className="space-y-1.5">
+          <Label id={visibilityLabel}>{t("whoFindsIt")}</Label>
+          <ChoiceGroup
+            labelledBy={visibilityLabel}
+            value={draft.visibility}
+            onChange={(visibility) => onChange({ ...draft, visibility })}
+            options={[
+              { value: "open", label: t("open"), icon: Hash },
+              { value: "private", label: t("private"), icon: Lock },
+            ]}
+          />
+          <p className="text-muted-foreground text-xs">
+            {draft.visibility === "open" ? t("openHint") : t("privateHint")}
+          </p>
+        </div>
+      )}
       {children}
       {creating && (
         <NativeDisclosure ref={advanced}>

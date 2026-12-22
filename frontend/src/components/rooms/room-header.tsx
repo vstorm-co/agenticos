@@ -5,8 +5,6 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
   ChevronDown,
-  Hash,
-  Lock,
   MoreHorizontal,
   Phone,
   Plus,
@@ -31,6 +29,7 @@ import type { Agent } from "@/types/agents";
 import type { Room } from "@/types/room";
 
 import { RoomCallButton, useJoinRoomCall } from "./room-call-button";
+import { RoomIcon } from "./room-icon";
 import { RoomMembersDialog } from "./room-members-dialog";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
@@ -69,13 +68,7 @@ export function RoomHeader({
   const counts = t("header.counts", { people: room.member_count, agents: agents.length });
   const joinCall = useJoinRoomCall(room);
   const inCall = useRoomCallStore((state) => state.room?.id === room.id);
-  const visibility = room.direct ? (
-    <PersonFace person={room.direct} className="size-5 shrink-0 text-[8px]" />
-  ) : room.visibility === "private" ? (
-    <Lock role="img" aria-label={t("private")} className="size-4 shrink-0" />
-  ) : (
-    <Hash className="size-4 shrink-0" aria-hidden />
-  );
+  const visibility = <RoomIcon room={room} className="size-4" />;
   const actions = (
     <>
       <DropdownMenu>

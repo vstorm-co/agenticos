@@ -78,6 +78,38 @@ async def create(
     return room
 
 
+async def global_room(db: AsyncSession, organization_id: UUID) -> Conversation | None:
+    """The room everybody in the organization is in, or `None` before it has one."""
+    return await db.scalar(
+        select(Conversation).where(
+            Conversation.organization_id == organization_id, Conversation.is_global
+        )
+    )
+
+
+async def create_global(db: AsyncSession, organization_id: UUID) -> Conversation:
+    """The organization's own room, under the first free name.
+
+    Opening rooms is serialized by the organization's lock, so no other room takes
+    the name, and no second one is made, before this commits.
+    """
+    name, number = "Global", 1
+    while await name_taken(db, organization_id=organization_id, name=name):
+        number += 1
+        name = f"Global {number}"
+    room = Conversation(
+        organization_id=organization_id,
+        kind="room",
+        title=name,
+        visibility="open",
+        is_global=True,
+    )
+    db.add(room)
+    await db.flush()
+    await db.refresh(room)
+    return room
+
+
 async def direct(db: AsyncSession, *, organization_id: UUID, key: str) -> Conversation | None:
     """The conversation of the two people `key` names, held, or `None` before their first."""
     return await db.scalar(

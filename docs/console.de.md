@@ -1,5 +1,5 @@
 ---
-source_sha: "5019892e47e9"
+source_sha: "da486f3dd76d"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1469,6 +1469,10 @@ Durchsuchen Sie die Liste nach Namen. **Filtern und sortieren** neben der Übers
 - **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen und wählen Sie, wer ihn finden kann; eine Beschreibung steht unter **Erweiterte Optionen**. **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
 - **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. Die Liste enthält immer alle Räume, denen Sie angehören. Die Schaltfläche ist deaktiviert, wenn es keinen Raum zum Beitreten gibt.
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
+
+**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern.
+
+Ein Raum meldet in einer unauffälligen Zeile zwischen den Nachrichten, wer beigetreten ist und wer ihn verlassen hat; mehrere Personen, die zusammen kommen, teilen sich eine Zeile. Diese Zeilen zählen nicht als ungelesen, und im Raum gefragte Agenten sehen sie nicht.
 
 Offene Räume haben innerhalb der Organisation eindeutige Namen. Private Räume können wie andere Räume heißen. Wenn Sie einen privaten Raum öffnen, wählen Sie einen Namen, den noch kein offener Raum verwendet.
 

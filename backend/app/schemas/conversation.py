@@ -139,6 +139,7 @@ class MessagePart(BaseSchema):
         "mention",
         "phone_call",
         "model_setup",
+        "room_event",
     ] = Field(description="What this entry is.")
     text: str | None = Field(
         default=None,
@@ -192,7 +193,11 @@ class MessagePart(BaseSchema):
         description="What that workflow was called when it answered, for a `workflow_run` entry.",
     )
     status: str | None = Field(
-        default=None, description="How the run ended, for a `workflow_run` entry."
+        default=None,
+        description=(
+            "How the run ended, for a `workflow_run` entry; `joined` or `left`, for a "
+            "`room_event` about the message's sender."
+        ),
     )
     error: str | None = Field(
         default=None, description="Why the run failed, for a failed `workflow_run` entry."

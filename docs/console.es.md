@@ -1,5 +1,5 @@
 ---
-source_sha: "5019892e47e9"
+source_sha: "da486f3dd76d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1436,6 +1436,10 @@ Busca en la lista por nombre. **Filter and sort**, junto al encabezado, muestra 
 - **Nueva sala** abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
 - **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. El botón está desactivado cuando no hay ninguna sala a la que unirse.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
+
+**Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción.
+
+Una sala dice quién se ha unido y quién ha salido en una línea discreta entre los mensajes; varias personas que llegan juntas comparten línea. Estas líneas no cuentan como no leídas, y los agentes consultados en la sala no las ven.
 
 Las salas abiertas tienen nombres únicos en la organización. Las salas privadas pueden compartir nombre con otras salas. Para abrir una sala privada, elige un nombre que no use ninguna sala abierta.
 

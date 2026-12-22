@@ -828,3 +828,18 @@ describe("a question whose run failed before it answered", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });
+
+it("draws what the room says about its people in one line, apart from the messages", () => {
+  const came = (name: string): ChatMessage => ({
+    id: name,
+    role: "system",
+    content: "",
+    timestamp: new Date("2026-12-22T10:00:00Z"),
+    roomEvent: "joined",
+    sender: { user_id: name, name, has_avatar: false, avatar_color: null },
+  });
+  state.rendered = [];
+  render(<MessageList messages={[came("Ada"), came("Grace")]} />);
+  expect(document.querySelectorAll("[data-room-event]")).toHaveLength(1);
+  expect(state.rendered).toEqual([]);
+});

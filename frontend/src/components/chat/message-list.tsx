@@ -15,6 +15,7 @@ import { dayLabel, startsAStretch } from "@/lib/day-separator";
 import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
+import { eventRun, RoomEventLine } from "@/components/rooms/room-event-line";
 import { MessageItem } from "./message-item";
 import { ThreadLink, useRoomThreads, type RoomThreads } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
@@ -355,10 +356,14 @@ function Transcript({
       {layout.map(({ message, ...row }, index) => (
         <Fragment key={message.renderKey ?? message.id}>
           {/* Never inside a turn: a run that crossed midnight is still one answer. */}
-          {!row.continuesTurn && startsAStretch(timestamps, index, previousTimestamp) && (
-            <DaySeparator at={message.timestamp} now={now} />
-          )}
-          {message.roomRemoved ? (
+          {!row.continuesTurn &&
+            !message.roomEvent &&
+            startsAStretch(timestamps, index, previousTimestamp) && (
+              <DaySeparator at={message.timestamp} now={now} />
+            )}
+          {message.roomEvent ? (
+            <RoomEventLine messages={eventRun(messages, index) ?? []} />
+          ) : message.roomRemoved ? (
             <p
               data-message-id={message.id}
               className="text-muted-foreground py-3 ps-11 text-sm italic"

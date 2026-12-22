@@ -21,6 +21,8 @@ export interface Room {
   member_count: number;
   /** The reader's role in the room; null when they are not in it. */
   my_role: RoomRole | null;
+  /** The room everybody in the organization is in; nobody leaves, closes or archives it. */
+  is_global?: boolean;
   /** Messages since the reader last opened it, their own left out; 0 outside it. */
   unread_count: number;
   /** Whether one of those unread messages names the reader. */

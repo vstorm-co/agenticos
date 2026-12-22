@@ -32242,6 +32242,14 @@
     "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
   },
   "rooms": {
+    "global": "Für die ganze Organisation",
+    "globalHint": "In diesem Raum sind alle aus der Organisation. Man tritt ihm mit der Organisation bei und verlässt ihn mit ihr.",
+    "events": {
+      "joined": "{names} {count, plural, one {ist beigetreten} other {sind beigetreten}}",
+      "left": "{names} {count, plural, one {hat den Raum verlassen} other {haben den Raum verlassen}}",
+      "more": "{count} weitere",
+      "somebody": "Ein ehemaliges Mitglied"
+    },
     "created": "Raum erstellt",
     "saved": "Raum gespeichert",
     "membersAdded": "Personen hinzugefügt",

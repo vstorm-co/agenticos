@@ -29709,6 +29709,14 @@
     "calendarMeetings": "Takvimimdeki toplantıları göster"
   },
   "rooms": {
+    "global": "Tüm kuruluş için",
+    "globalHint": "Kuruluştaki herkes bu odadadır. Odaya kuruluşla birlikte katılır, kuruluşla birlikte ayrılırlar.",
+    "events": {
+      "joined": "{names} katıldı",
+      "left": "{names} ayrıldı",
+      "more": "{count} kişi daha",
+      "somebody": "Eski bir üye"
+    },
     "created": "Oda oluşturuldu",
     "saved": "Oda kaydedildi",
     "membersAdded": "Kişiler eklendi",

@@ -32512,6 +32512,14 @@
     "calendarMeetings": "显示我日历中的会议"
   },
   "rooms": {
+    "global": "面向整个组织",
+    "globalHint": "组织中的每个人都在此房间中。成员随组织加入，也随组织离开。",
+    "events": {
+      "joined": "{names} 加入了房间",
+      "left": "{names} 离开了房间",
+      "more": "另外 {count} 人",
+      "somebody": "前成员"
+    },
     "created": "房间已创建",
     "saved": "房间已保存",
     "membersAdded": "已添加成员",

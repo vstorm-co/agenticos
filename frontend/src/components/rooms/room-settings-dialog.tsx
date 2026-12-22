@@ -94,16 +94,19 @@ export function RoomSettingsDialog({
               setErrors({});
             }}
             errors={errors}
+            open={room.is_global}
           />
         </fieldset>
-        <DialogFooter className="sm:justify-between">
-          <Button
-            variant="outline"
-            disabled={update.isPending}
-            onClick={() => void save({ is_archived: true })}
-          >
-            {t("archive")}
-          </Button>
+        <DialogFooter className={room.is_global ? undefined : "sm:justify-between"}>
+          {!room.is_global && (
+            <Button
+              variant="outline"
+              disabled={update.isPending}
+              onClick={() => void save({ is_archived: true })}
+            >
+              {t("archive")}
+            </Button>
+          )}
           <Button
             disabled={
               Object.keys(pending).length === 0 || draft.name.trim() === "" || update.isPending

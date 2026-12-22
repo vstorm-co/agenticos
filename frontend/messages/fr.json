@@ -30967,6 +30967,14 @@
     "calendarMeetings": "Afficher les réunions de mon agenda"
   },
   "rooms": {
+    "global": "Pour toute l’organisation",
+    "globalHint": "Tous les membres de l’organisation sont dans ce salon. On le rejoint avec l’organisation et on le quitte avec elle.",
+    "events": {
+      "joined": "{names} {count, plural, one {a rejoint le salon} other {ont rejoint le salon}}",
+      "left": "{names} {count, plural, one {a quitté le salon} other {ont quitté le salon}}",
+      "more": "{count} autres",
+      "somebody": "Un ancien membre"
+    },
     "created": "Salon créé",
     "saved": "Salon enregistré",
     "membersAdded": "Personnes ajoutées",

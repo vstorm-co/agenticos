@@ -117,6 +117,13 @@ class RoomRead(BaseSchema):
     mentioned: bool = Field(
         default=False, description="Whether one of those unread messages names the reader"
     )
+    is_global: bool = Field(
+        default=False,
+        description=(
+            "Whether this is the organization's own room, which everybody is in and nobody "
+            "leaves, closes or archives"
+        ),
+    )
     direct: ChatPerson | None = Field(
         default=None,
         description="The other person, where this is a conversation between two; null for a room",

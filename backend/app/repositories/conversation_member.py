@@ -96,8 +96,8 @@ def is_member(user_id: UUID) -> ColumnElement[bool]:
 
 async def add(
     db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, roles: Mapping[UUID, str]
-) -> bool:
-    """Whether anyone joined. A repeated invite keeps the current role."""
+) -> set[UUID]:
+    """Add these people and say who was not in it before. A repeated invite keeps the role."""
     result = await db.execute(
         pg_insert(ConversationMember)
         .values(
@@ -116,7 +116,7 @@ async def add(
         )
         .returning(ConversationMember.user_id)
     )
-    return result.first() is not None
+    return set(result.scalars())
 
 
 async def room_recipients(

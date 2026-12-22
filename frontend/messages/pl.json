@@ -32695,6 +32695,14 @@
     "calendarMeetings": "Pokazuj spotkania z kalendarza"
   },
   "rooms": {
+    "global": "Dla całej organizacji",
+    "globalHint": "W tym pokoju są wszyscy z organizacji. Dołączają do niego razem z organizacją i razem z nią go opuszczają.",
+    "events": {
+      "joined": "{names} {count, plural, one {dołącza} few {dołączają} many {dołączają} other {dołączają}}",
+      "left": "{names} {count, plural, one {opuszcza pokój} few {opuszczają pokój} many {opuszczają pokój} other {opuszczają pokój}}",
+      "more": "jeszcze {count}",
+      "somebody": "Były członek"
+    },
     "created": "Pokój utworzony",
     "saved": "Pokój zapisany",
     "membersAdded": "Dodano osoby",

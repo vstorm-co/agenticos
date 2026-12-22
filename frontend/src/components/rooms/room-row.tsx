@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Hash, Lock, MoreVertical, Settings2, UsersRound } from "lucide-react";
+import { MoreVertical, Settings2, UsersRound } from "lucide-react";
 
+import { RoomIcon } from "./room-icon";
 import { RoomMembersDialog } from "./room-members-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
 import {
@@ -13,7 +14,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { PersonFace } from "@/components/chat/person-face";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
 
@@ -43,17 +43,7 @@ export function RoomRow({
           current && "bg-muted font-medium",
         )}
       >
-        {room.direct ? (
-          <PersonFace person={room.direct} className="size-5 shrink-0 text-[8px]" />
-        ) : room.visibility === "private" ? (
-          <Lock
-            role="img"
-            aria-label={t("private")}
-            className="text-muted-foreground size-3.5 shrink-0"
-          />
-        ) : (
-          <Hash className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-        )}
+        <RoomIcon room={room} className="text-muted-foreground size-3.5" />
         <span className="min-w-0 flex-1 truncate">{room.name}</span>
         {/* What arrived while the reader was elsewhere; not on the open room,
             which is being read as it arrives. */}

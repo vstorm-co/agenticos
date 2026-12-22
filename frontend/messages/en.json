@@ -32928,6 +32928,14 @@
     "calendarMeetings": "Show meetings from my calendar"
   },
   "rooms": {
+    "global": "Everybody in the organization",
+    "globalHint": "Everybody in the organization is in this room. People join it with the organization and leave with it.",
+    "events": {
+      "joined": "{names} joined",
+      "left": "{names} left",
+      "more": "{count} more",
+      "somebody": "A former member"
+    },
     "created": "Room created",
     "saved": "Room saved",
     "membersAdded": "People added",
