@@ -1,5 +1,5 @@
 ---
-source_sha: "e65e6da9a904"
+source_sha: "57cbdb8b3b16"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1936,6 +1936,10 @@ Una base de conocimiento suele conservar todas las ediciones de un documento, ca
 **Una búsqueda lee solo la edición actual.** Las ediciones anteriores de un documento agrupado se dejan fuera en la propia consulta, antes de elegir los mejores pasajes, así que no ocupan lugar en los resultados. Esto vale igual para la herramienta del agente, `POST /rag/search` y el paso Knowledge search de un workflow. Un archivo sin grupo siempre se busca, por lo que una base sin grupos responde como antes.
 
 La edición actual se elige antes que los demás filtros: un intervalo de fechas en el que solo cae una edición anterior no encuentra nada, en lugar de texto obsoleto. `filters.parent_doc_id` nombra un documento almacenado y lo lee, sea la edición que sea. El comando `rag-search` del operador lee todas las ediciones.
+
+**`document` y `edition` buscan en un solo documento.** Los aceptan la herramienta del agente, `POST /rag/search` y el paso Knowledge search. `document` es el nombre de un documento, el de un archivo o parte de uno de ellos; no importan las mayúsculas, los espacios, `-` ni `_`. Solo, lee la edición actual, y `edition` elige otra por su etiqueta. Un nombre que encaja con varios documentos o con ninguno nunca se adivina: la API responde 400 con los nombres que funcionan en `details.names`. `document` no se puede combinar con `filters.parent_doc_id`.
+
+`older_editions` en la respuesta nombra los documentos de los resultados cuyas ediciones anteriores se dejaron fuera, como mucho cinco con diez ediciones cada uno.
 
 `GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un token. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
 

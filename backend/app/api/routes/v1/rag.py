@@ -61,6 +61,7 @@ from app.core.permissions import Perm
 from app.schemas.rag import (
     EmbeddingModelsResponse,
     EndpointEmbeddingModels,
+    OlderEditions,
     RAGCollectionInfo,
     RAGCollectionList,
     RAGDocumentList,
@@ -327,6 +328,11 @@ async def search_documents(
     Every collection named is resolved before the first vector is read, and one
     the caller cannot reach refuses the whole search rather than being dropped
     from it - see `CollectionAccessService.readable_all`.
+
+    A document kept in several editions is read in its current one, and
+    `older_editions` says which others there are. `document` searches one document
+    and `edition` another edition of it. `filters.parent_doc_id` reads the stored
+    document it names, whichever edition that is.
     """
     names = request.collection_names or [request.collection_name]
     # The authorized knowledge base for each name carries the scope its rows are
@@ -334,7 +340,6 @@ async def search_documents(
     # was authorized for, not a same-named base the store would otherwise resolve
     # without checking resource access (#1684, #2537).
     kbs = await access.readable_all(ctx, names)
-    collections = [kb.collection_name for kb in kbs]
     # One scope per base, built from *its own* vector scope - `AppScope` for a
     # base with no tenant, `TenantScope` for an org one, each naming the base -
     # never from `ctx.organization_id` directly, which cannot match an app-scoped
@@ -343,26 +348,35 @@ async def search_documents(
     # supplied filter can only narrow, never widen, access (FA-039 §2.2).
     scopes = {kb.collection_name: scope_for(kb.vector_scope) for kb in kbs}
     filters = resolve_legacy_filter(request.filter, request.filters)
-    if len(collections) > 1:
+    reading = await retrieval_service.reading(
+        scopes, document=request.document, edition=request.edition, filters=filters
+    )
+    searched = list(reading.selections)
+    if len(searched) > 1:
         results = await retrieval_service.retrieve_multi(
             query=request.query,
-            collection_names=collections,
+            collection_names=searched,
             scopes=scopes,
             filters=filters,
             limit=request.limit,
             min_score=request.min_score,
+            selections=reading.selections,
         )
     else:
         results = await retrieval_service.retrieve(
             query=request.query,
-            collection_name=collections[0],
-            scope=scopes[collections[0]],
+            collection_name=searched[0],
+            scope=scopes[searched[0]],
             filters=filters,
             limit=request.limit,
             min_score=request.min_score,
+            selection=reading.selections[searched[0]],
         )
-    api_results = [RAGSearchResult(**hit.model_dump()) for hit in results]
-    return RAGSearchResponse(results=api_results)
+    left_out = reading.left_out(results)
+    return RAGSearchResponse(
+        results=[RAGSearchResult(**hit.model_dump()) for hit in results],
+        older_editions=None if left_out is None else OlderEditions.model_validate(left_out),
+    )
 
 
 @router.get(

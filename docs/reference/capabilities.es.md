@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "98d3964f5072"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -366,6 +366,8 @@ ingerida antes no necesita volver a ingerirse.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+**Un documento, una edición.** El modelo puede nombrar un `document`, entero o en parte, para buscar solo en él: en su edición actual o en la `edition` que pida por su etiqueta. Un nombre que encaja con varios documentos o con ninguno no busca nada y responde con hasta diez nombres que sí funcionan, solo de las colecciones vinculadas al agent. Una línea sobre los resultados nombra los documentos cuyas [ediciones anteriores](../file-processing.md#editions-of-one-document) se dejaron fuera. En una búsqueda así no se infieren filtros, y no cuenta como laguna de conocimiento.
 
 `view_picture` — _Abre una imagen de un documento, para verla y mostrársela al
 usuario._

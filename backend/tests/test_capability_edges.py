@@ -38,6 +38,7 @@ from app.services.rag.filters import RetrievalFilters, RetrievalQuery, TenantSco
 from app.services.rag.models import ParentContextMode, SearchResult
 from app.services.rag.retrieval import RetrievalService
 from app.services.rag.vectorstore import PgVectorStore
+from tests.retrieval_fakes import reads_everything
 
 
 def _tool_ctx(*, retry: int = 0, max_retries: int = 1) -> RunContext[None]:
@@ -148,6 +149,7 @@ class TestKnowledgeSearchGuards:
     @pytest.mark.anyio
     async def test_one_collection_uses_the_single_collection_path(self):
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve = AsyncMock(return_value=[])
         with patch(
@@ -167,6 +169,7 @@ class TestKnowledgeSearchGuards:
         org, kb = uuid4(), uuid4()
         bound = VectorScope(tenant=org, knowledge_base_id=kb)
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(side_effect=AssertionError("must not resolve"))
         service.retrieve = AsyncMock(return_value=[])
         with patch(
@@ -186,6 +189,7 @@ class TestKnowledgeSearchGuards:
     @pytest.mark.anyio
     async def test_several_collections_use_the_multi_path(self):
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve_multi = AsyncMock(return_value=[])
         with patch(
@@ -201,6 +205,7 @@ class TestKnowledgeSearchGuards:
     async def test_parent_context_reaches_the_single_collection_retrieve(self):
         """The agent's small-to-big mode is threaded through to the service (#1651)."""
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve = AsyncMock(return_value=[])
         with patch(
@@ -219,6 +224,7 @@ class TestKnowledgeSearchGuards:
     @pytest.mark.anyio
     async def test_parent_context_reaches_the_multi_collection_retrieve(self):
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve_multi = AsyncMock(return_value=[])
         with patch(
@@ -239,6 +245,7 @@ class TestKnowledgeSearchGuards:
     async def test_a_retrieval_failure_surfaces_as_an_external_service_error(self):
         """Not a silent empty result: an agent must not answer as if it searched."""
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve = AsyncMock(side_effect=RuntimeError("pgvector down"))
         with (
@@ -261,6 +268,7 @@ class TestKnowledgeSearchGuards:
         base search failed" leaves an operator with a symptom and no next step.
         """
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve = AsyncMock(
             side_effect=ConfigurationError(
@@ -287,6 +295,7 @@ class TestKnowledgeSearchGuards:
         expansion widens recall without ever widening access (#1649, FA-039)."""
         scope = MagicMock()
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=scope)
         hit = SearchResult(content="c", score=0.5, parent_doc_id="d", metadata={"chunk_num": 1})
         service.retrieve = AsyncMock(return_value=[hit])
@@ -337,6 +346,7 @@ class TestKnowledgeSearchGuards:
     async def test_expansion_fans_out_across_the_multi_collection_path_too(self):
         scope_a, scope_b = MagicMock(), MagicMock()
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(side_effect=[scope_a, scope_b])
         service.retrieve_multi = AsyncMock(return_value=[])
         service.expand = AsyncMock()

@@ -1,0 +1,307 @@
+"""Finding the document somebody names, and saying which older editions were left out.
+
+Names arrive from a model or an API caller, who may have half of one, an older
+edition's file name, or a name that fits two documents. What is found is what a
+person would mean by it or nothing: a name that fits several documents, or none,
+is answered with names that do work, never with a guess.
+
+Everything here works on the documents a scope already lets the caller read
+(`BaseVectorStore.known_documents`), so no name outside it can be found or told.
+"""
+
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from difflib import get_close_matches
+
+from app.core.exceptions import BadRequestError
+from app.core.field_errors import refused_field
+from app.services.rag.editions import (
+    GroupedFile,
+    KnownDocument,
+    OlderEdition,
+    name_key,
+    older_editions,
+    one_line,
+)
+from app.services.rag.filters import DocumentSelection
+from app.services.rag.models import SearchResult
+
+MAX_NAMES = 10
+"""How many names a refusal offers."""
+
+MAX_DOCUMENTS = 5
+"""How many documents a result says older editions were left out of."""
+
+MAX_EDITIONS = 10
+"""How many older editions it lists of each."""
+
+_WORD = re.compile(r"[^\W_]+")
+
+
+class DocumentChoiceError(BadRequestError):
+    """The name given fits no document, or several, or the document has no such edition.
+
+    `names` are what would have worked: documents, or the document's editions when
+    `editions` is set. Each of them is found when it is sent back.
+    """
+
+    code = "DOCUMENT_NOT_FOUND"
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        names: Sequence[str],
+        code: str | None = None,
+        editions: bool = False,
+    ) -> None:
+        self.names = tuple(names)
+        self.editions = editions
+        super().__init__(message=message, code=code, details={"names": list(self.names)})
+
+
+@dataclass
+class _Candidate:
+    """One document somebody could mean, in every collection that holds it."""
+
+    name: str
+    keys: set[str] = field(default_factory=set)
+    """Its own name and its files' names, as they are compared."""
+    files: dict[str, list[KnownDocument]] = field(default_factory=dict)
+
+    @property
+    def grouped(self) -> bool:
+        return any(file.group_id is not None for files in self.files.values() for file in files)
+
+
+@dataclass(frozen=True)
+class FoundDocument:
+    """The document a name stands for, and what one search of it reads."""
+
+    name: str
+    only: Mapping[str, frozenset[str]]
+    """The stored documents to read, by collection; one without any is not searched."""
+    older: tuple[OlderEdition, ...]
+    """The editions left out because no edition was named."""
+
+
+@dataclass(frozen=True)
+class Reading:
+    """What one search reads, worked out once for however many queries it makes."""
+
+    selections: Mapping[str, DocumentSelection]
+    """By collection. The collections to search are its keys."""
+    older: tuple[OlderEdition, ...] = ()
+    document: str | None = None
+
+    def left_out(self, results: Iterable[SearchResult]) -> LeftOut | None:
+        """The older editions worth mentioning beside these results, or `None` for none.
+
+        Those of the documents among the results. With no result, those of the
+        document that was asked for; and if none was, only that there were some.
+        """
+        if not self.older:
+            return None
+        found = {result.parent_doc_id for result in results}
+        editions: dict[str, list[str]] = {}
+        for edition in self.older:
+            if not found.isdisjoint(edition.current_ids) if found else self.document is not None:
+                labels = editions.setdefault(edition.group_name, [])
+                labels += [edition.label] if edition.label not in labels else []
+        if found and not editions:
+            return None
+        shown = list(editions.items())[:MAX_DOCUMENTS]
+        return LeftOut(
+            documents=tuple(
+                LeftOutDocument(
+                    document=name,
+                    editions=tuple(labels[-MAX_EDITIONS:]),
+                    more=max(0, len(labels) - MAX_EDITIONS),
+                )
+                for name, labels in shown
+            ),
+            more=len(editions) - len(shown),
+        )
+
+
+@dataclass(frozen=True)
+class LeftOutDocument:
+    """A document and its older editions a search did not read, the newest ones when many."""
+
+    document: str
+    editions: tuple[str, ...]
+    more: int = 0
+
+
+@dataclass(frozen=True)
+class LeftOut:
+    """Which older editions a search left out. No documents: only that there were some."""
+
+    documents: tuple[LeftOutDocument, ...] = ()
+    more: int = 0
+
+    def line(self) -> str:
+        """One line for a reader of the results. Names are text from outside: one line each."""
+        if not self.documents:
+            return "Older editions were left out."
+        named = [
+            f"{one_line(d.document)} ({', '.join(map(one_line, d.editions))}{_and_more(d.more)})"
+            for d in self.documents
+        ]
+        return f"Older editions were left out: {'; '.join(named)}{_and_more(self.more)}."
+
+
+def _and_more(count: int) -> str:
+    return f" and {count} more" if count else ""
+
+
+def find_document(
+    known: Mapping[str, Sequence[KnownDocument]], document: str, edition: str | None
+) -> FoundDocument:
+    """The document `document` names, among those known in each collection.
+
+    Case, spaces, `-` and `_` do not matter. The first of these that fits
+    anything decides: a document's name; a file's name with its ending, an older
+    edition's included; every word, as a whole word; a part of a name.
+
+    Raises:
+        DocumentChoiceError: When that fits several documents or none does, or when
+            the document has no edition labelled `edition`.
+    """
+    candidates = _candidates(known)
+    found = _fitting(candidates, name_key(document))
+    if len(found) > 1:
+        raise DocumentChoiceError(
+            "Several documents fit that name.",
+            names=[candidate.name for candidate in found[:MAX_NAMES]],
+            code="DOCUMENT_AMBIGUOUS",
+        )
+    if not found:
+        raise DocumentChoiceError(
+            "No document has that name.", names=_closest(candidates, name_key(document))
+        )
+    return _chosen(found[0], edition)
+
+
+def _candidates(known: Mapping[str, Sequence[KnownDocument]]) -> list[_Candidate]:
+    """The documents by name: each group, and each file in no group.
+
+    Documents of one name are one candidate, whichever collection holds them, so a
+    document kept in two bases is searched in both.
+    """
+    candidates: dict[tuple[bool, str], _Candidate] = {}
+    for collection, files in known.items():
+        for file in files:
+            name = one_line(file.group_name or file.filename)
+            candidate = candidates.setdefault(
+                (file.group_name is None, name_key(name)), _Candidate(name=name)
+            )
+            candidate.keys.add(name_key(name))
+            candidate.keys.add(name_key(file.filename))
+            candidate.files.setdefault(collection, []).append(file)
+    return list(candidates.values())
+
+
+def _fitting(candidates: list[_Candidate], asked: str) -> list[_Candidate]:
+    """The candidates the first rule that fits any of them fits."""
+    if not asked:
+        return []
+    if named := [c for c in candidates if c.grouped and name_key(c.name) == asked]:
+        return named
+    if filed := [c for c in candidates if asked in c.keys]:
+        # A file of its own is only ever called this; a document has a name besides.
+        return [c for c in filed if not c.grouped] or filed
+    words = set(_WORD.findall(asked))
+    if words and (
+        worded := [c for c in candidates if any(words <= set(_WORD.findall(k)) for k in c.keys)]
+    ):
+        return worded
+    # Never a part of a number: "Menu 12" is not the beginning of "Menu 120".
+    part = re.compile(
+        (r"(?<!\d)" if asked[0].isdigit() else "")
+        + re.escape(asked)
+        + (r"(?!\d)" if asked[-1].isdigit() else "")
+    )
+    return [c for c in candidates if any(part.search(key) for key in c.keys)]
+
+
+def _closest(candidates: list[_Candidate], asked: str) -> list[str]:
+    names = {name_key(candidate.name): candidate.name for candidate in candidates}
+    return [names[key] for key in get_close_matches(asked, names, n=MAX_NAMES, cutoff=0.4)]
+
+
+def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
+    if edition is not None:
+        asked = name_key(edition)
+        only = {
+            collection: frozenset(
+                file.vector_document_id
+                for file in files
+                if file.label is not None and name_key(file.label) == asked
+            )
+            for collection, files in candidate.files.items()
+        }
+        only = {collection: ids for collection, ids in only.items() if ids}
+        if not only:
+            raise _no_such_edition(candidate)
+        return FoundDocument(name=candidate.name, only=only, older=())
+    left_out = {
+        collection: older_editions(
+            GroupedFile(
+                vector_document_id=file.vector_document_id,
+                group_id=file.group_id,
+                group_name=candidate.name,
+                label=file.label or "",
+                position=file.position or 0,
+            )
+            for file in files
+            if file.group_id is not None
+        )
+        for collection, files in candidate.files.items()
+    }
+    return FoundDocument(
+        name=candidate.name,
+        only={
+            collection: frozenset(file.vector_document_id for file in files)
+            - {older.document_id for older in left_out[collection]}
+            for collection, files in candidate.files.items()
+        },
+        older=tuple(older for editions in left_out.values() for older in editions),
+    )
+
+
+def _no_such_edition(candidate: _Candidate) -> DocumentChoiceError:
+    """The editions there are, the newest first: the end of a long list is what is asked for."""
+    placed = sorted(
+        (file for files in candidate.files.values() for file in files if file.label is not None),
+        key=lambda file: file.position or 0,
+        reverse=True,
+    )
+    labels = list(dict.fromkeys(one_line(file.label or "") for file in placed))
+    if not labels:
+        return DocumentChoiceError(
+            "That document has no editions. Ask for it without one.",
+            names=(),
+            editions=True,
+        )
+    return DocumentChoiceError(
+        "That document has no such edition.", names=labels[:MAX_NAMES], editions=True
+    )
+
+
+def require_document_for(edition: str | None, document: str | None) -> None:
+    """Refuse an edition of nothing in particular."""
+    if edition is not None and document is None:
+        raise refused_field("edition", "Name the document this is an edition of.")
+
+
+__all__ = [
+    "DocumentChoiceError",
+    "FoundDocument",
+    "LeftOut",
+    "LeftOutDocument",
+    "Reading",
+    "find_document",
+    "require_document_for",
+]

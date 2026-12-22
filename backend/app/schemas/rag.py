@@ -62,6 +62,23 @@ class RAGSearchRequest(BaseSchema):
             "accepted; any other string is rejected. Use `filters.parent_doc_id` instead."
         ),
     )
+    document: str | None = Field(
+        None,
+        min_length=1,
+        max_length=255,
+        description=(
+            "Search one document only, by its name or part of it: its current edition, "
+            "unless `edition` names another. A name that fits several documents, or none, "
+            "is a 400 with the closest names in `details.names`. Not together with "
+            "`filters.parent_doc_id`."
+        ),
+    )
+    edition: str | None = Field(
+        None,
+        min_length=1,
+        max_length=64,
+        description="The label of the edition of `document` to search, such as an older one.",
+    )
 
 
 class RAGSearchResult(BaseSchema):
@@ -84,10 +101,33 @@ class RAGSearchResult(BaseSchema):
         return cited_page(self.metadata)
 
 
+class DocumentOlderEditions(BaseSchema):
+    """One document whose older editions a search did not read."""
+
+    document: str
+    editions: list[str] = Field(description="Their labels, oldest first; the last ten.")
+    more: int = Field(default=0, description="How many still older ones are not listed.")
+
+
+class OlderEditions(BaseSchema):
+    """The older editions a search left out, of the documents its results come from.
+
+    Without results, those of the document that was asked for. `documents` is empty
+    when there were neither: some older editions exist and none was read. Ask for one
+    with `document` and `edition`.
+    """
+
+    documents: list[DocumentOlderEditions] = Field(description="At most five.")
+    more: int = Field(default=0, description="How many further documents are not listed.")
+
+
 class RAGSearchResponse(BaseSchema):
     """List of results found in the vector store."""
 
     results: list[RAGSearchResult]
+    older_editions: OlderEditions | None = Field(
+        default=None, description="Null when no older edition was left out."
+    )
 
 
 class RAGFilterValues(BaseSchema):

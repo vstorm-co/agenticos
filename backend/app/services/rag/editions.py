@@ -25,6 +25,18 @@ class GroupedFile:
 
 
 @dataclass(frozen=True)
+class KnownDocument:
+    """A file with searchable chunks, as somebody may name it: an edition or a file of its own."""
+
+    vector_document_id: str
+    filename: str
+    group_id: UUID | None = None
+    group_name: str | None = None
+    label: str | None = None
+    position: int | None = None
+
+
+@dataclass(frozen=True)
 class OlderEdition:
     """A stored document that a newer edition of the same document replaces in a search.
 
@@ -72,7 +84,7 @@ def one_line(value: str) -> str:
 
 def name_key(name: str) -> str:
     """How a document's name is compared: case, spaces, `-` and `_` do not matter."""
-    folded = unicodedata.normalize("NFKC", name).casefold()
+    folded = unicodedata.normalize("NFKC", one_line(name)).casefold()
     return _SEPARATORS.sub(" ", folded).strip()
 
 

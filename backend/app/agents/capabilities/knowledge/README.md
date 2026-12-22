@@ -41,6 +41,19 @@ the tenant the match was found under; an unscoped maintenance search is not
 expanded. With query expansion on (below), each variant is retrieved bare and
 the fused list is expanded once, so the limits cover the whole search.
 
+## One document, one edition
+
+A document kept in several editions is searched in its current one. The model may
+name a `document`, or part of its name, and an older `edition` by its label. It
+never handles ids: the name is looked up among the documents the bound scopes
+read (`app/services/rag/document_lookup.py`), so no name outside them is found or
+told. A name that fits several documents or none is answered as text with names
+that work, not as a retry, because a second retry ends the run.
+
+The lookup runs once per call, before the query is expanded. Such a search infers
+no filters, and is not recorded as a sign of a knowledge gap: a poor match says
+that this document does not hold the answer, not that the base does not.
+
 The capability builds to `None` when no collection is bound: advertising a
 search tool that always returns empty is worse than not having one, because the
 model keeps trying it.

@@ -48,7 +48,7 @@ from app.schemas.rag import RAGDocumentItem, RAGDocumentList
 from app.schemas.token_pricing import TokenPricing
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.activity import capture_calls
-from app.services.rag.editions import OlderEdition, older_editions
+from app.services.rag.editions import KnownDocument, OlderEdition, older_editions
 from app.services.rag.filters import (
     AppScope,
     DocumentSelection,
@@ -167,6 +167,17 @@ class BaseVectorStore(ABC):
         document rows are not written in one transaction, and a missed update would
         leave a document with two current editions or none. A store that keeps no
         record of editions has none.
+        """
+        return ()
+
+    async def known_documents(
+        self, collection_name: str, scope: RetrievalScope
+    ) -> tuple[KnownDocument, ...]:
+        """The stored documents this scope reads, by the names somebody may ask for them.
+
+        Never one outside the scope, `authorized_document_ids` included: what is
+        found here is named back to whoever asked. A store that keeps no record of
+        its documents' names knows none.
         """
         return ()
 
@@ -1303,6 +1314,20 @@ class PgVectorStore(BaseVectorStore):
             )
         allowed = scope.authorized_document_ids
         return older_editions(
+            file for file in files if allowed is None or file.vector_document_id in allowed
+        )
+
+    async def known_documents(
+        self, collection_name: str, scope: RetrievalScope
+    ) -> tuple[KnownDocument, ...]:
+        if not isinstance(scope, TenantScope | AppScope):
+            return ()
+        async with self.async_session() as session:
+            files = await rag_document_group_repo.known_documents(
+                session, collection_name=collection_name, scope=scope.vectors()
+            )
+        allowed = scope.authorized_document_ids
+        return tuple(
             file for file in files if allowed is None or file.vector_document_id in allowed
         )
 

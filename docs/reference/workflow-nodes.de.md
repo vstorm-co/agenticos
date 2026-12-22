@@ -1,5 +1,5 @@
 ---
-source_sha: "6bccc5862092"
+source_sha: "b42675c22d90"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -725,6 +725,8 @@ eines anderen Geltungsbereichs teilt - einer deploymentweiten und einer der
 Organisation -, geht so nicht: Das Veröffentlichen lehnt den Schritt ab, und ein
 Run lässt ihn mit `COLLECTIONS_SHARE_STORAGE` fehlschlagen. Durchsuche sie in
 getrennten Schritten.
+
+Ein Dokument mit mehreren [Ausgaben](../file-processing.md#editions-of-one-document) wird in der aktuellen durchsucht, und `older_editions` in der Ausgabe nennt die übrigen. Binde das optionale `document`, um ein Dokument über seinen Namen oder einen Teil davon zu durchsuchen, und `edition` für eine andere Ausgabe; ein leerer Wert gilt als nicht gesetzt. Ein Name, der auf mehrere Dokumente passt, lässt den Schritt mit `DOCUMENT_AMBIGUOUS` fehlschlagen, einer ohne Treffer oder eine fehlende Ausgabe mit `DOCUMENT_NOT_FOUND`. Beides wird nicht wiederholt, und `details.names` listet die passenden Namen.
 
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 

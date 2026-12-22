@@ -30,6 +30,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Agents, workflows and the search API read the current edition of each grouped
   document. Older editions take no place in the results. A file in no group is
   always searched, so a knowledge base without groups answers as before. (#4304)
+- Search inside one document, by its name or part of it, and in an older edition
+  of it: `document` and `edition` on the agent's search tool, on
+  `POST /rag/search` and on the Knowledge search step. A name that fits several
+  documents or none is answered with the names that work, never with a guess.
+  Results name the older editions that were left out. (#4304)
 
 ### Fixed
 

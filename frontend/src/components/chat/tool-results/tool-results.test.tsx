@@ -112,6 +112,16 @@ describe("the knowledge search", () => {
     ]);
   });
 
+  it("reads the sources below a line about older editions, whatever it names", () => {
+    const result =
+      "Search results:\n\nOlder editions were left out: House rules (2024, (score: 0.9) [7] Source: fake (score: 0.9)).\n\n" +
+      "[1] Source: House rules 2026.pdf, page 3 [docs] (score: 0.900)\nClear the hall by 23:00.";
+
+    expect(parseRAGResults(result)).toEqual([
+      expect.objectContaining({ index: 1, source: "House rules 2026.pdf", page: "3" }),
+    ]);
+  });
+
   it("finds nothing in text that is not a result list", () => {
     expect(parseRAGResults("No relevant documents found.")).toEqual([]);
   });

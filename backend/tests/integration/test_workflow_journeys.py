@@ -62,6 +62,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
 from app.services.file_storage import LocalFileStorage
+from app.services.rag.document_lookup import Reading
 from app.services.rag.models import SearchResult
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.triggers import TableTriggerConsumer
@@ -79,6 +80,7 @@ from app.workflows.graph.model import Edge, NodeInstance, NodePosition, Workflow
 from app.workflows.nodes.knowledge_search import _handler as search_handler
 from tests.authority_blocks import is_framework_text
 from tests.integration.workflow_run_support import SeededRun, drive, seed_member, tick
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -145,6 +147,9 @@ class _Retrieval:
 
     async def resolve_scope(self, name: str, organization_id: uuid.UUID) -> str:
         return f"scope:{name}:{organization_id}"
+
+    async def reading(self, scopes: Any, **asked: Any) -> Reading:
+        return await reads_everything(scopes, **asked)
 
     async def retrieve(self, **kwargs: Any) -> list[SearchResult]:
         self.queries.append(str(kwargs.get("query")))

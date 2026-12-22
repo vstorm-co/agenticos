@@ -8,6 +8,7 @@ ranking, which the RAG suites cover.
 """
 
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -18,7 +19,9 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRunStatus
-from app.services.rag.filters import TenantScope
+from app.services.rag.document_lookup import DocumentChoiceError, Reading
+from app.services.rag.editions import OlderEdition
+from app.services.rag.filters import DocumentSelection, TenantScope
 from app.services.rag.models import SearchResult
 from app.workflows.contracts.io import Binding, NodeOutputRef
 from app.workflows.graph.errors import GraphValidationError
@@ -26,6 +29,7 @@ from app.workflows.graph.model import Edge, NodeInstance, NodePosition, Workflow
 from app.workflows.graph.validate import validate_graph
 from app.workflows.nodes.knowledge_search import _handler as search_handler
 from tests.integration.workflow_run_support import drive, seed_member, seed_run
+from tests.retrieval_fakes import reads_everything
 
 pytestmark = pytest.mark.anyio
 
@@ -36,6 +40,14 @@ class _Retrieval:
     def __init__(self, results: list[SearchResult] | Exception) -> None:
         self.results = results
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.asked: dict[str, Any] = {}
+        self.reads: Callable[[Any], Reading] | None = None
+
+    async def reading(self, scopes: Any, **asked: Any) -> Reading:
+        self.asked = asked
+        if self.reads is None:
+            return await reads_everything(scopes)
+        return self.reads(scopes)
 
     async def _answer(self, method: str, **kwargs: Any) -> list[SearchResult]:
         self.calls.append((method, kwargs))
@@ -407,3 +419,90 @@ async def test_search_stops_between_collections_at_the_organization_budget(
     assert final.error is not None and final.error["code"] == "BUDGET_EXCEEDED"
     assert store.search.await_count == 1
     assert final.spent_cost == Decimal("0.002")
+
+
+def _naming_a_document(graph: WorkflowGraph, search: NodeInstance) -> WorkflowGraph:
+    """The same graph with the run's `d` and `e` bound to `document` and `edition`."""
+    entry = graph.entry_node_id
+    return graph.model_copy(
+        update={
+            "bindings": (
+                *graph.bindings,
+                *(
+                    Binding(
+                        target_node_id=search.id,
+                        target_field=field,
+                        source=NodeOutputRef(
+                            node_id=entry, port="out", field_path=("payload", key)
+                        ),
+                    )
+                    for field, key in (("document", "d"), ("edition", "e"))
+                ),
+                Binding(
+                    target_node_id=graph.nodes[-1].id,
+                    target_field="structured",
+                    source=NodeOutputRef(
+                        node_id=search.id, port="out", field_path=("older_editions",)
+                    ),
+                ),
+            )
+        }
+    )
+
+
+async def test_a_bound_document_and_edition_reach_the_search_and_older_ones_are_answered(
+    engine: AsyncEngine, retrieval
+):
+    member = await _member(engine)
+    first = await _collection(engine, member[1], member[0])
+    second = await _collection(engine, member[1], member[0])
+    hit = _hit("House rules.pdf", 0.9)
+    hit.parent_doc_id = "current"
+    service = retrieval([hit])
+    only = DocumentSelection(only=frozenset({"current"}))
+
+    def reads(scopes: Any) -> Reading:
+        return Reading(
+            selections={next(iter(scopes)): only},
+            older=(OlderEdition("old", "House rules", "2024", ("current",)),),
+            document="House rules",
+        )
+
+    service.reads = reads
+    graph, search = _graph([first, second])
+    graph = _naming_a_document(graph, search)
+    run_input = {"q": "when", "d": " House rules ", "e": ""}
+    run = await drive(await seed_run(engine, graph, run_input=run_input, member=member))
+
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value, run.error
+    assert service.asked == {"document": "House rules", "edition": None}, "blank names nothing"
+    ((method, call),) = service.calls
+    assert method == "retrieve", "a collection without the document is not searched"
+    assert call["selection"] == only
+    assert run.output is not None
+    assert run.output["structured"] == {
+        "documents": [{"document": "House rules", "editions": ["2024"], "more": 0}],
+        "more": 0,
+    }
+
+
+@pytest.mark.parametrize("code", ["DOCUMENT_NOT_FOUND", "DOCUMENT_AMBIGUOUS"])
+async def test_a_name_that_fits_no_one_document_fails_the_step_with_the_names(
+    engine: AsyncEngine, retrieval, code: str
+):
+    member = await _member(engine)
+    service = retrieval([])
+
+    def refuse(_scopes: Any) -> Reading:
+        raise DocumentChoiceError("No.", names=["House rules", "Menu"], code=code)
+
+    service.reads = refuse
+    graph, search = _graph([await _collection(engine, member[1], member[0])])
+    graph = _naming_a_document(graph, search)
+    run_input = {"q": "when", "d": "rules", "e": None}
+    run = await drive(await seed_run(engine, graph, run_input=run_input, member=member))
+
+    assert run.status == WorkflowRunStatus.FAILED.value, "and not waiting for a retry"
+    assert run.error is not None and run.error["code"] == code
+    assert run.error["details"]["names"] == ["House rules", "Menu"]
+    assert service.calls == []

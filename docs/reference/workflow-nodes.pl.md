@@ -1,5 +1,5 @@
 ---
-source_sha: "6bccc5862092"
+source_sha: "b42675c22d90"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -692,6 +692,8 @@ własnej bazy. Kolekcji, która dzieli nazwę z inną o innym zakresie - kolekcj
 całego wdrożenia i kolekcją organizacji - nie da się tak przeszukać, więc
 publikacja odrzuca krok, a run kończy go błędem `COLLECTIONS_SHARE_STORAGE`.
 Przeszukaj je w osobnych krokach.
+
+Dokument przechowywany w kilku [wydaniach](../file-processing.md#editions-of-one-document) jest przeszukiwany w bieżącym, a `older_editions` w wyniku wymienia pozostałe. Powiąż opcjonalne `document`, aby przeszukać jeden dokument według nazwy lub jej części, i `edition`, aby wybrać inne jego wydanie; pusta wartość liczy się jak brak. Nazwa pasująca do kilku dokumentów kończy krok błędem `DOCUMENT_AMBIGUOUS`, a niepasująca do żadnego lub brakujące wydanie - `DOCUMENT_NOT_FOUND`. Żaden nie jest ponawiany, a `details.names` podaje nazwy, które zadziałają.
 
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 

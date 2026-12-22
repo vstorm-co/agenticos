@@ -1,5 +1,5 @@
 ---
-source_sha: "e65e6da9a904"
+source_sha: "57cbdb8b3b16"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2011,6 +2011,10 @@ Eine Wissensdatenbank bewahrt oft jede Ausgabe eines Dokuments auf, jede als eig
 **Eine Suche liest nur die aktuelle Ausgabe.** Die älteren Ausgaben eines gruppierten Dokuments bleiben schon in der Abfrage außen vor, bevor die besten Passagen ausgewählt werden, und nehmen daher keinen Platz in den Ergebnissen ein. Das gilt gleichermaßen für das Werkzeug des Agents, `POST /rag/search` und den Schritt Knowledge search eines Workflows. Eine Datei in keiner Gruppe wird immer durchsucht, eine Wissensdatenbank ohne Gruppen antwortet also wie bisher.
 
 Die aktuelle Ausgabe wird vor den übrigen Filtern bestimmt: Ein Zeitraum, in den nur eine ältere Ausgabe fällt, findet nichts statt veralteten Text. `filters.parent_doc_id` benennt ein gespeichertes Dokument und liest es, egal welche Ausgabe es ist. Der Operator-Befehl `rag-search` liest alle Ausgaben.
+
+**`document` und `edition` durchsuchen ein Dokument.** Das Werkzeug des Agents, `POST /rag/search` und der Schritt Knowledge search nehmen beide an. `document` ist der Name eines Dokuments, einer Datei oder ein Teil davon; Groß- und Kleinschreibung, Leerzeichen, `-` und `_` spielen keine Rolle. Allein liest es die aktuelle Ausgabe, `edition` wählt eine andere über ihre Bezeichnung. Ein Name, der auf mehrere Dokumente oder auf keines passt, wird nie geraten: Die API antwortet mit 400 und den passenden Namen in `details.names`. `document` lässt sich nicht mit `filters.parent_doc_id` kombinieren.
+
+`older_editions` in der Antwort nennt die Dokumente unter den Ergebnissen, deren ältere Ausgaben ausgelassen wurden, höchstens fünf mit je zehn Ausgaben.
 
 `GET /kb/{id}/editions` listet die Dokumente mit ihren Dateien und die indexierten Dateien, über die noch niemand entschieden hat. **Nichts wird ohne Vorschau gespeichert**: `POST /kb/{id}/editions/preview` zeigt, welche Dateien vorher und nachher durchsucht werden, mit Hinweisen auf Auffälliges, und liefert ein Token. `POST /kb/{id}/editions` nimmt dieselbe Änderung mit diesem Token innerhalb von 30 Minuten an. Hat sich eine Datei oder ein Dokument aus der Vorschau inzwischen geändert, lautet die Antwort 409 mit dem Code `GROUPING_CHANGED`. Seither hinzugekommene Dateien verhindern das Speichern nicht.
 

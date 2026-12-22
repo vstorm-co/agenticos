@@ -241,11 +241,20 @@ def build_knowledge_toolset(
         date_from: date | None = None,
         date_to: date | None = None,
         infer_filters: bool = True,
+        document: str | None = None,
+        edition: str | None = None,
     ) -> str:
         """Search the organization's documents for passages relevant to a question.
 
         Use before answering anything that depends on internal knowledge, and
         cite the document names from the results rather than paraphrasing.
+
+        When the question names a document, or an earlier result shows which one it
+        is about, name it in `document`: only that document is searched, and pages
+        that look alike in others take no places. A document kept in several
+        editions is searched in its current one. Ask for an older `edition` only
+        when the question is about it, such as an event booked under last year's
+        rules; the result says which older editions there are.
 
         The optional filters narrow the search; they can only narrow it, never
         widen it, and none of them can reach another organization's documents.
@@ -267,11 +276,21 @@ def build_knowledge_toolset(
             date_to: Only documents dated on or before this date (YYYY-MM-DD).
             infer_filters: Whether filters may be inferred from the query when you
                 pass none. Set false to search the query as written.
+            document: The name of the one document to search, or part of it. If it
+                fits several documents or none, nothing is searched and the names
+                that fit are returned instead.
+            edition: Which edition of `document` to search, by its label. Omit for
+                the current one.
 
         Returns:
             Formatted passages with their source documents and relevance scores,
-            preceded by a line naming any filters inferred from the query.
+            preceded by a line naming any filters inferred from the query and one
+            naming older editions that were left out.
         """
+        # A model leaves an argument out by sending it empty.
+        document, edition = (document or "").strip() or None, (edition or "").strip() or None
+        if edition is not None and document is None:
+            return "Nothing was searched: name the `document` that this is an edition of."
         try:
             filters = RetrievalFilters(
                 # A model's `[]` means "not filtering this"; normalize it away
@@ -298,9 +317,14 @@ def build_knowledge_toolset(
             return steer(ctx, f"Those search filters are not valid: {problems}. Adjust and retry.")
 
         notice = ""
-        if self_query_enabled and infer_filters and not has_any_filter(filters):
-            # Only when the model named no filter itself - its explicit intent
-            # wins. The inferred object is a `RetrievalFilters`, so it carries no
+        if (
+            self_query_enabled
+            and infer_filters
+            and document is None
+            and not has_any_filter(filters)
+        ):
+            # Only when the model named no filter and no document itself - its
+            # explicit intent wins. The inferred object is a `RetrievalFilters`, so it carries no
             # tenant or authorization field and runs through the same validation;
             # a `None` result leaves the search unfiltered within the still-enforced
             # scope, never widened.
@@ -356,8 +380,12 @@ def build_knowledge_toolset(
                 on_results=(
                     None
                     if search_log is None
-                    else lambda names, results: search_log.record(query, names, results)
+                    else lambda names, results: search_log.record(
+                        query, names, results, one_document=document is not None
+                    )
                 ),
+                document=document,
+                edition=edition,
             )
         except Exception as error:
             logger.exception("knowledge_search_failed")

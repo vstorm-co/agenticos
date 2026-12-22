@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "98d3964f5072"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -356,6 +356,8 @@ wcześniej nie wymaga ponownej ingestii.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+**Jeden dokument, jedno wydanie.** Model może podać `document`, w całości lub w części, aby przeszukać tylko ten dokument: jego bieżące wydanie albo `edition` wskazane etykietą. Nazwa, która pasuje do kilku dokumentów albo do żadnego, niczego nie przeszukuje i zwraca najwyżej dziesięć nazw, które zadziałają, wyłącznie z kolekcji podłączonych do agenta. Wiersz nad wynikami wymienia dokumenty, których [starsze wydania](../file-processing.md#editions-of-one-document) pominięto. Dla takiego wyszukiwania nie są wnioskowane filtry i nie liczy się ono jako luka w wiedzy.
 
 `view_picture` — _Open a picture from a document, to look at it and show it to the
 user._

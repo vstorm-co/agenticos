@@ -671,6 +671,8 @@ app-wide collection and an organization's - cannot be, so publishing refuses
 the step and a run fails it with `COLLECTIONS_SHARE_STORAGE`; search them in
 separate steps.
 
+A document kept in several [editions](../file-processing.md#editions-of-one-document) is searched in its current one, and `older_editions` in the output names the others. Bind the optional `document` to search one document by its name or part of it, and `edition` for another edition of it; a blank value counts as absent. A name that fits several documents fails the step with `DOCUMENT_AMBIGUOUS`, and one that fits none, or a missing edition, with `DOCUMENT_NOT_FOUND`. Neither is retried, and `details.names` lists the names that work.
+
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
 ::: app.workflows.contracts.io.SourceRef

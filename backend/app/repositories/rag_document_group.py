@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Integer, String, cast, column, func, or_, select, values
+from sqlalchemy import Integer, String, and_, cast, column, func, or_, select, values
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -18,7 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_group import RAGDocumentGroup
-from app.services.rag.editions import GroupedFile
+from app.db.vector_tables import VectorScope, VectorWriterKind
+from app.services.rag.editions import GroupedFile, KnownDocument
 
 _BATCH = 1000
 """Rows per `VALUES` list, well under the driver's 32,767 bind parameters."""
@@ -117,6 +118,55 @@ async def searchable_editions(
         GroupedFile(vector_id, group_id, name, label, position)
         for group_id, name, vector_ids, labels, positions in documents
         for vector_id, label, position in zip(vector_ids, labels, positions, strict=True)
+    ]
+
+
+async def known_documents(
+    db: AsyncSession, *, collection_name: str, scope: VectorScope
+) -> list[KnownDocument]:
+    """The files with searchable chunks that a search under `scope` reads, oldest first.
+
+    The rule the store applies to chunks, asked of the rows that track them: a base
+    holds the files filed under it, and the unfiled ones of its tenant when it
+    takes those.
+    """
+    tenant = (
+        RAGDocument.organization_id.is_(None)
+        if scope.tenant is None
+        else RAGDocument.organization_id == scope.tenant
+    )
+    unfiled = and_(tenant, RAGDocument.knowledge_base_id.is_(None))
+    if scope.operator_unfiled_only:
+        unfiled = and_(unfiled, RAGDocument.writer_kind == VectorWriterKind.OPERATOR)
+    if scope.knowledge_base_id is None:
+        read = unfiled if scope.operator_unfiled_only else tenant
+    else:
+        read = RAGDocument.knowledge_base_id.in_(
+            (scope.knowledge_base_id, *scope.additional_knowledge_base_ids)
+        )
+        if scope.takes_unfiled:
+            read = or_(read, unfiled)
+    rows = await db.execute(
+        select(
+            RAGDocument.vector_document_id,
+            RAGDocument.filename,
+            RAGDocumentGroup.id,
+            RAGDocumentGroup.name,
+            RAGDocument.edition_label,
+            RAGDocument.edition_position,
+        )
+        .outerjoin(RAGDocumentGroup, RAGDocumentGroup.id == RAGDocument.document_group_id)
+        .where(
+            RAGDocument.collection_name == collection_name,
+            RAGDocument.vector_document_id.is_not(None),
+            read,
+        )
+        .order_by(RAGDocument.created_at, RAGDocument.id)
+    )
+    return [
+        KnownDocument(vector_id, filename, group_id, group_name, label, position)
+        for vector_id, filename, group_id, group_name, label, position in rows
+        if vector_id is not None
     ]
 
 
@@ -245,6 +295,7 @@ __all__ = [
     "delete",
     "files_of",
     "inherit_place",
+    "known_documents",
     "lock_files",
     "names_of",
     "place",

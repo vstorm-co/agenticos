@@ -1,5 +1,5 @@
 ---
-source_sha: "e65e6da9a904"
+source_sha: "57cbdb8b3b16"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1883,6 +1883,10 @@ Baza wiedzy często przechowuje wszystkie wydania dokumentu, każde jako osobny 
 **Wyszukiwanie czyta tylko bieżące wydanie.** Starsze wydania zgrupowanego dokumentu są pomijane już w samym zapytaniu, zanim zostaną wybrane najlepsze fragmenty, więc nie zajmują miejsca w wynikach. Dotyczy to tak samo narzędzia agenta, `POST /rag/search` i kroku Knowledge search w workflow. Plik, który nie należy do żadnej grupy, jest zawsze przeszukiwany, więc baza bez grup odpowiada tak jak dotąd.
 
 Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w którym mieści się tylko starsze wydanie, nie znajdzie nic zamiast nieaktualnego tekstu. `filters.parent_doc_id` wskazuje jeden zapisany dokument i czyta go niezależnie od wydania. Polecenie operatora `rag-search` czyta wszystkie wydania.
+
+**`document` i `edition` przeszukują jeden dokument.** Przyjmują je narzędzie agenta, `POST /rag/search` i krok Knowledge search. `document` to nazwa dokumentu, nazwa pliku albo część jednej z nich; wielkość liter, spacje, `-` i `_` nie mają znaczenia. Samo `document` czyta bieżące wydanie, a `edition` wybiera inne według etykiety. Nazwa pasująca do kilku dokumentów albo do żadnego nigdy nie jest zgadywana: API odpowiada 400, a nazwy, które zadziałają, są w `details.names`. Pola `document` nie można łączyć z `filters.parent_doc_id`.
+
+`older_editions` w odpowiedzi wymienia te dokumenty spośród wyników, których starsze wydania pominięto, najwyżej pięć po dziesięć wydań.
 
 `GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca token. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
 

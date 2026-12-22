@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "98d3964f5072"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -367,6 +367,8 @@ früher ingestierte Collection keine erneute Ingestion braucht.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+**Ein Dokument, eine Ausgabe.** Das Modell kann ein `document` ganz oder teilweise benennen, um nur dieses zu durchsuchen: seine aktuelle Ausgabe oder die `edition`, die es über ihre Bezeichnung verlangt. Ein Name, der auf mehrere Dokumente oder auf keines passt, durchsucht nichts und liefert bis zu zehn Namen, die funktionieren, nur aus den an den Agent gebundenen Collections. Eine Zeile über den Ergebnissen nennt die Dokumente, deren [ältere Ausgaben](../file-processing.md#editions-of-one-document) ausgelassen wurden. Für eine solche Suche werden keine Filter abgeleitet, und sie zählt nicht als Wissenslücke.
 
 `view_picture` — _Öffnet ein Bild aus einem Dokument, um es anzusehen und dem Nutzer
 zu zeigen._

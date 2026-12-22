@@ -75,6 +75,7 @@ from app.schemas.local_target import LocalTarget
 from app.services.device_hub import workspace as device_workspace
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import QueryExpansionFailed
+from tests.retrieval_fakes import reads_everything
 from tests.workspaces import document_workspace
 
 
@@ -412,6 +413,7 @@ class TestQueryAnalysisWiring:
             return ModelResponse(parts=[TextPart("a variant")])
 
         service = MagicMock()
+        service.reading = AsyncMock(side_effect=reads_everything)
         service.resolve_scope = AsyncMock(return_value=MagicMock())
         service.retrieve = AsyncMock(return_value=[])
         toolset = build_knowledge_toolset(default_top_k=5, query_analysis_mode="multi_query")

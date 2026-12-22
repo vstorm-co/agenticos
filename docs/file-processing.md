@@ -1779,6 +1779,10 @@ A knowledge base often keeps every edition of a document, each as a file of its 
 
 The current edition is chosen before the other filters: a date range that only an older edition falls in finds nothing, not outdated text. `filters.parent_doc_id` names one stored document and reads it, whichever edition it is. The operator's `rag-search` command reads every edition.
 
+**`document` and `edition` search one document.** The agent's tool, `POST /rag/search` and the Knowledge search step take both. `document` is a document's name, a file's name or part of either; case, spaces, `-` and `_` do not matter. Alone it reads the current edition, and `edition` picks another by its label. A name that fits several documents or none is never guessed at: the API answers 400 with the names that work in `details.names`. `document` cannot be combined with `filters.parent_doc_id`.
+
+`older_editions` in the response names the documents among the results whose older editions were left out, at most five with ten editions each.
+
 `GET /kb/{id}/editions` lists the documents with their files, and the indexed files nobody has decided about. **Nothing is saved without a preview**: `POST /kb/{id}/editions/preview` shows which files are searched before and after, with notes on what looks odd, and returns a token. `POST /kb/{id}/editions` takes the same change with that token within 30 minutes. If a file or document in the preview has changed since, it answers 409 with the code `GROUPING_CHANGED`. Files that arrived since then do not block the save.
 
 **A new copy keeps the place of the one it replaces.** That is a file synced again from the same address, or an upload with `replace` under the same file name. A file renamed at its source keeps its place where the source has stable ids, such as Google Drive and Dropbox. On S3 and in a local folder a renamed file is a new file, in no group until somebody adds it. So is an upload without `replace`.
