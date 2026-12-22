@@ -1,5 +1,5 @@
 ---
-source_sha: "27f47ac36a44"
+source_sha: "d664edba6e6b"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1350,6 +1350,7 @@ el proveedor emite un endpoint por cuenta.
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
+| Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |
 | Fireflies | token | `https://mcp.fireflies.ai/mcp` |
 | Egnyte | oauth | `https://mcp-server.egnyte.com/mcp` |
 | Apify | token | `https://mcp.apify.com` |
