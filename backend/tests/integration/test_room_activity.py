@@ -7,9 +7,11 @@ shows a reader nothing they hid or somebody withdrew.
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
@@ -295,6 +297,41 @@ async def test_a_message_becomes_a_task_the_room_follows(db: AsyncSession) -> No
         )
 
 
+async def test_a_task_without_its_lifecycle_is_a_fault(db: AsyncSession) -> None:
+    world = await room_world(db)
+    message = await world.say("ada", "Do it")
+    service = RoomTaskService(db)
+    service.tasks = MagicMock(create=AsyncMock(return_value=MagicMock(id=uuid.uuid4())))
+    with pytest.raises(RuntimeError, match="lifecycle binding"):
+        await service.create(
+            world.ctx("ada"),
+            world.room.id,
+            message,
+            RoomTaskCreate(title="Do it", assignee_user_id=world.id("ada")),
+        )
+
+
+async def test_an_open_room_keeps_its_activity_for_its_members(db: AsyncSession) -> None:
+    world = await room_world(db)
+    rooms, service = RoomService(db), RoomActivityService(db)
+    room = world.room.id
+    await rooms.update(world.ctx("ada"), room, RoomUpdate(visibility="open"))
+    assert (await rooms.get(world.ctx("eve"), room)).my_role is None
+    with pytest.raises(NotFoundError):
+        await service.read(world.ctx("eve"), room)
+
+
+async def test_an_archived_room_takes_no_new_pin(db: AsyncSession) -> None:
+    world = await room_world(db)
+    room = world.room.id
+    message = await world.say("ada", "We ship on Friday")
+    await RoomService(db).update(world.ctx("ada"), room, RoomUpdate(is_archived=True))
+    service = RoomActivityService(db)
+    assert (await service.read(world.ctx("ada"), room)).pins == []
+    with pytest.raises(BadRequestError, match="archived"):
+        await service.mark(world.ctx("ada"), room, message, "pin", RoomMarkSet())
+
+
 async def test_a_rooms_tasks_leave_with_it(db: AsyncSession) -> None:
     world = await room_world(db)
     message = await world.say("ada", "Do it")
@@ -350,6 +387,21 @@ async def test_a_message_waits_for_its_hour_and_is_sent_once(db: AsyncSession) -
     assert message.author_user_id == world.id("ada")
     assert message.parts is not None and message.parts[0]["mention_id"] == str(world.id("grace"))
     assert await service.waiting(world.ctx("ada"), room) == []
+
+
+async def test_a_message_naming_nobody_is_sent_at_its_hour(db: AsyncSession) -> None:
+    world = await room_world(db)
+    service = RoomScheduleService(db)
+    [waiting] = await service.schedule(
+        world.ctx("ada"), world.room.id, RoomScheduledPostCreate(content="Hello", send_at=_in(30))
+    )
+    await service.send(waiting.id)
+
+    [message] = (
+        await db.scalars(select(Message).where(Message.conversation_id == world.room.id))
+    ).all()
+    assert (message.content, message.author_user_id) == ("Hello", world.id("ada"))
+    assert await service.waiting(world.ctx("ada"), world.room.id) == []
 
 
 async def test_a_waiting_message_can_be_taken_back_by_its_author_alone(db: AsyncSession) -> None:
@@ -481,6 +533,11 @@ async def test_beginning_a_conversation_at_the_same_moment_ends_in_one(
 
     monkeypatch.setattr(room_service.room_repo, "direct", late)
     assert (await rooms.direct(world.ctx("eve"), world.id("ada"))).id == first.id
+
+    # A conflict nobody's conversation explains is a fault, not a room.
+    monkeypatch.setattr(room_service.room_repo, "direct", AsyncMock(return_value=None))
+    with pytest.raises(IntegrityError):
+        await rooms.direct(world.ctx("eve"), world.id("ada"))
 
 
 async def test_empty_lookups_ask_the_database_nothing(db: AsyncSession) -> None:

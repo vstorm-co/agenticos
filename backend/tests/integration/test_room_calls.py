@@ -6,7 +6,7 @@ join, that two people at once share one call, and what the room keeps afterwards
 
 import uuid
 from collections.abc import Iterator
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy import func, select, update
@@ -152,3 +152,21 @@ async def test_a_call_that_can_leave_no_message_still_ends(db: AsyncSession, sto
     await service.leave(org, room, "tab-g")
     assert await _said(db, world) == []
     assert await db.scalar(select(func.count()).where(RoomCall.ended_at.is_(None))) == 0
+
+
+async def test_a_call_whose_message_is_already_gone_marks_no_decision(
+    db: AsyncSession, store: _Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.join(world.ctx("grace"), room, "tab-g")
+    await service.take_notes(world.ctx("grace"), room, "Ship on Friday")
+    monkeypatch.setattr(
+        "app.services.room_call.conversation_repo.get_message_by_id", AsyncMock(return_value=None)
+    )
+    await service.leave(org, room, "tab-a")
+    await service.leave(org, room, "tab-g")
+    assert len(await _said(db, world)) == 1
+    assert (await RoomActivityService(db).read(world.ctx("ada"), room)).decisions == []

@@ -10086,6 +10086,24 @@ describe("useChat - people writing in a room (#3902)", () => {
       await waitFor(() => expect(roomFrames().at(-1)).toMatchObject({ message: "And short" }));
     });
 
+    it("says what a teammate's turn sent back once, and keeps what it still holds", async () => {
+      const { result } = room();
+      receive("turn_attached", { conversation_id: "r-1", turn_id: "turn-1" });
+      receive("model_request_start", {});
+      act(() => result.current.addToTurn("In euros"));
+      act(() => result.current.addToTurn("And short"));
+      receive("steer_unapplied", { texts: ["In euros"] });
+      expect(result.current.steers.map((steer) => steer.text)).toEqual(["And short"]);
+      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+      expect(result.current.steers).toEqual([]);
+      await waitFor(() =>
+        expect(roomFrames().map((frame) => (frame as { message: string }).message)).toEqual([
+          "In euros",
+          "And short",
+        ]),
+      );
+    });
+
     it("adds to its own turn as any correction goes, and to none it cannot name", () => {
       const { result } = room();
       act(() => result.current.addToTurn("In euros"));

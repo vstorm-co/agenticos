@@ -1415,7 +1415,6 @@ export function useChat(options: UseChatOptions = {}) {
             // Added after the agent's last look: said to the room instead of lost.
             const late = turnNotesRef.current;
             turnNotesRef.current = [];
-            turnNotesRef.current = [];
             setSteers([]);
             setQueue([
               ...messageQueueRef.current,

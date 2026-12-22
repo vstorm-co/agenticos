@@ -115,6 +115,20 @@ async def test_leaving_the_organization_leaves_the_room_even_as_its_last_member(
     assert (room.is_archived, room.visibility) == (False, "open")
 
 
+async def test_the_room_stays_open_when_its_owner_was_the_last_one_in_it(
+    db: AsyncSession,
+) -> None:
+    owner = await _user(db, "ada")
+    org = await OrganizationService(db).create(OrganizationCreate(name="Acme"), owner.id)
+    room = await _global(db, org.id)
+
+    await RoomService(db).leave_organization(org.id, owner.id)
+
+    assert await _members(db, room.id) == {}
+    await db.refresh(room)
+    assert (room.is_archived, room.visibility) == (False, "open")
+
+
 async def test_a_room_says_who_joined_and_who_left(db: AsyncSession) -> None:
     org = await _org(db, "ada", "grace", "linus")
     ada, grace = org.ctx("ada"), org.ctx("grace")

@@ -222,10 +222,9 @@ async def _with_files(
         .where(ChatFile.message_id.in_([message.id for message in messages]), named)
         .order_by(ChatFile.created_at, ChatFile.id)
     )
-    files: dict[UUID, list[str]] = {}
+    files: dict[UUID | None, list[str]] = {}
     for message_id, filename in rows.all():
-        if message_id is not None:
-            files.setdefault(message_id, []).append(filename)
+        files.setdefault(message_id, []).append(filename)
     return [Found(message, files.get(message.id, [])) for message in messages]
 
 
