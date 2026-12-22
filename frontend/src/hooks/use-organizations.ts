@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import { readThrough } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
@@ -120,6 +121,7 @@ export function useOrganizations() {
   // (#425). The three failure toasts are not, and stay English until the copy no
   // catalog message covers is migrated - see the note on `MCP_STATE_LABEL`.
   const t = useTranslations("organizations");
+  const tErrors = useTranslations("errors");
   const activeOrgId = useOrgStore((s) => s.activeOrgId);
   const setActiveOrgId = useOrgStore((s) => s.setActiveOrgId);
   const refusedOrgIds = useOrgStore((s) => s.refusedOrgIds);
@@ -361,12 +363,16 @@ export function useOrganizations() {
         }
         toast.success(t("deleted"));
         return true;
-      } catch {
-        toast.error(t("failedDelete"));
+      } catch (error) {
+        toast.error(
+          error instanceof ApiError && error.status === 409
+            ? getErrorMessage(error, tErrors)
+            : t("failedDelete"),
+        );
         return false;
       }
     },
-    [writeCache, setActiveOrgId, t],
+    [writeCache, setActiveOrgId, t, tErrors],
   );
 
   // A change not yet saved belongs to the organization being left, so it is asked about first.

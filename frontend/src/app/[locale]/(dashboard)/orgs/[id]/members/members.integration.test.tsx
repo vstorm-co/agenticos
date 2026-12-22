@@ -12,7 +12,7 @@ import {
 } from "@/components/orgs/organization-settings-layout";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { DEFAULT_CHAT_HOME, type ConsoleExperience } from "@/lib/console-experience-api";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
@@ -598,16 +598,19 @@ describe("organization deletion in Security", () => {
     expect(apiClient.delete).not.toHaveBeenCalled();
   });
 
-  it("keeps Security and the confirmation open when deletion fails", async () => {
+  it("shows how to resolve a deletion conflict and keeps the confirmation open", async () => {
     serve("owner", ownerPermissions);
-    vi.mocked(apiClient.delete).mockRejectedValueOnce(new Error("nope"));
+    const message = "End all telephone calls before deleting this organization";
+    vi.mocked(apiClient.delete).mockRejectedValueOnce(
+      new ApiError(409, message, { error: { code: "CONFLICT", message, details: null } }),
+    );
     await openSecurity();
 
     const dialog = await openDeletion();
     await userEvent.type(dialog.getByRole("textbox"), "acme");
     await userEvent.click(dialog.getByRole("button", { name: "Delete organization" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Failed to delete organization"));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
     expect(replace).not.toHaveBeenCalled();
     expect(dialog.getByRole("button", { name: "Delete organization" })).toBeEnabled();
     expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
