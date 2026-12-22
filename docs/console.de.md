@@ -1,5 +1,5 @@
 ---
-source_sha: "87fe142f4986"
+source_sha: "0b0988838c62"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1484,7 +1484,7 @@ Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erre
 
 Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet.
 
-Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Das gilt auch jedes Mal, wenn der Agent oder ein Unteragent eine angebundene Sammlung durchsucht oder ein Bild aus einem Dokument öffnet. Eine pauschale Freigabe reicht dafür nicht aus. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
+Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Dasselbe gilt für jeden Zugriff auf ein von der Organisation verbundenes Konto (etwa Gmail oder Slack), auf einen Messenger-Bot und im Terminal mit eingebundenen Ordnern. Das gilt auch jedes Mal, wenn der Agent oder ein Unteragent eine angebundene Sammlung durchsucht oder ein Bild aus einem Dokument öffnet. Eine pauschale Freigabe reicht dafür nicht aus. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
 
 In Räumen können der Agent und seine Unteragenten zugewiesene Kontextdateien nur bei Bedarf nutzen. Auch Dateien mit der Einstellung `inject` bleiben aus der ersten Anfrage ausgeschlossen. Ein freigabeberechtigtes Raummitglied muss die Liste der Namen und Beschreibungen sowie jeden Dateizugriff einzeln genehmigen. Ist das Lesewerkzeug des Agenten deaktiviert, sind diese Dateien im Raum nicht verfügbar.
 
