@@ -501,6 +501,19 @@
     padding-block-start: 4rem;
   }
 }
+/* Below the thread dock breakpoint both panels fill the same space. Keep the
+   thread mounted behind the workspace so closing a preview restores the draft. */
+@container sources-layout (width < 900px) {
+  .chat-surface:has([data-workspace-panel]:not([inert])) > aside:has([data-thread-scroller]) {
+    display: none;
+  }
+}
+/* A room has a header in flow on desktop. Only phones need the floating bar inset. */
+@media (width >= 48rem) {
+  .chat-layout [data-room-transcript] {
+    padding-block-start: 0.75rem;
+  }
+}
 /* Sidebars and workspaces can leave a phone-sized composer on a desktop viewport. */
 @container chat (max-width: 480px) {
   .chat-floating-controls {
@@ -760,6 +773,63 @@
   }
 }
 
+/* Let the draft use the full line on a phone or inside the thread dock. */
+.chat-layout [data-room-composer] {
+  container: room-composer / inline-size;
+}
+.chat-layout [data-room-composer] [data-chat-attach-trigger] {
+  order: -2;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+.chat-layout [data-room-composer] .chat-input-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding-block: 0.25rem;
+}
+.chat-layout [data-room-composer] .chat-input-actions {
+  display: contents;
+}
+.chat-layout [data-room-composer] [data-room-mention] {
+  order: -1;
+  margin-inline-start: -0.375rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+.chat-layout [data-room-composer] .chat-input-editor {
+  flex: 1;
+  min-block-size: 2.75rem;
+  padding-block-start: 0;
+}
+.chat-layout [data-room-composer] .composer-editor-shell {
+  --composer-padding: 0.625rem;
+}
+.chat-layout [data-room-composer] .chat-input-send {
+  min-block-size: 2.75rem;
+}
+/* The smaller tools stand on the same centre line as the taller mic and send. */
+@media (pointer: fine) {
+  .chat-layout
+    [data-room-composer]
+    .chat-input-actions
+    > button.size-9:not([data-room-mention], [data-chat-attach-trigger]) {
+    margin-block-end: 0.25rem;
+  }
+}
+@container room-composer (width < 31rem) {
+  .chat-layout [data-room-composer] .chat-input-line {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .chat-layout [data-room-composer] .chat-input-editor {
+    order: -3;
+    flex: 1 0 100%;
+  }
+  .chat-layout [data-room-composer] .chat-input-send {
+    margin-inline-start: auto;
+  }
+}
 @media (max-width: 767px) {
   .chat-layout [data-main-composer] :is([data-chat-attach-trigger], .chat-input-dictate) {
     min-inline-size: 2.75rem;

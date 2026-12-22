@@ -107,6 +107,53 @@ async def list_visible(
     return list(items.scalars().all()), total or 0
 
 
+async def list_shared_with(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    reader_id: UUID,
+    reader_scope: Scope,
+    reader_shared_ids: Sequence[UUID],
+    person_id: UUID,
+    person_shared_ids: Sequence[UUID],
+    limit: int,
+) -> tuple[list[Project], int]:
+    """The projects a reader may see that another member takes part in, with the total.
+
+    The reader's half is `list_visible`'s rule. Taking part is owning the project
+    or holding a grant on it (`person_shared_ids`), so a project open to the whole
+    organization is not shared with the person by that alone. Most recently
+    changed first.
+    """
+    where = [
+        Project.organization_id == organization_id,
+        or_(
+            Project.owner_user_id == person_id,
+            Project.id.in_(person_shared_ids),
+        ),
+    ]
+    where.append(
+        visible_to_caller(
+            Project.owner_user_id,
+            Project.visibility,
+            Project.id,
+            user_id=reader_id,
+            scope=reader_scope,
+            shared_ids=reader_shared_ids,
+        )
+    )
+    items = await db.execute(
+        select(Project)
+        .where(*where)
+        .order_by(
+            func.coalesce(Project.updated_at, Project.created_at).desc(), Project.name, Project.id
+        )
+        .limit(limit)
+    )
+    total = await db.scalar(select(func.count(Project.id)).where(*where))
+    return list(items.scalars().all()), total or 0
+
+
 async def visible_ids(
     db: AsyncSession,
     *,

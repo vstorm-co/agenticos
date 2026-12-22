@@ -1181,6 +1181,9 @@ include = [
     "app/services/context.py",
     "app/repositories/project.py",
     "app/services/project.py",
+    "app/schemas/person.py",
+    "app/services/person_card.py",
+    "app/api/routes/v1/people.py",
     "app/services/project_execution_readiness.py",
     "app/db/models/project_resource.py",
     "app/schemas/project_context.py",
@@ -1347,6 +1350,16 @@ include = [
     "app/schemas/change_event.py",
     "app/services/change_feed.py",
     "app/api/routes/v1/change_events.py",
+    "app/services/org_presence.py",
+    "app/schemas/presence.py",
+    "app/services/presence.py",
+    "app/api/routes/v1/presence.py",
+    "app/repositories/user_status.py",
+    "app/api/routes/v1/me_status.py",
+    "app/services/table_viewers.py",
+    "app/services/meeting_presence.py",
+    "app/services/calendar_presence.py",
+    "app/worker/tasks/presence_tasks.py",
     "app/services/device_hub/__init__.py",
     "app/services/device_hub/_hub.py",
     "app/services/device_hub/_protocol.py",
@@ -1737,6 +1750,7 @@ include = [
     # route file. Every branch here is also a refusal - a private view another
     # member owns, a rename that collides, a non-owner without `tables:edit` `ALL`.
     "app/db/models/table_view.py",
+    "app/db/models/user_status.py",
     "app/repositories/table_view.py",
     "app/schemas/table_view.py",
     "app/api/routes/v1/table_views.py",
@@ -1784,6 +1798,24 @@ include = [
     "app/services/mcp_app_approval.py",
     "app/services/mcp_app_policy.py",
     "app/schemas/mcp_app.py",
+    # Rooms (#3902): who is in a room is the whole of who reads it.
+    "app/db/models/conversation_member.py",
+    "app/repositories/conversation_member.py",
+    "app/repositories/room.py",
+    "app/schemas/room.py",
+    "app/services/room.py",
+    "app/services/room_link.py",
+    "app/api/routes/v1/rooms.py",
+    "app/db/models/room_activity.py",
+    "app/repositories/room_activity.py",
+    "app/repositories/room_call.py",
+    "app/repositories/room_schedule.py",
+    "app/schemas/room_activity.py",
+    "app/services/room_activity.py",
+    "app/services/room_call.py",
+    "app/services/room_schedule.py",
+    "app/services/room_tasks.py",
+    "app/worker/tasks/room_tasks.py",
 ]
 # Mirrors `[tool.coverage.run] omit` - one definition of "ours", asserted equal
 # by tests/test_coverage_gate.py.
@@ -2402,6 +2434,9 @@ include = [
     "app/services/context.py",
     "app/repositories/project.py",
     "app/services/project.py",
+    "app/schemas/person.py",
+    "app/services/person_card.py",
+    "app/api/routes/v1/people.py",
     "app/services/project_execution_readiness.py",
     "app/db/models/project_resource.py",
     "app/schemas/project_context.py",
@@ -2568,6 +2603,16 @@ include = [
     "app/schemas/change_event.py",
     "app/services/change_feed.py",
     "app/api/routes/v1/change_events.py",
+    "app/services/org_presence.py",
+    "app/schemas/presence.py",
+    "app/services/presence.py",
+    "app/api/routes/v1/presence.py",
+    "app/repositories/user_status.py",
+    "app/api/routes/v1/me_status.py",
+    "app/services/table_viewers.py",
+    "app/services/meeting_presence.py",
+    "app/services/calendar_presence.py",
+    "app/worker/tasks/presence_tasks.py",
     "app/services/device_hub/__init__.py",
     "app/services/device_hub/_hub.py",
     "app/services/device_hub/_protocol.py",
@@ -2958,6 +3003,7 @@ include = [
     # route file. Every branch here is also a refusal - a private view another
     # member owns, a rename that collides, a non-owner without `tables:edit` `ALL`.
     "app/db/models/table_view.py",
+    "app/db/models/user_status.py",
     "app/repositories/table_view.py",
     "app/schemas/table_view.py",
     "app/api/routes/v1/table_views.py",
@@ -3005,6 +3051,24 @@ include = [
     "app/services/mcp_app_approval.py",
     "app/services/mcp_app_policy.py",
     "app/schemas/mcp_app.py",
+    # Rooms (#3902): who is in a room is the whole of who reads it.
+    "app/db/models/conversation_member.py",
+    "app/repositories/conversation_member.py",
+    "app/repositories/room.py",
+    "app/schemas/room.py",
+    "app/services/room.py",
+    "app/services/room_link.py",
+    "app/api/routes/v1/rooms.py",
+    "app/db/models/room_activity.py",
+    "app/repositories/room_activity.py",
+    "app/repositories/room_call.py",
+    "app/repositories/room_schedule.py",
+    "app/schemas/room_activity.py",
+    "app/services/room_activity.py",
+    "app/services/room_call.py",
+    "app/services/room_schedule.py",
+    "app/services/room_tasks.py",
+    "app/worker/tasks/room_tasks.py",
 ]
 branch = true
 omit = [
@@ -3050,8 +3114,14 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # no longer moves fastmcp-slim with fastmcp: upgrade both packages together.
 # tests/test_fastmcp_override.py refuses a stdio transport, fails when the two
 # versions part, and fails once slim drops the cap; remove this then.
+#
+# e2b caps wcmatch below 13, which is the first release with the fix for
+# CVE-2026-141598 (a pattern with several `**` can take polynomial time). e2b calls
+# only `glob.glob`, to list the files of a template built from code, which nothing
+# here does. Drop this once e2b allows 13.
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
     "fastmcp-slim[client,server]>=4.2.10",
+    "wcmatch>=13.0.2",
 ]

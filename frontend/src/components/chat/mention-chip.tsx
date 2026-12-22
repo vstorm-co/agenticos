@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 
 import { LinkFavicon } from "./link-favicon";
+import { useRoomThreads } from "./room-threads";
 
 /** The mark a mention carries: the server's logo, the agent's face, or what kind of thing it is. */
 export function MentionMark({ item, className }: { item: Mentionable; className?: string }) {
@@ -106,6 +107,10 @@ export function MentionChip({ item }: { item: Mentionable }) {
   );
 }
 
+/** Whether a mention names the reader. */
+export const isMe = (item: Mentionable, myId: string | undefined) =>
+  item.kind === "member" && item.id === myId;
+
 /** A sent address as a small card: the site's mark, its host and what is after it. */
 function LinkCard({ url }: { url: string }) {
   const { host, path } = readableLink(url);
@@ -131,6 +136,14 @@ function LinkCard({ url }: { url: string }) {
  * and name - and each address as its site's mark and a readable link.
  */
 export function RichText({ text, mentions }: { text: string; mentions: readonly Mentionable[] }) {
+  const room = useRoomThreads();
+  // A stored mention keeps an id and a name. In a room its face is the member's own.
+  const asMember = (item: Mentionable): Mentionable => {
+    const person = item.kind === "member" ? room?.people?.get(item.id) : undefined;
+    return person
+      ? { ...item, has_avatar: person.has_avatar, avatar_color: person.avatar_color }
+      : item;
+  };
   return (
     <>
       {richSegments(text, mentions).map((segment, index) =>
@@ -138,9 +151,15 @@ export function RichText({ text, mentions }: { text: string; mentions: readonly 
           <span
             key={index}
             title={segment.item.detail ?? segment.item.name}
-            className="bg-foreground/[0.08] text-foreground inline-flex items-center gap-1 rounded-md px-1.5 align-bottom font-medium"
+            data-mentions-me={isMe(segment.item, room?.myId) || undefined}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-md px-1.5 align-bottom font-medium",
+              isMe(segment.item, room?.myId)
+                ? "bg-warning/30 text-warning-ink"
+                : "bg-foreground/[0.08] text-foreground",
+            )}
           >
-            <MentionMark item={segment.item} className="h-3.5 w-3.5" />
+            <MentionMark item={asMember(segment.item)} className="h-3.5 w-3.5" />
             {segment.item.name}
           </span>
         ) : segment.url ? (

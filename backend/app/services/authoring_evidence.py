@@ -133,6 +133,7 @@ class PackedRun:
     masked: bool = False
     uncovered_keys: tuple[str, ...] = ()
     knowledge_only: bool = False
+    source_room_ids: tuple[UUID | None, ...] = ()
 
     @property
     def grade_lines(self) -> list[str]:
@@ -350,6 +351,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_id=agent_id,
             excluded_message_ids=excluded_message_ids,
             since=self._since(window_days, at),
@@ -450,6 +452,7 @@ class EvidenceService:
         rows = await authoring_repo.train_answers(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_id=agent_id,
             dataset_ids=sorted(allowed),
             dataset_version=dataset_version,
@@ -557,6 +560,7 @@ class EvidenceService:
                 PackedRun(
                     run_id=row.run.id,
                     conversation_id=None,
+                    source_room_ids=row.case.source_room_ids,
                     uncovered_keys=unheld[:MAX_MISSING_NAMED],
                     knowledge_only=bool(failed)
                     and len(unheld) == len(missing) > 0
@@ -639,6 +643,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             skill_id=skill_id,
             skill_versions=versions,
             skill_readers=readers,
@@ -738,6 +743,7 @@ class EvidenceService:
         rows = await authoring_repo.evidence_runs(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             agent_ids=agents,
             since=self._since(window_days),
             limit=MAX_EVIDENCE_RUNS,
@@ -776,6 +782,7 @@ class EvidenceService:
                 PackedRun(
                     run_id=row.run.id,
                     conversation_id=row.run.conversation_id,
+                    source_room_ids=(row.run.conversation_id,) if row.run.was_in_room else (),
                     status=row.run.status,
                     rating=row.rating,
                     comments=[_shown(comment, _TURN_CHARS) for comment in row.comments],

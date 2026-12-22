@@ -474,6 +474,26 @@ describe("where the transcript crosses into another day", () => {
     expect(screen.getByRole("separator")).toHaveTextContent(said("Today", at));
   });
 
+  it("continues a thread across its reply count but still dates a new day or a long pause", () => {
+    const root = new Date(2026, 9, 12, 23, 45);
+    const nextDay = new Date(2026, 9, 13, 0, 5);
+    const later = new Date(2026, 9, 13, 1, 5);
+    render(
+      <MessageList
+        previousTimestamp={root}
+        messages={[
+          message({ id: "near", timestamp: new Date(2026, 9, 12, 23, 48) }),
+          message({ id: "midnight", timestamp: nextDay }),
+          message({ id: "later", timestamp: later }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
+      said("Today", nextDay),
+      said("Today", later),
+    ]);
+  });
+
   it("does not split one run that crossed midnight", () => {
     const at = new Date(2026, 9, 12, 23, 59);
     render(
@@ -633,6 +653,13 @@ it("visits tool calls linearly when joining many segments of a single run", () =
   const [combined] = coalesceActivity(messages);
   expect(combined?.toolCalls).toHaveLength(100);
   expect(reads.mock.calls.length).toBeLessThan(1500);
+});
+
+it("keeps a thread root addressable when the same agent resumes under it", () => {
+  const root = message({ id: "m-1", runId: "run" });
+  const resumed = message({ id: "m-3", runId: "run" });
+  expect(coalesceActivity([root, resumed], new Set(["m-1"]))).toEqual([root, resumed]);
+  expect(coalesceActivity([root, resumed])).toHaveLength(1);
 });
 
 it("reads group identities linearly even for one long segmented turn", () => {
@@ -800,4 +827,19 @@ describe("a question whose run failed before it answered", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
+});
+
+it("draws what the room says about its people in one line, apart from the messages", () => {
+  const came = (name: string): ChatMessage => ({
+    id: name,
+    role: "system",
+    content: "",
+    timestamp: new Date("2026-12-22T10:00:00Z"),
+    roomEvent: "joined",
+    sender: { user_id: name, name, has_avatar: false, avatar_color: null },
+  });
+  state.rendered = [];
+  render(<MessageList messages={[came("Ada"), came("Grace")]} />);
+  expect(document.querySelectorAll("[data-room-event]")).toHaveLength(1);
+  expect(state.rendered).toEqual([]);
 });

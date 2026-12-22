@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import Scope
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
@@ -44,6 +45,27 @@ from app.schemas.dataset import (
     DatasetTagGroup,
     ExpectationMix,
 )
+
+
+def room_sources_visible(organization_id: UUID, user_id: UUID | None) -> ColumnElement[bool]:
+    """Every room in a generation, or the one source of a directly copied case."""
+    memberships = select(ConversationMember.conversation_id).where(
+        ConversationMember.organization_id == organization_id,
+        ConversationMember.user_id == user_id,
+    )
+    rooms = memberships.with_only_columns(
+        func.array_agg(ConversationMember.conversation_id)
+    ).scalar_subquery()
+    return or_(
+        DatasetCase.from_room.is_(False),
+        case(
+            (
+                DatasetCase.generated_room_ids.is_not(None),
+                DatasetCase.generated_room_ids.contained_by(rooms),
+            ),
+            else_=DatasetCase.source_conversation_id.in_(memberships),
+        ).is_(True),
+    )
 
 
 def _asks(question: str) -> ColumnElement[bool]:
@@ -708,6 +730,19 @@ async def last_position(db: AsyncSession, version_id: UUID, *, organization_id: 
 
 async def add_cases(db: AsyncSession, cases: list[DatasetCase]) -> None:
     """Write new case revisions, each already placed. Their ids are set before the flush returns."""
+    # Also covers generated cases and new revisions attributed to a room.
+    sources = {case.source_conversation_id for case in cases if case.source_conversation_id}
+    if sources:
+        rooms = set(
+            await db.scalars(
+                select(Conversation.id).where(
+                    Conversation.id.in_(sources), Conversation.kind == "room"
+                )
+            )
+        )
+        for case in cases:
+            if case.source_conversation_id in rooms:
+                case.from_room = True
     db.add_all(cases)
     await db.flush()
 

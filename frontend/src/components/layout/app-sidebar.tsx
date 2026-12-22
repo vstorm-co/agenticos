@@ -43,6 +43,7 @@ import { ProjectRows } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
+import { pathInCurrentLocale } from "@/lib/locale-routing";
 import { stripLocale } from "@/lib/active-route";
 import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
@@ -81,7 +82,7 @@ function NavLink({
 
   return (
     <Link
-      href={item.href}
+      href={pathInCurrentLocale(pathname, item.href)}
       onClick={onNavigate}
       data-tour={item.dataTour}
       aria-current={active ? "page" : undefined}
@@ -182,6 +183,7 @@ export function SidebarNav({
         (item) =>
           (!chatOnly ||
             (!embeddedChats && item.labelKey === "chat") ||
+            item.labelKey === "rooms" ||
             item.labelKey === "inbox") &&
           (!item.permission || can(item.permission)),
       ),

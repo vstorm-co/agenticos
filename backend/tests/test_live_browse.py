@@ -577,6 +577,8 @@ class TestAKeyOnTheLiveView:
     @pytest.mark.security
     async def test_a_key_never_sees_a_person_s_own_browse(self, key: dict[str, Any]) -> None:
         assert await live_browse.access_for(self._meta(personal=True), "aos_key") is None
+        room = self._meta().model_copy(update={"source_room_ids": (uuid.uuid4(),)})
+        assert await live_browse.access_for(room, "aos_key") is None
 
     @pytest.mark.security
     async def test_another_organization_s_key_sees_nothing(self, key: dict[str, Any]) -> None:

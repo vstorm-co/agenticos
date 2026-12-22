@@ -45,7 +45,8 @@ export interface RawMessagePart {
     | "mention"
     | "workflow_run"
     | "phone_call"
-    | "model_setup";
+    | "model_setup"
+    | "room_event";
   file_source?: TurnFileSource | null;
   text?: string | null;
   /** For a `mention` entry on a user turn (#2189). */
@@ -64,6 +65,7 @@ export interface RawMessagePart {
 }
 
 export interface RawMessage {
+  room_removed?: boolean;
   client_message_id?: string | null;
   id: string;
   conversation_id: string;
@@ -178,7 +180,7 @@ export function replayStoredParts(
       return;
     }
     // A user turn's mention is its own chip, never a block of the timeline.
-    if (!entry.text || entry.type === "mention") return;
+    if (!entry.text || entry.type === "mention" || entry.type === "room_event") return;
     // Indexed, because a turn has more than one block of each kind - that is the
     // whole point of storing the order - and `${msgId}-text` twice is one React
     // key for two rows.
@@ -264,9 +266,14 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
       : [],
   );
 
+  const said = msg.parts?.find((part) => part.type === "room_event")?.status;
+  const event = said === "joined" || said === "left" ? said : undefined;
+
   return {
     id: msg.id,
     clientMessageId: msg.client_message_id ?? undefined,
+    ...(msg.room_removed && { roomRemoved: true }),
+    ...(event && { roomEvent: event }),
     role: msg.role,
     content: msg.content,
     thinking: msg.thinking ?? undefined,
@@ -279,6 +286,14 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     agentId: msg.agent_id ?? undefined,
     agentVersion: msg.agent_version ?? undefined,
     runId: msg.run_id ?? undefined,
+    runFinished: [
+      "completed",
+      "failed",
+      "cancelled",
+      "guardrail_blocked",
+      "budget_exceeded",
+      "loop_stopped",
+    ].includes(msg.run_status ?? ""),
     runStartedAt: msg.run_started_at ? new Date(msg.run_started_at) : undefined,
     runWaitingFor:
       msg.run_status === "awaiting_approval"

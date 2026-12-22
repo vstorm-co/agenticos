@@ -9790,7 +9790,7 @@ entries:
     action: stop
     inputs: [ownership, resource_state]
     monotonic: false
-    forbid_condition: "Only the principal whose organization:user marker the turn was begun with may stop it; an organization owner, an app admin or anyone with runs:view is refused, and so is every caller when Redis is unreachable."
+    forbid_condition: "Only the principal whose organization:user marker the turn was begun with may stop it or add to it; a turn in a room carries organization:room instead, which any caller names once found to be a member (R-276); an organization owner, an app admin or anyone with runs:view is refused, and so is every caller when Redis is unreachable."
     on_refusal: returns_false
     target_milestone: M5
     description: >-
@@ -9826,7 +9826,7 @@ entries:
     action: stop_attached_turn
     inputs: [ownership, resource_state, other_relation]
     monotonic: false
-    forbid_condition: "A stop frame is honoured only for the room the socket is in, while the person can still read the conversation (_still_reads), and only for the turn this principal owns (R-275); a different room, a revoked reader, a stale turn id or another organization's socket gets turn_stop_failed whatever their role."
+    forbid_condition: "A stop frame is honoured only for the room the socket is in, while the person can still read the conversation (_still_reads), and only for the turn this principal owns, or any turn where the conversation is a room and so theirs together (R-275); a different room, a revoked reader, a stale turn id or another organization's socket gets turn_stop_failed whatever their role."
     on_refusal: returns_false
     target_milestone: M5
     description: >-

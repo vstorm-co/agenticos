@@ -23,22 +23,21 @@ import { cn } from "@/lib/utils";
  * tabs above and the pager below in view.
  */
 const OWN_SCROLL_PANE =
-  /\/(?:chat|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
+  /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/admin\/(?:users|organizations)\/?$|\/workflows\/[^/]+$|\/orgs\/[^/]+\/roles\/?$|\/settings\/memory\/?$|\/rag\/[^/]+\/?$/;
 
 /**
  * Routes that place their own room under themselves, lower down.
  *
- * Two routes, for two different reasons, and both are about something that has
- * to reach the bottom edge of the viewport:
+ * These workspaces reach the bottom edge of the viewport:
  *
- * - **`/chat`**, whose composer belongs on that edge. Room beneath a fixed
+ * - **`/chat` and `/room`**, whose composer belongs on that edge. Room beneath a fixed
  *   control is a gap under it, so the page takes none at all.
  * - **`/workflows/<id>`**, the editor, whose workspace ends at that edge with
  *   its own margin.
  * - **`/runs`**, whose history and inspector fill the available viewport.
  *   Activity owns the bottom margin around both independently scrolling panes.
  */
-const OWN_BOTTOM_ROOM = /\/(?:chat|runs|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
+const OWN_BOTTOM_ROOM = /\/(?:chat|room|runs|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
 
 /** Of those, the ones that end on the edge without asking for the phone bar's room themselves. */
 const EDGE_PANE = /\/projects\/[^/]+(?:\/|$)|\/workflows\/[^/]+$/;

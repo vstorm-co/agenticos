@@ -139,6 +139,7 @@ class MessagePart(BaseSchema):
         "mention",
         "phone_call",
         "model_setup",
+        "room_event",
     ] = Field(description="What this entry is.")
     text: str | None = Field(
         default=None,
@@ -192,7 +193,11 @@ class MessagePart(BaseSchema):
         description="What that workflow was called when it answered, for a `workflow_run` entry.",
     )
     status: str | None = Field(
-        default=None, description="How the run ended, for a `workflow_run` entry."
+        default=None,
+        description=(
+            "How the run ended, for a `workflow_run` entry; `joined` or `left`, for a "
+            "`room_event` about the message's sender."
+        ),
     )
     error: str | None = Field(
         default=None, description="Why the run failed, for a failed `workflow_run` entry."
@@ -259,11 +264,12 @@ class ToolCallRead(ToolCallBase):
     approval_id: UUID | None = Field(
         default=None, description="The approval that let this gated call run, if one did."
     )
-    decided_via: Literal["click", "standing", "plan"] | None = Field(
+    decided_via: Literal["click", "standing", "plan", "reviewer"] | None = Field(
         default=None,
         description=(
             "How that approval was given: a person's click on the call, a conversation's "
-            "standing consent, or a click on a plan listing it. Null for an ungated call"
+            "standing consent, a click on a plan listing it, or the agent's approval "
+            "reviewer. Null for an ungated call"
         ),
     )
     plan_approval_id: UUID | None = Field(
@@ -428,6 +434,25 @@ class MessageReplyRef(BaseSchema):
 
 class MessageRead(MessageBase, TimestampSchema):
     """Schema for reading a message (API response)."""
+
+    room_removed: bool = Field(default=False, exclude_if=lambda value: not value)
+    room_hidden: bool = Field(default=False, exclude=True)
+
+    @field_validator("room_removed", mode="before")
+    @classmethod
+    def _new_message_removal(cls, value: object) -> object:
+        """A newly built voice turn has no SQLAlchemy column defaults until flush."""
+        return False if value is None else value
+
+    def model_post_init(self, context: object) -> None:
+        """Retain the thread address without disclosing a dismissed message."""
+        if self.room_hidden or self.room_removed:
+            self.room_removed = True
+            self.content = ""
+            self.thinking = self.parts = None
+            self.tool_calls = []
+            self.files = []
+            self.reactions = []
 
     id: UUID
     conversation_id: UUID
@@ -683,6 +708,10 @@ class ConversationRead(ConversationBase, TimestampSchema):
     origin: Literal["api", "workflow", "routine"] | None = Field(
         default=None,
         description="`api` for organization-key runs, `workflow` for private agent-step threads, `routine` for read-only shared routine histories; null otherwise",
+    )
+    kind: Literal["chat", "room", "direct"] = Field(
+        default="chat",
+        description="`chat` for a person's conversation with agents, `room` for one people share by membership (`/rooms`), `direct` for a direct message",
     )
     is_favourite: bool = Field(
         default=False,

@@ -4,6 +4,7 @@ import { ReaderContext } from "./answer-reader";
 import { useContext, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
+  CheckCheck,
   Check,
   Copy,
   CornerUpLeft,
@@ -12,6 +13,8 @@ import {
   MoreHorizontal,
   Pin,
   PinOff,
+  EyeOff,
+  Trash2,
   RefreshCw,
   ThumbsUp,
   Volume2,
@@ -34,6 +37,9 @@ import {
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { removeRoomMessage } from "@/lib/rooms-api";
+import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
@@ -45,6 +51,7 @@ import { RoundedCost } from "./message-cost";
 import { ReactionPicker, ReactionStrip } from "./reaction-strip";
 import { useReportAction } from "./report-message";
 import { replyExcerpt } from "./reply-quote";
+import { useRoomThreads } from "./room-threads";
 import { useSkillShortcut } from "./skill-shortcut";
 import { TURN_ACTION } from "./turn-action";
 import { useTurnShortcuts } from "./turn-shortcuts";
@@ -96,6 +103,7 @@ export function useMessageActions({
 } {
   const t = useTranslations("chat");
   const tCommon = useTranslations("common");
+  const tRooms = useTranslations("rooms");
   const tDatasets = useTranslations("datasets");
   const setReplyTo = useChatStore((state) => state.setReplyTo);
   const { copy, copied } = useCopyToClipboard();
@@ -194,19 +202,78 @@ export function useMessageActions({
   if (report.action) actions.push({ ...report.action, destructive: true });
 
   // Stored messages only: a reply names the row it answers, and a message still
-  // on this tab's own id has none yet.
-  const reply =
-    saved && !message.isStreaming && message.content
-      ? () =>
-          setReplyTo({
-            messageId: message.id,
-            role: message.role,
-            excerpt: replyExcerpt(message.content),
-            sender: isUser ? message.sender : undefined,
-            agentId: isUser ? undefined : agent?.id,
-            agentName: isUser ? undefined : agent?.name,
-          })
-      : null;
+  // on this tab's own id has none yet. In a room a reply is written in the
+  // message's thread rather than quoted (#3902); inside the thread its own
+  // composer is the reply.
+  const threads = useRoomThreads();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const updateRows = useChatStore((state) => state.updateMessagesWhere);
+  const roomId = threads?.roomId;
+  async function remove(everyone: boolean) {
+    if (!roomId || removing) return;
+    setRemoving(true);
+    try {
+      await removeRoomMessage(roomId, message.id, everyone);
+      removeFromRoom(updateRows, [message.id]);
+      setConfirmRemoval(false);
+    } catch {
+      toast.error(t("input.deleteFailed"));
+    } finally {
+      setRemoving(false);
+    }
+  }
+  if (roomId && saved && !message.isStreaming) {
+    actions.push({
+      id: "hide",
+      icon: EyeOff,
+      label: t("input.deleteForMe"),
+      disabled: removing,
+      onSelect: () => void remove(false),
+    });
+    if (
+      threads?.canModerate ||
+      (isUser && threads?.myId && threads.myId === message.sender?.user_id)
+    )
+      actions.push({
+        id: "delete",
+        icon: Trash2,
+        label: t("input.deleteForEveryone"),
+        destructive: true,
+        disabled: removing,
+        onSelect: () => setConfirmRemoval(true),
+      });
+  }
+
+  // Before what hides or deletes the message, which stay last.
+  if (saved && !message.isStreaming) {
+    const last = actions.findIndex((action) => action.id === "hide");
+    const kept = threads?.keep?.({ id: message.id, content: message.content }) ?? [];
+    const onReaders = threads?.onReaders;
+    if (onReaders)
+      kept.push({
+        id: "room-readers",
+        icon: CheckCheck,
+        label: tRooms("readers.title"),
+        onSelect: () => onReaders(message),
+      });
+    actions.splice(last < 0 ? actions.length : last, 0, ...kept);
+  }
+
+  const openThread = threads?.open;
+  const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
+  let reply: (() => void) | null = null;
+  if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
+  else if (replyable && threads === null)
+    reply = () =>
+      setReplyTo({
+        messageId: message.id,
+        role: message.role,
+        excerpt: replyExcerpt(message.content),
+        sender: isUser ? message.sender : undefined,
+        agentId: isUser ? undefined : agent?.id,
+        agentName: isUser ? undefined : agent?.name,
+      });
 
   return {
     actions,
@@ -214,6 +281,18 @@ export function useMessageActions({
     copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
     dialogs: (
       <>
+        {confirmRemoval && (
+          <ConfirmDialog
+            open
+            destructive
+            onOpenChange={setConfirmRemoval}
+            title={t("input.deleteForEveryone")}
+            description={t("input.confirmRemoval")}
+            confirmLabel={t("input.deleteForEveryone")}
+            loading={removing}
+            onConfirm={() => remove(true)}
+          />
+        )}
         {shortcuts.dialog}
         {report.dialog}
         {addingToDataset && (
@@ -277,6 +356,8 @@ interface MessageToolbarProps {
   meta: ReactNode;
   /** The gap the message's row puts between its parts, which the row's anchor takes back. */
   compact?: boolean;
+  /** A room follow-up has no author line to hold the toolbar. */
+  floating?: boolean;
   /** A message on the transcript's right, whose row hangs from the other side. */
   own?: boolean;
   /**
@@ -310,6 +391,7 @@ export function MessageToolbar({
   mine,
   meta,
   compact = false,
+  floating = false,
   own = false,
   inline = false,
   end = false,
@@ -334,7 +416,9 @@ export function MessageToolbar({
           ? "touch:hidden -ms-1.5"
           : inline
             ? "touch:hidden -my-1 me-1"
-            : cn("absolute top-0", own ? "left-0" : "right-0"),
+            : floating
+              ? "bg-popover absolute right-0 -bottom-3 rounded-full border shadow-sm"
+              : cn("absolute top-0", own ? "left-0" : "right-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.
         menuOpen || picking
@@ -425,7 +509,7 @@ export function MessageToolbar({
     <div
       className={cn(
         "touch:hidden pointer-events-none relative z-20 h-0 self-stretch",
-        compact ? "-mb-1.5" : "-mb-2",
+        floating ? "-mb-0.5" : compact ? "-mb-1.5" : "-mb-2",
       )}
     >
       {row}

@@ -1,0 +1,177 @@
+"use client";
+
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { getErrorMessage } from "@/lib/api-error";
+import { qk } from "@/lib/query-keys";
+import {
+  cancelRoomMessage,
+  catchUpWithRoom,
+  closeRoomPoll,
+  makeRoomTask,
+  markRoomMessage,
+  openDirectRoom,
+  readRoomActivity,
+  scheduleRoomMessage,
+  searchRoom,
+  setRoomTaskStatus,
+  startRoomPoll,
+  unmarkRoomMessage,
+  voteInRoom,
+} from "@/lib/room-activity-api";
+import type { TaskStatus } from "@/lib/tasks-api";
+import { useOrgStore } from "@/stores/org-store";
+import type {
+  RoomActivity,
+  RoomMarkKind,
+  RoomPollInput,
+  RoomReader,
+  RoomScheduledPost,
+  RoomTaskInput,
+} from "@/types/room-activity";
+
+const NOTHING: RoomActivity = {
+  pins: [],
+  decisions: [],
+  polls: [],
+  tasks: [],
+  scheduled: [],
+  call: null,
+  calls: [],
+  readers: [],
+};
+
+/** One read shared by the header, every message and the composer; the socket refreshes it. */
+export function useRoomActivity(roomId: string | undefined): RoomActivity {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const { data } = useQuery({
+    queryKey: qk.rooms.activity(roomId ?? "", orgId),
+    queryFn: ({ signal }) => readRoomActivity(roomId!, signal),
+    enabled: roomId !== undefined,
+  });
+  return data ?? NOTHING;
+}
+
+/** One member has read further. Told in full, so nobody has to ask the server again. */
+export function withReader(activity: RoomActivity, reader: RoomReader): RoomActivity {
+  return {
+    ...activity,
+    readers: [reader, ...activity.readers.filter((one) => one.user_id !== reader.user_id)],
+  };
+}
+
+/** Everything changing what a room keeps. A refusal is said as the server said it. */
+export function useRoomActivityActions(roomId: string) {
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const key = qk.rooms.activity(roomId, orgId);
+  const onError = (failure: unknown) => toast.error(getErrorMessage(failure, tErrors));
+  // Each change answers with the room's activity as it is after it.
+  const onSuccess = (after: RoomActivity) => queryClient.setQueryData(key, after);
+  const waiting = (scheduled: RoomScheduledPost[]) =>
+    queryClient.setQueryData<RoomActivity>(key, (now) => ({ ...(now ?? NOTHING), scheduled }));
+
+  const mark = useMutation({
+    mutationFn: ({ id, kind, text }: { id: string; kind: RoomMarkKind; text?: string }) =>
+      markRoomMessage(roomId, id, kind, text),
+    onSuccess,
+    onError,
+  });
+  const unmark = useMutation({
+    mutationFn: ({ id, kind }: { id: string; kind: RoomMarkKind }) =>
+      unmarkRoomMessage(roomId, id, kind),
+    onSuccess,
+    onError,
+  });
+  const startPoll = useMutation({
+    mutationFn: (poll: RoomPollInput) => startRoomPoll(roomId, poll),
+    onSuccess,
+    onError,
+  });
+  const vote = useMutation({
+    mutationFn: ({ id, choices }: { id: string; choices: number[] }) =>
+      voteInRoom(roomId, id, choices),
+    onSuccess,
+    onError,
+  });
+  const closePoll = useMutation({
+    mutationFn: (id: string) => closeRoomPoll(roomId, id),
+    onSuccess,
+    onError,
+  });
+  const makeTask = useMutation({
+    mutationFn: ({ id, task }: { id: string; task: RoomTaskInput }) =>
+      makeRoomTask(roomId, id, task),
+    onSuccess,
+    onError,
+  });
+  const setTaskStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: TaskStatus }) =>
+      setRoomTaskStatus(roomId, id, status),
+    onSuccess,
+    onError,
+  });
+  const schedule = useMutation({
+    mutationFn: (post: { content: string; mentioned_ids: string[]; send_at: string }) =>
+      scheduleRoomMessage(roomId, post),
+    onSuccess: waiting,
+    onError,
+  });
+  const cancelScheduled = useMutation({
+    mutationFn: (id: string) => cancelRoomMessage(roomId, id),
+    onSuccess: waiting,
+    onError,
+  });
+  return {
+    mark,
+    unmark,
+    startPoll,
+    vote,
+    closePoll,
+    makeTask,
+    setTaskStatus,
+    schedule,
+    cancelScheduled,
+  };
+}
+
+/** The room's messages and files holding every word of `query`, a page at a time. */
+export function useRoomSearch(roomId: string, query: string) {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const asked = query.trim();
+  const read = useInfiniteQuery({
+    queryKey: qk.rooms.search(roomId, orgId, asked),
+    queryFn: ({ pageParam, signal }) => searchRoom(roomId, asked, pageParam, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.has_more ? pages.reduce((count, page) => count + page.items.length, 0) : undefined,
+    enabled: asked.length > 1,
+  });
+  return { ...read, hits: read.data?.pages.flatMap((page) => page.items) ?? [] };
+}
+
+/** What the reader missed since `since`, read once when they come back. */
+export function useRoomCatchUp(roomId: string, since: string | null) {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const { data } = useQuery({
+    queryKey: qk.rooms.catchUp(roomId, orgId, since),
+    queryFn: ({ signal }) => catchUpWithRoom(roomId, since!, signal),
+    enabled: since !== null,
+    staleTime: Infinity,
+  });
+  return data;
+}
+
+/** Open the conversation with a colleague; the caller goes to the room it answers with. */
+export function useDirectRoom() {
+  const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => openDirectRoom(userId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.rooms.all() }),
+    onError: (failure: unknown) => toast.error(getErrorMessage(failure, tErrors)),
+  });
+}

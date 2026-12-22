@@ -21,6 +21,70 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Keep what matters in a room. Pin a message, keep it as a decision or
+  make it a task for a person or an agent, and find all of it under the
+  room's name. Ask the room to vote, send a message later, and search the
+  room's messages and files. After a longer absence a room opens with what
+  you missed.
+- Talk in a room with one press, up to eight people. Everybody in the room
+  sees that a call goes on, who talks and for how long, and the room keeps
+  who took part. The call follows you across the console, and its notes stay
+  in the room as a decision. Calls
+  between different networks need a STUN or TURN server
+  (`ROOM_CALL_STUN_URLS`, `ROOM_CALL_TURN_URLS`,
+  `ROOM_CALL_TURN_SECRET`).
+- Everybody in an organization shares a **Global** room, there from the
+  organization's first day. People join it with the organization and leave
+  it with the organization. Every room now says who joined and who left.
+- Write to one colleague under **Direct messages** in Rooms or from their
+  card. The list shows everybody in the organization, ten at a time, and one
+  search finds rooms and people.
+- Come back to a room where you left off: a line marks the first message you
+  have not read, and a message that names you stands out. See who has read a
+  message. A typed `:)` turns into its emoji.
+- See which agent has a room's work and which answers next. Anybody in
+  the room can stop it or tell it more. An agent can put a poll under its
+  answer, and a routine can post in a room.
+- Open **Rooms** from the navigation at `/room`, apart from chats with
+  agents at `/chat`. Search the list, show only open or private rooms and
+  order it by name, unread messages or mentions. Links that opened a room
+  in the chat lead to the room. **Filter and sort → Layout** in the chat
+  list moves or hides agents, shared chats and day headings. (#4076)
+- Start an open or private room, invite colleagues and reply in threads.
+  Mention an agent to run it with your own access. Room members see its
+  response. Each call to an MCP server, a connected account, a messaging
+  bot or a mounted folder needs approval, including reads. Bound context
+  stays out of the initial prompt. Listing and reading it require separate
+  approvals. Only members can read the conversation. Logfire traces omit
+  room messages, replies, tool arguments and results, including for
+  delegated tasks. (#4076)
+- Send photos, documents, video and audio in a room or thread. Use the
+  chat picker for mentions and emoji. Reactions and typing indicators
+  update live. Open or dismiss link previews. Hide messages for yourself
+  or withdraw your own for everyone. Room owners can moderate any post.
+  Consecutive posts by one person up to five minutes apart share one
+  heading. Each post keeps its own actions, including files sent alone.
+- See who is available, in a meeting, focused or away. Open a colleague's card for their
+  local time and shared projects, or add **Who can be reached**
+  to your dashboard. A Focus status silences push notifications for mentions.
+  Tables show who is viewing a record or editing a cell. (#3902)
+- Opt in under **Status** to show colleagues when your Google or Outlook
+  calendar says you are busy. A status you set yourself takes precedence.
+- Connect to battle.training from the MCP catalog to read arena rules and
+  match standings or manage bots with an account. (#4264)
+- Add Magic Hour from the MCP catalog to let agents create and edit images, video
+  and audio. It needs a Magic Hour API key, and creating media uses credits.
+- Choose Hopscotch in a model profile to list its Chat Completions models
+  with your vault key, at the default endpoint or your own URL. Set token
+  prices on the profile to use a spending limit. See [Models](docs/models.md).
+- Let a second model approve calls of the tools you list, inside the run, with
+  `approval_reviewer` in the agent's spec. It approves only calls the agent's
+  own tool policy held, never a tool that always asks for a person or a call
+  that Ask about everything or a routine's Ask first held. A call it does not
+  clear waits in the approval queue as before, and each call it approves is
+  recorded with the reviewer's name. It is off by default; add it under
+  Approval reviewer in the Builder, or in YAML or the API. See
+  [Governance](docs/governance.md#approval-reviewer).
 - On phones, a bar at the bottom opens Chat, Inbox, a new chat, Agents and the
   full menu. It steps aside in an open conversation and while you type.
 - Cards on wide screens show what they hold: an agent's face and status, a
@@ -32,6 +96,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
+  no longer reads the project's files. It compares a SHA-256 digest that the
+  platform now keeps beside each stored file, in one query. A check takes about
+  20 ms whatever the size of the project's files; with an untracked 50 MiB file
+  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
+  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
+  70 bytes plus the path for each file. See
+  [Projects](docs/projects.md#what-a-check-costs).
 - A batch of table records, and an import, reads the table's shape, its record
   count and the organization's stored bytes once instead of once per row.
 - The routines list asks about an agent once, however many routines it has.
@@ -50,6 +122,28 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- When Anthropic declines a reasoning block returned through OpenRouter,
+  the agent can now retry once without that block before streaming begins.
+  The original conversation stays intact. (#3563)
+- Update `wcmatch` to 13.0.2, which fixes a denial of service in glob
+  matching (CVE-2026-141598).
+- The backend audit excepts one Pillow advisory (CVE-2026-137940) that has no
+  fixed release. It concerns `ImageMath`, which AgenticOS does not use. The
+  exception ends with the next Pillow version; any other advisory still fails
+  the audit.
+- Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
+  (GHSA-wp8c-jm64-5g84).
+- The retention sweep now removes the media the `media` capability offloaded
+  from an expired conversation's history, as deleting the conversation by
+  hand does. Files earlier sweeps left behind stay in storage; the
+  data-protection report counts them among the files no row names.
+- The data-protection report's retention section no longer says nothing is
+  swept on a schedule. Its note names what the daily `apply-retention` job
+  removes for each organization by its own periods.
+- An agent run no longer asks a second time about a tool call that something
+  else in the run already approved. The approval queue gets one entry for the
+  call, not two. If an approval does not come through the approval queue, the
+  run stops and its error names the capabilities that could have given it.
 - A budget stop in chat is worded in the reader's language, with whose budget
   ran out and how much was spent.
 - The completed share no longer rounds up to 100% while some runs failed, and
@@ -58,6 +152,38 @@ Two things are versioned separately from this file and worth knowing about:
 - On **Activity**, approvals keep their count, text and buttons apart beside an
   open run. The current page in the sidebar is no longer hidden under its lower
   edge.
+
+### Upgrading
+
+- Apply `0500_user_statuses.py` and `0501_user_calendar_presence.py` in order.
+  Meeting status starts off for all accounts. The worker checks free/busy times
+  every five minutes for enabled personal calendars. It only stores the end
+  time of the current meeting.
+- Then apply `0502_rooms.py`. Existing conversations stay as chats.
+  Room creation defaults to 50 retained rooms per creator in an organization
+  and 500 per organization, including archives. Adjust `ROOMS_MAX_PER_MEMBER`
+  and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
+  Back up before rolling back this migration. Its downgrade deletes all
+  rooms, their messages and membership records.
+- Apply `0503_room_message_removal.py` for personal dismissals and shared
+  removal markers. Rolling back clears dismissals. It cannot restore
+  withdrawn content or deleted attachments.
+- Apply `0504_room_activity.py`, then `0505_global_room.py`. The second one
+  opens a room named **Global** in every shared organization and puts all of
+  its members in it, with the organization's owners as the room's owners. If
+  an open room already has that name, the new one is **Global 2**.
+- Apply `0506_workspace_file_digests.py`. It computes a SHA-256 digest of every
+  file stored in a `state` workspace, in one transaction, so its time grows
+  with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
+  50 MiB binary file, measured on a laptop. A stored file whose base64 does not
+  decode gets no digest and is never reported as changed. Each stored file now
+  counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
+  a workspace just under the limit can refuse a write it used to accept; a
+  write that makes it smaller still succeeds.
+- Apply `0507_tool_approval_reviewer.py` to record an approval reviewer as the
+  decider of the calls it approves.
+- Apply `0508_room_call_messages.py`, which ties a room's voice call to its
+  message in the room.
 
 ## [1.131.0] - 2026-12-21
 

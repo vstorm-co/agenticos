@@ -28,9 +28,10 @@ from app.schemas.virtual_table import (
 )
 from app.services.access import PROJECT, accessible_ids
 
-_BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project"]] = {
+_BOARD_KINDS: dict[str, Literal["organization", "group", "agent", "project", "room"]] = {
     "organization": "organization",
     "group": "group",
+    "room": "room",
     "agent": "agent",
     "project": "project",
 }

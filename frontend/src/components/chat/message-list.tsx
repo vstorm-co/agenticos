@@ -1,10 +1,11 @@
 "use client";
 
-import { Fragment, memo, useMemo } from "react";
+import { Fragment, memo, useMemo, type ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
+import { useBlockedIds } from "@/hooks/use-moderation";
 import { appLinkFromChat } from "@/lib/app-return";
 import { consoleLink, pointAt } from "@/lib/assistant-highlight";
 import { toolLabel } from "@/lib/tool-catalog";
@@ -14,10 +15,15 @@ import { dayLabel, startsAStretch } from "@/lib/day-separator";
 import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
+import { eventRun, RoomEventLine } from "@/components/rooms/room-event-line";
 import { MessageItem } from "./message-item";
+import { ReadFaces, readersByMessage } from "@/components/rooms/read-by";
+import { ThreadLink, useRoomThreads, type RoomThreads } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
+  /** A thread renders its root separately. Continue the same stretch into its replies. */
+  previousTimestamp?: Date;
   messages: ChatMessage[];
   delegations?: Delegation[];
   onRegenerate?: (messageId: string) => void;
@@ -90,13 +96,18 @@ export function endsTurn(messages: ChatMessage[], index: number): boolean {
 /** One chronological timeline per adjacent run, without rewriting stored messages.
  * Progress text stays beside its tools, and the last segment supplies the answer.
  */
-export function coalesceActivity(messages: ChatMessage[], join = joinSegments): ChatMessage[] {
+export function coalesceActivity(
+  messages: ChatMessage[],
+  threadRoots?: ReadonlySet<string>,
+  join = joinSegments,
+): ChatMessage[] {
   const result: ChatMessage[] = [];
   let start = 0;
   for (const [index, message] of messages.entries()) {
     if (
       !message.files?.length &&
       !message.fileIds?.length &&
+      !threadRoots?.has(message.id) &&
       !message.replyTo &&
       message.agentId === messages[index + 1]?.agentId &&
       continuesTurn(messages, index + 1)
@@ -228,9 +239,12 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
   });
 }
 
-export function useChatTurns(messages: ChatMessage[]) {
+export function useChatTurns(messages: ChatMessage[], threadRoots?: ReadonlySet<string>) {
   const join = useMemo(() => createTurnJoiner(), []);
-  return useMemo(() => coalesceActivity(messages, join), [messages, join]);
+  return useMemo(
+    () => coalesceActivity(messages, threadRoots, join),
+    [messages, threadRoots, join],
+  );
 }
 
 export function MessageList(props: MessageListProps) {
@@ -238,14 +252,78 @@ export function MessageList(props: MessageListProps) {
   return <TurnList {...props} messages={turns} />;
 }
 
-export const TurnList = memo(function TurnList({
+export const TurnList = memo(function TurnList(props: MessageListProps) {
+  const room = useRoomThreads();
+  return room ? <RoomTurns {...props} room={room} /> : <Transcript {...props} />;
+});
+
+const ROOM_GROUP_GAP_MS = 5 * 60 * 1000;
+
+// Share only the heading. Joining the messages would also join their actions,
+// reactions and links. A revealed blocked post must still identify its author.
+function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads }) {
+  const blocked = useBlockedIds();
+  const followUps = props.messages.map((message, index) => {
+    const previous = props.messages[index - 1];
+    const sender = message.sender?.user_id;
+    if (
+      message.role !== "user" ||
+      previous?.role !== "user" ||
+      // The line stands between them, so the name is said again under it.
+      room.firstUnread === message.id ||
+      !sender ||
+      sender !== previous.sender?.user_id ||
+      blocked.has(sender) ||
+      previous.senderGone ||
+      message.senderGone ||
+      previous.roomRemoved ||
+      message.roomRemoved ||
+      previous.runFailed ||
+      previous.replyTo?.messageId !== message.replyTo?.messageId ||
+      (room.open && room.replies(previous.id).length > 0)
+    )
+      return false;
+    const gap = message.timestamp.getTime() - previous.timestamp.getTime();
+    return (
+      gap >= 0 &&
+      gap <= ROOM_GROUP_GAP_MS &&
+      message.timestamp.toDateString() === previous.timestamp.toDateString()
+    );
+  });
+  const readers = useMemo(
+    () => (room.readers ? readersByMessage(props.messages, room.readers) : undefined),
+    [props.messages, room.readers],
+  );
+  return (
+    <Transcript
+      {...props}
+      followUps={followUps}
+      firstUnread={room.firstUnread}
+      afterMessage={(message) => {
+        const read = readers?.get(message.id);
+        return read && <ReadFaces readers={read} onOpen={() => room.onReaders?.(message)} />;
+      }}
+    />
+  );
+}
+
+function Transcript({
   messages,
+  followUps,
+  previousTimestamp,
   delegations,
   onRegenerate,
   onFork,
   forkingMessageId = null,
   pins,
-}: MessageListProps) {
+  firstUnread,
+  afterMessage,
+}: MessageListProps & {
+  followUps?: boolean[];
+  firstUnread?: string | null;
+  /** What a room draws under a message, in the main column alone. */
+  afterMessage?: (message: ChatMessage) => ReactNode;
+}) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   // Agents are resolved here rather than stamped onto the message, so a renamed
@@ -302,31 +380,49 @@ export const TurnList = memo(function TurnList({
       {layout.map(({ message, ...row }, index) => (
         <Fragment key={message.renderKey ?? message.id}>
           {/* Never inside a turn: a run that crossed midnight is still one answer. */}
-          {!row.continuesTurn && startsAStretch(timestamps, index) && (
-            <DaySeparator at={message.timestamp} now={now} />
+          {!row.continuesTurn &&
+            !message.roomEvent &&
+            startsAStretch(timestamps, index, previousTimestamp) && (
+              <DaySeparator at={message.timestamp} now={now} />
+            )}
+          {firstUnread === message.id && <UnreadLine />}
+          {message.roomEvent ? (
+            <RoomEventLine messages={eventRun(messages, index) ?? []} />
+          ) : message.roomRemoved ? (
+            <p
+              data-message-id={message.id}
+              className="text-muted-foreground py-3 ps-11 text-sm italic"
+            >
+              {t("input.removed")}
+            </p>
+          ) : (
+            <MessageItem
+              message={message}
+              delegations={index === lastAssistantIndex ? delegations : undefined}
+              agent={message.agentId ? byId.get(message.agentId) : undefined}
+              groupPosition={row.groupPosition}
+              roomFollowUp={followUps?.[index]}
+              roomFollowed={followUps?.[index + 1]}
+              continuesTurn={row.continuesTurn}
+              endsTurn={row.endsTurn}
+              turnUsage={row.turnUsage}
+              pins={pins}
+              agents={agents}
+              question={row.asked?.question}
+              earlier={row.asked?.earlier}
+              request={pins ? undefined : row.request}
+              onFork={onFork}
+              forkingMessageId={forkingMessageId}
+              latest={index === lastAssistantIndex && !message.isStreaming}
+              onRegenerate={
+                onRegenerate && index === lastAssistantIndex && !message.isStreaming
+                  ? regenerateLast
+                  : undefined
+              }
+            />
           )}
-          <MessageItem
-            message={message}
-            delegations={index === lastAssistantIndex ? delegations : undefined}
-            agent={message.agentId ? byId.get(message.agentId) : undefined}
-            groupPosition={row.groupPosition}
-            continuesTurn={row.continuesTurn}
-            endsTurn={row.endsTurn}
-            turnUsage={row.turnUsage}
-            pins={pins}
-            agents={agents}
-            question={row.asked?.question}
-            earlier={row.asked?.earlier}
-            request={pins ? undefined : row.request}
-            onFork={onFork}
-            forkingMessageId={forkingMessageId}
-            latest={index === lastAssistantIndex && !message.isStreaming}
-            onRegenerate={
-              onRegenerate && index === lastAssistantIndex && !message.isStreaming
-                ? regenerateLast
-                : undefined
-            }
-          />
+          <ThreadLink message={message} agents={byId} />
+          {afterMessage?.(message)}
           {index === messages.length - 1 &&
             message.role === "user" &&
             !!message.runStepNames?.length && (
@@ -357,7 +453,25 @@ export const TurnList = memo(function TurnList({
       ))}
     </div>
   );
-});
+}
+
+/** Over the first message the reader has not seen yet. */
+function UnreadLine() {
+  const t = useTranslations("rooms");
+  return (
+    <div
+      role="separator"
+      aria-label={t("newMessages")}
+      data-first-unread
+      className="flex items-center gap-3 py-2"
+    >
+      <span className="bg-brand h-px flex-1" />
+      <span className="bg-brand text-brand-foreground rounded-full px-2 text-xs leading-5 font-semibold">
+        {t("newMessages")}
+      </span>
+    </div>
+  );
+}
 
 /** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
 function DaySeparator({ at, now }: { at: Date; now: Date }) {

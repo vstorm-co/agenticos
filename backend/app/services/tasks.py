@@ -8,6 +8,7 @@ from uuid import UUID, uuid5
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
@@ -19,6 +20,7 @@ from app.repositories import (
     group_repo,
     member_repo,
     project_repo,
+    room_repo,
     user_repo,
     virtual_table_repo,
 )
@@ -46,6 +48,7 @@ from app.schemas.virtual_table import (
     RecordUpdate,
     TableCreate,
 )
+from app.services import chat_room
 from app.services.task_access import board_allows, scope_allows
 from app.services.task_columns import STATUSES, from_cells, task_columns, to_cells
 from app.services.virtual_tables import TableViewService, VirtualTableService
@@ -62,6 +65,7 @@ def _board_description(scope: str, name: str | None) -> str:
         "organization": "The organization's tasks",
         "project": f"Tasks of the {name} project" if name else "The project's tasks",
         "group": f"Tasks of {name}" if name else "The group's tasks",
+        "room": "Tasks made from a room's messages",
         "agent": f"Tasks for {name}" if name else "The agent's tasks",
     }.get(scope, "Tasks")
     return f"{whose}, shared with chat and Inbox."
@@ -199,7 +203,11 @@ class TaskService:
         # "Q3 launch Tasks", not "Tasks · Q3 launch · 9c408d92a1cb": the board is
         # read by people, and a name already taken gets a number instead of an id.
         table_name = await self._board_name(
-            ctx, scope_name, "My" if data.scope == "private" else data.scope.capitalize()
+            ctx,
+            # A table's name is unique in the organization, so a private room's would
+            # tell whoever collides with it that the room exists.
+            None if data.scope == "room" else scope_name,
+            "My" if data.scope == "private" else data.scope.capitalize(),
         )
         table = await self.tables.create_table(
             ctx,
@@ -385,6 +393,11 @@ class TaskService:
                 self.db, group_id=scope_id, organization_id=ctx.organization_id
             )
             return group.name if group else None
+        if kind == "room":
+            room = await room_repo.get(
+                self.db, organization_id=ctx.organization_id, room_id=scope_id
+            )
+            return room.title if room else None
         if kind == "private":
             user = await user_repo.get_by_id(self.db, scope_id)
             return user.full_name if user else None
@@ -751,6 +764,11 @@ class TaskLifecycle:
             ):
                 raise BadRequestError(message="Choose a person who can access this task's scope")
         await self._schedule(ctx, board, record, link, fields)
+        if board.scope_kind == "room":
+            # The message the task was made from shows where it stands.
+            spawn_after_commit(
+                self.db, chat_room.activity(str(board.scope_id)), name="room-task-changed"
+            )
         from app.services.proactive import ProactiveService
 
         people = {

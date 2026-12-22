@@ -48,6 +48,7 @@ from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, Skills
 from app.agents.capabilities.web_research import WebResearch, WebResearchConfig
 from app.agents.hand_off import HAND_OFF_TOOL
 from app.agents.pass_turn import PASS_TURN
+from app.agents.room_poll import START_POLL
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
     DynamicSpecialists,
@@ -1315,7 +1316,10 @@ class TestFrontendToolCatalog:
         source = CATALOG_PATH.read_text(encoding="utf-8")
         start = source.index("export const CHAT_TOOLS")
         body = source[source.index("{", start) : source.index("\n};", start)]
-        assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [PASS_TURN]
+        assert re.findall(r"^  ([a-z][a-z0-9_]*): \{", body, flags=re.MULTILINE) == [
+            PASS_TURN,
+            START_POLL,
+        ]
 
 
 def test_exactly_the_capabilities_a_call_cannot_run_live_say_so():

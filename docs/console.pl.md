@@ -1,5 +1,5 @@
 ---
-source_sha: "f297c21d8129"
+source_sha: "94e45867ca09"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -103,7 +103,7 @@ W Build Instrukcje mają osobny obszar pisania; Model i opcjonalne Zmienne, Gło
 
 W Build sekcja First messages pokazuje karty z ikoną, tytułem i wiadomością. Otwórz kartę, żeby ją edytować. Zapisanie zmian we wbudowanym przykładzie zachowuje pozostałe przykłady w szkicu. Skills, Context i Knowledge search w Toolbox używają list wyboru. Wcześniej używane modele pozostają na jednej liście Models.
 
-Variables, Voice, First messages, Run reviewers, Alerts i Tracing są początkowo zwinięte; podsumowania pokazują bieżącą konfigurację. Rozwiń sekcję, którą chcesz zmienić. Wymagane ustawienia i błędy walidacji pozostają dostępne. Model jest otwarty, a link do ustawień Voice otwiera odpowiednią zakładkę.
+Variables, Voice, First messages, Run reviewers, Approval reviewer, Alerts i Tracing są początkowo zwinięte; podsumowania pokazują bieżącą konfigurację. Rozwiń sekcję, którą chcesz zmienić. Wymagane ustawienia i błędy walidacji pozostają dostępne. Model jest otwarty, a link do ustawień Voice otwiera odpowiednią zakładkę.
 
 Edytor instrukcji dopasowuje wysokość do okna; żeby go wydłużyć, przeciągnij jego dolną krawędź. Przy istniejącym modelu Provider i Model pozostają widoczne, a **Ustawienia połączenia** zawierają endpoint, autoryzację, API i region. Brak wymaganej konfiguracji lub błąd pola rozwija tę sekcję.
 
@@ -409,7 +409,7 @@ listy i pozwala wyszukiwać po nazwie i opisie.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
-Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
+Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
 Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
@@ -1028,9 +1028,10 @@ Wymaga przeglądarki wdrożenia do logowania
 agent czeka na odpowiedź, zatwierdzenie lub połączenie konta. Działa również po
 odświeżeniu strony z oczekującym pytaniem lub zatwierdzeniem. Zatrzymanie zamyka
 oczekujące wywołania bez wznawiania modelu i zachowuje zapisany koszt. Możesz zatrzymać
-własne uruchomienie; osoby uprawnione do zatwierdzania mogą też zatrzymać uruchomienie
-oczekujące na zatwierdzenie. Jeśli tymczasowy błąd uniemożliwi zatrzymanie, karta
-pozostaje dostępna do ponownej próby.
+własne uruchomienie. Osoby uprawnione do zatwierdzania mogą też zatrzymać uruchomienie
+oczekujące na zatwierdzenie. Żeby zatrzymać cudze uruchomienie w pokoju, muszą nadal
+do niego należeć. Jeśli tymczasowy błąd uniemożliwi zatrzymanie, karta pozostaje
+dostępna do ponownej próby.
 
 ### Co może pokazać odpowiedź { #answer-rendering }
 
@@ -1342,6 +1343,32 @@ Zanim wiadomość wyjdzie, konsola sprawdza, kto może otworzyć czat. Jeśli kt
 
 Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się przez projekt, więc osoby spoza projektu można tylko wymienić. Jeśli udostępnienie nie powiedzie się po wysłaniu, ostrzeżenie wymienia osoby, które nie dostały powiadomienia.
 
+### Kto jest osiągalny { #presence }
+
+Jeśli masz dostęp do katalogu, otwórz **Pokoje**: **Rozmowy 1:1** pod listą pokazują wszystkie osoby z organizacji, z kropką przy twarzy tych, które są osiągalne.
+
+Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować. Zielona oznacza **Dostępność**: osoba ma otwartą konsolę. Ciemna kropka oznacza **Skupienie**, a pusty szary pierścień **Nieobecność**; oba ustawia sama osoba, z godziną końca, i trwają do tej godziny, także gdy osoba jest offline. Brak kropki oznacza **Offline**: nikt nie widział jej konsoli od pięciu minut. Czytnik ekranu odczytuje stan, godzinę jego końca i linijkę tekstu osoby.
+
+Kropka pojawia się przy twarzach na górze wspólnego czatu, na twarzy autora wiadomości, w menu `@`, przy czatach projektu, przy rekordzie tabeli zapisanym przez osobę, na twarzy w karcie osoby i na Twojej własnej twarzy u dołu paska bocznego. W menu `@` osoby dostępne są na początku. Przyjście albo zmiana statusu widać od razu; przejście w offline w ciągu minuty. Agenci zachowują kropkę opisaną w [Twoi agenci w pasku bocznym](#agents-sidebar).
+
+Widżet **Kto jest osiągalny** na dashboardzie, dla członków, którzy mogą widzieć członków organizacji, liczy, kto jest teraz dostępny, dzieli pozostałych na spotkanie, Skupienie, Nieobecność i offline oraz pokazuje twarze dostępnych osób. Ciebie nie liczy.
+
+Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”.
+
+Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa Twoje Skupienie, powiadomienie push o tym, że ktoś Cię wspomniał, nadal przychodzi, ale bez dźwięku i wibracji; pozostałe powiadomienia push się nie zmieniają. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
+
+Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
+
+Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
+
+Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
+
+Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
+
+Tabela i otwarty rekord pokazują twarze współpracowników, którzy mają je otwarte, w jednej linii nad rekordami; rekord otwarty jako osobna strona pokazuje je pod swoim tytułem. Osoba edytująca komórkę w siatce jest podana pierwsza, razem z kolumną, na przykład *Anna edytuje komórkę Due at*. Widzą to tylko członkowie, którzy mogą otworzyć tabelę, a klucz API ani się nie pojawia, ani nie widzi, kto tam jest. Osoba znika, gdy opuści tabelę, albo około 45 sekund po tym, jak jej konsola przestanie zgłaszać, że nadal na niej jest.
+
+Na jedną osobę lub klucz API przypada maksymalnie osiem połączeń z aktualizacjami na żywo. Jeśli dziewiąta karta nie dostaje aktualizacji, zamknij inną i odśwież dziewiątą. Wszystkie Twoje karty mogą łącznie wysłać osiem zmian pozycji w tabelach w ciągu dziesięciu sekund. Po serii szybkich zmian pozycja odświeży się przy kolejnym sygnale obecności.
+
 ### Status i tablica czatów { #chat-board }
 
 Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz go w **Status** w menu czatu na liście albo w akcjach otwartej rozmowy. Status należy do czatu, nie do ciebie: każdy, kto może go otworzyć, widzi ten sam. Zmienić go może właściciel i osoby, którym czat udostępniono do edycji; ktoś z dostępem tylko do podglądu widzi status, ale go nie zmieni. **Bez statusu** go czyści.
@@ -1349,6 +1376,102 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
 Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
+
+### Pokoje { #rooms }
+
+Pokój to rozmowa, którą ludzie dzielą przez członkostwo. **Pokoje** mają własne miejsce w nawigacji, pod adresem `/room`, osobno od rozmów z agentami pod `/chat`. Lista pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny. Link, który otwierał pokój w czacie, nadal działa i prowadzi do pokoju.
+
+Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** obok nagłówka zostawia same otwarte lub prywatne pokoje i układa je według nazwy, nieprzeczytanych wiadomości lub wzmianek. Wybór jest zapamiętywany dla twojego konta w tej przeglądarce, osobno od listy czatów. Na telefonie lista zajmuje cały ekran, a strzałka w otwartym pokoju do niej wraca.
+
+- **Nowy pokój**, pod plusem obok nagłówka, otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
+- **Przeglądaj pokoje**, pod tym samym plusem, pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Pozycja jest wyłączona, gdy nie ma do czego dołączyć.
+- Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
+
+**Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis.
+
+Pokój informuje, kto dołączył i kto wyszedł, jedną dyskretną linią między wiadomościami; kilka osób, które dołączają razem, dzieli jedną linię. Te linie nie liczą się jako nieprzeczytane i nie widzą ich agenci pytani w pokoju.
+
+Nazwy otwartych pokoi są unikalne w organizacji. Prywatne pokoje mogą mieć takie same nazwy jak inne pokoje. Gdy otwierasz prywatny pokój dla organizacji, wybierz nazwę wolną wśród otwartych pokoi.
+
+Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację albo usuwa swoje konto, opuszcza też jej pokoje.
+
+Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Tylko obecni członkowie pokoju widzą podgląd pytania, mogą przeczytać rozmowę i otworzyć pliki z tego uruchomienia. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
+
+Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** w jego menu wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
+
+W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
+
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany.
+
+Wskazanie agenta przez `@` zadaje mu pytanie. Wybierz agenta, którego możesz uruchomić z modelem organizacji. W pokoju nie można używać agentów wymagających osobistego klucza do modelu. Wszyscy w pokoju czytają odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany.
+
+Każde wywołanie narzędzia MCP wymaga osobnego zatwierdzenia, również przy odczycie. Dotyczy to też każdego użycia konta podłączonego przez organizację (na przykład Gmaila lub Slacka), bota w komunikatorze i terminala z podłączonymi folderami. Tak samo jest za każdym razem, gdy agent lub jego podagent przeszukuje podłączoną kolekcję albo otwiera ilustrację z dokumentu. Ogólna zgoda nie obejmuje tych odczytów. Zanim je zatwierdzisz, sprawdź, co agent zamierza odczytać, bo jego odpowiedź zobaczy cały pokój. Obszar roboczy istnieje tylko na czas jednej odpowiedzi.
+
+W pokojach agent i jego pomocnicy mogą korzystać z przypisanych plików kontekstu tylko na żądanie. Nawet pliki z ustawieniem `inject` nie trafiają do początkowych instrukcji. Udostępnienie listy nazw i opisów oraz każdy odczyt pliku wymagają osobnej zgody uprawnionego członka pokoju. Jeśli agent ma wyłączone narzędzie odczytu, pliki te są w pokoju niedostępne.
+
+Gdy agent zapytany w pokoju czeka na [zatwierdzenie](governance.md#approvals), wywołanie, które chce wykonać, pojawia się pod jego wiadomością dla wszystkich w pokoju. Wywołanie narzędzia platformy może zatwierdzić tylko osoba, która zadała agentowi pytanie. Pozostałe wywołania MCP i odczyty z kolekcji wymagają decyzji członka pokoju z uprawnieniami do zatwierdzania. Pozostali widzą wywołanie i to, na kogo czeka, bez przycisków. Gdy ktoś odpowie, wszyscy w pokoju od razu widzą, że wywołanie zatwierdzono albo odrzucono i kto to zrobił, a agent odpowiada dalej tam, gdzie go zapytano: w pokoju albo w wątku.
+
+Tylko aktualni członkowie pokoju widzą wywołanie i mogą o nim decydować. Dotyczy to także kolejki zatwierdzeń i eksportu CSV. Osoba z prawem zatwierdzania spoza pokoju nie może podjąć decyzji.
+
+W przypadku wywołań w pokoju lista odbiorców powiadomień agenta jest ograniczona do obecnych członków pokoju. Dodatkowo osoba zatwierdzająca własne wywołanie platformy otrzymuje powiadomienie, dopóki należy do pokoju. Po wyjściu powiadomienie znika, a oczekujący e-mail nie zostanie wysłany.
+
+Tylko obecni członkowie pokoju mogą odczytać lub zmienić wynik uruchomienia w pokoju, w tym ocenę i notatki.
+
+Podgląd przeglądarki lub pulpitu i sterowanie nimi też wymagają członkostwa w pokoju. Dotyczy to również osoby, która uruchomiła agenta. Serwer sprawdza członkostwo przy połączeniu, przed każdym poleceniem i co 30 sekund podczas oglądania. Klucz API organizacji nie otwiera takiego podglądu. Po wyjściu z pokoju jego uruchomienia znikają z listy aktywności agentów.
+
+Gdy agent działa w pokoju lub korzysta z jego treści, ślady w Logfire nie zawierają wiadomości, odpowiedzi ani argumentów i wyników narzędzi. Dotyczy to także zadań przekazanych innym agentom, nawet jeśli zwykle zapisują pełną treść. Nadal widać czas wykonania i liczbę tokenów.
+
+W aplikacji mobilnej możesz pisać do ludzi bez zgody na przetwarzanie przez AI. Gdy wywołasz agenta lub odpowiesz w jego wątku, aplikacja poprosi o zgodę. Wpisany tekst zostanie w polu wiadomości.
+
+Każda osoba może otworzyć do ośmiu połączeń z kanałem aktualizacji na żywo łącznie we wszystkich kartach i przez wszystkie klucze API. Limit organizacji to 256 połączeń. Po osiągnięciu limitu zamknij nieużywaną kartę i połącz się ponownie.
+
+Czat ma takie same limity połączeń i osobny licznik. Jeśli do pokoju trafi zbyt wiele wiadomości naraz, odczekaj kilka sekund i wybierz **Wyślij ponownie**. Gdy organizacja osiągnie [limit miejsca](configuration.md#rate-limiting), skontaktuj się z administratorem.
+
+Jeśli wysłanie wiadomości się nie udało lub brakuje potwierdzenia, kolejne wiadomości czekają, aż ponowisz wysyłkę, usuniesz pierwszy wpis z kolejki albo nadejdzie potwierdzenie. Możecie dalej rozmawiać, gdy agent czeka na odpowiedź.
+
+Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać agenta, wyświetlić członków, a jako właściciel również zmienić ustawienia. Przy odpowiedzi na starszą wiadomość zobaczysz link do wątku. Otwórz go, aby wczytać wcześniejsze wiadomości.
+
+**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
+
+Przyciskiem **+**, przeciągnięciem lub wklejeniem dodasz do 20 zdjęć, nagrań lub dokumentów. Możesz wysłać same pliki. Aby przekazać je agentowi, wybierz go przez `@` w **tej samej wiadomości**, również w wątku pod jego odpowiedzią. Agent może korzystać z plików obsługiwanych przez model lub środowisko pracy. Odpowiedź zobaczą osoby w pokoju. Instrukcje agenta pomijają Twój profil, godziny pracy, adres e-mail i grupy.
+
+Ikona buźki w polu wiadomości wstawia emoji. Możesz też wpisać buźkę, na przykład `:)` albo `<3`, a od razu zmieni się w emoji; Backspace zaraz potem przywraca to, co wpisałeś. W menu wiadomości znajdziesz reakcje i odpowiedź. Gdy piszesz w wątku, widać to tylko w nim. Karta linku pokazuje adres lokalnie. Wybierz **Pokaż podgląd linku**, żeby pobrać tytuł i opis publicznej strony HTTPS. Serwer pomija adresy z danymi logowania lub parametrami zapytania. Przycisk **×** ukrywa kartę u Ciebie na czas tej wizyty.
+
+**Usuń u mnie** ukrywa wiadomość na Twoich urządzeniach. **Usuń u wszystkich** usuwa treść i pliki z pokoju, a odpowiedzi zostawia w wątku. Możesz wycofać własną wiadomość. Właściciel pokoju może też moderować wiadomości innych osób. Usunięcie wpisu nie cofnie pobrania plików ani przekazania ich modelowi.
+
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Telefon z liczbą mówi, ile osób teraz tam rozmawia. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
+
+Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe** stoi nad pierwszą nieprzeczytaną wiadomością. Wiadomość, która Cię wskazuje, wyróżnia się w pokoju kolorowym tłem. Małe twarze pod wiadomością pokazują, kto przeczytał pokój do tego miejsca; wybierz je albo **Kto przeczytał** w akcjach wiadomości, aby zobaczyć, kto ją przeczytał, a kto jeszcze nie. Wiadomość, która przyjdzie, gdy konsola jest w karcie schowanej za inną, liczy się jako przeczytana dopiero po Twoim powrocie.
+
+### Co pokój zachowuje { #room-keeps }
+
+Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Nagłówek pokoju, a na telefonie linia pod jego nazwą, liczy to, co przypięte, ustalone, do zrobienia i do wysłania. Wybierz liczbę, aby otworzyć listę; każda pozycja prowadzi do swojej wiadomości.
+
+Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
+
+- **Zrób głosowanie**, pod **+** w polu wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
+- **Wyślij później** pojawia się tam, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
+- **Szukaj w wiadomościach i plikach** w nagłówku pokoju znajduje wiadomości i nazwy plików zawierające każde wpisane słowo. Wynik otwiera się w swoim miejscu w pokoju.
+
+Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu nieprzeczytanych wiadomości, pokój otwiera się z paskiem **Co Cię ominęło** nad rozmową. Rozwiń go, aby zobaczyć, co ustalono, wiadomości, które Cię wymieniają, Twoje otwarte zadania, głosowanie bez Twojego głosu i udostępnione pliki. Pasek cytuje pokój; nie pisze go żaden model.
+
+### Agent przy pracy w pokoju { #room-work }
+
+Każdy w pokoju widzi kroki agenta podczas pracy. Linia nad polem wiadomości mówi, który agent ma pracę i którzy wymienieni w tej samej wiadomości odpowiedzą po nim. Gdy agent przekaże pracę innemu w tym samym wątku, linia za nią podąża. Każdy w pokoju może agenta **Zatrzymać** albo coś **Dopisać**, a agent przeczyta to przy następnym kroku, z imieniem osoby, która to napisała. Agent dalej pracuje z dostępem osoby, która go zapytała, a dopisanie niczego nie zatwierdza.
+
+[Rutyna](triggers.md) może publikować odpowiedzi w pokoju, na przykład plan w każdy poniedziałek rano. Wybierz pokój w polu **Napisz w pokoju**. Rutyna publikuje tam, dopóki jej twórca jest w pokoju. Jeśli ktoś inny ją zmieni, przestaje publikować.
+
+### Rozmowy głosowe w pokoju { #room-calls }
+
+Przycisk telefonu w nagłówku pokoju zaczyna rozmowę głosową. Niczego się nie umawia, a udział może wziąć do ośmiu osób. Dopóki trwa, wszyscy w pokoju widzą ją pod nagłówkiem, z tym, kto rozmawia i jak długo, i dołączają tam przyciskiem **Dołącz**. Osoby w rozmowie widzą obwódkę wokół twarzy tego, kto mówi. Rozmowa zaczyna się też wiadomością w pokoju, więc osoby, których nie było, widzą, że się rozpoczęła, a pokój jest dla nich nieprzeczytany.
+
+Rozmowa zostaje z Tobą na innych stronach konsoli, w małym okienku, aż ją opuścisz albo zamkniesz kartę. **Notatki** to jeden tekst, w którym piszą wszyscy w rozmowie. Gdy wyjdzie ostatnia osoba, wiadomość mówi, kto brał udział i jak długo, i zawiera notatki, które zostają jako decyzja.
+
+Dźwięk idzie bezpośrednio między przeglądarkami. Platforma go nie nagrywa ani nie słyszy. Między różnymi sieciami przeglądarki często potrzebują pomocy, aby się połączyć; administrator ustawia ją przez [ustawienia `ROOM_CALL_*`](configuration.md#rate-limiting). Bez niej rozmowa może działać w jednym biurze i milczeć między dwoma; rozmowa mówi wtedy, z kim nie ma dźwięku.
+
+### Rozmowy 1:1 { #direct-messages }
+
+**Rozmowy 1:1**, pod pokojami, to lista osób z organizacji, po dziesięć: najpierw te, z którymi już rozmawiasz, z nieprzeczytanymi na górze, potem pozostałe według nazwy. Wybierz osobę, aby otworzyć waszą rozmowę albo ją zacząć; to samo robi **Napisz** na karcie osoby. Cała lista wymaga `members:view`; bez niego widzisz rozmowy, które już masz. To prywatny pokój dokładnie dwóch osób, więc działa w nim wszystko powyżej, ale nikogo nie można dodać i nikt nie może wyjść. Dla każdej pary jest jeden i nie liczy się do limitów pokoi. Rozpoczęcie wymaga `rooms:create`.
 
 ## Aktywność { #activity }
 

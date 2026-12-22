@@ -1,5 +1,5 @@
 ---
-source_sha: "f297c21d8129"
+source_sha: "94e45867ca09"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -109,7 +109,7 @@ In Build haben Anweisungen eine eigene Schreibfläche; Modell und die optionalen
 
 In Build zeigt First messages Karten mit Symbol, Titel und Nachricht. Öffnen Sie eine Karte, um sie zu bearbeiten. Beim Speichern eines bearbeiteten Beispiels bleiben die anderen Beispiele im Entwurf. Skills, Context und Knowledge search in Toolbox verwenden auswählbare Zeilen. Zuvor verwendete Modelle bleiben in der gemeinsamen Liste Models sichtbar. Deaktivieren Sie Vorgeschlagene Prompts anzeigen, um im neuen Chat mehr Inbox-Einträge zu sehen.
 
-Variables, Voice, First messages, Run reviewers, Alerts und Tracing beginnen eingeklappt; ihre Zusammenfassungen zeigen die aktuelle Konfiguration. Öffnen Sie den Bereich, den Sie ändern möchten. Erforderliche Einstellungen und Validierungsfehler bleiben erreichbar. Model bleibt geöffnet; Links zur Voice-Einrichtung öffnen den passenden Tab.
+Variables, Voice, First messages, Run reviewers, Approval reviewer, Alerts und Tracing beginnen eingeklappt; ihre Zusammenfassungen zeigen die aktuelle Konfiguration. Öffnen Sie den Bereich, den Sie ändern möchten. Erforderliche Einstellungen und Validierungsfehler bleiben erreichbar. Model bleibt geöffnet; Links zur Voice-Einrichtung öffnen den passenden Tab.
 
 Der Anweisungseditor passt seine Höhe an das Fenster an; ziehen Sie seinen unteren Rand, um ihn zu verlängern. Bei einem bestehenden Modell bleiben Anbieter und Modell sichtbar; **Verbindungseinstellungen** enthält Endpunkt, Autorisierung, API und Region. Fehlende Pflichtangaben oder ein abgelehntes Feld öffnen den Bereich.
 
@@ -423,7 +423,7 @@ Agents zuerst und durchsucht Namen und Beschreibungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
-Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
+Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
 Ein Ring um jedes Gesicht zeigt den Zustand: ein Bogen in der Farbe des Agenten dreht sich, während er denkt oder ein Werkzeug ausführt, ein bernsteinfarbener Ring atmet, während er auf Ihre Freigabe oder Antwort wartet, ein roter Ring bleibt, wenn er angehalten hat, und ein grüner Haken sitzt an der Ecke, solange eine fertige Antwort ungeöffnet ist. Ein untätiger Agent hat nichts um sein Gesicht, ein unveröffentlichter Entwurf ist ausgegraut. Mit reduzierter Bewegung ist der Bogen ein stiller Ring. Der Bereich fragt neu, sobald ein Chat-Zug beginnt oder endet, sodass der Ring Ihren eigenen Chats sofort folgt.
 
@@ -1093,9 +1093,10 @@ genauso behalten. Dafür braucht das Deployment seinen Anmelde-Browser
 Agent auf eine Antwort, eine Genehmigung oder eine Kontoverbindung wartet. Das gilt auch
 nach dem Neuladen einer ausstehenden Frage oder Genehmigung. Das Stoppen schließt
 ausstehende Aufrufe, ohne das Modell fortzusetzen, und erhält die bereits erfassten
-Kosten. Sie können eigene Läufe stoppen; Genehmigungsberechtigte können außerdem Läufe
-stoppen, die auf eine Genehmigung warten. Verhindert ein vorübergehender Fehler das
-Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
+Kosten. Sie können eigene Läufe stoppen. Genehmigungsberechtigte können außerdem Läufe
+stoppen, die auf eine Genehmigung warten. Um in einem Raum den Lauf einer anderen Person
+zu stoppen, müssen sie weiterhin Mitglied des Raums sein. Verhindert ein vorübergehender
+Fehler das Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
 
 ### Was eine Antwort zeigen kann { #answer-rendering }
 
@@ -1429,6 +1430,32 @@ Bevor eine Nachricht hinausgeht, prüft die Konsole, wer den Chat öffnen kann. 
 
 Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Projekt geteilt, daher können Personen außerhalb des Projekts nur genannt werden. Schlägt das Teilen nach dem Senden fehl, nennt eine Warnung die Personen, die nicht benachrichtigt wurden.
 
+### Wer erreichbar ist { #presence }
+
+Wenn Sie Zugriff auf das Verzeichnis haben, öffnen Sie **Räume**: **Direktnachrichten** unter der Liste zeigt alle Personen der Organisation, mit einem Punkt am Gesicht derer, die erreichbar sind.
+
+Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar ist. Grün heißt **Verfügbar**: Die Konsole ist geöffnet. Ein dunkler Punkt heißt **Fokus**, ein hohler grauer Ring **Abwesend**; beide setzt die Person selbst mit einer Endzeit, und sie bleiben bis dahin bestehen, auch wenn die Person offline ist. Kein Punkt heißt **Offline**: Seit fünf Minuten war ihre Konsole nicht zu sehen. Ein Screenreader liest den Zustand, seine Endzeit und die Textzeile der Person vor.
+
+Der Punkt erscheint an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht, im `@`-Menü, an den Chats eines Projekts, an einem Tabellendatensatz, den eine Person geschrieben hat, am Gesicht auf der Karte einer Person und an Ihrem eigenen Gesicht unten in der Seitenleiste. Im `@`-Menü stehen verfügbare Personen zuerst. Eine Ankunft oder eine Statusänderung zeigt sich sofort, das Offline-Gehen innerhalb einer Minute. Agents behalten den Punkt, der unter [Ihre Agents in der Seitenleiste](#agents-sidebar) beschrieben ist.
+
+Das Dashboard-Widget **Wer erreichbar ist**, für Mitglieder, die die Mitglieder der Organisation sehen dürfen, zählt, wer jetzt verfügbar ist, teilt alle anderen in Besprechung, Fokus, Abwesend und offline auf und zeigt die Gesichter der Verfügbaren. Sie selbst werden nicht mitgezählt.
+
+Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seitenleiste. **Fokus für eine Stunde** und **Abwesend bis morgen** neun Uhr früh brauchen einen Klick, nach Ihrer eigenen Uhr. **Eigener…** öffnet einen Dialog für Fokus oder Abwesend, eine Endzeit in Ihrer Zeitzone und eine Textzeile wie „Ab 15 Uhr zurück“.
+
+Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. Solange Ihr Fokus läuft, kommt eine Push-Benachrichtigung, dass Sie jemand erwähnt hat, weiterhin an, aber ohne Ton und Vibration; andere Push-Benachrichtigungen bleiben unverändert. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
+
+Die Freigabe ist standardmäßig aus. Aktivieren Sie unter **Status** die Option **Besprechungen aus meinem Kalender zeigen**. Die Einstellung gilt für alle Ihre Organisationen. Belegtzeiten sieht jeweils nur die Organisation, in der Sie den Kalender verbunden haben.
+
+Ein roter Punkt heißt **In einer Besprechung**: Der Google- oder Microsoft-Kalender, den Sie als eigenes Konto unter **Integrationen** ([Integrationen](integrations.md)) verbunden haben, sagt, dass Sie beschäftigt sind, und andere sehen, bis wann. Titel, Ort und Eingeladene der Besprechung sehen sie nie. Die Konsole fragt diesen Kalender etwa alle fünf Minuten, sodass eine Besprechung spätestens fünf Minuten nach Beginn erscheint. Ein selbst gesetzter Status geht einer Besprechung vor, und eine Besprechung geht Verfügbar vor.
+
+Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
+
+Die Karte öffnet sich an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht und an einem Tabellendatensatz, den eine Person geschrieben hat, für Mitglieder, die die Mitglieder der Organisation sehen dürfen. Position und Zeitzone sind die, die jede Person unter *What your agents know about you* in **Einstellungen → Profil** pflegt.
+
+Eine Tabelle und ein geöffneter Datensatz zeigen in einer Zeile über den Datensätzen die Gesichter der Kollegen, die sie geöffnet haben; ein als eigene Seite geöffneter Datensatz zeigt sie unter seinem Titel. Wer im Raster eine Zelle bearbeitet, wird zuerst genannt, mit der Spalte, zum Beispiel *Anna bearbeitet die Zelle Due at*. Das sehen nur Mitglieder, die die Tabelle öffnen dürfen; ein API-Schlüssel erscheint weder dort noch sieht er, wer da ist. Eine Person verschwindet, wenn sie die Tabelle verlässt, oder etwa 45 Sekunden, nachdem ihre Konsole nicht mehr meldet, dass sie noch dort ist.
+
+Pro Person oder API-Schlüssel sind bis zu acht Verbindungen für Live-Aktualisierungen möglich. Wenn ein neunter Tab keine Aktualisierungen empfängt, schließen Sie einen anderen Tab und laden Sie den neunten neu. Alle Ihre Tabs zusammen können alle zehn Sekunden acht Positionsänderungen in Tabellen melden. Nach schnellen Wechseln aktualisiert das nächste Anwesenheitssignal Ihre Position.
+
 ### Status und das Chat-Board { #chat-board }
 
 Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledigt**. Sie setzen ihn über **Status** im Menü des Chats in der Liste oder in den Aktionen des geöffneten Gesprächs. Der Status gehört zum Chat, nicht zu Ihnen: Alle, die ihn öffnen können, sehen denselben. Ändern können ihn der Eigentümer und Personen, mit denen der Chat zum Bearbeiten geteilt wurde; wer ihn nur ansehen darf, sieht den Status, kann ihn aber nicht ändern. **Kein Status** entfernt ihn.
@@ -1436,6 +1463,102 @@ Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledi
 Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats verlassen ihre Datumsgruppen und landen in einer eingeklappten Gruppe **Erledigt** am Ende der Liste, sodass abgeschlossene Arbeit auffindbar bleibt, ohne das Offene zu verdrängen. Ungelesene, favorisierte und Projekt-Chats behalten ihre eigenen Gruppen. Die flache Liste hat keine Gruppen, dort bleibt ein erledigter Chat an seinem Platz. Um nur einen Status zu sehen, wählen Sie ihn unter **Status** in **Filtern und sortieren**; **Kein Status** listet die Chats, denen niemand einen gegeben hat. Die Gruppe **Mit Ihnen geteilt** ist ausgeblendet, solange ein Statusfilter aktiv ist.
 
 Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalte je Status und eine für Chats ohne Status, jeweils mit Ihren eigenen und den mit Ihnen geteilten Chats, die neuesten zuerst. Ziehen Sie eine Karte in eine andere Spalte, um den Status zu ändern, oder nutzen Sie per Tastatur **Verschieben nach** im Menü der Karte. Ein nur zum Ansehen geteilter Chat lässt sich vom Board aus öffnen, aber nicht verschieben. Jede Spalte zeigt ihre 100 neuesten Chats und nennt, wie viele sie insgesamt enthält; archivierte Chats sind ausgenommen.
+
+### Räume { #rooms }
+
+Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** hat einen eigenen Platz in der Navigation, unter `/room`, getrennt von Ihren Chats mit Agents unter `/chat`. Die Liste zeigt die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum. Ein Link, der einen Raum im Chat öffnete, funktioniert weiterhin und führt zum Raum.
+
+Eine Suche findet einen Raum oder eine Person nach Namen. **Filtern und sortieren** neben der Überschrift zeigt nur offene oder private Räume und ordnet sie nach Name, ungelesenen Nachrichten oder Erwähnungen. Die Auswahl wird für Ihr Konto in diesem Browser gespeichert, getrennt von der Chatliste. Auf dem Smartphone füllt die Liste den Bildschirm, und der Pfeil im geöffneten Raum führt zu ihr zurück.
+
+- **Neuer Raum**, hinter dem Plus neben der Überschrift, eröffnet einen. Geben Sie ihm einen Namen und wählen Sie, wer ihn finden kann; eine Beschreibung steht unter **Erweiterte Optionen**. **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
+- **Räume durchsuchen**, hinter demselben Plus, listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. Die Liste enthält immer alle Räume, denen Sie angehören. Der Eintrag ist deaktiviert, wenn es keinen Raum zum Beitreten gibt.
+- Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
+
+**Global** ist der Raum der ganzen Organisation, mit einem Globus gekennzeichnet und immer oben in der Liste. Es gibt ihn vom ersten Tag der Organisation an, und alle sind darin: Wer der Organisation beitritt, kommt in den Raum, und wer sie verlässt, verlässt auch ihn. Eine persönliche Organisation erhält ihn mit ihrem zweiten Mitglied. Niemand kann ihn von sich aus verlassen oder daraus entfernt werden, und er lässt sich weder privat machen noch archivieren. Seine Eigentümer, anfangs die Eigentümer der Organisation, können Namen und Beschreibung ändern.
+
+Ein Raum meldet in einer unauffälligen Zeile zwischen den Nachrichten, wer beigetreten ist und wer ihn verlassen hat; mehrere Personen, die zusammen kommen, teilen sich eine Zeile. Diese Zeilen zählen nicht als ungelesen, und im Raum gefragte Agenten sehen sie nicht.
+
+Offene Räume haben innerhalb der Organisation eindeutige Namen. Private Räume können wie andere Räume heißen. Wenn Sie einen privaten Raum öffnen, wählen Sie einen Namen, den noch kein offener Raum verwendet.
+
+Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt oder sein Konto löscht, verlässt auch ihre Räume.
+
+Verlässt das letzte Mitglied den Raum, wird das Archiv privat und der Name wieder frei. Außenstehende sehen im Laufprotokoll nur Betriebsdaten wie Dauer und Verbrauch. Nur aktuelle Raummitglieder können die Vorschau der Frage sehen, das Gespräch lesen und Dateien aus dem Lauf öffnen. Fehlt nach dem erneuten Verbinden die Zustellbestätigung, prüfen Sie vor dem erneuten Senden den Raum. Die Nachricht behält dabei ihre ursprüngliche ID.
+
+Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** in seinem Menü setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
+
+In Räumen und Threads stehen alle Nachrichten links, auch Ihre eigenen. Schreibt eine Person am selben Tag mehrmals hintereinander mit höchstens fünf Minuten Abstand, erscheinen ihr Name und ihr Bild nur einmal. Sie können weiterhin auf jede Nachricht einzeln reagieren oder sie löschen. Neben dem Namen eines Agenten steht **Agent**. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
+
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+
+Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet.
+
+Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Dasselbe gilt für jeden Zugriff auf ein von der Organisation verbundenes Konto (etwa Gmail oder Slack), auf einen Messenger-Bot und im Terminal mit eingebundenen Ordnern. Das gilt auch jedes Mal, wenn der Agent oder ein Unteragent eine angebundene Sammlung durchsucht oder ein Bild aus einem Dokument öffnet. Eine pauschale Freigabe reicht dafür nicht aus. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
+
+In Räumen können der Agent und seine Unteragenten zugewiesene Kontextdateien nur bei Bedarf nutzen. Auch Dateien mit der Einstellung `inject` bleiben aus der ersten Anfrage ausgeschlossen. Ein freigabeberechtigtes Raummitglied muss die Liste der Namen und Beschreibungen sowie jeden Dateizugriff einzeln genehmigen. Ist das Lesewerkzeug des Agenten deaktiviert, sind diese Dateien im Raum nicht verfügbar.
+
+Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Nur die Person, die den Agenten gefragt hat, kann den Aufruf eines Plattformwerkzeugs freigeben. Für andere MCP-Aufrufe und Lesezugriffe auf Sammlungen ist ein Mitglied des Raums mit Freigaberecht erforderlich. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
+
+Nur aktuelle Raummitglieder sehen den Aufruf und können darüber entscheiden. Das gilt auch für die Freigabeliste und ihren CSV-Export. Wer Freigaben erteilen darf, dem Raum aber nicht angehört, kann den Aufruf nicht freigeben.
+
+Bei Aufrufen im Raum ist der Verteiler des Agenten auf aktuelle Mitglieder beschränkt. Wer den eigenen Plattformaufruf freigeben muss, erhält ebenfalls eine Nachricht, solange die Mitgliedschaft besteht. Nach dem Austritt verschwindet die Benachrichtigung und ausstehende E-Mails entfallen.
+
+Nur aktuelle Raummitglieder können das Ergebnis eines Runs im Raum einsehen oder ändern, einschließlich Bewertung und Notizen.
+
+Auch wer den Browser oder Desktop eines Runs im Raum ansehen oder steuern will, muss noch Mitglied sein. Das gilt auch für die Person, die den Run gestartet hat. Der Server prüft die Mitgliedschaft beim Verbinden, vor jedem Befehl und beim Zuschauen alle 30 Sekunden. API-Schlüssel der Organisation können diese Ansicht nicht öffnen. Nach dem Austritt aus einem Raum verschwinden dessen Runs aus der Agentenaktivität.
+
+Wenn ein Agent in einem Raum arbeitet oder Inhalte daraus verwendet, enthalten die Logfire-Traces keine Nachrichten, Antworten, Werkzeugargumente oder Werkzeugergebnisse. Das gilt auch für delegierte Aufgaben, selbst wenn ein Agent sonst alle Inhalte aufzeichnet. Laufzeit und Tokenanzahl bleiben sichtbar.
+
+In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarbeitung schreiben. Die App fragt nach deiner Einwilligung, wenn du einen Agenten erwähnst oder in seinem Thread antwortest. Dein Entwurf bleibt im Eingabefeld.
+
+Für Live-Aktualisierungen stehen jeder Person acht Verbindungen über alle Tabs und API-Schlüssel hinweg zur Verfügung. Pro Organisation sind es 256. Wenn du das Limit erreichst, schließe einen ungenutzten Tab und verbinde dich erneut.
+
+Für den Chat gelten dieselben Verbindungslimits mit eigenem Zähler. Wenn zu viele Nachrichten gleichzeitig eintreffen, warte einige Sekunden und wähle **Erneut senden**. Wenn deine Organisation das [Speicherlimit](configuration.md#rate-limiting) erreicht, wende dich an die Administration.
+
+Scheitert die Zustellung oder fehlt die Bestätigung, warten weitere Nachrichten, bis du die erste erneut sendest, sie aus der Warteschlange entfernst oder die Bestätigung eintrifft. Während ein Agent auf eine Antwort wartet, könnt ihr weiter miteinander schreiben.
+
+Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen Agenten hinzufügen, die Mitglieder anzeigen und als Eigentümer die Einstellungen ändern. Bei einer Antwort auf eine ältere Nachricht sehen Sie einen Link zum Thread. Öffnen Sie ihn, um frühere Nachrichten zu laden.
+
+**Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
+
+Über **+**, per Drag-and-drop oder durch Einfügen hängen Sie bis zu 20 Fotos, Aufnahmen oder Dokumente an. Sie können auch Dateien ohne Text senden. Um Dateien mit einem Agenten zu teilen, wählen Sie ihn mit `@` in **derselben Nachricht** aus, auch im Thread unter seiner Antwort. Der Agent kann Dateien nutzen, die sein Modell oder seine Arbeitsumgebung unterstützt. Der Raum sieht die Antwort. Die Anweisungen enthalten weder Ihr Profil und Ihre Arbeitszeiten noch Ihre E-Mail-Adresse und Gruppen.
+
+Das Smiley im Eingabefeld fügt Emojis ein. Sie können auch ein Gesicht wie `:)` oder `<3` tippen, das sofort zum Emoji wird; die Rücktaste direkt danach stellt das Getippte wieder her. Über die Nachrichtenaktionen können Sie reagieren oder antworten. Wer in einem Thread schreibt, ist dort zu sehen. Die Linkkarte zeigt die Adresse lokal an. Öffnen Sie die Vorschau, um Titel und Beschreibung einer öffentlichen HTTPS-Seite abzurufen. Der Server überspringt Adressen mit Anmeldedaten oder Abfrageparametern. Mit **×** blenden Sie die Karte für diesen Besuch aus.
+
+Sie können eine Nachricht für sich auf allen Geräten ausblenden. Wenn Sie eine eigene Nachricht für alle löschen, entfernt die Anwendung Inhalt und Dateien aus dem Raum. Antworten bleiben im Thread. Rauminhaber können auch Nachrichten anderer moderieren. Bereits heruntergeladene oder an ein Modell gesendete Kopien lassen sich nicht zurückrufen.
+
+Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Ein Telefon mit einer Zahl sagt, wie viele Personen dort gerade sprechen. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
+
+Ein Raum, in den Sie zurückkehren, öffnet sich dort, wo Sie aufgehört haben: Eine Linie **Neu** steht über der ersten ungelesenen Nachricht. Eine Nachricht, die Sie nennt, hebt sich im Raum durch einen farbigen Hintergrund ab. Kleine Gesichter unter einer Nachricht zeigen, wer den Raum bis dorthin gelesen hat; wählen Sie sie oder **Wer hat es gelesen** in den Nachrichtenaktionen, um zu sehen, wer sie gelesen hat und wer noch nicht. Eine Nachricht, die eintrifft, während die Konsole in einem verdeckten Tab liegt, gilt erst als gelesen, wenn Sie dorthin zurückkehren.
+
+### Was ein Raum festhält { #room-keeps }
+
+Zu den Aktionen einer Nachricht gehört, was der Raum nicht verlieren soll. **Im Raum anheften** hält eine Nachricht mit ihren Dateien und Links griffbereit. **Als Entscheidung festhalten** fragt nach einem Satz, was vereinbart wurde, und vermerkt, wer es wann festgehalten hat. **Aufgabe erstellen** gibt die Nachricht einer Person im Raum oder einem Agenten, und die Nachricht zeigt, wer sie hat und wie weit sie ist. Die Kopfzeile des Raums, auf dem Smartphone eine Zeile unter seinem Namen, zählt, was angeheftet, entschieden, offen und geplant ist. Wähle eine Zahl, um die Liste zu öffnen; jeder Eintrag führt zu seiner Nachricht zurück.
+
+Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. Das Ergebnis prüfst du. Der Raum sieht den Status, nicht das Ergebnis, bis du es teilst. Die Aufgaben des Raums sind auch ein Board in den [Tabellen](virtual-tables.md), das nur die Mitglieder des Raums sehen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
+
+- **Umfrage starten**, hinter **+** im Nachrichtenfeld, lässt den Raum abstimmen. Gib bis zu zehn Antworten an und ob mehrere gewählt werden dürfen. Alle sehen, wer was gewählt hat, und können ihre Stimme ändern, bis die Umfrage endet. Wer sie gestartet hat oder den Raum besitzt, beendet sie. Ein im Raum gefragter Agent kann eine Umfrage unter seine Antwort setzen. Eine Stimme genehmigt nie eine Aktion.
+- **Später senden** erscheint dort, sobald du etwas geschrieben hast. Die Nachricht geht zur gewählten Zeit in deinem Namen hinaus. Nur du siehst, dass sie wartet, und kannst sie bis dahin entfernen. Hast du den Raum bis dahin verlassen oder ist er archiviert, wird sie nicht gesendet, und die Liste nennt den Grund. Eine Nachricht mit Dateien oder eine, die einen Agenten nennt, kann nicht warten; nutze für einen Agenten eine [Routine](triggers.md).
+- **Nachrichten und Dateien durchsuchen** im Kopf des Raums findet Nachrichten und Dateinamen, die jedes eingegebene Wort enthalten. Ein Treffer öffnet sich an seiner Stelle im Raum.
+
+Kommst du nach acht Stunden oder mehr zurück, oder zu zehn oder mehr ungelesenen Nachrichten, öffnet sich der Raum mit der Zeile **Während du weg warst** über der Unterhaltung. Klappe sie auf, um zu sehen, was entschieden wurde, die Nachrichten, die dich nennen, deine offenen Aufgaben, eine Umfrage ohne deine Stimme und die geteilten Dateien. Die Zeile zitiert den Raum; kein Modell schreibt sie.
+
+### Ein Agent bei der Arbeit im Raum { #room-work }
+
+Alle im Raum sehen die Schritte eines Agenten, während er arbeitet. Eine Zeile über dem Nachrichtenfeld sagt, welcher Agent die Arbeit hat und welche in derselben Nachricht genannten danach antworten. Gibt ein Agent die Arbeit im selben Thread an einen anderen weiter, folgt die Zeile ihr. Alle im Raum können den Agenten **Stoppen** oder etwas **Ergänzen**, das er beim nächsten Schritt unter dem Namen der schreibenden Person liest. Der Agent arbeitet weiter mit dem Zugriff der Person, die ihn gefragt hat, und eine Ergänzung genehmigt nichts.
+
+Eine [Routine](triggers.md) kann ihre Antworten in einem Raum posten, zum Beispiel jeden Montagmorgen einen Plan. Wähle den Raum unter **In einem Raum posten**. Die Routine postet dort, solange die Person, die sie angelegt hat, im Raum ist. Bearbeitet jemand anderes die Routine, postet sie nicht mehr.
+
+### Sprachanrufe in einem Raum { #room-calls }
+
+Der Telefonknopf im Kopf eines Raums startet einen Sprachanruf. Nichts wird geplant, und bis zu acht Personen können teilnehmen. Solange er läuft, sehen ihn alle im Raum unter der Kopfzeile, mit wem und wie lange, und treten dort mit **Beitreten** bei. Wer im Anruf ist, sieht einen Ring um das Gesicht der Person, die spricht. Der Anruf beginnt auch als Nachricht im Raum, sodass Abwesende sehen, dass er begonnen hat, und der Raum für sie ungelesen ist.
+
+Der Anruf bleibt auf anderen Seiten der Konsole in einem kleinen Fenster bei dir, bis du ihn verlässt oder den Tab schließt. **Notizen** ist ein Text, in den alle im Anruf schreiben. Geht die letzte Person, sagt die Nachricht, wer wie lange dabei war, und enthält die Notizen, die als Entscheidung erhalten bleiben.
+
+Der Ton läuft direkt zwischen den Browsern. Die Plattform nimmt ihn nicht auf und hört ihn nicht. Zwischen verschiedenen Netzen brauchen Browser oft Hilfe, um sich zu erreichen; ein Administrator richtet sie mit den [`ROOM_CALL_*`-Einstellungen](configuration.md#rate-limiting) ein. Ohne sie kann ein Anruf in einem Büro funktionieren und zwischen zweien stumm bleiben; der Anruf sagt dann, mit wem kein Ton besteht.
+
+### Direktnachrichten { #direct-messages }
+
+**Direktnachrichten**, unter den Räumen, listet deine Kolleginnen und Kollegen, je zehn: zuerst die, mit denen du schon schreibst, Ungelesenes oben, dann alle anderen nach Namen. Wähle eine Person, um eure Unterhaltung zu öffnen oder zu beginnen; **Nachricht schreiben** auf der Karte einer Person tut dasselbe. Die ganze Liste erfordert `members:view`; ohne diese Berechtigung siehst du deine bestehenden Unterhaltungen. Eine Unterhaltung ist ein privater Raum für genau zwei, also funktioniert darin alles oben, aber niemand kann hinzugefügt werden und niemand kann gehen. Es gibt eine pro Paar, und sie zählt nicht zu den Raumgrenzen. Zum Beginnen ist `rooms:create` nötig.
 
 ## Aktivität { #activity }
 

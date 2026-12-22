@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_workspace import AgentWorkspace
+from app.repositories.agent_workspace import file_digests
 from app.schemas.project_filesystem import FsStoredAttributes
 
 _METADATA = TypeAdapter(dict[str, FsStoredAttributes])
@@ -46,8 +47,10 @@ async def save_file_timestamp(
     db: AsyncSession, row: AgentWorkspace, path: str, modified_at: datetime
 ) -> None:
     """Persist intentional setattr; ordinary workspace flush ignores timestamp-only changes."""
-    files = _FILES.validate_python(row.files or {})
-    files[path] = {**files[path], "modified_at": modified_at.isoformat()}
+    stored = _FILES.validate_python(row.files or {})
+    files = dict(stored)
+    files[path] = {**stored[path], "modified_at": modified_at.isoformat()}
+    row.file_digests = file_digests(files, stored=stored, stored_digests=row.file_digests)
     row.files = files
     row.version += 1
     await db.flush()

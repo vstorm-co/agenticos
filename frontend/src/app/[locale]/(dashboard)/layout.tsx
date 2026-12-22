@@ -31,6 +31,7 @@ import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { PageTransition } from "@/components/layout/page-transition";
 import { UnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard";
+import { RoomCallBar } from "@/components/rooms/room-call-bar";
 import { OnboardingFlows } from "@/components/onboarding/onboarding-flows";
 import { OnboardingTour } from "@/components/onboarding/onboarding-tour";
 import { CurrencyProvider } from "@/components/providers/currency-provider";
@@ -53,6 +54,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <UnsavedChangesGuard />
       {/* Inside the desktop app: the badge, native notifications and the menu's navigation. */}
       <DesktopBridge />
+      {/* A room's voice call goes on over every page until its reader leaves it. */}
+      <RoomCallBar />
       {/* Inside the phone app: live activities on the lock screen, and their buttons. */}
       <MobileBridge />
       {/* A phone pulls the page down to read it again. */}

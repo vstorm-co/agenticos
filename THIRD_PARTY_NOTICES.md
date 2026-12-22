@@ -81,7 +81,7 @@ names no author is in the evidence column below.
 | boto3 | 1.44.12 | Apache-2.0 | https://github.com/boto/boto3 | License field |
 | botocore | 1.44.13 | Apache-2.0 | https://github.com/boto/botocore | License field |
 | boxd | 0.3.7 | MIT | https://github.com/boxd-sh/sdk | License-Expression |
-| bracex | 3.2.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
+| bracex | 3.4 | MIT | https://github.com/facelessuser/bracex | License-Expression |
 | cachetools | 8.0.2 | MIT | https://github.com/tkem/cachetools/ | License-Expression |
 | caio | 0.12.10 | Apache-2.0 | https://github.com/mosquito/caio/ | License-Expression |
 | certifi | 2026.11.20 | MPL-2.0 | https://github.com/certifi/python-certifi | License field; review accepted |
@@ -283,7 +283,7 @@ names no author is in the evidence column below.
 | uvicorn | 0.54.0 | BSD-3-Clause | https://github.com/Kludex/uvicorn | License-Expression |
 | uvloop | 0.23.0 | MIT | https://github.com/MagicStack/uvloop | License field |
 | watchfiles | 1.3.0 | MIT | https://github.com/samuelcolvin/watchfiles | License field |
-| wcmatch | 11.2 | MIT | https://github.com/facelessuser/wcmatch | License-Expression |
+| wcmatch | 13.0.2 | MIT | https://github.com/facelessuser/wcmatch | License-Expression |
 | websocket-client | 1.9.2 | Apache-2.0 | https://github.com/websocket-client/websocket-client/ | License field |
 | websockets | 17.4 | BSD-3-Clause | https://github.com/python-websockets/websockets | License-Expression |
 | wrapt | 2.5.2 | BSD-2-Clause | https://github.com/GrahamDumpleton/wrapt | License-Expression |
@@ -463,8 +463,8 @@ names no author is in the evidence column below.
 | detect-node-es | 1.1.0 | MIT | https://github.com/thekashey/detect-node | package.json license |
 | devlop | 1.1.0 | MIT | https://github.com/wooorm/devlop | package.json license |
 | driver.js | 1.8.0 | MIT | https://github.com/nilbuild/driver.js | package.json license |
-| entities | 8.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | entities | 8.1.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
+| entities | 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | es-module-lexer | 2.3.1 | MIT | https://github.com/guybedford/es-module-lexer | package.json license |
 | es-toolkit | 1.50.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
 | escape-string-regexp | 5.0.0 | MIT | https://github.com/sindresorhus/escape-string-regexp | package.json license |
@@ -567,7 +567,7 @@ names no author is in the evidence column below.
 | node-addon-api | 7.1.1 | MIT | https://github.com/nodejs/node-addon-api | package.json license |
 | orderedmap | 2.1.1 | MIT | https://github.com/marijnh/orderedmap | package.json license |
 | parse-entities | 4.0.2 | MIT | https://github.com/wooorm/parse-entities | package.json license |
-| parse5 | 8.0.1 | MIT | https://github.com/inikulin/parse5 | package.json license |
+| parse5 | 8.1.1 | MIT | https://github.com/inikulin/parse5 | package.json license |
 | picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors | package.json license |
 | picomatch | 4.0.5 | MIT | https://github.com/micromatch/picomatch | package.json license |
 | playwright | 1.63.0 | Apache-2.0 | https://github.com/microsoft/playwright | package.json license |

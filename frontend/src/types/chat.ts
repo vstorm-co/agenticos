@@ -41,8 +41,23 @@ export interface QueuedMessage {
    * held, marked, until the person sends it again or drops it.
    */
   refused?: string;
+  /** A dropped room post needs an echo or an explicit retry with the same id. */
+  roomUnconfirmed?: boolean;
   /** Stop holds follow-ups, including a sealed native outbox, until Resume queue. */
   paused?: boolean;
+  /** The room's thread it was written in, kept while it waits. */
+  thread?: RoomThread;
+}
+
+/**
+ * A thread in a room: the replies under its first message, read in a side panel
+ * (#3902). Under an agent's message every reply is a question to that agent.
+ */
+export interface RoomThread {
+  /** The thread's first message, as a reply names it. */
+  root: MessageReply;
+  /** The agent that wrote it, which answers the thread without being named. */
+  agentId?: string;
 }
 
 /** The earlier message a turn answers, quoted above it. */
@@ -65,6 +80,9 @@ export type TurnFileSource =
   | { readonly kind: "conversation"; readonly id: string };
 
 export interface ChatMessage {
+  roomRemoved?: boolean;
+  /** The room says its sender joined or left; nobody wrote this. */
+  roomEvent?: "joined" | "left";
   /** A synthetic HTTP resume segment, replaced by its persisted run transcript. */
   isLocalContinuation?: boolean;
   /** Submission correlation, retained when the persistence frame was lost. */
@@ -87,6 +105,8 @@ export interface ChatMessage {
   animateSetupReply?: boolean;
   /** Run-level pause, including gated delegate tools absent from this message. */
   runWaitingFor?: "approval" | "answer";
+  /** A terminal run status confirmed by the saved transcript, independent of live frames. */
+  runFinished?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
   runStepNames?: string[];
@@ -208,7 +228,7 @@ export interface ToolCall {
    */
   approval_id?: string | null;
   /** How that approval was given: a click on the call, standing consent, or a plan. */
-  decided_via?: "click" | "standing" | "plan" | null;
+  decided_via?: "click" | "standing" | "plan" | "reviewer" | null;
   /** The plan's own approval, for a call a plan let run. */
   plan_approval_id?: string | null;
   status:
@@ -379,7 +399,15 @@ export type WSEventType =
   | "turn_prompt"
   // Another agent answers the same message next (`agent_session._answer`).
   | "turn_passed"
+  | "room_activity"
+  | "room_read"
   | "presence"
+  // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
+  | "room_message"
+  | "room_reactions"
+  | "room_removed"
+  // An agent's waiting call in a room was answered, and by whom (`chat_room.approval_decided`).
+  | "approval_decided"
   | "typing"
   | "turn_followed_to_end"
   // Sent on every turn and deliberately unread, because each only announces a step
@@ -599,6 +627,8 @@ export interface ActionRequest {
   may_decide?: boolean;
   /** Whether an approval from this person would be accepted. */
   may_approve?: boolean;
+  /** The one person whose answer the call waits for, when nobody else's will do. */
+  waits_for?: ChatPerson | null;
 }
 
 export interface ReviewConfig {
@@ -607,6 +637,13 @@ export interface ReviewConfig {
   allow_edit?: boolean;
   /** Maximum time to wait for decision (seconds) */
   timeout?: number;
+}
+
+/** A room's waiting call answered, as everybody in the room is told (#3902). */
+export interface RoomDecision {
+  status: "approved" | "rejected";
+  /** Who answered it; null when they could not be named. */
+  decidedBy: ChatPerson | null;
 }
 
 export interface PendingApproval {

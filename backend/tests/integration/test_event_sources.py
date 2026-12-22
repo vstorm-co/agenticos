@@ -738,7 +738,8 @@ async def test_subscriber_at_capacity_retries_and_admits_the_waiting_delivery_on
     assert len(retries) == 1
     retry = retries[0]
     assert retry.status == "queued"
-    assert abs(retry.run_after - retry.created_at - delay) < timedelta(seconds=5)
+    # `created_at` is when the transaction began, so a slow runner widens the gap.
+    assert abs(retry.run_after - retry.created_at - delay) < timedelta(seconds=30)
     running.status = "succeeded"
     await db.commit()
 

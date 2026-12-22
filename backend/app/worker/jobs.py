@@ -58,6 +58,12 @@ class WakeTask(Payload):
     revision: int = Field(ge=1)
 
 
+class SendRoomPost(Payload):
+    """A room message whose author asked for it to be sent now (#3902)."""
+
+    post_id: UUID
+
+
 class CollectAppTaskRun(Payload):
     """An App task's run that ended: its delivered files go where the task keeps them."""
 
@@ -728,10 +734,12 @@ class CleanupExternalState(Payload):
     restamps: list[Restamp]
     # Defaulted, so a job queued by a release before it existed still parses; and
     # left out of the dump when empty, so a worker from that release (whose payload
-    # forbids extra fields) still runs every cleanup that carries none. Only an
-    # organization purge carries prefixes, and only a current worker runs it.
+    # forbids extra fields) still runs every cleanup that carries none. An
+    # organization purge and the retention sweep carry prefixes, and only a
+    # current worker runs them.
     prefixes: list[str] = Field(default_factory=list, exclude_if=lambda prefixes: not prefixes)
-    """Storage prefixes removed whole - an organization's generated media (#2310)."""
+    """Storage prefixes removed whole - an organization's generated media (#2310), and
+    the media the `media` capability offloaded from an expired conversation's history."""
     required_paths: list[str] = Field(
         default_factory=list, exclude_if=lambda required_paths: not required_paths
     )
@@ -885,6 +893,14 @@ WAKE_TASK = Task(
     max_attempts=3,
     timeout=timedelta(seconds=60),
     priority=Priority.SCHEDULED,
+)
+SEND_ROOM_POST = Task(
+    kind="send-room-post",
+    payload_type=SendRoomPost,
+    pool=Pool.SYSTEM,
+    max_attempts=5,
+    timeout=timedelta(seconds=60),
+    priority=Priority.INTERACTIVE,
 )
 DISPATCH_SOURCE_EVENT = Task(
     kind="dispatch-source-event",
@@ -1313,6 +1329,8 @@ DISPATCH_DUE_SYNCS = _sweep("dispatch-due-syncs")
 RETRY_SANDBOX_DESTROYS = _sweep("retry-sandbox-destroys")
 SWEEP_SANDBOX_OPERATIONS = _sweep("sweep-sandbox-operations")
 SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
+# Within one tick of the next: a tick still reading calendars is not doubled.
+READ_CALENDAR_PRESENCE = _sweep("read-calendar-presence", timeout=timedelta(minutes=4))
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
@@ -1586,6 +1604,7 @@ TASKS: dict[str, TaskKind] = {
         FIRE_TRIGGER,
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
+        SEND_ROOM_POST,
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
@@ -1632,6 +1651,7 @@ TASKS: dict[str, TaskKind] = {
         RETRY_SANDBOX_DESTROYS,
         SWEEP_SANDBOX_OPERATIONS,
         SWEEP_MCP_CONNECTIONS,
+        READ_CALENDAR_PRESENCE,
         SYNC_DISCORD_ROLES,
         EXPIRE_APPROVALS,
         WHATSAPP_NUDGES,

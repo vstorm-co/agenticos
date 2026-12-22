@@ -303,6 +303,16 @@ class DatasetCase(Base):
         nullable=True,
         index=True,
     )
+    # Room membership is required even with runs:view, including once a
+    # retention job has nulled the original conversation link.
+    from_room: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    # A generated revision may draw on rooms beyond its one cited source.
+    # A deleted room keeps its id here and can never match a live membership.
+    generated_room_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
     # Conversation privacy survives `SET NULL` provenance links. The upgrade also
     # protects uncertain legacy synthetic cases, without claiming their origin.
     from_conversation: Mapped[bool] = mapped_column(
@@ -344,6 +354,13 @@ class DatasetCase(Base):
         nullable=True,
         index=True,
     )
+
+    @property
+    def source_room_ids(self) -> tuple[uuid.UUID | None, ...]:
+        """Room access needed for this revision, even if its source was deleted."""
+        if self.generated_room_ids:
+            return tuple(self.generated_room_ids)
+        return (self.source_conversation_id,) if self.from_room else ()
 
     __table_args__ = (
         CheckConstraint(

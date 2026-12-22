@@ -207,7 +207,8 @@ async def cleanup_external_state(
     other safety net (#1684).
 
     `prefixes` are removed whole - an organization's generated media, whose rows
-    went with it (#2310). A prefix the store would not remove is raised below,
+    went with it (#2310), or the media offloaded from a swept conversation's
+    history, which no row ever named. A prefix the store would not remove is raised below,
     like a re-stamp, so the retries re-run it: those bytes have no row left to
     find them by. `required_paths` are single files in the same position - a
     deleted conversation's or account's generated media - and a refused one is

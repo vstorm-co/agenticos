@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
  */
 export function MobileHeader() {
   const pathname = usePathname();
-  const onChat = pageOf(pathname).startsWith("/chat");
+  const page = pageOf(pathname);
+  const onChat = page.startsWith("/chat") || page === "/room";
   const title = useScrolledTitle(pathname, !onChat);
   const { assistant } = useAssistant();
   const hasArchitect =

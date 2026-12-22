@@ -595,7 +595,7 @@ class TableScope(StrEnum):
 class TableBelonging(_Schema):
     """What a table belongs to, as the Tables home names it."""
 
-    kind: Literal["me", "person", "organization", "group", "agent", "project"] = Field(
+    kind: Literal["me", "person", "organization", "group", "agent", "project", "room"] = Field(
         description="The caller's own table or board (`me`), another person's, the "
         "organization's, or a group's, an agent's or a project's task board or linked table"
     )

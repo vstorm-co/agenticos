@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
 
+import { apiClient } from "@/lib/api-client";
+import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
@@ -68,6 +70,91 @@ beforeEach(() => {
   // test is still recorded in the next one that asserts none.
   vi.mocked(toast.error).mockClear();
   vi.mocked(toast.info).mockClear();
+});
+
+describe("room composer", () => {
+  it("shares video without an invented question, but asks for an explicit agent in its thread", async () => {
+    const sent = vi.fn();
+    const clip = uploaded({
+      filename: "demo.mp4",
+      file_type: "video",
+      mime_type: "video/mp4",
+      preview: null,
+    });
+    const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(clip);
+    const { container, rerender } = render(
+      <ChatInput onSend={sent} roomId="r" roomMentions agentThread />,
+    );
+    const movie = new File(["data"], "demo.mp4", { type: "video/mp4" });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(input.accept).toContain(".mp4");
+    pick(input, movie);
+    expect(await screen.findByText(/Attachments are shared/)).toBeVisible();
+    expect(screen.getByText("demo.mp4")).toBeVisible();
+    expect(upload).toHaveBeenCalledWith("/rooms/r/files", movie);
+    fireEvent.submit(input.closest("form")!);
+    expect(sent).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Mention the agent"));
+    rerender(<ChatInput onSend={sent} roomId="r" roomMentions />);
+    fireEvent.submit(input.closest("form")!);
+    expect(sent).toHaveBeenCalledWith("", ["f-1"], [clip], undefined);
+  });
+  it("inserts an emoji into the same editor as @ and keeps it in the submitted text", async () => {
+    const sent = vi.fn();
+    render(<ChatInput roomId="r" roomMentions onSend={sent} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Done ");
+    await userEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    await userEvent.click(await screen.findByRole("button", { name: /🎉/ }));
+    expect(messageOf(box)).toBe("Done 🎉");
+    fireEvent.submit(box.closest("form")!);
+    expect(sent.mock.calls[0]?.[0]).toBe("Done 🎉");
+  });
+  it("draws a typed face, and gives the typing back on Backspace", async () => {
+    render(<ChatInput roomId="r" roomMentions onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks 🙂");
+    await userEvent.type(box, "{Backspace}");
+    expect(messageOf(box)).toBe("Thanks :)");
+    await userEvent.type(box, " ok");
+    expect(messageOf(box)).toBe("Thanks :) ok");
+  });
+  it("leaves a typed face alone outside a room", async () => {
+    render(<ChatInput onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks :)");
+  });
+  it("previews public links only on request, and keeps closed cards closed after send", async () => {
+    const request = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ title: "Release notes", description: "Highlights" });
+    const link = "https://example.org/release-notes#section";
+    const view = (draft: boolean) => (
+      <RoomPreviewPreferences scope="user/room">
+        <RoomLinks
+          roomId="r"
+          text={link + " " + link + " https://name:secret@example.com/path javascript:1"}
+          draft={draft}
+        />
+      </RoomPreviewPreferences>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+    expect(request).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Show link preview" }));
+    expect(request).toHaveBeenCalledWith("/rooms/r/link-preview", {
+      url: "https://example.org/release-notes",
+    });
+    expect(await screen.findByText("Highlights")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Hide link preview" }));
+    rerender(view(false));
+    expect(screen.queryByRole("group", { name: "Link preview" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Show link preview/ }));
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+  });
 });
 
 describe("ChatInput replying", () => {
@@ -192,6 +279,77 @@ describe("ChatInput idle slot", () => {
 
     expect(screen.getByRole("button", { name: "Send message" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Start a call" })).toBeNull();
+  });
+});
+
+describe("ChatInput that takes words alone (#3902)", () => {
+  it("keeps a long paste as text and uploads nothing", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const box = screen.getByRole("textbox");
+
+    await userEvent.click(box);
+    await userEvent.paste(LONG);
+
+    expect(messageOf(box)).toBe(LONG);
+    expect(state.upload).not.toHaveBeenCalled();
+  });
+
+  it("does not take a file handed to it from outside", async () => {
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    render(<ChatInput onSend={vi.fn()} textOnly incoming={{ id: 1, files: [file] }} />);
+
+    await act(async () => {});
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("takes no file dropped on the page, where sending it would lose it", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    const drop = new Event("drop", { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files: [file] } });
+
+    await act(async () => void window.dispatchEvent(drop));
+
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
+
+  it("offers a room's agents once an @ is typed, with no button for it", async () => {
+    const onSend = vi.fn();
+    render(
+      <ChatInput onSend={onSend} agentId="agent-1" textOnly roomMentions participants={legal} />,
+    );
+    const box = screen.getByRole("textbox");
+
+    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
+    await userEvent.type(box, "ask @");
+
+    expect(messageOf(box)).toBe("ask @");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(messageOf(box)).toBe("ask @Legal ");
+  });
+
+  it("starts an @ when it is asked from outside", async () => {
+    const { rerender } = render(
+      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
+    );
+
+    rerender(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        textOnly
+        participants={legal}
+        mentionRequest={1}
+      />,
+    );
+
+    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
   });
 });
 

@@ -11,12 +11,14 @@ import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.agents.capabilities.media import prefix_for
 from app.core.audit import record_audit
 from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
@@ -36,8 +38,10 @@ from app.db.models.user import User
 from app.db.vector_tables import VectorScope
 from app.repositories import project_repo, retention_repo
 from app.schemas.retention import RetentionUpdate
+from app.services.file_storage import LocalFileStorage
 from app.services.retention import RetentionService
 from app.services.spend import organization_spend_since
+from app.worker.tasks.teardown_tasks import cleanup_external_state
 
 pytestmark = pytest.mark.anyio
 
@@ -657,3 +661,55 @@ async def test_sql_failure_rolls_back_only_the_failed_class_and_its_cleanup_inte
     else:
         assert remaining == []
         assert len(jobs) == 1 and jobs[0].payload["required_paths"] == [path]
+
+
+async def test_every_swept_conversations_media_prefix_goes_however_the_cleanup_is_split(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The paths are chunked across jobs and the prefixes ride only the first, so a
+    batch of several threads with several files each must still lose every prefix -
+    and only the expired threads of the organization that swept."""
+    organization, user = await _tenant(db)
+    expired = [await _conversation(db, organization, user, age_days=120) for _ in range(3)]
+    fresh = await _conversation(db, organization, user, age_days=1)
+    other, other_user = await _tenant(db)
+    elsewhere = await _conversation(db, other, other_user, age_days=120)
+    paths = [await _attach(db, conversation) for conversation in expired]
+    organization.retention_days = {"conversations": 30}
+    await db.commit()
+
+    storage = LocalFileStorage(tmp_path)
+    for path in paths:
+        await storage.save_at(path, b"upload")
+
+    def offloaded(conversation: Conversation) -> str:
+        return f"{prefix_for(conversation.organization_id, conversation.id)}/sha256-ab.png"
+
+    for conversation in [*expired, fresh, elsewhere]:
+        await storage.save_at(offloaded(conversation), b"png")
+    monkeypatch.setattr("app.worker.tasks.teardown_tasks._MAX_PATHS_PER_JOB", 1)
+
+    results = await RetentionService(db).sweep(now=NOW)
+    await db.commit()
+
+    assert [result.organization_id for result in results] == [organization.id]
+    jobs = list(await db.scalars(select(BackgroundJob)))
+    assert len(jobs) == len(paths)
+    queued = [prefix for job in jobs for prefix in job.payload.get("prefixes", [])]
+    assert sorted(queued) == sorted(prefix_for(organization.id, c.id) for c in expired)
+
+    with patch("app.services.file_storage.get_file_storage", lambda: storage):
+        for job in jobs:
+            await cleanup_external_state(
+                job.payload["storage_paths"],
+                job.payload["collections"],
+                prefixes=job.payload.get("prefixes", []),
+                required_paths=job.payload.get("required_paths", []),
+            )
+
+    for conversation in expired:
+        assert not await storage.exists(offloaded(conversation))
+    for path in paths:
+        assert not await storage.exists(path)
+    assert await storage.exists(offloaded(fresh))
+    assert await storage.exists(offloaded(elsewhere))

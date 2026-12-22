@@ -76,9 +76,11 @@ def production() -> Handlers:
         memory_tasks,
         notification_tasks,
         portability_tasks,
+        presence_tasks,
         proactive_tasks,
         rag_tasks,
         report_tasks,
+        room_tasks,
         run_tasks,
         session_tasks,
         skill_check_tasks,
@@ -114,6 +116,7 @@ def production() -> Handlers:
                 _each_tick(event_source_tasks.cleanup_source_deliveries),
             ),
             Handler(jobs.WAKE_TASK, task_tasks.wake_task),
+            Handler(jobs.SEND_ROOM_POST, room_tasks.send_room_post),
             Handler(jobs.DELIVER_ROUTINE_ANSWER, trigger_tasks.deliver_routine_answer),
             Handler(
                 jobs.PROVISION_CONVERSATION_ENVIRONMENT,
@@ -183,6 +186,7 @@ def production() -> Handlers:
                 jobs.SWEEP_SANDBOX_OPERATIONS, _each_tick(trigger_tasks.sweep_sandbox_operations)
             ),
             Handler(jobs.SWEEP_MCP_CONNECTIONS, _each_tick(mcp_tasks.sweep_mcp_connections)),
+            Handler(jobs.READ_CALENDAR_PRESENCE, _each_tick(presence_tasks.read_calendar_presence)),
             Handler(jobs.SYNC_DISCORD_ROLES, _each_tick(channel_tasks.sync_discord_roles)),
             Handler(jobs.EXPIRE_APPROVALS, _each_tick(approval_tasks.expire_approvals)),
             Handler(jobs.WHATSAPP_NUDGES, _each_tick(channel_tasks.send_whatsapp_nudges)),

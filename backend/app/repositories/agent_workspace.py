@@ -1,16 +1,16 @@
 """Data access for agent workspaces."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
+from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
+from pydantic_ai_backends import FileData, StateBackend
 from sqlalchemy import (
-    ColumnElement,
     Select,
     String,
     and_,
-    case,
     cast,
     false,
     func,
@@ -20,6 +20,7 @@ from sqlalchemy import (
     true,
     update,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -42,6 +43,44 @@ async def get_by_key(
         )
     )
     return result.scalar_one_or_none()
+
+
+_WITHOUT_DOCUMENT = (
+    defer(AgentWorkspace.files, raiseload=True),
+    defer(AgentWorkspace.file_digests, raiseload=True),
+)
+"""Leave out the stored document, which can be as large as the storage cap, from metadata reads."""
+
+
+def file_digests(
+    files: Mapping[str, FileData],
+    *,
+    stored: Mapping[str, FileData] | None = None,
+    stored_digests: Mapping[str, str | None] | None = None,
+) -> dict[str, str | None]:
+    """The sha256 of each file's bytes, as a run reading it through `StateBackend` gets them.
+
+    A path whose content and encoding equal the stored ones keeps its stored
+    digest, so a write hashes only the files it changed.
+    """
+    stored = stored or {}
+    stored_digests = stored_digests or {}
+    digests: dict[str, str | None] = {}
+    for path, data in files.items():
+        before = stored.get(path)
+        if (
+            before is not None
+            and path in stored_digests
+            and before["content"] == data["content"]
+            and before.get("encoding") == data.get("encoding")
+        ):
+            digests[path] = stored_digests[path]
+            continue
+        try:
+            digests[path] = sha256(StateBackend(files={path: data}).read_bytes(path)).hexdigest()
+        except ValueError:
+            digests[path] = None
+    return digests
 
 
 async def create(
@@ -79,6 +118,7 @@ async def create(
             backend=backend,
             connection_id=connection_id,
             files=files,
+            file_digests=None if files is None else file_digests(files),
             recovery_of_id=recovery_of_id,
             bytes_total=0,
             version=0,
@@ -117,6 +157,9 @@ async def save_files(
     :class:`~app.db.models.agent_workspace.AgentWorkspace.version` for which scopes
     can reach the race at all.
     """
+    workspace.file_digests = file_digests(
+        files, stored=workspace.files, stored_digests=workspace.file_digests
+    )
     workspace.files = files
     workspace.directories = directories
     workspace.bytes_total = bytes_total
@@ -193,59 +236,29 @@ async def get_for_project(
     return result.scalar_one_or_none()
 
 
-def _stored_file_size(path: str) -> ColumnElement[int | None]:
-    """The bytes StateBackend would read, excluding JSON and base64 overhead."""
-    entry = AgentWorkspace.files[path]
-    line = func.jsonb_array_elements_text(entry["content"]).column_valued("line")
-    # Text has a newline between each pair of lines. Base64 joins the chunks
-    # directly and encodes six bits per non-padding character.
-    text_bytes = func.sum(func.octet_length(line)) + func.count() - 1
-    binary_bytes = func.sum(func.octet_length(func.rtrim(line, "="))) * 3 // 4
-    size = (
-        select(case((entry["encoding"].astext == "base64", binary_bytes), else_=text_bytes))
+async def tracked_file_digests(
+    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str]
+) -> dict[str, str | None]:
+    """The stored digests of these paths in the project's stored workspace.
+
+    A path left out is not a file there now. One statement, which reads
+    `file_digests` and never the files themselves.
+    """
+    entry = func.jsonb_each(AgentWorkspace.file_digests).table_valued("key", "value")
+    tracked = (
+        select(func.jsonb_object_agg(entry.c.key, entry.c.value, type_=JSONB))
+        .where(entry.c.key.in_(paths))
         .correlate(AgentWorkspace)
         .scalar_subquery()
     )
-    return case((entry.is_(None), None), else_=func.coalesce(size, 0))
-
-
-async def tracked_project_files(
-    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str], budget: int
-) -> tuple[dict[str, object], frozenset[str]]:
-    """Project only files that fit, distinguishing deferred paths from deletions."""
-    active = (
+    digests = await db.scalar(
         _active_project_workspaces(organization_id)
         .where(Project.id == project_id, Project.backend == "state")
         .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
         .limit(1)
+        .with_only_columns(tracked)
     )
-    sizes = active.with_only_columns(
-        AgentWorkspace.id, AgentWorkspace.version, *(_stored_file_size(path) for path in paths)
-    )
-    row = (await db.execute(sizes)).first()
-    if row is None:
-        return {}, frozenset()
-    workspace_id, version, *lengths = row
-    selected: list[str] = []
-    deferred: set[str] = set()
-    for path, length in zip(paths, lengths, strict=True):
-        if length is None:
-            continue
-        if length > budget:
-            deferred.add(path)
-        else:
-            selected.append(path)
-            budget -= length
-    if not selected:
-        return {}, frozenset(deferred)
-    contents = active.where(
-        AgentWorkspace.id == workspace_id, AgentWorkspace.version == version
-    ).with_only_columns(*(AgentWorkspace.files[path] for path in selected))
-    values = (await db.execute(contents)).first()
-    if values is None:
-        # A concurrent write invalidated the sizes. Retry on the next request.
-        return {}, frozenset(paths)
-    return dict(zip(selected, values, strict=True)), frozenset(deferred)
+    return dict(digests or {})
 
 
 async def active_for_projects(
@@ -257,7 +270,7 @@ async def active_for_projects(
     result = await db.execute(
         _active_project_workspaces(organization_id)
         .where(Project.id.in_(project_ids))
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
         .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
     )
     rows: dict[UUID, AgentWorkspace] = {}
@@ -386,7 +399,7 @@ async def project_recovery_candidates(
             AgentWorkspace.project_id.is_not(None),
             AgentWorkspace.recovery_of_id.is_not(None),
         )
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
     )
     return list(result.scalars().all())
 
@@ -500,9 +513,7 @@ async def list_for_reader(
     # workspace a person can see read all of it to show a page of 25 - or, for an
     # access check, none. `files_for` reads it for the rows that need it.
     result = await db.execute(
-        query.options(defer(AgentWorkspace.files, raiseload=True)).order_by(
-            AgentWorkspace.last_used_at.desc().nullslast()
-        )
+        query.options(*_WITHOUT_DOCUMENT).order_by(AgentWorkspace.last_used_at.desc().nullslast())
     )
     return list(result.scalars().all())
 

@@ -21,7 +21,11 @@ from app.core.exceptions import (
 from app.db.models.mcp_connection import McpConnection
 from app.services.integrations import client
 from app.services.integrations.catalog import PRODUCTS
-from app.services.integrations.service import AccountSelection, IntegrationService
+from app.services.integrations.service import (
+    AccountSelection,
+    IntegrationService,
+    IntegrationTokenUnavailable,
+)
 from app.services.integrations.setup import setup_for
 from app.services.mcp_connection import McpConnectionService
 
@@ -164,6 +168,27 @@ async def test_missing_scope_prevents_even_unsealing_the_token(monkeypatch):
             body={"raw": "abc"},
         )
     token.assert_not_awaited()
+
+
+async def test_an_account_with_no_usable_token_is_refused_as_such(monkeypatch):
+    """Revoked, or renewal failed for now: told apart from other refusals so the
+    calendar sweep does not read an outage as an answer (#3902)."""
+    service = IntegrationService(AsyncMock())
+    monkeypatch.setattr(service, "account", AsyncMock(return_value=account()))
+    monkeypatch.setattr(
+        McpConnectionService, "integration_access_token", AsyncMock(return_value=None)
+    )
+    with pytest.raises(IntegrationTokenUnavailable, match="connected again"):
+        await service.run(
+            "gmail",
+            "list_labels",
+            AccountSelection(),
+            organization_id=uuid4(),
+            person_id=uuid4(),
+            parameters={},
+            query={},
+            body=None,
+        )
 
 
 @pytest.mark.parametrize("writes_enabled", [False, True])

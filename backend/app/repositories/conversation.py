@@ -55,9 +55,12 @@ from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolC
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
+from app.db.models.message_reaction import MessageReaction
 from app.db.models.resource_grant import Visibility
+from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
+from app.repositories.conversation_member import is_member
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
@@ -674,6 +677,7 @@ LISTED_COLUMNS = (
     Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
+    Conversation.kind,
     Conversation.created_at,
     Conversation.updated_at,
     Conversation.forked_from_conversation_id,
@@ -871,20 +875,24 @@ async def favourite_ids(
     return set(result.scalars().all())
 
 
-async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> None:
-    """Record that this reader has the conversation open now.
+async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> datetime:
+    """Record that this reader has the conversation open now, and say how far they have read.
 
     An upsert that only ever moves forward, so a retried or late request cannot
     make an answer the reader has seen look new again; the database's clock, the
     one an answer's `created_at` was stamped by, so the two compare.
     """
     stmt = pg_insert(ConversationLastRead).values(user_id=user_id, conversation_id=conversation_id)
-    await db.execute(
-        stmt.on_conflict_do_update(
-            index_elements=["user_id", "conversation_id"],
-            set_={"read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)},
+    return (
+        await db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["user_id", "conversation_id"],
+                set_={
+                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)
+                },
+            ).returning(ConversationLastRead.read_at)
         )
-    )
+    ).scalar_one()
 
 
 async def unread_ids(
@@ -2200,19 +2208,23 @@ async def get_message_by_id(db: AsyncSession, message_id: UUID) -> Message | Non
 
 
 async def last_answer_before(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
+    db: AsyncSession,
+    conversation_id: UUID,
+    ordinal: int,
+    *,
+    in_room: bool = False,
+    root_id: UUID | None = None,
 ) -> Message | None:
-    """The newest agent answer written before the turn holding `ordinal`."""
-    return await db.scalar(
-        select(Message)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "assistant",
-            Message.ordinal < ordinal,
-        )
-        .order_by(Message.ordinal.desc())
-        .limit(1)
+    """The latest answer on this line. A thread can start at an agent's answer."""
+    query = select(Message).where(
+        Message.conversation_id == conversation_id,
+        Message.role == "assistant",
+        Message.ordinal < ordinal,
     )
+    if in_room:
+        line = Message.reply_to_message_id == root_id
+        query = query.where(or_(line, Message.id == root_id) if root_id is not None else line)
+    return await db.scalar(query.order_by(Message.ordinal.desc()).limit(1))
 
 
 async def get_messages_by_conversation(
@@ -2330,6 +2342,26 @@ class Attributed(NamedTuple):
     cost_usd: Decimal = Decimal(0)
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+
+
+async def thread_of_run(db: AsyncSession, run_id: UUID) -> UUID | None:
+    """The room thread this run's messages were written in, if they were (#3902).
+
+    A run asked in a room's thread writes its first half there; a run that parks
+    and is resumed writes its continuation as another row, which belongs in the
+    same thread. `None` for a run whose rows are in the main line, or who wrote none.
+    """
+    result = await db.execute(
+        select(Message.reply_to_message_id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.kind == "room",
+            Message.run_id == run_id,
+            Message.reply_to_message_id.is_not(None),
+        )
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
 
 
 async def attributed_to_run(db: AsyncSession, run_id: UUID) -> Attributed:
@@ -2469,6 +2501,48 @@ async def get_recent_messages(
     return await get_messages_by_conversation(
         db, conversation_id, skip=max(0, total - limit), limit=limit, fresh=True
     )
+
+
+async def get_recent_room_messages(
+    db: AsyncSession, conversation_id: UUID, *, thread_root_id: UUID | None, limit: int
+) -> list[Message]:
+    """The last `limit` messages of one line of a room, still oldest first.
+
+    With no thread, the room's own line: every message outside a thread. With
+    one, the room as it stood when the thread began, its first message included,
+    then the thread's replies; later room messages and other threads are left out.
+    Loaded as `get_recent_messages` loads its window, for the same history.
+    """
+    query = select(Message).where(
+        Message.conversation_id == conversation_id,
+        # That somebody joined is for the people; a model would read it as an instruction.
+        Message.role != "system",
+    )
+    if thread_root_id is None:
+        query = query.where(Message.reply_to_message_id.is_(None))
+    else:
+        began = (
+            select(Message.ordinal)
+            .where(Message.id == thread_root_id, Message.conversation_id == conversation_id)
+            .scalar_subquery()
+        )
+        query = query.where(
+            or_(
+                and_(Message.reply_to_message_id.is_(None), Message.ordinal <= began),
+                Message.reply_to_message_id == thread_root_id,
+            )
+        )
+    query = (
+        query.options(
+            # Only public calls belong to another participant's model history.
+            selectinload(Message.tool_calls.and_(ToolCall.ui_visibility.is_(None))),
+            selectinload(Message.files).load_only(*_MESSAGE_FILE_COLUMNS, raiseload=True),
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(limit)
+    )
+    result = await db.execute(query.execution_options(populate_existing=True))
+    return list(reversed(result.scalars().all()))
 
 
 async def get_messages_before(
@@ -2709,15 +2783,49 @@ async def get_messages_by_run(
     return list(reversed(rows)) if newest else rows
 
 
+def visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
+    """Run reviewers need current membership for room turns, including their own."""
+    ordinary = Conversation.kind != "room"
+    return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
+
+
+async def may_review_transcript(
+    db: AsyncSession, conversation_id: UUID, *, organization_id: UUID, reader_id: UUID | None
+) -> bool:
+    """Check the same live membership as list previews, even in a long-lived session."""
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    Conversation.id == conversation_id,
+                    Conversation.organization_id == organization_id,
+                    visible_to_run_reviewer(reader_id),
+                )
+            )
+        )
+    )
+
+
 async def first_user_turns(
-    db: AsyncSession, run_ids: Collection[UUID], *, chars: int
+    db: AsyncSession,
+    run_ids: Collection[UUID],
+    *,
+    chars: int,
+    organization_id: UUID,
+    reader_id: UUID | None,
 ) -> dict[UUID, str]:
-    """The first user turn each of these runs recorded, cut to `chars` characters."""
+    """The first user turn per run, excluding room text the reader cannot see."""
     if not run_ids:
         return {}
     result = await db.execute(
         select(Message.run_id, func.left(Message.content, chars))
-        .where(Message.run_id.in_(run_ids), Message.role == "user")
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Message.run_id.in_(run_ids),
+            Message.role == "user",
+            Conversation.organization_id == organization_id,
+            visible_to_run_reviewer(reader_id),
+        )
         .distinct(Message.run_id)
         .order_by(Message.run_id, Message.ordinal)
     )
@@ -3136,6 +3244,28 @@ async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
         .order_by(Message.ordinal)
     )
     return list(rows)
+
+
+async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> list[str]:
+    """Preserve ordinals, thread links, accounting and client ids, never the payload."""
+    await _invalidate_history_from(db, messages[0].conversation_id, messages[0].ordinal)
+    ids = [row.id for row in messages]
+    files = await db.scalars(
+        sql_delete(ChatFile).where(ChatFile.message_id.in_(ids)).returning(ChatFile.storage_path)
+    )
+    await db.execute(sql_delete(MessageReaction).where(MessageReaction.message_id.in_(ids)))
+    await db.execute(sql_delete(ToolCall).where(ToolCall.message_id.in_(ids)))
+    # A pin quotes the message and a poll asks it: neither outlives its words.
+    await db.execute(sql_delete(RoomMark).where(RoomMark.message_id.in_(ids)))
+    await db.execute(sql_delete(RoomPoll).where(RoomPoll.message_id.in_(ids)))
+    for row in messages:
+        row.room_removed = True
+        row.content = ""
+        row.model_content = row.thinking = row.attachment_context = row.parts = None
+    await db.flush()
+    for row in messages:
+        await db.refresh(row, ["files", "tool_calls"])
+    return list(files)
 
 
 async def remove_message_from_history(db: AsyncSession, message: Message) -> None:

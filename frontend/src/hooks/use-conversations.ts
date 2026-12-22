@@ -845,8 +845,12 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           !stillSameTenant(organization)
         )
           return;
-        // A project's unread count moves only when the thread was unread.
-        if (!alreadyRead) void invalidateSoon(queryClient, qk.projects.all());
+        // A project's unread count, and a room's on the rooms list (#3902), move only
+        // when the thread was unread. A room is in no list here, so it always counts.
+        if (!alreadyRead) {
+          void invalidateSoon(queryClient, qk.projects.all());
+          void invalidateSoon(queryClient, qk.rooms.list(useOrgStore.getState().activeOrgId));
+        }
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,
@@ -1047,6 +1051,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     currentConversationId,
     currentMessages,
     isLoading,
+    isListLoading: listLoading,
     error,
     fetchConversations,
     /**

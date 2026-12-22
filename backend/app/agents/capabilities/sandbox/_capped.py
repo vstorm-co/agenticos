@@ -21,6 +21,9 @@ from collections.abc import Iterable
 
 from pydantic_ai_backends import FileData, StateBackend
 
+_DIGEST_MEMBER_BYTES = len(': "' + "0" * 64 + '", ')
+"""A digest member's bytes besides its path: `: "<64 hex>", `, at most."""
+
 
 def document_size(files: dict[str, FileData], directories: Iterable[str] = ()) -> int:
     """How many bytes storing this document costs.
@@ -30,17 +33,24 @@ def document_size(files: dict[str, FileData], directories: Iterable[str] = ()) -
     expansion and the per-file bookkeeping. The directories are stored beside the
     files and count too: every parent of a deep path is one, so a path nested a
     few thousand levels would otherwise grow the row past the ceiling uncounted.
+    So does the digest stored for each file, which repeats its path: many small
+    files under long paths would otherwise nearly double the row uncounted.
     """
     stored = json.dumps(files, ensure_ascii=False) + json.dumps(
         sorted(directories), ensure_ascii=False
     )
-    return len(stored.encode("utf-8"))
+    digests = 2 + sum(_digest_size(path) for path in files)
+    return len(stored.encode("utf-8")) + digests
+
+
+def _digest_size(path: str) -> int:
+    return len(json.dumps(path, ensure_ascii=False).encode("utf-8")) + _DIGEST_MEMBER_BYTES
 
 
 def _entry_size(path: str, data: FileData) -> int:
-    """One `"path": {...}` member of the serialised files object, in bytes."""
+    """One `"path": {...}` member of the serialised files object, and its digest, in bytes."""
     member = f"{json.dumps(path, ensure_ascii=False)}: {json.dumps(data, ensure_ascii=False)}"
-    return len(member.encode("utf-8"))
+    return len(member.encode("utf-8")) + _digest_size(path)
 
 
 class CappedStateBackend(StateBackend):
@@ -81,8 +91,9 @@ class CappedStateBackend(StateBackend):
             sizes[path] = (data, size)
             members += size
         self._entry_sizes = sizes
-        # `{` and `}`, and a `, ` between members - the rest of what `json.dumps` writes.
-        files = 2 + members + 2 * max(len(sizes) - 1, 0)
+        # `{` and `}` of both objects, and a `, ` between members - the rest of
+        # what `json.dumps` writes.
+        files = 4 + members + 2 * max(len(sizes) - 1, 0)
         directories = json.dumps(sorted(self.directories), ensure_ascii=False)
         return files + len(directories.encode("utf-8"))
 
