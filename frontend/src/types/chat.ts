@@ -208,7 +208,7 @@ export interface ToolCall {
    */
   approval_id?: string | null;
   /** How that approval was given: a click on the call, standing consent, or a plan. */
-  decided_via?: "click" | "standing" | "plan" | null;
+  decided_via?: "click" | "standing" | "plan" | "reviewer" | null;
   /** The plan's own approval, for a call a plan let run. */
   plan_approval_id?: string | null;
   status:

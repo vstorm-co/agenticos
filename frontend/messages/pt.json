@@ -9511,6 +9511,7 @@
       "dearestAgent": "Gastando mais",
       "decidedByStandingConsent": "dispensada antecipadamente para a conversa",
       "decidedByPlan": "aprovado com o plano",
+      "decidedByReviewer": "aprovado pelo revisor {name}",
       "decisionApproved": "Aprovada",
       "decisionExpired": "Expirada",
       "decisionPending": "Pendente",

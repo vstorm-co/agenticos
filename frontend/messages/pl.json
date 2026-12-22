@@ -4424,6 +4424,7 @@
       "dearestAgent": "Wydaje najwięcej",
       "decidedByStandingConsent": "pominięte z góry dla konwersacji",
       "decidedByPlan": "zatwierdzone razem z planem",
+      "decidedByReviewer": "zatwierdzone przez recenzenta {name}",
       "decisionApproved": "Zatwierdzono",
       "decisionExpired": "Wygasło",
       "decisionPending": "Oczekuje",

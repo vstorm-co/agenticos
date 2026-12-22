@@ -9171,6 +9171,7 @@
       "dearestAgent": "Dépense le plus",
       "decidedByStandingConsent": "dispensé d’avance pour la conversation",
       "decidedByPlan": "approuvé avec le plan",
+      "decidedByReviewer": "approuvé par le réviseur {name}",
       "decisionApproved": "Approuvé",
       "decisionExpired": "Expiré",
       "decisionPending": "En attente",

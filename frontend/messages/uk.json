@@ -9369,6 +9369,7 @@
       "dearestAgent": "Щонайбільше витрачається",
       "decidedByStandingConsent": "викинув заздалегідь для розмови",
       "decidedByPlan": "схвалено разом із планом",
+      "decidedByReviewer": "схвалено рецензентом {name}",
       "decisionApproved": "Схвалено",
       "decisionExpired": "Застарілий",
       "decisionPending": "Очікування",

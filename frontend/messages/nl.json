@@ -9511,6 +9511,7 @@
       "dearestAgent": "Geeft het meest uit",
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
+      "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",
