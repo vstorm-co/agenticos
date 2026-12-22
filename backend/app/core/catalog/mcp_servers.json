@@ -1685,7 +1685,7 @@
   {
     "key": "healthvietnam",
     "name": "Health Vietnam",
-    "description": "Search evidence-based medical guides, WHO-APAC clinical calculator methodologies, and multilingual health topics.",
+    "description": "Search medical guides in eight languages, calculator and quiz methods, and Vietnam's healthcare directory and jobs. For educational use only. Do not send patient names, medical records or other identifying information.",
     "category": "knowledge",
     "auth": "none",
     "url": "https://healthvietnam.com/mcp",

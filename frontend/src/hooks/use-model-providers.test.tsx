@@ -673,6 +673,7 @@ it.each([
   "atlara",
   "straitly",
   "bf16",
+  "worldrouter",
   "cheaper_inference",
 ])("does not list a custom %s endpoint before a key is selected", (provider) => {
   vi.mocked(apiClient.get).mockClear();

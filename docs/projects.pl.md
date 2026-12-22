@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "d621dc13fb56"
+source_sha: "6913d1ea78c2"
 ---
 
 # Projekty { #projects }
@@ -302,7 +302,47 @@ Ograniczenia:
 - Sprawdzenie odczytuje zapamiętane ścieżki z magazynu lub raz otwiera zdalną
   przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
   utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
-  Ustawienie jest domyślnie wyłączone.
+  Ustawienie jest domyślnie wyłączone, z powodów opisanych w następnej sekcji.
+- Podczas jednego sprawdzenia platforma odczytuje łącznie do 1 MiB treści
+  plików. Jeśli plik urośnie ponad pozostały limit, platforma może ponowić
+  próbę przy kolejnym sprawdzeniu. W sandboxd wymagany jest bezpośredni
+  odczyt bez kompresji ze znanym rozmiarem odpowiedzi. Jeśli odczyt wymaga
+  poleceń powłoki, platforma pomija treść, ale nadal zgłasza usunięcie pliku.
+
+#### Ile kosztuje sprawdzenie { #what-a-check-costs }
+
+Sprawdzenie odbywa się przed każdym żądaniem do modelu, więc jego czas dodaje
+się do każdego kroku runu. Tabela podaje czas p95 jednego sprawdzenia,
+zmierzony harnessem
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 serii po 200 sprawdzeń na laptopie Apple M1 Pro. Postgres i sandboxd 0.3.0
+działały w maszynie wirtualnej Docker Desktop na tym samym laptopie, a same
+sprawdzenia sandboxd podnosiły średnie obciążenie powyżej 6. Traktuj te czasy
+jako górne oszacowanie dla takiej konfiguracji. Wartości p95 poszczególnych
+serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd. Wartość
+domyślna nie zależy od tego przypadku.
+
+| Śledzone pliki | Projekt sandboxd | Projekt przechowywany (`state`) |
+|---|---|---|
+| 1 plik 4 KiB | 111 ms | 30 ms |
+| 5 plików 4 KiB | 142 ms | 27 ms |
+| 20 plików 4 KiB | 348 ms | 22 ms |
+| 20 plików 4 KiB, jeden zmieniony | 392 ms | 24 ms |
+| 20 plików 50 KiB | 391 ms | 78 ms |
+| 1 plik 4 KiB obok nieśledzonego pliku 50 MiB | - | 178 ms |
+
+- W projekcie sandboxd czas rośnie z liczbą śledzonych plików, bo każdy plik to
+  żądanie do usługi sandbox. Zdalna usługa dodaje do każdego z nich czas
+  przesyłu w sieci.
+- W projekcie przechowywanym platforma wczytuje tylko śledzone pliki mieszczące
+  się w budżecie 1 MiB, a pamięć procesu API nie rośnie. Postgres i tak
+  odczytuje przy każdym sprawdzeniu całą zapisaną przestrzeń roboczą projektu.
+  Gdy obok leży plik 50 MiB, zajmuje mu to około 145 ms ze 178 ms.
+
+Wdrożenie, które włącza to ustawienie, akceptuje te czasy przy każdym żądaniu
+do modelu. Ustawienie pozostaje domyślnie wyłączone, dopóki sprawdzenie 20
+plików sandboxd trwa dłużej niż 50 ms albo duży nieśledzony plik dodaje do
+sprawdzenia projektu przechowywanego więcej niż 10 ms.
 
 ## Workflow runs { #workflow-runs }
 

@@ -1,7 +1,9 @@
 "use client";
+import { useState } from "react";
 import { ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "@/lib/generated-media";
 
 export interface GeneratedImagePayload {
@@ -38,6 +40,7 @@ export function parseGeneratedImage(
 
 export function GeneratedImageResult({ data }: { data: GeneratedImagePayload }) {
   const t = useTranslations("chat.tools");
+  const [settled, setSettled] = useState<string | null>(null);
   if (data.url === null) {
     return (
       <div className="text-muted-foreground flex items-center gap-2 py-2 text-sm">
@@ -49,14 +52,22 @@ export function GeneratedImageResult({ data }: { data: GeneratedImagePayload }) 
 
   return (
     <figure className="py-1">
-      {/* A plain <img>, not next/image: the src is a same-origin proxy route,
-          which next/image would want declared in next.config remote patterns. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={data.url}
-        alt={data.prompt}
-        className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
-      />
+      <div
+        className="relative w-fit max-w-full aria-busy:aspect-square aria-busy:w-full aria-busy:max-w-md"
+        aria-busy={settled !== data.url}
+      >
+        {/* The browser fetches this authenticated URL directly through the same-origin proxy. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={data.url}
+          src={data.url}
+          alt={data.prompt}
+          className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
+          onLoad={() => setSettled(data.url)}
+          onError={() => setSettled(data.url)}
+        />
+        {settled !== data.url && <PreviewSkeleton className="rounded-xl" />}
+      </div>
       {data.prompt && (
         <figcaption className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {data.prompt}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useChatWorkspace } from "./chat-workspace-context";
 import { useMainChat } from "./main-chat-context";
 import { memo, useMemo } from "react";
 import type { ToolCall, TurnFileSource } from "@/types/chat";
@@ -115,13 +116,14 @@ export function TurnProducedOutputs({
   /** The turn is still running, so a workspace may not list what it just wrote. */
   live?: boolean;
 }) {
+  const filePanel = useChatWorkspace()?.filePanel;
   return producedCalls(calls).map((call) => {
     if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       return <ProducedFile key={call.id} path={pathArg(call.args)!} fileSource={fileSource} />;
     }
     if (PRESENT_TOOLS.has(toolLookupName(call))) {
       const file = parsePresentedFile(resultText(call));
-      return file && <PresentedFileCard key={call.id} file={file} live={live} />;
+      return file && <PresentedFileCard key={call.id} file={file} live={live} panel={filePanel} />;
     }
     return <ProducedOutput key={call.id} call={call} fileSource={fileSource} />;
   });

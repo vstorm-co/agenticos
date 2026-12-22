@@ -1,6 +1,7 @@
 """A run is told which shared project files changed since it read them."""
 
 import asyncio
+import json
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -32,6 +33,8 @@ from pydantic_ai.workspaces import (
     WrapperWorkspace,
 )
 from pydantic_ai_backends import StateBackend
+from pydantic_ai_backends.remote import wire
+from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
 from pydantic_ai_harness.report_stale_files._capability import _render
 
@@ -562,37 +565,171 @@ async def test_stored_probe_only_fetches_files_that_fit_the_aggregate_budget() -
     db.execute.assert_awaited_once()
 
 
-async def test_native_read_stops_streaming_when_the_file_grows() -> None:
-    class Body(httpx.AsyncByteStream):
-        closed = False
+class _Body(httpx.AsyncByteStream):
+    """A response body in fixed chunks, counting what the client took."""
 
-        async def __aiter__(self) -> AsyncGenerator[bytes]:
-            yield b"abc"
-            yield b"overflow"
-            pytest.fail("response kept buffering after the limit")
+    def __init__(self, data: bytes, chunk: int = 4) -> None:
+        self.data, self.chunk, self.taken, self.closed = data, chunk, 0, False
 
-        async def aclose(self) -> None:
-            self.closed = True
+    async def __aiter__(self) -> AsyncGenerator[bytes]:
+        for start in range(0, len(self.data), self.chunk):
+            piece = self.data[start : start + self.chunk]
+            self.taken += len(piece)
+            yield piece
 
-    body = Body()
-    request = httpx.Request("POST", "https://example.test/sessions/one/files/read")
-    response = httpx.Response(200, stream=body, request=request)
-    await sandbox_workspace._limit_project_probe(response)
-    assert response.stream is body
-    with module.project_probe_budget.set(3):
-        with pytest.raises(OSError, match="Compressed"):
-            await sandbox_workspace._limit_project_probe(
-                httpx.Response(200, request=request, headers={"content-encoding": "gzip"})
-            )
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+def _answer(
+    path: str, body: httpx.AsyncByteStream, *, status: int = 200, **headers: str
+) -> httpx.Response:
+    request = httpx.Request("POST", f"https://sandbox.test/sessions/one/{path}")
+    return httpx.Response(status, stream=body, request=request, headers=headers)
+
+
+class TestNativeReadLimit:
+    async def test_a_response_outside_a_probe_is_untouched(self) -> None:
+        body = _Body(b"whatever")
+        response = _answer("run", body)
         await sandbox_workspace._limit_project_probe(response)
-        with pytest.raises(OSError, match="grew"):
-            await response.aread()
-        await response.aclose()
-    assert body.closed and module.project_probe_budget.get() is None
-    with module.project_probe_budget.set(11):
-        complete = httpx.Response(200, stream=httpx.ByteStream(b"plain"), request=request)
-        await sandbox_workspace._limit_project_probe(complete)
-        assert await complete.aread() == b"plain"
+        assert response.stream is body
+
+    @pytest.mark.parametrize(
+        ("path", "status", "headers"),
+        [
+            ("run", 200, {}),
+            ("files/read", wire.NOT_NATIVE_STATUS, {}),
+            ("files/read", 200, {"content-encoding": "gzip"}),
+            ("files/read", 200, {"content-length": "11"}),
+            ("files/read", 200, {}),
+            ("files/read", 200, {"content-length": "unknown"}),
+            ("files/read", 200, {"content-length": "6", "transfer-encoding": "chunked"}),
+        ],
+        ids=[
+            "shell-fallback",
+            "handed-back",
+            "compressed",
+            "declared-too-long",
+            "missing-length",
+            "invalid-length",
+            "chunked",
+        ],
+    )
+    async def test_a_read_that_cannot_be_held_to_the_budget_is_refused_before_its_body(
+        self, path: str, status: int, headers: dict[str, str]
+    ) -> None:
+        probe = sandbox_workspace.ProjectProbe(remaining=10)
+        body = _Body(b"never read")
+        with sandbox_workspace.project_probe.set(probe), pytest.raises(OSError):
+            await sandbox_workspace._limit_project_probe(
+                _answer(path, body, status=status, **headers)
+            )
+        assert body.taken == 0 and probe.fetched == 0
+
+    async def test_an_inconsistent_transport_still_counts_the_bytes_it_delivers(
+        self,
+    ) -> None:
+        probe = sandbox_workspace.ProjectProbe(remaining=6)
+        body = _Body(b"grown far past the budget")
+        response = _answer("files/read", body, **{"content-length": "6"})
+        with sandbox_workspace.project_probe.set(probe):
+            await sandbox_workspace._limit_project_probe(response)
+            with pytest.raises(OSError, match="grew"):
+                await response.aread()
+            await response.aclose()
+        assert (body.taken, probe.fetched, body.closed) == (8, 8, True)
+        assert sandbox_workspace.project_probe.get() is None
+
+    @pytest.mark.parametrize("remaining", [5, 11], ids=["exactly-the-budget", "within-it"])
+    async def test_a_body_within_the_budget_is_read_and_counted(self, remaining: int) -> None:
+        probe = sandbox_workspace.ProjectProbe(remaining=remaining)
+        response = _answer("files/read", _Body(b"plain"), **{"content-length": "5"})
+        with sandbox_workspace.project_probe.set(probe):
+            await sandbox_workspace._limit_project_probe(response)
+            assert await response.aread() == b"plain"
+        assert probe.fetched == 5
+
+
+class _Sandboxd:
+    """A sandboxd serving native reads, whose files can grow between `stat` and the read."""
+
+    def __init__(self, files: dict[str, bytes]) -> None:
+        self.files = files
+        self.grown: dict[str, bytes] = {}
+        self.bodies: list[_Body] = []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        route = request.url.path
+        if route == "/sessions":
+            info = wire.SessionInfo(
+                session_id="one",
+                runtime="python",
+                alive=True,
+                created_at=0,
+                last_activity=0,
+                idle_seconds=0,
+            )
+            return httpx.Response(
+                200, content=wire.SessionCreated(session=info, token="t").model_dump_json()
+            )
+        if route == "/policy":
+            policy = wire.ServicePolicy(native_files=True, native_realpath=True)
+            return httpx.Response(200, content=policy.model_dump_json())
+        path = json.loads(request.content)["path"]
+        if route.endswith("/files/realpath"):
+            return httpx.Response(200, json={"path": path})
+        if route.endswith("/files/stat"):
+            entry = wire.FileEntry(
+                name=path.rsplit("/", 1)[-1], path=path, is_dir=False, size=len(self.files[path])
+            )
+            return httpx.Response(200, content=entry.model_dump_json())
+        assert route.endswith("/files/read"), route
+        data = self.grown.get(path, self.files[path])
+        body = _Body(data, chunk=64 * 1024)
+        self.bodies.append(body)
+        return httpx.Response(200, stream=body, headers={"content-length": str(len(data))})
+
+
+class _AtRoot(WrapperWorkspace):
+    async def working_dir(self) -> str:
+        return "/w"
+
+
+class TestOneCheckStaysWithinItsBudget:
+    async def test_files_growing_between_stat_and_read_never_take_the_check_past_it(
+        self, setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        kib = 1024
+        files = {
+            "/w/a.md": b"a" * (300 * kib),
+            "/w/b.md": b"b" * (300 * kib),
+            "/w/c.md": b"c" * (300 * kib),
+            "/w/d.md": b"d" * (300 * kib),
+        }
+        server = _Sandboxd(files)
+        client = httpx.AsyncClient(
+            transport=httpx.MockTransport(server.handle),
+            event_hooks={"response": [sandbox_workspace._limit_project_probe]},
+        )
+        project = _AtRoot(
+            Workspace(SandboxdWorkspaceBackend("https://sandbox.test", token="t", client=client))
+        )
+        setup.service.open_project.return_value = SimpleNamespace(workspace=project, row_id=None)
+        await setup.selector.select(uuid4())
+        for path, data in files.items():
+            setup.selector._remember(
+                setup.selector.project_id, setup.selector.project_generation, path, data
+            )
+        server.grown["/w/a.md"] = b"A" * (2 * kib * kib)
+        server.grown["/w/c.md"] = b"C" * (900 * kib)
+        server.grown["/w/d.md"] = b"D" * (300 * kib)
+
+        stale = await setup.selector.stale_shared_files()
+        await client.aclose()
+
+        assert sum(body.taken for body in server.bodies) <= module.STALE_CHECKED_BYTES
+        assert stale is not None and stale.changed == ("d.md",)
 
 
 class TestFailures:
@@ -822,6 +959,29 @@ class TestOneFile:
         entry = FileEntry(name="a.md", path="/w/a.md", is_dir=False, size=4)
         stub = _Stub(entry=entry, data=b"grown past the budget")
         assert await _stale_state(stub, "/w/a.md", b"", 10) == ("unknown", 21)
+
+    async def test_a_read_refused_part_way_is_charged_what_it_fetched(self) -> None:
+        class Refused(_Stub):
+            async def read_bytes(self, path: str) -> bytes:
+                probe = sandbox_workspace.project_probe.get()
+                assert probe is not None and probe.remaining == 10
+                probe.fetched = 12
+                raise OSError("Project file grew beyond the notice budget")
+
+        entry = FileEntry(name="a.md", path="/w/a.md", is_dir=False, size=4)
+        assert await _stale_state(Refused(entry=entry), "/w/a.md", b"", 10) == ("unknown", 12)
+
+    async def test_a_backend_whose_read_takes_its_own_size_is_not_read(self) -> None:
+        class Unbounded(_Stub):
+            @property
+            def backend(self) -> object:
+                return object()
+
+            async def read_bytes(self, path: str) -> bytes:
+                pytest.fail("an unbounded read was made")
+
+        entry = FileEntry(name="a.md", path="/w/a.md", is_dir=False, size=4)
+        assert await _stale_state(Unbounded(entry=entry), "/w/a.md", b"", 10) == ("unknown", 0)
 
     def test_a_path_outside_the_root_is_named_in_full(self) -> None:
         assert _shown("/elsewhere/a.md", "/w") == "/elsewhere/a.md"
