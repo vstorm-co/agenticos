@@ -28,6 +28,7 @@ from pydantic_ai_harness.tool_call_judge import ToolCallJudge, ToolCallVerdict
 from pydantic_ai_harness.trajectory_judge import AllGood, Steer
 from pydantic_ai_harness.trajectory_judge._capability import _JUDGE_INSTRUCTIONS, _judge_prompt
 
+from app.agents.factory import _output_type as answer_output_type
 from app.agents.run_reviewer import _INSTRUCTIONS as RUN_REVIEWER_INSTRUCTIONS
 from app.agents.run_reviewer import ReviewVerdict
 from app.agents.system_agents import JUDGE
@@ -38,7 +39,9 @@ from app.services.scorers import (
     ScoredAnswer,
     ScoredCall,
     judge_prompt,
+    verdict_schema,
 )
+from app.services.system_agent_runner import read_output
 
 Answer = Literal["yes", "no", "unsure"]
 RunVerdict = Literal["steer", "on_track"]
@@ -263,10 +266,14 @@ async def dataset_judge(run: Trajectory, dataset: Dataset, model: Model) -> RunR
         description=_rubric(run, dataset),
         required=True,
     )
-    agent = Agent(model, output_type=JudgeVerdict, instructions=JUDGE.instructions)
+    # As the eval runner asks it: the verdict schema narrowed to these criteria, through the same
+    # output mode the agent factory picks for it, then read as a `JudgeVerdict`.
+    output, _ = answer_output_type(verdict_schema([criterion], scale_max=SCALE_MAX))
+    agent = Agent(model, output_type=output, instructions=JUDGE.instructions)
     started = perf_counter()
     result = await agent.run(judge_prompt(case, answer, [criterion], scale_max=SCALE_MAX))
-    grades = [grade.score for grade in result.output.grades if grade.id == "focus"]
+    verdict_given = read_output(result.output, JudgeVerdict)
+    grades = [grade.score for grade in verdict_given.grades if grade.id == "focus"]
     verdict: RunVerdict = "on_track" if grades and grades[0] >= PASS_AT else "steer"
     return RunResult(verdict, perf_counter() - started)
 

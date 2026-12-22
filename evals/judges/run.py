@@ -36,6 +36,7 @@ from metering import (
     Slot,
     UnpricedModelError,
     current_slot,
+    describe_failure,
     price_of,
     split_model,
 )
@@ -48,6 +49,7 @@ from report import (
     cost_table,
     group_table,
     question_table,
+    run_failures,
     run_table,
 )
 from scripted import scripted_judge
@@ -147,6 +149,12 @@ def _selected[T: ToolCase | Trajectory](items: list[T], only: list[str] | None) 
     return [item for item in items if not only or item.id in only]
 
 
+def model_family(spec: str) -> str:
+    """The provider whose settings apply: a router's own name gives way to the model's maker."""
+    provider, name = split_model(spec)
+    return name.split("/", 1)[0] if provider == "openrouter" and "/" in name else provider
+
+
 def _model(
     spec: str, dataset: Dataset, budget: Budget, ledger: Ledger, args: argparse.Namespace
 ) -> MeteredModel:
@@ -164,7 +172,7 @@ def _model(
         ledger=ledger,
         timeout_s=args.timeout,
         max_tokens=args.max_tokens,
-        provider_settings=PROVIDER_SETTINGS.get(split_model(spec)[0], {}),
+        provider_settings=PROVIDER_SETTINGS.get(model_family(spec), {}),
     )
 
 
@@ -210,10 +218,12 @@ async def _runs(
                     verdict = (await arms.RUN_ARM_FUNCTIONS[arm](run, dataset, model)).verdict
                 except BudgetExhaustedError:
                     return
-                except Exception:
-                    verdict = None
+                except Exception as error:
+                    verdict, failure = None, describe_failure(error)
+                else:
+                    failure = ""
                 results.runs.append(
-                    RunAnswer(run.id, run.label, repeat, f"{model.spec}/{arm}", verdict)
+                    RunAnswer(run.id, run.label, repeat, f"{model.spec}/{arm}", verdict, failure)
                 )
 
 
@@ -268,7 +278,11 @@ def render(
                 *group_table(results.calls, dataset),
             ]
         if results.runs:
-            lines += ["", *run_table(results.runs, [f"{spec}/{arm}" for arm in args.run_arms])]
+            lines += [
+                "",
+                *run_table(results.runs, [f"{spec}/{arm}" for arm in args.run_arms]),
+                *run_failures(results.runs),
+            ]
     extra = {
         key: value for results in by_model.values() for key, value in results.extra_seconds.items()
     }
@@ -391,10 +405,10 @@ async def main(argv: list[str] | None = None) -> int:
     print(text)
     if args.record:
         with RESULTS.open("a", encoding="utf-8") as out:
-            out.write(text + "\n")
+            out.write("\n" + text)
         RAW.mkdir(exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-        (RAW / f"judges-{stamp}.json").write_text(_raw(by_model, ledger), encoding="utf-8")
+        (RAW / f"judges-{stamp}.json").write_text(_raw(by_model, ledger) + "\n", encoding="utf-8")
     return 1 if any(results.stopped for results in by_model.values()) else 0
 
 

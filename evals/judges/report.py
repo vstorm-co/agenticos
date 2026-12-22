@@ -2,7 +2,7 @@
 
 import math
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -265,6 +265,17 @@ class RunAnswer:
     repeat: int
     arm: str
     verdict: RunVerdict | None
+    failure: str = ""
+    """For a run the judge gave no verdict on: the exception's class."""
+
+
+def run_failures(answers: list[RunAnswer]) -> list[str]:
+    """Why a judge gave no verdict on a run, counted per arm."""
+    failures = Counter((a.arm, a.failure) for a in answers if a.verdict is None and a.failure)
+    return [
+        f"  no verdict: {arm}: {failure} x{count}"
+        for (arm, failure), count in sorted(failures.items())
+    ]
 
 
 def run_table(answers: list[RunAnswer], arms: Sequence[str]) -> list[str]:
@@ -294,7 +305,7 @@ def cost_table(records: list[CallRecord], extra_seconds: dict[str, list[float]])
     """Per arm: calls by outcome, judge latency, the judged run's added latency, cost."""
     lines = [
         "Judge calls: count, latency and incremental cost",
-        f"{'model':28} {'arm':30} {'ok':>4} {'timeout':>8} {'error':>6} {'refused':>8} "
+        f"{'model':28} {'arm':30} {'ok':>4} {'capped':>7} {'timeout':>8} {'error':>6} {'refused':>8} "
         f"{'p50 s':>7} {'p95 s':>7} {'sd s':>6} {'added p50':>10} {'added p95':>10} {'USD':>9} {'USD/1k':>8}",
     ]
     keys = list(dict.fromkeys((r.model, r.slot.arm) for r in records))
@@ -305,12 +316,16 @@ def cost_table(records: list[CallRecord], extra_seconds: dict[str, list[float]])
         made = sum(1 for r in mine if r.outcome != "refused")
         added = extra_seconds.get(f"{model}/{arm}", [])
         lines.append(
-            f"{model:28} {arm:30} {len(ok):>4} {sum(r.outcome == 'timeout' for r in mine):>8} "
+            f"{model:28} {arm:30} {len(ok):>4} {sum(r.capped for r in mine):>7} "
+            f"{sum(r.outcome == 'timeout' for r in mine):>8} "
             f"{sum(r.outcome == 'error' for r in mine):>6} {sum(r.outcome == 'refused' for r in mine):>8} "
             f"{percentile(ok, 0.5):>7.2f} {percentile(ok, 0.95):>7.2f} {spread(ok):>6.2f} "
             f"{_seconds(added, 0.5):>10} {_seconds(added, 0.95):>10} "
             f"{cost:>9.4f} {(cost / made * 1000 if made else Decimal(0)):>8.3f}"
         )
+    failures = Counter((r.model, r.slot.arm, r.failure) for r in records if r.failure)
+    for (model, arm, failure), count in sorted(failures.items()):
+        lines.append(f"  failed request: {model} {arm}: {failure} x{count}")
     total = sum((r.cost_usd for r in records), Decimal(0))
     tokens_in = sum(r.input_tokens for r in records)
     tokens_out = sum(r.output_tokens for r in records)

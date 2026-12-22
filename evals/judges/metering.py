@@ -96,6 +96,16 @@ class CallRecord:
     output_tokens: int
     cost_usd: Decimal
     """From reported usage; 0 when the request failed and none was reported."""
+    capped: bool = False
+    """The response used every output token allowed, so its answer may be cut off."""
+    failure: str = ""
+    """For a failed request: the exception's class, and the HTTP status when there was one."""
+
+
+def describe_failure(error: BaseException) -> str:
+    """A failure's class and status, without its message, which may quote the request."""
+    status = getattr(error, "status_code", None)
+    return type(error).__name__ if status is None else f"{type(error).__name__} {status}"
 
 
 @dataclass
@@ -199,8 +209,8 @@ class MeteredModel(WrapperModel):
         except TimeoutError:
             self._record(slot, "timeout", started, None, worst_case)
             raise
-        except Exception:
-            self._record(slot, "error", started, None, worst_case)
+        except Exception as error:
+            self._record(slot, "error", started, None, worst_case, describe_failure(error))
             raise
         self._record(slot, "ok", started, response.usage, worst_case)
         return response
@@ -224,6 +234,7 @@ class MeteredModel(WrapperModel):
         started: float,
         usage: RequestUsage | None,
         worst_case: Decimal,
+        failure: str = "",
     ) -> None:
         latency = perf_counter() - started
         # Cached input is priced as fresh input, which can only overstate the cost.
@@ -243,5 +254,7 @@ class MeteredModel(WrapperModel):
                 0 if usage is None else usage.input_tokens,
                 0 if usage is None else usage.output_tokens,
                 cost,
+                capped=usage is not None and usage.output_tokens >= self.max_tokens,
+                failure=failure,
             )
         )

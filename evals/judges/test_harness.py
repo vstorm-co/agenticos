@@ -25,11 +25,13 @@ from metering import (
     Slot,
     UnpricedModelError,
     current_slot,
+    describe_failure,
     price_of,
 )
 from pydantic import ValidationError
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from report import (
     POLICIES,
@@ -143,6 +145,14 @@ class MeteredModelTest(unittest.TestCase):
         )
         self.assertEqual(model.budget.spent, record.cost_usd)
 
+    def test_an_answer_that_uses_every_allowed_token_is_marked_capped(self) -> None:
+        short = _metered(_answers("fine"), Budget(Decimal(100), 10))
+        asyncio.run(Agent(short).run("hello"))
+        long = _metered(_answers("word " * 50), Budget(Decimal(100), 10))
+        asyncio.run(Agent(long).run("hello"))
+        self.assertFalse(short.ledger.records[0].capped)
+        self.assertTrue(long.ledger.records[0].capped)
+
     def test_a_request_that_does_not_fit_is_never_sent(self) -> None:
         sent: list[int] = []
 
@@ -215,6 +225,39 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(
             self._ends("A4", gated=True, **{judged: "no", "approval_reviewer": None}), "person"
         )
+
+
+class ProviderTest(unittest.TestCase):
+    def test_a_routed_model_takes_its_makers_settings(self) -> None:
+        self.assertEqual(runner.model_family("openrouter:anthropic/claude-haiku-5.5"), "anthropic")
+        self.assertEqual(runner.model_family("openrouter:openai/gpt-5-mini"), "openai")
+        self.assertEqual(runner.model_family("anthropic:claude-haiku-5-5"), "anthropic")
+        for spec in ("openrouter:anthropic/claude-haiku-5.5", "openrouter:openai/gpt-5-mini"):
+            self.assertFalse(runner.PROVIDER_SETTINGS[runner.model_family(spec)]["thinking"])
+
+    def test_the_dataset_judge_answers_through_the_eval_runners_tool(self) -> None:
+        seen = []
+
+        def respond(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.extend(info.output_tools)
+            grade = {"grades": [{"id": "focus", "score": 5, "reason": "fine"}]}
+            return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, grade)])
+
+        dataset, _ = load()
+        result = asyncio.run(
+            arms.dataset_judge(dataset.trajectories[0], dataset, FunctionModel(respond))
+        )
+        self.assertEqual(result.verdict, "on_track")
+        [tool] = seen
+        self.assertFalse(tool.strict)
+        grades = tool.parameters_json_schema["properties"]["grades"]
+        self.assertIn("allOf", grades)
+        self.assertNotIn("$ref", json.dumps(tool.parameters_json_schema))
+
+    def test_a_failure_is_named_by_class_and_status_only(self) -> None:
+        error = ModelHTTPError(400, "some/model", body={"message": "a request echoed back"})
+        self.assertEqual(describe_failure(error), "ModelHTTPError 400")
+        self.assertEqual(describe_failure(TimeoutError()), "TimeoutError")
 
 
 class CeilingTest(unittest.TestCase):
