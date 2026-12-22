@@ -1539,6 +1539,12 @@ export const CHAT_TOOLS: Record<string, ToolEntry> = {
     captionKey: "passingTheTurn",
     displayNameKey: "passedTheTurn",
   },
+  start_poll: {
+    kind: "chart",
+    render: "generic",
+    captionKey: "startingPoll",
+    displayNameKey: "startedPoll",
+  },
 };
 
 /**

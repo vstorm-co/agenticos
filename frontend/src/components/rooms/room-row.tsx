@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { PersonFace } from "@/components/chat/person-face";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
 
@@ -42,7 +43,9 @@ export function RoomRow({
           current && "bg-muted font-medium",
         )}
       >
-        {room.visibility === "private" ? (
+        {room.direct ? (
+          <PersonFace person={room.direct} className="size-5 shrink-0 text-[8px]" />
+        ) : room.visibility === "private" ? (
           <Lock
             role="img"
             aria-label={t("private")}
@@ -70,30 +73,33 @@ export function RoomRow({
           </span>
         )}
       </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t("options", { name: room.name })}
-            className="text-muted-foreground hover:text-foreground touch:opacity-100 absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
-          >
-            <MoreVertical className="h-4 w-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent data-phone-actions align="end" className="w-max min-w-40">
-          <DropdownMenuItem onSelect={() => setDialog("members")}>
-            <UsersRound aria-hidden />
-            {t("members")}
-          </DropdownMenuItem>
-          {room.my_role === "owner" && (
-            <DropdownMenuItem onSelect={() => setDialog("settings")}>
-              <Settings2 aria-hidden />
-              {t("settings")}
+      {/* Two people's conversation has nobody to add and nothing to set. */}
+      {!room.direct && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t("options", { name: room.name })}
+              className="text-muted-foreground hover:text-foreground touch:opacity-100 absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+            >
+              <MoreVertical className="h-4 w-4" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent data-phone-actions align="end" className="w-max min-w-40">
+            <DropdownMenuItem onSelect={() => setDialog("members")}>
+              <UsersRound aria-hidden />
+              {t("members")}
             </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {room.my_role === "owner" && (
+              <DropdownMenuItem onSelect={() => setDialog("settings")}>
+                <Settings2 aria-hidden />
+                {t("settings")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
       {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
     </li>

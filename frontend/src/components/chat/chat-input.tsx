@@ -52,6 +52,7 @@ import {
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
+import { ComposerTools } from "@/components/rooms/composer-tools";
 import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
 import { AiConsentGate } from "./ai-consent-gate";
@@ -172,6 +173,8 @@ interface ChatInputProps {
   roomId?: string;
   dropArea?: RefObject<HTMLElement | null>;
   agentThread?: boolean;
+  /** The room's own composer, which can also ask a poll and send later; a thread's cannot. */
+  roomTools?: boolean;
   /** A phone can post to people before it may send a question to an agent. */
   roomConsentRequired?: (mentions: Mentionable[]) => boolean;
   /** A draft can be written while the picker has no runnable recipient. */
@@ -346,6 +349,7 @@ export function ChatInput({
   roomId,
   dropArea,
   agentThread = false,
+  roomTools = false,
   roomConsentRequired,
   missingRecipient = false,
   undoScope,
@@ -1531,6 +1535,18 @@ export function ChatInput({
             >
               <AtSign className="size-4" aria-hidden />
             </Button>
+          )}
+          {roomId && roomTools && !disabled && !confirmingMentions && (
+            <ComposerTools
+              roomId={roomId}
+              draft={message}
+              mentions={mentions}
+              hasFiles={attachedFiles.length > 0}
+              onScheduled={() => {
+                clearSentDraft();
+                setPicked([]);
+              }}
+            />
           )}
           {controlsSlot ? (
             <div className="chat-input-selection flex min-w-0 items-center gap-1">

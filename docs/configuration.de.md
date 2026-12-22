@@ -1,5 +1,5 @@
 ---
-source_sha: "53864f85d828"
+source_sha: "e4de5e62c334"
 ---
 
 # Konfiguration { #configuration }
@@ -1501,6 +1501,9 @@ Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Vers
 | `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
 | `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 und die Originalgröße der Anhänge. Hinzu kommt jeweils 1 KiB pro Nachricht, Erwähnung und Anhang. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
+| `ROOM_CALL_STUN_URLS` | `[]` | JSON-Liste der STUN-Server für Sprachanrufe in Räumen, etwa `["stun:stun.example.com:3478"]`. Sie nennen einem Browser seine eigene öffentliche Adresse. Standardmäßig leer, weil ein öffentlicher STUN-Server die Adresse aller erfährt, die einem Anruf beitreten. |
+| `ROOM_CALL_TURN_URLS` | `[]` | JSON-Liste der TURN-Relays für Browser, deren Netze sich nicht direkt erreichen. Nur zusammen mit dem Geheimnis verwendet. |
+| `ROOM_CALL_TURN_SECRET` | leer | Das gemeinsame Geheimnis des Relays (`static-auth-secret` in coturn). Es bleibt auf dem Server; jeder Browser erhält ein daraus erzeugtes Passwort, das nach sechs Stunden abläuft. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

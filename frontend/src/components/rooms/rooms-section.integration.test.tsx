@@ -7,6 +7,7 @@ import { RoomsSection } from "./rooms-section";
 import { COLLEAGUES, ME, room, wrapper } from "@/test-utils/rooms";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
+import { useChatBandsStore } from "@/stores/chat-sidebar-store";
 import { useOrgStore } from "@/stores/org-store";
 import type { Room } from "@/types/room";
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mayCreate = true;
   mayBrowsePeople = true;
+  useChatBandsStore.setState({ folded: [] });
   rooms = [
     room({ id: "r-launch", name: "Launch", my_role: "owner" }),
     room({ id: "r-board", name: "Board", visibility: "private", my_role: "member" }),
@@ -435,5 +437,51 @@ describe("the rooms section", () => {
       "aria-expanded",
       "false",
     );
+  });
+
+  it("keeps conversations with one person apart from rooms, unread first", async () => {
+    const person = (id: string, name: string) => ({
+      user_id: id,
+      name,
+      has_avatar: false,
+      avatar_color: null,
+    });
+    rooms = [
+      room({ id: "d-1", name: "Grace", direct: person("u-grace", "Grace") }),
+      room({ id: "d-2", name: "Linus", direct: person("u-linus", "Linus"), unread_count: 2 }),
+    ];
+    const onOpen = vi.fn();
+    renderSection(onOpen);
+    const direct = await screen.findByRole("region", { name: "Direct messages" });
+    await waitFor(() => expect(within(direct).getAllByRole("listitem")).toHaveLength(2));
+    expect(within(direct).getAllByRole("listitem")[0]).toHaveTextContent("Linus");
+    // Two people's conversation has no members to change and nothing to set.
+    expect(within(direct).queryByRole("button", { name: /Options/ })).toBeNull();
+    await userEvent.click(within(direct).getByRole("button", { name: /Grace/ }));
+    expect(onOpen).toHaveBeenCalledWith("d-1");
+  });
+
+  it("writes to a colleague, and says when nobody has the name", async () => {
+    const onOpen = vi.fn();
+    vi.mocked(apiClient.post).mockResolvedValue(room({ id: "d-3" }));
+    renderSection(onOpen);
+    await userEvent.click(await screen.findByRole("button", { name: "New direct message" }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("button", { name: /Linus/ })).toBeVisible();
+    expect(within(dialog).queryByRole("button", { name: /Ada/ })).toBeNull();
+    await userEvent.type(within(dialog).getByRole("searchbox"), "zz");
+    expect(within(dialog).getByText("Nobody by that name.")).toBeVisible();
+    await userEvent.clear(within(dialog).getByRole("searchbox"));
+    await userEvent.click(within(dialog).getByRole("button", { name: /Grace/ }));
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "u-grace" });
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("d-3"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("says nothing of direct messages to somebody who has none and may start none", async () => {
+    mayCreate = false;
+    renderSection();
+    await screen.findByRole("button", { name: "Launch" });
+    expect(screen.queryByRole("region", { name: "Direct messages" })).toBeNull();
   });
 });

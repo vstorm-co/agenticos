@@ -1,0 +1,442 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ComposerTools } from "./composer-tools";
+import { MessageKeeps } from "./message-keeps";
+import { RoomCatchUp } from "./room-catch-up";
+import { RoomKeeps } from "./room-keeps";
+import { RoomSearchDialog } from "./room-search-dialog";
+import { RoomWorkBar } from "./room-work-bar";
+import { useRoomMessageActions } from "./use-room-message-actions";
+import { apiClient, ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
+import { activity, ADA, GRACE, mark, poll, task } from "@/test-utils/room-activity";
+import { ME, member, room, wrapper } from "@/test-utils/rooms";
+import type { Agent } from "@/types/agents";
+import type { RoomActivity } from "@/types/room-activity";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const SCOUT = {
+  id: "a-1",
+  slug: "scout",
+  name: "Scout",
+  has_avatar: false,
+  avatar_color: null,
+  status: "published",
+} as Agent;
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT] }) }));
+
+let now: RoomActivity;
+let answers: Record<string, unknown>;
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  now = activity();
+  answers = {
+    "/rooms/r-launch/members": { items: [member(ME, "Ada"), member("u-grace", "Grace")], total: 2 },
+  };
+  useOrgStore.setState({ activeOrgId: "o-1" });
+  useAuthStore.setState({ user: { id: ME } as never });
+  vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) => {
+    if (endpoint === "/rooms/r-launch/activity") return now;
+    const known = Object.keys(answers).find((path) => endpoint.startsWith(path));
+    if (known) return answers[known];
+    throw new Error(`unexpected GET ${endpoint}`);
+  });
+  for (const change of [apiClient.post, apiClient.put, apiClient.delete])
+    vi.mocked(change).mockImplementation(async () => now);
+});
+
+describe("what a room keeps (#3902)", () => {
+  it("says nothing in a room that keeps nothing", async () => {
+    render(<RoomKeeps room={room()} />, { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("counts what there is, and each line leads back to its message", async () => {
+    now = activity({
+      pins: [mark()],
+      decisions: [
+        mark({
+          kind: "decision",
+          message_id: "m-2",
+          text: "Ship Friday",
+          author: null,
+          agent_id: "a-1",
+          marked_by: null,
+        }),
+      ],
+      tasks: [task(), task({ task_id: "t-2", status: "done", title: "Old one" })],
+      scheduled: [
+        { id: "s-1", content: "Good morning", send_at: "2026-12-24T08:00:00Z", refusal: null },
+        { id: "s-2", content: "Too late", send_at: "2026-12-24T08:00:00Z", refusal: "Archived" },
+      ],
+    });
+    render(<RoomKeeps room={room()} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "1 pinned" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("link", { name: /The plan/ })).toHaveAttribute(
+      "href",
+      "/room?id=r-launch&message=m-1",
+    );
+    expect(within(dialog).getByText(/Pinned by Grace/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove: The plan" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/rooms/r-launch/messages/m-1/marks/pin");
+
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Decisions" }));
+    expect(within(dialog).getByRole("link", { name: /Ship Friday/ })).toHaveTextContent("Scout");
+
+    await userEvent.click(within(dialog).getByRole("tab", { name: "To send" }));
+    expect(within(dialog).getByText("Archived")).toBeVisible();
+    vi.mocked(apiClient.delete).mockResolvedValueOnce([]);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove: Good morning" }));
+    expect(apiClient.delete).toHaveBeenCalledWith("/rooms/r-launch/scheduled/s-1");
+    expect(await within(dialog).findByText(/no messages waiting/)).toBeVisible();
+
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Tasks" }));
+    await userEvent.click(within(dialog).getByRole("link", { name: "Call the printer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("only shows an archived room's", async () => {
+    now = activity({ pins: [mark()], tasks: [task()] });
+    render(<RoomKeeps room={room({ is_archived: true })} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "1 task" }));
+    expect(screen.getByRole("button", { name: /Change status/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("tab", { name: "Pinned" }));
+    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+});
+
+describe("under a message", () => {
+  const under = () =>
+    render(<MessageKeeps roomId="r-launch" messageId="m-1" />, { wrapper }).container;
+
+  it("draws nothing for a message nobody kept", async () => {
+    now = activity({ pins: [mark({ message_id: "m-9" })] });
+    const container = under();
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the pin, the decision and the work, whose status changes there", async () => {
+    now = activity({
+      pins: [mark({ marked_by: null })],
+      decisions: [mark({ kind: "decision", text: "Ship Friday" })],
+      tasks: [
+        task(),
+        task({ task_id: "t-2", assignee: null, agent_id: "a-1", title: "Research" }),
+        task({ task_id: "t-3", assignee: null, agent_id: "a-gone", title: "Hidden agent" }),
+        task({ task_id: "t-4", assignee: null, title: "Nobody" }),
+      ],
+    });
+    under();
+    expect(await screen.findByText("Pinned")).toBeVisible();
+    expect(screen.getByText("Ship Friday")).toBeVisible();
+    expect(screen.getByText("With Scout")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Call the printer: To do. Change status" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Done" }));
+    expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/tasks/t-1/status", {
+      status: "done",
+    });
+  });
+
+  it("votes, takes a vote back, and ends the poll", async () => {
+    now = activity({ polls: [poll()] });
+    under();
+    await userEvent.click(await screen.findByRole("button", { name: /Sushi/ }));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/polls/m-1/vote", {
+      choices: [1],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "End poll" }));
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms/r-launch/polls/m-1/close");
+  });
+
+  it("adds to and takes from several answers", async () => {
+    now = activity({ polls: [poll({ multiple: true, my_choices: [0] })] });
+    under();
+    await userEvent.click(await screen.findByRole("button", { name: /Sushi/ }));
+    expect(apiClient.put).toHaveBeenLastCalledWith(expect.anything(), { choices: [0, 1] });
+    await userEvent.click(screen.getByRole("button", { name: /Pizza/, pressed: true }));
+    expect(apiClient.put).toHaveBeenLastCalledWith(expect.anything(), { choices: [] });
+  });
+
+  it("only shows a closed poll", async () => {
+    now = activity({ polls: [poll({ closed: true })] });
+    under();
+    expect(await screen.findByRole("button", { name: /Pizza/ })).toBeDisabled();
+    expect(screen.getByText(/Closed/)).toBeVisible();
+  });
+});
+
+function Menu({ roomId }: { roomId?: string }) {
+  const { forMessage, dialogs } = useRoomMessageActions(roomId);
+  const actions = forMessage?.({ id: "m-1", content: "Call the printer\nbefore noon" }) ?? [];
+  return (
+    <>
+      {actions.map((action) => (
+        <button key={action.id} onClick={action.onSelect}>
+          {action.label}
+        </button>
+      ))}
+      {dialogs}
+    </>
+  );
+}
+
+describe("a room message's own actions", () => {
+  it("are absent outside a room", () => {
+    render(<Menu />, { wrapper });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("pin a message, and keep it as a decision in the reader's words", async () => {
+    render(<Menu roomId="r-launch" />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Pin in the room" }));
+    expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/messages/m-1/marks/pin", {
+      text: undefined,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Keep as a decision" }));
+    const words = screen.getByRole("textbox", { name: "What was agreed" });
+    expect(words).toHaveValue("Call the printer before noon");
+    await userEvent.clear(words);
+    expect(screen.getByRole("button", { name: "Keep" })).toBeDisabled();
+    await userEvent.type(words, "Printer it is");
+    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/messages/m-1/marks/decision", {
+      text: "Printer it is",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("take both back", async () => {
+    now = activity({ pins: [mark()], decisions: [mark({ kind: "decision" })] });
+    render(<Menu roomId="r-launch" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Unpin" }));
+    await userEvent.click(screen.getByRole("button", { name: "Not a decision any more" }));
+    expect(vi.mocked(apiClient.delete).mock.calls.map(([path]) => path)).toEqual([
+      "/rooms/r-launch/messages/m-1/marks/pin",
+      "/rooms/r-launch/messages/m-1/marks/decision",
+    ]);
+  });
+
+  it("hand it to a person or to an agent, and say a refusal", async () => {
+    render(<Menu roomId="r-launch" />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
+    expect(screen.getByRole("textbox", { name: "What to do" })).toHaveValue("Call the printer");
+    await userEvent.type(screen.getByRole("textbox", { name: "What to do" }), " now");
+    await screen.findByRole("option", { name: "Grace" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who does it" }), "Grace");
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(400, "Not in this room"));
+    await userEvent.click(screen.getByRole("button", { name: "Make task" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(apiClient.post).toHaveBeenLastCalledWith("/rooms/r-launch/messages/m-1/task", {
+      title: "Call the printer now",
+      assignee_user_id: "u-grace",
+    });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who does it" }), "Scout");
+    expect(screen.getByText(/The agent starts now/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Make task" }));
+    expect(apiClient.post).toHaveBeenLastCalledWith(expect.anything(), {
+      title: "Call the printer now",
+      assignee_agent_id: "a-1",
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("the room composer's tools", () => {
+  const tools = (extra: Partial<Parameters<typeof ComposerTools>[0]> = {}) => {
+    const onScheduled = vi.fn();
+    render(
+      <ComposerTools
+        roomId="r-launch"
+        draft="Good morning"
+        mentions={[]}
+        hasFiles={false}
+        onScheduled={onScheduled}
+        {...extra}
+      />,
+      { wrapper },
+    );
+    return onScheduled;
+  };
+
+  it("ask the room to vote", async () => {
+    tools({ draft: "" });
+    expect(screen.queryByRole("button", { name: "Send later" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Start a poll" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Question" }), "Lunch?");
+    await userEvent.type(screen.getByRole("textbox", { name: "Answer 1" }), "Pizza");
+    await userEvent.type(screen.getByRole("textbox", { name: "Answer 2" }), "pizza");
+    expect(screen.getByRole("alert")).toHaveTextContent("Two answers are the same.");
+    await userEvent.type(screen.getByRole("textbox", { name: "Answer 2" }), " bianca");
+    await userEvent.click(screen.getByRole("button", { name: "Add an answer" }));
+    await userEvent.click(screen.getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Start poll" }));
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms/r-launch/polls", {
+      question: "Lunch?",
+      options: ["Pizza", "pizza bianca"],
+      multiple: true,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("send the draft later, naming the people it names", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce([]);
+    const onScheduled = tools({ mentions: [{ kind: "member", id: "u-grace", name: "Grace" }] });
+    await userEvent.click(screen.getByRole("button", { name: "Send later" }));
+    const when = screen.getByLabelText("When");
+    fireEvent.change(when, { target: { value: "" } });
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeDisabled();
+    fireEvent.change(when, { target: { value: "2030-01-02T09:30" } });
+    await userEvent.click(screen.getByRole("button", { name: "Schedule" }));
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms/r-launch/scheduled", {
+      content: "Good morning",
+      mentioned_ids: ["u-grace"],
+      send_at: new Date("2030-01-02T09:30").toISOString(),
+    });
+    await waitFor(() => expect(onScheduled).toHaveBeenCalled());
+  });
+
+  it("refuse what cannot wait", async () => {
+    tools({ hasFiles: true });
+    await userEvent.click(screen.getByRole("button", { name: "Send later" }));
+    expect(toast.error).toHaveBeenLastCalledWith("A message with files cannot be sent later.");
+  });
+
+  it("refuse to ask an agent later", async () => {
+    tools({ mentions: [{ kind: "participant", id: "a-1", name: "Scout" }] });
+    await userEvent.click(screen.getByRole("button", { name: "Send later" }));
+    expect(toast.error).toHaveBeenLastCalledWith(expect.stringContaining("routine"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+const hit = (id: string, excerpt: string, files: string[] = []) => ({
+  message_id: id,
+  thread_id: null,
+  author: ADA,
+  agent_id: null,
+  written_at: "2026-12-14T09:00:00Z",
+  excerpt,
+  files,
+});
+
+describe("searching one room", () => {
+  it("lists messages and files, a page at a time, each opening in its place", async () => {
+    answers["/rooms/r-launch/search?q=budget&skip=0"] = {
+      items: [hit("m-1", "The budget"), hit("m-2", "", ["budget.pdf"])],
+      has_more: true,
+    };
+    answers["/rooms/r-launch/search?q=budget&skip=2"] = {
+      items: [hit("m-3", "An older budget")],
+      has_more: false,
+    };
+    const onClose = vi.fn();
+    render(<RoomSearchDialog room={room()} onClose={onClose} />, { wrapper });
+    await userEvent.click(screen.getByRole("searchbox"));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "budget" } });
+    expect(await screen.findByRole("link", { name: /budget\.pdf/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show older" }));
+    await userEvent.click(await screen.findByRole("link", { name: /An older budget/ }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says when nothing was found, and offers a failed search again", async () => {
+    answers["/rooms/r-launch/search?q=nothing"] = { items: [], has_more: false };
+    render(<RoomSearchDialog room={room()} onClose={vi.fn()} />, { wrapper });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "nothing" } });
+    expect(await screen.findByText("Nothing found in this room.")).toBeVisible();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "broken" } });
+    const again = await screen.findByRole("button", { name: /Try again|Retry/ });
+    answers["/rooms/r-launch/search?q=broken"] = { items: [hit("m-1", "Mended")], has_more: false };
+    await userEvent.click(again);
+    expect(await screen.findByRole("link", { name: /Mended/ })).toBeVisible();
+  });
+});
+
+describe("coming back to a room", () => {
+  const away = (hours: number, unread: number) =>
+    room({
+      unread_count: unread,
+      last_read_at: new Date(Date.now() - hours * 3_600_000).toISOString(),
+    });
+
+  it("sums up a long absence, live where it can be answered", async () => {
+    now = activity({ polls: [poll()], tasks: [task()] });
+    answers["/rooms/r-launch/catch-up"] = {
+      since: "",
+      message_count: 12,
+      people: [ADA, GRACE],
+      agent_ids: [],
+      decisions: [mark({ kind: "decision", text: "Ship Friday" })],
+      for_you: [hit("m-4", "Ada, can you check?")],
+      files: [hit("m-5", "", ["offer.pdf"])],
+      polls: [poll()],
+      tasks: [task()],
+    };
+    render(<RoomCatchUp room={away(20, 3)} />, { wrapper });
+    const digest = await screen.findByRole("region", { name: "While you were away" });
+    expect(within(digest).getByText("12 messages from 2 people")).toBeVisible();
+    for (const shown of ["Ada, can you check?", "Ship Friday", "offer.pdf"])
+      expect(within(digest).getByText(shown)).toBeVisible();
+    expect(await within(digest).findByText("Lunch?")).toBeVisible();
+    expect(within(digest).getByText("Call the printer")).toBeVisible();
+    await userEvent.click(within(digest).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it.each([
+    ["never opened", room({ unread_count: 40 })],
+    ["read to the end", away(200, 0)],
+    ["a short look away", away(1, 3)],
+  ])("asks for no digest: %s", async (_why, opened) => {
+    render(<RoomCatchUp room={opened} />, { wrapper });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(1));
+    expect(apiClient.get).not.toHaveBeenCalledWith(expect.stringContaining("catch-up"));
+  });
+});
+
+describe("an agent at work in the room", () => {
+  const writer = { ...SCOUT, id: "a-2", name: "Writer" } as Agent;
+
+  it("shows who has the work and who is next, and takes a word for them", async () => {
+    const onAdd = vi.fn();
+    const onStop = vi.fn();
+    render(
+      <RoomWorkBar holder={SCOUT} next={[writer]} onStop={onStop} stopping={false} onAdd={onAdd} />,
+      { wrapper },
+    );
+    expect(screen.getByText("Scout is working")).toBeVisible();
+    expect(screen.getByText("Writer")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    const words = screen.getByRole("textbox", { name: /Tell Scout/ });
+    fireEvent.submit(words);
+    expect(onAdd).not.toHaveBeenCalled();
+    await userEvent.type(words, " In euros {Enter}");
+    expect(onAdd).toHaveBeenCalledWith("In euros");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(onStop).toHaveBeenCalled();
+  });
+
+  it("offers nothing the reader cannot do", () => {
+    render(<RoomWorkBar holder={SCOUT} next={[]} stopping={false} />, { wrapper });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

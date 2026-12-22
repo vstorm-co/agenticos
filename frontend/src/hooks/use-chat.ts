@@ -513,6 +513,8 @@ export function useChat(options: UseChatOptions = {}) {
   // Corrections sent into the running turn, until `steer_applied` says the model
   // has them, and questions asked beside it with their answers (#2087).
   const [steers, setSteers] = useState<SteerDraft[]>([]);
+  // The same for a turn somebody else in the room asked, by its text: read as it ends.
+  const turnNotesRef = useRef<string[]>([]);
   const modelProfileRef = useRef<string | null>(null);
   // Read at send time like the model profile, and for the same reason: the queue
   // drainer sends a turn up to a minute later, and the frame must carry whatever
@@ -1186,6 +1188,11 @@ export function useChat(options: UseChatOptions = {}) {
             removeFromRoom(chatApi.getState().updateMessagesWhere, data.message_ids);
           break;
         }
+        case "room_activity": {
+          const { conversation_id } = wsEvent.data as { conversation_id: string };
+          void queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(conversation_id) });
+          break;
+        }
         case "room_reactions": {
           const data = wsEvent.data as {
             conversation_id: string;
@@ -1404,6 +1411,17 @@ export function useChat(options: UseChatOptions = {}) {
           }
           setFollowing(null);
           resumedRunIdRef.current = undefined;
+          if (turnNotesRef.current.length > 0) {
+            // Added after the agent's last look: said to the room instead of lost.
+            const late = turnNotesRef.current;
+            turnNotesRef.current = [];
+            turnNotesRef.current = [];
+            setSteers([]);
+            setQueue([
+              ...messageQueueRef.current,
+              ...late.map((content) => ({ id: clientId(), content })),
+            ]);
+          }
           if (currentMessageIdRef.current) {
             // The follower also ends when its writer vanishes. No terminal
             // run or saved row means the fragment still needs reconciliation.
@@ -2174,9 +2192,11 @@ export function useChat(options: UseChatOptions = {}) {
         case "steer_applied": {
           // The model has it: off the waiting list, and into the turn where it
           // landed - the text after it is the agent acting on it.
-          const { text } = wsEvent.data as { text: string };
+          // `said` is another room member's own words, which their tab is waiting on.
+          const { text, said } = wsEvent.data as { text: string; said?: string };
+          turnNotesRef.current = turnNotesRef.current.filter((note) => note !== said);
           setSteers((waiting) => {
-            const index = waiting.findIndex((steer) => steer.text === text);
+            const index = waiting.findIndex((steer) => steer.text === (said ?? text));
             return index < 0 ? waiting : [...waiting.slice(0, index), ...waiting.slice(index + 1)];
           });
           if (currentMessageIdRef.current) {
@@ -2192,6 +2212,7 @@ export function useChat(options: UseChatOptions = {}) {
           // Too late for the turn it was sent into: sent as the next message
           // instead, through the queue that already does exactly that.
           const { texts } = wsEvent.data as { texts: string[] };
+          turnNotesRef.current = turnNotesRef.current.filter((note) => !texts.includes(note));
           setSteers((waiting) => waiting.filter((steer) => !texts.includes(steer.text)));
           setQueue([
             ...messageQueueRef.current,
@@ -3209,6 +3230,26 @@ export function useChat(options: UseChatOptions = {}) {
       sendMessage({ type: "steer", text: queued.content });
     },
     [isProcessing, isConnected, sendMessage, setQueue],
+  );
+
+  /**
+   * Tell the agent working in this room something it reads at its next step, whoever
+   * asked it: the asker's own socket holds the turn, anybody else's names it.
+   */
+  const addToTurn = useCallback(
+    (text: string) => {
+      const conversation_id = followingRef.current;
+      if (conversation_id === null) {
+        sendMessage({ type: "steer", text });
+      } else {
+        const turn_id = followedTurnIdRef.current;
+        if (turn_id === undefined) return;
+        turnNotesRef.current = [...turnNotesRef.current, text];
+        sendMessage({ type: "steer", conversation_id, turn_id, text });
+      }
+      setSteers((waiting) => [...waiting, { id: clientId(), text }]);
+    },
+    [sendMessage],
   );
 
   /** Move one queued message to another place in the queue, which is the order it is sent in. */
@@ -5106,6 +5147,10 @@ export function useChat(options: UseChatOptions = {}) {
       !followed.owned &&
       !submittingQuestions,
     canSteer: isProcessing && isConnected && followed === null,
+    /** Whether a room's member may add to the turn on screen, their own or a teammate's. */
+    canAddToTurn:
+      inRoom === true && isProcessing && isConnected && (followed === null || followed.owned),
+    addToTurn,
     canStopParked: cancellableParked !== null,
     compacting,
     compactionImpossible,

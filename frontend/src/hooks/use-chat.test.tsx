@@ -10062,6 +10062,49 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
     });
 
+    it("adds to a teammate's turn, and says to the room what came too late for it", async () => {
+      const { result } = room();
+      receive("turn_attached", { conversation_id: "r-1", turn_id: "turn-1" });
+      receive("model_request_start", {});
+      expect(result.current.canAddToTurn).toBe(true);
+      act(() => result.current.addToTurn("In euros"));
+      act(() => result.current.addToTurn("And short"));
+      expect(sent).toHaveBeenLastCalledWith({
+        type: "steer",
+        conversation_id: "r-1",
+        turn_id: "turn-1",
+        text: "And short",
+      });
+      receive("steer_applied", { text: "Ada (also in this room): In euros", said: "In euros" });
+      expect(result.current.steers.map((steer) => steer.text)).toEqual(["And short"]);
+      expect(useChatStore.getState().messages.at(-1)?.parts?.at(-1)).toMatchObject({
+        type: "steer",
+        content: "Ada (also in this room): In euros",
+      });
+      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+      expect(result.current.steers).toEqual([]);
+      await waitFor(() => expect(roomFrames().at(-1)).toMatchObject({ message: "And short" }));
+    });
+
+    it("adds to its own turn as any correction goes, and to none it cannot name", () => {
+      const { result } = room();
+      act(() => result.current.addToTurn("In euros"));
+      expect(sent).toHaveBeenLastCalledWith({ type: "steer", text: "In euros" });
+      sent.mockClear();
+      receive("turn_attached", { conversation_id: "r-1" });
+      expect(result.current.canAddToTurn).toBe(false);
+      act(() => result.current.addToTurn("Nobody hears this"));
+      expect(sent).not.toHaveBeenCalled();
+    });
+
+    it("reads what the room keeps again when somebody changes it", () => {
+      const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+      room();
+      receive("room_activity", { conversation_id: "r-1" });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["room-activity", "r-1"] });
+      invalidate.mockRestore();
+    });
+
     it("shows files and mention chips to a room follower before the reply completes", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });

@@ -1,0 +1,188 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useRoomCallStore } from "./room-call-store";
+
+const GRACE = { user_id: "u-grace", name: "Grace", has_avatar: false, avatar_color: null };
+const ROOM = { id: "r-1", name: "Launch" };
+
+class FakePeer {
+  static made: FakePeer[] = [];
+  onicecandidate: ((event: { candidate: unknown }) => void) | null = null;
+  ontrack: ((event: { streams: unknown[] }) => void) | null = null;
+  onconnectionstatechange: (() => void) | null = null;
+  connectionState = "new";
+  localDescription: { type: string } | null = null;
+  remoteDescription: { type: string } | null = null;
+  addTrack = vi.fn();
+  addIceCandidate = vi.fn(async () => undefined);
+  close = vi.fn();
+  constructor(readonly config: unknown) {
+    FakePeer.made.push(this);
+  }
+  setLocalDescription = async () => {
+    this.localDescription = { type: this.remoteDescription ? "answer" : "offer" };
+  };
+  setRemoteDescription = async (description: { type: string }) => {
+    this.remoteDescription = description;
+  };
+}
+
+class FakeSocket {
+  static last: FakeSocket;
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  sent: { type: string; [key: string]: unknown }[] = [];
+  close = vi.fn();
+  constructor(
+    readonly url: string,
+    readonly protocols?: string[],
+  ) {
+    FakeSocket.last = this;
+  }
+  send(raw: string) {
+    this.sent.push(JSON.parse(raw));
+  }
+}
+
+const track = { stop: vi.fn(), enabled: true };
+const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
+const getUserMedia = vi.fn();
+const store = () => useRoomCallStore.getState();
+
+async function hear(type: string, data?: object) {
+  FakeSocket.last.onmessage!({ data: JSON.stringify({ type, data }) });
+  await vi.waitFor(() => undefined);
+  await new Promise((settled) => setTimeout(settled, 0));
+}
+
+async function join(token: string | null = "t") {
+  await store().join(ROOM, "ws://api/ws", token);
+  FakeSocket.last.onopen!();
+}
+
+beforeEach(() => {
+  FakePeer.made = [];
+  track.enabled = true;
+  track.stop.mockClear();
+  getUserMedia.mockReset().mockResolvedValue(stream);
+  vi.stubGlobal("RTCPeerConnection", FakePeer);
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+});
+
+afterEach(() => {
+  store().leave();
+  useRoomCallStore.setState({ problem: null });
+  vi.unstubAllGlobals();
+});
+
+describe("a call in a room (#3902)", () => {
+  it("offers itself to everybody already there, over a socket of its own", async () => {
+    await join();
+    expect(FakeSocket.last.protocols).toEqual(["access_token.t", "chat"]);
+    expect(FakeSocket.last.sent).toEqual([{ type: "call_join", conversation_id: "r-1" }]);
+    await hear("call_joined", {
+      peers: [{ peer: "tab-g", person: GRACE }],
+      ice_servers: [{ urls: ["stun:x"] }],
+    });
+    expect(store()).toMatchObject({ joined: true, room: ROOM });
+    expect(FakePeer.made[0]!.config).toEqual({ iceServers: [{ urls: ["stun:x"] }] });
+    expect(FakeSocket.last.sent.at(-1)).toEqual({
+      type: "call_signal",
+      to: "tab-g",
+      signal: { description: { type: "offer" } },
+    });
+
+    const [peer] = FakePeer.made;
+    peer!.onicecandidate!({ candidate: null });
+    peer!.onicecandidate!({ candidate: { toJSON: () => ({ candidate: "c" }) } });
+    expect(FakeSocket.last.sent.at(-1)).toMatchObject({
+      signal: { candidate: { candidate: "c" } },
+    });
+    await hear("call_signal", { from: "tab-g", signal: { candidate: { candidate: "early" } } });
+    expect(peer!.addIceCandidate).not.toHaveBeenCalled();
+    await hear("call_signal", { from: "tab-g", signal: { description: { type: "answer" } } });
+    await hear("call_signal", { from: "tab-g", signal: { candidate: { candidate: "late" } } });
+    expect(peer!.addIceCandidate.mock.calls).toEqual([
+      [{ candidate: "early" }],
+      [{ candidate: "late" }],
+    ]);
+    peer!.ontrack!({ streams: [] });
+    expect(store().peers[0]!.stream).toBeNull();
+    peer!.ontrack!({ streams: [stream] });
+    peer!.connectionState = "failed";
+    peer!.onconnectionstatechange!();
+    expect(store().peers).toEqual([{ peer: "tab-g", person: GRACE, stream, failed: true }]);
+  });
+
+  it("answers a newcomer's offer and lets go of whoever leaves", async () => {
+    await join(null);
+    expect(FakeSocket.last.protocols).toBeUndefined();
+    await hear("call_joined", { peers: [], ice_servers: [] });
+    await hear("call_peer", { peer: "tab-g", person: GRACE });
+    await hear("call_signal", { from: "tab-g", signal: { description: { type: "offer" } } });
+    expect(FakeSocket.last.sent.at(-1)).toMatchObject({
+      signal: { description: { type: "answer" } },
+    });
+    await hear("presence");
+    await hear("room_activity", {});
+    expect(store().news).toBeGreaterThan(0);
+    await hear("call_peer", { peer: "tab-g", person: null });
+    expect(FakePeer.made[0]!.close).toHaveBeenCalled();
+    expect(store().peers).toEqual([]);
+  });
+
+  it("goes on when one signal cannot be used", async () => {
+    await join();
+    await hear("call_signal", { from: "tab-g" });
+    await hear("call_joined", { peers: [], ice_servers: [] });
+    expect(store().joined).toBe(true);
+  });
+
+  it("mutes without leaving, and lets the microphone go when it does", async () => {
+    await join();
+    store().toggleMute();
+    expect(track.enabled).toBe(false);
+    store().toggleMute();
+    expect([track.enabled, store().muted]).toEqual([true, false]);
+    const socket = FakeSocket.last;
+    // Joining the call it is already in changes nothing.
+    await store().join(ROOM, "ws://api/ws", "t");
+    expect(FakeSocket.last).toBe(socket);
+    store().leave();
+    expect(socket.sent.at(-1)).toEqual({ type: "call_leave" });
+    expect(socket.close).toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
+    expect(store()).toMatchObject({ room: null, problem: null });
+  });
+
+  it("says why it ended when the reader did not end it", async () => {
+    await join();
+    await hear("call_refused", { message: "This call is full" });
+    expect(store()).toMatchObject({ room: null, problem: { refused: "This call is full" } });
+    await join();
+    FakeSocket.last.onclose!();
+    expect(store().problem).toBe("dropped");
+    getUserMedia.mockRejectedValueOnce(new Error("denied"));
+    await store().join(ROOM, "ws://api/ws", "t");
+    expect(store()).toMatchObject({ room: null, problem: "microphone" });
+  });
+
+  it("drops a microphone granted after the reader changed their mind", async () => {
+    for (const settle of ["resolve", "reject"] as const) {
+      let answer!: Record<"resolve" | "reject", (value: unknown) => void>;
+      getUserMedia.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          answer = { resolve, reject };
+        }),
+      );
+      const joining = store().join(ROOM, "ws://api/ws", "t");
+      store().leave();
+      answer[settle](stream);
+      await joining;
+      expect(store()).toMatchObject({ room: null, problem: null });
+    }
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+});

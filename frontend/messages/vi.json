@@ -2638,7 +2638,9 @@
       "documentPictureFrom": "{document}, trang {page}",
       "resultHidden": "Đã ẩn kết quả",
       "hiddenFromOthers": "Ẩn với người khác",
-      "resultHiddenFromOthers": "Ẩn kết quả với người khác"
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác",
+      "startingPoll": "Đang chuẩn bị bình chọn",
+      "startedPoll": "Đã chuẩn bị bình chọn"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -10818,7 +10820,8 @@
           "someone": "Ai đó",
           "group": "Nhóm: {name}",
           "agent": "Agent: {name}",
-          "project": "Dự án: {name}"
+          "project": "Dự án: {name}",
+          "room": "Phòng: {name}"
         },
         "records": "{count, plural, other {# bản ghi}}",
         "untitled": "Không có tiêu đề",
@@ -12932,6 +12935,11 @@
       "trustsAgent": "Tin cậy agent",
       "kind": "{kind, select, capability {Capability} skill {Skill} context {Tệp ngữ cảnh} knowledge {Kho tri thức} table {Bảng} delegate {Agent được uỷ quyền} remote_agent {Agent từ xa} platform {Nền tảng} mcp_account {Tài khoản MCP} chat_connection {Kết nối chat} phone {Điện thoại} terminal_account {Tài khoản terminal} terminal_credential {Thông tin xác thực terminal} event_source {Nguồn sự kiện} other {Khác}}",
       "unnamed": "Không còn khả dụng"
+    },
+    "roomPost": {
+      "label": "Đăng trong phòng",
+      "hint": "Mọi người trong phòng đọc câu trả lời. Nó được đăng khi bạn còn trong phòng.",
+      "none": "Không phòng nào"
     }
   },
   "portals": {
@@ -32969,6 +32977,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
       "addAgent": "Thêm agent"
+    },
+    "keeps": {
+      "heading": "Đã lưu trong phòng này",
+      "title": "Đã lưu trong {name}",
+      "count": {
+        "pins": "{count, plural, other {# đã ghim}}",
+        "decisions": "{count, plural, other {# quyết định}}",
+        "tasks": "{count, plural, other {# công việc}}",
+        "scheduled": "{count, plural, other {# chờ gửi}}"
+      },
+      "tab": {
+        "pins": "Đã ghim",
+        "decisions": "Quyết định",
+        "tasks": "Công việc",
+        "scheduled": "Chờ gửi"
+      },
+      "empty": {
+        "pins": "Chưa ghim gì. Ghim tin nhắn từ menu của nó.",
+        "decisions": "Chưa có quyết định. Lưu từ menu của tin nhắn.",
+        "tasks": "Chưa có công việc. Tạo từ menu của tin nhắn.",
+        "scheduled": "Bạn không có tin nhắn chờ gửi."
+      },
+      "by": {
+        "pin": "{name} đã ghim",
+        "decision": "{name} đã lưu"
+      },
+      "remove": "Bỏ: {text}",
+      "decided": "Quyết định:",
+      "pinned": "Đã ghim",
+      "pin": "Ghim trong phòng",
+      "unpin": "Bỏ ghim"
+    },
+    "decision": {
+      "title": "Lưu thành quyết định",
+      "hint": "Ghi điều đã thống nhất. Mọi người trong phòng có thể tìm lại sau.",
+      "label": "Điều đã thống nhất",
+      "save": "Lưu",
+      "undo": "Không còn là quyết định"
+    },
+    "task": {
+      "title": "Tạo công việc",
+      "hint": "Phòng thấy ai nhận và tiến độ đến đâu.",
+      "agentHint": "Agent bắt đầu ngay với quyền của bạn. Bạn xem lại kết quả; phòng thấy trạng thái.",
+      "what": "Việc cần làm",
+      "who": "Ai làm",
+      "people": "Mọi người",
+      "agents": "Agent",
+      "make": "Tạo",
+      "has": "{name} đang nhận",
+      "change": "{title}: {status}. Đổi trạng thái",
+      "status": {
+        "planned": "Cần làm",
+        "in_progress": "Đang làm",
+        "waiting_for_user": "Cần xem lại",
+        "blocked": "Bị chặn",
+        "done": "Xong",
+        "cancelled": "Đã hủy"
+      }
+    },
+    "poll": {
+      "title": "Tạo bình chọn",
+      "hint": "Mọi người trong phòng bình chọn và thấy ai chọn gì.",
+      "question": "Câu hỏi",
+      "answers": "Các lựa chọn",
+      "answer": "Lựa chọn {number}",
+      "repeated": "Hai lựa chọn giống nhau.",
+      "addAnswer": "Thêm lựa chọn",
+      "allowSeveral": "Có thể chọn nhiều",
+      "ask": "Bắt đầu",
+      "chosenBy": "{count, plural, other {# phiếu: {names}}}",
+      "voted": "{count, plural, other {# người đã bình chọn}}",
+      "closed": "Đã đóng",
+      "several": "Được chọn nhiều",
+      "close": "Kết thúc"
+    },
+    "later": {
+      "title": "Gửi sau",
+      "when": "Khi nào",
+      "send": "Lên lịch",
+      "scheduled": "Tin nhắn sẽ được gửi lúc đó.",
+      "noFiles": "Không thể gửi sau tin nhắn có tệp.",
+      "noAgents": "Không thể hỏi agent sau. Hãy đặt một routine."
+    },
+    "search": {
+      "title": "Tìm trong {name}",
+      "hint": "Tìm tin nhắn và tệp",
+      "nothing": "Không tìm thấy gì trong phòng này.",
+      "more": "Hiện cũ hơn"
+    },
+    "missed": {
+      "title": "Khi bạn vắng mặt",
+      "dismiss": "Đóng",
+      "forYou": "Dành cho bạn",
+      "decided": "Đã quyết định",
+      "files": "Tệp",
+      "counts": "{messages, plural, other {# tin nhắn}}{people, plural, =0 {} other { từ # người}}"
+    },
+    "work": {
+      "heading": "Agent đang làm việc",
+      "works": "{name} đang làm việc",
+      "then": "Tiếp theo:",
+      "add": "Thêm",
+      "addHint": "Cho {name} biết điều cần lưu ý",
+      "send": "Gửi",
+      "stop": "Dừng"
+    },
+    "call": {
+      "start": "Bắt đầu cuộc gọi thoại",
+      "join": "Tham gia",
+      "joinWith": "{count, plural, other {Tham gia cuộc gọi có # người}}",
+      "in": "Cuộc gọi thoại trong {name}",
+      "connecting": "Đang kết nối…",
+      "alone": "Đang chờ người khác",
+      "unreachable": "Không có âm thanh với {names}. Mạng của hai bên không kết nối được; quản trị viên có thể thiết lập máy chủ chuyển tiếp.",
+      "mute": "Tắt tiếng",
+      "unmute": "Bật tiếng",
+      "notes": "Ghi chú",
+      "notesHint": "Điều các bạn thống nhất. Sẽ lưu trong phòng thành quyết định.",
+      "leave": "Rời",
+      "microphone": "Không dùng được micrô. Hãy cho phép trong trình duyệt rồi tham gia lại.",
+      "dropped": "Mất kết nối cuộc gọi. Hãy tham gia lại."
+    },
+    "direct": {
+      "heading": "Tin nhắn trực tiếp",
+      "new": "Tin nhắn trực tiếp mới",
+      "none": "Chưa có cuộc trò chuyện",
+      "hint": "Chỉ hai bạn đọc được.",
+      "find": "Tìm người",
+      "nobody": "Không có ai tên này.",
+      "write": "Nhắn tin",
+      "between": "Chỉ hai bạn"
     }
   }
 }

@@ -2665,7 +2665,9 @@
       "documentPictureFrom": "{document}, pagina {page}",
       "resultHidden": "Resultaat verborgen",
       "hiddenFromOthers": "Verborgen voor anderen",
-      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen",
+      "startingPoll": "Bereidt een poll voor",
+      "startedPoll": "Poll voorbereid"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -10741,7 +10743,8 @@
           "someone": "Iemand",
           "group": "Groep: {name}",
           "agent": "Agent: {name}",
-          "project": "Project: {name}"
+          "project": "Project: {name}",
+          "room": "Ruimte: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
         "untitled": "Zonder titel",
@@ -12855,6 +12858,11 @@
       "trustsAgent": "Vertrouwt agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
       "unnamed": "Niet meer beschikbaar"
+    },
+    "roomPost": {
+      "label": "In een ruimte plaatsen",
+      "hint": "Iedereen in de ruimte leest het antwoord. Het wordt geplaatst zolang jij in de ruimte bent.",
+      "none": "Geen ruimte"
     }
   },
   "portals": {
@@ -32853,6 +32861,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Agent toevoegen"
+    },
+    "keeps": {
+      "heading": "Bewaard in deze ruimte",
+      "title": "Bewaard in {name}",
+      "count": {
+        "pins": "{count, plural, one {# vastgezet} other {# vastgezet}}",
+        "decisions": "{count, plural, one {# besluit} other {# besluiten}}",
+        "tasks": "{count, plural, one {# taak} other {# taken}}",
+        "scheduled": "{count, plural, one {# gepland} other {# gepland}}"
+      },
+      "tab": {
+        "pins": "Vastgezet",
+        "decisions": "Besluiten",
+        "tasks": "Taken",
+        "scheduled": "Gepland"
+      },
+      "empty": {
+        "pins": "Niets vastgezet. Zet een bericht vast via het menu.",
+        "decisions": "Nog geen besluiten. Leg er een vast via het menu van een bericht.",
+        "tasks": "Nog geen taken. Maak er een via het menu van een bericht.",
+        "scheduled": "Je hebt geen geplande berichten."
+      },
+      "by": {
+        "pin": "Vastgezet door {name}",
+        "decision": "Vastgelegd door {name}"
+      },
+      "remove": "Verwijderen: {text}",
+      "decided": "Besluit:",
+      "pinned": "Vastgezet",
+      "pin": "Vastzetten in de ruimte",
+      "unpin": "Losmaken"
+    },
+    "decision": {
+      "title": "Vastleggen als besluit",
+      "hint": "Schrijf op wat is afgesproken. Iedereen in de ruimte vindt het later terug.",
+      "label": "Wat is afgesproken",
+      "save": "Vastleggen",
+      "undo": "Geen besluit meer"
+    },
+    "task": {
+      "title": "Taak maken",
+      "hint": "De ruimte ziet wie hem heeft en hoe ver hij is.",
+      "agentHint": "De agent begint nu, met jouw toegang. Jij beoordeelt het resultaat; de ruimte ziet de status.",
+      "what": "Wat er moet gebeuren",
+      "who": "Wie het doet",
+      "people": "Mensen",
+      "agents": "Agents",
+      "make": "Maken",
+      "has": "Bij {name}",
+      "change": "{title}: {status}. Status wijzigen",
+      "status": {
+        "planned": "Te doen",
+        "in_progress": "Bezig",
+        "waiting_for_user": "Te beoordelen",
+        "blocked": "Geblokkeerd",
+        "done": "Klaar",
+        "cancelled": "Geannuleerd"
+      }
+    },
+    "poll": {
+      "title": "Poll starten",
+      "hint": "Iedereen in de ruimte stemt en ziet wie wat koos.",
+      "question": "Vraag",
+      "answers": "Antwoorden",
+      "answer": "Antwoord {number}",
+      "repeated": "Twee antwoorden zijn gelijk.",
+      "addAnswer": "Antwoord toevoegen",
+      "allowSeveral": "Meerdere antwoorden mogelijk",
+      "ask": "Starten",
+      "chosenBy": "{count, plural, one {# stem: {names}} other {# stemmen: {names}}}",
+      "voted": "{count, plural, one {# persoon stemde} other {# mensen stemden}}",
+      "closed": "Gesloten",
+      "several": "Meerdere mogelijk",
+      "close": "Poll sluiten"
+    },
+    "later": {
+      "title": "Later verzenden",
+      "when": "Wanneer",
+      "send": "Plannen",
+      "scheduled": "Het bericht wordt dan verzonden.",
+      "noFiles": "Een bericht met bestanden kan niet later worden verzonden.",
+      "noAgents": "Een agent kan niet later worden gevraagd. Geef hem een routine."
+    },
+    "search": {
+      "title": "Zoeken in {name}",
+      "hint": "Berichten en bestanden zoeken",
+      "nothing": "Niets gevonden in deze ruimte.",
+      "more": "Ouder tonen"
+    },
+    "missed": {
+      "title": "Terwijl je weg was",
+      "dismiss": "Sluiten",
+      "forYou": "Voor jou",
+      "decided": "Besloten",
+      "files": "Bestanden",
+      "counts": "{messages, plural, one {# bericht} other {# berichten}}{people, plural, =0 {} one { van # persoon} other { van # mensen}}"
+    },
+    "work": {
+      "heading": "Agent aan het werk",
+      "works": "{name} is bezig",
+      "then": "Daarna:",
+      "add": "Toevoegen",
+      "addHint": "Zeg {name} waar rekening mee te houden",
+      "send": "Verzenden",
+      "stop": "Stoppen"
+    },
+    "call": {
+      "start": "Spraakoproep starten",
+      "join": "Deelnemen",
+      "joinWith": "{count, plural, one {Deelnemen aan oproep met # persoon} other {Deelnemen aan oproep met # mensen}}",
+      "in": "Spraakoproep in {name}",
+      "connecting": "Verbinden…",
+      "alone": "Wachten op anderen",
+      "unreachable": "Geen geluid met {names}. Jullie netwerken bereiken elkaar niet; een beheerder kan een oproeprelay instellen.",
+      "mute": "Dempen",
+      "unmute": "Dempen uit",
+      "notes": "Notities",
+      "notesHint": "Wat jullie afspreken. Het blijft als besluit in de ruimte.",
+      "leave": "Verlaten",
+      "microphone": "De microfoon is niet beschikbaar. Sta hem toe in de browser en neem opnieuw deel.",
+      "dropped": "De verbinding met de oproep is verbroken. Neem opnieuw deel."
+    },
+    "direct": {
+      "heading": "Directe berichten",
+      "new": "Nieuw direct bericht",
+      "none": "Nog geen gesprekken",
+      "hint": "Alleen jullie twee lezen het.",
+      "find": "Persoon zoeken",
+      "nobody": "Niemand met die naam.",
+      "write": "Bericht sturen",
+      "between": "Alleen jullie twee"
     }
   }
 }

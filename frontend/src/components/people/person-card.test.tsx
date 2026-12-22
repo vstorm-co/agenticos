@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,10 +7,16 @@ import type { PersonCard as Card } from "@/lib/people-api";
 import { ApiError } from "@/lib/api-client";
 import { useOrgStore } from "@/stores";
 
-const http = vi.hoisted(() => ({ get: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
   apiClient: http,
+}));
+
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
 }));
 
 const NOW = new Date("2026-12-09T12:00:00Z");
@@ -134,6 +140,26 @@ describe("PersonCard", () => {
     expect(await screen.findByText("No projects you both work in.")).toBeInTheDocument();
     expect(screen.queryByText(/local time/)).not.toBeInTheDocument();
     expect(screen.queryByText("Head of sales")).not.toBeInTheDocument();
+  });
+
+  it("opens the reader's own conversation with them", async () => {
+    answer(ANNA);
+    const read = http.get.getMockImplementation()!;
+    http.get.mockImplementation(async (path: string) =>
+      path === "/me/permissions"
+        ? {
+            permissions: [
+              { permission: "members:view", scope: "all" },
+              { permission: "rooms:create", scope: "all" },
+            ],
+          }
+        : read(path),
+    );
+    http.post.mockResolvedValue({ id: "d-1" });
+    draw();
+    fireEvent.click(await screen.findByRole("button", { name: "Message" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/room?id=d-1"));
+    expect(http.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "anna" });
   });
 
   it("leaves out a time zone the browser does not know", async () => {

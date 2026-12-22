@@ -4947,7 +4947,8 @@
           "someone": "Biri",
           "group": "Grup: {name}",
           "agent": "Agent: {name}",
-          "project": "Proje: {name}"
+          "project": "Proje: {name}",
+          "room": "Oda: {name}"
         },
         "records": "{count, plural, one {# kayıt} other {# kayıt}}",
         "untitled": "Başlıksız",
@@ -12810,7 +12811,9 @@
       "documentPictureFrom": "{document}, sayfa {page}",
       "resultHidden": "Sonuç gizli",
       "hiddenFromOthers": "Diğerlerinden gizli",
-      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli",
+      "startingPoll": "Oylama hazırlıyor",
+      "startedPoll": "Oylama hazırladı"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -14791,6 +14794,11 @@
       "trustsAgent": "Agent'a güvenir",
       "kind": "{kind, select, capability {Capabilities} skill {Skill'ler} context {Bağlam dosyaları} knowledge {Bilgi tabanları} table {Tablolar} delegate {Delege agent'lar} remote_agent {Uzak agent'lar} platform {Platform} mcp_account {MCP hesapları} chat_connection {Sohbet bağlantıları} phone {Telefon} terminal_account {Terminal hesapları} terminal_credential {Terminal kimlik bilgileri} event_source {Olay kaynağı} other {Diğer}}",
       "unnamed": "Artık kullanılamıyor"
+    },
+    "roomPost": {
+      "label": "Bir odada paylaş",
+      "hint": "Odadaki herkes yanıtı okur. Siz odada olduğunuz sürece paylaşılır.",
+      "none": "Oda yok"
     }
   },
   "teams": {
@@ -29750,6 +29758,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 kişi} other {# kişi}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
       "addAgent": "Agent ekle"
+    },
+    "keeps": {
+      "heading": "Bu odada saklananlar",
+      "title": "{name} içinde saklananlar",
+      "count": {
+        "pins": "{count, plural, one {# sabit} other {# sabit}}",
+        "decisions": "{count, plural, one {# karar} other {# karar}}",
+        "tasks": "{count, plural, one {# görev} other {# görev}}",
+        "scheduled": "{count, plural, one {# gönderilecek} other {# gönderilecek}}"
+      },
+      "tab": {
+        "pins": "Sabitlenen",
+        "decisions": "Kararlar",
+        "tasks": "Görevler",
+        "scheduled": "Gönderilecek"
+      },
+      "empty": {
+        "pins": "Sabitlenen yok. Bir mesajı menüsünden sabitleyin.",
+        "decisions": "Henüz karar yok. Bir mesajın menüsünden kaydedin.",
+        "tasks": "Henüz görev yok. Bir mesajın menüsünden oluşturun.",
+        "scheduled": "Gönderilmeyi bekleyen mesajınız yok."
+      },
+      "by": {
+        "pin": "{name} sabitledi",
+        "decision": "{name} kaydetti"
+      },
+      "remove": "Kaldır: {text}",
+      "decided": "Karar:",
+      "pinned": "Sabitlendi",
+      "pin": "Odada sabitle",
+      "unpin": "Sabitlemeyi kaldır"
+    },
+    "decision": {
+      "title": "Karar olarak kaydet",
+      "hint": "Neyde anlaşıldığını yazın. Odadaki herkes sonra bulabilir.",
+      "label": "Neyde anlaşıldı",
+      "save": "Kaydet",
+      "undo": "Artık karar değil"
+    },
+    "task": {
+      "title": "Görev oluştur",
+      "hint": "Oda, görevin kimde olduğunu ve durumunu görür.",
+      "agentHint": "Agent sizin erişiminizle hemen başlar. Sonucu siz incelersiniz; oda durumu görür.",
+      "what": "Yapılacak iş",
+      "who": "Kim yapacak",
+      "people": "Kişiler",
+      "agents": "Agent'lar",
+      "make": "Oluştur",
+      "has": "{name} yapıyor",
+      "change": "{title}: {status}. Durumu değiştir",
+      "status": {
+        "planned": "Yapılacak",
+        "in_progress": "Sürüyor",
+        "waiting_for_user": "İncelenecek",
+        "blocked": "Engellendi",
+        "done": "Bitti",
+        "cancelled": "İptal"
+      }
+    },
+    "poll": {
+      "title": "Oylama başlat",
+      "hint": "Odadaki herkes oy verir ve kimin neyi seçtiğini görür.",
+      "question": "Soru",
+      "answers": "Yanıtlar",
+      "answer": "Yanıt {number}",
+      "repeated": "İki yanıt aynı.",
+      "addAnswer": "Yanıt ekle",
+      "allowSeveral": "Birden çok yanıt seçilebilir",
+      "ask": "Başlat",
+      "chosenBy": "{count, plural, one {# oy: {names}} other {# oy: {names}}}",
+      "voted": "{count, plural, one {# kişi oy verdi} other {# kişi oy verdi}}",
+      "closed": "Kapandı",
+      "several": "Birden çok seçim",
+      "close": "Oylamayı bitir"
+    },
+    "later": {
+      "title": "Sonra gönder",
+      "when": "Ne zaman",
+      "send": "Zamanla",
+      "scheduled": "Mesaj o zaman gönderilecek.",
+      "noFiles": "Dosyalı mesaj sonra gönderilemez.",
+      "noAgents": "Bir agent'a sonra sorulamaz. Ona bir rutin verin."
+    },
+    "search": {
+      "title": "{name} içinde ara",
+      "hint": "Mesaj ve dosyalarda ara",
+      "nothing": "Bu odada bir şey bulunamadı.",
+      "more": "Daha eskileri göster"
+    },
+    "missed": {
+      "title": "Siz yokken",
+      "dismiss": "Kapat",
+      "forYou": "Sizin için",
+      "decided": "Karar verildi",
+      "files": "Dosyalar",
+      "counts": "{messages, plural, one {# mesaj} other {# mesaj}}{people, plural, =0 {} one {, # kişiden} other {, # kişiden}}"
+    },
+    "work": {
+      "heading": "Agent çalışıyor",
+      "works": "{name} çalışıyor",
+      "then": "Sonra:",
+      "add": "Ekle",
+      "addHint": "{name} neyi dikkate almalı, yazın",
+      "send": "Gönder",
+      "stop": "Durdur"
+    },
+    "call": {
+      "start": "Sesli görüşme başlat",
+      "join": "Katıl",
+      "joinWith": "{count, plural, one {# kişilik görüşmeye katıl} other {# kişilik görüşmeye katıl}}",
+      "in": "{name} içinde sesli görüşme",
+      "connecting": "Bağlanıyor…",
+      "alone": "Diğerleri bekleniyor",
+      "unreachable": "{names} ile ses yok. Ağlarınız birbirine ulaşamıyor; bir yönetici çağrı aktarıcısı kurabilir.",
+      "mute": "Sessize al",
+      "unmute": "Sesi aç",
+      "notes": "Notlar",
+      "notesHint": "Neyde anlaştığınız. Odada karar olarak kalır.",
+      "leave": "Ayrıl",
+      "microphone": "Mikrofon kullanılamıyor. Tarayıcıda izin verip yeniden katılın.",
+      "dropped": "Görüşme bağlantısı koptu. Yeniden katılın."
+    },
+    "direct": {
+      "heading": "Doğrudan mesajlar",
+      "new": "Yeni doğrudan mesaj",
+      "none": "Henüz konuşma yok",
+      "hint": "Yalnızca ikiniz okursunuz.",
+      "find": "Kişi bul",
+      "nobody": "Bu adda kimse yok.",
+      "write": "Mesaj yaz",
+      "between": "Yalnızca ikiniz"
     }
   }
 }

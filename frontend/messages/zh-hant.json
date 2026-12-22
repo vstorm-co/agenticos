@@ -2481,7 +2481,9 @@
       "documentPictureFrom": "{document}，第 {page} 頁",
       "resultHidden": "結果已隱藏",
       "hiddenFromOthers": "對其他人隱藏",
-      "resultHiddenFromOthers": "結果對其他人隱藏"
+      "resultHiddenFromOthers": "結果對其他人隱藏",
+      "startingPoll": "正在準備投票",
+      "startedPoll": "已準備投票"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -10442,7 +10444,8 @@
           "someone": "某人",
           "group": "群組：{name}",
           "agent": "Agent：{name}",
-          "project": "專案：{name}"
+          "project": "專案：{name}",
+          "room": "聊天室：{name}"
         },
         "records": "{count, plural, other {# 條記錄}}",
         "untitled": "未命名",
@@ -12556,6 +12559,11 @@
       "trustsAgent": "信任 agent",
       "kind": "{kind, select, capability {Capability} skill {Skill} context {上下文件案} knowledge {知識庫} table {表} delegate {委託 agent} remote_agent {遠端 agent} platform {平臺} mcp_account {MCP 帳戶} chat_connection {聊天連線} phone {電話} terminal_account {終端帳戶} terminal_credential {終端憑證} event_source {事件源} other {其他}}",
       "unnamed": "已不可用"
+    },
+    "roomPost": {
+      "label": "發布到聊天室",
+      "hint": "聊天室的每個人都會看到回答。只要您在聊天室中就會發布。",
+      "none": "不發布"
     }
   },
   "portals": {
@@ -32553,6 +32561,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 個 agent} other {，# 個 agent}}",
       "addAgent": "新增 agent"
+    },
+    "keeps": {
+      "heading": "此聊天室保留的內容",
+      "title": "{name} 中保留的內容",
+      "count": {
+        "pins": "{count, plural, other {# 則釘選}}",
+        "decisions": "{count, plural, other {# 項決定}}",
+        "tasks": "{count, plural, other {# 項工作}}",
+        "scheduled": "{count, plural, other {# 則待傳送}}"
+      },
+      "tab": {
+        "pins": "釘選",
+        "decisions": "決定",
+        "tasks": "工作",
+        "scheduled": "待傳送"
+      },
+      "empty": {
+        "pins": "沒有釘選內容。可從訊息選單釘選。",
+        "decisions": "尚無決定。可從訊息選單保留。",
+        "tasks": "尚無工作。可從訊息選單建立。",
+        "scheduled": "您沒有待傳送的訊息。"
+      },
+      "by": {
+        "pin": "由 {name} 釘選",
+        "decision": "由 {name} 保留"
+      },
+      "remove": "移除：{text}",
+      "decided": "決定：",
+      "pinned": "已釘選",
+      "pin": "在聊天室釘選",
+      "unpin": "取消釘選"
+    },
+    "decision": {
+      "title": "保留為決定",
+      "hint": "寫下達成的共識。聊天室的每個人之後都能找到。",
+      "label": "達成的共識",
+      "save": "保留",
+      "undo": "不再是決定"
+    },
+    "task": {
+      "title": "建立工作",
+      "hint": "聊天室可以看到由誰負責以及進度。",
+      "agentHint": "代理會立即以您的權限開始。結果由您審閱，聊天室可看到狀態。",
+      "what": "要做什麼",
+      "who": "由誰來做",
+      "people": "人員",
+      "agents": "代理",
+      "make": "建立",
+      "has": "由 {name} 負責",
+      "change": "{title}：{status}。變更狀態",
+      "status": {
+        "planned": "待辦",
+        "in_progress": "進行中",
+        "waiting_for_user": "待審閱",
+        "blocked": "受阻",
+        "done": "已完成",
+        "cancelled": "已取消"
+      }
+    },
+    "poll": {
+      "title": "發起投票",
+      "hint": "聊天室的每個人都可投票，並看到誰選了什麼。",
+      "question": "問題",
+      "answers": "選項",
+      "answer": "選項 {number}",
+      "repeated": "有兩個相同的選項。",
+      "addAnswer": "新增選項",
+      "allowSeveral": "可選擇多個選項",
+      "ask": "發起",
+      "chosenBy": "{count, plural, other {# 票：{names}}}",
+      "voted": "{count, plural, other {# 人已投票}}",
+      "closed": "已結束",
+      "several": "可複選",
+      "close": "結束投票"
+    },
+    "later": {
+      "title": "稍後傳送",
+      "when": "時間",
+      "send": "排程",
+      "scheduled": "訊息將在該時間傳送。",
+      "noFiles": "含檔案的訊息無法稍後傳送。",
+      "noAgents": "無法稍後詢問代理。請改用例行工作。"
+    },
+    "search": {
+      "title": "在 {name} 中搜尋",
+      "hint": "搜尋訊息和檔案",
+      "nothing": "此聊天室中找不到內容。",
+      "more": "顯示更早的"
+    },
+    "missed": {
+      "title": "您離開期間",
+      "dismiss": "關閉",
+      "forYou": "與您相關",
+      "decided": "已決定",
+      "files": "檔案",
+      "counts": "{messages, plural, other {# 則訊息}}{people, plural, =0 {} other {，來自 # 人}}"
+    },
+    "work": {
+      "heading": "代理工作中",
+      "works": "{name} 正在工作",
+      "then": "接著：",
+      "add": "補充",
+      "addHint": "告訴 {name} 需要考量的內容",
+      "send": "傳送",
+      "stop": "停止"
+    },
+    "call": {
+      "start": "開始語音通話",
+      "join": "加入",
+      "joinWith": "{count, plural, other {加入 # 人的通話}}",
+      "in": "{name} 中的語音通話",
+      "connecting": "正在連線…",
+      "alone": "等待其他人",
+      "unreachable": "與 {names} 之間沒有聲音。你們的網路無法互通；管理員可以設定通話中繼。",
+      "mute": "靜音",
+      "unmute": "取消靜音",
+      "notes": "筆記",
+      "notesHint": "你們達成的共識。會以決定保留在聊天室。",
+      "leave": "離開",
+      "microphone": "麥克風無法使用。請在瀏覽器中允許後重新加入。",
+      "dropped": "通話連線已中斷。請重新加入。"
+    },
+    "direct": {
+      "heading": "私訊",
+      "new": "新私訊",
+      "none": "尚無對話",
+      "hint": "只有你們兩人可以閱讀。",
+      "find": "尋找人員",
+      "nobody": "沒有該名稱的人員。",
+      "write": "傳訊息",
+      "between": "僅你們兩人"
     }
   },
   "appWorkspace": {

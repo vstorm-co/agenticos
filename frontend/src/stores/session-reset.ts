@@ -11,6 +11,7 @@ import { useDraftCorrectionsStore } from "./draft-corrections-store";
 import { useFilePreviewStore } from "./file-preview-store";
 import { useOnboardingStore } from "./onboarding-store";
 import { useOrgStore } from "./org-store";
+import { useRoomCallStore } from "./room-call-store";
 import { useStepUpStore } from "./step-up-store";
 import { useSourcesPanelStore } from "./sources-panel-store";
 import { useTableViewStore } from "./table-view-store";
@@ -35,6 +36,8 @@ import { useWorkingStore } from "./working-store";
 export function resetTenantState(): void {
   // A sensitive action belongs to the context in which the person requested it.
   useStepUpStore.getState().settle(false);
+  // Nobody keeps listening to one organization's room from inside another.
+  useRoomCallStore.getState().leave();
   useConversationStore.getState().reset();
   useWorkOnStore.getState().resetDraft();
   useChatStore.getState().clearMessages();

@@ -25,6 +25,10 @@ export interface Room {
   unread_count: number;
   /** Whether one of those unread messages names the reader. */
   mentioned: boolean;
+  /** The other person, where this is a conversation between two; null for a room. */
+  direct: ChatPerson | null;
+  /** When the reader last opened it; null before the first time. */
+  last_read_at: string | null;
   created_at: string;
   updated_at: string | null;
 }

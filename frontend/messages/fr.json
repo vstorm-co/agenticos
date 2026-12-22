@@ -2613,7 +2613,9 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Résultat masqué",
       "hiddenFromOthers": "Masqué pour les autres",
-      "resultHiddenFromOthers": "Résultat masqué pour les autres"
+      "resultHiddenFromOthers": "Résultat masqué pour les autres",
+      "startingPoll": "Prépare un sondage",
+      "startedPoll": "A préparé un sondage"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -10291,7 +10293,8 @@
           "someone": "Quelqu’un",
           "group": "Groupe : {name}",
           "agent": "Agent : {name}",
-          "project": "Projet : {name}"
+          "project": "Projet : {name}",
+          "room": "Salon : {name}"
         },
         "records": "{count, plural, one {# enregistrement} other {# enregistrements}}",
         "untitled": "Sans titre",
@@ -12359,6 +12362,11 @@
       "trustsAgent": "Fait confiance à l’agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Fichiers de contexte} knowledge {Bases de connaissances} table {Tables} delegate {Agents délégués} remote_agent {Agents distants} platform {Plateforme} mcp_account {Comptes MCP} chat_connection {Connexions de chat} phone {Téléphone} terminal_account {Comptes terminal} terminal_credential {Identifiants terminal} event_source {Source d’événements} other {Autre}}",
       "unnamed": "N’est plus disponible"
+    },
+    "roomPost": {
+      "label": "Publier dans un salon",
+      "hint": "Tout le salon lit la réponse. Elle est publiée tant que vous êtes dans le salon.",
+      "none": "Aucun salon"
     }
   },
   "portals": {
@@ -31008,6 +31016,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Ajouter un agent"
+    },
+    "keeps": {
+      "heading": "Conservé dans ce salon",
+      "title": "Conservé dans {name}",
+      "count": {
+        "pins": "{count, plural, one {# épinglé} other {# épinglés}}",
+        "decisions": "{count, plural, one {# décision} other {# décisions}}",
+        "tasks": "{count, plural, one {# tâche} other {# tâches}}",
+        "scheduled": "{count, plural, one {# à envoyer} other {# à envoyer}}"
+      },
+      "tab": {
+        "pins": "Épinglés",
+        "decisions": "Décisions",
+        "tasks": "Tâches",
+        "scheduled": "À envoyer"
+      },
+      "empty": {
+        "pins": "Rien n'est épinglé. Épinglez un message depuis son menu.",
+        "decisions": "Aucune décision. Conservez-en une depuis le menu d'un message.",
+        "tasks": "Aucune tâche. Créez-en une depuis le menu d'un message.",
+        "scheduled": "Vous n'avez aucun message en attente d'envoi."
+      },
+      "by": {
+        "pin": "Épinglé par {name}",
+        "decision": "Conservée par {name}"
+      },
+      "remove": "Retirer : {text}",
+      "decided": "Décision :",
+      "pinned": "Épinglé",
+      "pin": "Épingler dans le salon",
+      "unpin": "Désépingler"
+    },
+    "decision": {
+      "title": "Conserver comme décision",
+      "hint": "Écrivez ce qui a été convenu. Tout le salon pourra le retrouver.",
+      "label": "Ce qui a été convenu",
+      "save": "Conserver",
+      "undo": "N'est plus une décision"
+    },
+    "task": {
+      "title": "Créer une tâche",
+      "hint": "Le salon voit qui s'en charge et où elle en est.",
+      "agentHint": "L'agent commence maintenant, avec vos accès. Vous vérifiez son résultat ; le salon voit l'état.",
+      "what": "Quoi faire",
+      "who": "Qui s'en charge",
+      "people": "Personnes",
+      "agents": "Agents",
+      "make": "Créer",
+      "has": "Confiée à {name}",
+      "change": "{title} : {status}. Changer l'état",
+      "status": {
+        "planned": "À faire",
+        "in_progress": "En cours",
+        "waiting_for_user": "À vérifier",
+        "blocked": "Bloquée",
+        "done": "Terminée",
+        "cancelled": "Annulée"
+      }
+    },
+    "poll": {
+      "title": "Lancer un sondage",
+      "hint": "Tout le salon vote et voit qui a choisi quoi.",
+      "question": "Question",
+      "answers": "Réponses",
+      "answer": "Réponse {number}",
+      "repeated": "Deux réponses sont identiques.",
+      "addAnswer": "Ajouter une réponse",
+      "allowSeveral": "Plusieurs réponses possibles",
+      "ask": "Lancer",
+      "chosenBy": "{count, plural, one {# voix : {names}} other {# voix : {names}}}",
+      "voted": "{count, plural, one {# personne a voté} other {# personnes ont voté}}",
+      "closed": "Clos",
+      "several": "Plusieurs choix possibles",
+      "close": "Clore le sondage"
+    },
+    "later": {
+      "title": "Envoyer plus tard",
+      "when": "Quand",
+      "send": "Programmer",
+      "scheduled": "Le message sera envoyé à ce moment.",
+      "noFiles": "Un message avec des fichiers ne peut pas être programmé.",
+      "noAgents": "Un agent ne peut pas être sollicité plus tard. Donnez-lui une routine."
+    },
+    "search": {
+      "title": "Rechercher dans {name}",
+      "hint": "Rechercher messages et fichiers",
+      "nothing": "Rien trouvé dans ce salon.",
+      "more": "Afficher plus ancien"
+    },
+    "missed": {
+      "title": "Pendant votre absence",
+      "dismiss": "Fermer",
+      "forYou": "Pour vous",
+      "decided": "Décidé",
+      "files": "Fichiers",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { de # personne} other { de # personnes}}"
+    },
+    "work": {
+      "heading": "Agent au travail",
+      "works": "{name} travaille",
+      "then": "Ensuite :",
+      "add": "Ajouter",
+      "addHint": "Dites à {name} ce qu'il faut prendre en compte",
+      "send": "Envoyer",
+      "stop": "Arrêter"
+    },
+    "call": {
+      "start": "Démarrer un appel vocal",
+      "join": "Rejoindre",
+      "joinWith": "{count, plural, one {Rejoindre l'appel avec # personne} other {Rejoindre l'appel avec # personnes}}",
+      "in": "Appel vocal dans {name}",
+      "connecting": "Connexion…",
+      "alone": "En attente des autres",
+      "unreachable": "Pas de son avec {names}. Vos réseaux ne se joignent pas ; un administrateur peut configurer un relais d'appel.",
+      "mute": "Couper",
+      "unmute": "Réactiver",
+      "notes": "Notes",
+      "notesHint": "Ce que vous convenez. Cela reste dans le salon comme décision.",
+      "leave": "Quitter",
+      "microphone": "Le micro n'est pas disponible. Autorisez-le dans le navigateur, puis rejoignez à nouveau.",
+      "dropped": "La connexion à l'appel a été perdue. Rejoignez à nouveau."
+    },
+    "direct": {
+      "heading": "Messages directs",
+      "new": "Nouveau message direct",
+      "none": "Aucune conversation",
+      "hint": "Vous seuls la lisez.",
+      "find": "Trouver une personne",
+      "nobody": "Personne de ce nom.",
+      "write": "Écrire",
+      "between": "Vous deux seulement"
     }
   }
 }

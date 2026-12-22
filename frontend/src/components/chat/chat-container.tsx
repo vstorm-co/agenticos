@@ -12,6 +12,7 @@ import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } f
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
+import { roomRelay } from "@/lib/room-relay";
 import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
 import {
@@ -93,7 +94,11 @@ import { useConsoleRouter } from "@/hooks/use-console-router";
 import { AnswerReader, ReaderContext, supportsReader, type Reader } from "./answer-reader";
 import { TurnList, useChatTurns } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
+import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
+import { RoomKeeps } from "@/components/rooms/room-keeps";
+import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
+import { RoomWorkBar } from "@/components/rooms/room-work-bar";
 import { useRooms } from "@/hooks/use-rooms";
 import { RoomApproval } from "./room-approval";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
@@ -596,6 +601,8 @@ export function ChatContainer({
     retryQueued,
     resumeQueued,
     sendQueuedNow,
+    canAddToTurn,
+    addToTurn,
     moveQueued,
     clearQueued,
     steers,
@@ -1149,6 +1156,7 @@ export function ChatContainer({
         onRetryQueued={retryQueued}
         onResumeQueued={resumeQueued}
         onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
+        onAddToTurn={canAddToTurn ? addToTurn : undefined}
         onMoveQueued={moveQueued}
         transcriptRef={transcriptRef}
         bindScroller={bindScroller}
@@ -1337,6 +1345,8 @@ interface ChatUIProps {
   pendingConnection?: ConnectionRequest | null;
   onConnectionResponse?: (connected: boolean) => void;
   onStop?: () => void;
+  /** Tell the agent at work in this room something, whoever asked it. */
+  onAddToTurn?: (text: string) => void;
   isStopping?: boolean;
   isFollowingOtherTurn?: boolean;
   canStopParked?: boolean;
@@ -1459,6 +1469,7 @@ function ChatUIContent({
   pendingConnection,
   onConnectionResponse,
   onStop,
+  onAddToTurn,
   isStopping = false,
   isFollowingOtherTurn = false,
   canStopParked = false,
@@ -1640,18 +1651,28 @@ function ChatUIContent({
   const roomPage = useRoomPage();
   const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
   const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
+  const keeps = useRoomMessageActions(room && !room.is_archived && !readOnly ? room.id : undefined);
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;
     return {
       roomId: conversationId ?? undefined,
       myId: authUser?.id,
       canModerate: room?.my_role === "owner",
+      keep: keeps.forMessage,
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
     };
-  }, [threads, conversationId, presentIds, roomApproval, authUser?.id, room?.my_role]);
+  }, [
+    threads,
+    conversationId,
+    presentIds,
+    roomApproval,
+    authUser?.id,
+    room?.my_role,
+    keeps.forMessage,
+  ]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
   const linkedRoot = inRoom
@@ -1816,6 +1837,10 @@ function ChatUIContent({
   // The rail's ticks, built from the transcript already on screen rather than
   // from a query of its own: one list, drawn twice.
   const { agents: knownAgents } = useAgents({ includeArchived: true });
+  const relay = useMemo(
+    () => (inRoom && !compact ? roomRelay(messages, knownAgents) : null),
+    [inRoom, compact, messages, knownAgents],
+  );
   // The agent this thread is addressed to, which is the one handing work out.
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const roomDropArea = useRef<HTMLDivElement>(null);
@@ -2053,6 +2078,8 @@ function ChatUIContent({
               onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
             />
           )}
+          {room && !compact && <RoomKeeps room={room} />}
+          {keeps.dialogs}
           <div
             ref={bindScroller}
             data-chat-scroller
@@ -2163,6 +2190,7 @@ function ChatUIContent({
                   {forkedFrom && onOpenForkSource && (
                     <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
                   )}
+                  {room && !compact && <RoomCatchUp key={room.id} room={room} />}
                   <QuestionInteractionContext value={questionInteraction}>
                     <RoomThreadsContext value={roomThreads}>
                       <ReaderContext value={allowReader ? reader : null}>
@@ -2389,10 +2417,20 @@ function ChatUIContent({
                   />
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
+                {relay && (
+                  <RoomWorkBar
+                    holder={relay.holder}
+                    next={relay.next}
+                    // Watching a turn that names no way to stop it only stops the watching.
+                    onStop={isFollowingOtherTurn ? undefined : onStop}
+                    stopping={isStopping}
+                    onAdd={onAddToTurn}
+                  />
+                )}
                 {/* Right over the box the reply is written in, where a messenger says it. */}
                 <TypingIndicator
                   people={typing}
-                  answering={inRoom ? answering(messages, knownAgents) : undefined}
+                  answering={inRoom && !relay ? answering(messages, knownAgents) : undefined}
                 />
                 {/* `@container`, so the composer and the line under it change shape
                 on their own width rather than on the window's. They are not the
@@ -2555,6 +2593,7 @@ function ChatUIContent({
                                 }
                                 mentionRequest={mentionRequest}
                                 roomId={inRoom ? (conversationId ?? undefined) : undefined}
+                                roomTools={inRoom && !compact}
                                 dropArea={threadRoot ? roomDropArea : undefined}
                                 disabled={
                                   isStopping ||

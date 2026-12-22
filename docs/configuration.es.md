@@ -1,5 +1,5 @@
 ---
-source_sha: "53864f85d828"
+source_sha: "e4de5e62c334"
 ---
 
 # Configuración { #configuration }
@@ -1445,6 +1445,9 @@ Los cambios de miembros y de configuración de la sala comparten un límite de 3
 | `ROOMS_MAX_PER_MEMBER` | `50` | Salas que una persona puede crear en una organización. Salir o transferir la propiedad no libera una plaza. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Salas que puede conservar la organización, incluidas las privadas y las archivadas. Al eliminar una sala queda una plaza libre en ambas cuotas. |
 | `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reservados para mensajes entre personas en todas las salas de la organización. Cuentan el texto, el ID de cliente y los nombres mencionados en UTF-8, el tamaño original de los adjuntos y 1 KiB por cada mensaje, mención y archivo adjunto. Reenviar un mensaje guardado no consume más espacio. Eliminar la sala libera la reserva. |
+| `ROOM_CALL_STUN_URLS` | `[]` | Lista JSON de servidores STUN para las llamadas de voz en salas, como `["stun:stun.example.com:3478"]`. Indican a un navegador su propia dirección pública. Vacía por defecto, porque un servidor STUN público conoce la dirección de quienes entran en una llamada. |
+| `ROOM_CALL_TURN_URLS` | `[]` | Lista JSON de retransmisores TURN para navegadores cuyas redes no se alcanzan directamente. Solo se usa junto con el secreto. |
+| `ROOM_CALL_TURN_SECRET` | vacío | El secreto compartido del retransmisor (`static-auth-secret` en coturn). Se queda en el servidor; cada navegador recibe una contraseña creada a partir de él que caduca a las seis horas. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Todas las rutas de `auth.py` — login, registro, refresh y las rutas de petición y verificación del restablecimiento y del enlace mágico. Se cuenta **por IP y, donde el cuerpo lleve una, por dirección enviada**. Ver más abajo |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Por dirección, y **dos contadores separados de este tamaño**: uno para `widget.js`, otro para la admisión — el `/config` del widget más el handshake del socket de cualquiera de las dos superficies. Ver más abajo |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | La configuración de una página alojada, **por página** — y su logo, en un contador propio. El [formulario](workflows.md#from-a-form) de un workflow se lee en un contador de este tamaño por formulario. Ver más abajo |

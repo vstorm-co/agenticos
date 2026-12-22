@@ -1614,7 +1614,9 @@
       "documentPictureFrom": "{document}, strona {page}",
       "resultHidden": "Wynik ukryty",
       "hiddenFromOthers": "Ukryte przed innymi",
-      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi",
+      "startingPoll": "Przygotowuje głosowanie",
+      "startedPoll": "Przygotował głosowanie"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -5289,7 +5291,8 @@
           "someone": "Ktoś",
           "group": "Grupa: {name}",
           "agent": "Agent: {name}",
-          "project": "Projekt: {name}"
+          "project": "Projekt: {name}",
+          "room": "Pokój: {name}"
         },
         "records": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
         "untitled": "Bez tytułu",
@@ -11560,6 +11563,11 @@
       "trustsAgent": "Ufa agentowi",
       "kind": "{kind, select, capability {Capabilities} skill {Skille} context {Pliki kontekstu} knowledge {Bazy wiedzy} table {Tabele} delegate {Agenci-delegaci} remote_agent {Zdalni agenci} platform {Platforma} mcp_account {Konta MCP} chat_connection {Połączenia czatu} phone {Telefon} terminal_account {Konta terminala} terminal_credential {Dane dostępowe terminala} event_source {Źródło zdarzeń} other {Inne}}",
       "unnamed": "Już niedostępne"
+    },
+    "roomPost": {
+      "label": "Napisz w pokoju",
+      "hint": "Odpowiedź przeczyta każdy w pokoju. Będzie tam trafiać, dopóki jesteś w pokoju.",
+      "none": "Bez pokoju"
     }
   },
   "portals": {
@@ -32736,6 +32744,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}",
       "addAgent": "Dodaj agenta"
+    },
+    "keeps": {
+      "heading": "Zachowane w tym pokoju",
+      "title": "Zachowane w {name}",
+      "count": {
+        "pins": "{count, plural, one {# przypięta} few {# przypięte} many {# przypiętych} other {# przypiętych}}",
+        "decisions": "{count, plural, one {# decyzja} few {# decyzje} many {# decyzji} other {# decyzji}}",
+        "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadań}}",
+        "scheduled": "{count, plural, one {# do wysłania} few {# do wysłania} many {# do wysłania} other {# do wysłania}}"
+      },
+      "tab": {
+        "pins": "Przypięte",
+        "decisions": "Decyzje",
+        "tasks": "Zadania",
+        "scheduled": "Do wysłania"
+      },
+      "empty": {
+        "pins": "Nic nie jest przypięte. Przypnij wiadomość z jej menu.",
+        "decisions": "Nie ma jeszcze decyzji. Zapisz ją z menu wiadomości.",
+        "tasks": "Nie ma jeszcze zadań. Utwórz je z menu wiadomości.",
+        "scheduled": "Nie masz wiadomości czekających na wysłanie."
+      },
+      "by": {
+        "pin": "Przypięte przez: {name}",
+        "decision": "Zapisane przez: {name}"
+      },
+      "remove": "Usuń: {text}",
+      "decided": "Decyzja:",
+      "pinned": "Przypięte",
+      "pin": "Przypnij w pokoju",
+      "unpin": "Odepnij"
+    },
+    "decision": {
+      "title": "Zapisz jako decyzję",
+      "hint": "Napisz, co ustalono. Każdy w pokoju znajdzie to później.",
+      "label": "Co ustalono",
+      "save": "Zapisz",
+      "undo": "To już nie decyzja"
+    },
+    "task": {
+      "title": "Zrób z tego zadanie",
+      "hint": "Pokój widzi, kto je ma i na jakim jest etapie.",
+      "agentHint": "Agent zaczyna od razu, z Twoim dostępem. Wynik trafi do Ciebie do sprawdzenia, a pokój widzi status.",
+      "what": "Co zrobić",
+      "who": "Kto to zrobi",
+      "people": "Osoby",
+      "agents": "Agents",
+      "make": "Utwórz zadanie",
+      "has": "Ma je {name}",
+      "change": "{title}: {status}. Zmień status",
+      "status": {
+        "planned": "Do zrobienia",
+        "in_progress": "W toku",
+        "waiting_for_user": "Do sprawdzenia",
+        "blocked": "Zablokowane",
+        "done": "Zrobione",
+        "cancelled": "Anulowane"
+      }
+    },
+    "poll": {
+      "title": "Zrób głosowanie",
+      "hint": "Każdy w pokoju głosuje i widzi, kto co wybrał.",
+      "question": "Pytanie",
+      "answers": "Odpowiedzi",
+      "answer": "Odpowiedź {number}",
+      "repeated": "Dwie odpowiedzi są takie same.",
+      "addAnswer": "Dodaj odpowiedź",
+      "allowSeveral": "Można wybrać kilka odpowiedzi",
+      "ask": "Rozpocznij",
+      "chosenBy": "{count, plural, one {# głos: {names}} few {# głosy: {names}} many {# głosów: {names}} other {# głosów: {names}}}",
+      "voted": "{count, plural, one {Głosowała # osoba} few {Głosowały # osoby} many {Głosowało # osób} other {Głosowało # osoby}}",
+      "closed": "Zakończone",
+      "several": "Można wybrać kilka",
+      "close": "Zakończ głosowanie"
+    },
+    "later": {
+      "title": "Wyślij później",
+      "when": "Kiedy",
+      "send": "Zaplanuj",
+      "scheduled": "Wiadomość zostanie wtedy wysłana.",
+      "noFiles": "Wiadomości z plikami nie można wysłać później.",
+      "noAgents": "Agenta nie można zapytać później. Ustaw mu rutynę."
+    },
+    "search": {
+      "title": "Szukaj w {name}",
+      "hint": "Szukaj w wiadomościach i plikach",
+      "nothing": "Nic nie znaleziono w tym pokoju.",
+      "more": "Pokaż starsze"
+    },
+    "missed": {
+      "title": "Co Cię ominęło",
+      "dismiss": "Zamknij",
+      "forYou": "Do Ciebie",
+      "decided": "Ustalono",
+      "files": "Pliki",
+      "counts": "{messages, plural, one {# wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}{people, plural, =0 {} one { od # osoby} few { od # osób} many { od # osób} other { od # osoby}}"
+    },
+    "work": {
+      "heading": "Agent pracuje",
+      "works": "{name} pracuje",
+      "then": "Potem:",
+      "add": "Dopisz",
+      "addHint": "Dopisz, co {name} ma uwzględnić",
+      "send": "Wyślij",
+      "stop": "Zatrzymaj"
+    },
+    "call": {
+      "start": "Zacznij rozmowę głosową",
+      "join": "Dołącz",
+      "joinWith": "{count, plural, one {Dołącz do rozmowy, jest w niej # osoba} few {Dołącz do rozmowy, są w niej # osoby} many {Dołącz do rozmowy, jest w niej # osób} other {Dołącz do rozmowy, jest w niej # osoby}}",
+      "in": "Rozmowa głosowa w {name}",
+      "connecting": "Łączenie…",
+      "alone": "Czekasz na innych",
+      "unreachable": "Brak dźwięku z: {names}. Wasze sieci się nie łączą; administrator może ustawić serwer pośredniczący.",
+      "mute": "Wycisz",
+      "unmute": "Włącz mikrofon",
+      "notes": "Notatki",
+      "notesHint": "Co ustalacie. Zostanie w pokoju jako decyzja.",
+      "leave": "Wyjdź",
+      "microphone": "Mikrofon jest niedostępny. Zezwól na niego w przeglądarce i dołącz ponownie.",
+      "dropped": "Utracono połączenie z rozmową. Dołącz ponownie."
+    },
+    "direct": {
+      "heading": "Rozmowy 1:1",
+      "new": "Nowa rozmowa 1:1",
+      "none": "Nie ma jeszcze rozmów",
+      "hint": "Czytacie ją tylko Wy dwoje.",
+      "find": "Znajdź osobę",
+      "nobody": "Nie ma nikogo o takiej nazwie.",
+      "write": "Napisz",
+      "between": "Tylko Wy dwoje"
     }
   }
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, Clock3, Folder } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { MessagePerson } from "@/components/people/message-person";
 import { PersonFace } from "@/components/chat/person-face";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { usePresenceLabel } from "@/components/presence/use-presence-label";
@@ -87,6 +88,7 @@ function CardBody({
           {t("localTime", { time: localTime })}
         </p>
       )}
+      <MessagePerson userId={person.user_id} />
       <div className="border-border space-y-1.5 border-t pt-3">
         <p className="text-muted-foreground text-xs font-medium">{t("sharedProjects")}</p>
         {person.shared_projects.length === 0 ? (

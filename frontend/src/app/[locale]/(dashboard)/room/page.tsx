@@ -108,7 +108,7 @@ function RoomWorkspace() {
         )}
         <div
           className={cn(
-            "relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20",
+            "relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20 max-md:has-[[data-room-keeps]]:[&_[data-transcript]]:pt-3",
             !id && "max-md:hidden",
           )}
         >

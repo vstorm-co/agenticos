@@ -2661,7 +2661,9 @@
       "documentPictureFrom": "{document}, Seite {page}",
       "resultHidden": "Ergebnis verborgen",
       "hiddenFromOthers": "Vor anderen verborgen",
-      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen"
+      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen",
+      "startingPoll": "Bereitet eine Umfrage vor",
+      "startedPoll": "Umfrage vorbereitet"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -10023,7 +10025,8 @@
           "someone": "Jemand",
           "group": "Gruppe: {name}",
           "agent": "Agent: {name}",
-          "project": "Projekt: {name}"
+          "project": "Projekt: {name}",
+          "room": "Raum: {name}"
         },
         "records": "{count, plural, one {# Eintrag} other {# Einträge}}",
         "untitled": "Ohne Titel",
@@ -12763,6 +12766,11 @@
       "trustsAgent": "Vertraut dem Agenten",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Kontextdateien} knowledge {Wissensdatenbanken} table {Tabellen} delegate {Delegierte Agenten} remote_agent {Entfernte Agenten} platform {Plattform} mcp_account {MCP-Konten} chat_connection {Chat-Verbindungen} phone {Telefon} terminal_account {Terminal-Konten} terminal_credential {Terminal-Zugangsdaten} event_source {Ereignisquelle} other {Sonstige}}",
       "unnamed": "Nicht mehr verfügbar"
+    },
+    "roomPost": {
+      "label": "In einem Raum posten",
+      "hint": "Alle im Raum lesen die Antwort. Sie wird gepostet, solange du im Raum bist.",
+      "none": "Kein Raum"
     }
   },
   "portals": {
@@ -32283,6 +32291,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}",
       "addAgent": "Agent hinzufügen"
+    },
+    "keeps": {
+      "heading": "In diesem Raum festgehalten",
+      "title": "Festgehalten in {name}",
+      "count": {
+        "pins": "{count, plural, one {# angeheftet} other {# angeheftet}}",
+        "decisions": "{count, plural, one {# Entscheidung} other {# Entscheidungen}}",
+        "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+        "scheduled": "{count, plural, one {# geplant} other {# geplant}}"
+      },
+      "tab": {
+        "pins": "Angeheftet",
+        "decisions": "Entscheidungen",
+        "tasks": "Aufgaben",
+        "scheduled": "Geplant"
+      },
+      "empty": {
+        "pins": "Nichts angeheftet. Hefte eine Nachricht über ihr Menü an.",
+        "decisions": "Noch keine Entscheidungen. Halte eine über das Menü einer Nachricht fest.",
+        "tasks": "Noch keine Aufgaben. Erstelle eine über das Menü einer Nachricht.",
+        "scheduled": "Du hast keine geplanten Nachrichten."
+      },
+      "by": {
+        "pin": "Angeheftet von {name}",
+        "decision": "Festgehalten von {name}"
+      },
+      "remove": "Entfernen: {text}",
+      "decided": "Entscheidung:",
+      "pinned": "Angeheftet",
+      "pin": "Im Raum anheften",
+      "unpin": "Loslösen"
+    },
+    "decision": {
+      "title": "Als Entscheidung festhalten",
+      "hint": "Schreibe, was vereinbart wurde. Alle im Raum finden es später.",
+      "label": "Was vereinbart wurde",
+      "save": "Festhalten",
+      "undo": "Keine Entscheidung mehr"
+    },
+    "task": {
+      "title": "Aufgabe erstellen",
+      "hint": "Der Raum sieht, wer sie hat und wie weit sie ist.",
+      "agentHint": "Der Agent beginnt sofort, mit deinem Zugriff. Das Ergebnis prüfst du; der Raum sieht den Status.",
+      "what": "Was zu tun ist",
+      "who": "Wer es macht",
+      "people": "Personen",
+      "agents": "Agents",
+      "make": "Erstellen",
+      "has": "Bei {name}",
+      "change": "{title}: {status}. Status ändern",
+      "status": {
+        "planned": "Offen",
+        "in_progress": "In Arbeit",
+        "waiting_for_user": "Zu prüfen",
+        "blocked": "Blockiert",
+        "done": "Erledigt",
+        "cancelled": "Abgebrochen"
+      }
+    },
+    "poll": {
+      "title": "Umfrage starten",
+      "hint": "Alle im Raum stimmen ab und sehen, wer was gewählt hat.",
+      "question": "Frage",
+      "answers": "Antworten",
+      "answer": "Antwort {number}",
+      "repeated": "Zwei Antworten sind gleich.",
+      "addAnswer": "Antwort hinzufügen",
+      "allowSeveral": "Mehrere Antworten möglich",
+      "ask": "Starten",
+      "chosenBy": "{count, plural, one {# Stimme: {names}} other {# Stimmen: {names}}}",
+      "voted": "{count, plural, one {# Person hat abgestimmt} other {# Personen haben abgestimmt}}",
+      "closed": "Beendet",
+      "several": "Mehrere möglich",
+      "close": "Umfrage beenden"
+    },
+    "later": {
+      "title": "Später senden",
+      "when": "Wann",
+      "send": "Planen",
+      "scheduled": "Die Nachricht wird dann gesendet.",
+      "noFiles": "Eine Nachricht mit Dateien kann nicht später gesendet werden.",
+      "noAgents": "Ein Agent kann nicht später gefragt werden. Gib ihm eine Routine."
+    },
+    "search": {
+      "title": "{name} durchsuchen",
+      "hint": "Nachrichten und Dateien durchsuchen",
+      "nothing": "Nichts in diesem Raum gefunden.",
+      "more": "Ältere anzeigen"
+    },
+    "missed": {
+      "title": "Während du weg warst",
+      "dismiss": "Schließen",
+      "forYou": "Für dich",
+      "decided": "Entschieden",
+      "files": "Dateien",
+      "counts": "{messages, plural, one {# Nachricht} other {# Nachrichten}}{people, plural, =0 {} one { von # Person} other { von # Personen}}"
+    },
+    "work": {
+      "heading": "Agent bei der Arbeit",
+      "works": "{name} arbeitet",
+      "then": "Danach:",
+      "add": "Ergänzen",
+      "addHint": "Sag {name}, was zu beachten ist",
+      "send": "Senden",
+      "stop": "Stoppen"
+    },
+    "call": {
+      "start": "Sprachanruf starten",
+      "join": "Beitreten",
+      "joinWith": "{count, plural, one {Anruf mit # Person beitreten} other {Anruf mit # Personen beitreten}}",
+      "in": "Sprachanruf in {name}",
+      "connecting": "Verbindung…",
+      "alone": "Warten auf andere",
+      "unreachable": "Kein Ton mit {names}. Eure Netze erreichen sich nicht; ein Administrator kann ein Anruf-Relay einrichten.",
+      "mute": "Stumm",
+      "unmute": "Ton an",
+      "notes": "Notizen",
+      "notesHint": "Was ihr vereinbart. Es bleibt als Entscheidung im Raum.",
+      "leave": "Verlassen",
+      "microphone": "Das Mikrofon ist nicht verfügbar. Erlaube es im Browser und tritt erneut bei.",
+      "dropped": "Die Verbindung zum Anruf ist abgebrochen. Tritt erneut bei."
+    },
+    "direct": {
+      "heading": "Direktnachrichten",
+      "new": "Neue Direktnachricht",
+      "none": "Noch keine Unterhaltungen",
+      "hint": "Nur ihr beide lest sie.",
+      "find": "Person suchen",
+      "nobody": "Niemand mit diesem Namen.",
+      "write": "Nachricht schreiben",
+      "between": "Nur ihr beide"
     }
   }
 }

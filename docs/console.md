@@ -1401,6 +1401,34 @@ Choose the smiley in the composer to insert emoji. Use a message's actions to re
 
 A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
 
+### What a room keeps { #room-keeps }
+
+A message's actions include what the room should not lose. **Pin in the room** keeps a message, with its files and links, at hand. **Keep as a decision** asks for one sentence saying what was agreed and records who kept it and when. **Make a task** gives the message to a person in the room or to an agent, and the message shows who has it and where it stands. A line under the room's name counts what is pinned, decided, still to do and waiting to be sent. Select a count to open the list; every entry leads back to its message.
+
+A task given to an agent starts at once, with your access and budget. Its result comes to you to review. The room sees the status, not the result, until you share it. The room's tasks are also a board in [Tables](virtual-tables.md), which only the room's members see. Anybody in the room can pin, decide and change a task's status.
+
+- **Start a poll**, beside the message box, asks the room to vote. Choose up to ten answers, and whether people may choose several. Everybody sees who chose what, and can change their vote until the poll ends. Whoever asked it, or an owner of the room, ends it. An agent asked in the room can put a poll under its answer. A vote never approves an action.
+- **Send later** appears once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
+- **Search messages and files** in the room's header finds messages and file names that hold every word you type. A result opens in its place in the room.
+
+When you come back after eight hours or more, or to ten or more unread messages, the room opens with **While you were away**: what was decided, the messages that name you, your open tasks, a poll you have not answered, and the files shared. It quotes the room; no model writes it.
+
+### An agent at work in a room { #room-work }
+
+Everybody in the room sees the steps of an agent as it works. Over the message box a line says which agent has the work and which ones named in the same message answer next. When an agent passes the work to another in the same thread, the line follows it. Anybody in the room can **Stop** the agent or **Add** something, which it reads at its next step under the name of whoever wrote it. The agent keeps working with the access of the person who asked it, and adding something approves nothing.
+
+A [routine](triggers.md) can post its answers in a room, for example a plan every Monday morning. Choose the room under **Post in a room**. The routine posts there for as long as the person who made it is in the room. If somebody else edits the routine, it stops posting.
+
+### Voice calls in a room { #room-calls }
+
+The phone button in a room's header starts a voice call, or joins the one going on. Nothing is scheduled, and up to eight people can take part. The call stays with you on other pages of the console until you leave it or close the tab. **Notes** is one text everybody in the call writes in. When the last person leaves, the room gets a message with who took part and for how long, and the notes are kept as a decision.
+
+The sound goes directly between the browsers. The platform does not record or hear it. Between different networks, browsers often need help to reach each other; an administrator sets that up with the [`ROOM_CALL_*` settings](configuration.md#rate-limiting). Without it, a call can work in one office and stay silent between two; the call then says with whom there is no sound.
+
+### Direct messages { #direct-messages }
+
+**Direct messages**, under the rooms, are conversations with one colleague. Start one with the plus beside the heading, or with **Message** on a person's card. It is a private room of exactly two, so everything above works in it, but nobody can be added and nobody can leave. There is one per pair, and it does not count toward the room limits. Starting one needs `rooms:create`.
+
 ## Activity { #activity }
 
 Open **Runs → RAG & summaries** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.

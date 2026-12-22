@@ -1,0 +1,34 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { MessageCircle } from "lucide-react";
+
+import { Button } from "@/components/ui";
+import { useConsoleRouter } from "@/hooks/use-console-router";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useDirectRoom } from "@/hooks/use-room-activity";
+import { roomHref } from "@/lib/room-links";
+import { useAuthStore } from "@/stores/auth-store";
+import { Perm } from "@/types/permissions";
+
+/** Opens the reader's own conversation with somebody, from their card. */
+export function MessagePerson({ userId }: { userId: string }) {
+  const t = useTranslations("rooms.direct");
+  const router = useConsoleRouter();
+  const me = useAuthStore((state) => state.user?.id);
+  const { can } = usePermissions();
+  const direct = useDirectRoom();
+  if (userId === me || !can(Perm.roomsCreate)) return null;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={direct.isPending}
+      className="touch:min-h-11 w-full"
+      onClick={() => direct.mutate(userId, { onSuccess: (room) => router.push(roomHref(room.id)) })}
+    >
+      <MessageCircle aria-hidden />
+      {t("write")}
+    </Button>
+  );
+}

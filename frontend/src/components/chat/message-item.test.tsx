@@ -23,6 +23,12 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // The MCP connections a step is named from. `MessageItem` reads them once per turn
 // and hands them to each step, so a public surface can render the same step without
 // a session - the fetch would need one, and a query client to run it in.
+// Its own test proves what a room keeps under a message; here only that it is drawn.
+vi.mock("@/components/rooms/message-keeps", () => ({
+  MessageKeeps: ({ messageId }: { messageId: string }) => (
+    <div data-testid="keeps">{messageId}</div>
+  ),
+}));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [] }), useMcpToolServers: () => [] }));
 // Anna (u-2) has the console open; nobody else is known.

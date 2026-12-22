@@ -16,6 +16,8 @@ export function room(overrides: Partial<Room> = {}): Room {
     my_role: "member",
     unread_count: 0,
     mentioned: false,
+    direct: null,
+    last_read_at: null,
     created_at: "2026-12-14T00:00:00Z",
     updated_at: null,
     ...overrides,

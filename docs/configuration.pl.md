@@ -1,5 +1,5 @@
 ---
-source_sha: "53864f85d828"
+source_sha: "e4de5e62c334"
 ---
 
 # Konfiguracja { #configuration }
@@ -1416,6 +1416,9 @@ Zmiany członkostwa i ustawień pokoju mają wspólny limit 30 prób na osobę i
 | `ROOMS_MAX_PER_MEMBER` | `50` | Liczba pokojów, które osoba może utworzyć w jednej organizacji. Wyjście z pokoju lub przekazanie własności nie zwalnia miejsca. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Liczba pokojów przechowywanych przez organizację, w tym prywatnych i zarchiwizowanych. Usunięcie pokoju zwalnia miejsce w obu limitach. |
 | `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty zarezerwowane na wiadomości między ludźmi we wszystkich pokojach organizacji. Liczą się tekst, identyfikator klienta i nazwy wspomnianych osób w UTF-8, oryginalny rozmiar załączników oraz po 1 KiB za wiadomość, każdą wzmiankę i każdy załącznik. Ponowienie zapisanego wpisu niczego nie dolicza. Usunięcie pokoju zwalnia miejsce. |
+| `ROOM_CALL_STUN_URLS` | `[]` | Lista JSON serwerów STUN dla rozmów głosowych w pokojach, np. `["stun:stun.example.com:3478"]`. Mówią przeglądarce, jaki ma adres publiczny. Domyślnie pusta, bo publiczny serwer STUN poznaje adres każdego, kto dołącza do rozmowy. |
+| `ROOM_CALL_TURN_URLS` | `[]` | Lista JSON serwerów pośredniczących TURN dla przeglądarek, których sieci nie łączą się bezpośrednio. Używana tylko razem z sekretem. |
+| `ROOM_CALL_TURN_SECRET` | puste | Wspólny sekret serwera TURN (`static-auth-secret` w coturn). Zostaje na serwerze; każda przeglądarka dostaje utworzone z niego hasło, które wygasa po sześciu godzinach. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Każda trasa z `auth.py` — logowanie, rejestracja, odświeżenie, trasy prośby i weryfikacji dla resetu i magic linku. Liczone **per IP oraz, gdy treść go niesie, per przesłany adres**. Zobacz niżej |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Na adres, i **dwa osobne liczniki tej wielkości**: jeden dla `widget.js`, jeden dla wpuszczenia — `/config` widżetu plus handshake socketu którejkolwiek z powierzchni. Zobacz niżej |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Config hostowanej strony, **na stronę** — oraz jej logo, na osobnym liczniku. [Formularz](workflows.md#from-a-form) workflow jest odczytywany na liczniku tej wielkości, na formularz. Zobacz niżej |

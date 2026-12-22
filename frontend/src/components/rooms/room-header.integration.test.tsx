@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomHeader } from "./room-header";
+import { activity } from "@/test-utils/room-activity";
 import { COLLEAGUES, ME, member, room, wrapper } from "@/test-utils/rooms";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
+import { useRoomCallStore } from "@/stores/room-call-store";
 import type { Agent } from "@/types/agents";
 
 vi.mock("@/lib/api-client", async () => {
@@ -35,6 +37,7 @@ beforeEach(() => {
       return { items: people, total: people.length };
     }
     if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
+    if (endpoint === "/rooms/r-launch/activity") return activity();
     throw new Error(`unexpected GET ${endpoint}`);
   });
 });
@@ -144,5 +147,34 @@ describe("a room's header (#3902)", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent("Grace Hopper");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("searches the room from its header, and calls from a phone's menu", async () => {
+    const call = vi.fn();
+    useRoomCallStore.setState({ join: call });
+    const bar = document.body.appendChild(document.createElement("div"));
+    const { unmount } = render(<RoomHeader room={room()} present={[]} agents={[]} />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Search messages and files" }));
+    expect(screen.getByRole("dialog", { name: "Search Launch" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    unmount();
+    render(<RoomHeader room={room()} present={[]} agents={[]} phoneBar={bar} />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Start a voice call" }));
+    expect(call).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Search messages and files" }));
+    expect(screen.getByRole("dialog", { name: "Search Launch" })).toBeVisible();
+  });
+
+  it("offers nothing to manage where only two people write", async () => {
+    render(<RoomHeader room={room({ name: "Grace", direct: grace })} present={[]} agents={[]} />, {
+      wrapper,
+    });
+    expect(screen.getByText("Only the two of you")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /People in/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Options for Grace" }));
+    expect(screen.queryByRole("menuitem", { name: "Members" })).toBeNull();
   });
 });

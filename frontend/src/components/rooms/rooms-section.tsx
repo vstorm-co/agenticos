@@ -9,6 +9,7 @@ import { ChatLayoutSettings, type useListLayout } from "@/components/chat/chat-l
 
 import { BrowseRoomsDialog } from "./browse-rooms-dialog";
 import { CreateRoomDialog } from "./create-room-dialog";
+import { DirectSection } from "./direct-section";
 import { RoomRow } from "./room-row";
 import { useRoomDirectory, useRooms } from "@/hooks/use-rooms";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -49,7 +50,12 @@ export function RoomsSection({
   const [creating, setCreating] = useState(false);
   const [browsing, setBrowsing] = useState(false);
 
-  const joined = rooms.filter((room) => room.my_role !== null && !room.is_archived);
+  const all = rooms.filter((room) => room.my_role !== null && !room.is_archived);
+  const joined = all.filter((room) => !room.direct);
+  const direct = all.filter(
+    (room) =>
+      room.direct && room.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  );
   const order = preferences.layout.roomOrder ?? "name";
   const visibility = preferences.layout.roomFilter ?? "all";
   const term = search.trim().toLocaleLowerCase();
@@ -151,7 +157,7 @@ export function RoomsSection({
           </button>
         )}
       </div>
-      {!folded && (joined.length > 0 || search) && (
+      {!folded && (all.length > 0 || search) && (
         <div className="relative mb-3">
           <Search
             className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
@@ -199,6 +205,7 @@ export function RoomsSection({
           ))}
         </ul>
       </div>
+      <DirectSection rooms={direct} currentId={currentConversationId} onOpen={onOpenRoom} />
       <BrowseRoomsDialog
         open={browsing}
         onOpenChange={(open) => {

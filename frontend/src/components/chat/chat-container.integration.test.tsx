@@ -80,8 +80,25 @@ const { get, upload } = vi.hoisted(() => ({
   get: vi.fn(),
   upload: vi.fn(async () => ({ text: "hello" })),
 }));
+// What a room keeps beside its messages: nothing, unless a test says otherwise.
+const kept = vi.hoisted(() => ({
+  pins: [] as object[],
+  decisions: [],
+  polls: [],
+  tasks: [],
+  scheduled: [],
+  call: null,
+}));
 vi.mock("@/lib/api-client", () => ({
-  apiClient: { get, post: vi.fn(), upload, patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  apiClient: {
+    get: (url: string, ...rest: unknown[]) =>
+      /^\/rooms\/[^/]+\/activity$/.test(url) ? Promise.resolve(kept) : get(url, ...rest),
+    post: vi.fn(),
+    upload,
+    patch: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
   ApiError: class extends Error {},
 }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));

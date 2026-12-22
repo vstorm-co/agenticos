@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores";
 import type { ChatMessage, RoomThread } from "@/types";
 import type { Agent } from "@/types/agents";
 
+import type { MessageAction } from "./message-action";
 import { PersonFace } from "./person-face";
 import { replyExcerpt } from "./reply-quote";
 import { YouFace } from "./you-face";
@@ -26,6 +27,8 @@ export interface RoomThreads {
   open?: (rootId: string) => void;
   /** The replies of the thread under a message, oldest first. */
   replies: (messageId: string) => ChatMessage[];
+  /** What the room can keep of a message: a pin, a decision, a task. */
+  keep?: (message: { id: string; content: string }) => MessageAction[];
   /** Who has the room open now, by user id: their faces carry a dot. */
   present?: ReadonlySet<string>;
   /**

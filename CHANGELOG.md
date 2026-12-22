@@ -21,6 +21,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Keep what matters in a room. Pin a message, keep it as a decision or
+  make it a task for a person or an agent, and find all of it under the
+  room's name. Ask the room to vote, send a message later, and search the
+  room's messages and files. After a longer absence a room opens with what
+  you missed.
+- Talk in a room with one press, up to eight people. The call follows you
+  across the console, and its notes stay in the room as a decision. Calls
+  between different networks need a STUN or TURN server
+  (`ROOM_CALL_STUN_URLS`, `ROOM_CALL_TURN_URLS`,
+  `ROOM_CALL_TURN_SECRET`).
+- Write to one colleague under **Direct messages** in Rooms or from their
+  card.
+- See which agent has a room's work and which answers next. Anybody in
+  the room can stop it or tell it more. An agent can put a poll under its
+  answer, and a routine can post in a room.
 - Open **Rooms** from the navigation at `/room`, apart from chats with
   agents at `/chat`. Search the list, show only open or private rooms and
   order it by name, unread messages or mentions. Links that opened a room

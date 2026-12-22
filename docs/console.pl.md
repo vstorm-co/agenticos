@@ -1,5 +1,5 @@
 ---
-source_sha: "87fe142f4986"
+source_sha: "02e2780449fb"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1432,6 +1432,34 @@ Ikona buźki w polu wiadomości wstawia emoji. W menu wiadomości znajdziesz rea
 **Usuń u mnie** ukrywa wiadomość na Twoich urządzeniach. **Usuń u wszystkich** usuwa treść i pliki z pokoju, a odpowiedzi zostawia w wątku. Możesz wycofać własną wiadomość. Właściciel pokoju może też moderować wiadomości innych osób. Usunięcie wpisu nie cofnie pobrania plików ani przekazania ich modelowi.
 
 Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
+
+### Co pokój zachowuje { #room-keeps }
+
+Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Linia pod nazwą pokoju liczy to, co przypięte, ustalone, do zrobienia i do wysłania. Wybierz liczbę, aby otworzyć listę; każda pozycja prowadzi do swojej wiadomości.
+
+Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
+
+- **Zrób głosowanie**, obok pola wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
+- **Wyślij później** pojawia się, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
+- **Szukaj w wiadomościach i plikach** w nagłówku pokoju znajduje wiadomości i nazwy plików zawierające każde wpisane słowo. Wynik otwiera się w swoim miejscu w pokoju.
+
+Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu nieprzeczytanych wiadomości, pokój otwiera się z sekcją **Co Cię ominęło**: co ustalono, wiadomości, które Cię wymieniają, Twoje otwarte zadania, głosowanie bez Twojego głosu i udostępnione pliki. Sekcja cytuje pokój; nie pisze jej żaden model.
+
+### Agent przy pracy w pokoju { #room-work }
+
+Każdy w pokoju widzi kroki agenta podczas pracy. Linia nad polem wiadomości mówi, który agent ma pracę i którzy wymienieni w tej samej wiadomości odpowiedzą po nim. Gdy agent przekaże pracę innemu w tym samym wątku, linia za nią podąża. Każdy w pokoju może agenta **Zatrzymać** albo coś **Dopisać**, a agent przeczyta to przy następnym kroku, z imieniem osoby, która to napisała. Agent dalej pracuje z dostępem osoby, która go zapytała, a dopisanie niczego nie zatwierdza.
+
+[Rutyna](triggers.md) może publikować odpowiedzi w pokoju, na przykład plan w każdy poniedziałek rano. Wybierz pokój w polu **Napisz w pokoju**. Rutyna publikuje tam, dopóki jej twórca jest w pokoju. Jeśli ktoś inny ją zmieni, przestaje publikować.
+
+### Rozmowy głosowe w pokoju { #room-calls }
+
+Przycisk telefonu w nagłówku pokoju zaczyna rozmowę głosową albo dołącza do trwającej. Niczego się nie umawia, a udział może wziąć do ośmiu osób. Rozmowa zostaje z Tobą na innych stronach konsoli, aż ją opuścisz albo zamkniesz kartę. **Notatki** to jeden tekst, w którym piszą wszyscy w rozmowie. Gdy wyjdzie ostatnia osoba, pokój dostaje wiadomość o tym, kto brał udział i jak długo, a notatki zostają jako decyzja.
+
+Dźwięk idzie bezpośrednio między przeglądarkami. Platforma go nie nagrywa ani nie słyszy. Między różnymi sieciami przeglądarki często potrzebują pomocy, aby się połączyć; administrator ustawia ją przez [ustawienia `ROOM_CALL_*`](configuration.md#rate-limiting). Bez niej rozmowa może działać w jednym biurze i milczeć między dwoma; rozmowa mówi wtedy, z kim nie ma dźwięku.
+
+### Rozmowy 1:1 { #direct-messages }
+
+**Rozmowy 1:1**, pod pokojami, to rozmowy z jedną osobą. Zacznij plusem obok nagłówka albo przyciskiem **Napisz** na karcie osoby. To prywatny pokój dokładnie dwóch osób, więc działa w nim wszystko powyżej, ale nikogo nie można dodać i nikt nie może wyjść. Dla każdej pary jest jeden i nie liczy się do limitów pokoi. Rozpoczęcie wymaga `rooms:create`.
 
 ## Aktywność { #activity }
 

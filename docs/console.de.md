@@ -1,5 +1,5 @@
 ---
-source_sha: "87fe142f4986"
+source_sha: "02e2780449fb"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1519,6 +1519,34 @@ Das Smiley im Eingabefeld fügt Emojis ein. Über die Nachrichtenaktionen könne
 Sie können eine Nachricht für sich auf allen Geräten ausblenden. Wenn Sie eine eigene Nachricht für alle löschen, entfernt die Anwendung Inhalt und Dateien aus dem Raum. Antworten bleiben im Thread. Rauminhaber können auch Nachrichten anderer moderieren. Bereits heruntergeladene oder an ein Modell gesendete Kopien lassen sich nicht zurückrufen.
 
 Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
+
+### Was ein Raum festhält { #room-keeps }
+
+Zu den Aktionen einer Nachricht gehört, was der Raum nicht verlieren soll. **Im Raum anheften** hält eine Nachricht mit ihren Dateien und Links griffbereit. **Als Entscheidung festhalten** fragt nach einem Satz, was vereinbart wurde, und vermerkt, wer es wann festgehalten hat. **Aufgabe erstellen** gibt die Nachricht einer Person im Raum oder einem Agenten, und die Nachricht zeigt, wer sie hat und wie weit sie ist. Eine Zeile unter dem Namen des Raums zählt, was angeheftet, entschieden, offen und geplant ist. Wähle eine Zahl, um die Liste zu öffnen; jeder Eintrag führt zu seiner Nachricht zurück.
+
+Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. Das Ergebnis prüfst du. Der Raum sieht den Status, nicht das Ergebnis, bis du es teilst. Die Aufgaben des Raums sind auch ein Board in den [Tabellen](virtual-tables.md), das nur die Mitglieder des Raums sehen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
+
+- **Umfrage starten**, neben dem Nachrichtenfeld, lässt den Raum abstimmen. Gib bis zu zehn Antworten an und ob mehrere gewählt werden dürfen. Alle sehen, wer was gewählt hat, und können ihre Stimme ändern, bis die Umfrage endet. Wer sie gestartet hat oder den Raum besitzt, beendet sie. Ein im Raum gefragter Agent kann eine Umfrage unter seine Antwort setzen. Eine Stimme genehmigt nie eine Aktion.
+- **Später senden** erscheint, sobald du etwas geschrieben hast. Die Nachricht geht zur gewählten Zeit in deinem Namen hinaus. Nur du siehst, dass sie wartet, und kannst sie bis dahin entfernen. Hast du den Raum bis dahin verlassen oder ist er archiviert, wird sie nicht gesendet, und die Liste nennt den Grund. Eine Nachricht mit Dateien oder eine, die einen Agenten nennt, kann nicht warten; nutze für einen Agenten eine [Routine](triggers.md).
+- **Nachrichten und Dateien durchsuchen** im Kopf des Raums findet Nachrichten und Dateinamen, die jedes eingegebene Wort enthalten. Ein Treffer öffnet sich an seiner Stelle im Raum.
+
+Kommst du nach acht Stunden oder mehr zurück, oder zu zehn oder mehr ungelesenen Nachrichten, öffnet sich der Raum mit **Während du weg warst**: was entschieden wurde, die Nachrichten, die dich nennen, deine offenen Aufgaben, eine Umfrage ohne deine Stimme und die geteilten Dateien. Der Abschnitt zitiert den Raum; kein Modell schreibt ihn.
+
+### Ein Agent bei der Arbeit im Raum { #room-work }
+
+Alle im Raum sehen die Schritte eines Agenten, während er arbeitet. Eine Zeile über dem Nachrichtenfeld sagt, welcher Agent die Arbeit hat und welche in derselben Nachricht genannten danach antworten. Gibt ein Agent die Arbeit im selben Thread an einen anderen weiter, folgt die Zeile ihr. Alle im Raum können den Agenten **Stoppen** oder etwas **Ergänzen**, das er beim nächsten Schritt unter dem Namen der schreibenden Person liest. Der Agent arbeitet weiter mit dem Zugriff der Person, die ihn gefragt hat, und eine Ergänzung genehmigt nichts.
+
+Eine [Routine](triggers.md) kann ihre Antworten in einem Raum posten, zum Beispiel jeden Montagmorgen einen Plan. Wähle den Raum unter **In einem Raum posten**. Die Routine postet dort, solange die Person, die sie angelegt hat, im Raum ist. Bearbeitet jemand anderes die Routine, postet sie nicht mehr.
+
+### Sprachanrufe in einem Raum { #room-calls }
+
+Der Telefonknopf im Kopf eines Raums startet einen Sprachanruf oder tritt dem laufenden bei. Nichts wird geplant, und bis zu acht Personen können teilnehmen. Der Anruf bleibt auf anderen Seiten der Konsole bei dir, bis du ihn verlässt oder den Tab schließt. **Notizen** ist ein Text, in den alle im Anruf schreiben. Geht die letzte Person, erhält der Raum eine Nachricht, wer wie lange dabei war, und die Notizen bleiben als Entscheidung erhalten.
+
+Der Ton läuft direkt zwischen den Browsern. Die Plattform nimmt ihn nicht auf und hört ihn nicht. Zwischen verschiedenen Netzen brauchen Browser oft Hilfe, um sich zu erreichen; ein Administrator richtet sie mit den [`ROOM_CALL_*`-Einstellungen](configuration.md#rate-limiting) ein. Ohne sie kann ein Anruf in einem Büro funktionieren und zwischen zweien stumm bleiben; der Anruf sagt dann, mit wem kein Ton besteht.
+
+### Direktnachrichten { #direct-messages }
+
+**Direktnachrichten**, unter den Räumen, sind Unterhaltungen mit einer Person. Beginne eine mit dem Plus neben der Überschrift oder mit **Nachricht schreiben** auf der Karte einer Person. Sie ist ein privater Raum für genau zwei, also funktioniert darin alles oben, aber niemand kann hinzugefügt werden und niemand kann gehen. Es gibt eine pro Paar, und sie zählt nicht zu den Raumgrenzen. Zum Beginnen ist `rooms:create` nötig.
 
 ## Aktivität { #activity }
 

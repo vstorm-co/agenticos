@@ -243,6 +243,13 @@ export function useMessageActions({
       });
   }
 
+  // Before what hides or deletes the message, which stay last.
+  if (saved && !message.isStreaming) {
+    const last = actions.findIndex((action) => action.id === "hide");
+    const kept = threads?.keep?.({ id: message.id, content: message.content }) ?? [];
+    actions.splice(last < 0 ? actions.length : last, 0, ...kept);
+  }
+
   const openThread = threads?.open;
   const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
   let reply: (() => void) | null = null;

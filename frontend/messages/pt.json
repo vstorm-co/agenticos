@@ -2665,7 +2665,9 @@
       "documentPictureFrom": "{document}, página {page}",
       "resultHidden": "Resultado oculto",
       "hiddenFromOthers": "Oculto para outros",
-      "resultHiddenFromOthers": "Resultado oculto para outros"
+      "resultHiddenFromOthers": "Resultado oculto para outros",
+      "startingPoll": "A preparar uma votação",
+      "startedPoll": "Preparou uma votação"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -10741,7 +10743,8 @@
           "someone": "Alguém",
           "group": "Grupo: {name}",
           "agent": "Agente: {name}",
-          "project": "Projeto: {name}"
+          "project": "Projeto: {name}",
+          "room": "Sala: {name}"
         },
         "records": "{count, plural, one {# registro} other {# registros}}",
         "untitled": "Sem título",
@@ -12855,6 +12858,11 @@
       "trustsAgent": "Confia no agente",
       "kind": "{kind, select, capability {Capacidades} skill {Skills} context {Arquivos de contexto} knowledge {Bases de conhecimento} table {Tabelas} delegate {Agentes delegados} remote_agent {Agentes remotos} platform {Plataforma} mcp_account {Contas MCP} chat_connection {Conexões de chat} phone {Telefone} terminal_account {Contas de terminal} terminal_credential {Credenciais de terminal} event_source {Fonte de eventos} other {Outros}}",
       "unnamed": "Não está mais disponível"
+    },
+    "roomPost": {
+      "label": "Publicar numa sala",
+      "hint": "Todos na sala leem a resposta. É publicada enquanto estiver na sala.",
+      "none": "Nenhuma sala"
     }
   },
   "portals": {
@@ -32853,6 +32861,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 pessoa} other {# pessoas}}{agents, plural, =0 {} =1 {, 1 agente} other {, # agentes}}",
       "addAgent": "Adicionar um agente"
+    },
+    "keeps": {
+      "heading": "Guardado nesta sala",
+      "title": "Guardado em {name}",
+      "count": {
+        "pins": "{count, plural, one {# fixada} other {# fixadas}}",
+        "decisions": "{count, plural, one {# decisão} other {# decisões}}",
+        "tasks": "{count, plural, one {# tarefa} other {# tarefas}}",
+        "scheduled": "{count, plural, one {# por enviar} other {# por enviar}}"
+      },
+      "tab": {
+        "pins": "Fixadas",
+        "decisions": "Decisões",
+        "tasks": "Tarefas",
+        "scheduled": "Por enviar"
+      },
+      "empty": {
+        "pins": "Nada fixado. Fixe uma mensagem no menu dela.",
+        "decisions": "Ainda não há decisões. Guarde uma no menu de uma mensagem.",
+        "tasks": "Ainda não há tarefas. Crie uma no menu de uma mensagem.",
+        "scheduled": "Não tem mensagens à espera de envio."
+      },
+      "by": {
+        "pin": "Fixada por {name}",
+        "decision": "Guardada por {name}"
+      },
+      "remove": "Remover: {text}",
+      "decided": "Decisão:",
+      "pinned": "Fixada",
+      "pin": "Fixar na sala",
+      "unpin": "Desafixar"
+    },
+    "decision": {
+      "title": "Guardar como decisão",
+      "hint": "Escreva o que ficou acordado. Todos na sala podem encontrá-lo depois.",
+      "label": "O que ficou acordado",
+      "save": "Guardar",
+      "undo": "Já não é uma decisão"
+    },
+    "task": {
+      "title": "Criar uma tarefa",
+      "hint": "A sala vê quem a tem e em que ponto está.",
+      "agentHint": "O agente começa agora, com o seu acesso. O resultado chega a si para rever; a sala vê o estado.",
+      "what": "O que fazer",
+      "who": "Quem faz",
+      "people": "Pessoas",
+      "agents": "Agentes",
+      "make": "Criar",
+      "has": "Com {name}",
+      "change": "{title}: {status}. Alterar estado",
+      "status": {
+        "planned": "Por fazer",
+        "in_progress": "Em curso",
+        "waiting_for_user": "Por rever",
+        "blocked": "Bloqueada",
+        "done": "Concluída",
+        "cancelled": "Cancelada"
+      }
+    },
+    "poll": {
+      "title": "Iniciar uma votação",
+      "hint": "Todos na sala votam e veem quem escolheu o quê.",
+      "question": "Pergunta",
+      "answers": "Respostas",
+      "answer": "Resposta {number}",
+      "repeated": "Duas respostas são iguais.",
+      "addAnswer": "Adicionar resposta",
+      "allowSeveral": "Podem escolher várias respostas",
+      "ask": "Iniciar",
+      "chosenBy": "{count, plural, one {# voto: {names}} other {# votos: {names}}}",
+      "voted": "{count, plural, one {# pessoa votou} other {# pessoas votaram}}",
+      "closed": "Encerrada",
+      "several": "Várias respostas permitidas",
+      "close": "Encerrar votação"
+    },
+    "later": {
+      "title": "Enviar mais tarde",
+      "when": "Quando",
+      "send": "Agendar",
+      "scheduled": "A mensagem será enviada nessa altura.",
+      "noFiles": "Uma mensagem com ficheiros não pode ser agendada.",
+      "noAgents": "Um agente não pode ser consultado mais tarde. Dê-lhe uma rotina."
+    },
+    "search": {
+      "title": "Pesquisar em {name}",
+      "hint": "Pesquisar mensagens e ficheiros",
+      "nothing": "Nada encontrado nesta sala.",
+      "more": "Mostrar mais antigas"
+    },
+    "missed": {
+      "title": "Enquanto esteve fora",
+      "dismiss": "Fechar",
+      "forYou": "Para si",
+      "decided": "Decidido",
+      "files": "Ficheiros",
+      "counts": "{messages, plural, one {# mensagem} other {# mensagens}}{people, plural, =0 {} one { de # pessoa} other { de # pessoas}}"
+    },
+    "work": {
+      "heading": "Agente a trabalhar",
+      "works": "{name} está a trabalhar",
+      "then": "Depois:",
+      "add": "Acrescentar",
+      "addHint": "Diga a {name} o que deve ter em conta",
+      "send": "Enviar",
+      "stop": "Parar"
+    },
+    "call": {
+      "start": "Iniciar chamada de voz",
+      "join": "Entrar",
+      "joinWith": "{count, plural, one {Entrar na chamada com # pessoa} other {Entrar na chamada com # pessoas}}",
+      "in": "Chamada de voz em {name}",
+      "connecting": "A ligar…",
+      "alone": "À espera dos outros",
+      "unreachable": "Sem som com {names}. As vossas redes não se alcançam; um administrador pode configurar um retransmissor.",
+      "mute": "Silenciar",
+      "unmute": "Ativar som",
+      "notes": "Notas",
+      "notesHint": "O que ficar acordado. Fica na sala como decisão.",
+      "leave": "Sair",
+      "microphone": "O microfone não está disponível. Permita-o no navegador e volte a entrar.",
+      "dropped": "A ligação à chamada perdeu-se. Volte a entrar."
+    },
+    "direct": {
+      "heading": "Mensagens diretas",
+      "new": "Nova mensagem direta",
+      "none": "Ainda não há conversas",
+      "hint": "Só os dois a leem.",
+      "find": "Procurar pessoa",
+      "nobody": "Ninguém com esse nome.",
+      "write": "Enviar mensagem",
+      "between": "Só os dois"
     }
   }
 }

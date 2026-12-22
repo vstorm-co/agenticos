@@ -3,7 +3,17 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Hash, Lock, MoreHorizontal, Plus, Settings2, UsersRound } from "lucide-react";
+import {
+  ChevronDown,
+  Hash,
+  Lock,
+  MoreHorizontal,
+  Phone,
+  Plus,
+  Search,
+  Settings2,
+  UsersRound,
+} from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { PersonFace } from "@/components/chat/person-face";
@@ -15,11 +25,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useRoomMembers } from "@/hooks/use-rooms";
+import { useRoomCallStore } from "@/stores/room-call-store";
 import type { ChatPerson } from "@/types";
 import type { Agent } from "@/types/agents";
 import type { Room } from "@/types/room";
 
+import { RoomCallButton, useJoinRoomCall } from "./room-call-button";
 import { RoomMembersDialog } from "./room-members-dialog";
+import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
 
 /** Faces of the room's people before the rest of them are left to the count. */
@@ -49,17 +62,20 @@ export function RoomHeader({
 }) {
   const t = useTranslations("rooms");
   const { members } = useRoomMembers(room.id);
-  const [dialog, setDialog] = useState<"members" | "settings" | null>(null);
+  const [dialog, setDialog] = useState<"members" | "settings" | "search" | null>(null);
   const close = () => setDialog(null);
   const here = new Set(present.map((person) => person.user_id));
 
   const counts = t("header.counts", { people: room.member_count, agents: agents.length });
-  const visibility =
-    room.visibility === "private" ? (
-      <Lock role="img" aria-label={t("private")} className="size-4 shrink-0" />
-    ) : (
-      <Hash className="size-4 shrink-0" aria-hidden />
-    );
+  const joinCall = useJoinRoomCall(room);
+  const inCall = useRoomCallStore((state) => state.room?.id === room.id);
+  const visibility = room.direct ? (
+    <PersonFace person={room.direct} className="size-5 shrink-0 text-[8px]" />
+  ) : room.visibility === "private" ? (
+    <Lock role="img" aria-label={t("private")} className="size-4 shrink-0" />
+  ) : (
+    <Hash className="size-4 shrink-0" aria-hidden />
+  );
   const actions = (
     <>
       <DropdownMenu>
@@ -110,10 +126,22 @@ export function RoomHeader({
               {t("header.addAgent")}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => setDialog("members")}>
-            <UsersRound aria-hidden />
-            {t("members")}
+          {phoneBar && !inCall && !room.is_archived && (
+            <DropdownMenuItem onSelect={joinCall}>
+              <Phone aria-hidden />
+              {t("call.start")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setDialog("search")}>
+            <Search aria-hidden />
+            {t("search.hint")}
           </DropdownMenuItem>
+          {!room.direct && (
+            <DropdownMenuItem onSelect={() => setDialog("members")}>
+              <UsersRound aria-hidden />
+              {t("members")}
+            </DropdownMenuItem>
+          )}
           {room.my_role === "owner" && (
             <DropdownMenuItem onSelect={() => setDialog("settings")}>
               <Settings2 aria-hidden />
@@ -123,6 +151,7 @@ export function RoomHeader({
         </DropdownMenuContent>
       </DropdownMenu>
       {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
+      {dialog === "search" && <RoomSearchDialog room={room} onClose={close} />}
       {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
     </>
   );
@@ -138,57 +167,70 @@ export function RoomHeader({
           {room.name}
         </h1>
         <p className="text-muted-foreground truncate text-xs" title={room.description ?? undefined}>
-          {room.description || counts}
+          {room.direct ? t("direct.between") : room.description || counts}
         </p>
       </div>
-      <button
-        type="button"
-        onClick={() => setDialog("members")}
-        aria-label={t("membersOf", { name: room.name })}
-        title={counts}
-        className="hover:bg-control flex shrink-0 items-center gap-2 rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      {!room.is_archived && <RoomCallButton room={room} />}
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t("search.hint")}
+        title={t("search.hint")}
+        onClick={() => setDialog("search")}
+        className="text-muted-foreground size-8 shrink-0 p-0"
       >
-        <span className="hidden items-center gap-1 empty:hidden @md/chat:flex">
-          {members.slice(0, PEOPLE_SHOWN).map(({ person }) => (
-            <Face key={person.user_id}>
-              <PersonFace person={person} className="h-full w-full text-[9px]" />
-              {here.has(person.user_id) && (
-                <span
-                  data-here
-                  className="bg-success ring-background absolute -right-px -bottom-px size-2 rounded-full ring-2"
-                />
-              )}
-            </Face>
-          ))}
-        </span>
-        <span className="hidden items-center gap-1 empty:hidden @xl/chat:flex">
-          {agents.slice(0, AGENTS_SHOWN).map((agent) => (
-            <Face key={agent.id}>
-              <AgentAvatar
-                agentId={agent.id}
-                slug={agent.slug}
-                hasAvatar={agent.has_avatar}
-                colorSlot={agent.avatar_color}
-                size="sm"
-                className="h-full w-full border-0"
-              />
-            </Face>
-          ))}
-        </span>
-        <UsersRound
-          className={
-            members.length
-              ? "text-muted-foreground size-4 @md/chat:hidden"
-              : "text-muted-foreground size-4"
-          }
-          aria-hidden
-        />
-        {room.description && (
-          <span className="text-muted-foreground hidden text-xs tabular-nums @2xl/chat:inline">
-            {counts}
+        <Search className="size-4" aria-hidden />
+      </Button>
+      {!room.direct && (
+        <button
+          type="button"
+          onClick={() => setDialog("members")}
+          aria-label={t("membersOf", { name: room.name })}
+          title={counts}
+          className="hover:bg-control flex shrink-0 items-center gap-2 rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <span className="hidden items-center gap-1 empty:hidden @md/chat:flex">
+            {members.slice(0, PEOPLE_SHOWN).map(({ person }) => (
+              <Face key={person.user_id}>
+                <PersonFace person={person} className="h-full w-full text-[9px]" />
+                {here.has(person.user_id) && (
+                  <span
+                    data-here
+                    className="bg-success ring-background absolute -right-px -bottom-px size-2 rounded-full ring-2"
+                  />
+                )}
+              </Face>
+            ))}
           </span>
-        )}
-      </button>
+          <span className="hidden items-center gap-1 empty:hidden @xl/chat:flex">
+            {agents.slice(0, AGENTS_SHOWN).map((agent) => (
+              <Face key={agent.id}>
+                <AgentAvatar
+                  agentId={agent.id}
+                  slug={agent.slug}
+                  hasAvatar={agent.has_avatar}
+                  colorSlot={agent.avatar_color}
+                  size="sm"
+                  className="h-full w-full border-0"
+                />
+              </Face>
+            ))}
+          </span>
+          <UsersRound
+            className={
+              members.length
+                ? "text-muted-foreground size-4 @md/chat:hidden"
+                : "text-muted-foreground size-4"
+            }
+            aria-hidden
+          />
+          {room.description && (
+            <span className="text-muted-foreground hidden text-xs tabular-nums @2xl/chat:inline">
+              {counts}
+            </span>
+          )}
+        </button>
+      )}
       {onAddAgent && (
         <Button variant="outline" size="sm" onClick={onAddAgent} className="shrink-0 gap-1.5">
           <Plus className="size-3.5" aria-hidden />

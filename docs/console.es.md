@@ -1,5 +1,5 @@
 ---
-source_sha: "87fe142f4986"
+source_sha: "02e2780449fb"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1486,6 +1486,34 @@ La cara sonriente del cuadro de mensaje inserta emojis. Usa las acciones de un m
 Puedes ocultar un mensaje para ti en todos tus dispositivos. Al eliminar tu mensaje para todos, se borran el contenido y los archivos de la sala. Las respuestas siguen en el hilo. Los propietarios de la sala también pueden moderar los mensajes de otras personas. No se pueden retirar copias ya descargadas o enviadas a un modelo.
 
 La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
+
+### Lo que guarda una sala { #room-keeps }
+
+Las acciones de un mensaje incluyen lo que la sala no debe perder. **Pin in the room** mantiene a mano un mensaje, con sus archivos y enlaces. **Keep as a decision** pide una frase con lo acordado y anota quién la guardó y cuándo. **Make a task** da el mensaje a una persona de la sala o a un agente, y el mensaje muestra quién la tiene y en qué punto está. Una línea bajo el nombre de la sala cuenta lo fijado, lo decidido, lo pendiente y lo que espera su envío. Selecciona una cifra para abrir la lista; cada entrada lleva a su mensaje.
+
+Una tarea dada a un agente empieza de inmediato, con tu acceso y tu presupuesto. El resultado te llega para que lo revises. La sala ve el estado, no el resultado, hasta que lo compartas. Las tareas de la sala son también un tablero en [Tables](virtual-tables.md), que solo ven los miembros de la sala. Cualquiera en la sala puede fijar, guardar decisiones y cambiar el estado de una tarea.
+
+- **Start a poll**, junto al cuadro de mensaje, pide a la sala que vote. Indica hasta diez respuestas y si se pueden elegir varias. Todos ven quién eligió qué y pueden cambiar su voto hasta que termine la votación. La termina quien la inició o un propietario de la sala. Un agente consultado en la sala puede poner una votación bajo su respuesta. Un voto nunca aprueba una acción.
+- **Send later** aparece cuando has escrito algo. El mensaje sale en tu nombre a la hora que elijas. Solo tú ves que espera y puedes quitarlo hasta entonces. Si para entonces has dejado la sala o está archivada, el mensaje no se envía y la lista dice por qué. Un mensaje con archivos, o que nombra a un agente, no puede esperar; para un agente usa una [rutina](triggers.md).
+- **Search messages and files**, en la cabecera de la sala, encuentra mensajes y nombres de archivo que contienen cada palabra escrita. Un resultado se abre en su lugar en la sala.
+
+Cuando vuelves tras ocho horas o más, o a diez o más mensajes sin leer, la sala se abre con **While you were away**: lo que se decidió, los mensajes que te nombran, tus tareas abiertas, una votación sin tu respuesta y los archivos compartidos. Cita la sala; ningún modelo lo escribe.
+
+### Un agente trabajando en una sala { #room-work }
+
+Todos en la sala ven los pasos de un agente mientras trabaja. Una línea sobre el cuadro de mensaje dice qué agente tiene el trabajo y cuáles de los nombrados en el mismo mensaje responden después. Cuando un agente pasa el trabajo a otro en el mismo hilo, la línea lo sigue. Cualquiera en la sala puede detener al agente con **Stop** o añadir algo con **Add**, que lee en su siguiente paso con el nombre de quien lo escribió. El agente sigue trabajando con el acceso de la persona que lo consultó, y añadir algo no aprueba nada.
+
+Una [rutina](triggers.md) puede publicar sus respuestas en una sala, por ejemplo un plan cada lunes por la mañana. Elige la sala en **Post in a room**. La rutina publica allí mientras quien la creó esté en la sala. Si otra persona edita la rutina, deja de publicar.
+
+### Llamadas de voz en una sala { #room-calls }
+
+El botón de teléfono en la cabecera de una sala inicia una llamada de voz o se une a la que está en curso. No se programa nada y pueden participar hasta ocho personas. La llamada te acompaña en otras páginas de la consola hasta que la dejes o cierres la pestaña. **Notes** es un único texto en el que escriben todos los de la llamada. Cuando sale la última persona, la sala recibe un mensaje con quién participó y cuánto duró, y las notas quedan como decisión.
+
+El sonido va directamente entre los navegadores. La plataforma no lo graba ni lo oye. Entre redes distintas, los navegadores suelen necesitar ayuda para alcanzarse; un administrador la configura con los [ajustes `ROOM_CALL_*`](configuration.md#rate-limiting). Sin ella, una llamada puede funcionar en una oficina y quedar muda entre dos; la llamada dice entonces con quién no hay sonido.
+
+### Mensajes directos { #direct-messages }
+
+**Direct messages**, bajo las salas, son conversaciones con una sola persona. Empieza una con el signo más junto al encabezado o con **Message** en la tarjeta de una persona. Es una sala privada de exactamente dos, así que todo lo anterior funciona en ella, pero no se puede añadir a nadie y nadie puede salir. Hay una por pareja y no cuenta para los límites de salas. Para empezarla hace falta `rooms:create`.
 
 ## Activity { #activity }
 

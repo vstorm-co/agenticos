@@ -2665,7 +2665,9 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Result hidden",
       "hiddenFromOthers": "Hidden from others",
-      "resultHiddenFromOthers": "Result hidden from others"
+      "resultHiddenFromOthers": "Result hidden from others",
+      "startingPoll": "Preparing a poll",
+      "startedPoll": "Prepared a poll"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -10857,7 +10859,8 @@
           "someone": "Someone",
           "group": "Group: {name}",
           "agent": "Agent: {name}",
-          "project": "Project: {name}"
+          "project": "Project: {name}",
+          "room": "Room: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
         "untitled": "Untitled",
@@ -12971,6 +12974,11 @@
       "trustsAgent": "Trusts agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
+    },
+    "roomPost": {
+      "label": "Post in a room",
+      "hint": "Everyone in the room reads the answer. It is posted for as long as you are in the room.",
+      "none": "No room"
     }
   },
   "portals": {
@@ -32969,6 +32977,137 @@
     "header": {
       "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Add an agent"
+    },
+    "keeps": {
+      "heading": "Kept in this room",
+      "title": "Kept in {name}",
+      "count": {
+        "pins": "{count, plural, one {# pinned} other {# pinned}}",
+        "decisions": "{count, plural, one {# decision} other {# decisions}}",
+        "tasks": "{count, plural, one {# task} other {# tasks}}",
+        "scheduled": "{count, plural, one {# to send} other {# to send}}"
+      },
+      "tab": {
+        "pins": "Pinned",
+        "decisions": "Decisions",
+        "tasks": "Tasks",
+        "scheduled": "To send"
+      },
+      "empty": {
+        "pins": "Nothing is pinned. Pin a message from its menu.",
+        "decisions": "No decisions yet. Keep one from a message's menu.",
+        "tasks": "No tasks yet. Make one from a message's menu.",
+        "scheduled": "You have no messages waiting to be sent."
+      },
+      "by": {
+        "pin": "Pinned by {name}",
+        "decision": "Kept by {name}"
+      },
+      "remove": "Remove: {text}",
+      "decided": "Decision:",
+      "pinned": "Pinned",
+      "pin": "Pin in the room",
+      "unpin": "Unpin"
+    },
+    "decision": {
+      "title": "Keep as a decision",
+      "hint": "Write what was agreed. Everyone in the room can find it later.",
+      "label": "What was agreed",
+      "save": "Keep",
+      "undo": "Not a decision any more"
+    },
+    "task": {
+      "title": "Make a task",
+      "hint": "The room sees who has it and where it stands.",
+      "agentHint": "The agent starts now, with your access. Its result comes to you to review; the room sees the status.",
+      "what": "What to do",
+      "who": "Who does it",
+      "people": "People",
+      "agents": "Agents",
+      "make": "Make task",
+      "has": "With {name}",
+      "change": "{title}: {status}. Change status",
+      "status": {
+        "planned": "To do",
+        "in_progress": "In progress",
+        "waiting_for_user": "To review",
+        "blocked": "Blocked",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      }
+    },
+    "poll": {
+      "title": "Start a poll",
+      "hint": "Everyone in the room votes and sees who chose what.",
+      "question": "Question",
+      "answers": "Answers",
+      "answer": "Answer {number}",
+      "repeated": "Two answers are the same.",
+      "addAnswer": "Add an answer",
+      "allowSeveral": "People may choose several answers",
+      "ask": "Start poll",
+      "chosenBy": "{count, plural, one {# vote: {names}} other {# votes: {names}}}",
+      "voted": "{count, plural, one {# person voted} other {# people voted}}",
+      "closed": "Closed",
+      "several": "Several answers allowed",
+      "close": "End poll"
+    },
+    "later": {
+      "title": "Send later",
+      "when": "When",
+      "send": "Schedule",
+      "scheduled": "The message will be sent then.",
+      "noFiles": "A message with files cannot be sent later.",
+      "noAgents": "An agent cannot be asked later. Give it a routine instead."
+    },
+    "search": {
+      "title": "Search {name}",
+      "hint": "Search messages and files",
+      "nothing": "Nothing found in this room.",
+      "more": "Show older"
+    },
+    "missed": {
+      "title": "While you were away",
+      "dismiss": "Close",
+      "forYou": "For you",
+      "decided": "Decided",
+      "files": "Files",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { from # person} other { from # people}}"
+    },
+    "work": {
+      "heading": "Agent at work",
+      "works": "{name} is working",
+      "then": "Then:",
+      "add": "Add",
+      "addHint": "Tell {name} something to take into account",
+      "send": "Send",
+      "stop": "Stop"
+    },
+    "call": {
+      "start": "Start a voice call",
+      "join": "Join",
+      "joinWith": "{count, plural, one {Join the call with # person} other {Join the call with # people}}",
+      "in": "Voice call in {name}",
+      "connecting": "Connecting…",
+      "alone": "Waiting for others",
+      "unreachable": "No sound with {names}. Your networks cannot reach each other; an administrator can set up a call relay.",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "notes": "Notes",
+      "notesHint": "What you agree. It stays in the room as a decision.",
+      "leave": "Leave",
+      "microphone": "The microphone is not available. Allow it in the browser and join again.",
+      "dropped": "The call's connection was lost. Join again."
+    },
+    "direct": {
+      "heading": "Direct messages",
+      "new": "New direct message",
+      "none": "No conversations yet",
+      "hint": "Only the two of you read it.",
+      "find": "Find a person",
+      "nobody": "Nobody by that name.",
+      "write": "Message",
+      "between": "Only the two of you"
     }
   }
 }

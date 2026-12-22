@@ -22,6 +22,7 @@ import { PersonCardTrigger } from "@/components/people/person-card-trigger";
 import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
 import { ReplyQuote } from "./reply-quote";
+import { MessageKeeps } from "@/components/rooms/message-keeps";
 import { RoomLinks } from "./room-link-preview";
 import { useRoomThreads } from "./room-threads";
 import { YouFace } from "./you-face";
@@ -660,6 +661,9 @@ export const MessageItem = memo(function MessageItem({
           </AnswerContext>
           {room?.roomId && !message.isStreaming && (
             <RoomLinks roomId={room.roomId} text={message.content} />
+          )}
+          {room?.roomId && !message.isStreaming && !message.isTemporaryId && (
+            <MessageKeeps roomId={room.roomId} messageId={message.persistedId ?? message.id} />
           )}
 
           {(message.reactions?.length ?? 0) > 0 && (

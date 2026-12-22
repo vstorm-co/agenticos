@@ -920,6 +920,14 @@ export const qk = {
     list: (orgId: string | null) => ["rooms", "joined", orgId] as const,
     directory: (orgId: string | null, page: number) => ["rooms", "directory", orgId, page] as const,
     members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
+    /** Outside `rooms`: a message read in a room refreshes the list, not what the room keeps. */
+    activity: (roomId: string, orgId: string | null) => ["room-activity", roomId, orgId] as const,
+    /** Under every organization, for the socket's news of one room. */
+    activityOf: (roomId: string) => ["room-activity", roomId] as const,
+    search: (roomId: string, orgId: string | null, query: string) =>
+      ["room-search", roomId, orgId, query] as const,
+    catchUp: (roomId: string, orgId: string | null, since: string | null) =>
+      ["room-catch-up", roomId, orgId, since] as const,
   },
   conversationShares: {
     accessAll: () => ["conversation-shares", "access"] as const,
