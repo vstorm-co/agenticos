@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from pydantic import ValidationError
@@ -337,6 +338,45 @@ def test_a_connected_service_asks_before_every_call_in_a_room(capability_id: str
 
     assert names <= room.approval_required_tools
     assert not {tool.id for tool in tools if tool.read_only} & private.approval_required_tools
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+async def test_an_approval_reviewer_cannot_release_a_rooms_read() -> None:
+    profile, asked = uuid.uuid4(), []
+
+    def clears(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        asked.append(messages)
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"answer": "no"})])
+
+    spec = AgentSpec(
+        name="Mailroom",
+        capabilities=[{"id": "gmail", "approval": "never"}],
+        approval_reviewer={
+            "name": "low-risk",
+            "model_profile_id": profile,
+            "question": "Could this send anything outside the company?",
+            "tools": ["gmail_search_threads"],
+        },
+    )
+    channel = ApprovalChannel(
+        organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
+    )
+    with patch.object(ModelRequestSpec, "build", return_value=FunctionModel(clears)):
+        built = build_agent(
+            spec,
+            _model_spec(),
+            organization_id=channel.organization_id,
+            run_id=channel.run_id,
+            request_approval=channel,
+            reviewer_models={profile: _model_spec()},
+            in_room=True,
+        )
+    with built.agent.override(model=_calling_model("gmail_search_threads", {})):
+        result = await built.agent.run("go", deps=built.deps)
+
+    assert isinstance(result.output, DeferredToolRequests)
+    assert channel.parked and asked == []
 
 
 @pytest.mark.anyio

@@ -1,5 +1,5 @@
 ---
-source_sha: "ca21be3fff10"
+source_sha: "9e6f2d5b0ec9"
 ---
 
 # Ochrona danych { #data-protection }

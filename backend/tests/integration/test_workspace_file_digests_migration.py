@@ -75,12 +75,12 @@ def _expected(files: dict[str, FileData]) -> dict[str, str | None]:
 async def test_the_backfill_matches_the_bytes_a_run_reads_and_the_downgrade_drops_it(
     db: AsyncSession,
 ) -> None:
-    path = Path(__file__).resolve().parents[2] / "alembic/versions/0500_workspace_file_digests.py"
+    path = Path(__file__).resolve().parents[2] / "alembic/versions/0506_workspace_file_digests.py"
     spec = importlib.util.spec_from_file_location("workspace_file_digests_migration", path)
     assert spec is not None and spec.loader is not None
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
-    assert migration.down_revision == "0499_artifact_files"
+    assert migration.down_revision == "0505_global_room"
 
     ctx, agent = await _setup(db)
     files = _files()

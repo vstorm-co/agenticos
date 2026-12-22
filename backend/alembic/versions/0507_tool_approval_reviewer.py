@@ -4,8 +4,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0501_tool_approval_reviewer"
-down_revision = "0499_artifact_files"
+revision = "0507_tool_approval_reviewer"
+down_revision = "0506_workspace_file_digests"
 branch_labels = None
 depends_on = None
 

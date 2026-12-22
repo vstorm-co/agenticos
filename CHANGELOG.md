@@ -82,6 +82,17 @@ Two things are versioned separately from this file and worth knowing about:
   Approval reviewer in the Builder, or in YAML or the API. See
   [Governance](docs/governance.md#approval-reviewer).
 
+### Changed
+
+- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
+  no longer reads the project's files. It compares a SHA-256 digest that the
+  platform now keeps beside each stored file, in one query. A check takes about
+  20 ms whatever the size of the project's files; with an untracked 50 MiB file
+  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
+  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
+  70 bytes plus the path for each file. See
+  [Projects](docs/projects.md#what-a-check-costs).
+
 ### Fixed
 
 - When Anthropic declines a reasoning block returned through OpenRouter,
@@ -120,9 +131,7 @@ Two things are versioned separately from this file and worth knowing about:
   opens a room named **Global** in every shared organization and puts all of
   its members in it, with the organization's owners as the room's owners. If
   an open room already has that name, the new one is **Global 2**.
-- Apply `0501_tool_approval_reviewer.py` to record an approval reviewer as the
-  decider of the calls it approves.
-- Apply `0500_workspace_file_digests.py`. It computes a SHA-256 digest of every
+- Apply `0506_workspace_file_digests.py`. It computes a SHA-256 digest of every
   file stored in a `state` workspace, in one transaction, so its time grows
   with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
   50 MiB binary file, measured on a laptop. A stored file whose base64 does not
@@ -130,17 +139,8 @@ Two things are versioned separately from this file and worth knowing about:
   counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
   a workspace just under the limit can refuse a write it used to accept; a
   write that makes it smaller still succeeds.
-
-### Changed
-
-- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
-  no longer reads the project's files. It compares a SHA-256 digest that the
-  platform now keeps beside each stored file, in one query. A check takes about
-  20 ms whatever the size of the project's files; with an untracked 50 MiB file
-  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
-  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
-  70 bytes plus the path for each file. See
-  [Projects](docs/projects.md#what-a-check-costs).
+- Apply `0507_tool_approval_reviewer.py` to record an approval reviewer as the
+  decider of the calls it approves.
 
 ## [1.131.0] - 2026-12-21
 

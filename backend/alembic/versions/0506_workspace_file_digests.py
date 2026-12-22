@@ -5,8 +5,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision = "0500_workspace_file_digests"
-down_revision = "0499_artifact_files"
+revision = "0506_workspace_file_digests"
+down_revision = "0505_global_room"
 branch_labels = None
 depends_on = None
 
