@@ -1,5 +1,5 @@
 ---
-source_sha: "02e2780449fb"
+source_sha: "f9c5b7a1306d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1443,7 +1443,7 @@ Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik
 - **Wyślij później** pojawia się, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
 - **Szukaj w wiadomościach i plikach** w nagłówku pokoju znajduje wiadomości i nazwy plików zawierające każde wpisane słowo. Wynik otwiera się w swoim miejscu w pokoju.
 
-Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu nieprzeczytanych wiadomości, pokój otwiera się z sekcją **Co Cię ominęło**: co ustalono, wiadomości, które Cię wymieniają, Twoje otwarte zadania, głosowanie bez Twojego głosu i udostępnione pliki. Sekcja cytuje pokój; nie pisze jej żaden model.
+Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu nieprzeczytanych wiadomości, pokój otwiera się z paskiem **Co Cię ominęło** nad rozmową. Rozwiń go, aby zobaczyć, co ustalono, wiadomości, które Cię wymieniają, Twoje otwarte zadania, głosowanie bez Twojego głosu i udostępnione pliki. Pasek cytuje pokój; nie pisze go żaden model.
 
 ### Agent przy pracy w pokoju { #room-work }
 

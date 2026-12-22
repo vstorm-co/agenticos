@@ -808,6 +808,15 @@
 .chat-layout [data-room-composer] .chat-input-send {
   min-block-size: 2.75rem;
 }
+/* The smaller tools stand on the same centre line as the taller mic and send. */
+@media (pointer: fine) {
+  .chat-layout
+    [data-room-composer]
+    .chat-input-actions
+    > button.size-9:not([data-room-mention], [data-chat-attach-trigger]) {
+    margin-block-end: 0.25rem;
+  }
+}
 @container room-composer (width < 31rem) {
   .chat-layout [data-room-composer] .chat-input-line {
     flex-wrap: wrap;

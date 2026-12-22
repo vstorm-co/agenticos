@@ -68,7 +68,8 @@ export function RoomWorkBar({
               className="touch:min-h-11"
             >
               <MessageSquarePlus aria-hidden />
-              {t("add")}
+              {/* On a phone the agent's name needs the width. */}
+              <span className="max-sm:sr-only">{t("add")}</span>
             </Button>
           )}
           {onStop && (
@@ -81,7 +82,7 @@ export function RoomWorkBar({
               className="touch:min-h-11"
             >
               <Square aria-hidden />
-              {t("stop")}
+              <span className="max-sm:sr-only">{t("stop")}</span>
             </Button>
           )}
         </span>

@@ -116,6 +116,15 @@ describe("a call in a room (#3902)", () => {
     expect(store().peers).toEqual([{ peer: "tab-g", person: GRACE, stream, failed: true }]);
   });
 
+  it("keeps one place for a browser announced twice, beside the others", async () => {
+    await join();
+    await hear("call_joined", { peers: [], ice_servers: [] });
+    for (const peer of ["tab-g", "tab-l", "tab-g"]) {
+      await hear("call_peer", { peer, person: GRACE });
+    }
+    expect(store().peers.map((one) => one.peer)).toEqual(["tab-l", "tab-g"]);
+  });
+
   it("answers a newcomer's offer and lets go of whoever leaves", async () => {
     await join(null);
     expect(FakeSocket.last.protocols).toBeUndefined();

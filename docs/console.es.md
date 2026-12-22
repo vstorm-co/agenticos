@@ -1,5 +1,5 @@
 ---
-source_sha: "02e2780449fb"
+source_sha: "f9c5b7a1306d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1497,7 +1497,7 @@ Una tarea dada a un agente empieza de inmediato, con tu acceso y tu presupuesto.
 - **Send later** aparece cuando has escrito algo. El mensaje sale en tu nombre a la hora que elijas. Solo tú ves que espera y puedes quitarlo hasta entonces. Si para entonces has dejado la sala o está archivada, el mensaje no se envía y la lista dice por qué. Un mensaje con archivos, o que nombra a un agente, no puede esperar; para un agente usa una [rutina](triggers.md).
 - **Search messages and files**, en la cabecera de la sala, encuentra mensajes y nombres de archivo que contienen cada palabra escrita. Un resultado se abre en su lugar en la sala.
 
-Cuando vuelves tras ocho horas o más, o a diez o más mensajes sin leer, la sala se abre con **While you were away**: lo que se decidió, los mensajes que te nombran, tus tareas abiertas, una votación sin tu respuesta y los archivos compartidos. Cita la sala; ningún modelo lo escribe.
+Cuando vuelves tras ocho horas o más, o a diez o más mensajes sin leer, la sala se abre con una línea **While you were away** encima de la conversación. Ábrela para ver lo que se decidió, los mensajes que te nombran, tus tareas abiertas, una votación sin tu respuesta y los archivos compartidos. Cita la sala; ningún modelo lo escribe.
 
 ### Un agente trabajando en una sala { #room-work }
 

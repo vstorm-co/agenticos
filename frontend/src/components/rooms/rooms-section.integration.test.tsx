@@ -429,6 +429,16 @@ describe("the rooms section", () => {
     expect(within(dialog).getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("narrows the list to the rooms whose name I type", async () => {
+    renderSection();
+    await screen.findByText("Launch");
+
+    await userEvent.type(screen.getByRole("searchbox"), "boa");
+
+    expect(screen.getByText("Board")).toBeVisible();
+    expect(screen.queryByText("Launch")).toBeNull();
+  });
+
   it("folds, and says how many rooms are folded away", async () => {
     renderSection();
 
@@ -476,6 +486,18 @@ describe("the rooms section", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "u-grace" });
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith("d-3"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stays open and says why when a colleague cannot be written to", async () => {
+    const onOpen = vi.fn();
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, "Not found"));
+    renderSection(onOpen);
+    await userEvent.click(await screen.findByRole("button", { name: "New direct message" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(await within(dialog).findByRole("button", { name: /Grace/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(dialog).toBeVisible();
   });
 
   it("says nothing of direct messages to somebody who has none and may start none", async () => {

@@ -33,7 +33,7 @@ export function RoomKeeps({ room }: { room: Room }) {
         <nav
           aria-label={t("heading")}
           data-room-keeps
-          className="border-border flex shrink-0 scrollbar-none items-center gap-1 overflow-x-auto border-b px-2 py-1 max-md:mt-14 sm:px-4"
+          className="border-border flex shrink-0 scrollbar-none items-center gap-1 overflow-x-auto border-b px-2 py-1 sm:px-4"
         >
           {shown.map(({ tab: opens, icon: Icon, count }) => (
             <button

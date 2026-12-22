@@ -32747,7 +32747,7 @@
     },
     "keeps": {
       "heading": "Zachowane w tym pokoju",
-      "title": "Zachowane w {name}",
+      "title": "Zachowane w „{name}”",
       "count": {
         "pins": "{count, plural, one {# przypięta} few {# przypięte} many {# przypiętych} other {# przypiętych}}",
         "decisions": "{count, plural, one {# decyzja} few {# decyzje} many {# decyzji} other {# decyzji}}",
@@ -32790,7 +32790,7 @@
       "what": "Co zrobić",
       "who": "Kto to zrobi",
       "people": "Osoby",
-      "agents": "Agents",
+      "agents": "Agenci",
       "make": "Utwórz zadanie",
       "has": "Ma je {name}",
       "change": "{title}: {status}. Zmień status",
@@ -32828,7 +32828,7 @@
       "noAgents": "Agenta nie można zapytać później. Ustaw mu rutynę."
     },
     "search": {
-      "title": "Szukaj w {name}",
+      "title": "Szukaj w „{name}”",
       "hint": "Szukaj w wiadomościach i plikach",
       "nothing": "Nic nie znaleziono w tym pokoju.",
       "more": "Pokaż starsze"
@@ -32854,7 +32854,7 @@
       "start": "Zacznij rozmowę głosową",
       "join": "Dołącz",
       "joinWith": "{count, plural, one {Dołącz do rozmowy, jest w niej # osoba} few {Dołącz do rozmowy, są w niej # osoby} many {Dołącz do rozmowy, jest w niej # osób} other {Dołącz do rozmowy, jest w niej # osoby}}",
-      "in": "Rozmowa głosowa w {name}",
+      "in": "Rozmowa głosowa w „{name}”",
       "connecting": "Łączenie…",
       "alone": "Czekasz na innych",
       "unreachable": "Brak dźwięku z: {names}. Wasze sieci się nie łączą; administrator może ustawić serwer pośredniczący.",

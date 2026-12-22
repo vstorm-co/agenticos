@@ -18,7 +18,11 @@ import { useRoomCallStore } from "@/stores/room-call-store";
 
 const NOTES_MAX = 4000;
 
-/** The call the reader is in, over whatever page they are on: who, mute, notes, leave. */
+/**
+ * The call the reader is in, over whatever page they are on: who, mute, notes, leave.
+ *
+ * It stands above where a chat's composer is, so writing goes on during a call.
+ */
 export function RoomCallBar() {
   const t = useTranslations("rooms.call");
   const { room, problem } = useRoomCallStore();
@@ -49,7 +53,7 @@ function CallBar({ room }: { room: { id: string; name: string } }) {
   return (
     <section
       aria-label={t("in", { name: room.name })}
-      className="bg-popover fixed inset-x-3 bottom-[calc(5.5rem+var(--safe-bottom,0px))] z-40 mx-auto max-w-md space-y-2 rounded-2xl border p-3 shadow-lg md:right-4 md:bottom-4 md:left-auto md:mx-0 md:w-96"
+      className="bg-popover fixed inset-x-3 bottom-[calc(5.5rem+var(--safe-bottom,0px))] z-40 mx-auto max-w-md space-y-2 rounded-2xl border p-3 shadow-lg md:right-4 md:bottom-28 md:left-auto md:mx-0 md:w-96"
     >
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">

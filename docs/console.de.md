@@ -1,5 +1,5 @@
 ---
-source_sha: "02e2780449fb"
+source_sha: "f9c5b7a1306d"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1530,7 +1530,7 @@ Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. D
 - **Später senden** erscheint, sobald du etwas geschrieben hast. Die Nachricht geht zur gewählten Zeit in deinem Namen hinaus. Nur du siehst, dass sie wartet, und kannst sie bis dahin entfernen. Hast du den Raum bis dahin verlassen oder ist er archiviert, wird sie nicht gesendet, und die Liste nennt den Grund. Eine Nachricht mit Dateien oder eine, die einen Agenten nennt, kann nicht warten; nutze für einen Agenten eine [Routine](triggers.md).
 - **Nachrichten und Dateien durchsuchen** im Kopf des Raums findet Nachrichten und Dateinamen, die jedes eingegebene Wort enthalten. Ein Treffer öffnet sich an seiner Stelle im Raum.
 
-Kommst du nach acht Stunden oder mehr zurück, oder zu zehn oder mehr ungelesenen Nachrichten, öffnet sich der Raum mit **Während du weg warst**: was entschieden wurde, die Nachrichten, die dich nennen, deine offenen Aufgaben, eine Umfrage ohne deine Stimme und die geteilten Dateien. Der Abschnitt zitiert den Raum; kein Modell schreibt ihn.
+Kommst du nach acht Stunden oder mehr zurück, oder zu zehn oder mehr ungelesenen Nachrichten, öffnet sich der Raum mit der Zeile **Während du weg warst** über der Unterhaltung. Klappe sie auf, um zu sehen, was entschieden wurde, die Nachrichten, die dich nennen, deine offenen Aufgaben, eine Umfrage ohne deine Stimme und die geteilten Dateien. Die Zeile zitiert den Raum; kein Modell schreibt sie.
 
 ### Ein Agent bei der Arbeit im Raum { #room-work }
 

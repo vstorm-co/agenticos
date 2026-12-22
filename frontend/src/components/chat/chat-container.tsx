@@ -2078,7 +2078,12 @@ function ChatUIContent({
               onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
             />
           )}
-          {room && !compact && <RoomKeeps room={room} />}
+          {room && !compact && (
+            <div className="shrink-0 max-md:has-[[data-room-keeps]]:mt-14">
+              <RoomKeeps room={room} />
+              <RoomCatchUp key={room.id} room={room} />
+            </div>
+          )}
           {keeps.dialogs}
           <div
             ref={bindScroller}
@@ -2190,7 +2195,6 @@ function ChatUIContent({
                   {forkedFrom && onOpenForkSource && (
                     <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
                   )}
-                  {room && !compact && <RoomCatchUp key={room.id} room={room} />}
                   <QuestionInteractionContext value={questionInteraction}>
                     <RoomThreadsContext value={roomThreads}>
                       <ReaderContext value={allowReader ? reader : null}>

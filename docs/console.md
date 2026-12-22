@@ -1411,7 +1411,7 @@ A task given to an agent starts at once, with your access and budget. Its result
 - **Send later** appears once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
 - **Search messages and files** in the room's header finds messages and file names that hold every word you type. A result opens in its place in the room.
 
-When you come back after eight hours or more, or to ten or more unread messages, the room opens with **While you were away**: what was decided, the messages that name you, your open tasks, a poll you have not answered, and the files shared. It quotes the room; no model writes it.
+When you come back after eight hours or more, or to ten or more unread messages, the room opens with a **While you were away** line above the conversation. Open it to read what was decided, the messages that name you, your open tasks, a poll you have not answered, and the files shared. It quotes the room; no model writes it.
 
 ### An agent at work in a room { #room-work }
 

@@ -393,12 +393,36 @@ describe("coming back to a room", () => {
     render(<RoomCatchUp room={away(20, 3)} />, { wrapper });
     const digest = await screen.findByRole("region", { name: "While you were away" });
     expect(within(digest).getByText("12 messages from 2 people")).toBeVisible();
+    // The room opens at its newest message, so the digest waits folded above it.
+    expect(within(digest).queryByText("Ship Friday")).toBeNull();
+    const unfold = within(digest).getByRole("button", { name: /While you were away/ });
+    await userEvent.click(unfold);
     for (const shown of ["Ada, can you check?", "Ship Friday", "offer.pdf"])
       expect(within(digest).getByText(shown)).toBeVisible();
     expect(await within(digest).findByText("Lunch?")).toBeVisible();
     expect(within(digest).getByText("Call the printer")).toBeVisible();
+    // Following a line leaves the room for the message it leads to.
+    await userEvent.click(within(digest).getByRole("link", { name: /Ship Friday/ }));
+    expect(unfold).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(within(digest).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("counts an absence nothing else is worth saying of, with nothing to unfold", async () => {
+    answers["/rooms/r-launch/catch-up"] = {
+      since: "",
+      message_count: 12,
+      people: [ADA],
+      agent_ids: [],
+      decisions: [],
+      for_you: [],
+      files: [],
+      polls: [],
+      tasks: [],
+    };
+    render(<RoomCatchUp room={away(20, 3)} />, { wrapper });
+    const digest = await screen.findByRole("region", { name: "While you were away" });
+    expect(within(digest).getAllByRole("button")).toHaveLength(1);
   });
 
   it.each([

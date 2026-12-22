@@ -16,10 +16,13 @@ export function RoomPollCard({
   roomId,
   poll,
   readOnly = false,
+  framed = true,
 }: {
   roomId: string;
   poll: RoomPoll;
   readOnly?: boolean;
+  /** Without a frame of its own, inside something that has one. */
+  framed?: boolean;
 }) {
   const t = useTranslations("rooms.poll");
   const { vote, closePoll } = useRoomActivityActions(roomId);
@@ -38,7 +41,10 @@ export function RoomPollCard({
   return (
     <section
       aria-label={poll.question}
-      className="border-border mt-1 w-full max-w-md space-y-1.5 rounded-xl border p-3"
+      className={cn(
+        "mt-1 w-full max-w-md space-y-1.5",
+        framed && "border-border rounded-xl border p-3",
+      )}
     >
       <h4 className="text-sm font-medium wrap-anywhere">{poll.question}</h4>
       {poll.options.map((option, index) => {
