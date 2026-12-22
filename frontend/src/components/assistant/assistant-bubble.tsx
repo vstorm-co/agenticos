@@ -96,7 +96,7 @@ export function AssistantBubble({
       // a card's pager - mostly in view. Gone while a dialog holds the page
       // (Radix marks the body), as it is about the page.
       className={cn(
-        "bg-background border-border bubble-rise fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-2 rounded-2xl border p-3 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-6 md:bottom-[6.25rem] [body[data-scroll-locked]_&]:hidden",
+        "bg-background border-border bubble-rise fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-2 rounded-2xl border p-3 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-6 md:bottom-[6.25rem] [body[data-scroll-locked]_&]:hidden",
         !proactive && "hidden md:flex",
       )}
     >

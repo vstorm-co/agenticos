@@ -246,7 +246,7 @@ function ConversationWidget({
         <button
           type="button"
           onClick={openWindow}
-          className="bg-background border-border fixed right-4 bottom-24 z-50 max-w-[17rem] rounded-2xl border px-4 py-3 text-left text-sm shadow-lg md:right-6"
+          className="bg-background border-border fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 max-w-[17rem] rounded-2xl border px-4 py-3 text-left text-sm shadow-lg md:right-6"
         >
           {t("setup.bubble")}
         </button>

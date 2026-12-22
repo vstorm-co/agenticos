@@ -6,6 +6,7 @@ import {
   nowMatching,
   submitDialog,
   readWithoutModel,
+  openPhoneMenu,
 } from "./helpers";
 import { expectTouchTarget } from "./touch-hit";
 import { readFile } from "node:fs/promises";
@@ -20,7 +21,7 @@ test.use({
 });
 
 async function switchOrg(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: "Toggle menu", exact: true }).click();
+  await openPhoneMenu(page);
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: new RegExp(name) }).click();
   await page.keyboard.press("Escape");

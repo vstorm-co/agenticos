@@ -28,7 +28,7 @@ export function UploadProgressList({
   return (
     <section
       role="status"
-      className="border-border bg-popover pointer-events-none fixed end-4 bottom-5 z-50 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border p-3 shadow-lg"
+      className="border-border bg-popover pointer-events-none fixed end-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border p-3 shadow-lg md:bottom-5"
     >
       {shown.map((up) => (
         <div key={up.uploadId}>

@@ -40,6 +40,9 @@ const OWN_SCROLL_PANE =
  */
 const OWN_BOTTOM_ROOM = /\/(?:chat|runs|projects\/[^/]+)(?:\/|$)|\/workflows\/[^/]+$/;
 
+/** Of those, the ones that end on the edge without asking for the phone bar's room themselves. */
+const EDGE_PANE = /\/projects\/[^/]+(?:\/|$)|\/workflows\/[^/]+$/;
+
 // Keep shared layouts mounted: keying the frame by pathname also reset their
 // forms, scroll positions and queries, even when only a sibling tab changed.
 export function PageTransition({ children }: { children: React.ReactNode }) {
@@ -91,6 +94,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     // padding here is painted after the last element.
     <div
       ref={frame}
+      data-own-foot={(EDGE_PANE.test(pathname) && !workflowRunPage) || undefined}
       className={cn(
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",

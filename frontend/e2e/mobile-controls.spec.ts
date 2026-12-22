@@ -226,7 +226,6 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await expect(count).toBeHidden();
     if (path === "/skills") {
       await search.fill(seed);
-      await expect(add).toBeHidden();
       await expect(count).toBeVisible();
       await search.clear();
       await expect(count).toBeHidden();

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, OWNER_EMAIL, readAppearanceAs, submitDialog } from "./helpers";
+import { AUTH_STATE, OWNER_EMAIL, openPhoneMenu, readAppearanceAs, submitDialog } from "./helpers";
 
 /**
  * The column is the whole chrome now.
@@ -100,16 +100,15 @@ test.describe("Sidebar", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test("keeps the same controls in the slide-over", async ({ page }) => {
-      // Below `md` the column is a drawer and the header survives to open it.
+      // Below `md` the column is a drawer and the bar at the foot opens it.
       // If the moved controls had not come with it, a phone would have no way
       // to switch organization or sign out at all.
       await page.goto("/dashboard");
 
-      const header = page.getByRole("banner");
-      await expect(header).toBeVisible();
+      await expect(page.locator("[data-phone-nav]")).toBeVisible();
       await expect(visible(page, ACCOUNT)).toHaveCount(0);
 
-      await header.getByRole("button", { name: "Toggle menu" }).click();
+      await openPhoneMenu(page);
 
       // Organization selection and account preferences are both available in the
       // drawer. Search is deliberately not asserted here: the bottom tab

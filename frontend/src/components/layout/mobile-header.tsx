@@ -1,22 +1,21 @@
 "use client";
 
-import { Menu } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 
-import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useAssistant } from "@/hooks/use-assistant";
 import { useScrolledTitle } from "@/hooks/use-scrolled-title";
 import { pageOf } from "@/lib/assistant-bubbles";
 import { cn } from "@/lib/utils";
-import { useSidebarStore } from "@/stores";
 
+/**
+ * What a phone page carries above its title: the way back, the Architect, and
+ * the title itself once it has scrolled away. The menu is in `PhoneNavBar`.
+ * With neither button the row takes no room, and only the title comes to it.
+ */
 export function MobileHeader() {
-  const { toggle } = useSidebarStore();
   const pathname = usePathname();
   const onChat = pageOf(pathname).startsWith("/chat");
   const title = useScrolledTitle(pathname, !onChat);
-  const t = useTranslations("nav");
   const { assistant } = useAssistant();
   const hasArchitect =
     assistant?.can_use &&
@@ -33,13 +32,12 @@ export function MobileHeader() {
         "bg-background sticky top-0 z-40 flex h-12 w-full shrink-0 items-center gap-2 border-b border-transparent px-3 transition-colors duration-[var(--duration-fast)] md:hidden",
         // The bar's edge shows once the page runs under it, as a phone's own bars do.
         title !== null && "border-border",
+        !hasArchitect &&
+          "has-[#mobile-back-slot:empty]:absolute has-[#mobile-back-slot:empty]:inset-x-0",
+        !hasArchitect && title === null && "has-[#mobile-back-slot:empty]:hidden",
       )}
     >
       <div id="mobile-back-slot" className="min-w-0 empty:hidden" />
-      <button type="button" className={cn(ROUND_CHROME, "size-10 shrink-0")} onClick={toggle}>
-        <Menu aria-hidden />
-        <span className="sr-only">{t("toggleMenu")}</span>
-      </button>
       <p
         aria-hidden
         data-scrolled-title

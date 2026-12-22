@@ -52,7 +52,7 @@ export function SettingsSaveBar({
       {shown && (
         <div
           data-slot="settings-save-bar"
-          className="pointer-events-none sticky bottom-0 z-30 mt-auto pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="pointer-events-none sticky bottom-0 z-30 mt-auto pt-3 pb-[max(1rem,var(--safe-bottom))]"
         >
           <div
             role="region"
