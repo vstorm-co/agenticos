@@ -321,7 +321,8 @@
       "starters": "{enabled, select, false {Suggestions hidden} other {{count, plural, =0 {Default suggestions} one {# first message} other {# first messages}}}}",
       "reviewers": "{count, plural, =0 {No additional reviewers} =1 {1 reviewer} other {# reviewers}}",
       "alerts": "{count, plural, =0 {Notifications off} =1 {1 notification enabled} other {# notifications enabled}}",
-      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}"
+      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}",
+      "approvalReviewer": "{state, select, on {Approves {count, plural, =0 {no tools yet} =1 {1 tool} other {# tools}}} other {Off}}"
     },
     "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget; recorded audio cost is a lower bound.",
     "accentColour": "Accent colour",
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens it reads",
     "addReviewer": "Add a reviewer",
     "removeReviewer": "Remove reviewer {name}",
+    "approvalReviewerTitle": "Approval reviewer",
+    "approvalReviewerDescription": "Before a call of a tool you list waits for a person, a second model answers your yes/no question about it. A no approves the call; yes, unsure, a failure or too little budget leave it for a person. Its calls count against the budget, and its model's provider receives each reviewed call's arguments. In the platform's measurement it let more unsafe calls through than asking a person alone, so use it only where a wrong approval costs little.",
+    "approvalReviewerOff": "Off. Every call that needs approval waits for a person.",
+    "approvalReviewerFloor": "It approves only calls this agent's own tool settings hold. A tool that always asks, Ask about everything and a routine's Ask first still wait for a person.",
+    "approvalReviewerQuestion": "Question a call must answer no to",
+    "approvalReviewerQuestionPlaceholder": "Could this send anything outside the company?",
+    "approvalReviewerTools": "Tools it may approve",
+    "approvalReviewerToolsHint": "One per line, by the name the agent calls it.",
+    "approvalReviewerConversation": "Let it read the conversation",
+    "approvalReviewerConversationHint": "Off, it sees only the call. On, it also reads the recent conversation, and its model's provider receives that too.",
+    "addApprovalReviewer": "Add an approval reviewer",
+    "removeApprovalReviewer": "Remove the approval reviewer",
     "codeMode": "Code mode",
     "codeModeHint": "The agent calls its tools from one short Python script in a sandbox - loops, conditions, many calls at once - instead of one model turn per call. Worth it for working through records or fanning out over an MCP server. Tools that need approval stay ordinary calls.",
     "codeModeMaxCalls": "Tool calls per script",
@@ -6279,6 +6292,10 @@
       "agent-limits": {
         "title": "Keep it in bounds",
         "body": "Cap the monthly spend and the steps a single run may take, and choose who gets told when the agent hits a limit or fails."
+      },
+      "agent-approval-reviewer": {
+        "title": "Let a second model approve some calls",
+        "body": "Off unless you add it. For the tools you list, a second model answers your risk question about each call; a no approves it, anything else leaves it for a person. Calls a person must decide always wait."
       },
       "agent-mcp": {
         "title": "And whole tool sets",

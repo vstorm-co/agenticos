@@ -1902,8 +1902,9 @@ reaches the audit trail like any other.
 ### An approval reviewer { #approval-reviewer }
 
 An agent can let a second model approve some of its gated calls inside the run,
-so a person sees fewer of them. Set `approval_reviewer` in the spec, through
-YAML or the API. The Builder has no control for it yet. It is off unless you set it:
+so a person sees fewer of them. Add it on the **Approval reviewer** card in the
+Builder, beside the limits; the card is shown only to people who may edit the
+agent. Or set `approval_reviewer` in the spec. It is off unless you add it:
 
 ```yaml
 approval_reviewer:

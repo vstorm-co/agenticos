@@ -137,7 +137,8 @@
       "starters": "{enabled, select, false {建議已隱藏} other {{count, plural, =0 {預設建議} other {# 條首條訊息}}}}",
       "reviewers": "{count, plural, =0 {沒有額外的稽核者} =1 {1 位稽核者} other {# 位稽核者}}",
       "alerts": "{count, plural, =0 {通知已關閉} =1 {已啟用 1 項通知} other {已啟用 # 項通知}}",
-      "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}"
+      "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}",
+      "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}"
     },
     "voiceUnreportedTokenUsage": "此 provider 不報告 token 費用。設有支出 budget 時無法發起通話；已記錄的音訊成本僅為下限。",
     "accentColour": "強調色",
@@ -997,6 +998,18 @@
     "reviewerWindow": "讀取的 token 數",
     "addReviewer": "新增審閱者",
     "removeReviewer": "移除審閱者 {name}",
+    "approvalReviewerTitle": "核准審閱者",
+    "approvalReviewerDescription": "在清單中某個工具的呼叫等待人員之前，第二個模型會就該呼叫回答你的是/否問題。回答「否」即核准該呼叫；「是」、不確定、失敗或 budget 不足時，交由人員處理。它的呼叫計入 budget，其模型的 provider 會收到每個被審閱呼叫的參數。在平台的量測中，它放行的不安全呼叫比只詢問人員更多，因此只在錯誤核准代價很小的地方使用。",
+    "approvalReviewerOff": "關閉。每個需要核准的呼叫都等待人員。",
+    "approvalReviewerFloor": "它只核准被此 agent 自身工具設定攔下的呼叫。一律詢問的工具、「全部詢問」以及例行任務中的「先詢問」仍會等待人員。",
+    "approvalReviewerQuestion": "呼叫必須得到「否」的問題",
+    "approvalReviewerQuestionPlaceholder": "這可能會把內容傳到公司外部嗎？",
+    "approvalReviewerTools": "它可以核准其呼叫的工具",
+    "approvalReviewerToolsHint": "每行一個，使用 agent 呼叫它時的名稱。",
+    "approvalReviewerConversation": "允許它閱讀對話",
+    "approvalReviewerConversationHint": "關閉：只看到呼叫。開啟：還會閱讀最近的對話，其模型的 provider 也會收到這些內容。",
+    "addApprovalReviewer": "新增核准審閱者",
+    "removeApprovalReviewer": "移除核准審閱者",
     "codeMode": "程式碼模式",
     "codeModeHint": "agent 在 sandbox 中透過一段簡短的 Python 指令碼呼叫其工具——迴圈、條件、一次多個呼叫——而不是每次呼叫佔用一個模型回合。適合逐條處理記錄，或對 MCP 伺服器做扇出呼叫。需要核准的工具仍作為普通呼叫。",
     "codeModeMaxCalls": "每個指令碼的工具呼叫數",
@@ -5864,6 +5877,10 @@
       "agent-limits": {
         "title": "把它限制在範圍內",
         "body": "限制每月支出以及單個 run 可執行的步驟數，並選擇在 agent 觸及限制或失敗時通知誰。"
+      },
+      "agent-approval-reviewer": {
+        "title": "讓第二個模型核准部分呼叫",
+        "body": "在你新增之前保持關閉。對於你列出的工具，第二個模型會就每個呼叫回答你的風險問題；回答「否」即核准，其他任何回答都交由人員。必須由人員決定的呼叫一律等待。"
       },
       "agent-mcp": {
         "title": "還有整套工具",
