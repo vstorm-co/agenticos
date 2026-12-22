@@ -8881,6 +8881,7 @@
       "dearestAgent": "Gibt am meisten aus",
       "decidedByStandingConsent": "im Voraus für die Unterhaltung übergangen",
       "decidedByPlan": "mit dem Plan freigegeben",
+      "decidedByReviewer": "vom Prüfer {name} genehmigt",
       "decisionApproved": "Freigegeben",
       "decisionExpired": "Abgelaufen",
       "decisionPending": "Offen",

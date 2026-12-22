@@ -2854,18 +2854,24 @@ async def create_approval(
     mcp_app_tool_call_id: UUID | None = None,
     mcp_app_requester_id: UUID | None = None,
     tool_call_id: str | None = None,
+    reviewed_by: str | None = None,
 ) -> ToolApproval:
-    """Write one approval row: pending, or already approved by standing consent.
+    """Write one approval row: pending, or already approved by standing consent or a reviewer.
 
     `standing_consent_by` is the account that waived this conversation's
     approvals, and the row it writes is `approved` with `decided_via` saying it
     was a standing consent rather than a click - so the queue never offers it and
     the record still says who authorised what (#925). With `plan_approval_id` the
     consent was that person's click on a plan listing this call (#3904).
+    `reviewed_by` is the in-run approval reviewer that approved the call: the row
+    is `approved`, decided via `reviewer`, with no person as decider.
     """
     standing = standing_consent_by is not None
     if plan_approval_id is not None and not standing:
         raise ValueError("A plan-approved call names the person who approved the plan")
+    if reviewed_by is not None and standing:
+        raise ValueError("A reviewer-approved call is not also a person's consent")
+    decided = standing or reviewed_by is not None
     approval = ToolApproval(
         id=approval_id,
         organization_id=organization_id,
@@ -2882,14 +2888,17 @@ async def create_approval(
         platform_call=platform_call,
         mcp_app_tool_call_id=mcp_app_tool_call_id,
         mcp_app_requester_id=mcp_app_requester_id,
-        status=ApprovalStatus.APPROVED.value if standing else ApprovalStatus.PENDING.value,
+        status=ApprovalStatus.APPROVED.value if decided else ApprovalStatus.PENDING.value,
         decided_by_user_id=standing_consent_by,
-        decided_at=datetime.now(UTC) if standing else None,
+        decided_by_reviewer=reviewed_by,
+        decided_at=datetime.now(UTC) if decided else None,
         decided_via=(
             ApprovalDecidedVia.PLAN.value
             if plan_approval_id is not None
             else ApprovalDecidedVia.STANDING.value
             if standing
+            else ApprovalDecidedVia.REVIEWER.value
+            if reviewed_by is not None
             else ApprovalDecidedVia.CLICK.value
         ),
         plan_approval_id=plan_approval_id,
@@ -3012,6 +3021,8 @@ class ApprovalRow:
         decided_via: Whether somebody read these arguments and pressed a button,
             or the conversation had waived approvals in advance. Both are
             `approved`, and the record is only a record if it says which (#925).
+        decided_by_reviewer: The approval reviewer that approved the call, when
+            `decided_via` is `reviewer`.
     """
 
     id: UUID
@@ -3034,6 +3045,7 @@ class ApprovalRow:
     decided_via: str
     note: str | None
     created_at: datetime | None
+    decided_by_reviewer: str | None = None
     parked_in_chat: bool = False
     """The run is on a chat platform with its chat recorded: the run half of
     `handback.continues_in_chat`, as SQL sees it."""
@@ -3234,6 +3246,7 @@ async def list_approvals(
             decided_by_email=decided_email,
             decided_at=approval.decided_at,
             decided_via=approval.decided_via,
+            decided_by_reviewer=approval.decided_by_reviewer,
             note=approval.note,
             created_at=approval.created_at,
             always_asks=approval.always_asks,

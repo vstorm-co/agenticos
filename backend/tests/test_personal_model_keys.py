@@ -540,3 +540,13 @@ def test_personal_keys_still_refuse_reviewers() -> None:
 
     chosen = spec().model_copy(update={"reviewers": [RunReviewerSpec(name="reviewer")]})
     assert personal_model_problems(chosen) == ["Personal model keys do not support reviewers yet"]
+
+
+@pytest.mark.security
+def test_personal_keys_refuse_an_approval_reviewer() -> None:
+    from app.agents.spec import ApprovalReviewerSpec
+
+    chosen = spec().model_copy(update={"approval_reviewer": ApprovalReviewerSpec(name="low-risk")})
+    assert personal_model_problems(chosen) == [
+        "Personal model keys do not support an approval reviewer yet"
+    ]

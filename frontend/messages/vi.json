@@ -9674,6 +9674,7 @@
       "dearestAgent": "Chi tiêu nhiều nhất",
       "decidedByStandingConsent": "đã miễn trước cho hội thoại",
       "decidedByPlan": "đã duyệt cùng kế hoạch",
+      "decidedByReviewer": "được người duyệt {name} phê duyệt",
       "decisionApproved": "Đã phê duyệt",
       "decisionExpired": "Hết hạn",
       "decisionPending": "Đang chờ",

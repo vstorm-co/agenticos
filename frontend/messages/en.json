@@ -9715,6 +9715,7 @@
       "dearestAgent": "Spending the most",
       "decidedByStandingConsent": "waived in advance for the conversation",
       "decidedByPlan": "approved with the plan",
+      "decidedByReviewer": "approved by the reviewer {name}",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",

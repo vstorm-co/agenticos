@@ -9300,6 +9300,7 @@
       "dearestAgent": "支出最多",
       "decidedByStandingConsent": "已為此對話預先豁免",
       "decidedByPlan": "隨計畫一併核准",
+      "decidedByReviewer": "由審核者 {name} 核准",
       "decisionApproved": "已核准",
       "decisionExpired": "已過期",
       "decisionPending": "待處理",

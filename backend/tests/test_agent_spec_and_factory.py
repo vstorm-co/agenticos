@@ -35,6 +35,7 @@ from app.agents.audience import RunAudience
 from app.agents.capabilities import all_capabilities, load_builtins
 from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities.approval._capability import ApprovalGate
+from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
 from app.agents.capabilities.compaction import ReportContextSize
 from app.agents.code_mode import CodeCalls
@@ -1131,6 +1132,89 @@ class TestStoppingToolLoops:
     def test_a_threshold_out_of_range_is_refused(self, field: dict[str, int]):
         with pytest.raises(ValidationError):
             LoopGuardSpec.model_validate(field)
+
+
+class TestApprovalReviewer:
+    """A second model that may approve listed gated calls inside the run."""
+
+    def test_a_stored_spec_without_one_loads_unchanged_and_says_nothing_of_it(self):
+        spec = AgentSpec.from_yaml("spec_version: 16\nname: Clerk\ninstructions: Answer.\n")
+        assert spec.approval_reviewer is None
+        assert spec.spec_version == 16
+        assert "approval_reviewer" not in spec.to_yaml()
+
+    def test_it_round_trips_through_yaml(self):
+        spec = AgentSpec(
+            name="Clerk",
+            approval_reviewer={
+                "name": "low-risk",
+                "model_profile_id": str(uuid.uuid4()),
+                "question": "Could this send anything outside the company?",
+                "tools": ["send_email"],
+            },
+        )
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def _built(self, spec: AgentSpec, models: dict | None = None) -> list[ChannelApprovalReviewer]:
+        built = build_agent(
+            spec, _model_spec(), organization_id=uuid.uuid4(), reviewer_models=models or {}
+        )
+        attached: list[object] = []
+        built.agent.root_capability.apply(attached.append)
+        return [one for one in attached if isinstance(one, ChannelApprovalReviewer)]
+
+    def test_an_agent_without_one_gets_none(self):
+        assert self._built(AgentSpec(name="Clerk")) == []
+
+    def test_in_a_conversation_it_asks_under_a_provider_session_of_its_own(self):
+        reviewer_model = _model_spec()
+        conversation = uuid.uuid4()
+        spec = AgentSpec(
+            name="Clerk",
+            approval_reviewer={
+                "name": "low-risk",
+                "model_profile_id": str(reviewer_model.profile_id),
+                "question": "Could this send anything outside the company?",
+                "tools": ["send_email"],
+            },
+        )
+        built = build_agent(
+            spec,
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            conversation_id=conversation,
+            reviewer_models={reviewer_model.profile_id: reviewer_model},
+        )
+        attached: list[object] = []
+        built.agent.root_capability.apply(attached.append)
+        (reviewer,) = [one for one in attached if isinstance(one, ChannelApprovalReviewer)]
+
+        assert reviewer.model is not built.agent.model
+
+    def test_a_complete_reviewer_runs_on_its_resolved_model_and_a_draft_is_left_out(self, caplog):
+        profile = uuid.uuid4()
+        model = MagicMock(params={"temperature": 0.0})
+        complete = {
+            "name": "low-risk",
+            "model_profile_id": str(profile),
+            "question": "Could this send anything outside the company?",
+            "tools": ["send_email"],
+        }
+
+        (reviewer,) = self._built(
+            AgentSpec(name="Clerk", approval_reviewer=complete), {profile: model}
+        )
+        assert (reviewer.name, reviewer.model, reviewer.tools) == (
+            "low-risk",
+            model.build(),
+            frozenset({"send_email"}),
+        )
+        assert reviewer.model_settings == {"temperature": 0.0}
+
+        assert self._built(AgentSpec(name="Clerk", approval_reviewer=complete)) == []
+        draft = {**complete, "tools": []}
+        assert self._built(AgentSpec(name="Clerk", approval_reviewer=draft), {profile: model}) == []
+        assert "every call waits for a person" in caplog.text
 
 
 class TestRunReviewers:

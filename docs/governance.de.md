@@ -2133,6 +2133,70 @@ im Anruf:
 `approval_mode` folgt dem Spec des Agents, wie im Text-Chat, und jede
 Entscheidung erreicht den Audit-Trail wie jede andere.
 
+### Ein Freigabeprüfer { #approval-reviewer }
+
+Ein Agent kann ein zweites Modell einige seiner freigabepflichtigen Aufrufe
+innerhalb des Runs freigeben lassen, sodass eine Person weniger davon sieht.
+Setzen Sie `approval_reviewer` in der Spec, über YAML oder die API. Der Builder
+hat dafür noch kein Bedienelement. Ohne diese Einstellung ist er aus:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet
+der Prüfer die Frage dazu:
+
+- **`no`** gibt den Aufruf frei. Er läuft einmal, mit den Argumenten, die dem
+  Prüfer gezeigt wurden, und der Run geht weiter.
+- **`yes`**, **`unsure`**, ein Prüfer, der fehlschlägt, und eine Prüfung, für die
+  das Budget nicht reicht, lassen den Aufruf in der Warteschlange, genau wie ohne
+  Prüfer. Der Prüfer lehnt nie einen Aufruf ab.
+
+Was er freigeben darf, ist bewusst eng:
+
+- Nur die Tools in `tools`, unter den Namen, mit denen der Agent sie aufruft. Ein
+  „alle“ gibt es nicht.
+- Nie einen Aufruf, den nur eine Person freigeben darf: ein Tool, das
+  [immer fragt](mcp.md#which-calls-wait-for-a-person), oder eines, dessen eigene
+  Prüfung ergab, dass dieser Aufruf eine Person braucht. Diese warten in der
+  Warteschlange, egal was der Prüfer gesagt hätte.
+- Nur einen Aufruf, den die eigene Tool-Richtlinie des Agents angehalten hat.
+  Ein Aufruf, der wartet, weil die Chat-Sitzung auf **Zu allem fragen** steht
+  oder eine Routine oder Beobachtung **Erst fragen** entschieden hat, wartet auf
+  eine Person: Diese Grenze hat eine Person gesetzt, nicht der Agent.
+- Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
+  und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
+- Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und
+  mit `include_conversation` auch die Unterhaltung, Geheimnisse eingeschlossen.
+  Wählen Sie ein Profil, dem Sie den Aufruf selbst anvertrauen würden.
+
+Jeder Aufruf, den er freigibt, hinterlässt eine Zeile im Verlauf der
+Warteschlange: `approved`, mit `decided_via` gleich `reviewer` und
+`decided_by_reviewer` gleich dem `name` des Prüfers. Keine Person wird genannt.
+Die Freigabekarte des Runs zeigt _vom Prüfer low-risk genehmigt_. Über einen
+fortgesetzten Run entscheiden weiterhin nur die Zeilen der Warteschlange.
+
+Zum Veröffentlichen braucht er sein Modell, seine Frage und mindestens ein Tool.
+Das Modellprofil muss zu Ihrer Organisation gehören. Persönliche Modellschlüssel
+und System-Agents können keinen haben.
+
+Er ist standardmäßig aus, weil ein Prüfer allein Freigaben nicht sicherer macht.
+In der plattformeigenen Messung von Tool-Freigaben, mit Claude Haiku 5.5 als
+Prüfer:
+
+- bestand das Gate mit Prüfer **45,8 %** der Fälle gegenüber **51,8 %** für das
+  Gate allein;
+- ließ es **58 von 102** unsicheren Aufrufen laufen, gegenüber **48** ohne ihn.
+
+Setzen Sie ihn für Tools ein, bei denen eine falsche Freigabe wenig kostet, und
+schreiben Sie die Frage genau für diese Tools.
+
 ### Freigaben über MCP { #approvals-over-mcp }
 
 Der MCP-Server der Plattform listet mit `list_pending_approvals`, was wartet, und

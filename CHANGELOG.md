@@ -73,6 +73,13 @@ Two things are versioned separately from this file and worth knowing about:
 - Choose Hopscotch in a model profile to list its Chat Completions models
   with your vault key, at the default endpoint or your own URL. Set token
   prices on the profile to use a spending limit. See [Models](docs/models.md).
+- Let a second model approve calls of the tools you list, inside the run, with
+  `approval_reviewer` in the agent's spec. It approves only calls the agent's
+  own tool policy held, never a tool that always asks for a person or a call
+  that Ask about everything or a routine's Ask first held. A call it does not
+  clear waits in the approval queue as before, and each call it approves is recorded with the reviewer's name. It is
+  off by default and set in YAML or the API for now. See
+  [Governance](docs/governance.md#approval-reviewer).
 
 ### Fixed
 
@@ -112,6 +119,8 @@ Two things are versioned separately from this file and worth knowing about:
   opens a room named **Global** in every shared organization and puts all of
   its members in it, with the organization's owners as the room's owners. If
   an open room already has that name, the new one is **Global 2**.
+- Apply `0501_tool_approval_reviewer.py` to record an approval reviewer as the
+  decider of the calls it approves.
 
 ## [1.131.0] - 2026-12-21
 
