@@ -358,6 +358,7 @@ _CONSOLE_ROUTES = frozenset(
         "reset-password",
         "retention",
         "roles",
+        "room",
         "routines",
         "runs",
         "sandboxes",

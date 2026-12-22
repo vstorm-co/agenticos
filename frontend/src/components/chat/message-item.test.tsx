@@ -2693,6 +2693,18 @@ describe("a message in a room (#3902)", () => {
     expect(container.querySelectorAll("[data-message-author]")).toHaveLength(3);
   });
 
+  it("opens a quick post's actions from its time on a phone", async () => {
+    const { container } = render(
+      roomList([post("first"), post("second", 5)], { open: vi.fn(), replies: () => [] }),
+    );
+    const second = container.querySelector<HTMLElement>('[data-message-id="second"]')!;
+    const opener = second.querySelector("time")!.parentElement!.querySelector("button")!;
+
+    await userEvent.click(opener);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
   it("starts a fresh heading after a change of identity, gaps, midnight and withdrawals", () => {
     const messages = [
       post("first"),

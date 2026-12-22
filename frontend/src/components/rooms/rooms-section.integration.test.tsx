@@ -427,6 +427,16 @@ describe("the rooms section", () => {
     expect(within(dialog).getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("narrows the list to the rooms whose name I type", async () => {
+    renderSection();
+    await screen.findByText("Launch");
+
+    await userEvent.type(screen.getByRole("searchbox"), "boa");
+
+    expect(screen.getByText("Board")).toBeVisible();
+    expect(screen.queryByText("Launch")).toBeNull();
+  });
+
   it("folds, and says how many rooms are folded away", async () => {
     renderSection();
 
