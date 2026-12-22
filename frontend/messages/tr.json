@@ -29712,8 +29712,8 @@
     "global": "Tüm kuruluş için",
     "globalHint": "Kuruluştaki herkes bu odadadır. Odaya kuruluşla birlikte katılır, kuruluşla birlikte ayrılırlar.",
     "events": {
-      "joined": "{names} katıldı",
-      "left": "{names} ayrıldı",
+      "joined": "{names} {count, plural, one {katıldı} other {katıldı}}",
+      "left": "{names} {count, plural, one {ayrıldı} other {ayrıldı}}",
       "more": "{count} kişi daha",
       "somebody": "Eski bir üye"
     },

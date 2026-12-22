@@ -545,6 +545,7 @@ CALLS: tuple[Call, ...] = (
     # Rooms (#3902): opening one is the gated act; every other room route is the
     # caller's own list or one room, which membership decides in the service.
     Call("POST", "/rooms", Perm.ROOMS_CREATE, body={"name": "Launch"}),
+    Call("POST", "/rooms/direct", Perm.ROOMS_CREATE, body={"user_id": str(uuid4())}),
     Call("GET", "/tables/templates", Perm.TABLES_VIEW),
     Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
     Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),

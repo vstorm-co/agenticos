@@ -235,6 +235,7 @@ class TestWhoIsInTheCall:
         await chat_room.call_leave(ROOM, "tab")
 
 
+@pytest.mark.security
 async def test_a_relay_password_is_made_from_the_secret_and_never_is_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

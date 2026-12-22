@@ -32931,8 +32931,8 @@
     "global": "Everybody in the organization",
     "globalHint": "Everybody in the organization is in this room. People join it with the organization and leave with it.",
     "events": {
-      "joined": "{names} joined",
-      "left": "{names} left",
+      "joined": "{names} {count, plural, one {joined} other {joined}}",
+      "left": "{names} {count, plural, one {left} other {left}}",
       "more": "{count} more",
       "somebody": "A former member"
     },

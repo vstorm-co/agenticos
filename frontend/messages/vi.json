@@ -32931,8 +32931,8 @@
     "global": "Dành cho cả tổ chức",
     "globalHint": "Mọi người trong tổ chức đều ở trong phòng này. Họ vào phòng cùng tổ chức và rời đi cùng tổ chức.",
     "events": {
-      "joined": "{names} đã tham gia",
-      "left": "{names} đã rời đi",
+      "joined": "{names} {count, plural, other {đã tham gia}}",
+      "left": "{names} {count, plural, other {đã rời đi}}",
       "more": "{count} người nữa",
       "somebody": "Một thành viên cũ"
     },

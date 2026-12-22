@@ -327,6 +327,7 @@ class TestTheSweep:
         mocks["picture_paths"] = AsyncMock(return_value=[])
         monkeypatch.setattr(f"{MODULE}.document_picture_repo.storage_paths", mocks["picture_paths"])
         monkeypatch.setattr(f"{MODULE}.SandboxWorkspaceService.purge_for_conversation", AsyncMock())
+        monkeypatch.setattr(f"{MODULE}.TaskService.purge_scope", AsyncMock())
         # One active member, matching the budget the table-sweep tests below already assume.
         monkeypatch.setattr(f"{MODULE}.member_repo.count_active_for_org", AsyncMock(return_value=1))
         return mocks

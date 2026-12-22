@@ -32515,8 +32515,8 @@
     "global": "面向整个组织",
     "globalHint": "组织中的每个人都在此房间中。成员随组织加入，也随组织离开。",
     "events": {
-      "joined": "{names} 加入了房间",
-      "left": "{names} 离开了房间",
+      "joined": "{names} {count, plural, other {加入了房间}}",
+      "left": "{names} {count, plural, other {离开了房间}}",
       "more": "另外 {count} 人",
       "somebody": "前成员"
     },
