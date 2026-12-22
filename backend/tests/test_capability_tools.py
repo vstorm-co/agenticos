@@ -70,6 +70,7 @@ from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.capabilities.sandbox._permissions import workspace_ruleset
 from app.agents.capabilities.web_research._search import parse_web_search
 from app.agents.deps import AgentDeps
+from app.core.exceptions import ExternalServiceError
 from app.schemas.local_target import LocalTarget
 from app.services.device_hub import workspace as device_workspace
 from app.services.rag.models import ParentContextMode
@@ -146,6 +147,22 @@ class TestKnowledgeTool:
                 new=AsyncMock(side_effect=RuntimeError("vector store down")),
             ),
             pytest.raises(ModelRetry),
+        ):
+            await search(_tool_ctx(AgentDeps()), query="x")
+
+    @pytest.mark.anyio
+    async def test_a_rate_limit_is_said_to_be_one(self):
+        """ "Unavailable" makes a model give up on a base that is only being asked too often."""
+        toolset = build_knowledge_toolset(default_top_k=5)
+        search = toolset.tools["search_documents"].function
+        limited = ExternalServiceError(message="busy", details={"outcome": "rate_limited"})
+
+        with (
+            patch(
+                "app.agents.capabilities.knowledge._toolset.search_knowledge_base",
+                new=AsyncMock(side_effect=limited),
+            ),
+            pytest.raises(ModelRetry, match=r"busy, not empty\. .*one search at a time"),
         ):
             await search(_tool_ctx(AgentDeps()), query="x")
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "e331e3e6e586"
+source_sha: "d20e84e37948"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1474,6 +1474,8 @@ kannte, darunter drei Sentence-Transformer-Gewichte, die hier nichts aufrufen
 kann.
 
 Wähle für gehostete Embeddings Zugangsdaten für OpenRouter, OpenAI, Mistral oder Amazon Bedrock im Vault der Organisation. Gemini-Embeddingmodelle sind über OpenRouter verfügbar. Bedrock verwendet den dort gespeicherten AWS-Zugriffsschlüssel, das optionale Sitzungstoken und die Region. Das gewählte Modell oder Inferenzprofil muss in dieser Region verfügbar sein und die Zugangsdaten benötigen die Berechtigung `bedrock:InvokeModel`.
+
+Ein Bedrock-Aufruf, der vor jeder Verarbeitung abgelehnt wird - durch Drosselung, einen 503 oder eine fehlende Verbindung -, wird innerhalb von etwa acht Sekunden bis zu dreimal wiederholt und kostet nichts, bis er beantwortet wird. Bleibt er gedrosselt, schlägt er mit `rate_limited` fehl, und der Agent erfährt, dass die Wissensdatenbank ausgelastet und nicht leer ist. Eine Zeitüberschreitung beim Lesen oder ein anderer Serverfehler wird nicht wiederholt, weil der Aufruf bereits berechnet worden sein kann.
 
 Wissensdatenbanken senden extrahierten Text an Titan, Cohere Embed, Nova Multimodal und TwelveLabs Marengo. Wähle bei regionsübergreifender Inferenz ausdrücklich ein geografisches Profil. Zum Beispiel leitet `eu.cohere.embed-v4:0` Anfragen aus einer unterstützten Region innerhalb der EU weiter. Marengo 2.7 benötigt ein geografisches Profil für synchrone Anfragen. Passe die Abschnittsgröße an kurze Eingabelimits an. Cohere Embed v3 akzeptiert bis zu 512 Tokens, Marengo 2.7 und 3.0 jeweils 77 und 500 Tokens.
 

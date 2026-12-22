@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A knowledge base search no longer fails when Amazon Bedrock throttles one
+  embedding call. A call that Bedrock refuses before doing any work is repeated
+  for a few seconds. One that stays throttled is reported as a rate limit, and
+  the agent is told that the knowledge base is busy, not empty. (#4304)
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

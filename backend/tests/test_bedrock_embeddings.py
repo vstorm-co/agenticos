@@ -4,11 +4,13 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError, ConnectTimeoutError, ReadTimeoutError
 from botocore.response import StreamingBody
 from botocore.stub import Stubber
 from pydantic import SecretStr
 
 from app.agents.capabilities.budget import SpendLedger, metered_by
+from app.core.exceptions import ExternalServiceError
 from app.core.secret_kinds import AwsCredentialsSecret
 from app.db.vector_tables import VectorScope
 from app.services.embedding_resolution import EmbeddingKeySource, ResolvedEmbeddings
@@ -306,4 +308,155 @@ def test_missing_bedrock_token_header_stops_a_capped_organization():
         pytest.raises(EmbeddingBudgetError, match="omitted usage"),
     ):
         _bedrock_service(model, require_usage=True).embed_query("query")
+    assert ledger.has_unpriced_models
+
+
+class _ScriptedBedrock:
+    """A client that answers each call with the next step: an exception to raise, or a vector."""
+
+    def __init__(self, *steps):
+        self.steps = list(steps)
+        self.calls = 0
+
+    def invoke_model(self, **_request):
+        self.calls += 1
+        step = self.steps.pop(0)
+        if isinstance(step, Exception):
+            raise step
+        payload = json.dumps({"embedding": step, "inputTextTokenCount": 5}).encode()
+        return {"body": StreamingBody(io.BytesIO(payload), len(payload)), "ResponseMetadata": {}}
+
+    def close(self):
+        pass
+
+
+def _refusal(code):
+    return ClientError({"Error": {"Code": code, "Message": "AWS response body"}}, "InvokeModel")
+
+
+@pytest.fixture
+def pauses(monkeypatch):
+    """Record the pauses instead of taking them, at their longest, on a clock they move."""
+    taken: list[float] = []
+    now = [100.0]
+
+    def pause(seconds):
+        taken.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr("app.services.rag.embeddings.sleep", pause)
+    monkeypatch.setattr("app.services.rag.embeddings.monotonic", lambda: now[0])
+    monkeypatch.setattr("app.services.rag.embeddings.uniform", lambda _low, high: high)
+    return taken
+
+
+def _embed_with(client, *, require_usage=False):
+    ledger = SpendLedger()
+    with (
+        patch("app.services.rag.embeddings._bedrock_client", return_value=client),
+        metered_by(ledger),
+    ):
+        try:
+            return _bedrock_service(MODEL, require_usage=require_usage).embed_queries(["q"]), ledger
+        except ExternalServiceError as error:
+            return error, ledger
+
+
+def test_a_throttled_call_is_retried_and_answers(pauses):
+    throttled = [_refusal("ThrottlingException"), _refusal("TooManyRequestsException")]
+    client = _ScriptedBedrock(*throttled, [0.1] * 1024)
+    vectors, ledger = _embed_with(client)
+    assert vectors == [[0.1] * 1024]
+    assert client.calls == 3
+    assert pauses == [0.5, 1.0]
+    assert ledger.input_tokens == 5
+
+
+def test_a_call_that_stays_throttled_says_rate_limited(pauses):
+    client = _ScriptedBedrock(*[_refusal("ThrottlingException")] * 9)
+    error, ledger = _embed_with(client)
+    assert client.calls == 4
+    assert error.details["outcome"] == "rate_limited"
+    assert "AWS response body" not in error.message
+    assert ledger.has_unpriced_models
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        _refusal("ServiceUnavailableException"),
+        ConnectTimeoutError(endpoint_url="https://bedrock.example"),
+    ],
+)
+def test_a_503_then_an_answer_passes_under_a_dollar_cap(pauses, refused):
+    client = _ScriptedBedrock(refused, [0.1] * 1024)
+    vectors, ledger = _embed_with(client, require_usage=True)
+    assert vectors == [[0.1] * 1024]
+    assert not ledger.has_unpriced_models
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        ReadTimeoutError(endpoint_url="https://bedrock.example"),
+        _refusal("InternalServerException"),
+    ],
+)
+def test_a_read_timeout_or_500_is_not_retried(pauses, failure):
+    client = _ScriptedBedrock(failure, [0.1] * 1024)
+    error, ledger = _embed_with(client)
+    assert client.calls == 1
+    assert error.details["outcome"] == "unreachable"
+    assert ledger.has_unpriced_models
+
+
+def test_a_refused_key_is_not_retried(pauses):
+    client = _ScriptedBedrock(_refusal("AccessDeniedException"), [0.1] * 1024)
+    error, _ = _embed_with(client)
+    assert client.calls == 1
+    assert error.details["outcome"] == "key_refused"
+
+
+def test_no_attempt_starts_after_eight_seconds(pauses, monkeypatch):
+    """A connection that takes seconds to fail spends the time the pauses would have."""
+    client = _ScriptedBedrock(*[ConnectTimeoutError(endpoint_url="https://b.example")] * 9)
+    now = [0.0]
+    started = []
+    invoke = client.invoke_model
+
+    def slow(**request):
+        started.append(now[0])
+        now[0] += 3.0
+        return invoke(**request)
+
+    client.invoke_model = slow
+    monkeypatch.setattr("app.services.rag.embeddings.monotonic", lambda: now[0])
+    monkeypatch.setattr(
+        "app.services.rag.embeddings.sleep", lambda seconds: now.__setitem__(0, now[0] + seconds)
+    )
+    error, _ = _embed_with(client)
+    assert started == [0.0, 3.5, 7.5]
+    assert error.details["outcome"] == "unreachable"
+
+
+@pytest.mark.anyio
+async def test_the_probe_still_makes_one_request(pauses):
+    client = _ScriptedBedrock(_refusal("ThrottlingException"), [0.1] * 1024)
+    ledger = SpendLedger()
+    with (
+        patch("app.services.rag.embeddings._bedrock_client", return_value=client),
+        metered_by(ledger),
+        pytest.raises(EmbeddingProbeError) as refusal,
+    ):
+        await embed_for_probe(
+            base_url="",
+            api_key="",
+            keyless=False,
+            model=MODEL,
+            text="probe",
+            provider="bedrock",
+            aws_credentials=CREDENTIAL,
+        )
+    assert client.calls == 1
+    assert refusal.value.outcome == "unreachable"
     assert ledger.has_unpriced_models

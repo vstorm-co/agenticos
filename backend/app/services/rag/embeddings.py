@@ -2,9 +2,16 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from contextlib import closing
+from random import uniform
+from time import monotonic, sleep
 from typing import TYPE_CHECKING, Annotated
 
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import (
+    BotoCoreError,
+    ClientError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+)
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -53,13 +60,20 @@ _KEYLESS_PLACEHOLDER = "keyless"
 # between 320 and 384; OpenAI caps a request at 2048 inputs.
 EMBED_BATCH_SIZE = 64
 
+# How long one refused Bedrock call is repeated: at most this many attempts, none
+# starting later than this after the first, with pauses that double from the first.
+_REFUSED_ATTEMPTS = 4
+_REFUSED_WINDOW_SECONDS = 8.0
+_REFUSED_FIRST_PAUSE_SECONDS = 0.5
+
 
 class EmbeddingProbeError(ExternalServiceError):
     """A test call that did not return a vector, and why, in words with no endpoint in them.
 
-    `outcome` is one of `unreachable`, `key_refused` or `model_unknown`. The SDK's
-    own message is dropped: it can quote the address and the response body, and a
-    probe's refusal goes back to a browser.
+    `outcome` is one of `unreachable`, `key_refused` or `model_unknown`, and
+    `rate_limited` for an embedding call that is not a probe. The SDK's own message
+    is dropped: it can quote the address and the response body, and a probe's
+    refusal goes back to a browser.
     """
 
     code = "EMBEDDING_PROBE_FAILED"
@@ -69,9 +83,17 @@ class EmbeddingProbeError(ExternalServiceError):
         self.outcome = outcome
 
 
+class _CallRefused(EmbeddingProbeError):
+    """A call refused before any work was done, so it cost nothing and may be repeated.
+
+    Whoever stops repeating it books it, since only the last refusal is a failure.
+    """
+
+
 _PROBE_FAILURES = {
     "unreachable": "The embedding endpoint did not answer in time or could not be reached.",
     "key_refused": "The embedding endpoint refused the key.",
+    "rate_limited": "The embedding endpoint is limiting how often it may be called.",
     "model_unknown": "The embedding endpoint does not serve that model, or did not answer with a vector.",
 }
 
@@ -562,8 +584,14 @@ def _invoke_bedrock_embeddings(
             raise _probe_failure("key_refused", error) from None
         if code in {"ResourceNotFoundException", "ValidationException"}:
             raise _probe_failure("model_unknown", error) from None
+        if code in {"ThrottlingException", "TooManyRequestsException"}:
+            raise _CallRefused("rate_limited") from None
+        if code == "ServiceUnavailableException":
+            raise _CallRefused("unreachable") from None
         record_ambient_cost(model, None)
         raise _probe_failure("unreachable", error) from None
+    except EndpointConnectionError, ConnectTimeoutError:
+        raise _CallRefused("unreachable") from None
     except (BotoCoreError, OSError) as error:
         record_ambient_cost(model, None)
         raise _probe_failure("unreachable", error) from None
@@ -617,6 +645,10 @@ def _bedrock_probe(credentials: AwsCredentialsSecret, model: str, text: str) -> 
     try:
         with closing(_bedrock_client(credentials)) as client:
             return _invoke_bedrock_embeddings(client, model, form, [text], index=True)[0]
+    except _CallRefused as error:
+        # The probe's API has no word for a rate limit, and its caller retries itself.
+        record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
     except BotoCoreError as error:
         raise _probe_failure("unreachable", error) from None
 
@@ -665,22 +697,7 @@ class BedrockEmbeddingProvider(BaseEmbeddingProvider):
                 for start in range(0, len(texts), form.batch_size):
                     _require_embedding_price("bedrock", self.model)
                     batch = texts[start : start + form.batch_size]
-                    with model_call(
-                        self.model,
-                        "bedrock",
-                        bedrock_embedding_models.request_body(form, batch, index=index),
-                        count=len(batch),
-                    ) as call:
-                        result = _invoke_bedrock_embeddings(
-                            client,
-                            self.model,
-                            form,
-                            batch,
-                            index=index,
-                            require_usage=self._require_usage,
-                        )
-                        call.response = result
-                        vectors.extend(result)
+                    vectors.extend(self._embed_batch(client, form, batch, index=index))
                     _require_embedding_price("bedrock", self.model)
         except BotoCoreError as error:
             raise ConfigurationError(
@@ -693,6 +710,52 @@ class BedrockEmbeddingProvider(BaseEmbeddingProvider):
                 details={"model": self.model, "outcome": error.outcome},
             ) from None
         return vectors
+
+    def _embed_batch(
+        self, client: BaseClient, form: BedrockEmbeddingFormat, batch: list[str], *, index: bool
+    ) -> list[list[float]]:
+        """One batch, repeated with growing pauses while Bedrock refuses to take it.
+
+        Repeated here rather than by botocore, which also repeats a read timeout -
+        a call that may have been billed - and hides its attempts from the ledger
+        and from Activity.
+        """
+        first = monotonic()
+        pause = _REFUSED_FIRST_PAUSE_SECONDS
+        attempt = 1
+        while True:
+            try:
+                with model_call(
+                    self.model,
+                    "bedrock",
+                    bedrock_embedding_models.request_body(form, batch, index=index),
+                    count=len(batch),
+                ) as call:
+                    result = _invoke_bedrock_embeddings(
+                        client,
+                        self.model,
+                        form,
+                        batch,
+                        index=index,
+                        require_usage=self._require_usage,
+                    )
+                    call.response = result
+                    return result
+            except _CallRefused as error:
+                wait = uniform(0, pause)  # noqa: S311 - spreads retries, not a secret
+                if (
+                    attempt == _REFUSED_ATTEMPTS
+                    or monotonic() + wait - first > _REFUSED_WINDOW_SECONDS
+                ):
+                    record_ambient_cost(self.model, None)
+                    logger.warning(
+                        "bedrock_embedding_refused",
+                        extra={"outcome": error.outcome, "attempts": attempt},
+                    )
+                    raise
+            sleep(wait)
+            pause *= 2
+            attempt += 1
 
     def embed_document(self, document: Document) -> list[list[float]]:
         return self._embed(_chunk_texts(document), index=True)

@@ -36,7 +36,7 @@ from app.agents.deps import AgentDeps
 from app.agents.manifest import _settings as recorded_settings
 from app.agents.model_fallback import inherited_model
 from app.agents.observability import inherited_instrumentation
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AppException, NotFoundError
 from app.db.session import get_db_context
 from app.services.file_storage import get_file_storage
 from app.services.rag.activity import single_call
@@ -79,6 +79,7 @@ def parse_document_picture(result: str) -> DocumentPicture | None:
 # as "nothing found", and the model then answers from memory - confidently, and
 # without saying it had to.
 _UNAVAILABLE = "Knowledge base temporarily unavailable, please try again."
+_BUSY = "The knowledge base is busy, not empty. Search again, one search at a time."
 # The expansion agent has no tools and a plain-text output, so it makes one
 # request - and a second only when Pydantic AI asks again for an empty answer,
 # which is its default single output retry. Anything past that is a misbehaving
@@ -159,6 +160,13 @@ ask for many at once, so the count is what bounds a run's memory.
 
 MAX_PICTURE_BYTES = 10 * 2**20
 """The largest stored picture `view_picture` reads; a model takes none larger."""
+
+
+def _steer_failed_search(ctx: RunContext[AgentDeps], error: Exception) -> str:
+    """Ask for another search, saying so when it was a rate limit rather than an outage."""
+    if isinstance(error, AppException) and (error.details or {}).get("outcome") == "rate_limited":
+        return steer(ctx, _BUSY)
+    return steer(ctx, _UNAVAILABLE)
 
 
 def _pictures_before(ctx: RunContext[AgentDeps]) -> int:
@@ -351,9 +359,9 @@ def build_knowledge_toolset(
                     else lambda names, results: search_log.record(query, names, results)
                 ),
             )
-        except Exception:
+        except Exception as error:
             logger.exception("knowledge_search_failed")
-            return steer(ctx, _UNAVAILABLE)
+            return _steer_failed_search(ctx, error)
 
     async def view_picture(ctx: RunContext[AgentDeps], picture_id: str) -> ToolReturn | str:
         """Open a picture from a document, to look at it and show it to the user.

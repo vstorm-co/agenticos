@@ -1,5 +1,5 @@
 ---
-source_sha: "e331e3e6e586"
+source_sha: "d20e84e37948"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1391,6 +1391,8 @@ kompilacja znała *szerokość*, a trzy z nich to były wagi sentence-transforme
 których nic tutaj nie umie wywołać.
 
 W przypadku hostowanych embeddingów wybierz w sejfie organizacji poświadczenia OpenRouter, OpenAI, Mistral lub Amazon Bedrock. Modele embeddingowe Gemini są dostępne przez OpenRouter. Bedrock korzysta z klucza dostępu AWS, opcjonalnego tokena sesji i regionu zapisanych w poświadczeniach. Wybrany model lub profil wnioskowania musi być dostępny w tym regionie, a poświadczenia muszą mieć uprawnienie `bedrock:InvokeModel`.
+
+Wywołanie Bedrock odrzucone przed wykonaniem jakiejkolwiek pracy - przez ograniczenie liczby żądań, błąd 503 lub brak połączenia - jest powtarzane do trzech razy w ciągu około ośmiu sekund i nic nie kosztuje, dopóki nie dostanie odpowiedzi. Wywołanie, które nadal jest ograniczane, kończy się błędem `rate_limited`, a agent dowiaduje się, że baza wiedzy jest zajęta, a nie pusta. Przekroczenie czasu odczytu ani inny błąd serwera nie są powtarzane, bo wywołanie mogło już zostać naliczone.
 
 Bazy wiedzy wysyłają wyodrębniony tekst do modeli Titan, Cohere Embed, Nova Multimodal i TwelveLabs Marengo. Jeśli model korzysta z wielu regionów, wybierz jawnie profil geograficzny. Na przykład `eu.cohere.embed-v4:0` kieruje żądania z obsługiwanego regionu do regionów UE. Marengo 2.7 wymaga profilu geograficznego do żądań synchronicznych. Dostosuj długość fragmentów do limitu modelu. Cohere Embed v3 przyjmuje do 512 tokenów, a Marengo 2.7 i 3.0 odpowiednio 77 i 500.
 

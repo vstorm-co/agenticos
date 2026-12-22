@@ -1321,6 +1321,8 @@ provider can actually serve — it used to offer every model this build knew a
 
 For hosted embeddings, select an organization Vault credential for OpenRouter, OpenAI, Mistral, or Amazon Bedrock. Gemini embedding models are available through OpenRouter. Bedrock uses the AWS access key, optional session token, and region stored in the credential. The region must serve the selected model or inference profile, and the credentials need `bedrock:InvokeModel`.
 
+A Bedrock call that is refused before any work is done - throttled, a 503, no connection - is repeated up to three times within about eight seconds, and costs nothing until it is answered. A call that stays throttled fails as `rate_limited`, and an agent is told that the knowledge base is busy, not empty. A read timeout or another server error is not repeated, because it may have been billed.
+
 Knowledge bases send extracted text to Titan, Cohere Embed, Nova Multimodal, and TwelveLabs Marengo. Select a geographic inference profile explicitly when the model uses cross-region inference. For example, `eu.cohere.embed-v4:0` routes within the EU from a supported region. Marengo 2.7 requires a geographic profile for synchronous requests. Adjust chunk sizes for models with short text limits. Cohere Embed v3 accepts up to 512 tokens, and Marengo 2.7 and 3.0 accept 77 and 500 tokens respectively.
 
 An OpenRouter collection can name its own **endpoint** (`embedding_base_url`),
