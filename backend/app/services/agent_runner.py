@@ -1492,6 +1492,8 @@ class ParkedApproval:
     naming the person who approved it (#3904)."""
     always_asks: bool = False
     """The tool requires a personal decision. See `ApprovalRequest.always_asks`."""
+    gated_by_spec_alone: bool = False
+    """Only the agent's tool policy parked it - see `ApprovalRequest.gated_by_spec_alone`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
     standing: bool = False
@@ -1525,6 +1527,10 @@ class ParkedApproval:
     replayed response does not contain, so a delegate's parked call handed to the
     parent's replay fails the whole continuation.
     """
+
+
+def _reviewer_may_release(entry: ParkedApproval) -> bool:
+    return entry.gated_by_spec_alone and not entry.always_asks
 
 
 @dataclass
@@ -1789,7 +1795,7 @@ class ApprovalChannel:
         """The arguments the call parked with, if an in-run approval reviewer may release
         it - see `release_reviewed` - or `None`."""
         found = self._parked_entry(tool_call_id)
-        return None if found is None or found[1].always_asks else found[1].tool_args
+        return None if found is None or not _reviewer_may_release(found[1]) else found[1].tool_args
 
     def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
         """Approve a call this run parked, as the in-run approval reviewer `reviewer`.
@@ -1798,11 +1804,12 @@ class ApprovalChannel:
         nothing waits on it, its entry stays in `requested` to be written `approved`
         with the reviewer as decider, and the grant goes in `released` under the
         call's level, so the gate's replay at that level runs exactly the parked
-        arguments, once. A call whose tool always asks
-        is refused here as well as by the reviewer: only a person may release it.
+        arguments, once. A call parked by anything but the agent's own tool policy -
+        a tool that always asks, a session that asks about everything, a routine's
+        "Ask first" - is refused here as well as by the reviewer: it is a person's.
         """
         found = self._parked_entry(tool_call_id)
-        if found is None or found[1].always_asks:
+        if found is None or not _reviewer_may_release(found[1]):
             return False
         index, entry = found
         del self.parked[str(entry.approval_id)]
@@ -1872,6 +1879,7 @@ class ApprovalChannel:
                 context=context,
                 account=request.account,
                 always_asks=request.always_asks,
+                gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,

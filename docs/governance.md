@@ -1930,6 +1930,10 @@ What it may release is narrow on purpose:
   [always asks](mcp.md#which-calls-wait-for-a-person), or one whose own check
   answered that this call needs a person. Those wait in the queue whatever the
   reviewer would have said.
+- Only a call the agent's own tool policy gated. A call that waits because the
+  chat session is set to **Ask about everything**, or because a routine or watch
+  said **Ask first**, waits for a person: a person set that floor, not the
+  agent.
 - Its own model calls are checked against the agent's and the organization's
   budget before they are made, and booked on the run like any other.
 - Its model's provider receives each reviewed call's arguments, and the

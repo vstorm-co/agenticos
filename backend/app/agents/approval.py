@@ -104,6 +104,12 @@ class ApprovalRequest:
     Remembered tool choices, legacy optional waivers and routine consent
     cannot authorize these calls."""
 
+    gated_by_spec_alone: bool = False
+    """Whether the agent's own tool policy is all that put this call in front of a
+    person: no session that asks about everything, no routine's "Ask first", no
+    always-asking tool, no script continuation. Only such a call may be approved by
+    the agent's approval reviewer; a floor a person or a routine set stays theirs."""
+
     platform_call: bool = False
     """Whether the tool is one of the platform's own, as the platform binding marked
     its definition - see `app.agents.mcp.PLATFORM_TOOL`. Never read off the name."""

@@ -1,5 +1,5 @@
 ---
-source_sha: "e7ccf05156df"
+source_sha: "8638e01619a1"
 ---
 
 # Governance { #governance }
@@ -2061,6 +2061,10 @@ Lo que puede liberar es estrecho a propósito:
   [siempre pregunta](mcp.md#which-calls-wait-for-a-person), o una cuya propia
   comprobación respondió que esta llamada necesita a una persona. Esas esperan en
   la cola diga lo que diga el revisor.
+- Solo una llamada que detuvo la política de herramientas del propio agente. Una
+  llamada que espera porque la sesión de chat está en **Ask about everything**,
+  o porque una rutina o vigilancia decidió **Ask first**, espera a una persona:
+  ese límite lo puso una persona, no el agente.
 - Sus propias llamadas al modelo se comprueban contra el budget del agente y de
   la organización antes de hacerse, y se cargan al run como cualquier otra.
 - El proveedor de su modelo recibe los argumentos de cada llamada revisada y,

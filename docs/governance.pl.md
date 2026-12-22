@@ -1,5 +1,5 @@
 ---
-source_sha: "e7ccf05156df"
+source_sha: "8638e01619a1"
 ---
 
 # Governance { #governance }
@@ -2045,6 +2045,10 @@ To, co może zwolnić, jest celowo wąskie:
   [zawsze pyta](mcp.md#which-calls-wait-for-a-person), ani takiego, którego
   własne sprawdzenie odpowiedziało, że to wywołanie wymaga człowieka. Te czekają
   w kolejce bez względu na to, co powiedziałby recenzent.
+- Tylko wywołania wstrzymane przez politykę narzędzi samego agenta. Wywołanie,
+  które czeka, bo sesja czatu ma ustawione **Pytaj o wszystko** albo rutyna lub
+  obserwacja zdecydowała **Najpierw zapytaj**, czeka na człowieka: tę granicę
+  ustawił człowiek, nie agent.
 - Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
   organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
 - Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z

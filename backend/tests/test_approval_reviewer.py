@@ -4,8 +4,9 @@ It decides through the run's approval channel, as the voice call's bridge does, 
 a call it approves runs once with the arguments it was asked about and leaves one
 row naming the reviewer. Everything it does not clear - `yes`, `unsure`, a failure,
 a budget cap, a tool outside its list, a tool that always asks - waits for a person
-exactly as without it. Without the spec's opt-in, an in-run approval is still
-refused.
+exactly as without it. So does a call that something besides the agent's own tool
+policy parked: a session that asks about everything, or a routine's "Ask first".
+Without the spec's opt-in, an in-run approval is still refused.
 """
 
 import uuid
@@ -17,7 +18,7 @@ from pydantic_ai import Agent, DeferredToolRequests, RunContext
 from pydantic_ai.capabilities import AbstractCapability, HandleDeferredToolCalls
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.tools import DeferredToolResults, ToolDenied
+from pydantic_ai.tools import DeferredToolResults, ToolDefinition, ToolDenied
 from pydantic_ai_harness.approval_reviewer import ApprovalReviewer
 
 from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRequest
@@ -25,7 +26,8 @@ from app.agents.capabilities.approval import ApprovalGate
 from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.subagents import ActingDelegate
 from app.agents.deps import AgentDeps
-from app.agents.mcp import ALWAYS_ASKS
+from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL
+from app.agents.routine_actions import RoutineToolDecision
 from app.core.exceptions import ApprovedOutsideTheQueueError
 from app.db.models.agent_run import ApprovalDecidedVia, ApprovalStatus
 from app.repositories import agent_run as agent_run_repo
@@ -77,22 +79,32 @@ def _channel() -> ApprovalChannel:
     return ApprovalChannel(organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4())
 
 
+async def _ask_first(tool: ToolDefinition) -> RoutineToolDecision:
+    return RoutineToolDecision(required=True)
+
+
 def _agent(
-    sent: list[str], *capabilities: AbstractCapability[AgentDeps], always_asks: bool = False
+    sent: list[str],
+    *capabilities: AbstractCapability[AgentDeps],
+    always_asks: bool = False,
+    spec_gated: bool = True,
+    gate: ApprovalGate | None = None,
 ) -> Agent[AgentDeps, object]:
+    """Both tools gated by the agent's own policy, as a binding marks an MCP tool."""
     agent: Agent[AgentDeps, object] = Agent(
         FunctionModel(_caller),
         deps_type=AgentDeps,
         output_type=[str, DeferredToolRequests],
-        capabilities=[ApprovalGate(gate_every_tool=True), *capabilities],
+        capabilities=[gate or ApprovalGate(), *capabilities],
     )
+    metadata = {NEEDS_APPROVAL: spec_gated, ALWAYS_ASKS: always_asks}
 
-    @agent.tool_plain(metadata={ALWAYS_ASKS: True} if always_asks else None)
+    @agent.tool_plain(metadata=metadata)
     def send_email(to: str) -> str:
         sent.append(to)
         return "sent"
 
-    @agent.tool_plain
+    @agent.tool_plain(metadata={NEEDS_APPROVAL: True})
     def delete_all() -> str:
         sent.append("deleted")
         return "deleted"
@@ -205,6 +217,69 @@ async def test_a_tool_that_always_asks_is_never_reviewed_and_parks_for_a_person(
     assert _pending(channel) == ["call-1", "call-2"]
 
 
+async def test_under_ask_about_everything_a_listed_tool_parks_for_a_person() -> None:
+    """The session's floor, not the spec's: whether or not the spec gated the tool."""
+    for spec_gated in (True, False):
+        channel = _channel()
+        sent: list[str] = []
+        model = _Reviewer("no")
+
+        await _agent(
+            sent, _reviewer(model), spec_gated=spec_gated, gate=ApprovalGate(gate_every_tool=True)
+        ).run("email the team", deps=_deps(channel))
+
+        assert model.asked == []
+        assert sent == []
+        assert _pending(channel) == ["call-1", "call-2"]
+
+
+async def test_a_routines_ask_first_parks_a_listed_tool_for_a_person() -> None:
+    channel = _channel()
+    sent: list[str] = []
+    model = _Reviewer("no")
+
+    await _agent(sent, _reviewer(model), gate=ApprovalGate(routine_policy=_ask_first)).run(
+        "email the team", deps=_deps(channel)
+    )
+
+    assert model.asked == []
+    assert sent == []
+    assert _pending(channel) == ["call-1", "call-2"]
+
+
+async def test_a_call_gated_only_by_a_newer_published_version_parks_for_a_person() -> None:
+    """A voice call's re-read of the version it answers for is not this spec's policy."""
+
+    async def escalated(call: ToolCallPart, tool: ToolDefinition) -> bool:
+        return True
+
+    channel = _channel()
+    sent: list[str] = []
+    model = _Reviewer("no")
+
+    await _agent(
+        sent, _reviewer(model), spec_gated=False, gate=ApprovalGate(escalated=escalated)
+    ).run("email the team", deps=_deps(channel))
+
+    assert model.asked == []
+    assert sent == []
+    assert _pending(channel) == ["call-1", "call-2"]
+
+
+async def test_the_channel_refuses_to_release_a_call_its_spec_did_not_gate_alone() -> None:
+    channel = _channel()
+    await channel(
+        ApprovalRequest(
+            capability_id=None, tool_name="send_email", tool_call_id="call-1", tool_args=ARGS
+        )
+    )
+
+    assert channel.reviewable("call-1") is None
+    assert channel.release_reviewed("call-1", reviewer="low-risk") is False
+    assert _pending(channel) == ["call-1"]
+    assert channel.released == {}
+
+
 async def test_the_channel_refuses_to_release_a_call_that_always_asks() -> None:
     channel = _channel()
     request = ApprovalRequest(
@@ -213,6 +288,7 @@ async def test_the_channel_refuses_to_release_a_call_that_always_asks() -> None:
         tool_call_id="call-1",
         tool_args=ARGS,
         always_asks=True,
+        gated_by_spec_alone=True,
     )
     await channel(request)
 
@@ -232,7 +308,11 @@ async def test_the_channel_releases_nothing_it_did_not_park() -> None:
 async def test_a_release_names_the_call_at_its_own_delegate_level() -> None:
     channel = _channel()
     request = ApprovalRequest(
-        capability_id=None, tool_name="send_email", tool_call_id="call-1", tool_args=ARGS
+        capability_id=None,
+        tool_name="send_email",
+        tool_call_id="call-1",
+        tool_args=ARGS,
+        gated_by_spec_alone=True,
     )
     await channel(request)
     delegate = ActingDelegate(name="researcher", task_id="task-1", agent_id=None, depth=1)
@@ -255,7 +335,11 @@ async def test_a_sibling_delegates_call_with_the_same_id_cannot_take_the_grant()
 
     def asked(to: str) -> ApprovalRequest:
         return ApprovalRequest(
-            capability_id=None, tool_name="send_email", tool_call_id="call-0", tool_args={"to": to}
+            capability_id=None,
+            tool_name="send_email",
+            tool_call_id="call-0",
+            tool_args={"to": to},
+            gated_by_spec_alone=True,
         )
 
     with patch("app.services.agent_runner.acting_delegate", return_value=first):

@@ -22,9 +22,10 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Let a second model approve calls of the tools you list, inside the run, with
-  `approval_reviewer` in the agent's spec. It never approves a tool that always
-  asks for a person. A call it does not clear waits in the approval queue as
-  before, and each call it approves is recorded with the reviewer's name. It is
+  `approval_reviewer` in the agent's spec. It approves only calls the agent's
+  own tool policy held, never a tool that always asks for a person or a call
+  that Ask about everything or a routine's Ask first held. A call it does not
+  clear waits in the approval queue as before, and each call it approves is recorded with the reviewer's name. It is
   off by default and set in YAML or the API for now. See
   [Governance](docs/governance.md#approval-reviewer).
 

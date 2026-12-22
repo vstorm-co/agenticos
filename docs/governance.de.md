@@ -1,5 +1,5 @@
 ---
-source_sha: "e7ccf05156df"
+source_sha: "8638e01619a1"
 ---
 
 # Governance { #governance }
@@ -2165,6 +2165,10 @@ Was er freigeben darf, ist bewusst eng:
   [immer fragt](mcp.md#which-calls-wait-for-a-person), oder eines, dessen eigene
   Prüfung ergab, dass dieser Aufruf eine Person braucht. Diese warten in der
   Warteschlange, egal was der Prüfer gesagt hätte.
+- Nur einen Aufruf, den die eigene Tool-Richtlinie des Agents angehalten hat.
+  Ein Aufruf, der wartet, weil die Chat-Sitzung auf **Zu allem fragen** steht
+  oder eine Routine oder Beobachtung **Erst fragen** entschieden hat, wartet auf
+  eine Person: Diese Grenze hat eine Person gesetzt, nicht der Agent.
 - Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
   und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
 - Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und

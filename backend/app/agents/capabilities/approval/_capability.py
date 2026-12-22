@@ -249,15 +249,17 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # `ApprovalMarked` from the binding's policy and the server's read-only
         # hint (#2060) - only for a tool no capability owns, so a capability's
         # tool cannot be released by metadata.
+        return tool_def.name not in self.asking_tool_names and (
+            self.gate_every_tool or self._spec_gates(tool_def)
+        )
+
+    def _spec_gates(self, tool_def: ToolDefinition) -> bool:
+        """Whether the agent's own tool policy gates this tool, whatever a session asks."""
         capability_id = tool_def.capability_id
         marked = capability_id is None and (tool_def.metadata or {}).get(NEEDS_APPROVAL) is True
-        return tool_def.name not in self.asking_tool_names and (
-            self.gate_every_tool
-            or marked
-            or (
-                tool_def.name in self.required_tool_names
-                and (capability_id is not None or tool_def.name in FRAMEWORK_TOOL_NAMES)
-            )
+        return marked or (
+            tool_def.name in self.required_tool_names
+            and (capability_id is not None or tool_def.name in FRAMEWORK_TOOL_NAMES)
         )
 
     async def _unasked(
@@ -381,6 +383,10 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 capability_id=capability_id,
                 routine_consented_by=consented_by,
                 always_asks=always_asks,
+                gated_by_spec_alone=(
+                    not (always_asks or continuation or self.gate_every_tool or routine.required)
+                    and self._spec_gates(tool_def)
+                ),
                 tool_name=tool_def.name,
                 tool_call_id=call.tool_call_id,
                 tool_args=asked,
