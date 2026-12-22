@@ -84,6 +84,8 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
   run: () => [
     qk.runs.all(),
     qk.conversations.list(),
+    // A run that parked on a question, or was answered.
+    qk.conversations.waitingQuestions(),
     qk.outcomes.all(),
     qk.projects.all(),
     qk.stats.attentionAll(),

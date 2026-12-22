@@ -106,6 +106,8 @@ export default function AdminUsersPage() {
               seed={u.id}
               name={u.full_name || u.email}
               imageSrc={`/api/users/avatar/${u.id}`}
+              hasImage={!!u.avatar_url}
+              colorSlot={u.avatar_color}
               className="h-8 w-8 shrink-0 text-[11px]"
               ariaHidden
             />
@@ -257,6 +259,8 @@ export default function AdminUsersPage() {
                   seed={u.id}
                   name={u.full_name || u.email}
                   imageSrc={`/api/users/avatar/${u.id}`}
+                  hasImage={!!u.avatar_url}
+                  colorSlot={u.avatar_color}
                   ariaHidden
                   className="size-10"
                 />

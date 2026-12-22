@@ -45,8 +45,10 @@ from app.core.exceptions import (
 from app.core.field_errors import field_problems
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, try_hold_name
+from app.db.models.task_board import TaskBoard
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import agent_run_repo, virtual_table_repo
+from app.repositories import task as task_repo
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories.virtual_table import FilterClause, SearchClause, SortClause
 from app.schemas.virtual_table import (
@@ -614,6 +616,20 @@ class _BoundWalk:
             )
 
 
+@dataclass
+class _Batch:
+    """What every row of one batch would otherwise read again.
+
+    Safe to keep for the batch: the table row is held `FOR SHARE`, so its schema
+    cannot move, and the record-count lock is held from before `held` was counted.
+    """
+
+    columns: list[ColumnDef]
+    board: TaskBoard | None
+    held: int
+    """How many records the table holds, with the batch's own creates added."""
+
+
 class RecordOperations(Operations):
     """Reading and writing the records of one table."""
 
@@ -886,6 +902,35 @@ class RecordOperations(Operations):
         if data.as_of is not None and data.as_of > now:
             raise InvalidQueryError("as_of", "The import timestamp cannot be in the future")
         as_of = data.as_of or now
+        async with self.db.begin_nested() as attempt:
+            result = await self._create_all(ctx, table, data, as_of=as_of, measured=False)
+            # Summing the organization's stored bytes reads every row it keeps, so a
+            # batch is measured once. Only one that does not fit is written again a
+            # row at a time, to keep the rows that do.
+            fits = await quotas.storage_has_room(self.db, ctx, 0)
+            if not fits:
+                await attempt.rollback()
+        if fits:
+            return result
+        # The pictures copied for the rolled-back rows went with them.
+        self.__dict__.pop("_picture_copies", None)
+        return await self._create_all(ctx, table, data, as_of=as_of, measured=True)
+
+    async def _create_all(
+        self,
+        ctx: AuthContext,
+        table: VirtualTable,
+        data: RecordBatchCreate,
+        *,
+        as_of: datetime,
+        measured: bool,
+    ) -> RecordBatchResult:
+        """`create_records`' rows, checking storage after each one when `measured`."""
+        batch = _Batch(
+            columns=await self._columns(table),
+            board=await task_repo.for_table(self.db, table.id, ctx.organization_id),
+            held=await quotas.count_records(self.db, ctx, table),
+        )
         named: dict[str, int] = {}
         created = updated = 0
         failed: list[RecordBatchFailure] = []
@@ -911,9 +956,10 @@ class RecordOperations(Operations):
             try:
                 async with self.db.begin_nested():
                     made = await self._create_one(
-                        ctx, table, record, update=data.update_existing, as_of=as_of
+                        ctx, table, record, batch, update=data.update_existing, as_of=as_of
                     )
-                    await quotas.enforce_storage(self.db, ctx, table)
+                    if measured:
+                        await quotas.enforce_storage(self.db, ctx, table)
             except _ChangedSince as changed:
                 failed.append(
                     RecordBatchFailure(
@@ -943,6 +989,7 @@ class RecordOperations(Operations):
             else:
                 if made:
                     created += 1
+                    batch.held += 1
                 else:
                     updated += 1
         return RecordBatchResult(created=created, updated=updated, failed=failed, as_of=as_of)
@@ -986,6 +1033,7 @@ class RecordOperations(Operations):
         ctx: AuthContext,
         table: VirtualTable,
         data: RecordCreate,
+        batch: _Batch,
         *,
         update: bool,
         as_of: datetime,
@@ -998,16 +1046,16 @@ class RecordOperations(Operations):
         """
         if data.external_id is not None:
             # As in `create_record`: an id that exists is answered as taken, not as a quota.
-            await quotas.lock_record_count(self.db, table)
+            # The batch holds the record-count lock already.
             existing = await self._lookup(ctx, table, data.external_id)
             if existing is not None and not update:
                 raise self._already_exists(data.external_id)
             if existing is not None:
                 if (existing.updated_at or existing.created_at) > as_of:
                     raise _ChangedSince(existing)
-                await self._apply(ctx, table, existing, data.values, existing.revision)
+                await self._apply(ctx, table, existing, data.values, existing.revision, batch=batch)
                 return False
-        if await self._insert(ctx, table, data.external_id, data.values) is None:
+        if await self._insert(ctx, table, data.external_id, data.values, batch=batch) is None:
             raise self._already_exists(data.external_id)
         return True
 
@@ -1561,19 +1609,30 @@ class RecordOperations(Operations):
     def _outcome(record: VirtualTableRecord, *, created: bool) -> WriteOutcome:
         return WriteOutcome(created=created, record=RecordRead.model_validate(record))
 
+    async def _shape(
+        self, ctx: AuthContext, table: VirtualTable, batch: _Batch | None
+    ) -> tuple[list[ColumnDef], TaskBoard | None]:
+        """The table's columns and the task board it is, from the batch when there is one."""
+        if batch is not None:
+            return batch.columns, batch.board
+        return (
+            await self._columns(table),
+            await task_repo.for_table(self.db, table.id, ctx.organization_id),
+        )
+
     async def _insert(
         self,
         ctx: AuthContext,
         table: VirtualTable,
         external_id: str | None,
         values: dict[str, CellValue],
+        *,
+        batch: _Batch | None = None,
     ) -> VirtualTableRecord | None:
         """Insert a record with its history and created event, or `None` if the id is taken."""
-        columns = await self._columns(table)
+        columns, board = await self._shape(ctx, table, batch)
         values = await place_pictures(self.db, ctx, table, columns, values, self._picture_copies)
-        merged = await normalize_task_cells(
-            self.db, ctx.organization_id, table.id, _merge(columns, values, None)
-        )
+        merged = normalize_task_cells(board, _merge(columns, values, None))
         problems = await principal_problems(
             self.db,
             ctx,
@@ -1596,7 +1655,9 @@ class RecordOperations(Operations):
                     self.db, table_id=table.id, column_id=column.id, count=1
                 )
         await quotas.enforce_record_size(ctx, table, merged)
-        await quotas.enforce_record_count(self.db, ctx, table)
+        await quotas.enforce_record_count(
+            self.db, ctx, table, held=None if batch is None else batch.held
+        )
         source = (await source_for(self.db, ctx)).stored()
         record = await virtual_table_repo.insert_record(
             self.db,
@@ -1640,7 +1701,7 @@ class RecordOperations(Operations):
         from app.services.tasks import TaskLifecycle
         from app.services.virtual_tables.fills import react_to_write
 
-        await TaskLifecycle(self.db).changed(ctx, record)
+        await TaskLifecycle(self.db).changed(ctx, record, board)
         await react_to_write(self.db, ctx, table, columns, record, changed=None)
         return record
 
@@ -1674,6 +1735,8 @@ class RecordOperations(Operations):
         record: VirtualTableRecord,
         values: dict[str, CellValue],
         expected_revision: int,
+        *,
+        batch: _Batch | None = None,
     ) -> None:
         """Update a locked record and write its history row.
 
@@ -1682,11 +1745,9 @@ class RecordOperations(Operations):
         """
         self._check_revision(record, expected_revision)
         before = dict(record.values)
-        columns = await self._columns(table)
+        columns, board = await self._shape(ctx, table, batch)
         values = await place_pictures(self.db, ctx, table, columns, values, self._picture_copies)
-        merged = await normalize_task_cells(
-            self.db, ctx.organization_id, table.id, _merge(columns, values, before)
-        )
+        merged = normalize_task_cells(board, _merge(columns, values, before))
         if merged == before:
             # Nothing to record. Bumping the revision and keeping a full before-and-after
             # snapshot, and a receipt holding a whole copy, for a request that changed
@@ -1740,5 +1801,5 @@ class RecordOperations(Operations):
         from app.services.tasks import TaskLifecycle
         from app.services.virtual_tables.fills import react_to_write
 
-        await TaskLifecycle(self.db).changed(ctx, record)
+        await TaskLifecycle(self.db).changed(ctx, record, board)
         await react_to_write(self.db, ctx, table, columns, record, changed=changed)

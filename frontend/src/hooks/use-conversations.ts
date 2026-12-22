@@ -459,7 +459,14 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           }
         }
       };
-      await Promise.all([invalidateLists(), openAddress()]);
+      // A page just opened is already reading its lists for the first time;
+      // marking them stale would only read them a second time.
+      const firstRead =
+        signal !== undefined &&
+        !queryClient
+          .getQueriesData({ queryKey: qk.conversations.list() })
+          .some(([, held]) => held !== undefined);
+      await Promise.all([firstRead ? undefined : invalidateLists(), openAddress()]);
     },
     [
       invalidateLists,
@@ -473,6 +480,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       setError,
       t,
       tErrors,
+      queryClient,
     ],
   );
 
@@ -824,6 +832,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       const before = queryClient.getQueriesData<ConversationListResponse>({
         predicate: (query) => isConversationList(query.queryKey),
       });
+      const rows = before.flatMap(([, list]) => list?.items.filter((row) => row.id === id) ?? []);
+      const alreadyRead = rows.length > 0 && rows.every((row) => !row.unread);
       patchUnread(id, false);
       try {
         await apiClient.post(`/conversations/${id}/read`, {});
@@ -835,7 +845,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           !stillSameTenant(organization)
         )
           return;
-        invalidateSoon(queryClient, qk.projects.all());
+        // A project's unread count moves only when the thread was unread.
+        if (!alreadyRead) void invalidateSoon(queryClient, qk.projects.all());
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,

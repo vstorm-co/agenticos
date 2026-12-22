@@ -218,13 +218,28 @@ async def lock_record_count(db: AsyncSession, table: VirtualTable) -> None:
     await hold_subject(db, LockScope.VIRTUAL_TABLE_RECORD_COUNT, table.id)
 
 
-async def enforce_record_count(db: AsyncSession, ctx: AuthContext, table: VirtualTable) -> None:
-    """Refuse a new record when the table already holds as many as it may."""
-    limit = settings.TABLES_MAX_RECORDS_PER_TABLE
+async def count_records(db: AsyncSession, ctx: AuthContext, table: VirtualTable) -> int:
+    """How many records the table holds, up to its ceiling, under the record-count lock."""
     await lock_record_count(db, table)
-    held = await virtual_table_repo.count_records_up_to(
-        db, table_id=table.id, organization_id=ctx.organization_id, ceiling=limit
+    return await virtual_table_repo.count_records_up_to(
+        db,
+        table_id=table.id,
+        organization_id=ctx.organization_id,
+        ceiling=settings.TABLES_MAX_RECORDS_PER_TABLE,
     )
+
+
+async def enforce_record_count(
+    db: AsyncSession, ctx: AuthContext, table: VirtualTable, *, held: int | None = None
+) -> None:
+    """Refuse a new record when the table already holds as many as it may.
+
+    `held` is the count a batch keeps while it holds the record-count lock; without
+    it the table is locked and counted here.
+    """
+    limit = settings.TABLES_MAX_RECORDS_PER_TABLE
+    if held is None:
+        held = await count_records(db, ctx, table)
     if held >= limit:
         await refuse(
             ctx,

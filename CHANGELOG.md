@@ -32,6 +32,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- A batch of table records, and an import, reads the table's shape, its record
+  count and the organization's stored bytes once instead of once per row.
+- The routines list asks about an agent once, however many routines it has.
+- An open console page asks the server less often while it sits idle, because the
+  live connection already carries runs, approvals and questions. Opening a chat no
+  longer reads its lists, projects and details twice, and people without a photo
+  no longer cost a failed request each.
 - The console has a softer look in light and dark: rounder controls and cards,
   larger titles and fields, a rounded page beside the sidebar and a dark
   **New chat** button. The other palettes and styles remain in **Appearance**;

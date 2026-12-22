@@ -338,6 +338,8 @@ class UserService:
                     full_name=user.full_name,
                     is_active=user.is_active,
                     is_app_admin=user.is_app_admin,
+                    avatar_url=user.avatar_url,
+                    avatar_color=user.avatar_color,
                     email_verified_at=user.email_verified_at,
                     conversation_count=conv_count,
                     created_at=user.created_at,

@@ -185,6 +185,7 @@ export function SharingPanel({
                 seed={owner.user_id}
                 name={owner.full_name || owner.email}
                 imageSrc={`/api/users/avatar/${owner.user_id}`}
+                hasImage={!!owner.avatar_url}
                 className="size-8 shrink-0"
                 ariaHidden
               />

@@ -19,7 +19,7 @@ export { useTableViewStore } from "./table-view-store";
 export { useAddToAgentStore } from "./add-to-agent-store";
 export { useComposerIntentStore } from "./composer-intent-store";
 export { useWorkingStore } from "./working-store";
-export { useLiveFeedStore } from "./live-feed-store";
+export { pollBehindFeed, useLiveFeedStore } from "./live-feed-store";
 export { useOfflineStore } from "./offline-store";
 export { resetSessionState, resetTenantState } from "./session-reset";
 export { ChatScope } from "./chat-scope";

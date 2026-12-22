@@ -291,6 +291,8 @@ export interface AdminUser {
   full_name: string | null;
   is_active: boolean;
   is_app_admin: boolean;
+  avatar_url?: string | null;
+  avatar_color?: number | null;
   conversation_count: number;
   last_seen_at?: string | null;
   active_sessions?: number;

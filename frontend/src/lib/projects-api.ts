@@ -65,12 +65,9 @@ export async function listProjectChats(
   return apiClient.get<ProjectChatList>(`${ROOT}/${id}/chats?skip=${skip}&limit=${limit}`);
 }
 
-/** The project a conversation was started in, or null for one outside any. */
-export async function projectOfConversation(conversationId: string): Promise<string | null> {
-  const conversation = await apiClient.get<Pick<Conversation, "project_id">>(
-    `/conversations/${conversationId}/metadata`,
-  );
-  return conversation.project_id ?? null;
+/** A conversation's own row: its project, its access and its origin. */
+export async function getConversationMetadata(conversationId: string): Promise<Conversation> {
+  return apiClient.get<Conversation>(`/conversations/${conversationId}/metadata`);
 }
 
 export async function listProjectFiles(id: string): Promise<WorkspaceFiles> {

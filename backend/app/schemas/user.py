@@ -236,6 +236,8 @@ class AdminUserRead(BaseSchema):
     full_name: str | None = None
     is_active: bool = True
     is_app_admin: bool = False
+    avatar_url: str | None = None
+    avatar_color: int | None = None
     email_verified_at: datetime | None = None
     """When the account's address was confirmed, or null while it is not."""
     conversation_count: int = 0

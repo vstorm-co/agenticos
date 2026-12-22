@@ -718,8 +718,13 @@ class TaskLifecycle:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def changed(self, ctx: AuthContext, record: VirtualTableRecord) -> None:
-        board = await task_repo.for_table(self.db, record.table_id, ctx.organization_id)
+    async def changed(
+        self, ctx: AuthContext, record: VirtualTableRecord, board: TaskBoard | None
+    ) -> None:
+        """Bring a written record's task link, schedule and reminders up to date.
+
+        `board` is the task board the record's table is, `None` when it is none.
+        """
         if board is None:
             return
         try:

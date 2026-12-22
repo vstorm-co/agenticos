@@ -453,6 +453,44 @@ describe("the conversation named in the address bar", () => {
     }
   });
 
+  it("reads each list once when a page opens, and again on a later visit", async () => {
+    serve({ items: [conversation("c-1")] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    // The mount effect runs while the first read is still on its way.
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    expect(invalidate).not.toHaveBeenCalled();
+    await act(async () => result.current.fetchConversations(new AbortController().signal));
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it("refreshes the projects only when the thread it reads was unread", async () => {
+    serve({ items: [conversation("c-1", { unread: true })] });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(qk.organizations.list(), [{ id: "fallback", is_personal: true }]);
+    client.setQueryData(qk.projects.all(), []);
+    const { result } = renderHook(() => useConversations({}), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+    const stale = () => client.getQueryState(qk.projects.all())?.isInvalidated;
+    await act(async () => result.current.markRead("c-1"));
+    await waitFor(() => expect(stale()).toBe(true));
+    client.setQueryData(qk.projects.all(), []);
+    await act(async () => result.current.markRead("c-1"));
+    await new Promise((settle) => setTimeout(settle, 400));
+    expect(stale()).toBe(false);
+  });
+
   it("does nothing for a refresh already cancelled", async () => {
     const result = await hook();
     const controller = new AbortController();

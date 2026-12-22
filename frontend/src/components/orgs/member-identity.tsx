@@ -6,6 +6,8 @@ export interface IdentifiedMember {
   user_id: string;
   email: string;
   full_name?: string | null;
+  /** Null when they have no photo; absent when the list does not say, so it is asked for. */
+  avatar_url?: string | null;
   /** The colour picked in their profile (1..10); absent or null lets the id choose. */
   avatar_color?: number | null;
 }
@@ -55,6 +57,7 @@ export function MemberIdentity({
         colorSlot={member.avatar_color}
         name={member.full_name || member.email}
         imageSrc={`/api/users/avatar/${member.user_id}`}
+        hasImage={member.avatar_url !== null}
         size="sm"
         className="shrink-0"
       />
