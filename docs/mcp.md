@@ -1255,6 +1255,7 @@ per-account endpoint.
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
+| Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |
 | Fireflies | token | `https://mcp.fireflies.ai/mcp` |
 | Egnyte | oauth | `https://mcp-server.egnyte.com/mcp` |
 | Apify | token | `https://mcp.apify.com` |

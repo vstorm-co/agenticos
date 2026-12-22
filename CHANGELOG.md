@@ -68,6 +68,8 @@ Two things are versioned separately from this file and worth knowing about:
   calendar says you are busy. A status you set yourself takes precedence.
 - Connect to battle.training from the MCP catalog to read arena rules and
   match standings or manage bots with an account. (#4264)
+- Add Magic Hour from the MCP catalog to let agents create and edit images, video
+  and audio. It needs a Magic Hour API key, and creating media uses credits.
 
 ### Fixed
 
