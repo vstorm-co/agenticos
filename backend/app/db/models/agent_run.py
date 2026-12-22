@@ -671,11 +671,15 @@ class ApprovalDecidedVia(enum.StrEnum):
             ran; the row is what lets somebody see them afterwards.
         PLAN: Granted by the person's click on a plan that listed this exact call
             (#3904); `plan_approval_id` names that plan's own row.
+        REVIEWER: Approved inside the run by the agent's approval reviewer, a
+            second model its spec opted into; `decided_by_reviewer` names it, and
+            no person decided.
     """
 
     CLICK = "click"
     STANDING = "standing"
     PLAN = "plan"
+    REVIEWER = "reviewer"
 
 
 class ToolApproval(Base, TimestampMixin):
@@ -769,6 +773,10 @@ class ToolApproval(Base, TimestampMixin):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
+    decided_by_reviewer: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    """The approval reviewer that approved the call, by its spec name, when `decided_via` is `reviewer`.
+    A name and not a reference: the agent's spec may drop or rename it, and the row
+    has to keep saying who decided."""
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     remember_scope: Mapped[str | None] = mapped_column(String(16), nullable=True)
@@ -830,8 +838,12 @@ class ToolApproval(Base, TimestampMixin):
             name="ck_tool_approval_status",
         ),
         CheckConstraint(
-            "decided_via IN ('click', 'standing', 'plan')",
+            "decided_via IN ('click', 'standing', 'plan', 'reviewer')",
             name="ck_tool_approval_decided_via",
+        ),
+        CheckConstraint(
+            "(decided_via = 'reviewer') = (decided_by_reviewer IS NOT NULL)",
+            name="ck_tool_approval_reviewer",
         ),
         CheckConstraint(
             "(decided_via = 'plan') = (plan_approval_id IS NOT NULL)",
