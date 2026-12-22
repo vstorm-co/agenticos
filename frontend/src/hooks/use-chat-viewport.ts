@@ -22,6 +22,8 @@ interface ViewportOptions {
   spacer: RefObject<HTMLDivElement | null>;
   dock: RefObject<HTMLDivElement | null>;
 }
+/** Room left over a line the reader starts from, clear of a phone's floating bar. */
+const READ_FROM_INSET = 88;
 type Anchor = { element: HTMLElement; offset: number };
 type Mode = "following" | "reading" | "sent";
 
@@ -74,7 +76,11 @@ export function useChatViewport(options: ViewportOptions) {
     current.current.scroller.current = element;
     setMountedScroller(element);
   }, []);
-  const controller = useRef<{ sent: (id: string) => void; latest: () => void } | null>(null);
+  const controller = useRef<{
+    sent: (id: string) => void;
+    latest: () => void;
+    readFrom: (element: HTMLElement) => void;
+  } | null>(null);
   const previousSent = useRef<string | null>(null);
   const readingSent = useRef<string | null>(null);
   const previousConversation = useRef(options.conversationId);
@@ -444,6 +450,16 @@ export function useChatViewport(options: ViewportOptions) {
     window.addEventListener("pointerup", onPointerUp, true);
     window.addEventListener("pointercancel", finishPointer, true);
     controller.current = {
+      readFrom: (element) => {
+        const above = element.getBoundingClientRect().top - viewportTop();
+        // In view already, with everything after it: the newest message stays at the bottom.
+        if (above >= 0) return;
+        stopTravel();
+        mode = "reading";
+        write(scrolling.scrollTop + above - READ_FROM_INSET);
+        remember();
+        report();
+      },
       sent: (id) => {
         stopTravel();
         cancelRelease();
@@ -513,5 +529,7 @@ export function useChatViewport(options: ViewportOptions) {
   }, [options.messages, options.sentTurnId, options.anchorSent]);
 
   const jumpToLatest = useCallback(() => controller.current?.latest(), []);
-  return { bindScroller, behind, jumpToLatest };
+  /** Start the reader at this line where it is above what they see. */
+  const readFrom = useCallback((element: HTMLElement) => controller.current?.readFrom(element), []);
+  return { bindScroller, behind, jumpToLatest, readFrom };
 }

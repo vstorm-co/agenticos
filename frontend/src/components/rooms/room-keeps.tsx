@@ -13,10 +13,11 @@ import { RoomKeepsDialog, type KeepsTab } from "./room-keeps-dialog";
 export const openTask = (task: RoomTask) => task.status !== "done" && task.status !== "cancelled";
 
 /**
- * What the room keeps, in one quiet line under its name: pinned, decided, still to
- * do, waiting to be sent. Only what there is, and nothing at all in a new room.
+ * What the room keeps: pinned, decided, still to do, waiting to be sent. Counts in
+ * the header where it has the width, a quiet line under the name on a phone. Only
+ * what there is, and nothing at all in a new room.
  */
-export function RoomKeeps({ room }: { room: Room }) {
+export function RoomKeeps({ room, inHeader = false }: { room: Room; inHeader?: boolean }) {
   const t = useTranslations("rooms.keeps");
   const activity = useRoomActivity(room.id);
   const [tab, setTab] = useState<KeepsTab | null>(null);
@@ -32,18 +33,32 @@ export function RoomKeeps({ room }: { room: Room }) {
       {shown.length > 0 && (
         <nav
           aria-label={t("heading")}
-          data-room-keeps
-          className="border-border flex shrink-0 scrollbar-none items-center gap-1 overflow-x-auto border-b px-2 py-1 sm:px-4"
+          data-room-keeps={!inHeader || undefined}
+          className={
+            inHeader
+              ? "flex shrink-0 items-center"
+              : "border-border flex shrink-0 scrollbar-none items-center gap-1 overflow-x-auto border-b px-2 py-1"
+          }
         >
           {shown.map(({ tab: opens, icon: Icon, count }) => (
             <button
               key={opens}
               type="button"
               onClick={() => setTab(opens)}
+              title={t(`count.${opens}`, { count })}
               className="text-muted-foreground hover:bg-control hover:text-foreground focus-visible:ring-ring touch:min-h-11 flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <Icon className="size-3.5" aria-hidden />
-              {t(`count.${opens}`, { count })}
+              {inHeader ? (
+                <>
+                  <span className="sr-only">{t(`count.${opens}`, { count })}</span>
+                  <span aria-hidden className="tabular-nums">
+                    {count}
+                  </span>
+                </>
+              ) : (
+                t(`count.${opens}`, { count })
+              )}
             </button>
           ))}
         </nav>

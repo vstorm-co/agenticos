@@ -2212,7 +2212,6 @@
         "pick": "Choisir un salon",
         "introduction": "Ouvrez un salon pour lire les messages et répondre à votre équipe.",
         "unavailable": "Ce salon est indisponible.",
-        "find": "Rechercher un salon",
         "visibility": "Visibilité du salon"
       },
       "groupedView": "Grouper les chats par projet",
@@ -2677,7 +2676,7 @@
       "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
-      "placeholder": "{name, select, none {Écrire dans le salon} other {Écrire dans #{name}}}",
+      "placeholder": "{name, select, none {Écrire dans le salon, @ pour mentionner} other {Écrire dans #{name}, @ pour mentionner}}",
       "waitsFor": "En attente de la réponse de {name}.",
       "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
       "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
@@ -3476,7 +3475,7 @@
       "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
       "lastReply": "dernière à {time}",
       "close": "Fermer le fil",
-      "placeholder": "Répondre dans le fil"
+      "placeholder": "Répondre dans le fil, @ pour mentionner"
     }
   },
   "common": {
@@ -31152,7 +31151,6 @@
     "call": {
       "start": "Démarrer un appel vocal",
       "join": "Rejoindre",
-      "joinWith": "{count, plural, one {Rejoindre l'appel avec # personne} other {Rejoindre l'appel avec # personnes}}",
       "in": "Appel vocal dans {name}",
       "connecting": "Connexion…",
       "alone": "En attente des autres",
@@ -31161,19 +31159,33 @@
       "unmute": "Réactiver",
       "notes": "Notes",
       "notesHint": "Ce que vous convenez. Cela reste dans le salon comme décision.",
+      "notesKept": "Notes, conservées comme décision",
       "leave": "Quitter",
       "microphone": "Le micro n'est pas disponible. Autorisez-le dans le navigateur, puis rejoignez à nouveau.",
-      "dropped": "La connexion à l'appel a été perdue. Rejoignez à nouveau."
+      "dropped": "La connexion à l'appel a été perdue. Rejoignez à nouveau.",
+      "going": "Appel vocal en cours",
+      "over": "Appel vocal terminé",
+      "people": "{count, plural, one {# personne en conversation} other {# personnes en conversation}}",
+      "inRow": "{count, plural, one {Appel vocal avec # personne} other {Appel vocal avec # personnes}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
     },
     "direct": {
       "heading": "Messages directs",
-      "new": "Nouveau message direct",
-      "none": "Aucune conversation",
-      "hint": "Vous seuls la lisez.",
-      "find": "Trouver une personne",
       "nobody": "Personne de ce nom.",
       "write": "Écrire",
-      "between": "Vous deux seulement"
-    }
+      "between": "Vous deux seulement",
+      "range": "{from}–{to} sur {total}"
+    },
+    "find": "Trouver un salon ou une personne",
+    "newMessages": "Nouveau",
+    "readers": {
+      "title": "Qui l’a lu",
+      "hint": "Le salon indique quand chaque personne l’a lu pour la dernière fois.",
+      "by": "Lu par {names}",
+      "read": "{count, plural, one {Lu par # personne} other {Lu par # personnes}}",
+      "waiting": "{count, plural, one {# personne ne l’a pas encore lu} other {# personnes ne l’ont pas encore lu}}",
+      "lastRead": "Dernière visite : {when}"
+    },
+    "addRoom": "Ajouter un salon"
   }
 }

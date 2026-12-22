@@ -951,6 +951,7 @@ class RoomService:
             self.db, user_id=ctx.subject_id, conversation_ids=list(roles)
         )
         news = await room_repo.news(self.db, user_id=ctx.subject_id, room_ids=list(roles))
+        in_call = await chat_room.in_calls([str(room_id) for room_id in roles])
         # Validated rather than constructed: the columns are plain strings, and
         # the CHECKs that keep them to the schema's literals are the database's.
         return [
@@ -973,6 +974,7 @@ class RoomService:
                     or (room.id in others and room.id in news),
                     "direct": ChatPerson.of(others[room.id]) if room.id in others else None,
                     "last_read_at": read_at.get(room.id),
+                    "call_count": in_call.get(str(room.id), 0),
                     "created_at": room.created_at,
                     "updated_at": room.updated_at,
                 }

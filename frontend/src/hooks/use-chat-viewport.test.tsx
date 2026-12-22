@@ -46,7 +46,7 @@ function Harness({
     content = useRef<HTMLDivElement>(null),
     spacer = useRef<HTMLDivElement>(null),
     dock = useRef<HTMLDivElement>(null);
-  const { bindScroller, behind, jumpToLatest } = useChatViewport({
+  const { bindScroller, behind, jumpToLatest, readFrom } = useChatViewport({
     conversationId,
     messages,
     sentTurnId,
@@ -105,6 +105,10 @@ function Harness({
       <button data-testid="latest" data-behind={behind} onClick={jumpToLatest}>
         Latest
       </button>
+      <button
+        data-testid="from-old"
+        onClick={() => readFrom(document.querySelector<HTMLElement>('[data-message-id="old"]')!)}
+      />
     </>
   );
 }
@@ -229,6 +233,20 @@ it("follows growth at the bottom using one resize policy, including dock changes
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(984);
   expect(scrolling.style.paddingBottom).toBe("184px");
+});
+it("starts the reader at a line above what they see, and stays there as the room grows", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  expect(scrolling.scrollTop).toBe(744);
+  fireEvent.click(view.getByTestId("from-old"));
+  expect(scrolling.scrollTop).toBeLessThanOrEqual(0);
+  const reading = scrolling.scrollTop;
+  bodyHeight += 200;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(reading);
+  // The line is in view now, so asking again moves nothing.
+  fireEvent.click(view.getByTestId("from-old"));
+  expect(scrolling.scrollTop).toBe(reading);
 });
 it("keeps the transcript still behind the floating editor until an explicit jump", () => {
   const view = render(<Harness mainChat />);

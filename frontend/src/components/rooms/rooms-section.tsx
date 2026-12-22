@@ -3,8 +3,16 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Compass, ListFilter, Plus, Search } from "lucide-react";
-import { Input, Popover, PopoverTrigger, PopoverContent } from "@/components/ui";
-import { AvailablePeople } from "@/components/chat/available-people";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui";
 import { ChatLayoutSettings, type useListLayout } from "@/components/chat/chat-layout-settings";
 
 import { BrowseRoomsDialog } from "./browse-rooms-dialog";
@@ -52,10 +60,7 @@ export function RoomsSection({
 
   const all = rooms.filter((room) => room.my_role !== null && !room.is_archived);
   const joined = all.filter((room) => !room.direct);
-  const direct = all.filter(
-    (room) =>
-      room.direct && room.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+  const direct = all.filter((room) => room.direct);
   const order = preferences.layout.roomOrder ?? "name";
   const visibility = preferences.layout.roomFilter ?? "all";
   const term = search.trim().toLocaleLowerCase();
@@ -123,7 +128,6 @@ export function RoomsSection({
             >
               <ChatLayoutSettings
                 rooms
-                canSeePeople={can(Perm.membersView)}
                 layout={preferences.layout}
                 onChange={preferences.onChange}
                 customized={preferences.customized}
@@ -131,51 +135,46 @@ export function RoomsSection({
             </PopoverContent>
           </Popover>
         )}
-        <button
-          type="button"
-          onClick={() => setBrowsing(true)}
-          disabled={nothingToJoin}
-          aria-label={t("browse")}
-          title={
-            directory.isLoading ? common("loading") : nothingToJoin ? t("noneToJoin") : t("browse")
-          }
-          className={cn(
-            ICON_BUTTON,
-            "disabled:hover:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
-          )}
-        >
-          <Compass className="size-3.5" aria-hidden />
-        </button>
-        {mayCreate && (
-          <button
-            type="button"
-            data-tour="chat-room-create"
-            onClick={() => setCreating(true)}
-            aria-label={t("newRoom")}
-            title={t("newRoom")}
-            className={ICON_BUTTON}
-          >
-            <Plus className="size-3.5" aria-hidden />
-          </button>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              data-tour={mayCreate ? "chat-room-create" : undefined}
+              aria-label={t("addRoom")}
+              title={t("addRoom")}
+              className={ICON_BUTTON}
+            >
+              <Plus className="size-4" aria-hidden />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent data-phone-actions align="end" className="w-max min-w-44">
+            {mayCreate && (
+              <DropdownMenuItem onSelect={() => setCreating(true)}>
+                <Plus aria-hidden />
+                {t("newRoom")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem disabled={nothingToJoin} onSelect={() => setBrowsing(true)}>
+              <Compass aria-hidden />
+              {nothingToJoin ? t("noneToJoin") : t("browse")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {!folded && (all.length > 0 || search) && (
-        <div className="relative mb-3">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            value={search}
-            aria-label={ts("customize.find")}
-            placeholder={ts("customize.find")}
-            onChange={(event) => setSearch(event.target.value)}
-            className="h-9 ps-8 text-sm"
-          />
-        </div>
-      )}
-      {preferences.layout.people === "above" && <AvailablePeople pinned={false} />}
+      <div className="relative mb-2">
+        <Search
+          className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          value={search}
+          aria-label={t("find")}
+          placeholder={t("find")}
+          onChange={(event) => setSearch(event.target.value)}
+          className="bg-foreground/[0.04] h-9 border-transparent ps-8 text-sm shadow-none"
+        />
+      </div>
       {!folded && !isLoading && !error && !mine.length && (
         <div className="text-muted-foreground px-2 py-4 text-sm">
           {joined.length > 0 ? ts("noMatches") : nothingToJoin ? t("noneToJoin") : t("browseHint")}
@@ -207,7 +206,12 @@ export function RoomsSection({
           ))}
         </ul>
       </div>
-      <DirectSection rooms={direct} currentId={currentConversationId} onOpen={onOpenRoom} />
+      <DirectSection
+        rooms={direct}
+        term={search}
+        currentId={currentConversationId}
+        onOpen={onOpenRoom}
+      />
       <BrowseRoomsDialog
         open={browsing}
         onOpenChange={(open) => {

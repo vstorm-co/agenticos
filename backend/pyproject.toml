@@ -3114,8 +3114,14 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # no longer moves fastmcp-slim with fastmcp: upgrade both packages together.
 # tests/test_fastmcp_override.py refuses a stdio transport, fails when the two
 # versions part, and fails once slim drops the cap; remove this then.
+#
+# e2b caps wcmatch below 13, which is the first release with the fix for
+# CVE-2026-141598 (a pattern with several `**` can take polynomial time). e2b calls
+# only `glob.glob`, to list the files of a template built from code, which nothing
+# here does. Drop this once e2b allows 13.
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
     "fastmcp-slim[client,server]>=4.2.10",
+    "wcmatch>=13.0.2",
 ]

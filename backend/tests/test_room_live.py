@@ -189,6 +189,7 @@ class TestSignalling:
             {**mine, "to": "tab-x"},
             {**joined, "peer": session._socket},
             {"type": "room_activity"},
+            {"type": "room_read", "reader": {"name": "Grace"}},
         ]
 
         async def heard(_room: str) -> AsyncIterator[dict[str, Any]]:
@@ -199,16 +200,21 @@ class TestSignalling:
         monkeypatch.setattr(session, "_still_reads", AsyncMock(return_value=True))
         monkeypatch.setattr(session, "_send_presence", AsyncMock())
         await session._hear_room(ROOM)
-        assert _sent_events(session) == [("room_activity", {"conversation_id": ROOM})]
+        quiet = [
+            ("room_activity", {"conversation_id": ROOM}),
+            ("room_read", {"conversation_id": ROOM, "reader": {"name": "Grace"}}),
+        ]
+        assert _sent_events(session) == quiet
 
         session._call = ROOM
         await session._hear_room(ROOM)
-        told = _sent_events(session)[1:]
+        told = _sent_events(session)[len(quiet) :]
         assert [kind for kind, _ in told] == [
             "call_peer",
             "call_peer",
             "call_signal",
             "room_activity",
+            "room_read",
         ]
         assert told[0][1]["person"]["name"] == "Grace" and told[1][1]["person"] is None
         assert told[2][1] == {"conversation_id": ROOM, "from": "tab-g", "signal": {}}
@@ -220,6 +226,10 @@ class TestWhoIsInTheCall:
         assert await chat_room.call_join(ROOM, ada, "tab-a")
         store.hashes[f"room:{ROOM}:call"].update({"old": f"{uuid4()}:1.0", "broken": "x"})
         assert await chat_room.call_peers(ROOM) == {"tab-a": ada}
+        # One person in two tabs is one person, and a room nobody talks in is left out.
+        assert await chat_room.call_join(ROOM, ada, "tab-b")
+        assert await chat_room.in_calls([ROOM, str(uuid4())]) == {ROOM: 1}
+        await chat_room.call_leave(ROOM, "tab-b")
         await chat_room.call_leave(ROOM, "tab-a")
         assert await chat_room.call_peers(ROOM) == {}
 
@@ -227,6 +237,7 @@ class TestWhoIsInTheCall:
         store.fail = True
         assert not await chat_room.call_join(ROOM, uuid4(), "tab")
         assert await chat_room.call_peers(ROOM) == {}
+        assert await chat_room.in_calls([ROOM]) == {}
         with patch.object(store, "hdel", AsyncMock(side_effect=ConnectionError("away"))):
             await chat_room.call_leave(ROOM, "tab")
         chat_room.configure(None)

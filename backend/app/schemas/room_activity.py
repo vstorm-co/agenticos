@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from app.schemas.base import BaseSchema
-from app.schemas.conversation import ChatPerson
+from app.schemas.conversation import ChatPerson, ChatReader
 from app.schemas.room import ROOM_MESSAGE_MAX
 from app.schemas.task import TaskStatus
 
@@ -144,6 +144,19 @@ class RoomCallRead(BaseSchema):
     notes: str = Field(default="", description="What the people in it have written down so far")
 
 
+class RoomCallHeld(BaseSchema):
+    """A call as the message about it shows it, going on or over."""
+
+    id: UUID
+    message_id: UUID
+    started_at: datetime
+    minutes: int | None = Field(
+        default=None, description="How long it lasted; null while it goes on or where unknown"
+    )
+    people: list[ChatPerson] = Field(description="Everybody who took part, in the order they came")
+    notes: str = ""
+
+
 class RoomCallNotes(BaseSchema):
     notes: str = Field(max_length=CALL_NOTES_MAX)
 
@@ -165,6 +178,13 @@ class RoomActivity(BaseSchema):
     tasks: list[RoomTaskRead]
     scheduled: list[RoomScheduledPostRead] = Field(description="The reader's own, soonest first")
     call: RoomCallRead | None = None
+    calls: list[RoomCallHeld] = Field(
+        default_factory=list, description="The calls the room's messages tell of, newest first"
+    )
+    readers: list[ChatReader] = Field(
+        default_factory=list,
+        description="The other members who have opened the room, whoever read it last first",
+    )
 
 
 class RoomSearchHit(RoomMessageRef):

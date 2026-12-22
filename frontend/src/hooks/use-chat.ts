@@ -100,6 +100,8 @@ import {
   type WireReply,
 } from "@/lib/conversation-to-chat";
 import { removeFromRoom } from "@/lib/room-removal";
+import { withReader } from "@/hooks/use-room-activity";
+import type { RoomActivity, RoomReader } from "@/types/room-activity";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
 
@@ -1191,6 +1193,18 @@ export function useChat(options: UseChatOptions = {}) {
         case "room_activity": {
           const { conversation_id } = wsEvent.data as { conversation_id: string };
           void queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(conversation_id) });
+          break;
+        }
+        case "room_read": {
+          const { conversation_id, reader } = wsEvent.data as {
+            conversation_id: string;
+            reader: RoomReader;
+          };
+          if (reader.user_id !== useAuthStore.getState().user?.id)
+            queryClient.setQueriesData<RoomActivity>(
+              { queryKey: qk.rooms.activityOf(conversation_id) },
+              (now) => now && withReader(now, reader),
+            );
           break;
         }
         case "room_reactions": {

@@ -2233,7 +2233,6 @@
         "pick": "Chọn phòng",
         "introduction": "Mở một phòng để đọc tin nhắn và trả lời nhóm.",
         "unavailable": "Phòng này không khả dụng.",
-        "find": "Tìm phòng",
         "visibility": "Chế độ hiển thị phòng"
       },
       "groupedView": "Nhóm cuộc trò chuyện theo dự án",
@@ -2702,7 +2701,7 @@
       "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
-      "placeholder": "{name, select, none {Nhắn trong phòng} other {Nhắn trong #{name}}}",
+      "placeholder": "{name, select, none {Nhắn trong phòng, @ để nhắc đến} other {Nhắn trong #{name}, @ để nhắc đến}}",
       "waitsFor": "Đang chờ {name} trả lời.",
       "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
       "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"
@@ -3521,7 +3520,7 @@
       "replies": "{count, plural, =1 {1 câu trả lời} other {# câu trả lời}}",
       "lastReply": "lần cuối lúc {time}",
       "close": "Đóng chuỗi trả lời",
-      "placeholder": "Trả lời trong chuỗi"
+      "placeholder": "Trả lời trong chuỗi, @ để nhắc đến"
     }
   },
   "common": {
@@ -33113,7 +33112,6 @@
     "call": {
       "start": "Bắt đầu cuộc gọi thoại",
       "join": "Tham gia",
-      "joinWith": "{count, plural, other {Tham gia cuộc gọi có # người}}",
       "in": "Cuộc gọi thoại trong {name}",
       "connecting": "Đang kết nối…",
       "alone": "Đang chờ người khác",
@@ -33122,19 +33120,33 @@
       "unmute": "Bật tiếng",
       "notes": "Ghi chú",
       "notesHint": "Điều các bạn thống nhất. Sẽ lưu trong phòng thành quyết định.",
+      "notesKept": "Ghi chú, được giữ làm quyết định",
       "leave": "Rời",
       "microphone": "Không dùng được micrô. Hãy cho phép trong trình duyệt rồi tham gia lại.",
-      "dropped": "Mất kết nối cuộc gọi. Hãy tham gia lại."
+      "dropped": "Mất kết nối cuộc gọi. Hãy tham gia lại.",
+      "going": "Đang có cuộc gọi thoại",
+      "over": "Cuộc gọi thoại đã kết thúc",
+      "people": "{count, plural, other {# người đang trò chuyện}}",
+      "inRow": "{count, plural, other {Cuộc gọi thoại với # người}}",
+      "lasted": "{minutes, plural, other {# phút}}"
     },
     "direct": {
       "heading": "Tin nhắn trực tiếp",
-      "new": "Tin nhắn trực tiếp mới",
-      "none": "Chưa có cuộc trò chuyện",
-      "hint": "Chỉ hai bạn đọc được.",
-      "find": "Tìm người",
       "nobody": "Không có ai tên này.",
       "write": "Nhắn tin",
-      "between": "Chỉ hai bạn"
-    }
+      "between": "Chỉ hai bạn",
+      "range": "{from}–{to} trong {total}"
+    },
+    "find": "Tìm phòng hoặc người",
+    "newMessages": "Mới",
+    "readers": {
+      "title": "Ai đã đọc",
+      "hint": "Phòng cho biết mỗi người đọc lần cuối khi nào.",
+      "by": "Đã đọc: {names}",
+      "read": "{count, plural, other {# người đã đọc}}",
+      "waiting": "{count, plural, other {# người chưa đọc}}",
+      "lastRead": "Lần cuối ở đây: {when}"
+    },
+    "addRoom": "Thêm phòng"
   }
 }

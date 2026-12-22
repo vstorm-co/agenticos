@@ -2076,7 +2076,6 @@
         "pick": "選擇房間",
         "introduction": "開啟房間，閱讀訊息並回覆團隊。",
         "unavailable": "此房間無法使用。",
-        "find": "尋找房間",
         "visibility": "房間可見度"
       },
       "groupedView": "按專案分組聊天",
@@ -2545,7 +2544,7 @@
       "typing": "{count, plural, =1 {{name} 正在輸入} other {{name} 正在輸入}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} 正在回覆} other {{name} 正在回覆}}",
-      "placeholder": "{name, select, none {向房間傳送訊息} other {向 #{name} 傳送訊息}}",
+      "placeholder": "{name, select, none {向房間傳送訊息，輸入 @ 可提及} other {向 #{name} 傳送訊息，輸入 @ 可提及}}",
       "waitsFor": "正在等待 {name} 回應。",
       "approved": "{named, select, no {已核准} other {{name} 已核准}}",
       "rejected": "{named, select, no {已拒絕} other {{name} 已拒絕}}"
@@ -3350,7 +3349,7 @@
       "replies": "{count, plural, =1 {1 則回覆} other {# 則回覆}}",
       "lastReply": "最後回覆於 {time}",
       "close": "關閉討論串",
-      "placeholder": "在討論串中回覆"
+      "placeholder": "在討論串中回覆，輸入 @ 可提及"
     },
     "answerMedia": {
       "code": "程式碼",
@@ -32697,7 +32696,6 @@
     "call": {
       "start": "開始語音通話",
       "join": "加入",
-      "joinWith": "{count, plural, other {加入 # 人的通話}}",
       "in": "{name} 中的語音通話",
       "connecting": "正在連線…",
       "alone": "等待其他人",
@@ -32706,20 +32704,34 @@
       "unmute": "取消靜音",
       "notes": "筆記",
       "notesHint": "你們達成的共識。會以決定保留在聊天室。",
+      "notesKept": "記錄，已保存為決定",
       "leave": "離開",
       "microphone": "麥克風無法使用。請在瀏覽器中允許後重新加入。",
-      "dropped": "通話連線已中斷。請重新加入。"
+      "dropped": "通話連線已中斷。請重新加入。",
+      "going": "語音通話進行中",
+      "over": "語音通話已結束",
+      "people": "{count, plural, other {# 人正在通話}}",
+      "inRow": "{count, plural, other {語音通話，# 人}}",
+      "lasted": "{minutes, plural, other {# 分鐘}}"
     },
     "direct": {
       "heading": "私訊",
-      "new": "新私訊",
-      "none": "尚無對話",
-      "hint": "只有你們兩人可以閱讀。",
-      "find": "尋找人員",
       "nobody": "沒有該名稱的人員。",
       "write": "傳訊息",
-      "between": "僅你們兩人"
-    }
+      "between": "僅你們兩人",
+      "range": "第 {from}–{to} 項，共 {total} 項"
+    },
+    "find": "尋找房間或成員",
+    "newMessages": "新訊息",
+    "readers": {
+      "title": "誰已讀",
+      "hint": "顯示每個人最近一次閱讀此房間的時間。",
+      "by": "{names} 已讀",
+      "read": "{count, plural, other {# 人已讀}}",
+      "waiting": "{count, plural, other {# 人未讀}}",
+      "lastRead": "最近在此：{when}"
+    },
+    "addRoom": "新增房間"
   },
   "appWorkspace": {
     "edit": "編輯草稿",

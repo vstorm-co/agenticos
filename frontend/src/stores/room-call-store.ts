@@ -22,11 +22,16 @@ interface RoomCallStore {
   muted: boolean;
   peers: CallPeer[];
   problem: CallProblem | null;
+  /** The reader's own microphone, for the ring around their face; null outside a call. */
+  mine: MediaStream | null;
+  /** The room whose page shows the call itself, so it does not also float there. */
+  docked: string | null;
   /** Counts the room's news heard in the call, for whoever shows its notes. */
   news: number;
   join: (room: { id: string; name: string }, url: string, token: string | null) => Promise<void>;
   leave: () => void;
   toggleMute: () => void;
+  dock: (roomId: string | null) => void;
 }
 
 interface Wire {
@@ -37,7 +42,7 @@ interface Wire {
 
 type Signal = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit };
 
-const NOBODY = { room: null, joined: false, muted: false, peers: [] };
+const NOBODY = { room: null, joined: false, muted: false, peers: [], mine: null };
 
 /**
  * One voice call in a room, held outside any page so it goes on while its reader
@@ -149,6 +154,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
   return {
     ...NOBODY,
     problem: null,
+    docked: null,
     news: 0,
     join: async (room, url, token) => {
       if (get().room?.id === room.id) return;
@@ -169,6 +175,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
         return;
       }
       microphone = heard;
+      set({ mine: heard });
       const opened = new WebSocket(url, token ? [`access_token.${token}`, "chat"] : undefined);
       socket = opened;
       opened.onopen = () => say("call_join", { conversation_id: room.id });
@@ -183,6 +190,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
           .catch(() => undefined);
       };
     },
+    dock: (docked) => set({ docked }),
     leave: () => {
       say("call_leave", {});
       hangUp(null);

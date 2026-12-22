@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MoreVertical, Settings2, UsersRound } from "lucide-react";
+import { MoreVertical, Phone, Settings2, UsersRound } from "lucide-react";
 
 import { RoomIcon } from "./room-icon";
 import { RoomMembersDialog } from "./room-members-dialog";
@@ -16,6 +16,44 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
+
+/**
+ * What a row says beside its name: that people talk there now, and what arrived
+ * while the reader was elsewhere. The open one is being read as it arrives.
+ */
+export function RowNews({ room, current }: { room: Room; current: boolean }) {
+  const t = useTranslations("rooms");
+  return (
+    <>
+      {room.call_count > 0 && (
+        <span
+          role="img"
+          aria-label={t("call.inRow", { count: room.call_count })}
+          title={t("call.inRow", { count: room.call_count })}
+          className="text-success-ink flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums"
+        >
+          <Phone className="size-3.5 motion-safe:animate-pulse" aria-hidden />
+          {room.call_count}
+        </span>
+      )}
+      {room.unread_count > 0 && !current && (
+        <span
+          role="status"
+          aria-label={t(room.mentioned ? "unreadMentioned" : "unread", {
+            count: room.unread_count,
+          })}
+          className={cn(
+            "shrink-0 rounded-full px-1.5 text-xs leading-5 font-semibold tabular-nums",
+            room.mentioned ? "bg-brand text-brand-foreground" : "bg-foreground/15 text-foreground",
+          )}
+        >
+          {room.mentioned && "@"}
+          {room.unread_count}
+        </span>
+      )}
+    </>
+  );
+}
 
 /** One of the reader's rooms: a click opens it, its menu reaches its people and settings. */
 export function RoomRow({
@@ -39,29 +77,14 @@ export function RoomRow({
         onClick={onOpen}
         aria-current={current ? "page" : undefined}
         className={cn(
-          "hover:bg-muted/60 flex min-h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 pr-9 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+          "hover:bg-muted/60 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 pr-9 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
           current && "bg-muted font-medium",
+          room.unread_count > 0 && !current && "font-semibold",
         )}
       >
-        <RoomIcon room={room} className="text-muted-foreground size-3.5" />
+        <RoomIcon room={room} className="text-muted-foreground size-4" />
         <span className="min-w-0 flex-1 truncate">{room.name}</span>
-        {/* What arrived while the reader was elsewhere; not on the open room,
-            which is being read as it arrives. */}
-        {room.unread_count > 0 && !current && (
-          <span
-            role="status"
-            aria-label={t(room.mentioned ? "unreadMentioned" : "unread", {
-              count: room.unread_count,
-            })}
-            className={cn(
-              "shrink-0 rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
-              room.mentioned ? "bg-action text-action-foreground" : "bg-muted text-foreground",
-            )}
-          >
-            {room.mentioned && "@"}
-            {room.unread_count}
-          </span>
-        )}
+        <RowNews room={room} current={current} />
       </button>
       {/* Two people's conversation has nobody to add and nothing to set. */}
       {!room.direct && (

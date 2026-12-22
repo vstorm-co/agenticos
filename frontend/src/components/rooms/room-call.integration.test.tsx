@@ -6,11 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomCallBar } from "./room-call-bar";
 import { RoomCallButton } from "./room-call-button";
+import { RoomCallCard } from "./room-call-card";
+import { RoomCallPanel } from "./room-call-panel";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 import { useRoomCallStore } from "@/stores/room-call-store";
-import { activity, GRACE } from "@/test-utils/room-activity";
+import { ADA, activity, GRACE } from "@/test-utils/room-activity";
 import { room } from "@/test-utils/rooms";
 import type { RoomActivity } from "@/types/room-activity";
 
@@ -27,7 +29,7 @@ let now: RoomActivity;
 const join = vi.fn();
 const leave = vi.fn();
 const toggleMute = vi.fn();
-const LIVE = { id: "c-1", started_at: "", people: [GRACE], notes: "" };
+const LIVE = { id: "c-1", started_at: "2026-12-14T09:00:00Z", people: [GRACE], notes: "" };
 
 const show = (ui: React.ReactNode) =>
   render(
@@ -49,6 +51,8 @@ beforeEach(() => {
     joined: false,
     muted: false,
     peers: [],
+    mine: null,
+    docked: null,
     problem: null,
     news: 0,
     join,
@@ -71,13 +75,91 @@ describe("a room's call (#3902)", () => {
   it("is joined where people already talk, and not offered to somebody in it", async () => {
     now = activity({ call: LIVE });
     useOrgStore.setState({ activeOrgId: null });
-    show(<RoomCallButton room={room()} />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Join the call with 1 person" }),
+    show(
+      <>
+        <RoomCallButton room={room()} />
+        <RoomCallPanel room={room()} />
+      </>,
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Join" }));
     expect(join).toHaveBeenCalledWith(expect.anything(), "ws://api/api/v1/ws/agent", "t");
+    expect(screen.getByText("1 person talking")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Start a voice call" })).toBeNull();
     act(() => useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" } }));
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Leave" })).toBeVisible();
+  });
+
+  it("shows in the room who talks and for how long, and then does not float over it", async () => {
+    vi.setSystemTime(new Date("2026-12-14T10:02:03Z"));
+    now = activity({ call: { ...LIVE, people: [ADA, GRACE] } });
+    useAuthStore.setState({ user: { id: ADA.user_id } as never });
+    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, muted: true });
+    const { rerender } = show(
+      <>
+        <RoomCallBar />
+        <RoomCallPanel room={room()} />
+      </>,
+    );
+    expect(await screen.findByRole("timer")).toHaveTextContent("1:02:03");
+    expect(screen.getAllByRole("region", { name: "Voice call in Launch" })).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
+    act(() => useRoomCallStore.setState({ joined: true }));
+    expect(screen.getByRole("status")).toHaveTextContent("Waiting for others");
+    act(() =>
+      useRoomCallStore.setState({
+        peers: [{ peer: "tab-g", person: GRACE, stream: null, failed: false }],
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("2 people talking");
+    expect(screen.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Ada"),
+      expect.stringContaining("Grace"),
+    ]);
+    // Leaving the room's page brings the call back over whatever page comes next.
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <RoomCallBar />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("region", { name: "Voice call in Launch" })).toBeVisible();
+    vi.useRealTimers();
+  });
+
+  it("offers nobody to join a call in an archived room, and shows nothing without one", async () => {
+    now = activity({ call: LIVE });
+    const { unmount } = show(<RoomCallPanel room={room({ is_archived: true })} />);
+    expect(await screen.findByText("Voice call in progress")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
+    unmount();
+    now = activity();
+    const { container } = show(<RoomCallPanel room={room()} />);
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(2));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("keeps in the conversation that a call goes on, and then who took part", async () => {
+    const held = {
+      id: "c-1",
+      message_id: "m-1",
+      started_at: LIVE.started_at,
+      minutes: null,
+      people: [ADA, GRACE],
+      notes: "",
+    };
+    now = activity({ call: LIVE, calls: [held] });
+    const { unmount } = show(<RoomCallCard roomId="r-launch" held={held} />);
+    expect(await screen.findByRole("region", { name: "Voice call in progress" })).toBeVisible();
+    expect(screen.getByRole("timer")).toBeVisible();
+    unmount();
+    now = activity();
+    show(
+      <RoomCallCard roomId="r-launch" held={{ ...held, minutes: 12, notes: "Ship on Friday" }} />,
+    );
+    expect(screen.getByRole("region", { name: "Voice call ended" })).toBeVisible();
+    expect(screen.getByText("12 minutes · Ada, Grace")).toBeVisible();
+    expect(screen.getByText("Notes, kept as a decision")).toBeVisible();
+    expect(screen.getByText("Ship on Friday")).toBeVisible();
   });
 
   it("stays over every page with who is in it, and ends with the tab", async () => {

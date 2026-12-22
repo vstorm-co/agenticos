@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, memo, useMemo } from "react";
+import { Fragment, memo, useMemo, type ReactNode } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -17,6 +17,7 @@ import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "
 import type { PinnedPrompts } from "./chat-container";
 import { eventRun, RoomEventLine } from "@/components/rooms/room-event-line";
 import { MessageItem } from "./message-item";
+import { ReadFaces, readersByMessage } from "@/components/rooms/read-by";
 import { ThreadLink, useRoomThreads, type RoomThreads } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
@@ -268,6 +269,8 @@ function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads })
     if (
       message.role !== "user" ||
       previous?.role !== "user" ||
+      // The line stands between them, so the name is said again under it.
+      room.firstUnread === message.id ||
       !sender ||
       sender !== previous.sender?.user_id ||
       blocked.has(sender) ||
@@ -287,7 +290,21 @@ function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads })
       message.timestamp.toDateString() === previous.timestamp.toDateString()
     );
   });
-  return <Transcript {...props} followUps={followUps} />;
+  const readers = useMemo(
+    () => (room.readers ? readersByMessage(props.messages, room.readers) : undefined),
+    [props.messages, room.readers],
+  );
+  return (
+    <Transcript
+      {...props}
+      followUps={followUps}
+      firstUnread={room.firstUnread}
+      afterMessage={(message) => {
+        const read = readers?.get(message.id);
+        return read && <ReadFaces readers={read} onOpen={() => room.onReaders?.(message)} />;
+      }}
+    />
+  );
 }
 
 function Transcript({
@@ -299,7 +316,14 @@ function Transcript({
   onFork,
   forkingMessageId = null,
   pins,
-}: MessageListProps & { followUps?: boolean[] }) {
+  firstUnread,
+  afterMessage,
+}: MessageListProps & {
+  followUps?: boolean[];
+  firstUnread?: string | null;
+  /** What a room draws under a message, in the main column alone. */
+  afterMessage?: (message: ChatMessage) => ReactNode;
+}) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   // Agents are resolved here rather than stamped onto the message, so a renamed
@@ -361,6 +385,7 @@ function Transcript({
             startsAStretch(timestamps, index, previousTimestamp) && (
               <DaySeparator at={message.timestamp} now={now} />
             )}
+          {firstUnread === message.id && <UnreadLine />}
           {message.roomEvent ? (
             <RoomEventLine messages={eventRun(messages, index) ?? []} />
           ) : message.roomRemoved ? (
@@ -397,6 +422,7 @@ function Transcript({
             />
           )}
           <ThreadLink message={message} agents={byId} />
+          {afterMessage?.(message)}
           {index === messages.length - 1 &&
             message.role === "user" &&
             !!message.runStepNames?.length && (
@@ -425,6 +451,24 @@ function Transcript({
           )}
         </Fragment>
       ))}
+    </div>
+  );
+}
+
+/** Over the first message the reader has not seen yet. */
+function UnreadLine() {
+  const t = useTranslations("rooms");
+  return (
+    <div
+      role="separator"
+      aria-label={t("newMessages")}
+      data-first-unread
+      className="flex items-center gap-3 py-2"
+    >
+      <span className="bg-brand h-px flex-1" />
+      <span className="bg-brand text-brand-foreground rounded-full px-2 text-xs leading-5 font-semibold">
+        {t("newMessages")}
+      </span>
     </div>
   );
 }

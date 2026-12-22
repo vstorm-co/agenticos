@@ -131,6 +131,9 @@ class RoomRead(BaseSchema):
     last_read_at: datetime | None = Field(
         default=None, description="When the reader last opened it; null before the first time"
     )
+    call_count: int = Field(
+        default=0, description="How many people are in the room's voice call now; 0 without one"
+    )
     created_at: datetime
     updated_at: datetime | None = None
 

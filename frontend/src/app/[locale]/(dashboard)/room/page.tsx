@@ -8,7 +8,6 @@ import { MessagesSquare } from "lucide-react";
 import { ChatContainer } from "@/components/chat/chat-container";
 import { ChatLayout } from "@/components/chat/chat-layout";
 import { PhoneChatBar, PhoneChatBarProvider } from "@/components/chat/phone-chat-bar";
-import { AvailablePeople } from "@/components/chat/available-people";
 import { useListLayout } from "@/components/chat/chat-layout-settings";
 import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
 import { RoomsSection } from "@/components/rooms/rooms-section";
@@ -103,7 +102,6 @@ function RoomWorkspace() {
                 preferences={preferences}
               />
             </div>
-            {(preferences.layout.people ?? "below") === "below" && <AvailablePeople />}
           </aside>
         )}
         <div

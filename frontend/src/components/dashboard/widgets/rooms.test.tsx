@@ -27,6 +27,7 @@ function room(overrides: Partial<Room>): Room {
     mentioned: false,
     direct: null,
     last_read_at: null,
+    call_count: 0,
     created_at: "2026-12-01T09:00:00Z",
     updated_at: null,
     ...overrides,

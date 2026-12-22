@@ -29,11 +29,13 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 
 let rooms: Room[] = [];
+let colleagues = COLLEAGUES;
 
 beforeEach(() => {
   vi.resetAllMocks();
   mayCreate = true;
   mayBrowsePeople = true;
+  colleagues = COLLEAGUES;
   useChatBandsStore.setState({ folded: [] });
   rooms = [
     room({ id: "r-launch", name: "Launch", my_role: "owner" }),
@@ -59,7 +61,8 @@ beforeEach(() => {
         total: listed.length,
       };
     }
-    if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
+    if (endpoint.startsWith("/orgs/o-1/members"))
+      return { items: colleagues, total: colleagues.length };
     throw new Error(`unexpected GET ${endpoint}`);
   });
 });
@@ -78,11 +81,17 @@ function renderSection(onOpenRoom = vi.fn(), currentConversationId: string | nul
   return onOpenRoom;
 }
 
+/** Rooms are made and found behind one `+`. */
+async function choose(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Add a room" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("the rooms section", () => {
   it("allows creating a room without directory access or a directory request", async () => {
     mayBrowsePeople = false;
     renderSection();
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByLabelText("Name")).toBeEnabled();
     expect(within(dialog).queryByText("Choose people")).toBeNull();
@@ -142,8 +151,12 @@ describe("the rooms section", () => {
   it("offers a new room only to somebody who may create one", async () => {
     rooms = [];
     renderSection();
-    expect(await screen.findByRole("button", { name: "New room" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "Rooms" })).toHaveAttribute("data-joined", "false");
+    expect(await screen.findByRole("region", { name: "Rooms" })).toHaveAttribute(
+      "data-joined",
+      "false",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add a room" }));
+    expect(await screen.findByRole("menuitem", { name: "New room" })).toBeVisible();
   });
 
   it("hides the new room button from a viewer, who still reaches their rooms", async () => {
@@ -151,7 +164,9 @@ describe("the rooms section", () => {
     renderSection();
 
     expect(await screen.findByRole("button", { name: "Launch" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "New room" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add a room" }));
+    expect(await screen.findByRole("menuitem", { name: "Browse rooms" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "New room" })).toBeNull();
   });
 
   it("keeps the empty list visible and disables browsing for a viewer with nothing to join", async () => {
@@ -166,8 +181,11 @@ describe("the rooms section", () => {
       ),
     );
     expect(await screen.findByText("No open rooms to join")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Browse rooms" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "New room" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add a room" }));
+    expect(await screen.findByRole("menuitem", { name: "No open rooms to join" })).toHaveAttribute(
+      "data-disabled",
+    );
+    expect(screen.queryByRole("menuitem", { name: "New room" })).toBeNull();
   });
 
   it("reuses the first directory page and keeps a later page reachable after a failure", async () => {
@@ -178,10 +196,12 @@ describe("the rooms section", () => {
     );
     const open = renderSection();
     await screen.findByText("Launch");
-    await userEvent.click(screen.getByRole("button", { name: "Browse rooms" }));
+    await choose("Browse rooms");
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("Lunch");
-    expect(apiClient.get).toHaveBeenCalledTimes(2);
+    expect(
+      vi.mocked(apiClient.get).mock.calls.filter(([url]) => url.startsWith("/rooms?")),
+    ).toHaveLength(2);
     expect(dialog.queryByText("Team 9")).toBeNull();
     vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
     await userEvent.click(dialog.getByRole("button", { name: "Next page" }));
@@ -199,7 +219,7 @@ describe("the rooms section", () => {
     mayCreate = false;
     rooms = [room({ id: "open", name: "Studio", my_role: null })];
     renderSection();
-    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    await choose("Browse rooms");
     expect(await screen.findByRole("button", { name: "Join Studio" })).toBeVisible();
   });
 
@@ -207,7 +227,7 @@ describe("the rooms section", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ ...rooms[2], my_role: "member" });
     const onOpenRoom = renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    await choose("Browse rooms");
     const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
     expect(await within(dialog).findByText("Where we eat")).toBeVisible();
     expect(within(dialog).getByText("7 people")).toBeVisible();
@@ -225,7 +245,7 @@ describe("the rooms section", () => {
     vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, "Room not found"));
     const onOpenRoom = renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    await choose("Browse rooms");
     const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
     await userEvent.click(await within(dialog).findByRole("button", { name: "Join Lunch" }));
 
@@ -237,23 +257,26 @@ describe("the rooms section", () => {
   it("disables Browse without blocking room creation when there is nothing to join", async () => {
     rooms = rooms.slice(0, 2);
     renderSection();
-    const browse = await screen.findByRole("button", { name: "Browse rooms" });
-    await waitFor(() => expect(browse).toHaveAttribute("title", "No open rooms to join"));
-    expect(browse).toBeDisabled();
-    await userEvent.click(browse);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "New room" })).toBeEnabled();
+    await screen.findByText("Launch");
+    await userEvent.click(screen.getByRole("button", { name: "Add a room" }));
+    expect(await screen.findByRole("menuitem", { name: "No open rooms to join" })).toHaveAttribute(
+      "data-disabled",
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "New room" }));
+    expect(await screen.findByRole("dialog", { name: "New room" })).toBeVisible();
   });
 
   it("allows retry when the directory failed to load", async () => {
     const serve = vi.mocked(apiClient.get).getMockImplementation()!;
-    vi.mocked(apiClient.get)
-      .mockImplementationOnce(serve)
-      .mockRejectedValueOnce(new Error("offline"));
+    let refused = 0;
+    vi.mocked(apiClient.get).mockImplementation(async (url, ...rest) => {
+      // The first reading of what there is to join, which the directory opens with.
+      if (url.startsWith("/rooms?joined=false") && refused++ === 0) throw new Error("offline");
+      return serve(url, ...rest);
+    });
     renderSection();
-    const browse = await screen.findByRole("button", { name: "Browse rooms" });
-    await waitFor(() => expect(browse).toBeEnabled());
-    await userEvent.click(browse);
+    await screen.findByText("Launch");
+    await choose("Browse rooms");
     await userEvent.click(await screen.findByRole("button", { name: /Retry/ }));
     expect(await screen.findByText("Lunch")).toBeVisible();
   });
@@ -303,7 +326,7 @@ describe("the rooms section", () => {
       }),
     );
     renderSection();
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText("Name"), "Design");
     expect(dialog.getByLabelText("Description")).not.toBeVisible();
@@ -318,7 +341,7 @@ describe("the rooms section", () => {
     );
     const onOpenRoom = renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog", { name: "New room" });
     await userEvent.type(within(dialog).getByLabelText("Name"), "  Design  ");
     const advanced = within(dialog).getByText("Advanced options");
@@ -351,7 +374,7 @@ describe("the rooms section", () => {
   it("lets a person chosen by mistake be dropped, and a new room be abandoned", async () => {
     renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog", { name: "New room" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Choose people" }));
     const grace = screen.getByRole("option", { name: "New room: Grace Hopper (grace@acme.test)" });
@@ -370,7 +393,7 @@ describe("the rooms section", () => {
     vi.mocked(apiClient.post).mockReturnValue(answer.promise);
     renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog", { name: "New room" });
     await userEvent.type(within(dialog).getByLabelText("Name"), "Design");
     await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
@@ -402,7 +425,7 @@ describe("the rooms section", () => {
     );
     renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog", { name: "New room" });
     await userEvent.type(within(dialog).getByLabelText("Name"), "Design");
     await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
@@ -419,7 +442,7 @@ describe("the rooms section", () => {
     );
     renderSection();
 
-    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    await choose("New room");
     const dialog = await screen.findByRole("dialog", { name: "New room" });
     expect(within(dialog).getByRole("button", { name: "Create room" })).toBeDisabled();
     await userEvent.type(within(dialog).getByLabelText("Name"), "Launch");
@@ -461,6 +484,7 @@ describe("the rooms section", () => {
       room({ id: "d-2", name: "Linus", direct: person("u-linus", "Linus"), unread_count: 2 }),
     ];
     const onOpen = vi.fn();
+    mayBrowsePeople = false;
     renderSection(onOpen);
     const direct = await screen.findByRole("region", { name: "Direct messages" });
     await waitFor(() => expect(within(direct).getAllByRole("listitem")).toHaveLength(2));
@@ -471,33 +495,77 @@ describe("the rooms section", () => {
     expect(onOpen).toHaveBeenCalledWith("d-1");
   });
 
-  it("writes to a colleague, and says when nobody has the name", async () => {
+  it("lists everybody under the rooms, those I talk with first, and begins a conversation", async () => {
+    const grace = { user_id: "u-linus", name: "Linus", has_avatar: false, avatar_color: null };
+    rooms.push(
+      room({ id: "d-1", name: "Linus", direct: grace, updated_at: "2026-12-20T09:00:00Z" }),
+    );
     const onOpen = vi.fn();
     vi.mocked(apiClient.post).mockResolvedValue(room({ id: "d-3" }));
     renderSection(onOpen);
-    await userEvent.click(await screen.findByRole("button", { name: "New direct message" }));
-    const dialog = screen.getByRole("dialog");
-    expect(await within(dialog).findByRole("button", { name: /Linus/ })).toBeVisible();
-    expect(within(dialog).queryByRole("button", { name: /Ada/ })).toBeNull();
-    await userEvent.type(within(dialog).getByRole("searchbox"), "zz");
-    expect(within(dialog).getByText("Nobody by that name.")).toBeVisible();
-    await userEvent.clear(within(dialog).getByRole("searchbox"));
-    await userEvent.click(within(dialog).getByRole("button", { name: /Grace/ }));
+    const direct = within(await screen.findByRole("region", { name: "Direct messages" }));
+    await direct.findByRole("button", { name: /Grace/ });
+    // Linus is known already, so his conversation is his row; I am nobody to write to.
+    expect(direct.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Linus"),
+      expect.stringContaining("Grace Hopper"),
+    ]);
+    await userEvent.click(direct.getByRole("button", { name: /Linus/ }));
+    expect(onOpen).toHaveBeenLastCalledWith("d-1");
+    expect(apiClient.post).not.toHaveBeenCalledWith("/rooms/direct", expect.anything());
+    await userEvent.click(direct.getByRole("button", { name: /Grace/ }));
     expect(apiClient.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "u-grace" });
-    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("d-3"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(onOpen).toHaveBeenLastCalledWith("d-3"));
   });
 
-  it("stays open and says why when a colleague cannot be written to", async () => {
+  it("finds a room or a person with one search, and says when nobody has the name", async () => {
+    renderSection();
+    const direct = within(await screen.findByRole("region", { name: "Direct messages" }));
+    await direct.findByRole("button", { name: /Grace/ });
+    const search = screen.getByRole("searchbox", { name: "Find a room or a person" });
+    await userEvent.type(search, "grac");
+    expect(direct.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText("Launch")).toBeNull();
+    await userEvent.type(search, "zz");
+    expect(direct.getByText("Nobody by that name.")).toBeVisible();
+  });
+
+  it("shows ten people at a time, and starts another search from its first page", async () => {
+    colleagues = [
+      ...COLLEAGUES,
+      ...Array.from({ length: 11 }, (_, index) => ({
+        ...COLLEAGUES[1]!,
+        user_id: `u-${index}`,
+        full_name: `Person ${String(index).padStart(2, "0")}`,
+      })),
+    ];
+    renderSection();
+    const direct = within(await screen.findByRole("region", { name: "Direct messages" }));
+    expect(await direct.findByText("1–10 of 13")).toBeVisible();
+    expect(direct.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await userEvent.click(direct.getByRole("button", { name: "Next page" }));
+    expect(direct.getAllByRole("listitem")).toHaveLength(3);
+    expect(direct.getByRole("button", { name: "Next page" })).toBeDisabled();
+    await userEvent.click(direct.getByRole("button", { name: "Previous page" }));
+    await userEvent.click(direct.getByRole("button", { name: "Next page" }));
+    await userEvent.type(screen.getByRole("searchbox"), "person");
+    expect(direct.getByText("1–10 of 11")).toBeVisible();
+  });
+
+  it("says why when a colleague cannot be written to", async () => {
     const onOpen = vi.fn();
     vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, "Not found"));
     renderSection(onOpen);
-    await userEvent.click(await screen.findByRole("button", { name: "New direct message" }));
-    const dialog = screen.getByRole("dialog");
-    await userEvent.click(await within(dialog).findByRole("button", { name: /Grace/ }));
+    const direct = within(await screen.findByRole("region", { name: "Direct messages" }));
+    await userEvent.click(await direct.findByRole("button", { name: /Grace/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(onOpen).not.toHaveBeenCalled();
-    expect(dialog).toBeVisible();
+  });
+
+  it("says that people talk in a room now", async () => {
+    rooms = [room({ id: "r-launch", name: "Launch", call_count: 2 })];
+    renderSection();
+    expect(await screen.findByRole("img", { name: "Voice call with 2 people" })).toBeVisible();
   });
 
   it("says nothing of direct messages to somebody who has none and may start none", async () => {

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
@@ -18,6 +19,7 @@ import {
   removeRoomMember,
   updateRoom,
 } from "@/lib/rooms-api";
+import { useRoomActivity } from "@/hooks/use-room-activity";
 import { useOrgStore } from "@/stores/org-store";
 import type { RoomCreate, RoomUpdate } from "@/types/room";
 
@@ -60,6 +62,21 @@ export function useRoomMembers(roomId: string) {
     queryFn: () => listRoomMembers(roomId),
   });
   return { members: data?.items ?? [], isLoading, error, refetch };
+}
+
+/** The room's people by id, and how far the others among them have read. */
+export function useRoomPeople(roomId: string | undefined) {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const { data } = useQuery({
+    queryKey: qk.rooms.members(roomId ?? "", orgId),
+    queryFn: () => listRoomMembers(roomId!),
+    enabled: roomId !== undefined,
+  });
+  const people = useMemo(
+    () => new Map(data?.items.map(({ person }) => [person.user_id, person])),
+    [data],
+  );
+  return { people, readers: useRoomActivity(roomId).readers };
 }
 
 /**

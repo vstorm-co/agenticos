@@ -12431,7 +12431,6 @@
         "pick": "Bir oda seçin",
         "introduction": "Mesajları okumak ve ekibinize yanıt vermek için bir oda açın.",
         "unavailable": "Bu odaya erişilemiyor.",
-        "find": "Oda ara",
         "visibility": "Oda görünürlüğü"
       },
       "groupedView": "Sohbetleri projeye göre grupla",
@@ -12880,7 +12879,7 @@
       "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
-      "placeholder": "{name, select, none {Odaya yaz} other {#{name} odasına yaz}}",
+      "placeholder": "{name, select, none {Odaya yaz, bahsetmek için @} other {#{name} odasına yaz, bahsetmek için @}}",
       "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
       "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
       "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"
@@ -13680,7 +13679,7 @@
       "replies": "{count, plural, =1 {1 yanıt} other {# yanıt}}",
       "lastReply": "son yanıt {time}",
       "close": "Konuyu kapat",
-      "placeholder": "Konuda yanıtla"
+      "placeholder": "Konuda yanıtla, bahsetmek için @"
     }
   },
   "admin": {
@@ -29894,7 +29893,6 @@
     "call": {
       "start": "Sesli görüşme başlat",
       "join": "Katıl",
-      "joinWith": "{count, plural, one {# kişilik görüşmeye katıl} other {# kişilik görüşmeye katıl}}",
       "in": "{name} içinde sesli görüşme",
       "connecting": "Bağlanıyor…",
       "alone": "Diğerleri bekleniyor",
@@ -29903,19 +29901,33 @@
       "unmute": "Sesi aç",
       "notes": "Notlar",
       "notesHint": "Neyde anlaştığınız. Odada karar olarak kalır.",
+      "notesKept": "Notlar, karar olarak saklandı",
       "leave": "Ayrıl",
       "microphone": "Mikrofon kullanılamıyor. Tarayıcıda izin verip yeniden katılın.",
-      "dropped": "Görüşme bağlantısı koptu. Yeniden katılın."
+      "dropped": "Görüşme bağlantısı koptu. Yeniden katılın.",
+      "going": "Sesli görüşme sürüyor",
+      "over": "Sesli görüşme sona erdi",
+      "people": "{count, plural, one {# kişi konuşuyor} other {# kişi konuşuyor}}",
+      "inRow": "{count, plural, one {# kişiyle sesli görüşme} other {# kişiyle sesli görüşme}}",
+      "lasted": "{minutes, plural, one {# dakika} other {# dakika}}"
     },
     "direct": {
       "heading": "Doğrudan mesajlar",
-      "new": "Yeni doğrudan mesaj",
-      "none": "Henüz konuşma yok",
-      "hint": "Yalnızca ikiniz okursunuz.",
-      "find": "Kişi bul",
       "nobody": "Bu adda kimse yok.",
       "write": "Mesaj yaz",
-      "between": "Yalnızca ikiniz"
-    }
+      "between": "Yalnızca ikiniz",
+      "range": "{from}–{to} / {total}"
+    },
+    "find": "Oda veya kişi bul",
+    "newMessages": "Yeni",
+    "readers": {
+      "title": "Kimler okudu",
+      "hint": "Oda, herkesin en son ne zaman okuduğunu gösterir.",
+      "by": "Okuyanlar: {names}",
+      "read": "{count, plural, one {# kişi okudu} other {# kişi okudu}}",
+      "waiting": "{count, plural, one {# kişi henüz okumadı} other {# kişi henüz okumadı}}",
+      "lastRead": "Son ziyaret: {when}"
+    },
+    "addRoom": "Oda ekle"
   }
 }

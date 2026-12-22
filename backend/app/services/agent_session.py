@@ -3169,11 +3169,12 @@ class AgentSession:
             in_call = event["type"] in (chat_room.CALL_PEER, chat_room.CALL_SIGNAL)
             if in_call and not self._concerns_call(event):
                 continue
-            # Only typing, heartbeat and call notices can reuse a recent check.
+            # Only typing, reading, heartbeat and call notices can reuse a recent check.
             # A departure also interrupts the active turn follower immediately.
             check = (
                 self._reads_lately
-                if in_call or event["type"] in (chat_room.PRESENCE, chat_room.TYPING)
+                if in_call
+                or event["type"] in (chat_room.PRESENCE, chat_room.TYPING, chat_room.READ)
                 else self._still_reads
             )
             if not await check(conversation_id):
@@ -3189,6 +3190,12 @@ class AgentSession:
             elif event["type"] == chat_room.ACTIVITY:
                 await send_event(
                     self.websocket, chat_room.ACTIVITY, {"conversation_id": conversation_id}
+                )
+            elif event["type"] == chat_room.READ:
+                await send_event(
+                    self.websocket,
+                    chat_room.READ,
+                    {"conversation_id": conversation_id, "reader": event["reader"]},
                 )
             elif event["type"] == chat_room.NEXT_STEPS:
                 await send_event(

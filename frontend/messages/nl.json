@@ -2260,7 +2260,6 @@
         "pick": "Kies een kamer",
         "introduction": "Open een kamer om berichten te lezen en je team te antwoorden.",
         "unavailable": "Deze kamer is niet beschikbaar.",
-        "find": "Kamer zoeken",
         "visibility": "Zichtbaarheid van de kamer"
       },
       "groupedView": "Chats groeperen per project",
@@ -2729,7 +2728,7 @@
       "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
-      "placeholder": "{name, select, none {Bericht aan de ruimte} other {Bericht aan #{name}}}",
+      "placeholder": "{name, select, none {Bericht aan de ruimte, @ om te vermelden} other {Bericht aan #{name}, @ om te vermelden}}",
       "waitsFor": "Wacht op het antwoord van {name}.",
       "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
       "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"
@@ -3094,7 +3093,7 @@
         "tryAgain": "Opnieuw proberen",
         "dismiss": "Sluiten",
         "summary": {
-          "ended": "Spraakgesprek beëindigd · {duration}",
+          "ended": "Spraakoproep beëindigd · {duration}",
           "timeLimit": "{minutes, plural, =1 {Gesprek beëindigd bij de limiet van 1 minuut} other {Gesprek beëindigd bij de limiet van # minuten}}",
           "turns": "{count, plural, =0 {Geen beurten opgeslagen.} =1 {1 beurt opgeslagen als bericht.} other {# beurten opgeslagen als berichten.}}",
           "newCall": "Een nieuw gesprek starten"
@@ -3548,7 +3547,7 @@
       "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
       "lastReply": "laatste om {time}",
       "close": "Thread sluiten",
-      "placeholder": "Reageer in de thread"
+      "placeholder": "Reageer in de thread, @ om te vermelden"
     }
   },
   "approvalFeedback": {
@@ -32997,7 +32996,6 @@
     "call": {
       "start": "Spraakoproep starten",
       "join": "Deelnemen",
-      "joinWith": "{count, plural, one {Deelnemen aan oproep met # persoon} other {Deelnemen aan oproep met # mensen}}",
       "in": "Spraakoproep in {name}",
       "connecting": "Verbinden…",
       "alone": "Wachten op anderen",
@@ -33006,19 +33004,33 @@
       "unmute": "Dempen uit",
       "notes": "Notities",
       "notesHint": "Wat jullie afspreken. Het blijft als besluit in de ruimte.",
+      "notesKept": "Notities, bewaard als besluit",
       "leave": "Verlaten",
       "microphone": "De microfoon is niet beschikbaar. Sta hem toe in de browser en neem opnieuw deel.",
-      "dropped": "De verbinding met de oproep is verbroken. Neem opnieuw deel."
+      "dropped": "De verbinding met de oproep is verbroken. Neem opnieuw deel.",
+      "going": "Spraakoproep bezig",
+      "over": "Spraakoproep beëindigd",
+      "people": "{count, plural, one {# persoon in gesprek} other {# personen in gesprek}}",
+      "inRow": "{count, plural, one {Spraakoproep met # persoon} other {Spraakoproep met # personen}}",
+      "lasted": "{minutes, plural, one {# minuut} other {# minuten}}"
     },
     "direct": {
       "heading": "Directe berichten",
-      "new": "Nieuw direct bericht",
-      "none": "Nog geen gesprekken",
-      "hint": "Alleen jullie twee lezen het.",
-      "find": "Persoon zoeken",
       "nobody": "Niemand met die naam.",
       "write": "Bericht sturen",
-      "between": "Alleen jullie twee"
-    }
+      "between": "Alleen jullie twee",
+      "range": "{from}–{to} van {total}"
+    },
+    "find": "Zoek een ruimte of persoon",
+    "newMessages": "Nieuw",
+    "readers": {
+      "title": "Wie heeft het gelezen",
+      "hint": "Hier staat wanneer iedereen de ruimte voor het laatst las.",
+      "by": "Gelezen door {names}",
+      "read": "{count, plural, one {Gelezen door # persoon} other {Gelezen door # personen}}",
+      "waiting": "{count, plural, one {# persoon heeft het nog niet gelezen} other {# personen hebben het nog niet gelezen}}",
+      "lastRead": "Laatst hier: {when}"
+    },
+    "addRoom": "Ruimte toevoegen"
   }
 }

@@ -2260,7 +2260,6 @@
         "pick": "Choose a room",
         "introduction": "Open a room to read messages and reply to your team.",
         "unavailable": "This room is unavailable.",
-        "find": "Find a room",
         "visibility": "Room visibility"
       },
       "groupedView": "Group chats by project",
@@ -2729,7 +2728,7 @@
       "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
-      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}",
+      "placeholder": "{name, select, none {Message the room, @ to mention} other {Message #{name}, @ to mention}}",
       "waitsFor": "Waiting for {name} to answer this.",
       "approved": "{named, select, no {Approved} other {Approved by {name}}}",
       "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
@@ -3548,7 +3547,7 @@
       "replies": "{count, plural, =1 {1 reply} other {# replies}}",
       "lastReply": "last at {time}",
       "close": "Close thread",
-      "placeholder": "Reply in the thread"
+      "placeholder": "Reply in the thread, @ to mention"
     }
   },
   "approvalFeedback": {
@@ -33113,7 +33112,6 @@
     "call": {
       "start": "Start a voice call",
       "join": "Join",
-      "joinWith": "{count, plural, one {Join the call with # person} other {Join the call with # people}}",
       "in": "Voice call in {name}",
       "connecting": "Connecting…",
       "alone": "Waiting for others",
@@ -33122,19 +33120,33 @@
       "unmute": "Unmute",
       "notes": "Notes",
       "notesHint": "What you agree. It stays in the room as a decision.",
+      "notesKept": "Notes, kept as a decision",
       "leave": "Leave",
       "microphone": "The microphone is not available. Allow it in the browser and join again.",
-      "dropped": "The call's connection was lost. Join again."
+      "dropped": "The call's connection was lost. Join again.",
+      "going": "Voice call in progress",
+      "over": "Voice call ended",
+      "people": "{count, plural, one {# person talking} other {# people talking}}",
+      "inRow": "{count, plural, one {Voice call with # person} other {Voice call with # people}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
     },
     "direct": {
       "heading": "Direct messages",
-      "new": "New direct message",
-      "none": "No conversations yet",
-      "hint": "Only the two of you read it.",
-      "find": "Find a person",
       "nobody": "Nobody by that name.",
       "write": "Message",
-      "between": "Only the two of you"
-    }
+      "between": "Only the two of you",
+      "range": "{from}–{to} of {total}"
+    },
+    "find": "Find a room or a person",
+    "newMessages": "New",
+    "readers": {
+      "title": "Who read it",
+      "hint": "The room shows when each person last read it.",
+      "by": "Read by {names}",
+      "read": "{count, plural, one {Read by # person} other {Read by # people}}",
+      "waiting": "{count, plural, one {# person has not read it yet} other {# people have not read it yet}}",
+      "lastRead": "Last here {when}"
+    },
+    "addRoom": "Add a room"
   }
 }

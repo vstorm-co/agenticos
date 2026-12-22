@@ -1,5 +1,5 @@
 ---
-source_sha: "ab4572ef86ba"
+source_sha: "eeb5dbdb8603"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1341,7 +1341,7 @@ Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się 
 
 ### Kto jest osiągalny { #presence }
 
-Jeśli masz dostęp do katalogu, otwórz **Pokoje** i rozwiń sekcję **Dostępni** pod listą. Zobaczysz tam dostępne osoby z całej organizacji, również spoza bieżącego pokoju. Kliknij imię i nazwisko, aby otworzyć kartę osoby. Licznik pomija Ciebie oraz osoby na spotkaniu, w trybie skupienia lub nieobecne.
+Jeśli masz dostęp do katalogu, otwórz **Pokoje**: **Rozmowy 1:1** pod listą pokazują wszystkie osoby z organizacji, z kropką przy twarzy tych, które są osiągalne.
 
 Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować. Zielona oznacza **Dostępność**: osoba ma otwartą konsolę. Ciemna kropka oznacza **Skupienie**, a pusty szary pierścień **Nieobecność**; oba ustawia sama osoba, z godziną końca, i trwają do tej godziny, także gdy osoba jest offline. Brak kropki oznacza **Offline**: nikt nie widział jej konsoli od pięciu minut. Czytnik ekranu odczytuje stan, godzinę jego końca i linijkę tekstu osoby.
 
@@ -1377,10 +1377,10 @@ Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy 
 
 Pokój to rozmowa, którą ludzie dzielą przez członkostwo. **Pokoje** mają własne miejsce w nawigacji, pod adresem `/room`, osobno od rozmów z agentami pod `/chat`. Lista pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny. Link, który otwierał pokój w czacie, nadal działa i prowadzi do pokoju.
 
-Listę przeszukasz po nazwie. **Filtruj i sortuj** obok nagłówka zostawia same otwarte lub prywatne pokoje, układa je według nazwy, nieprzeczytanych wiadomości lub wzmianek i umieszcza dostępne osoby nad listą, pod nią albo je ukrywa. Wybór jest zapamiętywany dla twojego konta w tej przeglądarce, osobno od listy czatów. Na telefonie lista zajmuje cały ekran, a strzałka w otwartym pokoju do niej wraca.
+Jedno wyszukiwanie znajduje pokój albo osobę po nazwie. **Filtruj i sortuj** obok nagłówka zostawia same otwarte lub prywatne pokoje i układa je według nazwy, nieprzeczytanych wiadomości lub wzmianek. Wybór jest zapamiętywany dla twojego konta w tej przeglądarce, osobno od listy czatów. Na telefonie lista zajmuje cały ekran, a strzałka w otwartym pokoju do niej wraca.
 
-- **Nowy pokój** otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
-- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Przycisk jest wyłączony, gdy nie ma do czego dołączyć.
+- **Nowy pokój**, pod plusem obok nagłówka, otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
+- **Przeglądaj pokoje**, pod tym samym plusem, pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Pozycja jest wyłączona, gdy nie ma do czego dołączyć.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
 
 **Global** to pokój całej organizacji, oznaczony globusem i zawsze na górze listy. Istnieje od pierwszego dnia organizacji i są w nim wszyscy: dołączenie do organizacji dodaje cię do pokoju, a jej opuszczenie z niego usuwa. Organizacja osobista dostaje go razem z drugim członkiem. Nikt nie może sam go opuścić ani zostać z niego usunięty; nie da się go też zmienić na prywatny ani zarchiwizować. Właściciele pokoju, na początku właściciele organizacji, mogą zmienić jego nazwę i opis.
@@ -1393,7 +1393,7 @@ Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc admin
 
 Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Tylko obecni członkowie pokoju widzą podgląd pytania, mogą przeczytać rozmowę i otworzyć pliki z tego uruchomienia. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
 
-Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
+Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** w jego menu wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
 
 W pokojach i wątkach wszystkie wiadomości widać po lewej, także twoje. Gdy jedna osoba pisze kilka razy z rzędu tego samego dnia, w odstępach do pięciu minut, jej imię i zdjęcie pojawiają się tylko raz. Nadal możesz osobno reagować na każdą wiadomość i usuwać ją. Przy nazwie agenta widać oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
 
@@ -1431,20 +1431,22 @@ Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać age
 
 Przyciskiem **+**, przeciągnięciem lub wklejeniem dodasz do 20 zdjęć, nagrań lub dokumentów. Możesz wysłać same pliki. Aby przekazać je agentowi, wybierz go przez `@` w **tej samej wiadomości**, również w wątku pod jego odpowiedzią. Agent może korzystać z plików obsługiwanych przez model lub środowisko pracy. Odpowiedź zobaczą osoby w pokoju. Instrukcje agenta pomijają Twój profil, godziny pracy, adres e-mail i grupy.
 
-Ikona buźki w polu wiadomości wstawia emoji. W menu wiadomości znajdziesz reakcje i odpowiedź. Gdy piszesz w wątku, widać to tylko w nim. Karta linku pokazuje adres lokalnie. Wybierz **Pokaż podgląd linku**, żeby pobrać tytuł i opis publicznej strony HTTPS. Serwer pomija adresy z danymi logowania lub parametrami zapytania. Przycisk **×** ukrywa kartę u Ciebie na czas tej wizyty.
+Ikona buźki w polu wiadomości wstawia emoji. Możesz też wpisać buźkę, na przykład `:)` albo `<3`, a od razu zmieni się w emoji; Backspace zaraz potem przywraca to, co wpisałeś. W menu wiadomości znajdziesz reakcje i odpowiedź. Gdy piszesz w wątku, widać to tylko w nim. Karta linku pokazuje adres lokalnie. Wybierz **Pokaż podgląd linku**, żeby pobrać tytuł i opis publicznej strony HTTPS. Serwer pomija adresy z danymi logowania lub parametrami zapytania. Przycisk **×** ukrywa kartę u Ciebie na czas tej wizyty.
 
 **Usuń u mnie** ukrywa wiadomość na Twoich urządzeniach. **Usuń u wszystkich** usuwa treść i pliki z pokoju, a odpowiedzi zostawia w wątku. Możesz wycofać własną wiadomość. Właściciel pokoju może też moderować wiadomości innych osób. Usunięcie wpisu nie cofnie pobrania plików ani przekazania ich modelowi.
 
-Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Telefon z liczbą mówi, ile osób teraz tam rozmawia. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
+
+Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe** stoi nad pierwszą nieprzeczytaną wiadomością. Wiadomość, która Cię wskazuje, wyróżnia się w pokoju kolorowym tłem. Małe twarze pod wiadomością pokazują, kto przeczytał pokój do tego miejsca; wybierz je albo **Kto przeczytał** w akcjach wiadomości, aby zobaczyć, kto ją przeczytał, a kto jeszcze nie. Wiadomość, która przyjdzie, gdy konsola jest w karcie schowanej za inną, liczy się jako przeczytana dopiero po Twoim powrocie.
 
 ### Co pokój zachowuje { #room-keeps }
 
-Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Linia pod nazwą pokoju liczy to, co przypięte, ustalone, do zrobienia i do wysłania. Wybierz liczbę, aby otworzyć listę; każda pozycja prowadzi do swojej wiadomości.
+Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Nagłówek pokoju, a na telefonie linia pod jego nazwą, liczy to, co przypięte, ustalone, do zrobienia i do wysłania. Wybierz liczbę, aby otworzyć listę; każda pozycja prowadzi do swojej wiadomości.
 
 Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
 
-- **Zrób głosowanie**, obok pola wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
-- **Wyślij później** pojawia się, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
+- **Zrób głosowanie**, pod **+** w polu wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
+- **Wyślij później** pojawia się tam, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).
 - **Szukaj w wiadomościach i plikach** w nagłówku pokoju znajduje wiadomości i nazwy plików zawierające każde wpisane słowo. Wynik otwiera się w swoim miejscu w pokoju.
 
 Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu nieprzeczytanych wiadomości, pokój otwiera się z paskiem **Co Cię ominęło** nad rozmową. Rozwiń go, aby zobaczyć, co ustalono, wiadomości, które Cię wymieniają, Twoje otwarte zadania, głosowanie bez Twojego głosu i udostępnione pliki. Pasek cytuje pokój; nie pisze go żaden model.
@@ -1457,13 +1459,15 @@ Każdy w pokoju widzi kroki agenta podczas pracy. Linia nad polem wiadomości m�
 
 ### Rozmowy głosowe w pokoju { #room-calls }
 
-Przycisk telefonu w nagłówku pokoju zaczyna rozmowę głosową albo dołącza do trwającej. Niczego się nie umawia, a udział może wziąć do ośmiu osób. Rozmowa zostaje z Tobą na innych stronach konsoli, aż ją opuścisz albo zamkniesz kartę. **Notatki** to jeden tekst, w którym piszą wszyscy w rozmowie. Gdy wyjdzie ostatnia osoba, pokój dostaje wiadomość o tym, kto brał udział i jak długo, a notatki zostają jako decyzja.
+Przycisk telefonu w nagłówku pokoju zaczyna rozmowę głosową. Niczego się nie umawia, a udział może wziąć do ośmiu osób. Dopóki trwa, wszyscy w pokoju widzą ją pod nagłówkiem, z tym, kto rozmawia i jak długo, i dołączają tam przyciskiem **Dołącz**. Osoby w rozmowie widzą obwódkę wokół twarzy tego, kto mówi. Rozmowa zaczyna się też wiadomością w pokoju, więc osoby, których nie było, widzą, że się rozpoczęła, a pokój jest dla nich nieprzeczytany.
+
+Rozmowa zostaje z Tobą na innych stronach konsoli, w małym okienku, aż ją opuścisz albo zamkniesz kartę. **Notatki** to jeden tekst, w którym piszą wszyscy w rozmowie. Gdy wyjdzie ostatnia osoba, wiadomość mówi, kto brał udział i jak długo, i zawiera notatki, które zostają jako decyzja.
 
 Dźwięk idzie bezpośrednio między przeglądarkami. Platforma go nie nagrywa ani nie słyszy. Między różnymi sieciami przeglądarki często potrzebują pomocy, aby się połączyć; administrator ustawia ją przez [ustawienia `ROOM_CALL_*`](configuration.md#rate-limiting). Bez niej rozmowa może działać w jednym biurze i milczeć między dwoma; rozmowa mówi wtedy, z kim nie ma dźwięku.
 
 ### Rozmowy 1:1 { #direct-messages }
 
-**Rozmowy 1:1**, pod pokojami, to rozmowy z jedną osobą. Zacznij plusem obok nagłówka albo przyciskiem **Napisz** na karcie osoby. To prywatny pokój dokładnie dwóch osób, więc działa w nim wszystko powyżej, ale nikogo nie można dodać i nikt nie może wyjść. Dla każdej pary jest jeden i nie liczy się do limitów pokoi. Rozpoczęcie wymaga `rooms:create`.
+**Rozmowy 1:1**, pod pokojami, to lista osób z organizacji, po dziesięć: najpierw te, z którymi już rozmawiasz, z nieprzeczytanymi na górze, potem pozostałe według nazwy. Wybierz osobę, aby otworzyć waszą rozmowę albo ją zacząć; to samo robi **Napisz** na karcie osoby. Cała lista wymaga `members:view`; bez niego widzisz rozmowy, które już masz. To prywatny pokój dokładnie dwóch osób, więc działa w nim wszystko powyżej, ale nikogo nie można dodać i nikt nie może wyjść. Dla każdej pary jest jeden i nie liczy się do limitów pokoi. Rozpoczęcie wymaga `rooms:create`.
 
 ## Aktywność { #activity }
 

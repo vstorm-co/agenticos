@@ -56,8 +56,9 @@ describe("a room's header (#3902)", () => {
 
     expect(screen.getByRole("heading", { name: "Launch" })).toBeVisible();
     expect(screen.getByText("Friday's release")).toBeVisible();
-    expect(screen.getByText("3 people, 1 agent")).toBeVisible();
     const faces = screen.getByRole("button", { name: "People in Launch" });
+    expect(faces).toHaveAttribute("title", "3 people, 1 agent");
+    expect(faces).toHaveTextContent("4");
     await waitFor(() => expect(faces.querySelectorAll("[data-room-face]")).toHaveLength(4));
     // Grace has the room open; the others are in it but not here.
     expect(faces.querySelectorAll("[data-here]")).toHaveLength(1);
@@ -72,13 +73,14 @@ describe("a room's header (#3902)", () => {
       <RoomHeader room={room()} present={[]} agents={[]} onAddAgent={onAddAgent} />,
       { wrapper },
     );
-    expect(screen.getByText("2 people")).toBeVisible();
-
-    await userEvent.click(screen.getByRole("button", { name: "Add an agent" }));
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Add an agent" }));
     expect(onAddAgent).toHaveBeenCalledOnce();
 
     rerender(<RoomHeader room={room()} present={[]} agents={[]} />);
-    expect(screen.queryByRole("button", { name: "Add an agent" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Add an agent" })).toBeNull();
   });
 
   it("puts the room controls in the phone bar above the transcript", async () => {

@@ -23,6 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useRoomMembers } from "@/hooks/use-rooms";
+import { cn } from "@/lib/utils";
+import { useRoomActivity } from "@/hooks/use-room-activity";
 import { useRoomCallStore } from "@/stores/room-call-store";
 import type { ChatPerson } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -30,13 +32,14 @@ import type { Room } from "@/types/room";
 
 import { RoomCallButton, useJoinRoomCall } from "./room-call-button";
 import { RoomIcon } from "./room-icon";
+import { RoomKeeps } from "./room-keeps";
 import { RoomMembersDialog } from "./room-members-dialog";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
 
 /** Faces of the room's people before the rest of them are left to the count. */
-const PEOPLE_SHOWN = 4;
-const AGENTS_SHOWN = 3;
+const PEOPLE_SHOWN = 3;
+const AGENTS_SHOWN = 1;
 
 /**
  * The top of an open room (#3902): its name, what it is for, who is in it -
@@ -68,6 +71,7 @@ export function RoomHeader({
   const counts = t("header.counts", { people: room.member_count, agents: agents.length });
   const joinCall = useJoinRoomCall(room);
   const inCall = useRoomCallStore((state) => state.room?.id === room.id);
+  const talking = useRoomActivity(room.id).call !== null;
   const visibility = <RoomIcon room={room} className="size-4" />;
   const actions = (
     <>
@@ -91,7 +95,7 @@ export function RoomHeader({
               variant="ghost"
               size="sm"
               aria-label={t("options", { name: room.name })}
-              className="text-muted-foreground size-8 shrink-0 p-0"
+              className="text-muted-foreground size-9 shrink-0 p-0"
             >
               <MoreHorizontal className="size-4" aria-hidden />
             </Button>
@@ -113,13 +117,13 @@ export function RoomHeader({
               )}
             </div>
           )}
-          {phoneBar && onAddAgent && (
+          {onAddAgent && (
             <DropdownMenuItem onSelect={() => onAddAgent()}>
               <Plus aria-hidden />
               {t("header.addAgent")}
             </DropdownMenuItem>
           )}
-          {phoneBar && !inCall && !room.is_archived && (
+          {phoneBar && !inCall && !talking && !room.is_archived && (
             <DropdownMenuItem onSelect={joinCall}>
               <Phone aria-hidden />
               {t("call.start")}
@@ -151,18 +155,24 @@ export function RoomHeader({
   if (phoneBar) return createPortal(actions, phoneBar);
 
   return (
-    <header className="border-border flex min-w-0 shrink-0 items-center gap-2.5 border-b px-3 py-2.5 sm:px-5">
-      <span className="bg-control text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-        {visibility}
-      </span>
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-sm font-semibold" title={room.name}>
-          {room.name}
-        </h1>
-        <p className="text-muted-foreground truncate text-xs" title={room.description ?? undefined}>
-          {room.direct ? t("direct.between") : room.description || counts}
-        </p>
+    <header className="border-border flex min-h-14 min-w-0 shrink-0 items-center gap-1 border-b px-3 py-2 sm:px-5">
+      <div className="min-w-0 flex-1 pe-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="text-muted-foreground shrink-0">{visibility}</span>
+          <h1 className="truncate text-[15px] font-semibold" title={room.name}>
+            {room.name}
+          </h1>
+        </div>
+        {(room.direct || room.description) && (
+          <p
+            className="text-muted-foreground truncate text-xs"
+            title={room.description ?? undefined}
+          >
+            {room.direct ? t("direct.between") : room.description}
+          </p>
+        )}
       </div>
+      <RoomKeeps room={room} inHeader />
       {!room.is_archived && <RoomCallButton room={room} />}
       <Button
         variant="ghost"
@@ -170,7 +180,7 @@ export function RoomHeader({
         aria-label={t("search.hint")}
         title={t("search.hint")}
         onClick={() => setDialog("search")}
-        className="text-muted-foreground size-8 shrink-0 p-0"
+        className="text-muted-foreground size-9 shrink-0 p-0"
       >
         <Search className="size-4" aria-hidden />
       </Button>
@@ -180,22 +190,26 @@ export function RoomHeader({
           onClick={() => setDialog("members")}
           aria-label={t("membersOf", { name: room.name })}
           title={counts}
-          className="hover:bg-control flex shrink-0 items-center gap-2 rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="hover:bg-control text-muted-foreground flex h-9 shrink-0 items-center gap-2 rounded-full px-2 text-xs tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <span className="hidden items-center gap-1 empty:hidden @md/chat:flex">
-            {members.slice(0, PEOPLE_SHOWN).map(({ person }) => (
-              <Face key={person.user_id}>
-                <PersonFace person={person} className="h-full w-full text-[9px]" />
-                {here.has(person.user_id) && (
-                  <span
-                    data-here
-                    className="bg-success ring-background absolute -right-px -bottom-px size-2 rounded-full ring-2"
-                  />
-                )}
-              </Face>
-            ))}
-          </span>
-          <span className="hidden items-center gap-1 empty:hidden @xl/chat:flex">
+          <span className="hidden items-center -space-x-1 empty:hidden @md/chat:flex">
+            {/* Whoever is here now stands in front, so the few faces shown say something. */}
+            {[...members]
+              .sort(
+                (a, b) => Number(here.has(b.person.user_id)) - Number(here.has(a.person.user_id)),
+              )
+              .slice(0, PEOPLE_SHOWN)
+              .map(({ person }) => (
+                <Face key={person.user_id}>
+                  <PersonFace person={person} className="h-full w-full text-[8px]" />
+                  {here.has(person.user_id) && (
+                    <span
+                      data-here
+                      className="bg-success ring-background absolute -right-px -bottom-px size-2 rounded-full ring-2"
+                    />
+                  )}
+                </Face>
+              ))}
             {agents.slice(0, AGENTS_SHOWN).map((agent) => (
               <Face key={agent.id}>
                 <AgentAvatar
@@ -210,26 +224,11 @@ export function RoomHeader({
             ))}
           </span>
           <UsersRound
-            className={
-              members.length
-                ? "text-muted-foreground size-4 @md/chat:hidden"
-                : "text-muted-foreground size-4"
-            }
+            className={cn("size-4", members.length > 0 && "@md/chat:hidden")}
             aria-hidden
           />
-          {room.description && (
-            <span className="text-muted-foreground hidden text-xs tabular-nums @2xl/chat:inline">
-              {counts}
-            </span>
-          )}
+          <span aria-hidden>{room.member_count + agents.length}</span>
         </button>
-      )}
-      {onAddAgent && (
-        <Button variant="outline" size="sm" onClick={onAddAgent} className="shrink-0 gap-1.5">
-          <Plus className="size-3.5" aria-hidden />
-          {/* Only the plus on a phone, the words still said to a screen reader. */}
-          <span className="sr-only @xl/chat:not-sr-only">{t("header.addAgent")}</span>
-        </Button>
       )}
       {actions}
     </header>
@@ -240,7 +239,7 @@ function Face({ children }: { children: ReactNode }) {
   return (
     <span
       data-room-face
-      className="ring-background relative flex size-7 items-center justify-center rounded-full ring-2"
+      className="ring-background relative flex size-6 items-center justify-center rounded-full ring-2"
     >
       {children}
     </span>

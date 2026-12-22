@@ -79,7 +79,6 @@ const layoutSchema = z.object({
   agents: z.enum(POSITIONS).optional(),
   shared: z.boolean().optional(),
   days: z.boolean().optional(),
-  people: z.enum(POSITIONS).optional(),
   roomOrder: z.enum(ROOM_ORDERS).optional(),
   roomFilter: z.enum(ROOM_FILTERS).optional(),
 });

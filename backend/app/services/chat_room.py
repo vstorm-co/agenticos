@@ -47,6 +47,7 @@ MEMBER_LEFT = "member_left"
 ACTIVITY = "room_activity"
 CALL_PEER = "call_peer"
 CALL_SIGNAL = "call_signal"
+READ = "room_read"
 
 _redis: RedisClient | None = None
 
@@ -208,6 +209,16 @@ async def activity(conversation_id: str) -> None:
     await _announce(conversation_id, ACTIVITY)
 
 
+async def read(conversation_id: str, reader: dict[str, Any]) -> None:
+    """Tell a room how far one of its people has read. Never raises.
+
+    Carries the whole of it, unlike `activity`: everybody with the room open reads
+    each message as it comes, and asking the server again for each of them would
+    cost the square of the people there.
+    """
+    await _announce(conversation_id, READ, reader=reader)
+
+
 def _in_call(conversation_id: str) -> str:
     return f"room:{conversation_id}:call"
 
@@ -253,6 +264,30 @@ async def call_peers(conversation_id: str) -> dict[str, UUID]:
     except Exception as error:
         redis_view.failed(logger, "chat_room_call_peers_failed", error)
         return {}
+    return _peers(seen)
+
+
+async def in_calls(conversation_ids: Sequence[str]) -> dict[str, int]:
+    """How many people talk in each of these rooms, in one round trip; a quiet room is absent."""
+    if _redis is None or not conversation_ids:
+        return {}
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            pipe = _redis.raw.pipeline()
+            for conversation_id in conversation_ids:
+                pipe.hgetall(_in_call(conversation_id))
+            calls = await pipe.execute()
+    except Exception as error:
+        redis_view.failed(logger, "chat_room_call_peers_failed", error)
+        return {}
+    counts = {
+        conversation_id: len(set(_peers(seen).values()))
+        for conversation_id, seen in zip(conversation_ids, calls, strict=True)
+    }
+    return {conversation_id: count for conversation_id, count in counts.items() if count}
+
+
+def _peers(seen: Mapping[str, str]) -> dict[str, UUID]:
     cutoff = time.time() - PRESENCE_TTL
     peers: dict[str, UUID] = {}
     for socket, entry in seen.items():
@@ -344,6 +379,7 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 APPROVAL_DECIDED,
                 MEMBER_LEFT,
                 ACTIVITY,
+                READ,
                 CALL_PEER,
                 CALL_SIGNAL,
             ):

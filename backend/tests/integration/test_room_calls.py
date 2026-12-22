@@ -4,15 +4,19 @@ Redis is an in-memory stand-in for who is in the call. What is proved is who may
 join, that two people at once share one call, and what the room keeps afterwards.
 """
 
+import json
 import uuid
 from collections.abc import Iterator
-from unittest.mock import AsyncMock, MagicMock
+from datetime import datetime
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
+from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
@@ -20,9 +24,12 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.db.models.conversation import Conversation, Message
-from app.db.models.organization import OrganizationMember
-from app.db.models.room_activity import RoomCall
+from app.db.models.conversation_member import ConversationMember
+from app.db.models.room_activity import RoomCall, RoomMark
 from app.services import chat_room
+from app.services import room_call as room_call_module
+from app.services.conversation import ConversationService
+from app.services.room import RoomService
 from app.services.room_activity import RoomActivityService
 from app.services.room_call import PEOPLE_MAX, RoomCallService
 from tests.integration.room_world import RoomWorld, room_world
@@ -63,15 +70,20 @@ async def test_a_call_leaves_its_notes_in_the_room_as_a_decision(
 
     noted = await service.take_notes(world.ctx("grace"), room, " Ship\non Friday ")
     assert noted.notes == "Ship\non Friday"
-    seen = (await RoomActivityService(db).read(world.ctx("ada"), room)).call
-    assert seen is not None and seen.notes == "Ship\non Friday"
+    assert await _said(db, world) == ["📞 Ada"]
+    open_room = await RoomActivityService(db).read(world.ctx("ada"), room)
+    assert open_room.call is not None and open_room.call.notes == "Ship\non Friday"
+    [held] = open_room.calls
+    assert held.minutes is None and [one.name for one in held.people] == ["Ada", "Grace"]
+    listed = {one.id: one for one in (await RoomService(db).list_rooms(world.ctx("grace"))).items}
+    assert (listed[room].call_count, listed[room].unread_count) == (2, 1)
 
     await service.leave(org, room, "tab-a")
-    assert await _said(db, world) == []
     await service.leave(org, room, "tab-g")
     assert await _said(db, world) == ["📞 1 min · Ada, Grace\n\nShip\non Friday"]
     activity = await RoomActivityService(db).read(world.ctx("ada"), room)
     assert activity.call is None
+    assert [(one.minutes, one.notes) for one in activity.calls] == [(1, "Ship\non Friday")]
     assert [one.text for one in activity.decisions] == ["Ship on Friday"]
     await service.leave(org, room, "tab-g")
     assert len(await _said(db, world)) == 1
@@ -90,14 +102,14 @@ async def test_a_call_is_its_rooms_members_alone(db: AsyncSession, store: _Store
         await service.take_notes(world.ctx("grace"), room, "x")
 
 
-async def test_somebody_alone_who_wrote_nothing_held_no_call(
+async def test_somebody_who_waited_alone_is_still_seen_to_have_called(
     db: AsyncSession, store: _Store
 ) -> None:
     world = await room_world(db)
     service = RoomCallService(db)
     await service.join(world.ctx("ada"), world.room.id, "tab-a")
     await service.leave(world.organization.id, world.room.id, "tab-a")
-    assert await _said(db, world) == []
+    assert await _said(db, world) == ["📞 1 min · Ada"]
 
 
 async def test_a_call_everybody_dropped_out_of_is_closed_by_the_next(
@@ -111,7 +123,9 @@ async def test_a_call_everybody_dropped_out_of_is_closed_by_the_next(
     store.hashes.clear()
     assert await service.live(room) is None
     await service.join(world.ctx("ada"), room, "tab-b")
-    assert await _said(db, world) == ["📞 Ada, Grace"]
+    assert sorted(await _said(db, world)) == ["📞 Ada", "📞 Ada, Grace"]
+    over = (await RoomActivityService(db).read(world.ctx("grace"), room)).calls[1]
+    assert over.minutes is None
     assert await db.scalar(select(func.count()).select_from(RoomCall)) == 2
 
 
@@ -129,44 +143,101 @@ async def test_a_full_call_and_a_missing_redis_are_refused(db: AsyncSession, sto
         await service.join(world.ctx("ada"), room, "tab-a")
 
 
-async def test_a_call_that_can_leave_no_message_still_ends(db: AsyncSession, store: _Store) -> None:
-    world = await room_world(db)
-    service = RoomCallService(db)
-    room, org = world.room.id, world.organization.id
-    await service.join(world.ctx("ada"), room, "tab-a")
-    await service.join(world.ctx("grace"), room, "tab-g")
-    await db.execute(update(Conversation).where(Conversation.id == room).values(is_archived=True))
-    await service.leave(org, room, "tab-a")
-    await service.leave(org, room, "tab-g")
-    await db.execute(update(Conversation).where(Conversation.id == room).values(is_archived=False))
-
-    # And once more, with whoever would sign it gone from the organization.
-    await service.join(world.ctx("ada"), room, "tab-a")
-    await service.join(world.ctx("grace"), room, "tab-g")
-    member = await db.scalar(
-        select(OrganizationMember).where(OrganizationMember.user_id == world.id("grace"))
-    )
-    await db.delete(member)
-    await db.flush()
-    await service.leave(org, room, "tab-a")
-    await service.leave(org, room, "tab-g")
-    assert await _said(db, world) == []
-    assert await db.scalar(select(func.count()).where(RoomCall.ended_at.is_(None))) == 0
-
-
-async def test_a_call_whose_message_is_already_gone_marks_no_decision(
-    db: AsyncSession, store: _Store, monkeypatch: pytest.MonkeyPatch
+async def test_a_call_ends_in_a_room_archived_meanwhile_without_its_starter(
+    db: AsyncSession, store: _Store
 ) -> None:
     world = await room_world(db)
     service = RoomCallService(db)
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
     await service.join(world.ctx("grace"), room, "tab-g")
-    await service.take_notes(world.ctx("grace"), room, "Ship on Friday")
-    monkeypatch.setattr(
-        "app.services.room_call.conversation_repo.get_message_by_id", AsyncMock(return_value=None)
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await db.execute(update(Conversation).where(Conversation.id == room).values(is_archived=True))
+    everybody = room_call_module.conversation_repo.users_by_id
+
+    async def without_grace(session: AsyncSession, ids: Any) -> dict[uuid.UUID, Any]:
+        found = await everybody(session, ids)
+        return {one: user for one, user in found.items() if one != world.id("grace")}
+
+    with patch.object(room_call_module.conversation_repo, "users_by_id", without_grace):
+        await service.leave(org, room, "tab-a")
+        await service.leave(org, room, "tab-g")
+    assert await _said(db, world) == ["📞 1 min · Ada\n\nShip"]
+    [mark] = await db.scalars(select(RoomMark))
+    assert mark.marked_by == world.id("ada")
+
+
+async def test_a_call_nobody_is_left_to_name_keeps_no_decision(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+    with patch.object(
+        room_call_module.conversation_repo, "users_by_id", AsyncMock(return_value={})
+    ):
+        await service.leave(org, room, "tab-a")
+    assert list(await db.scalars(select(RoomMark))) == []
+
+
+async def test_a_withdrawn_call_message_is_not_written_again(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+    [message] = await db.scalars(
+        select(Message).where(Message.conversation_id == room, Message.role == "user")
     )
+    message.room_removed, message.content = True, ""
+    await db.flush()
     await service.leave(org, room, "tab-a")
-    await service.leave(org, room, "tab-g")
+    assert await _said(db, world) == [""]
+    assert (await RoomActivityService(db).read(world.ctx("grace"), room)).calls == []
+
+
+async def test_people_talk_in_a_room_whose_messages_are_full(
+    db: AsyncSession, store: _Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+    monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", 1)
+    await service.leave(org, room, "tab-a")
+    # The notes stay with the call even where the message cannot hold them.
+    assert await _said(db, world) == ["📞 1 min · Ada"]
+    assert (await RoomActivityService(db).read(world.ctx("grace"), room)).calls[0].notes == "Ship"
+    await service.join(world.ctx("ada"), room, "tab-b")
+    assert await service.live(room) is not None
+    await service.leave(org, room, "tab-b")
     assert len(await _said(db, world)) == 1
-    assert (await RoomActivityService(db).read(world.ctx("ada"), room)).decisions == []
+
+
+async def test_the_room_sees_how_far_its_members_have_read(db: AsyncSession, store: _Store) -> None:
+    world = await room_world(db)
+    room, org = world.room.id, world.organization.id
+    await world.say("ada", "Ready?")
+    read = ConversationService(db).mark_read
+    with patch("app.services.conversation.spawn_after_commit") as spawned:
+        await read(room, organization_id=org, user_id=world.id("grace"), ctx=world.ctx("grace"))
+        [told] = [call.args[1] for call in spawned.call_args_list]
+        await told
+    event = json.loads(store.published[-1][1])
+    assert (event["type"], event["reader"]["name"]) == (chat_room.READ, "Grace")
+    [reader] = (await RoomActivityService(db).read(world.ctx("ada"), room)).readers
+    assert (reader.name, reader.read_at.isoformat()) == (
+        "Grace",
+        datetime.fromisoformat(event["reader"]["read_at"]).isoformat(),
+    )
+    # Not the reader's own, and not somebody's who has left.
+    assert (await RoomActivityService(db).read(world.ctx("grace"), room)).readers == []
+    await db.execute(
+        delete(ConversationMember).where(ConversationMember.user_id == world.id("grace"))
+    )
+    assert (await RoomActivityService(db).read(world.ctx("ada"), room)).readers == []

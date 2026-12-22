@@ -4,6 +4,7 @@ import { ReaderContext } from "./answer-reader";
 import { useContext, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
+  CheckCheck,
   Check,
   Copy,
   CornerUpLeft,
@@ -102,6 +103,7 @@ export function useMessageActions({
 } {
   const t = useTranslations("chat");
   const tCommon = useTranslations("common");
+  const tRooms = useTranslations("rooms");
   const tDatasets = useTranslations("datasets");
   const setReplyTo = useChatStore((state) => state.setReplyTo);
   const { copy, copied } = useCopyToClipboard();
@@ -247,6 +249,14 @@ export function useMessageActions({
   if (saved && !message.isStreaming) {
     const last = actions.findIndex((action) => action.id === "hide");
     const kept = threads?.keep?.({ id: message.id, content: message.content }) ?? [];
+    const onReaders = threads?.onReaders;
+    if (onReaders)
+      kept.push({
+        id: "room-readers",
+        icon: CheckCheck,
+        label: tRooms("readers.title"),
+        onSelect: () => onReaders(message),
+      });
     actions.splice(last < 0 ? actions.length : last, 0, ...kept);
   }
 

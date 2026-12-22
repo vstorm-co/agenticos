@@ -83,7 +83,7 @@ describe("room composer", () => {
     });
     const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(clip);
     const { container, rerender } = render(
-      <ChatInput onSend={sent} roomId="r" mentionButton agentThread />,
+      <ChatInput onSend={sent} roomId="r" roomMentions agentThread />,
     );
     const movie = new File(["data"], "demo.mp4", { type: "video/mp4" });
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -95,13 +95,13 @@ describe("room composer", () => {
     fireEvent.submit(input.closest("form")!);
     expect(sent).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Mention the agent"));
-    rerender(<ChatInput onSend={sent} roomId="r" mentionButton />);
+    rerender(<ChatInput onSend={sent} roomId="r" roomMentions />);
     fireEvent.submit(input.closest("form")!);
     expect(sent).toHaveBeenCalledWith("", ["f-1"], [clip], undefined);
   });
   it("inserts an emoji into the same editor as @ and keeps it in the submitted text", async () => {
     const sent = vi.fn();
-    render(<ChatInput roomId="r" mentionButton onSend={sent} />);
+    render(<ChatInput roomId="r" roomMentions onSend={sent} />);
     const box = screen.getByRole("textbox");
     await userEvent.type(box, "Done ");
     await userEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
@@ -109,6 +109,22 @@ describe("room composer", () => {
     expect(messageOf(box)).toBe("Done 🎉");
     fireEvent.submit(box.closest("form")!);
     expect(sent.mock.calls[0]?.[0]).toBe("Done 🎉");
+  });
+  it("draws a typed face, and gives the typing back on Backspace", async () => {
+    render(<ChatInput roomId="r" roomMentions onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks 🙂");
+    await userEvent.type(box, "{Backspace}");
+    expect(messageOf(box)).toBe("Thanks :)");
+    await userEvent.type(box, " ok");
+    expect(messageOf(box)).toBe("Thanks :) ok");
+  });
+  it("leaves a typed face alone outside a room", async () => {
+    render(<ChatInput onSend={vi.fn()} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Thanks :)");
+    expect(messageOf(box)).toBe("Thanks :)");
   });
   it("previews public links only on request, and keeps closed cards closed after send", async () => {
     const request = vi
@@ -301,15 +317,15 @@ describe("ChatInput that takes words alone (#3902)", () => {
 
   const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
 
-  it("starts an @ after what is typed from its button, with the menu open", async () => {
+  it("offers a room's agents once an @ is typed, with no button for it", async () => {
     const onSend = vi.fn();
     render(
-      <ChatInput onSend={onSend} agentId="agent-1" textOnly mentionButton participants={legal} />,
+      <ChatInput onSend={onSend} agentId="agent-1" textOnly roomMentions participants={legal} />,
     );
     const box = screen.getByRole("textbox");
 
-    await userEvent.type(box, "ask");
-    await userEvent.click(screen.getByRole("button", { name: "Mention someone" }));
+    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
+    await userEvent.type(box, "ask @");
 
     expect(messageOf(box)).toBe("ask @");
     expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
@@ -317,11 +333,10 @@ describe("ChatInput that takes words alone (#3902)", () => {
     expect(messageOf(box)).toBe("ask @Legal ");
   });
 
-  it("starts an @ when it is asked from outside, and has no button unless offered", async () => {
+  it("starts an @ when it is asked from outside", async () => {
     const { rerender } = render(
       <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
     );
-    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
 
     rerender(
       <ChatInput

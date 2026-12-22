@@ -31,6 +31,8 @@ export interface Room {
   direct: ChatPerson | null;
   /** When the reader last opened it; null before the first time. */
   last_read_at: string | null;
+  /** How many people talk in the room's voice call now; 0 without one. */
+  call_count: number;
   created_at: string;
   updated_at: string | null;
 }

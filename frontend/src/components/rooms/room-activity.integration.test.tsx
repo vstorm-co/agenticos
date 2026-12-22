@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ComposerTools } from "./composer-tools";
+import { useComposerTools } from "./composer-tools";
 import { MessageKeeps, MessageWords } from "./message-keeps";
 import { RoomCatchUp } from "./room-catch-up";
 import { RoomKeeps } from "./room-keeps";
@@ -202,6 +202,8 @@ describe("under a message", () => {
     under();
     expect(await screen.findByRole("button", { name: /Pizza/ })).toBeDisabled();
     expect(screen.getByText(/Closed/)).toBeVisible();
+    // The share of those who voted, not of the leading answer.
+    expect(screen.getByRole("button", { name: /Pizza/ })).toHaveTextContent(/\d+%/);
   });
 });
 
@@ -282,10 +284,24 @@ describe("a room message's own actions", () => {
 });
 
 describe("the room composer's tools", () => {
-  const tools = (extra: Partial<Parameters<typeof ComposerTools>[0]> = {}) => {
+  // The composer draws these behind its `+`; here each is a button of its own.
+  function Tools(props: Parameters<typeof useComposerTools>[0]) {
+    const { actions, dialogs } = useComposerTools(props);
+    return (
+      <>
+        {actions.map((action) => (
+          <button key={action.key} type="button" onClick={action.run}>
+            {action.label}
+          </button>
+        ))}
+        {dialogs}
+      </>
+    );
+  }
+  const tools = (extra: Partial<Parameters<typeof useComposerTools>[0]> = {}) => {
     const onScheduled = vi.fn();
     render(
-      <ComposerTools
+      <Tools
         roomId="r-launch"
         draft="Good morning"
         mentions={[]}

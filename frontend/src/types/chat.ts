@@ -400,6 +400,7 @@ export type WSEventType =
   // Another agent answers the same message next (`agent_session._answer`).
   | "turn_passed"
   | "room_activity"
+  | "room_read"
   | "presence"
   // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
   | "room_message"

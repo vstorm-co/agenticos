@@ -14,7 +14,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Button, Spinner } from "@/components/ui";
-import { ArrowUp, AtSign, Mic, MicOff } from "lucide-react";
+import { ArrowUp, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
@@ -52,7 +52,8 @@ import {
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
-import { ComposerTools } from "@/components/rooms/composer-tools";
+import { useComposerTools } from "@/components/rooms/composer-tools";
+import { withEmoji, type Draft } from "@/lib/emoticons";
 import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
 import { AiConsentGate } from "./ai-consent-gate";
@@ -168,8 +169,8 @@ interface ChatInputProps {
   focusRequest?: number;
   /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
   mentionRequest?: number;
-  /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
-  mentionButton?: boolean;
+  /** `@` offers only people and agents, as a room does. */
+  roomMentions?: boolean;
   roomId?: string;
   dropArea?: RefObject<HTMLElement | null>;
   agentThread?: boolean;
@@ -345,7 +346,7 @@ export function ChatInput({
   autoFocus = false,
   focusRequest = 0,
   mentionRequest = 0,
-  mentionButton = false,
+  roomMentions = false,
   roomId,
   dropArea,
   agentThread = false,
@@ -609,7 +610,6 @@ export function ChatInput({
   const [mentionKey, setMentionKey] = useState<string | null>(null);
   // Only people and runnable agents can be addressed in a room. Connections
   // and tools belonging to the private chat picker have no place here.
-  const roomMentions = mentionButton;
   const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
   useEffect(() => {
     if (!mentionOpen || !onMentionOpenChange) return;
@@ -694,9 +694,28 @@ export function ChatInput({
     setIsListening(false);
   };
 
-  const typed = (text: string, at: number) => {
+  // The face just drawn from what was typed, so one Backspace gives the typing back.
+  const drawn = useRef<{ from: Draft; to: Draft } | null>(null);
+  const typed = (wrote: string, caret: number) => {
     if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
+    let draft = { text: wrote, caret };
+    if (roomId) {
+      const last = drawn.current;
+      drawn.current = null;
+      const face = withEmoji(message, draft);
+      const undone =
+        last !== null &&
+        message === last.to.text &&
+        wrote.length < message.length &&
+        caret < last.to.caret;
+      if (face) {
+        drawn.current = { from: draft, to: face };
+        draft = face;
+      } else if (undone) draft = last.from;
+      if (draft.text !== wrote) caretAfterPick.current = draft.caret;
+    }
+    const { text, caret: at } = draft;
     cleared.current = text ? "" : message;
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
@@ -1330,6 +1349,18 @@ export function ChatInput({
     sendHadFocus.current = false;
   });
 
+  // Behind the `+`, so the row keeps to what every message needs.
+  const tools = useComposerTools({
+    roomId: roomTools && !disabled && !confirmingMentions ? roomId : undefined,
+    draft: message,
+    mentions,
+    hasFiles: attachedFiles.length > 0,
+    onScheduled: () => {
+      clearSentDraft();
+      setPicked([]);
+    },
+  });
+
   const editor = {
     ref: editorRef,
     value: message,
@@ -1507,9 +1538,11 @@ export function ChatInput({
             onProject={onProject}
             project={project}
             call={call}
+            extra={tools.actions}
             phoneRows={phoneRows}
             disabled={disabled || isUploading || confirmingMentions}
           />
+          {tools.dialogs}
           {roomId && !disabled && !confirmingMentions && (
             <ReactionPicker
               label={t("insertEmoji")}
@@ -1519,33 +1552,6 @@ export function ChatInput({
                 if (open) emojiRange.current = editorRef.current?.selection() ?? null;
               }}
               className="text-muted-foreground hover:bg-control hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
-            />
-          )}
-          {mentionButton && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("mention")}
-              title={t("mention")}
-              disabled={disabled || confirmingMentions}
-              data-room-mention
-              onClick={startMention}
-              className="text-muted-foreground size-9 shrink-0 rounded-full"
-            >
-              <AtSign className="size-4" aria-hidden />
-            </Button>
-          )}
-          {roomId && roomTools && !disabled && !confirmingMentions && (
-            <ComposerTools
-              roomId={roomId}
-              draft={message}
-              mentions={mentions}
-              hasFiles={attachedFiles.length > 0}
-              onScheduled={() => {
-                clearSentDraft();
-                setPicked([]);
-              }}
             />
           )}
           {controlsSlot ? (

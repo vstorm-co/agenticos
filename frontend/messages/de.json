@@ -2256,7 +2256,6 @@
         "pick": "Raum auswählen",
         "introduction": "Öffnen Sie einen Raum, um Nachrichten zu lesen und Ihrem Team zu antworten.",
         "unavailable": "Dieser Raum ist nicht verfügbar.",
-        "find": "Raum suchen",
         "visibility": "Sichtbarkeit des Raums"
       },
       "groupedView": "Chats nach Projekt gruppieren",
@@ -2725,7 +2724,7 @@
       "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}",
       "agent": "Agent",
       "answering": "{count, plural, =1 {{name} antwortet} other {{name} antworten}}",
-      "placeholder": "{name, select, none {Nachricht an den Raum} other {Nachricht an #{name}}}",
+      "placeholder": "{name, select, none {Nachricht an den Raum, @ zum Erwähnen} other {Nachricht an #{name}, @ zum Erwähnen}}",
       "waitsFor": "Wartet auf die Antwort von {name}.",
       "approved": "{named, select, no {Genehmigt} other {Genehmigt von {name}}}",
       "rejected": "{named, select, no {Abgelehnt} other {Abgelehnt von {name}}}"
@@ -3528,7 +3527,7 @@
       "replies": "{count, plural, =1 {1 Antwort} other {# Antworten}}",
       "lastReply": "zuletzt um {time}",
       "close": "Thread schließen",
-      "placeholder": "Im Thread antworten"
+      "placeholder": "Im Thread antworten, @ zum Erwähnen"
     }
   },
   "approvalFeedback": {
@@ -32427,7 +32426,6 @@
     "call": {
       "start": "Sprachanruf starten",
       "join": "Beitreten",
-      "joinWith": "{count, plural, one {Anruf mit # Person beitreten} other {Anruf mit # Personen beitreten}}",
       "in": "Sprachanruf in {name}",
       "connecting": "Verbindung…",
       "alone": "Warten auf andere",
@@ -32436,19 +32434,33 @@
       "unmute": "Ton an",
       "notes": "Notizen",
       "notesHint": "Was ihr vereinbart. Es bleibt als Entscheidung im Raum.",
+      "notesKept": "Notizen, als Entscheidung festgehalten",
       "leave": "Verlassen",
       "microphone": "Das Mikrofon ist nicht verfügbar. Erlaube es im Browser und tritt erneut bei.",
-      "dropped": "Die Verbindung zum Anruf ist abgebrochen. Tritt erneut bei."
+      "dropped": "Die Verbindung zum Anruf ist abgebrochen. Tritt erneut bei.",
+      "going": "Sprachanruf läuft",
+      "over": "Sprachanruf beendet",
+      "people": "{count, plural, one {# Person spricht} other {# Personen sprechen}}",
+      "inRow": "{count, plural, one {Sprachanruf mit # Person} other {Sprachanruf mit # Personen}}",
+      "lasted": "{minutes, plural, one {# Minute} other {# Minuten}}"
     },
     "direct": {
       "heading": "Direktnachrichten",
-      "new": "Neue Direktnachricht",
-      "none": "Noch keine Unterhaltungen",
-      "hint": "Nur ihr beide lest sie.",
-      "find": "Person suchen",
       "nobody": "Niemand mit diesem Namen.",
       "write": "Nachricht schreiben",
-      "between": "Nur ihr beide"
-    }
+      "between": "Nur ihr beide",
+      "range": "{from}–{to} von {total}"
+    },
+    "find": "Raum oder Person finden",
+    "newMessages": "Neu",
+    "readers": {
+      "title": "Wer hat es gelesen",
+      "hint": "Hier steht, wann jede Person den Raum zuletzt gelesen hat.",
+      "by": "Gelesen von {names}",
+      "read": "{count, plural, one {Von # Person gelesen} other {Von # Personen gelesen}}",
+      "waiting": "{count, plural, one {# Person hat es noch nicht gelesen} other {# Personen haben es noch nicht gelesen}}",
+      "lastRead": "Zuletzt hier: {when}"
+    },
+    "addRoom": "Raum hinzufügen"
   }
 }

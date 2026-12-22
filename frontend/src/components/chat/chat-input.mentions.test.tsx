@@ -225,7 +225,7 @@ describe("@-mentions in the composer", () => {
   it("keeps a partial room mention in the composer until suggestions arrive", () => {
     const { box, marked, onSend, view } = composer({
       agentId: null,
-      mentionButton: true,
+      roomMentions: true,
       loadingPeople: true,
     });
     setText(box, "@Mar");
@@ -237,7 +237,7 @@ describe("@-mentions in the composer", () => {
       <ChatInput
         onSend={onSend}
         agentId={null}
-        mentionButton
+        roomMentions
         people={[{ kind: "member", id: "m", name: "Maria Nowak", detail: null }]}
       />,
     );
@@ -247,7 +247,7 @@ describe("@-mentions in the composer", () => {
   });
 
   it("allows literal text after dismissing a loading mention menu", () => {
-    const { box, onSend } = composer({ mentionButton: true, loadingPeople: true });
+    const { box, onSend } = composer({ roomMentions: true, loadingPeople: true });
     setText(box, "@Mar");
     fireEvent.keyDown(box, { key: "Escape" });
     fireEvent.keyDown(box, { key: "Enter" });

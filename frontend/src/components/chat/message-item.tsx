@@ -5,7 +5,7 @@ import type { Delegation } from "@/types";
 import { memo, useEffect, useMemo, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
-import { MentionChip } from "./mention-chip";
+import { isMe, MentionChip } from "./mention-chip";
 import { stillMentioned } from "@/lib/mentions";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { cn } from "@/lib/utils";
@@ -277,6 +277,11 @@ export const MessageItem = memo(function MessageItem({
   // Whose words these are, which the bubbles of the turn's text are drawn in.
   // A room sets everybody's flat on the left, the reader's too (#3902).
   const flat = inRoom && !compact;
+  // Somebody wrote to the reader by name: the whole message stands out, not only the name.
+  const namesMe =
+    flat &&
+    message.sender?.user_id !== room?.myId &&
+    !!message.mentions?.some((item) => isMe(item, room?.myId));
   const followUp = flat && roomFollowUp;
   const authorName = teammate
     ? teammate.name
@@ -411,6 +416,7 @@ export const MessageItem = memo(function MessageItem({
       data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
       data-own-message={own || undefined}
+      data-names-me={namesMe || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
       className={cn(
         // The face and the name on one line over the message, as in the
@@ -442,6 +448,9 @@ export const MessageItem = memo(function MessageItem({
               ? "pb-2"
               : "pb-3",
         right && "items-end",
+        // Its colour reaches past the row's edges as a shadow, so the text keeps its column.
+        namesMe &&
+          "bg-(--names-me) shadow-[-10px_0_0_var(--names-me),10px_0_0_var(--names-me),-13px_0_0_var(--color-warning)] [--names-me:color-mix(in_oklch,var(--color-warning)_18%,var(--color-background))]",
       )}
       {...touch.handlers}
     >

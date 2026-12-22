@@ -2260,7 +2260,6 @@
         "pick": "Escolha uma sala",
         "introduction": "Abra uma sala para ler mensagens e responder à equipe.",
         "unavailable": "Esta sala não está disponível.",
-        "find": "Buscar sala",
         "visibility": "Visibilidade da sala"
       },
       "groupedView": "Agrupar chats por projeto",
@@ -2729,7 +2728,7 @@
       "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}",
       "agent": "agente",
       "answering": "{count, plural, =1 {{name} está respondendo} other {{name} estão respondendo}}",
-      "placeholder": "{name, select, none {Escrever na sala} other {Escrever em #{name}}}",
+      "placeholder": "{name, select, none {Escrever na sala, @ para mencionar} other {Escrever em #{name}, @ para mencionar}}",
       "waitsFor": "Aguardando a resposta de {name}.",
       "approved": "{named, select, no {Aprovado} other {Aprovado por {name}}}",
       "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}"
@@ -3548,7 +3547,7 @@
       "replies": "{count, plural, =1 {1 resposta} other {# respostas}}",
       "lastReply": "última às {time}",
       "close": "Fechar conversa",
-      "placeholder": "Responder na conversa"
+      "placeholder": "Responder na conversa, @ para mencionar"
     }
   },
   "approvalFeedback": {
@@ -32997,7 +32996,6 @@
     "call": {
       "start": "Iniciar chamada de voz",
       "join": "Entrar",
-      "joinWith": "{count, plural, one {Entrar na chamada com # pessoa} other {Entrar na chamada com # pessoas}}",
       "in": "Chamada de voz em {name}",
       "connecting": "A ligar…",
       "alone": "À espera dos outros",
@@ -33006,19 +33004,33 @@
       "unmute": "Ativar som",
       "notes": "Notas",
       "notesHint": "O que ficar acordado. Fica na sala como decisão.",
+      "notesKept": "Notas, guardadas como decisão",
       "leave": "Sair",
       "microphone": "O microfone não está disponível. Permita-o no navegador e volte a entrar.",
-      "dropped": "A ligação à chamada perdeu-se. Volte a entrar."
+      "dropped": "A ligação à chamada perdeu-se. Volte a entrar.",
+      "going": "Chamada de voz em curso",
+      "over": "Chamada de voz terminada",
+      "people": "{count, plural, one {# pessoa a falar} other {# pessoas a falar}}",
+      "inRow": "{count, plural, one {Chamada de voz com # pessoa} other {Chamada de voz com # pessoas}}",
+      "lasted": "{minutes, plural, one {# minuto} other {# minutos}}"
     },
     "direct": {
       "heading": "Mensagens diretas",
-      "new": "Nova mensagem direta",
-      "none": "Ainda não há conversas",
-      "hint": "Só os dois a leem.",
-      "find": "Procurar pessoa",
       "nobody": "Ninguém com esse nome.",
       "write": "Enviar mensagem",
-      "between": "Só os dois"
-    }
+      "between": "Só os dois",
+      "range": "{from}–{to} de {total}"
+    },
+    "find": "Encontrar uma sala ou pessoa",
+    "newMessages": "Novas",
+    "readers": {
+      "title": "Quem leu",
+      "hint": "A sala mostra quando cada pessoa a leu pela última vez.",
+      "by": "Lida por {names}",
+      "read": "{count, plural, one {Lida por # pessoa} other {Lida por # pessoas}}",
+      "waiting": "{count, plural, one {# pessoa ainda não leu} other {# pessoas ainda não leram}}",
+      "lastRead": "Última visita: {when}"
+    },
+    "addRoom": "Adicionar uma sala"
   }
 }

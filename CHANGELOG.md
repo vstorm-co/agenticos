@@ -26,8 +26,10 @@ Two things are versioned separately from this file and worth knowing about:
   room's name. Ask the room to vote, send a message later, and search the
   room's messages and files. After a longer absence a room opens with what
   you missed.
-- Talk in a room with one press, up to eight people. The call follows you
-  across the console, and its notes stay in the room as a decision. Calls
+- Talk in a room with one press, up to eight people. Everybody in the room
+  sees that a call goes on, who talks and for how long, and the room keeps
+  who took part. The call follows you across the console, and its notes stay
+  in the room as a decision. Calls
   between different networks need a STUN or TURN server
   (`ROOM_CALL_STUN_URLS`, `ROOM_CALL_TURN_URLS`,
   `ROOM_CALL_TURN_SECRET`).
@@ -35,7 +37,11 @@ Two things are versioned separately from this file and worth knowing about:
   organization's first day. People join it with the organization and leave
   it with the organization. Every room now says who joined and who left.
 - Write to one colleague under **Direct messages** in Rooms or from their
-  card.
+  card. The list shows everybody in the organization, ten at a time, and one
+  search finds rooms and people.
+- Come back to a room where you left off: a line marks the first message you
+  have not read, and a message that names you stands out. See who has read a
+  message. A typed `:)` turns into its emoji.
 - See which agent has a room's work and which answers next. Anybody in
   the room can stop it or tell it more. An agent can put a poll under its
   answer, and a routine can post in a room.
@@ -58,9 +64,7 @@ Two things are versioned separately from this file and worth knowing about:
   or withdraw your own for everyone. Room owners can moderate any post.
   Consecutive posts by one person up to five minutes apart share one
   heading. Each post keeps its own actions, including files sent alone.
-- See who is available, in a meeting, focused or away. The **Available**
-  section in Rooms lists colleagues across the organization
-  for readers with directory access. Open a colleague's card for their
+- See who is available, in a meeting, focused or away. Open a colleague's card for their
   local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.
   Tables show who is viewing a record or editing a cell. (#3902)
@@ -98,6 +102,8 @@ Two things are versioned separately from this file and worth knowing about:
 - When Anthropic declines a reasoning block returned through OpenRouter,
   the agent can now retry once without that block before streaming begins.
   The original conversation stays intact. (#3563)
+- Update `wcmatch` to 13.0.2, which fixes a denial of service in glob
+  matching (CVE-2026-141598).
 - Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
   (GHSA-wp8c-jm64-5g84).
 - The retention sweep now removes the media the `media` capability offloaded
@@ -141,6 +147,8 @@ Two things are versioned separately from this file and worth knowing about:
   write that makes it smaller still succeeds.
 - Apply `0507_tool_approval_reviewer.py` to record an approval reviewer as the
   decider of the calls it approves.
+- Apply `0508_room_call_messages.py`, which ties a room's voice call to its
+  message in the room.
 
 ## [1.131.0] - 2026-12-21
 

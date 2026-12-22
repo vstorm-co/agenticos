@@ -37,6 +37,13 @@ async def note(db: AsyncSession, call: RoomCall, notes: str) -> None:
     await db.flush()
 
 
-async def end(db: AsyncSession, call: RoomCall, at: datetime) -> None:
+async def announced(db: AsyncSession, call: RoomCall, message_id: UUID) -> None:
+    """Keep which message of the room tells of this call."""
+    call.message_id = message_id
+    await db.flush()
+
+
+async def end(db: AsyncSession, call: RoomCall, at: datetime, *, minutes: int | None) -> None:
     call.ended_at = at
+    call.minutes = minutes
     await db.flush()

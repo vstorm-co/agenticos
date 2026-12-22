@@ -27,6 +27,7 @@ import type {
   RoomActivity,
   RoomMarkKind,
   RoomPollInput,
+  RoomReader,
   RoomScheduledPost,
   RoomTaskInput,
 } from "@/types/room-activity";
@@ -38,6 +39,8 @@ const NOTHING: RoomActivity = {
   tasks: [],
   scheduled: [],
   call: null,
+  calls: [],
+  readers: [],
 };
 
 /** One read shared by the header, every message and the composer; the socket refreshes it. */
@@ -49,6 +52,14 @@ export function useRoomActivity(roomId: string | undefined): RoomActivity {
     enabled: roomId !== undefined,
   });
   return data ?? NOTHING;
+}
+
+/** One member has read further. Told in full, so nobody has to ask the server again. */
+export function withReader(activity: RoomActivity, reader: RoomReader): RoomActivity {
+  return {
+    ...activity,
+    readers: [reader, ...activity.readers.filter((one) => one.user_id !== reader.user_id)],
+  };
 }
 
 /** Everything changing what a room keeps. A refusal is said as the server said it. */

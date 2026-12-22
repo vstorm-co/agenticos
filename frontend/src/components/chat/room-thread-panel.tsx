@@ -35,7 +35,7 @@ export function RoomThreadPanel({
   root: ChatMessage;
   replies: ChatMessage[];
   typing?: ChatPerson[];
-  roomAccess?: Pick<RoomThreads, "myId" | "roomId" | "canModerate">;
+  roomAccess?: Pick<RoomThreads, "myId" | "roomId" | "canModerate" | "people" | "onReaders">;
   contained: boolean;
   onClose: () => void;
   composer: ComponentProps<typeof ChatInput>;
@@ -68,6 +68,8 @@ export function RoomThreadPanel({
     () => ({
       roomId: roomAccess?.roomId,
       myId: roomAccess?.myId,
+      people: roomAccess?.people,
+      onReaders: roomAccess?.onReaders,
       canModerate: roomAccess?.canModerate,
       replies: () => [],
       present,

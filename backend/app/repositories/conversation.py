@@ -875,20 +875,24 @@ async def favourite_ids(
     return set(result.scalars().all())
 
 
-async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> None:
-    """Record that this reader has the conversation open now.
+async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> datetime:
+    """Record that this reader has the conversation open now, and say how far they have read.
 
     An upsert that only ever moves forward, so a retried or late request cannot
     make an answer the reader has seen look new again; the database's clock, the
     one an answer's `created_at` was stamped by, so the two compare.
     """
     stmt = pg_insert(ConversationLastRead).values(user_id=user_id, conversation_id=conversation_id)
-    await db.execute(
-        stmt.on_conflict_do_update(
-            index_elements=["user_id", "conversation_id"],
-            set_={"read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)},
+    return (
+        await db.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["user_id", "conversation_id"],
+                set_={
+                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)
+                },
+            ).returning(ConversationLastRead.read_at)
         )
-    )
+    ).scalar_one()
 
 
 async def unread_ids(

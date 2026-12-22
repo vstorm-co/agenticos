@@ -99,7 +99,10 @@ import { RoomHeader } from "@/components/rooms/room-header";
 import { RoomKeeps } from "@/components/rooms/room-keeps";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
 import { RoomWorkBar } from "@/components/rooms/room-work-bar";
-import { useRooms } from "@/hooks/use-rooms";
+import { useRoomPeople, useRooms } from "@/hooks/use-rooms";
+import { useFirstUnread, useReadWhenSeen } from "@/hooks/use-room-reading";
+import { ReadersDialog } from "@/components/rooms/read-by";
+import { RoomCallPanel } from "@/components/rooms/room-call-panel";
 import { RoomApproval } from "./room-approval";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
 import { TurnRail } from "./turn-rail";
@@ -125,6 +128,7 @@ import type {
   AskUserQuestion,
   ActionRequest,
   AskUserAnswer,
+  ChatMessage,
   Compaction,
   ConnectionRequest,
   PersonalServiceGap,
@@ -310,6 +314,7 @@ export function ChatContainer({
     markRead,
     forkConversation,
   } = useConversations();
+  const readWhenSeen = useReadWhenSeen(markRead);
   const linkedMessageId =
     requestedConversationId === currentConversationId ? requestedMessageId : null;
   const linked = currentMessages.find((message) => message.id === linkedMessageId);
@@ -638,7 +643,7 @@ export function ChatContainer({
     outboxReady: !readOnly,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
-    onRoomMessageHeard: markRead,
+    onRoomMessageHeard: readWhenSeen,
   });
   // Only installed clients have a sealed outbox. In a tab, reloading
   // otherwise loses follow-ups that are waiting for an answer.
@@ -812,7 +817,7 @@ export function ChatContainer({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentTurnSpacerRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const { bindScroller, behind, jumpToLatest } = useChatViewport({
+  const { bindScroller, behind, jumpToLatest, readFrom } = useChatViewport({
     conversationId: currentConversationId,
     messages,
     sentTurnId,
@@ -1163,6 +1168,7 @@ export function ChatContainer({
         dockRef={dockRef}
         behindLatest={behind}
         onJumpToLatest={jumpToLatest}
+        readFrom={readFrom}
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
         roomDecisions={roomDecisions}
@@ -1325,6 +1331,8 @@ interface ChatUIProps {
   /** Whether the newest message is well below what is in view. */
   behindLatest?: boolean;
   onJumpToLatest?: () => void;
+  /** Start the reader at a line above what they see. */
+  readFrom: (element: HTMLElement) => void;
   sentTurnSpacerRef: React.RefObject<HTMLDivElement | null>;
   pendingApproval?: PendingApproval | null;
   /** A room's answered calls by run, and who answered them. */
@@ -1456,6 +1464,7 @@ function ChatUIContent({
   dockRef,
   behindLatest = false,
   onJumpToLatest,
+  readFrom,
   sentTurnSpacerRef,
   pendingApproval,
   roomDecisions,
@@ -1652,9 +1661,25 @@ function ChatUIContent({
   const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
   const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
   const keeps = useRoomMessageActions(room && !room.is_archived && !readOnly ? room.id : undefined);
+  const { people, readers } = useRoomPeople(room?.id);
+  const firstUnread = useFirstUnread(room, transcript, {
+    ready: !isLoadingConversation,
+    myId: authUser?.id,
+  });
+  useEffect(() => {
+    if (firstUnread === null || linkedMessageId != null) return;
+    const line = transcriptRef.current?.querySelector<HTMLElement>("[data-first-unread]");
+    if (line) readFrom(line);
+    // A link names where to read from, and its own scroll wins.
+  }, [firstUnread, linkedMessageId, readFrom]);
+  const [askedReaders, setAskedReaders] = useState<ChatMessage | null>(null);
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;
     return {
+      people,
+      firstUnread,
+      readers,
+      onReaders: setAskedReaders,
       roomId: conversationId ?? undefined,
       myId: authUser?.id,
       canModerate: room?.my_role === "owner",
@@ -1672,6 +1697,9 @@ function ChatUIContent({
     authUser?.id,
     room?.my_role,
     keeps.forMessage,
+    people,
+    firstUnread,
+    readers,
   ]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
@@ -2080,11 +2108,21 @@ function ChatUIContent({
           )}
           {room && !compact && (
             <div className="shrink-0 max-md:has-[[data-room-keeps]]:mt-14">
-              <RoomKeeps room={room} />
+              {menuInBar && <RoomKeeps room={room} />}
+              <RoomCallPanel room={room} />
               <RoomCatchUp key={room.id} room={room} />
             </div>
           )}
           {keeps.dialogs}
+          {room && askedReaders && (
+            <ReadersDialog
+              roomId={room.id}
+              writtenAt={askedReaders.timestamp.getTime()}
+              authorId={askedReaders.sender?.user_id}
+              myId={authUser?.id}
+              onClose={() => setAskedReaders(null)}
+            />
+          )}
           <div
             ref={bindScroller}
             data-chat-scroller
@@ -2589,7 +2627,7 @@ function ChatUIContent({
                                     ? t("room.placeholder", { name: room?.name ?? "none" })
                                     : undefined
                                 }
-                                mentionButton={inRoom}
+                                roomMentions={inRoom}
                                 roomConsentRequired={
                                   needsRoomConsent
                                     ? (mentions) => askedAgent(mentions, undefined) !== undefined
@@ -2895,7 +2933,7 @@ function ChatUIContent({
                 sendMessage(content, fileIds, files, mentions, roomThread(threadRoot)),
               roomId: conversationId ?? undefined,
               agentThread: !!roomThread(threadRoot).agentId,
-              mentionButton: true,
+              roomMentions: true,
               roomConsentRequired: needsRoomConsent
                 ? (mentions) => askedAgent(mentions, roomThread(threadRoot)) !== undefined
                 : undefined,

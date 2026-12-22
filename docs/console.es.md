@@ -1,5 +1,5 @@
 ---
-source_sha: "ab4572ef86ba"
+source_sha: "eeb5dbdb8603"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1393,7 +1393,7 @@ Solo el propietario puede compartir un chat. El chat de un proyecto se comparte 
 
 ### Quién está disponible { #presence }
 
-Si tienes acceso al directorio, abre **Salas** y despliega **Available** debajo de la lista. Verás a las personas disponibles en toda la organización, incluidas las que no están en la sala actual. Selecciona un nombre para abrir la ficha de esa persona. El recuento excluye tu cuenta y a quienes están en una reunión, en modo de concentración o ausentes.
+Si tienes acceso al directorio, abre **Salas**: **Direct messages**, debajo de la lista, muestra a todas las personas de la organización, con un punto en la cara de quienes están disponibles.
 
 La cara de una persona lleva un punto que indica si se le puede contactar ahora. Verde significa **Disponible**: tiene la consola abierta. Un punto oscuro significa **Concentración** y un anillo gris hueco, **Ausente**; ambos los fija la propia persona con una hora de fin y duran hasta entonces, incluso sin conexión. Sin punto significa **Desconectado**: nadie ha visto su consola en cinco minutos. Un lector de pantalla lee el estado, su hora de fin y la línea de texto de la persona.
 
@@ -1431,10 +1431,10 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 
 Una sala es una conversación que las personas comparten por pertenencia. **Salas** tiene su propio lugar en la navegación, en `/room`, separado de tus chats con agentes en `/chat`. La lista muestra las salas en las que estás. Un candado marca una sala privada. Un enlace que abría una sala en el chat sigue funcionando y lleva a la sala.
 
-Busca en la lista por nombre. **Filter and sort**, junto al encabezado, muestra solo las salas abiertas o privadas, las ordena por nombre, mensajes sin leer o menciones y coloca a las personas disponibles encima de la lista, debajo o las oculta. La elección se guarda para tu cuenta en este navegador, aparte de la lista de chats. En el móvil la lista ocupa la pantalla y la flecha de una sala abierta vuelve a ella.
+Una sola búsqueda encuentra una sala o una persona por su nombre. **Filter and sort**, junto al encabezado, muestra solo las salas abiertas o privadas y las ordena por nombre, mensajes sin leer o menciones. La elección se guarda para tu cuenta en este navegador, aparte de la lista de chats. En el móvil la lista ocupa la pantalla y la flecha de una sala abierta vuelve a ella.
 
-- **Nueva sala** abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
-- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. El botón está desactivado cuando no hay ninguna sala a la que unirse.
+- **Nueva sala**, tras el signo más junto al encabezado, abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
+- **Explorar salas**, tras el mismo signo más, muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. La opción está desactivada cuando no hay ninguna sala a la que unirse.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
 
 **Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción.
@@ -1447,7 +1447,7 @@ Solo las personas de una sala la leen, sea cual sea su rol, así que un administ
 
 Cuando sale el último miembro, el archivo pasa a ser privado y el nombre vuelve a estar disponible. Las personas ajenas a la sala solo ven datos operativos en el registro de la ejecución, como la duración y el consumo. Solo los miembros actuales de la sala pueden ver la vista previa de la pregunta, leer la conversación y abrir los archivos de la ejecución. Si al volver a conectarte no se confirma la entrega, revisa la sala antes de reenviar el mensaje. El reintento conserva el ID original del mensaje.
 
-Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**, y **Añadir un agente** pone una `@` en el cuadro de mensaje, para que puedas nombrar al agente al que quieres preguntar.
+Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**, y **Añadir un agente**, en su menú, pone una `@` en el cuadro de mensaje, para que puedas nombrar al agente al que quieres preguntar.
 
 En salas e hilos, todos los mensajes aparecen a la izquierda, incluidos los tuyos. Si una persona envía varios mensajes seguidos el mismo día con un intervalo de hasta cinco minutos entre ellos, su nombre y su foto aparecen una sola vez. Puedes reaccionar a cada mensaje o eliminarlo por separado. El nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
 
@@ -1485,20 +1485,22 @@ En el teléfono, la barra superior muestra el nombre de la sala. Abre el menú p
 
 Usa **+**, arrastra o pega hasta 20 fotos, grabaciones o documentos. Puedes enviar archivos sin texto. Para compartirlos con un agente, selecciónalo con `@` en **el mismo mensaje**, incluso en un hilo bajo su respuesta. El agente puede usar los archivos compatibles con su modelo o entorno de trabajo. La sala ve la respuesta. Las instrucciones omiten tu perfil, tu horario laboral, tu correo y tus grupos.
 
-La cara sonriente del cuadro de mensaje inserta emojis. Usa las acciones de un mensaje para reaccionar o responder. Si escribes en un hilo, el indicador aparece solo allí. La tarjeta del enlace muestra la dirección de forma local. Abre la vista previa para pedir el título y la descripción de una página pública HTTPS. El servidor omite las direcciones con credenciales o parámetros de consulta. Pulsa **×** para ocultar la tarjeta durante esta visita.
+La cara sonriente del cuadro de mensaje inserta emojis. También puedes escribir una cara como `:)` o `<3`, que se convierte en emoji al momento; Retroceso justo después devuelve lo que escribiste. Usa las acciones de un mensaje para reaccionar o responder. Si escribes en un hilo, el indicador aparece solo allí. La tarjeta del enlace muestra la dirección de forma local. Abre la vista previa para pedir el título y la descripción de una página pública HTTPS. El servidor omite las direcciones con credenciales o parámetros de consulta. Pulsa **×** para ocultar la tarjeta durante esta visita.
 
 Puedes ocultar un mensaje para ti en todos tus dispositivos. Al eliminar tu mensaje para todos, se borran el contenido y los archivos de la sala. Las respuestas siguen en el hilo. Los propietarios de la sala también pueden moderar los mensajes de otras personas. No se pueden retirar copias ya descargadas o enviadas a un modelo.
 
-La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
+La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un teléfono con un número dice cuántas personas hablan allí ahora. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
+
+Una sala a la que vuelves se abre donde la dejaste: una línea **New** aparece sobre el primer mensaje que no has leído. Un mensaje que te nombra destaca en la sala con un fondo de color. Las caras pequeñas bajo un mensaje muestran quién ha leído la sala hasta ahí; selecciónalas, o **Who read it** en las acciones de un mensaje, para ver quién lo ha leído y quién no. Un mensaje que llega mientras la consola está en una pestaña tapada por otra cuenta como leído cuando vuelves a ella.
 
 ### Lo que guarda una sala { #room-keeps }
 
-Las acciones de un mensaje incluyen lo que la sala no debe perder. **Pin in the room** mantiene a mano un mensaje, con sus archivos y enlaces. **Keep as a decision** pide una frase con lo acordado y anota quién la guardó y cuándo. **Make a task** da el mensaje a una persona de la sala o a un agente, y el mensaje muestra quién la tiene y en qué punto está. Una línea bajo el nombre de la sala cuenta lo fijado, lo decidido, lo pendiente y lo que espera su envío. Selecciona una cifra para abrir la lista; cada entrada lleva a su mensaje.
+Las acciones de un mensaje incluyen lo que la sala no debe perder. **Pin in the room** mantiene a mano un mensaje, con sus archivos y enlaces. **Keep as a decision** pide una frase con lo acordado y anota quién la guardó y cuándo. **Make a task** da el mensaje a una persona de la sala o a un agente, y el mensaje muestra quién la tiene y en qué punto está. La cabecera de la sala, o una línea bajo su nombre en el móvil, cuenta lo fijado, lo decidido, lo pendiente y lo que espera su envío. Selecciona una cifra para abrir la lista; cada entrada lleva a su mensaje.
 
 Una tarea dada a un agente empieza de inmediato, con tu acceso y tu presupuesto. El resultado te llega para que lo revises. La sala ve el estado, no el resultado, hasta que lo compartas. Las tareas de la sala son también un tablero en [Tables](virtual-tables.md), que solo ven los miembros de la sala. Cualquiera en la sala puede fijar, guardar decisiones y cambiar el estado de una tarea.
 
-- **Start a poll**, junto al cuadro de mensaje, pide a la sala que vote. Indica hasta diez respuestas y si se pueden elegir varias. Todos ven quién eligió qué y pueden cambiar su voto hasta que termine la votación. La termina quien la inició o un propietario de la sala. Un agente consultado en la sala puede poner una votación bajo su respuesta. Un voto nunca aprueba una acción.
-- **Send later** aparece cuando has escrito algo. El mensaje sale en tu nombre a la hora que elijas. Solo tú ves que espera y puedes quitarlo hasta entonces. Si para entonces has dejado la sala o está archivada, el mensaje no se envía y la lista dice por qué. Un mensaje con archivos, o que nombra a un agente, no puede esperar; para un agente usa una [rutina](triggers.md).
+- **Start a poll**, tras **+** en el cuadro de mensaje, pide a la sala que vote. Indica hasta diez respuestas y si se pueden elegir varias. Todos ven quién eligió qué y pueden cambiar su voto hasta que termine la votación. La termina quien la inició o un propietario de la sala. Un agente consultado en la sala puede poner una votación bajo su respuesta. Un voto nunca aprueba una acción.
+- **Send later** aparece allí cuando has escrito algo. El mensaje sale en tu nombre a la hora que elijas. Solo tú ves que espera y puedes quitarlo hasta entonces. Si para entonces has dejado la sala o está archivada, el mensaje no se envía y la lista dice por qué. Un mensaje con archivos, o que nombra a un agente, no puede esperar; para un agente usa una [rutina](triggers.md).
 - **Search messages and files**, en la cabecera de la sala, encuentra mensajes y nombres de archivo que contienen cada palabra escrita. Un resultado se abre en su lugar en la sala.
 
 Cuando vuelves tras ocho horas o más, o a diez o más mensajes sin leer, la sala se abre con una línea **While you were away** encima de la conversación. Ábrela para ver lo que se decidió, los mensajes que te nombran, tus tareas abiertas, una votación sin tu respuesta y los archivos compartidos. Cita la sala; ningún modelo lo escribe.
@@ -1511,13 +1513,15 @@ Una [rutina](triggers.md) puede publicar sus respuestas en una sala, por ejemplo
 
 ### Llamadas de voz en una sala { #room-calls }
 
-El botón de teléfono en la cabecera de una sala inicia una llamada de voz o se une a la que está en curso. No se programa nada y pueden participar hasta ocho personas. La llamada te acompaña en otras páginas de la consola hasta que la dejes o cierres la pestaña. **Notes** es un único texto en el que escriben todos los de la llamada. Cuando sale la última persona, la sala recibe un mensaje con quién participó y cuánto duró, y las notas quedan como decisión.
+El botón de teléfono en la cabecera de una sala inicia una llamada de voz. No se programa nada y pueden participar hasta ocho personas. Mientras dura, todos en la sala la ven bajo la cabecera, con quién habla y desde cuándo, y se unen allí con **Join**. Quienes están en la llamada ven un anillo alrededor de la cara de quien habla. La llamada también empieza como un mensaje en la sala, así que quienes no estaban ven que comenzó y la sala les queda sin leer.
+
+La llamada te acompaña en otras páginas de la consola, en una ventana pequeña, hasta que la dejes o cierres la pestaña. **Notes** es un único texto en el que escriben todos los de la llamada. Cuando sale la última persona, el mensaje dice quién participó y cuánto duró, y contiene las notas, que quedan como decisión.
 
 El sonido va directamente entre los navegadores. La plataforma no lo graba ni lo oye. Entre redes distintas, los navegadores suelen necesitar ayuda para alcanzarse; un administrador la configura con los [ajustes `ROOM_CALL_*`](configuration.md#rate-limiting). Sin ella, una llamada puede funcionar en una oficina y quedar muda entre dos; la llamada dice entonces con quién no hay sonido.
 
 ### Mensajes directos { #direct-messages }
 
-**Direct messages**, bajo las salas, son conversaciones con una sola persona. Empieza una con el signo más junto al encabezado o con **Message** en la tarjeta de una persona. Es una sala privada de exactamente dos, así que todo lo anterior funciona en ella, pero no se puede añadir a nadie y nadie puede salir. Hay una por pareja y no cuenta para los límites de salas. Para empezarla hace falta `rooms:create`.
+**Direct messages**, bajo las salas, lista a tus compañeros, de diez en diez: primero aquellos con los que ya hablas, con lo no leído arriba, y después los demás por nombre. Selecciona a una persona para abrir vuestra conversación o empezarla; **Message** en la tarjeta de una persona hace lo mismo. Ver la lista completa necesita `members:view`; sin él ves las conversaciones que ya tienes. Cada conversación es una sala privada de exactamente dos, así que todo lo anterior funciona en ella, pero no se puede añadir a nadie y nadie puede salir. Hay una por pareja y no cuenta para los límites de salas. Para empezarla hace falta `rooms:create`.
 
 ## Activity { #activity }
 

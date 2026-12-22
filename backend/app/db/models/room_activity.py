@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     SmallInteger,
     String,
     Text,
@@ -166,6 +167,15 @@ class RoomCall(Base):
         DateTime(timezone=True), server_default=sql("clock_timestamp()"), nullable=False
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("messages.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    """The message the room reads the call from, posted as it starts."""
+    minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    """How long it lasted; none while it goes on, or where nobody was left to see it end."""
 
     def __repr__(self) -> str:
         return f"<RoomCall(id={self.id}, room={self.conversation_id})>"

@@ -10123,6 +10123,25 @@ describe("useChat - people writing in a room (#3902)", () => {
       invalidate.mockRestore();
     });
 
+    it("moves a reader on as they read, without asking the server", () => {
+      const patch = vi.spyOn(QueryClient.prototype, "setQueriesData");
+      room();
+      const grace = {
+        user_id: "u-grace",
+        name: "Grace",
+        has_avatar: false,
+        avatar_color: null,
+        read_at: "2026",
+      };
+      receive("room_read", { conversation_id: "r-1", reader: grace });
+      const [filters, update] = patch.mock.calls.at(-1)!;
+      expect(filters).toEqual({ queryKey: ["room-activity", "r-1"] });
+      const change = update as (now: unknown) => { readers: unknown[] } | undefined;
+      expect(change(undefined)).toBeUndefined();
+      expect(change({ readers: [{ ...grace, read_at: "2025" }] })?.readers).toEqual([grace]);
+      patch.mockRestore();
+    });
+
     it("shows files and mention chips to a room follower before the reply completes", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });

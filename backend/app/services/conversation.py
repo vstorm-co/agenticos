@@ -2069,7 +2069,19 @@ class ConversationService:
             include_favourite=False,
             ctx=ctx,
         )
-        await conversation_repo.mark_read(self.db, user_id=user_id, conversation_id=conversation.id)
+        read_at = await conversation_repo.mark_read(
+            self.db, user_id=user_id, conversation_id=conversation.id
+        )
+        if conversation.kind != "room":
+            return
+        reader = (await conversation_repo.users_by_id(self.db, [user_id])).get(user_id)
+        if reader is not None:
+            seen = ChatReader(**ChatPerson.of(reader).model_dump(), read_at=read_at)
+            spawn_after_commit(
+                self.db,
+                chat_room.read(str(conversation.id), seen.model_dump(mode="json")),
+                name="room-read",
+            )
 
     async def _attach_running(self, conversations: Sequence[Conversation]) -> None:
         """Say, per row, since when a run has been at work in it, so a list can

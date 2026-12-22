@@ -84,6 +84,8 @@ const { get, upload } = vi.hoisted(() => ({
 const kept = vi.hoisted(() => ({
   pins: [] as object[],
   decisions: [],
+  calls: [],
+  readers: [] as object[],
   polls: [],
   tasks: [],
   scheduled: [],
@@ -2850,7 +2852,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     postMessage("b-1", "b");
     const links = await screen.findAllByRole("button", { name: "1 reply" });
     await user.click(links[0]!);
-    const editor = () => screen.getByRole("textbox", { name: "Reply in the thread" });
+    const editor = () => screen.getByRole("textbox", { name: "Reply in the thread, @ to mention" });
     await user.type(editor(), "For A");
     postMessage("a-2", "a");
     expect(editor()).toHaveFocus();
@@ -2912,7 +2914,7 @@ describe("the chat container - a conversation shared with the reader", () => {
       expect(scroller.scrollTop).toBe(90);
 
       await user.type(
-        within(thread).getByRole("textbox", { name: "Reply in the thread" }),
+        within(thread).getByRole("textbox", { name: "Reply in the thread, @ to mention" }),
         "Thanks{Enter}",
       );
       expect(scroller.scrollTop).toBe(1500);
@@ -2966,7 +2968,9 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(within(thread).getByText(/Anna is typing/)).toBeVisible();
     expect(screen.getAllByText(/Anna is typing/)).toHaveLength(1);
     expect(within(thread).getByText("Shipping Friday?")).toBeVisible();
-    const editor = within(thread).getByRole("textbox", { name: "Reply in the thread" });
+    const editor = within(thread).getByRole("textbox", {
+      name: "Reply in the thread, @ to mention",
+    });
     await user.type(editor, "Great{Enter}");
 
     await waitFor(() =>
@@ -3440,9 +3444,14 @@ describe("the chat container - a conversation shared with the reader", () => {
     const user = userEvent.setup();
     openRoomWithAgent(selection);
     expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();
-    const editor = await screen.findByRole("textbox", { name: "Message #Launch" }, SETTLE);
+    const editor = await screen.findByRole(
+      "textbox",
+      { name: "Message #Launch, @ to mention" },
+      SETTLE,
+    );
     await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
-    await user.click(screen.getByRole("button", { name: "Add an agent" }));
+    await user.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Add an agent" }));
 
     expect(await screen.findByRole("option", { name: /AgenticOS/ })).toBeVisible();
     expect(editor).toHaveTextContent("@");
@@ -3453,7 +3462,11 @@ describe("the chat container - a conversation shared with the reader", () => {
     shell.consented = false;
     try {
       openRoomWithAgent(null);
-      const box = await screen.findByRole("textbox", { name: "Message #Launch" }, SETTLE);
+      const box = await screen.findByRole(
+        "textbox",
+        { name: "Message #Launch, @ to mention" },
+        SETTLE,
+      );
       await userEvent.type(box, "Ask @age");
       fireEvent.mouseDown(await screen.findByRole("option", { name: /AgenticOS/ }));
       await userEvent.type(box, "about lunch");
@@ -3580,6 +3593,68 @@ describe("the chat container - a conversation shared with the reader", () => {
     await waitFor(() =>
       expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/read", {}),
     );
+  });
+
+  it("marks what names the reader, where the new messages start, and who has read them", async () => {
+    const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/rooms?joined=true&skip=0&limit=100"
+        ? Promise.resolve({
+            items: [
+              roomFixture({
+                id: "c-theirs",
+                unread_count: 1,
+                last_read_at: "2026-11-06T10:02:00Z",
+              }),
+            ],
+            total: 1,
+          })
+        : url === "/rooms/c-theirs/members"
+          ? Promise.resolve({ items: [{ person: anna, role: "member", joined_at: "" }], total: 1 })
+          : url.startsWith("/rooms/c-theirs/catch-up")
+            ? Promise.resolve({ message_count: 0 })
+            : read(url),
+    );
+    const said = (id: string, minute: number, content: string, more: object = {}) => ({
+      id,
+      conversation_id: "c-theirs",
+      role: "user",
+      content,
+      created_at: `2026-11-06T10:0${minute}:00Z`,
+      sender: anna,
+      ...more,
+    });
+    useConversationStore.getState().setCurrentMessages([
+      said("m-1", 1, "Morning"),
+      said("m-2", 2, "Mine", { sender: { ...anna, user_id: SIGNED_IN.id, name: "Kacper" } }),
+      said("m-3", 3, "@Kacper look", {
+        parts: [
+          {
+            type: "mention",
+            mention_kind: "member",
+            mention_id: SIGNED_IN.id,
+            text: "Kacper",
+          },
+        ],
+      }),
+    ] as never);
+    kept.readers = [{ ...anna, read_at: "2026-11-06T10:02:30Z" }];
+    try {
+      mount();
+      const line = await screen.findByRole("separator", { name: "New" }, SETTLE);
+      const named = document.querySelectorAll("[data-names-me]");
+      expect([...named].map((row) => row.getAttribute("data-message-id"))).toEqual(["m-3"]);
+      expect(line.compareDocumentPosition(named[0]!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      await userEvent.click(await screen.findByRole("button", { name: "Read by Anna" }));
+      const dialog = await screen.findByRole("dialog", { name: "Who read it" });
+      expect(within(dialog).getByRole("region", { name: "Read by 1 person" })).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      kept.readers = [];
+    }
   });
 
   it("keeps a shared routine history read-only and lets its creator continue through a fork", async () => {

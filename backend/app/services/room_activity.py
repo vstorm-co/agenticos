@@ -21,7 +21,7 @@ from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories import conversation_member_repo, conversation_repo, room_activity_repo
 from app.repositories.room_activity import Found
-from app.schemas.conversation import ChatPerson
+from app.schemas.conversation import ChatPerson, ChatReader
 from app.schemas.room import RoomMessagePost
 from app.schemas.room_activity import (
     MARK_TEXT_MAX,
@@ -69,13 +69,21 @@ class RoomActivityService:
 
         await self.rooms.entered(ctx, room_id)
         marks = await self._marks(ctx, room_id)
+        calls = RoomCallService(self.db)
         return RoomActivity(
             pins=[mark for mark in marks if mark.kind == "pin"],
             decisions=[mark for mark in marks if mark.kind == "decision"],
             polls=await self._polls(ctx, room_id),
             tasks=await self._tasks(ctx, room_id),
             scheduled=await RoomScheduleService(self.db).waiting(ctx, room_id),
-            call=await RoomCallService(self.db).live(room_id),
+            call=await calls.live(room_id),
+            calls=await calls.held(ctx, room_id),
+            readers=[
+                ChatReader(**ChatPerson.of(user).model_dump(), read_at=read_at)
+                for user, read_at in await room_activity_repo.readers(
+                    self.db, room_id=room_id, besides=ctx.subject_id
+                )
+            ],
         )
 
     async def mark(

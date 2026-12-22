@@ -6,12 +6,13 @@ import { Gavel, Pin } from "lucide-react";
 
 import { useRoomActivity } from "@/hooks/use-room-activity";
 
+import { RoomCallCard } from "./room-call-card";
 import { RoomPollCard } from "./room-poll-card";
 import { RoomTaskRow } from "./room-task-row";
 
 const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
 
-/** A message's own words, unless they only spell out the poll on the card below them. */
+/** A message's own words, unless they only spell out the poll or the call on the card below them. */
 export function MessageWords({
   roomId,
   messageId,
@@ -23,7 +24,10 @@ export function MessageWords({
   content: string;
   children: ReactNode;
 }) {
-  const poll = useRoomActivity(roomId).polls.find((one) => one.message_id === messageId);
+  const activity = useRoomActivity(roomId);
+  const poll = activity.polls.find((one) => one.message_id === messageId);
+  // The card says all the line does, and goes on saying it as people come and go.
+  if (activity.calls.some((one) => one.message_id === messageId)) return null;
   const spelled = poll && [poll.question, ...poll.options.map((one) => `- ${one.text}`)].join(" ");
   return spelled && oneLine(spelled) === oneLine(content) ? null : children;
 }
@@ -43,10 +47,12 @@ export function MessageKeeps({
   const activity = useRoomActivity(roomId);
   const here = (kept: { message_id: string }) => kept.message_id === messageId;
   const pin = activity.pins.find(here);
-  const decision = activity.decisions.find(here);
   const poll = activity.polls.find(here);
+  const call = activity.calls.find(here);
+  // The call's card says itself that its notes were kept.
+  const decision = call?.notes ? undefined : activity.decisions.find(here);
   const tasks = activity.tasks.filter(here);
-  if (!pin && !decision && !poll && tasks.length === 0) return null;
+  if (!pin && !decision && !poll && !call && tasks.length === 0) return null;
   return (
     <div data-message-keeps className="max-w-xl space-y-1 pt-1">
       {pin && (
@@ -69,6 +75,7 @@ export function MessageKeeps({
           </span>
         </p>
       )}
+      {call && <RoomCallCard roomId={roomId} held={call} />}
       {poll && <RoomPollCard roomId={roomId} poll={poll} />}
       {tasks.map((task) => (
         <RoomTaskRow key={task.task_id} roomId={roomId} task={task} />

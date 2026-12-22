@@ -39,6 +39,8 @@ interface ComposerSheetProps {
   project?: ComposerProject | null;
   /** A voice call with the agent, as one more row; absent where none is offered. */
   call?: ComposerCall;
+  /** What the place the message is written in adds, a room's poll for one. */
+  extra?: readonly ComposerAction[];
   /**
    * More rows for the phone's sheet: the controls that sit beside the composer
    * at a desk - the call, the model and approvals, the context used - which a
@@ -65,7 +67,7 @@ export interface ComposerProject {
   open: () => void;
 }
 
-interface Action {
+export interface ComposerAction {
   key: string;
   icon: typeof Paperclip;
   label: string;
@@ -90,6 +92,7 @@ export function ComposerSheet({
   onProject,
   project,
   call,
+  extra = [],
   phoneRows,
   disabled,
 }: ComposerSheetProps) {
@@ -99,7 +102,7 @@ export function ComposerSheet({
   const [sheetOpen, setSheetOpen] = useState(false);
   // A new chat picks its project here; one that has begun opens the one it is in.
   const openProject = onProject ?? project?.open;
-  const actions: Action[] = [
+  const actions: ComposerAction[] = [
     ...(onAttach
       ? [
           {
@@ -150,6 +153,7 @@ export function ComposerSheet({
           },
         ]
       : []),
+    ...extra,
   ];
   const trigger = (className: string, onClick?: () => void) => (
     <Button

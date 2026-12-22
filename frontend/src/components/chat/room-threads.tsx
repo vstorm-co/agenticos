@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAuthStore } from "@/stores";
-import type { ChatMessage, RoomThread } from "@/types";
+import type { ChatMessage, ChatPerson, RoomThread } from "@/types";
+import type { RoomReader } from "@/types/room-activity";
 import type { Agent } from "@/types/agents";
 
 import type { MessageAction } from "./message-action";
@@ -29,6 +30,14 @@ export interface RoomThreads {
   replies: (messageId: string) => ChatMessage[];
   /** What the room can keep of a message: a pin, a decision, a task. */
   keep?: (message: { id: string; content: string }) => MessageAction[];
+  /** The room's people by user id, so a name in a message wears its owner's face. */
+  people?: ReadonlyMap<string, ChatPerson>;
+  /** The first message the reader comes to as new; the line stands over it. */
+  firstUnread?: string | null;
+  /** How far the other members have read, drawn as faces; absent in a thread. */
+  readers?: readonly RoomReader[];
+  /** Say who has read a message. */
+  onReaders?: (message: ChatMessage) => void;
   /** Who has the room open now, by user id: their faces carry a dot. */
   present?: ReadonlySet<string>;
   /**

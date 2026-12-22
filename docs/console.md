@@ -1309,7 +1309,7 @@ Only the chat's owner can share it. A project's chat is shared through its proje
 
 ### Who can be reached { #presence }
 
-With directory access, open **Rooms** and expand **Available** under the list to see who is available across the organization, including colleagues outside your current room. Select a name to open the person’s card. The count excludes you and anyone in a meeting, in Focus or Away.
+With directory access, open **Rooms**: **Direct messages** under the list shows everybody in the organization, with a dot on the face of those who can be reached.
 
 A person's face carries a dot that says whether they can be reached now. Green means **Available**: they have the console open. A dark dot means **Focus**, and a hollow grey ring means **Away**; both are set by the person with an end time and stay until it passes, even while they are offline. No dot means **Offline**: nobody has seen their console for five minutes. A screen reader reads the state, the time it ends and the person's line of text.
 
@@ -1345,10 +1345,10 @@ The board button at the top of the list opens the **Chat board**: one column per
 
 A room is a conversation people share by membership. **Rooms** has its own place in the navigation, at `/room`, apart from your chats with agents at `/chat`. It lists the rooms you are in. A lock marks a private one. A link that opened a room in the chat still works and takes you to the room.
 
-Search the list by name. **Filter and sort** beside the heading shows only open or private rooms, orders them by name, unread messages or mentions, and places the available people above the list, below it or nowhere. The choice is kept for your account in this browser, apart from the chat list's. On a phone the list fills the screen, and the arrow in an open room returns to it.
+One search finds a room or a person by name. **Filter and sort** beside the heading shows only open or private rooms and orders them by name, unread messages or mentions. The choice is kept for your account in this browser, apart from the chat list's. On a phone the list fills the screen, and the arrow in an open room returns to it.
 
-- **New room** opens one. Give it a name and choose who can find it; a description is under **Advanced options**. **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. All built-in roles except Viewer can create rooms. Custom roles need `rooms:create`.
-- **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it. Use the arrows below the list to see the next ten rooms. The list always holds all the rooms you belong to. The button is off when there is no room to join.
+- **New room**, behind the plus beside the heading, opens one. Give it a name and choose who can find it; a description is under **Advanced options**. **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. All built-in roles except Viewer can create rooms. Custom roles need `rooms:create`.
+- **Browse rooms**, behind the same plus, lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it. Use the arrows below the list to see the next ten rooms. The list always holds all the rooms you belong to. It is off when there is no room to join.
 - A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
 
 **Global** is the organization's own room, marked with a globe and kept at the top of the list. It exists from the organization's first day and everybody is in it: joining the organization puts you in the room, and leaving the organization takes you out. A personal organization gets it with its second member. Nobody can leave it on their own or be removed from it, and it cannot be made private or archived. Its owners, at first the owners of the organization, can change its name and description.
@@ -1361,7 +1361,7 @@ Only the people in a room read it, whatever their role, so an administrator who 
 
 When the last member leaves, the archive becomes private and its name is available again. People outside the room see only operational details in the run record, such as timing and usage. Only current members can see the question preview, read the transcript or open files from the run. If delivery cannot be confirmed after reconnecting, check the room before choosing **Send again**. A retry keeps the original message ID.
 
-An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** puts an `@` in the message box, so you can name the agent to ask.
+An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** in its menu puts an `@` in the message box, so you can name the agent to ask.
 
 In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
 
@@ -1399,20 +1399,22 @@ On a phone, the top bar shows the room name. Open its menu to add an agent, see 
 
 Use **+**, drop files or paste them to attach up to 20 photos, recordings or documents. You can send files without text. To share files with an agent, pick it with `@` in **that message**, even in a thread under its reply. The agent can use the files its model or workspace supports. Its answer is visible to the room. The run omits your profile, working hours, email and groups from the instructions.
 
-Choose the smiley in the composer to insert emoji. Use a message's actions to react or reply. Typing in a thread shows up inside that thread. A link card shows the address locally. Select **Show link preview** to request a public HTTPS page's title and description. The server skips addresses with credentials or a query string. Close a card with **×** to hide it for yourself during this visit.
+Choose the smiley in the composer to insert emoji, or type a face such as `:)` or `<3`, which turns into its emoji at once; Backspace right after gives your typing back. Use a message's actions to react or reply. Typing in a thread shows up inside that thread. A link card shows the address locally. Select **Show link preview** to request a public HTTPS page's title and description. The server skips addresses with credentials or a query string. Close a card with **×** to hide it for yourself during this visit.
 
 **Delete for me** hides the message in your transcript across devices. **Delete for everyone** removes its body and files from the room and keeps replies in their thread. You can withdraw your own messages. Room owners can also moderate others' messages. Removing a post cannot recall copies already downloaded or sent to a model.
 
-A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
+A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A phone with a number says how many people talk there now. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
+
+A room you come back to opens where you left off: a **New** line stands over the first message you have not read. A message that names you stands out in the room with a coloured background. Small faces under a message show who has read the room up to there; select them, or **Who read it** in a message's actions, to see who has read it and who has not. A message that arrives while the console is in a tab behind another one counts as read once you come back to it.
 
 ### What a room keeps { #room-keeps }
 
-A message's actions include what the room should not lose. **Pin in the room** keeps a message, with its files and links, at hand. **Keep as a decision** asks for one sentence saying what was agreed and records who kept it and when. **Make a task** gives the message to a person in the room or to an agent, and the message shows who has it and where it stands. A line under the room's name counts what is pinned, decided, still to do and waiting to be sent. Select a count to open the list; every entry leads back to its message.
+A message's actions include what the room should not lose. **Pin in the room** keeps a message, with its files and links, at hand. **Keep as a decision** asks for one sentence saying what was agreed and records who kept it and when. **Make a task** gives the message to a person in the room or to an agent, and the message shows who has it and where it stands. The room's header, or a line under its name on a phone, counts what is pinned, decided, still to do and waiting to be sent. Select a count to open the list; every entry leads back to its message.
 
 A task given to an agent starts at once, with your access and budget. Its result comes to you to review. The room sees the status, not the result, until you share it. The room's tasks are also a board in [Tables](virtual-tables.md), which only the room's members see. Anybody in the room can pin, decide and change a task's status.
 
-- **Start a poll**, beside the message box, asks the room to vote. Choose up to ten answers, and whether people may choose several. Everybody sees who chose what, and can change their vote until the poll ends. Whoever asked it, or an owner of the room, ends it. An agent asked in the room can put a poll under its answer. A vote never approves an action.
-- **Send later** appears once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
+- **Start a poll**, behind **+** in the message box, asks the room to vote. Choose up to ten answers, and whether people may choose several. Everybody sees who chose what, and can change their vote until the poll ends. Whoever asked it, or an owner of the room, ends it. An agent asked in the room can put a poll under its answer. A vote never approves an action.
+- **Send later** appears there once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
 - **Search messages and files** in the room's header finds messages and file names that hold every word you type. A result opens in its place in the room.
 
 When you come back after eight hours or more, or to ten or more unread messages, the room opens with a **While you were away** line above the conversation. Open it to read what was decided, the messages that name you, your open tasks, a poll you have not answered, and the files shared. It quotes the room; no model writes it.
@@ -1425,13 +1427,15 @@ A [routine](triggers.md) can post its answers in a room, for example a plan ever
 
 ### Voice calls in a room { #room-calls }
 
-The phone button in a room's header starts a voice call, or joins the one going on. Nothing is scheduled, and up to eight people can take part. The call stays with you on other pages of the console until you leave it or close the tab. **Notes** is one text everybody in the call writes in. When the last person leaves, the room gets a message with who took part and for how long, and the notes are kept as a decision.
+The phone button in a room's header starts a voice call. Nothing is scheduled, and up to eight people can take part. While it goes on, everybody in the room sees it under the header, with who talks and for how long, and joins it there with **Join**. A ring around a face marks who is speaking, for the people in the call. The call also starts as a message in the room, so the people who were away see that it began, and the room counts as unread for them.
+
+The call stays with you on other pages of the console, in a small window, until you leave it or close the tab. **Notes** is one text everybody in the call writes in. When the last person leaves, the message says who took part and for how long, and holds the notes, which are kept as a decision.
 
 The sound goes directly between the browsers. The platform does not record or hear it. Between different networks, browsers often need help to reach each other; an administrator sets that up with the [`ROOM_CALL_*` settings](configuration.md#rate-limiting). Without it, a call can work in one office and stay silent between two; the call then says with whom there is no sound.
 
 ### Direct messages { #direct-messages }
 
-**Direct messages**, under the rooms, are conversations with one colleague. Start one with the plus beside the heading, or with **Message** on a person's card. It is a private room of exactly two, so everything above works in it, but nobody can be added and nobody can leave. There is one per pair, and it does not count toward the room limits. Starting one needs `rooms:create`.
+**Direct messages**, under the rooms, lists your colleagues, ten at a time: the ones you already talk with first, unread ones on top, then everybody else by name. Select a person to open your conversation, or to begin one; **Message** on a person's card does the same. Seeing the whole list needs `members:view`; without it you see the conversations you have. It is a private room of exactly two, so everything above works in it, but nobody can be added and nobody can leave. There is one per pair, and it does not count toward the room limits. Starting one needs `rooms:create`.
 
 ## Activity { #activity }
 

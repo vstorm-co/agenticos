@@ -56,6 +56,22 @@ export interface RoomCallState {
   notes: string;
 }
 
+/** A call as the message about it shows it, going on or over. */
+export interface RoomCallHeld {
+  id: string;
+  message_id: string;
+  started_at: string;
+  /** How long it lasted; null while it goes on, or where nobody saw it end. */
+  minutes: number | null;
+  people: ChatPerson[];
+  notes: string;
+}
+
+/** Another member, and when they last had the room open. */
+export interface RoomReader extends ChatPerson {
+  read_at: string;
+}
+
 /** What a room keeps beside its messages, as this reader sees it. */
 export interface RoomActivity {
   pins: RoomMark[];
@@ -65,6 +81,8 @@ export interface RoomActivity {
   /** The reader's own, soonest first. */
   scheduled: RoomScheduledPost[];
   call: RoomCallState | null;
+  calls: RoomCallHeld[];
+  readers: RoomReader[];
 }
 
 export interface RoomSearchHit extends RoomMessageRef {

@@ -20,6 +20,8 @@ export function activity(overrides: Partial<RoomActivity> = {}): RoomActivity {
     tasks: [],
     scheduled: [],
     call: null,
+    calls: [],
+    readers: [],
     ...overrides,
   };
 }

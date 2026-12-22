@@ -87,7 +87,6 @@ export function ChatLayoutSettings({
   grouped = true,
   byActivity = true,
   rooms = false,
-  canSeePeople = false,
 }: {
   layout: ChatListLayout;
   onChange: (layout: ChatListLayout | null) => void;
@@ -95,12 +94,10 @@ export function ChatLayoutSettings({
   grouped?: boolean;
   byActivity?: boolean;
   rooms?: boolean;
-  canSeePeople?: boolean;
 }) {
   const t = useTranslations("chat.sidebar.customize");
   const chat = useTranslations("chat");
   const room = useTranslations("rooms");
-  const presence = useTranslations("dashboard.widgets.reachable");
   return (
     <div className="space-y-4">
       {rooms ? (
@@ -119,15 +116,6 @@ export function ChatLayoutSettings({
             name={(key) => t(key)}
             onChange={(roomOrder) => onChange({ ...layout, roomOrder })}
           />
-          {canSeePeople && (
-            <LayoutChoice
-              label={presence("states.available")}
-              options={POSITIONS}
-              value={layout.people ?? "below"}
-              name={(key) => t(key)}
-              onChange={(people) => onChange({ ...layout, people })}
-            />
-          )}
         </>
       ) : (
         <>

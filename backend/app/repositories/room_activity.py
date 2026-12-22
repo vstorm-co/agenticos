@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Message, RoomMessageHide
-from app.db.models.room_activity import RoomMark, RoomPoll, RoomPollVote
+from app.db.models.conversation_last_read import ConversationLastRead
+from app.db.models.conversation_member import ConversationMember
+from app.db.models.room_activity import RoomCall, RoomMark, RoomPoll, RoomPollVote
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTableRecord
@@ -179,6 +181,39 @@ async def votes(db: AsyncSession, message_ids: Collection[UUID]) -> list[tuple[R
         .order_by(func.lower(func.coalesce(User.full_name, User.email)), User.id)
     )
     return [(vote, user) for vote, user in rows.all()]
+
+
+async def calls(db: AsyncSession, *, room_id: UUID, reader_id: UUID) -> list[RoomCall]:
+    """The calls a message this reader sees tells of, the one going on included."""
+    return list(
+        await db.scalars(
+            select(RoomCall)
+            .join(Message, Message.id == RoomCall.message_id)
+            .where(RoomCall.conversation_id == room_id, _shown(room_id, reader_id))
+            .order_by(RoomCall.started_at.desc(), RoomCall.id)
+            .limit(LISTED)
+        )
+    )
+
+
+async def readers(db: AsyncSession, *, room_id: UUID, besides: UUID) -> list[tuple[User, datetime]]:
+    """How far the room's other members have read it, whoever read last first.
+
+    Somebody who left keeps a row of when they last read; the room no longer shows it.
+    """
+    rows = await db.execute(
+        select(User, ConversationLastRead.read_at)
+        .join(ConversationLastRead, ConversationLastRead.user_id == User.id)
+        .join(
+            ConversationMember,
+            (ConversationMember.user_id == User.id)
+            & (ConversationMember.conversation_id == ConversationLastRead.conversation_id),
+        )
+        .where(ConversationLastRead.conversation_id == room_id, User.id != besides)
+        .order_by(ConversationLastRead.read_at.desc(), User.id)
+        .limit(LISTED)
+    )
+    return [(user, read_at) for user, read_at in rows.all()]
 
 
 async def tasks(

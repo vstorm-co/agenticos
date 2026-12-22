@@ -2076,7 +2076,6 @@
         "pick": "选择房间",
         "introduction": "打开房间查看消息并回复团队。",
         "unavailable": "该房间不可用。",
-        "find": "查找房间",
         "visibility": "房间可见性"
       },
       "groupedView": "按项目分组聊天",
@@ -2545,7 +2544,7 @@
       "typing": "{count, plural, =1 {{name} 正在输入} other {{name} 正在输入}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} 正在回复} other {{name} 正在回复}}",
-      "placeholder": "{name, select, none {向房间发送消息} other {向 #{name} 发送消息}}",
+      "placeholder": "{name, select, none {向房间发送消息，输入 @ 可提及} other {向 #{name} 发送消息，输入 @ 可提及}}",
       "waitsFor": "正在等待 {name} 回应。",
       "approved": "{named, select, no {已批准} other {{name} 已批准}}",
       "rejected": "{named, select, no {已拒绝} other {{name} 已拒绝}}"
@@ -3350,7 +3349,7 @@
       "replies": "{count, plural, =1 {1 条回复} other {# 条回复}}",
       "lastReply": "最后回复于 {time}",
       "close": "关闭讨论串",
-      "placeholder": "在讨论串中回复"
+      "placeholder": "在讨论串中回复，输入 @ 可提及"
     },
     "answerMedia": {
       "code": "代码",
@@ -32697,7 +32696,6 @@
     "call": {
       "start": "开始语音通话",
       "join": "加入",
-      "joinWith": "{count, plural, other {加入 # 人的通话}}",
       "in": "{name} 中的语音通话",
       "connecting": "正在连接…",
       "alone": "等待其他人",
@@ -32706,20 +32704,34 @@
       "unmute": "取消静音",
       "notes": "笔记",
       "notesHint": "你们达成的共识。将作为决定保留在房间中。",
+      "notesKept": "记录，已保存为决定",
       "leave": "离开",
       "microphone": "麦克风不可用。请在浏览器中允许后重新加入。",
-      "dropped": "通话连接已断开。请重新加入。"
+      "dropped": "通话连接已断开。请重新加入。",
+      "going": "语音通话进行中",
+      "over": "语音通话已结束",
+      "people": "{count, plural, other {# 人正在通话}}",
+      "inRow": "{count, plural, other {语音通话，# 人}}",
+      "lasted": "{minutes, plural, other {# 分钟}}"
     },
     "direct": {
       "heading": "私信",
-      "new": "新私信",
-      "none": "还没有对话",
-      "hint": "只有你们两人可以阅读。",
-      "find": "查找人员",
       "nobody": "没有该名称的人员。",
       "write": "发消息",
-      "between": "仅你们两人"
-    }
+      "between": "仅你们两人",
+      "range": "第 {from}–{to} 项，共 {total} 项"
+    },
+    "find": "查找房间或成员",
+    "newMessages": "新消息",
+    "readers": {
+      "title": "谁已读",
+      "hint": "显示每个人最近一次阅读此房间的时间。",
+      "by": "{names} 已读",
+      "read": "{count, plural, other {# 人已读}}",
+      "waiting": "{count, plural, other {# 人未读}}",
+      "lastRead": "最近在此：{when}"
+    },
+    "addRoom": "添加房间"
   },
   "appWorkspace": {
     "edit": "编辑草稿",
