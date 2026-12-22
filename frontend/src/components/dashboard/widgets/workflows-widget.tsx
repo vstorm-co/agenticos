@@ -54,10 +54,10 @@ export function WorkflowsWidget({ title, hint, period, seeAll, options }: Dashbo
           <div className="grid grid-cols-3 gap-4">
             <Figure
               label={t("runs")}
-              value={summary.runs.toLocaleString()}
+              value={summary.runs.toLocaleString(locale)}
               caption={t("succeeded", { count: summary.succeeded })}
             />
-            <Figure label={t("failed")} value={summary.failed.toLocaleString()} />
+            <Figure label={t("failed")} value={summary.failed.toLocaleString(locale)} />
             <Figure label={t("cost")} value={formatMoney(summary.cost_usd, locale)} />
           </div>
           <ul className="divide-border divide-y">

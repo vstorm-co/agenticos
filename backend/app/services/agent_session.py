@@ -386,6 +386,29 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _stop_frame(
+    exc: AppException | BudgetExceeded | GuardrailBlocked | ToolLoopStopped,
+) -> dict[str, Any]:
+    """The error frame of a turn the platform stopped.
+
+    A budget stop also carries its figures, so a console can word it in the reader's
+    language; `message` stays for a client that does not.
+    """
+    if isinstance(exc, AppException):
+        return _refusal(exc)
+    if isinstance(exc, BudgetExceeded):
+        return {
+            "message": str(exc),
+            "budget": {
+                "scope": exc.scope.value,
+                "subject": exc.subject,
+                "spent_usd": str(exc.spent_usd),
+                "limit_usd": str(exc.limit_usd),
+            },
+        }
+    return {"message": str(exc)}
+
+
 def _refusal(exc: AppException) -> dict[str, str]:
     """A refused turn's error frame, with the refusal's `code` when it names one."""
     code = (exc.details or {}).get("code")
@@ -1847,9 +1870,7 @@ class AgentSession:
             # working, not a crash. The client is told plainly; nothing answers
             # in the named agent's place.
             logger.info("Agent turn refused: %s", exc)
-            await self._emit(
-                "error", _refusal(exc) if isinstance(exc, AppException) else {"message": str(exc)}
-            )
+            await self._emit("error", _stop_frame(exc))
             if opened:
                 self._outcome = _Outcome(opened[0].run_id, agent_id, str(exc))
         except Exception as exc:

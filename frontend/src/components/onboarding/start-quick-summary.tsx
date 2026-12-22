@@ -75,19 +75,19 @@ function StartQuickSummary({
   // Setup can be finished with no model, and then nothing answers: the
   // summary says what is left, and who has to do it.
   const { profiles, loaded } = useModelProfiles();
-  const intro =
-    loaded && profiles.length === 0
-      ? steps.includes("ai")
-        ? "summary.noAi"
-        : "summary.waitForAi"
-      : "summary.intro";
+  const noModel = loaded && profiles.length === 0;
+  const intro = !noModel
+    ? "summary.intro"
+    : steps.includes("ai")
+      ? "summary.noAi"
+      : "summary.waitForAi";
   const chapters = (Object.keys(QUICK_CHAPTERS) as QuickChapter[]).filter((chapter) =>
     steps.some((step) => quickChapterOf(step) === chapter),
   );
   return (
     <ConversationFrame
       title={t("summary.title")}
-      progress={<ChangeProgress label={t("summary.done")} />}
+      progress={<ChangeProgress label={t(noModel ? "summary.unfinished" : "summary.done")} />}
       conversation={conversation}
       notice={notice}
       history={null}

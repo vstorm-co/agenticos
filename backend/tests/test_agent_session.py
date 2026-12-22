@@ -1583,7 +1583,15 @@ class TestATurnThatDidNotFinish:
         assert _frame_types(session) == ["user_prompt", "error"]
         assert _sent_events(session)[-1] == (
             "error",
-            {"message": "Organization monthly budget exhausted: $20.0100 spent of $20.00 limit"},
+            {
+                "message": "Organization monthly budget exhausted: $20.0100 spent of $20.00 limit",
+                "budget": {
+                    "scope": "organization",
+                    "subject": None,
+                    "spent_usd": "20.0100",
+                    "limit_usd": "20.00",
+                },
+            },
         )
 
     async def test_a_guardrail_block_says_its_safe_reason_not_a_generic_failure(self, caplog):

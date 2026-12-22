@@ -88,7 +88,7 @@ function VersionCard({ row, isCurrent }: { row: VersionUsageRow; isCurrent: bool
   const locale = useLocale();
   const { format: formatMoney } = useMoney();
   const label = row.version !== null ? `v${row.version}` : t("deletedVersion");
-  const share = formatCompletedShare(completedShare(versionTally(row)));
+  const share = formatCompletedShare(completedShare(versionTally(row)), locale);
   const costPerRun = row.avg_cost_usd !== null ? formatMoney(row.avg_cost_usd, locale) : "—";
 
   return (

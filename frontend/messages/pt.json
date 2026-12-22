@@ -2636,6 +2636,7 @@
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
+    "budgetSpent": "{scope, select, agent {O orçamento mensal deste agente} hour {O orçamento por hora deste agente} group {O orçamento mensal de um departamento} department {O orçamento mensal do departamento {department}} organization {O orçamento mensal da organização} run {O orçamento desta execução} other {Um limite de gastos}} foi esgotado ({spent} gastos de {limit})",
     "unknownError": "Erro desconhecido",
     "usage": {
       "agentBudget": "Orçamento deste agente",
@@ -22465,6 +22466,7 @@
       "summary": {
         "title": "Sua configuração",
         "done": "Configuração concluída",
+        "unfinished": "Falta o modelo de IA",
         "intro": "Tudo pronto. Isto é o que escolhemos; mude o que quiser.",
         "change": "Alterar",
         "notSet": "Não definido",

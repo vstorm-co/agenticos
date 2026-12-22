@@ -12738,6 +12738,7 @@
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
+    "budgetSpent": "{scope, select, agent {Bu agent'ın aylık budget'ı} hour {Bu agent'ın saatlik budget'ı} group {Bir departmanın aylık budget'ı} department {{department} departmanının aylık budget'ı} organization {Organizasyonun aylık budget'ı} run {Bu run'ın budget'ı} other {Bir harcama sınırı}} tükendi ({limit} sınırın {spent} kadarı harcandı)",
     "unknownError": "Bilinmeyen hata",
     "usage": {
       "agentBudget": "Bu Agent'ın budget'ı",

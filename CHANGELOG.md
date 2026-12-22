@@ -48,6 +48,17 @@ Two things are versioned separately from this file and worth knowing about:
 - On phones, page search takes the full line under the title, and the create
   button sits beside the title.
 
+### Fixed
+
+- A budget stop in chat is worded in the reader's language, with whose budget
+  ran out and how much was spent.
+- The completed share no longer rounds up to 100% while some runs failed, and
+  dashboard numbers follow the console's language.
+- Setup finished without an AI model says so instead of **Setup complete**.
+- On **Activity**, approvals keep their count, text and buttons apart beside an
+  open run. The current page in the sidebar is no longer hidden under its lower
+  edge.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

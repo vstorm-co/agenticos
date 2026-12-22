@@ -2609,6 +2609,7 @@
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
+    "budgetSpent": "{scope, select, agent {Budget hằng tháng của agent này} hour {Budget theo giờ của agent này} group {Budget hằng tháng của một phòng ban} department {Budget hằng tháng của phòng ban {department}} organization {Budget hằng tháng của tổ chức} run {Budget của lần chạy này} other {Một giới hạn chi tiêu}} đã dùng hết (đã chi {spent} trên {limit})",
     "unknownError": "Lỗi không xác định",
     "usage": {
       "agentBudget": "Budget của agent này",
@@ -22501,6 +22502,7 @@
       "summary": {
         "title": "Thiết lập của bạn",
         "done": "Đã thiết lập xong",
+        "unfinished": "Thiếu mô hình AI",
         "intro": "Mọi thứ đã sẵn sàng. Đây là những gì chúng ta đã chọn; đổi bất cứ điều gì bạn muốn.",
         "change": "Đổi",
         "notSet": "Chưa đặt",

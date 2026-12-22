@@ -2452,6 +2452,7 @@
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
+    "budgetSpent": "{scope, select, agent {此 agent 的每月 budget} hour {此 agent 的每小时 budget} group {某部门的每月 budget} department {{department} 部门的每月 budget} organization {组织的每月 budget} run {本次运行的 budget} other {某项支出上限}}已用尽（已支出 {spent}，上限 {limit}）",
     "unknownError": "未知错误",
     "usage": {
       "agentBudget": "此 agent 的 budget",
@@ -22165,6 +22166,7 @@
       "summary": {
         "title": "你的设置",
         "done": "设置完成",
+        "unfinished": "缺少 AI 模型",
         "intro": "一切就绪。以下是我们的选择，可随意更改。",
         "change": "更改",
         "notSet": "未设置",

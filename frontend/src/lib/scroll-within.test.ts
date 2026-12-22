@@ -79,6 +79,14 @@ describe("scrollWithin", () => {
     expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 700, behavior: "auto" });
   });
 
+  it("keeps an element clear of a foot the scroller fades", () => {
+    const { scroller, target } = layout({ scrollTop: 0, offset: 290 });
+    scroller.style.scrollPaddingBottom = "32px";
+    scrollWithin(target, "nearest", "auto");
+    // In view, but its last 22px are under the fade.
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 22, behavior: "auto" });
+  });
+
   it("brings an element above the fold down to the top", () => {
     const { scroller, target } = layout({ scrollTop: 900, offset: 600 });
     scrollWithin(target, "nearest", "auto");

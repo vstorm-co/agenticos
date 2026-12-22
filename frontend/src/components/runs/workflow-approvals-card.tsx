@@ -190,9 +190,9 @@ export function StepApprovalRow({
   );
 
   return (
-    <div className={cn("flex flex-col gap-3 px-5 py-4", className)}>
+    <div className={cn("@container/approval flex flex-col gap-3 px-5 py-4", className)}>
       <div
-        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+        className="flex flex-col gap-3 @lg/approval:flex-row @lg/approval:items-start @lg/approval:justify-between"
         data-approval-body
       >
         <div className="min-w-0 space-y-1.5">

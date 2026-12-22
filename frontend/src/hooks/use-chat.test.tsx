@@ -935,6 +935,23 @@ describe("useChat - failures and interruptions", () => {
     expect(streaming()?.runError).toBe("Budget exceeded");
   });
 
+  it.each([
+    ["organization", null, "organization's monthly budget"],
+    ["group", "Sales", "Sales department's monthly budget"],
+    ["group", null, "department's monthly budget"],
+    ["run", null, "run's budget"],
+  ])("words a budget stop itself: %s, %s", (scope, subject, words) => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("error", {
+      message: "Raw server words",
+      budget: { scope, subject, spent_usd: "20.01", limit_usd: "20.00" },
+    });
+    expect(streaming()?.runError).toContain(words);
+    expect(streaming()?.runError).toContain("$20.01 spent of $20.00");
+    expect(streaming()?.runError).not.toContain("Raw server words");
+  });
+
   it("answers a refusal that came before the turn opened a message, instead of dropping it", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("hello"));

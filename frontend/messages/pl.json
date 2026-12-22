@@ -1584,6 +1584,7 @@
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
+    "budgetSpent": "Wyczerpał się {scope, select, agent {miesięczny budżet tego agenta} hour {godzinowy budżet tego agenta} group {miesięczny budżet działu} department {miesięczny budżet działu {department}} organization {miesięczny budżet organizacji} run {budżet tego uruchomienia} other {limit wydatków}} (wydano {spent} z {limit})",
     "unknownError": "Nieznany błąd",
     "usage": {
       "agentBudget": "Budget tego agenta",
@@ -22348,6 +22349,7 @@
       "summary": {
         "title": "Twoja konfiguracja",
         "done": "Konfiguracja gotowa",
+        "unfinished": "Brakuje modelu AI",
         "intro": "Wszystko gotowe. Oto co wybraliśmy; zmień, co chcesz.",
         "change": "Zmień",
         "notSet": "Nie ustawiono",

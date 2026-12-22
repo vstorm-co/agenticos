@@ -2636,6 +2636,7 @@
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
+    "budgetSpent": "{scope, select, agent {Het maandbudget van deze agent} hour {Het uurbudget van deze agent} group {Het maandbudget van een afdeling} department {Het maandbudget van de afdeling {department}} organization {Het maandbudget van de organisatie} run {Het budget van deze run} other {Een uitgavenlimiet}} is op ({spent} uitgegeven van {limit})",
     "unknownError": "Onbekende fout",
     "usage": {
       "agentBudget": "Budget van deze agent",
@@ -22465,6 +22466,7 @@
       "summary": {
         "title": "Je inrichting",
         "done": "Inrichting voltooid",
+        "unfinished": "AI-model ontbreekt",
         "intro": "Alles staat klaar. Dit hebben we gekozen; wijzig wat je wilt.",
         "change": "Wijzigen",
         "notSet": "Niet ingesteld",

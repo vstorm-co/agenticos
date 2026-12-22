@@ -153,7 +153,9 @@ function PageList({
           hidden={empty || (counted === undefined && !controls && !action)}
           data-tour={headerTour}
           className={cn(
-            "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:items-center sm:justify-between",
+            // A column narrowed by an open side panel puts the count on a second line
+            // rather than over the controls.
+            "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
             // Unframed, the filters start where the rows do, at the page's edge.
             gallery ? "px-0" : "border-b px-0",
           )}
@@ -161,7 +163,7 @@ function PageList({
           <CardTitle className="sr-only">{title}</CardTitle>
           {controls && (
             // A select beside the search box takes the box's height (#3959 review).
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:min-w-min md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
               {controls}
             </div>
           )}

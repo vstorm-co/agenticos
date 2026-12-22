@@ -2636,6 +2636,7 @@
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
+    "budgetSpent": "{scope, select, agent {This agent's monthly budget} hour {This agent's hourly budget} group {A department's monthly budget} department {The {department} department's monthly budget} organization {The organization's monthly budget} run {This run's budget} other {A spending limit}} is used up ({spent} spent of {limit})",
     "unknownError": "Unknown error",
     "usage": {
       "agentBudget": "This agent's budget",
@@ -22581,6 +22582,7 @@
       "summary": {
         "title": "Your setup",
         "done": "Setup complete",
+        "unfinished": "AI model missing",
         "intro": "Everything is set. This is what we chose; change anything you like.",
         "change": "Change",
         "notSet": "Not set",

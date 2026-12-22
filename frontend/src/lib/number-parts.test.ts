@@ -12,7 +12,13 @@ describe("separatorsFor", () => {
     // cell rather than calling a formatter, so a hard-coded `,`/`.` pair would
     // print an English number inside a Polish page.
     expect(separatorsFor("de")).toEqual({ separator: ".", decimalSeparator: "," });
-    expect(separatorsFor("pl").decimalSeparator).toBe(",");
+    expect(separatorsFor("pl")).toEqual({ separator: "\u00a0", decimalSeparator: "," });
+  });
+
+  it("leaves four digits whole where the locale does", () => {
+    expect(separatorsFor("pl", 2504).separator).toBe("");
+    expect(separatorsFor("pl", 12_504).separator).toBe("\u00a0");
+    expect(separatorsFor("en", 2504).separator).toBe(",");
   });
 
   it("falls back to English when nothing names a locale", () => {

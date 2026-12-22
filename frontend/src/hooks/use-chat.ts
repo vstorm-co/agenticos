@@ -17,13 +17,14 @@ import { ASK_ALL_NEEDS_CONFIGURATION, useSavedChatControls } from "@/hooks/use-s
 import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
 import type { ApprovalMode } from "@/components/chat/chat-controls";
 
+import { useMoney } from "@/components/providers/currency-provider";
 import { useDesktopLiveTurn } from "./use-desktop-live-turn";
 import { useDesktopRunControl } from "./use-desktop-run-control";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { qk } from "@/lib/query-keys";
 import { refreshPersonalStart } from "@/lib/sidebar-promotions-api";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useWebSocket } from "./use-websocket";
 import { usePermissions } from "./use-permissions";
 import { adoptAccountContext, contextSavedBy } from "@/lib/account-context";
@@ -261,6 +262,8 @@ export function useChat(options: UseChatOptions = {}) {
   // no catalog message holds it, so it belongs to the copy the guard has never
   // looked at rather than to this defect.
   const t = useTranslations("chat");
+  const locale = useLocale();
+  const money = useMoney();
   // The scope's own stores, for reads made in a callback rather than a render.
   const chatApi = useChatStore.useApi();
   const conversationApi = useConversationStore.useApi();
@@ -1678,7 +1681,20 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "error": {
-          const { message: said, code } = wsEvent.data as { message: string; code?: string };
+          const {
+            message: said,
+            code,
+            budget,
+          } = wsEvent.data as {
+            message: string;
+            code?: string;
+            budget?: {
+              scope: string;
+              subject: string | null;
+              spent_usd: string;
+              limit_usd: string;
+            };
+          };
           // A tool the agent hides only at run time is not in the agent list, so the
           // refusal is the one signal; the saved mode goes back to the agent's.
           const askAllRefused = code === ASK_ALL_NEEDS_CONFIGURATION;
@@ -1689,7 +1705,16 @@ export function useChat(options: UseChatOptions = {}) {
               .update(currentChatControlScope(), { approvalMode: "follow_agent" });
             void queryClient.invalidateQueries({ queryKey: qk.agents.all() });
           }
-          const message = askAllRefused ? t("controls.askAllLocked") : said;
+          const message = askAllRefused
+            ? t("controls.askAllLocked")
+            : budget
+              ? t("budgetSpent", {
+                  scope: budget.scope === "group" && budget.subject ? "department" : budget.scope,
+                  department: budget.subject ?? "",
+                  spent: money.format(budget.spent_usd, locale),
+                  limit: money.format(budget.limit_usd, locale),
+                })
+              : said;
           if (
             code !== "message_save_failed" &&
             followingRef.current === null &&
@@ -2247,6 +2272,8 @@ export function useChat(options: UseChatOptions = {}) {
       settleSocketStop,
       queryClient,
       t,
+      locale,
+      money,
     ],
   );
 

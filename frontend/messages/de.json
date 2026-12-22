@@ -2632,6 +2632,7 @@
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
+    "budgetSpent": "{scope, select, agent {Das Monatsbudget dieses Agenten} hour {Das Stundenbudget dieses Agenten} group {Das Monatsbudget einer Abteilung} department {Das Monatsbudget der Abteilung {department}} organization {Das Monatsbudget der Organisation} run {Das Budget dieses Laufs} other {Ein Ausgabenlimit}} ist aufgebraucht ({spent} von {limit} ausgegeben)",
     "unknownError": "Unbekannter Fehler",
     "usage": {
       "agentBudget": "Budget dieses Agents",
