@@ -170,6 +170,28 @@ class PlanSteps(Protocol):
         ...
 
 
+@runtime_checkable
+class ReviewedRelease(Protocol):
+    """A channel that lets an in-run approval reviewer decide a call it parked.
+
+    The only way something inside the run may approve a gated call: the channel
+    records the decision, so the call's row names the reviewer and the replay runs
+    the parked arguments once. Anything else that approves inside the run is
+    refused by the channel.
+    """
+
+    def reviewable(self, tool_call_id: str) -> bool:
+        """Whether `release_reviewed` would release `tool_call_id`, asked before the
+        reviewer spends a model call on it."""
+        ...
+
+    def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
+        """Approve the parked call `tool_call_id` as `reviewer`. `False` when it is not
+        this run's to release: not parked at the asking level, or a call that only a
+        person may approve."""
+        ...
+
+
 NOBODY_WAITS = (
     "nobody is following this run to approve it. Do not wait for a decision: finish the "
     "rest of the work, and put what this call would have sent, written or saved in your "
