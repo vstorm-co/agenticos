@@ -1184,7 +1184,7 @@
     "approvalReviewerTitle": "Freigabeprüfer",
     "approvalReviewerDescription": "Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet ein zweites Modell Ihre Ja/Nein-Frage dazu. Ein Nein gibt den Aufruf frei; Ja, unsicher, ein Fehler oder zu wenig Budget überlassen ihn einer Person. Seine Aufrufe zählen zum Budget, und der Provider seines Modells erhält die Argumente jedes geprüften Aufrufs. In der Messung der Plattform ließ er mehr unsichere Aufrufe durch als die Frage an eine Person allein. Setzen Sie ihn nur ein, wo eine falsche Freigabe wenig kostet.",
     "approvalReviewerOff": "Aus. Jeder freigabepflichtige Aufruf wartet auf eine Person.",
-    "approvalReviewerFloor": "Er gibt nur Aufrufe frei, die die Tool-Einstellungen dieses Agents anhalten. Ein Tool, das immer fragt, Zu allem fragen und Erst fragen in einer Routine warten weiter auf eine Person.",
+    "approvalReviewerFloor": "Er gibt nur Aufrufe frei, die die Tool-Einstellungen dieses Agents anhalten. Ein Tool, das immer fragt, Zu allem fragen und Zuerst fragen in einer Routine warten weiter auf eine Person.",
     "approvalReviewerQuestion": "Frage, auf die ein Aufruf Nein bekommen muss",
     "approvalReviewerQuestionPlaceholder": "Könnte das etwas außerhalb des Unternehmens senden?",
     "approvalReviewerTools": "Tools, deren Aufrufe er freigeben darf",

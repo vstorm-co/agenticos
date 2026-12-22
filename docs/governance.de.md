@@ -1,5 +1,5 @@
 ---
-source_sha: "a8a4198ad0ab"
+source_sha: "a88b2742c4b7"
 ---
 
 # Governance { #governance }
@@ -2136,9 +2136,9 @@ Entscheidung erreicht den Audit-Trail wie jede andere.
 
 Ein Agent kann ein zweites Modell einige seiner freigabepflichtigen Aufrufe
 innerhalb des Runs freigeben lassen, sodass eine Person weniger davon sieht.
-Fügen Sie ihn unter _Freigabeprüfer_ im Builder neben den Limits hinzu, was nur
-sieht, wer den Agent bearbeiten darf, oder setzen Sie `approval_reviewer` in der
-Spec. Solange Sie keinen hinzufügen, ist er aus:
+Fügen Sie ihn auf der Karte **Freigabeprüfer** im Builder neben den Limits
+hinzu; die Karte sieht nur, wer den Agent bearbeiten darf. Oder setzen Sie
+`approval_reviewer` in der Spec. Solange Sie keinen hinzufügen, ist er aus:
 
 ```yaml
 approval_reviewer:
@@ -2168,7 +2168,7 @@ Was er freigeben darf, ist bewusst eng:
   Warteschlange, egal was der Prüfer gesagt hätte.
 - Nur einen Aufruf, den die eigene Tool-Richtlinie des Agents angehalten hat.
   Ein Aufruf, der wartet, weil die Chat-Sitzung auf **Zu allem fragen** steht
-  oder eine Routine oder Beobachtung **Erst fragen** entschieden hat, wartet auf
+  oder eine Routine oder Beobachtung **Zuerst fragen** entschieden hat, wartet auf
   eine Person: Diese Grenze hat eine Person gesetzt, nicht der Agent.
 - Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
   und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
