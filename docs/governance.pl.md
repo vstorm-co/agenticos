@@ -1,5 +1,5 @@
 ---
-source_sha: "469c2e8db2e6"
+source_sha: "e7ccf05156df"
 ---
 
 # Governance { #governance }
@@ -2047,6 +2047,9 @@ To, co może zwolnić, jest celowo wąskie:
   w kolejce bez względu na to, co powiedziałby recenzent.
 - Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
   organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
+- Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z
+  `include_conversation` także rozmowę, razem z sekretami. Wybierz profil,
+  któremu można powierzyć samo wywołanie.
 
 Każde wywołanie, które zatwierdzi, zostawia jeden wiersz w historii kolejki:
 `approved`, z `decided_via` równym `reviewer` i `decided_by_reviewer` równym

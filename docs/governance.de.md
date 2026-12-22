@@ -1,5 +1,5 @@
 ---
-source_sha: "469c2e8db2e6"
+source_sha: "e7ccf05156df"
 ---
 
 # Governance { #governance }
@@ -2167,6 +2167,9 @@ Was er freigeben darf, ist bewusst eng:
   Warteschlange, egal was der Prüfer gesagt hätte.
 - Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
   und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
+- Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und
+  mit `include_conversation` auch die Unterhaltung, Geheimnisse eingeschlossen.
+  Wählen Sie ein Profil, dem Sie den Aufruf selbst anvertrauen würden.
 
 Jeder Aufruf, den er freigibt, hinterlässt eine Zeile im Verlauf der
 Warteschlange: `approved`, mit `decided_via` gleich `reviewer` und

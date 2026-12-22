@@ -1,5 +1,5 @@
 ---
-source_sha: "469c2e8db2e6"
+source_sha: "e7ccf05156df"
 ---
 
 # Governance { #governance }
@@ -2063,6 +2063,9 @@ Lo que puede liberar es estrecho a propósito:
   la cola diga lo que diga el revisor.
 - Sus propias llamadas al modelo se comprueban contra el budget del agente y de
   la organización antes de hacerse, y se cargan al run como cualquier otra.
+- El proveedor de su modelo recibe los argumentos de cada llamada revisada y,
+  con `include_conversation`, también la conversación, secretos incluidos. Elige
+  un perfil al que confiarías la propia llamada.
 
 Cada llamada que aprueba deja una fila en el historial de la cola: `approved`,
 con `decided_via` igual a `reviewer` y `decided_by_reviewer` igual al `name` del

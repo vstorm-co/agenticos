@@ -1932,6 +1932,9 @@ What it may release is narrow on purpose:
   reviewer would have said.
 - Its own model calls are checked against the agent's and the organization's
   budget before they are made, and booked on the run like any other.
+- Its model's provider receives each reviewed call's arguments, and the
+  conversation too with `include_conversation`, secrets included. Pick a
+  profile you would trust with the call itself.
 
 Each call it approves leaves one row in the queue's record: `approved`, with
 `decided_via` set to `reviewer` and `decided_by_reviewer` set to the reviewer's
