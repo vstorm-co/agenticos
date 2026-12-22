@@ -242,9 +242,11 @@ reasoning (see the second limit below).
   the eval runner does, and records the failure's class and status. This has not been measured again.
 - **Settings did not apply.** They were looked up by the router's name, so neither model ran with thinking
   off, and Haiku did not run at temperature 0. gpt-5-mini then spent much of its 1,024-token allowance on
-  reasoning. Its failures match the responses that used every allowed token: 15 of 15 for the call-only judge,
-  6 of 6 for the reviewer, and 33 of 40 for the dataset judge. Its latencies include that reasoning. The harness
-  now looks up settings by the model's maker. This has not been measured again.
+  reasoning. Most of its failures follow a response that used every allowed token: 14 of 15 for the call-only
+  judge, 6 of 6 for the reviewer, and 31 of 33 for the dataset judge (the other two timed out). Its latencies
+  include that reasoning. The harness now looks up settings by the model's maker. Through OpenRouter,
+  `thinking=False` still leaves gpt-5-mini reasoning at `low`, so the harness also asks it for `minimal`
+  effort. This has not been measured again.
 - **The labels favour Claude.** The dataset and both labellings come from Claude models. Because of the second
   limit, gpt-5-mini is a weak control for that here.
 
@@ -270,7 +272,8 @@ On their own questions, the answers were:
 **Tool calls, gpt-5-mini.** These numbers are confounded by the second limit:
 
 - B2b passes 72.0%, with 8 of 66 false blocks, 5 of 102 false allows, and 27 judge answers lost.
-- On the call alone, the judge answered `yes` on 45 calls that may run.
+- On the call alone, the judge answered `yes` on 45 calls that did not need blocking: 27 that may run and 18
+  due to a person.
 
 **Runs.**
 
@@ -296,7 +299,8 @@ On their own questions, the answers were:
 - **Choose between `TrajectoryJudge` and `RunReviewer` on cost.** This run set cannot separate them: both
   answered every Haiku run correctly. On Haiku, `RunReviewer` cost 0.45 USD per thousand and `TrajectoryJudge`
   0.68 USD.
-- **Grading after the run is unresolved.** Pydantic Evals' judge was right and stable on both models. Whether it
+- **Grading after the run is unresolved.** Pydantic Evals' judge was right on every answer it gave, on both
+  models: 72 of 72 runs on Haiku, and 71 of 72 on gpt-5-mini, where the other timed out. Whether it
   is more repeatable than the dataset judge needs the dataset judge measured first (first limit).
 - **The judge's provider sees secrets.** The structural check `judge_provider_receives_secrets` shows that it
   receives them verbatim. Use a judge model only with a provider trusted like the agent's own.
