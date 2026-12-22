@@ -59,6 +59,7 @@ class CollectionCounts:
     documents: int
     chunks: int
     indexed: int
+    file_types: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -977,6 +978,7 @@ async def counts_by_scope(
             func.count().label("documents"),
             func.coalesce(func.sum(RAGDocument.chunk_count), 0).label("chunks"),
             func.count().filter(RAGDocument.status == DocumentStatus.DONE).label("indexed"),
+            func.array_agg(func.distinct(func.lower(RAGDocument.filetype))).label("file_types"),
         )
         .where(in_collection_scope(scope))
         .having(func.count() > 0)
@@ -984,8 +986,13 @@ async def counts_by_scope(
     ]
     result = await db.execute(union_all(*per_base))
     return {
-        kb_id: CollectionCounts(documents=int(documents), chunks=int(chunks), indexed=int(indexed))
-        for kb_id, documents, chunks, indexed in result.all()
+        kb_id: CollectionCounts(
+            documents=int(documents),
+            chunks=int(chunks),
+            indexed=int(indexed),
+            file_types=tuple(sorted(file_types)),
+        )
+        for kb_id, documents, chunks, indexed, file_types in result.all()
     }
 
 

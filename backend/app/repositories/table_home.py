@@ -6,13 +6,26 @@ them at once: the home lists fifty cards, and a query per card is what it must
 not cost.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, exists, false, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    String,
+    and_,
+    column,
+    exists,
+    false,
+    func,
+    or_,
+    select,
+    true,
+    values,
+)
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent import Agent
@@ -221,3 +234,65 @@ async def owner_names(db: AsyncSession, *, user_ids: Sequence[UUID]) -> dict[UUI
         select(User.id, func.coalesce(User.full_name, User.email)).where(User.id.in_(user_ids))
     )
     return dict(rows.all())
+
+
+PREVIEW_COLUMNS = 3
+PREVIEW_ROWS = 3
+PREVIEW_TEXT = 60
+
+
+async def preview_rows(
+    db: AsyncSession, *, organization_id: UUID, columns: Mapping[UUID, Sequence[UUID]]
+) -> dict[UUID, list[list[str | None]]]:
+    """The newest records of each table, as text cells of the columns asked for, in one query.
+
+    `columns` names up to `PREVIEW_COLUMNS` columns per table. Each table's rows
+    are a range scan of its created order, and only the start of each cell leaves
+    the database: a record can hold a whole document.
+    """
+    if not columns:
+        return {}
+    names = [f"column_{index}" for index in range(PREVIEW_COLUMNS)]
+    asked = (
+        values(
+            column("table_id", PG_UUID(as_uuid=True)),
+            *(column(name, String) for name in names),
+            name="asked",
+        )
+        .data(
+            [
+                (table_id, *(str(key) for key in keys), *[""] * (PREVIEW_COLUMNS - len(keys)))
+                for table_id, keys in columns.items()
+            ]
+        )
+        .alias("asked")
+    )
+    newest = (
+        select(
+            VirtualTableRecord.id,
+            VirtualTableRecord.created_at,
+            *(
+                func.left(
+                    VirtualTableRecord.values.op("->>", return_type=String)(asked.c[name]),
+                    PREVIEW_TEXT,
+                ).label(name)
+                for name in names
+            ),
+        )
+        .where(
+            VirtualTableRecord.organization_id == organization_id,
+            VirtualTableRecord.table_id == asked.c.table_id,
+        )
+        .order_by(VirtualTableRecord.created_at.desc(), VirtualTableRecord.id.desc())
+        .limit(PREVIEW_ROWS)
+        .lateral("newest")
+    )
+    found = await db.execute(
+        select(asked.c.table_id, *(newest.c[name] for name in names))
+        .select_from(asked.join(newest, true()))
+        .order_by(asked.c.table_id, newest.c.created_at.desc(), newest.c.id.desc())
+    )
+    rows: dict[UUID, list[list[str | None]]] = {}
+    for table_id, *cells in found.all():
+        rows.setdefault(table_id, []).append(cells[: len(columns[table_id])])
+    return rows

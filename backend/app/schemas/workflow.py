@@ -154,6 +154,11 @@ class WorkflowRead(BaseSchema):
         "`trigger.webhook` - or null for a draft with no steps yet",
     )
     step_count: int = Field(default=0, description="How many steps the draft has")
+    first_steps: list[str] = Field(
+        default_factory=list,
+        description="The node types of the draft's first steps, from its entry along the "
+        "connections; at most four",
+    )
     last_run: WorkflowLastRun | None = Field(
         default=None,
         description="Its most recent run, test runs included; null in a single "

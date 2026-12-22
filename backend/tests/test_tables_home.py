@@ -9,7 +9,7 @@ import pytest
 
 from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.repositories.table_home import Belonging, LastChange, ProjectLink
-from app.services.virtual_tables.home import home_facts
+from app.services.virtual_tables.home import home_facts, previews
 from app.services.virtual_tables.templates import _TEMPLATES, list_templates
 
 pytestmark = pytest.mark.anyio
@@ -395,3 +395,51 @@ async def test_a_sprint_template_takes_the_name_the_caller_gives_its_sprints(mon
     assert (second.name, second.companion_name) == ("Zadania", None)
     with pytest.raises(ValidationError):
         TableCreate(name="Notes", template="note", companion_name="Sprinty")
+
+
+def _column(label: str, kind: str, **more) -> dict:
+    return {"id": str(uuid.uuid4()), "label": label, "type": kind, **more}
+
+
+async def test_a_preview_reads_only_live_columns_a_person_can_read_and_names_choices():
+    table, wordless = uuid.uuid4(), uuid.uuid4()
+    option = {"id": str(uuid.uuid4()), "label": "Won", "color": "green"}
+    columns = [
+        _column("Old", "text", archived=True),
+        _column("Owner", "user"),
+        _column("Name", "text"),
+        _column("Status", "single_select", options=[option]),
+        _column("Price", "number"),
+        _column("Due", "date"),
+    ]
+    rows = AsyncMock(
+        return_value={
+            table: [["Kartpol", option["id"], "1.84"], [None, str(uuid.uuid4()), None]],
+        }
+    )
+    ctx = AuthContext(user_id=ME, organization_id=ORG, role="owner")
+    with patch("app.services.virtual_tables.home.table_home_repo.preview_rows", rows):
+        shown = await previews(
+            MagicMock(), ctx, {table: columns, wordless: [_column("Owner", "user")]}
+        )
+    assert rows.await_args is not None
+    assert rows.await_args.kwargs["organization_id"] == ORG
+    assert rows.await_args.kwargs["columns"] == {
+        table: [uuid.UUID(column["id"]) for column in columns[2:5]]
+    }
+    assert set(shown) == {table}
+    assert [column.label for column in shown[table].columns] == ["Name", "Status", "Price"]
+    assert [
+        [(cell.text, cell.color, cell.choice) for cell in row] for row in shown[table].rows
+    ] == [
+        [("Kartpol", None, None), ("Won", "green", 0), ("1.84", None, None)],
+        # An option the column no longer has is an empty cell, not a bare id.
+        [(None, None, None)] * 3,
+    ]
+
+
+async def test_no_table_with_a_readable_column_asks_the_database_nothing():
+    db = MagicMock(execute=AsyncMock())
+    ctx = AuthContext(user_id=ME, organization_id=ORG, role="owner")
+    assert await previews(db, ctx, {uuid.uuid4(): []}) == {}
+    db.execute.assert_not_awaited()

@@ -2111,6 +2111,7 @@ class TestWhatACollectionReportsItHolds:
         )
         broken.status = DocumentStatus.ERROR
         broken.chunk_count = 0
+        broken.filetype = "PDF"
         await db.flush()
 
         counts = await rag_document_repo.counts_by_scope(
@@ -2120,6 +2121,7 @@ class TestWhatACollectionReportsItHolds:
         assert counts[collection.id].documents == 2
         assert counts[collection.id].indexed == 1
         assert counts[collection.id].chunks == 7
+        assert counts[collection.id].file_types == ("pdf", "txt")
 
     async def test_ingestion_counts_report_each_status_and_hold_indexing_on_processing(
         self, db

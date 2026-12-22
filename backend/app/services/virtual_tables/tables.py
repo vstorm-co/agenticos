@@ -68,7 +68,7 @@ from app.services.virtual_tables.exceptions import (
     SchemaVersionConflictError,
 )
 from app.services.virtual_tables.fills import stop_changed
-from app.services.virtual_tables.home import home_facts
+from app.services.virtual_tables.home import home_facts, previews
 from app.services.virtual_tables.principals import principal_problems
 from app.services.virtual_tables.quotas import (
     enforce_storage,
@@ -223,13 +223,15 @@ class TableOperations(Operations):
         search: str | None = None,
         sort: TableSort = "name",
         scope: TableScope | None = None,
+        with_previews: bool = False,
         skip: int = 0,
         limit: int = 50,
     ) -> TableList:
         """The tables this caller may see: their own, the org-visible ones and those shared.
 
         `scope` narrows them to one tab of the Tables home; the counts per tab are
-        over the same search and archive filter either way.
+        over the same search and archive filter either way. `with_previews` adds each
+        table's first columns and newest records, which only the console's cards read.
         """
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
@@ -259,7 +261,7 @@ class TableOperations(Operations):
         items, total = await virtual_table_repo.list_tables_visible(
             self.db, where=where, user_id=ctx.subject_id, sort=sort, skip=skip, limit=limit
         )
-        summaries = await self._list_items(ctx, items)
+        summaries = await self._list_items(ctx, items, with_previews=with_previews)
         return TableList(
             items=summaries,
             total=total,
@@ -316,7 +318,9 @@ class TableOperations(Operations):
             has_more=len(found) > limit,
         )
 
-    async def _list_items(self, ctx: AuthContext, items: list[VirtualTable]) -> list[TableListItem]:
+    async def _list_items(
+        self, ctx: AuthContext, items: list[VirtualTable], *, with_previews: bool
+    ) -> list[TableListItem]:
         """A page of tables as the catalog lists them, each fact read for the whole page."""
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
@@ -329,6 +333,7 @@ class TableOperations(Operations):
         )
         columns = await virtual_table_repo.current_columns(self.db, tables=items)
         facts = await home_facts(self.db, ctx, items)
+        shown = await previews(self.db, ctx, columns) if with_previews else {}
         return [
             TableListItem.model_validate(
                 {
@@ -342,6 +347,7 @@ class TableOperations(Operations):
                         1 for column in columns.get(item.id, []) if not column.get("archived")
                     ),
                     **facts[item.id]._asdict(),
+                    "preview": shown.get(item.id),
                 }
             )
             for item in items

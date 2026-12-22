@@ -191,6 +191,7 @@ def _with_counts(kb: KnowledgeBase, counts: CollectionCounts | None) -> Knowledg
             "document_count": counts.documents,
             "indexed_count": counts.indexed,
             "chunk_count": counts.chunks,
+            "file_types": list(counts.file_types),
         }
     )
 

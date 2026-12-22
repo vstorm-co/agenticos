@@ -219,6 +219,9 @@ async def list_tables(
         description="One tab of the Tables home: `mine`, `organization`, `agents`, "
         "`projects` or `shared`. `scopes` in the answer counts every tab either way",
     ),
+    previews: bool = Query(
+        False, description="Also return each table's first columns and newest records"
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
@@ -229,6 +232,7 @@ async def list_tables(
         search=q,
         sort=sort,
         scope=scope,
+        with_previews=previews,
         skip=skip,
         limit=limit,
     )

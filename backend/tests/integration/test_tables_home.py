@@ -22,7 +22,13 @@ from app.db.models.task_board import TaskBoard
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import resource_grant_repo
-from app.schemas.virtual_table import TableCreate, TableScope, TableSort
+from app.schemas.virtual_table import (
+    ColumnInput,
+    OptionInput,
+    TableCreate,
+    TableScope,
+    TableSort,
+)
 from app.services.access import PROJECT, TABLE
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.templates import TableTemplateService, list_templates
@@ -258,19 +264,69 @@ async def test_a_page_costs_the_same_queries_however_many_tables_it_lists(
     def record(conn, cursor, statement, parameters, context, executemany) -> None:
         statements.append(statement)
 
-    async def count() -> int:
+    async def count(*, with_previews: bool = False) -> int:
         statements.clear()
         event.listen(engine.sync_engine, "before_cursor_execute", record)
         try:
-            await service.list_tables(ctx)
+            await service.list_tables(ctx, with_previews=with_previews)
         finally:
             event.remove(engine.sync_engine, "before_cursor_execute", record)
         return len(statements)
 
     few = await count()
+    assert await count(with_previews=True) == few + 1
     for index in range(6):
         await service.create_table(ctx, TableCreate(name=f"More {index}"))
     assert await count() == few
+    assert await count(with_previews=True) == few + 1
+
+
+@pytest.mark.security
+async def test_a_card_previews_the_newest_records_of_a_table_the_caller_may_read(db) -> None:
+    service, ctx, _org, _tables = await _home(db)
+    options = [OptionInput(label="Won", color="green")]
+    table = await service.create_table(
+        ctx,
+        TableCreate(
+            name="Offers",
+            columns=[
+                ColumnInput(label="Supplier", type="text"),
+                ColumnInput(label="Owner", type="user"),
+                ColumnInput(label="Price", type="number"),
+                ColumnInput(label="Status", type="single_select", options=options),
+                ColumnInput(label="Notes", type="long_text"),
+            ],
+        ),
+    )
+    supplier, _owner, price, status, _notes = table.columns
+    won = str(status.options[0].id)
+    await insert_rows(
+        db,
+        table,
+        [
+            {str(supplier.id): f"Supplier {index}", str(price.id): index + 0.5, str(status.id): won}
+            for index in range(4)
+        ]
+        + [{str(supplier.id): "x" * 500}],
+    )
+
+    items = {item.name: item for item in (await service.list_tables(ctx, with_previews=True)).items}
+    preview = items["Offers"].preview
+    assert preview is not None
+    assert [(column.label, column.type) for column in preview.columns] == [
+        ("Supplier", "text"),
+        ("Price", "number"),
+        ("Status", "single_select"),
+    ]
+    assert [[cell.text for cell in row] for row in preview.rows] == [
+        ["x" * 60, None, None],
+        ["Supplier 3", "3.5", "Won"],
+        ["Supplier 2", "2.5", "Won"],
+    ]
+    assert preview.rows[1][2].color == "green"
+    # Nobody else's table comes with it, and a plain list carries no record at all.
+    assert "Hidden" not in items
+    assert all(item.preview is None for item in (await service.list_tables(ctx)).items)
 
 
 @pytest.mark.parametrize(
