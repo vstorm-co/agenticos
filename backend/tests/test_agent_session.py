@@ -129,6 +129,7 @@ from app.repositories import conversation as conversation_repo
 from app.schemas.conversation import MessageFileRead, MessagePart, MessageReplyRef
 from app.schemas.mention import Mentionable
 from app.services import agent_session as agent_session_module
+from app.services import live_turn
 from app.services.agent import PersistedPrompt
 from app.services.agent_chat import ChatTurn, OpenedRun
 from app.services.agent_runner import (
@@ -697,6 +698,37 @@ class TestReauthorizingEachFrame:
             await session.handle_frame({"type": "attach", "conversation_id": "c-1"})
 
         attach.assert_not_called()
+
+    async def test_a_room_members_words_reach_the_agent_as_theirs(self):
+        """What another member added is shown to them delivered, in their own words."""
+        session = _session()
+
+        async def answering(**kwargs: Any) -> Any:
+            turn = session._live_turn
+            assert turn is not None and turn.hear is not None
+            turn.hear("Ada\nUse euros")
+            for steer in kwargs["steering"].take():
+                await kwargs["steering"].on_applied(steer.text)
+            assert kwargs["room_poll"] is not None
+            await kwargs["room_poll"]._start("Which?", ["A", "B"])
+            return _finished_turn()
+
+        attach = AsyncMock()
+        begun = live_turn.Turn(_CONVERSATION, "a" * 32)
+        with (
+            _chat(AsyncMock(side_effect=answering), message_id=str(uuid4())),
+            patch.object(AgentSession, "_turn_in_room", AsyncMock(return_value=True)),
+            patch.object(session, "_enter_room", AsyncMock()),
+            patch("app.services.agent_session.live_turn.begin", AsyncMock(return_value=begun)),
+            patch("app.services.agent_session.RoomActivityService") as activity,
+        ):
+            activity.return_value.attach_poll = attach
+            await session.process_message(
+                _message(mentions=[{"kind": "participant", "id": str(uuid4())}])
+            )
+        said = "Ada (also in this room): Use euros"
+        assert ("steer_applied", {"text": said, "said": "Use euros"}) in _sent_events(session)
+        attach.assert_awaited_once()
 
     async def test_a_revoked_session_does_not_steer(self):
         """A correction acts on the session, so it is refused on a dead credential (#2087)."""

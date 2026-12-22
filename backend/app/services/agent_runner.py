@@ -9920,8 +9920,11 @@ class AgentRunnerService:
             else None
         )
         # HTTP continuations have no socket sink, but still belong to the run's starter.
+        # In a room they are the room's: any member may stop them, as any turn there.
         owner = (
-            live_turn.TurnOwner(run.organization_id, run.user_id)
+            live_turn.TurnOwner(
+                run.organization_id, None if run.was_in_room is True else run.user_id
+            )
             if run.user_id is not None
             else None
         )

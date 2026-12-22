@@ -44,6 +44,9 @@ NEXT_STEPS = "next_steps"
 MESSAGE = "message"
 APPROVAL_DECIDED = "approval_decided"
 MEMBER_LEFT = "member_left"
+ACTIVITY = "room_activity"
+CALL_PEER = "call_peer"
+CALL_SIGNAL = "call_signal"
 
 _redis: RedisClient | None = None
 
@@ -196,6 +199,80 @@ async def message(conversation_id: str, payload: dict[str, Any], *, socket: str)
     await _announce(conversation_id, MESSAGE, message=payload, socket=socket)
 
 
+async def activity(conversation_id: str) -> None:
+    """Tell a room that what it keeps beside its messages changed: a pin, a vote, a task, a call.
+
+    Names nothing: whoever hears it reads the room's activity again as themselves,
+    since a hidden message or a post waiting to be sent is one reader's alone.
+    """
+    await _announce(conversation_id, ACTIVITY)
+
+
+def _in_call(conversation_id: str) -> str:
+    return f"room:{conversation_id}:call"
+
+
+async def call_join(conversation_id: str, user_id: UUID, socket: str) -> bool:
+    """Count this socket as in the room's call. Also its heartbeat. Never raises.
+
+    `False` when Redis could not be told: a call nobody can be introduced to.
+    """
+    if _redis is None:
+        return False
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            pipe = _redis.raw.pipeline()
+            pipe.hset(_in_call(conversation_id), socket, f"{user_id}:{time.time()}")
+            pipe.expire(_in_call(conversation_id), PRESENCE_TTL * 4)
+            await pipe.execute()
+    except Exception as error:
+        redis_view.failed(logger, "chat_room_call_join_failed", error)
+        return False
+    return True
+
+
+async def call_leave(conversation_id: str, socket: str) -> None:
+    """Take this socket out of the call, and tell the others to hang up on it. Never raises."""
+    if _redis is None:
+        return
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            await _redis.raw.hdel(_in_call(conversation_id), socket)
+    except Exception as error:
+        redis_view.failed(logger, "chat_room_call_leave_failed", error)
+    await _announce(conversation_id, CALL_PEER, peer=socket, by=None)
+
+
+async def call_peers(conversation_id: str) -> dict[str, UUID]:
+    """The sockets in the room's call as of their last heartbeat, and whose each is."""
+    if _redis is None:
+        return {}
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            seen = await _redis.hash_all(_in_call(conversation_id))
+    except Exception as error:
+        redis_view.failed(logger, "chat_room_call_peers_failed", error)
+        return {}
+    cutoff = time.time() - PRESENCE_TTL
+    peers: dict[str, UUID] = {}
+    for socket, entry in seen.items():
+        with contextlib.suppress(ValueError):
+            person, _, at = entry.partition(":")
+            if float(at) >= cutoff:
+                peers[socket] = UUID(person)
+    return peers
+
+
+async def call_joined(conversation_id: str, user_id: UUID, socket: str) -> None:
+    """Tell the call a browser joined it, so the others expect its offer. Never raises."""
+    await _announce(conversation_id, CALL_PEER, peer=socket, by=str(user_id))
+
+
+async def call_signal(conversation_id: str, *, sender: str, to: str, signal: object) -> None:
+    """Carry one browser's connection details to one other in the call. Never raises."""
+    await _announce(conversation_id, CALL_SIGNAL, sender=sender, to=to, signal=signal)
+
+
 async def approval_decided(
     conversation_id: str,
     *,
@@ -266,6 +343,9 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 MESSAGE,
                 APPROVAL_DECIDED,
                 MEMBER_LEFT,
+                ACTIVITY,
+                CALL_PEER,
+                CALL_SIGNAL,
             ):
                 yield event
     finally:

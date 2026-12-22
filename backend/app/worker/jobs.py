@@ -58,6 +58,12 @@ class WakeTask(Payload):
     revision: int = Field(ge=1)
 
 
+class SendRoomPost(Payload):
+    """A room message whose author asked for it to be sent now (#3902)."""
+
+    post_id: UUID
+
+
 class CollectAppTaskRun(Payload):
     """An App task's run that ended: its delivered files go where the task keeps them."""
 
@@ -886,6 +892,14 @@ WAKE_TASK = Task(
     timeout=timedelta(seconds=60),
     priority=Priority.SCHEDULED,
 )
+SEND_ROOM_POST = Task(
+    kind="send-room-post",
+    payload_type=SendRoomPost,
+    pool=Pool.SYSTEM,
+    max_attempts=5,
+    timeout=timedelta(seconds=60),
+    priority=Priority.INTERACTIVE,
+)
 DISPATCH_SOURCE_EVENT = Task(
     kind="dispatch-source-event",
     payload_type=DispatchSourceEvent,
@@ -1588,6 +1602,7 @@ TASKS: dict[str, TaskKind] = {
         FIRE_TRIGGER,
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
+        SEND_ROOM_POST,
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,

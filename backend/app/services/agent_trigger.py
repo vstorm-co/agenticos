@@ -76,6 +76,7 @@ from app.db.models.agent_trigger import (
     TriggerOverlap,
     TriggerType,
 )
+from app.db.models.conversation import Conversation
 from app.db.models.mcp_connection import McpConnection
 from app.db.session import get_db_context
 from app.db.updates import writable
@@ -85,6 +86,7 @@ from app.repositories import (
     agent_run_repo,
     agent_trigger_repo,
     channel_session_repo,
+    conversation_member_repo,
     conversation_repo,
     mcp_connection_repo,
     member_repo,
@@ -119,12 +121,14 @@ from app.schemas.agent_trigger import (
 )
 from app.schemas.change_event import ChangeEvent
 from app.schemas.connected_account import ConnectedAccountRead
+from app.schemas.conversation import MessageRead
 from app.schemas.local_target import LocalTarget
 from app.schemas.portal import PortalPresetRead, PortalRead
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadiness
 from app.services import (
     change_feed,
+    chat_room,
     device_hub,
     portal_catalog,
     portals,
@@ -1677,6 +1681,15 @@ class AgentTriggerService:
             # posted there or how often - the name heads every post - so another
             # member's edit to anything but its pause stops the post.
             changes["teams_conversation_id"] = None
+        if (
+            "answer_to" not in changes
+            and "delivery_conversation_id" not in changes
+            and not _acts_as_themselves(ctx, trigger.created_by_user_id)
+            and any(field not in _KEEPS_A_GROUP_CHAT for field in data.model_fields_set)
+            and await self._room_of(trigger) is not None
+        ):
+            # A room is the creator's to post in, as a group chat is.
+            changes["answer_to"] = "run_log"
         if "answer_to" in changes or "delivery_conversation_id" in changes:
             answer_to = changes.get("answer_to", trigger.answer_to)
             target = changes.get("delivery_conversation_id", trigger.delivery_conversation_id)
@@ -4187,12 +4200,104 @@ class AgentTriggerService:
         if (
             chat is None
             or chat.organization_id != ctx.organization_id
-            or chat.user_id != ctx.user_id
+            or not (
+                await self._may_answer_in_room(ctx, chat)
+                if chat.kind == "room"
+                else chat.user_id == ctx.user_id
+            )
         ):
             raise NotFoundError(
                 message="Conversation not found",
                 details={"delivery_conversation_id": str(conversation_id)},
             )
+
+    async def _may_answer_in_room(self, ctx: AuthContext, room: Conversation) -> bool:
+        """Whether this caller may have a routine's answers read by a room (#3902).
+
+        One of its members may, while it is open for writing. An agent setting a
+        routine up for them may choose only the room it was asked in: picking another
+        would let words it read somewhere decide who reads its answers.
+        """
+        if ctx.user_id is None or room.is_archived:
+            return False
+        if ctx.source_conversation_id not in (None, room.id):
+            return False
+        return (
+            await conversation_member_repo.current(
+                self.db, conversation_id=room.id, user_id=ctx.user_id
+            )
+            is not None
+        )
+
+    async def _room_of(self, trigger: AgentTrigger) -> Conversation | None:
+        """The room a routine answers in, if that is where it answers."""
+        if trigger.answer_to != "conversation" or trigger.delivery_conversation_id is None:
+            return None
+        target = await conversation_repo.get_conversation_by_id(
+            self.db, trigger.delivery_conversation_id, fresh=True
+        )
+        if (
+            target is None
+            or target.kind != "room"
+            or target.organization_id != trigger.organization_id
+        ):
+            return None
+        return target
+
+    async def _deliver_to_room(
+        self, trigger: AgentTrigger, room: Conversation, *, agent: Agent, run: AgentRun, answer: str
+    ) -> AnswerDelivery:
+        """Post a routine's answer in the room its creator chose, for as long as they are in it."""
+        unavailable = AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
+        current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
+        if (
+            current is None
+            or not current.is_active
+            or (current.ends_at is not None and current.ends_at <= datetime.now(UTC))
+            or agent.status == AgentStatus.ARCHIVED.value
+        ):
+            return unavailable
+        creator = current.created_by_user_id
+        ctx = (
+            None
+            if creator is None
+            else await PrincipalService(self.db).for_deferred_member(
+                organization_id=trigger.organization_id, user_id=creator
+            )
+        )
+        if ctx is None or creator is None or not await self._may_answer_in_room(ctx, room):
+            return unavailable
+        try:
+            await self.agents.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
+        except NotFoundError, AuthorizationError:
+            return unavailable
+        message = await conversation_repo.create_message(
+            self.db,
+            conversation_id=room.id,
+            role="assistant",
+            content=f"**{trigger.name or agent.name}**\n\n{answer}",
+            agent_id=agent.id,
+            run_id=run.id,
+            partial_reason=(
+                None if run.partial_reason is None else PartialReason(run.partial_reason)
+            ),
+        )
+        spawn_after_commit(
+            self.db,
+            chat_room.message(
+                str(room.id),
+                MessageRead.model_validate(message).model_dump(mode="json"),
+                socket="",
+            ),
+            name="routine-room-message",
+        )
+        self._announce_answer(
+            organization_id=trigger.organization_id,
+            owner_user_id=creator,
+            agent_id=agent.id,
+            conversation_id=room.id,
+        )
+        return AnswerDelivery(TriggerDeliveryStatus.DELIVERED, room.id)
 
     async def _stop_for_monthly_budget(self, trigger: AgentTrigger) -> bool:
         """Whether this routine's own monthly budget is used up (#2575).
@@ -4271,6 +4376,9 @@ class AgentTriggerService:
         access loss and database delivery failures are isolated in a savepoint so
         recording the completed fire remains possible.
         """
+        room = None if trigger.result_mode == "inbox" else await self._room_of(trigger)
+        if room is not None:
+            return await self._deliver_to_room(trigger, room, agent=agent, run=run, answer=answer)
         mode = (run.routine_policy or {}).get("chat_mode")
         if mode == "shared":
             return AnswerDelivery(TriggerDeliveryStatus.RUN_LOG, run.conversation_id)

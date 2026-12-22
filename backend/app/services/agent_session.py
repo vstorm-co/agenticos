@@ -1,9 +1,10 @@
 # Thin session wrapper - the route is lifecycle plumbing only; orchestration lives here.
 import asyncio
 import contextlib
+import json
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from contextlib import AsyncExitStack
 from typing import Any, NamedTuple
 from uuid import UUID, uuid4
@@ -38,6 +39,7 @@ from app.agents.connect_on_use import ConnectionRequest
 from app.agents.failures import run_failure_summary
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.pass_turn import MAX_HANDOVERS, Handover, Participant, PassTurn
+from app.agents.room_poll import RoomPollTool
 from app.agents.runtime_questions import (
     RuntimeAnswer,
     RuntimeQuestionRequest,
@@ -75,7 +77,7 @@ from app.schemas.conversation import (
     MessagePart,
 )
 from app.schemas.mention import Mentionable, MentionRequest
-from app.schemas.room import RoomMessagePost
+from app.schemas.room import ROOM_MESSAGE_MAX, RoomMessagePost
 from app.services import chat_room, live_turn, rate_limit, redis_view
 from app.services.agent import (
     PersistedPrompt,
@@ -124,6 +126,8 @@ from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.reaction_groups import reactions_by_message
 from app.services.room import RoomService
+from app.services.room_activity import RoomActivityService
+from app.services.room_call import RoomCallService, ice_servers
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
 from app.services.tool_visibility import (
@@ -151,6 +155,12 @@ ROOM_RETRY_SECONDS = 5.0
 """How long a socket whose room subscription failed waits before listening again."""
 
 TYPING_EVERY_SECONDS = 2.0
+
+CALL_SIGNAL_MAX_CHARS = 64_000
+"""Longer than any offer an audio call makes."""
+
+CALL_SIGNALS_PER_MINUTE = 600
+"""Joining a full call takes about a hundred; past this a browser is flooding the others."""
 
 # A brief burst of queued posts can drain on reconnect. A socket or room
 # switch must not buy another window or occupy the whole database pool.
@@ -528,6 +538,11 @@ class AgentSession:
         # The conversation this socket has open, as one of the people in its
         # room (`chat_room`), and the task keeping it there.
         self._room: str | None = None
+        # The room whose call this socket is in, and how many introductions it
+        # may still send in the minute `_signals_from` began.
+        self._call: str | None = None
+        self._signals_left = 0
+        self._signals_from = float("-inf")
         # This socket's own entry in the room, beside the person's other tabs.
         self._socket = uuid4().hex
         self._room_task: asyncio.Task[None] | None = None
@@ -654,6 +669,9 @@ class AgentSession:
             text = str(data.get("text") or "").strip()
             if not text:
                 return
+            if "turn_id" in data:
+                await self._add_to_attached_turn(data, text)
+                return
             inbox = self._steering
             if inbox is None or self._turn_task is None or self._turn_task.done():
                 # The turn ended between the click and the frame: nothing left to
@@ -724,6 +742,19 @@ class AgentSession:
                     except ValueError:
                         return
                     await chat_room.typing(self._room, self.user.id, thread)
+            return
+
+        if msg_type == "call_join":
+            if await self._reauthorize():
+                await self._join_call(data.get("conversation_id"))
+            return
+
+        if msg_type == "call_leave":
+            await self._leave_call()
+            return
+
+        if msg_type == "call_signal":
+            await self._signal_call(data)
             return
 
         if msg_type == "room_message":
@@ -893,8 +924,14 @@ class AgentSession:
         """Cancel the in-flight turn task and wait for it to unwind."""
         await _cancelled(self._turn_task)
 
-    def _turn_owner(self) -> live_turn.TurnOwner:
-        return live_turn.TurnOwner(self.organization_id, self.user.id)
+    def _turn_owner(self, *, in_room: bool = False) -> live_turn.TurnOwner:
+        """Who may stop a turn or add to it: its author, or anybody in the room it is in."""
+        return live_turn.TurnOwner(self.organization_id, None if in_room else self.user.id)
+
+    async def _reads_a_room(self, conversation_id: str) -> bool:
+        """Whether this is a room, asked once this person was found to read it."""
+        async with get_db_context() as db:
+            return await RoomService(db).is_room(self.organization_id, UUID(conversation_id))
 
     async def _cancelled_turn_outcome(self, opened: list[OpenedRun]) -> tuple[bool, str | None]:
         """Confirm cancellation from the run row after the runner's terminal commit."""
@@ -922,7 +959,11 @@ class AgentSession:
         if (
             conversation_id == self._room
             and await self._still_reads(conversation_id)
-            and await live_turn.request_stop(conversation_id, token, self._turn_owner())
+            and await live_turn.request_stop(
+                conversation_id,
+                token,
+                self._turn_owner(in_room=await self._reads_a_room(conversation_id)),
+            )
         ):
             return
         await send_event(
@@ -930,6 +971,37 @@ class AgentSession:
             "turn_stop_failed",
             {"conversation_id": conversation_id, "turn_id": token},
         )
+
+    async def _add_to_attached_turn(self, data: dict[str, Any], text: str) -> None:
+        """Hand a room member's words to the agent somebody else in the room asked.
+
+        The agent reads them as that person's, not as the asker's, and works on
+        with the asker's authority alone: an addition approves nothing.
+        """
+        conversation_id = _conversation_id(data.get("conversation_id"))
+        token = data["turn_id"]
+        if (
+            conversation_id is None
+            or conversation_id != self._room
+            or not isinstance(token, str)
+            or len(token) != 32
+        ):
+            return
+        async with AsyncExitStack() as stack:
+            if (
+                len(text) <= ROOM_MESSAGE_MAX
+                and await self._admit_room_post(stack)
+                and await self._still_reads(conversation_id)
+                and await self._reads_a_room(conversation_id)
+                and await live_turn.add_note(
+                    conversation_id,
+                    token,
+                    self._turn_owner(in_room=True),
+                    f"{' '.join((self.user.full_name or self.user.email).split())}\n{text}",
+                )
+            ):
+                return
+        await send_event(self.websocket, "steer_unapplied", {"texts": [text]})
 
     async def _answer_failed(self, request_id: str, error: AppException) -> None:
         """A safe, correlated refusal; a terminal run status stays in its details."""
@@ -1753,13 +1825,25 @@ class AgentSession:
         timeline = TurnTimeline()
         self._current_timeline = timeline
 
+        # What others in the room added, as the model and the transcript read it,
+        # each with the words its author's own tab is waiting to see delivered.
+        from_room: dict[str, str] = {}
+
         async def steered(text: str) -> None:
             # Where it reached the model is where the transcript shows it.
             timeline.add_steer(text)
-            await self._emit("steer_applied", {"text": text})
+            said = {"said": from_room[text]} if text in from_room else {}
+            await self._emit("steer_applied", {"text": text, **said})
 
         steering = SteeringInbox(on_applied=steered)
         self._steering = steering
+
+        def room_note(note: str) -> None:
+            name, _, said = note.partition("\n")
+            labelled = f"{name} (also in this room): {said}"
+            from_room[labelled] = said
+            steering.add(labelled)
+
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
         opened: list[OpenedRun] = []
@@ -1795,7 +1879,11 @@ class AgentSession:
             )
             if self.current_conversation_id is not None:
                 self._live = self.current_conversation_id
-                self._live_turn = await live_turn.begin(self._live, owner=self._turn_owner())
+                self._live_turn = await live_turn.begin(
+                    self._live, owner=self._turn_owner(in_room=self._turn_room)
+                )
+                if self._live_turn is not None and self._turn_room:
+                    self._live_turn.hear = room_note
                 await self._enter_room(self._live)
                 if self._live_turn is not None and handover is not None:
                     await live_turn.publish(
@@ -1892,6 +1980,7 @@ class AgentSession:
                     else []
                 )
                 passing = await self._passing(db, agent_id, data, handovers_left)
+                polling = RoomPollTool() if self._turn_room else None
 
                 frames = RunFrames(
                     emit=self._frame,
@@ -1951,6 +2040,7 @@ class AgentSession:
                     steering=steering,
                     visual_reports=visual_reports,
                     pass_turn=passing,
+                    room_poll=polling,
                 )
             # `turn.output` is what the run *ended* with; a turn that parked ended
             # with nothing, so its words are on the timeline (#509).
@@ -1985,6 +2075,11 @@ class AgentSession:
                 # The save was attempted, so `finally` must not retry an uncertain
                 # write. A failure is reported below, before the turn completes.
                 answered = True
+                if assistant_msg_id is not None and polling is not None and polling.asked:
+                    async with get_db_context() as db:
+                        await RoomActivityService(db).attach_poll(
+                            UUID(assistant_msg_id), polling.asked
+                        )
                 if assistant_msg_id is not None:
                     await self._remember_context(turn, through_message_id=assistant_msg_id)
                 if turn.run_id is not None and not turn.parked and not turn.questions:
@@ -2159,12 +2254,19 @@ class AgentSession:
                     )
             finally:
                 stopped = self._cancelled_turn is not None and self._cancelled_turn[0]
-                await self._end_live_turn(steering, finished_run_id, stopped=stopped)
+                await self._end_live_turn(
+                    steering, finished_run_id, stopped=stopped, from_room=from_room
+                )
 
         return _Answered(finished=False, passed=None)
 
     async def _end_live_turn(
-        self, steering: SteeringInbox, finished_run_id: str | None, *, stopped: bool
+        self,
+        steering: SteeringInbox,
+        finished_run_id: str | None,
+        *,
+        stopped: bool,
+        from_room: Collection[str] = (),
     ) -> None:
         """Close the turn this socket was writing: its trace, and what it held for it."""
         if self._live_turn is not None:
@@ -2177,7 +2279,8 @@ class AgentSession:
         self._current_timeline = None
         self._steering = None
         self._visual_reports = None
-        late = steering.unapplied()
+        # Another member's late note is theirs to send again; their own tab still holds it.
+        late = [text for text in steering.unapplied() if text not in from_room]
         if late:
             # Sent after the agent's last request, so no request carried them.
             # Handed back rather than dropped: the client sends them as the
@@ -2881,7 +2984,118 @@ class AgentSession:
             return
         self._room_task = asyncio.create_task(self._in_room(conversation_id))
 
+    async def _join_call(self, raw: object) -> None:
+        """Take part in the voice call of a room this person is in.
+
+        The answer names the browsers already there, and this one offers itself to
+        each: only the newcomer offers, so no two offers cross.
+        """
+        conversation_id = _conversation_id(raw)
+        if conversation_id is None or self._closed:
+            return
+        if self._call is not None and self._call != conversation_id:
+            await self._leave_call()
+        room_id = UUID(conversation_id)
+        # In the room first, so nobody's reply is announced before this listens.
+        await self._enter_room(conversation_id)
+        try:
+            async with get_db_context() as db:
+                ctx = await self._chat_context(db)
+                peers = await RoomCallService(db).join(ctx, room_id, self._socket)
+                people = await conversation_repo.users_by_id(db, set(peers.values()))
+        except AppException as refused:
+            await send_event(
+                self.websocket,
+                "call_refused",
+                {"conversation_id": conversation_id, "message": refused.message},
+            )
+            return
+        self._call = conversation_id
+        if self._closed:
+            # The tab went while joining, after `shutdown` looked for a call.
+            await self._leave_call()
+            return
+        await chat_room.call_joined(conversation_id, self.user.id, self._socket)
+        await send_event(
+            self.websocket,
+            "call_joined",
+            {
+                "conversation_id": conversation_id,
+                "peers": [
+                    {"peer": peer, "person": ChatPerson.of(people[one]).model_dump(mode="json")}
+                    for peer, one in peers.items()
+                    if one in people
+                ],
+                "ice_servers": [
+                    server.model_dump(mode="json", exclude_none=True) for server in ice_servers()
+                ],
+            },
+        )
+
+    async def _leave_call(self) -> None:
+        """Hang up, whether the person asked to, left the room or lost their place in it."""
+        call, self._call = self._call, None
+        if call is None:
+            return
+        async with get_db_context() as db:
+            await RoomCallService(db).leave(self.organization_id, UUID(call), self._socket)
+
+    async def _signal_call(self, data: dict[str, Any]) -> None:
+        """Pass this browser's connection details to one other in the same call."""
+        to, signal = data.get("to"), data.get("signal")
+        if (
+            self._call is None
+            or not isinstance(to, str)
+            or not isinstance(signal, dict)
+            or len(json.dumps(signal)) > CALL_SIGNAL_MAX_CHARS
+        ):
+            return
+        now = time.monotonic()
+        if now - self._signals_from >= 60:
+            self._signals_from, self._signals_left = now, CALL_SIGNALS_PER_MINUTE
+        if self._signals_left <= 0:
+            return
+        self._signals_left -= 1
+        await chat_room.call_signal(self._call, sender=self._socket, to=to, signal=signal)
+
+    async def _hear_call(self, conversation_id: str, event: dict[str, Any]) -> None:
+        """Pass on what the call says to this browser: who came, who went, a peer's details."""
+        if event["type"] == chat_room.CALL_SIGNAL:
+            await send_event(
+                self.websocket,
+                chat_room.CALL_SIGNAL,
+                {
+                    "conversation_id": conversation_id,
+                    "from": event.get("sender"),
+                    "signal": event.get("signal"),
+                },
+            )
+            return
+        by = _wire_uuid(event.get("by"))
+        person = None
+        if by is not None:
+            async with get_db_context() as db:
+                person = (await conversation_repo.users_by_id(db, {by})).get(by)
+        await send_event(
+            self.websocket,
+            chat_room.CALL_PEER,
+            {
+                "conversation_id": conversation_id,
+                "peer": event.get("peer"),
+                "person": None if person is None else ChatPerson.of(person).model_dump(mode="json"),
+            },
+        )
+
+    def _concerns_call(self, event: dict[str, Any]) -> bool:
+        """Whether an event of the room's call is for this browser: in the call, and not its own."""
+        if self._call is None:
+            return False
+        if event["type"] == chat_room.CALL_SIGNAL:
+            return event.get("to") == self._socket
+        return event.get("peer") != self._socket
+
     async def _leave_room(self) -> None:
+        await self._leave_call()
         room, task = self._room, self._room_task
         self._room, self._room_task = None, None
         # Wound down before anything else: its heartbeat, cancelled and not
@@ -2934,6 +3148,13 @@ class AgentSession:
     async def _lose_room_access(self, conversation_id: str) -> None:
         # Clear the subscription first so the writer's cleanup cannot rejoin it.
         self._room = self._room_task = None
+        if self._call is not None:
+            await self._leave_call()
+            await send_event(
+                self.websocket,
+                "call_refused",
+                {"conversation_id": conversation_id, "message": "You are no longer in this room"},
+            )
         if self.current_conversation_id == conversation_id:
             await self._cancel_turn()
         await self._stop_following()
@@ -2945,11 +3166,14 @@ class AgentSession:
             departure = event["type"] == chat_room.MEMBER_LEFT
             if departure and event["by"] != str(self.user.id):
                 continue
-            # Only typing and heartbeat notices can reuse a recent check.
+            in_call = event["type"] in (chat_room.CALL_PEER, chat_room.CALL_SIGNAL)
+            if in_call and not self._concerns_call(event):
+                continue
+            # Only typing, heartbeat and call notices can reuse a recent check.
             # A departure also interrupts the active turn follower immediately.
             check = (
                 self._reads_lately
-                if event["type"] in (chat_room.PRESENCE, chat_room.TYPING)
+                if in_call or event["type"] in (chat_room.PRESENCE, chat_room.TYPING)
                 else self._still_reads
             )
             if not await check(conversation_id):
@@ -2960,6 +3184,12 @@ class AgentSession:
                 continue
             if event["type"] == chat_room.PRESENCE:
                 await self._send_presence(conversation_id)
+            elif in_call:
+                await self._hear_call(conversation_id, event)
+            elif event["type"] == chat_room.ACTIVITY:
+                await send_event(
+                    self.websocket, chat_room.ACTIVITY, {"conversation_id": conversation_id}
+                )
             elif event["type"] == chat_room.NEXT_STEPS:
                 await send_event(
                     self.websocket,
@@ -3063,6 +3293,8 @@ class AgentSession:
         while True:
             await asyncio.sleep(chat_room.HEARTBEAT_SECONDS)
             await chat_room.join(conversation_id, self.user.id, self._socket)
+            if self._call == conversation_id:
+                await chat_room.call_join(conversation_id, self.user.id, self._socket)
 
     async def _send_typing(
         self, conversation_id: str, by: object, thread_id: str | None = None
@@ -3140,7 +3372,10 @@ class AgentSession:
         or the person may no longer read it.
         """
         attached = {"conversation_id": conversation_id}
-        owns_turn = await live_turn.may_stop(conversation_id, token, self._turn_owner())
+        in_room = await self._reads_a_room(conversation_id)
+        owns_turn = await live_turn.may_stop(
+            conversation_id, token, self._turn_owner(in_room=in_room)
+        )
         if owns_turn:
             attached["turn_id"] = token
         await send_event(self.websocket, "turn_attached", attached)

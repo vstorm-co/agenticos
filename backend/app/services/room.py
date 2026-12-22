@@ -181,6 +181,58 @@ class RoomService:
         self._announce(room)
         return await self._read(ctx, room)
 
+    async def direct(self, ctx: AuthContext, user_id: UUID) -> RoomRead:
+        """The conversation this person has with one colleague, begun if there is none.
+
+        A private room of exactly two: neither owns it, so nobody can rename it, open
+        it or put a third person in. There is one per pair, whoever writes first.
+
+        Raises:
+            BadRequestError: They named themselves or somebody outside the organization.
+            RateLimitError: Too many begun by this person or the organization.
+        """
+        me = ctx.subject_id
+        if user_id == me:
+            raise refused_field("user_id", "Choose somebody else")
+        await rate_limit.require_write_budget(
+            surface="room_direct",
+            organization_id=ctx.organization_id,
+            user_id=me,
+            member_limit=rate_limit.Limit(attempts=30),
+            organization_limit=rate_limit.Limit(attempts=300),
+        )
+        pair = sorted([me, user_id])
+        await self._require_colleagues(ctx, pair, field="user_id")
+        key = ":".join(str(one) for one in pair)
+        room = await room_repo.direct(self.db, organization_id=ctx.organization_id, key=key)
+        if room is None:
+            people = await conversation_repo.users_by_id(self.db, pair)
+            try:
+                async with self.db.begin_nested():
+                    room = await room_repo.create_direct(
+                        self.db,
+                        organization_id=ctx.organization_id,
+                        key=key,
+                        title=", ".join(ChatPerson.of(people[one]).name for one in pair)[:255],
+                    )
+            except IntegrityError:
+                # The other person began it at the same moment.
+                room = await room_repo.direct(self.db, organization_id=ctx.organization_id, key=key)
+                if room is None:
+                    raise
+        # Somebody who left the organization and came back finds the conversation again.
+        joined = await conversation_member_repo.add(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=room.id,
+            roles=dict.fromkeys(pair, MEMBER),
+        )
+        if room.is_archived:
+            room = await room_repo.update(self.db, room, values={"is_archived": False})
+        if joined:
+            self._announce(room)
+        return await self._read(ctx, room)
+
     async def list_rooms(
         self,
         ctx: AuthContext,
@@ -376,6 +428,8 @@ class RoomService:
         room, member = await self._visible(ctx, room_id)
         if member is None:
             raise _missing(room_id)
+        if room.direct_key is not None:
+            raise BadRequestError(message="A conversation between two people cannot be left")
         await self._step_out(room, member)
 
     async def remove_message(
@@ -661,9 +715,12 @@ class RoomService:
             return
         await self._remove(current)
         self._announce(room)
-        if current.role != OWNER:
+        if current.role != OWNER and room.direct_key is None:
             return
         heir = await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
+        if heir is not None and room.direct_key is not None:
+            # Nobody owns a conversation between two; the one left keeps reading it.
+            return
         if heir is not None:
             await conversation_member_repo.set_role(self.db, heir, role=OWNER)
         else:
@@ -723,6 +780,34 @@ class RoomService:
         if first is None or first.role != "assistant":
             return None
         return first.agent_id
+
+    async def entered(
+        self, ctx: AuthContext, room_id: UUID, *, writing: bool = False
+    ) -> Conversation:
+        """The room, for one of its members and nobody else.
+
+        `writing` also refuses an archived room, whose members only read it, and
+        charges the change to the member's and the organization's budget.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it.
+            BadRequestError: They mean to change a room that is archived.
+            RateLimitError: Too many changes by the member or the organization.
+        """
+        room, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        if writing:
+            if room.is_archived:
+                raise BadRequestError(message="This room is archived", details={"room_id": room.id})
+            await rate_limit.require_write_budget(
+                surface="room_activity",
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                member_limit=rate_limit.Limit(attempts=60),
+                organization_limit=rate_limit.Limit(attempts=600),
+            )
+        return room
 
     async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
         room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
@@ -786,6 +871,12 @@ class RoomService:
         roles = await conversation_member_repo.roles_of(
             self.db, user_id=ctx.subject_id, conversation_ids=ids
         )
+        others = await room_repo.others_in_direct(
+            self.db, room_ids=list(roles), user_id=ctx.subject_id
+        )
+        read_at = await conversation_repo.read_times(
+            self.db, user_id=ctx.subject_id, conversation_ids=list(roles)
+        )
         news = await room_repo.news(self.db, user_id=ctx.subject_id, room_ids=list(roles))
         # Validated rather than constructed: the columns are plain strings, and
         # the CHECKs that keep them to the schema's literals are the database's.
@@ -793,14 +884,21 @@ class RoomService:
             RoomRead.model_validate(
                 {
                     "id": room.id,
-                    "name": room.title,
+                    # Each of the two sees the other's name, as it is now.
+                    "name": ChatPerson.of(others[room.id]).name
+                    if room.id in others
+                    else room.title,
                     "description": room.description,
                     "visibility": room.visibility,
                     "is_archived": room.is_archived,
                     "member_count": counts.get(room.id, 0),
                     "my_role": roles.get(room.id),
                     "unread_count": news.get(room.id, (0, False))[0],
-                    "mentioned": news.get(room.id, (0, False))[1],
+                    # Everything written directly to somebody is for them.
+                    "mentioned": news.get(room.id, (0, False))[1]
+                    or (room.id in others and room.id in news),
+                    "direct": ChatPerson.of(others[room.id]) if room.id in others else None,
+                    "last_read_at": read_at.get(room.id),
                     "created_at": room.created_at,
                     "updated_at": room.updated_at,
                 }

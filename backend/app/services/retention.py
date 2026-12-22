@@ -61,6 +61,7 @@ from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.authz import PrincipalService
 from app.services.sandbox_workspace import SandboxWorkspaceService
+from app.services.tasks import TaskService
 
 if TYPE_CHECKING:
     from app.db.models.organization import Organization
@@ -455,9 +456,12 @@ class RetentionService:
                 self.db, organization_id=organization_id, storage_paths=paths
             )
             workspaces = SandboxWorkspaceService(self.db)
+            tasks = TaskService(self.db)
             ctx = AuthContext.anonymous(organization_id)
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
+                # The tasks made from a room's messages, whose access was the room's.
+                await tasks.purge_scope("room", conversation_id)
             return await retention_repo.delete_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )

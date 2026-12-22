@@ -4,7 +4,7 @@ from collections.abc import Collection
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -13,6 +13,7 @@ from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message, RoomMessageHide
 from app.db.models.conversation_last_read import ConversationLastRead
+from app.db.models.user import User
 from app.repositories.conversation_member import is_member
 
 
@@ -42,7 +43,12 @@ async def creation_counts(
         await db.execute(
             select(
                 func.count(), func.count().filter(Conversation.room_creator_id == creator_id)
-            ).where(Conversation.organization_id == organization_id, Conversation.kind == "room")
+            ).where(
+                Conversation.organization_id == organization_id,
+                Conversation.kind == "room",
+                # Two people writing to each other opened no room of their own.
+                Conversation.direct_key.is_(None),
+            )
         )
     ).one()
     return row[0], row[1]
@@ -70,6 +76,58 @@ async def create(
     await db.flush()
     await db.refresh(room)
     return room
+
+
+async def direct(db: AsyncSession, *, organization_id: UUID, key: str) -> Conversation | None:
+    """The conversation of the two people `key` names, held, or `None` before their first."""
+    return await db.scalar(
+        select(Conversation)
+        .where(Conversation.organization_id == organization_id, Conversation.direct_key == key)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def create_direct(
+    db: AsyncSession, *, organization_id: UUID, key: str, title: str
+) -> Conversation:
+    room = Conversation(
+        organization_id=organization_id,
+        kind="room",
+        direct_key=key,
+        title=title,
+        visibility="private",
+    )
+    db.add(room)
+    await db.flush()
+    await db.refresh(room)
+    return room
+
+
+async def others_in_direct(
+    db: AsyncSession, *, room_ids: Collection[UUID], user_id: UUID
+) -> dict[UUID, User]:
+    """Whom this person writes with in each of these conversations that is direct.
+
+    Read from the key rather than the members, so a conversation keeps its name
+    after the other person has left the organization.
+    """
+    if not room_ids:
+        return {}
+    mine = str(user_id)
+    other = case(
+        (
+            func.split_part(Conversation.direct_key, ":", 1) == mine,
+            func.split_part(Conversation.direct_key, ":", 2),
+        ),
+        else_=func.split_part(Conversation.direct_key, ":", 1),
+    )
+    rows = await db.execute(
+        select(Conversation.id, User)
+        .join(User, cast(User.id, String) == other)
+        .where(Conversation.id.in_(list(room_ids)), Conversation.direct_key.is_not(None))
+    )
+    return dict(rows.all())
 
 
 async def get(db: AsyncSession, *, organization_id: UUID, room_id: UUID) -> Conversation | None:

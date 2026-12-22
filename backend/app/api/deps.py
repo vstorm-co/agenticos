@@ -1392,6 +1392,49 @@ def get_room_service(db: DBSession) -> RoomService:
 
 RoomSvc = Annotated[RoomService, Depends(get_room_service)]
 
+from app.services.room_activity import RoomActivityService
+
+
+def get_room_activity_service(db: DBSession) -> RoomActivityService:
+    """Create RoomActivityService instance with database session."""
+    return RoomActivityService(db)
+
+
+RoomActivitySvc = Annotated[RoomActivityService, Depends(get_room_activity_service)]
+
+
+from app.services.room_tasks import RoomTaskService
+
+
+def get_room_task_service(db: DBSession) -> RoomTaskService:
+    """Create RoomTaskService instance with database session."""
+    return RoomTaskService(db)
+
+
+RoomTaskSvc = Annotated[RoomTaskService, Depends(get_room_task_service)]
+
+
+from app.services.room_schedule import RoomScheduleService
+
+
+def get_room_schedule_service(db: DBSession) -> RoomScheduleService:
+    """Create RoomScheduleService instance with database session."""
+    return RoomScheduleService(db)
+
+
+RoomScheduleSvc = Annotated[RoomScheduleService, Depends(get_room_schedule_service)]
+
+
+from app.services.room_call import RoomCallService
+
+
+def get_room_call_service(db: DBSession) -> RoomCallService:
+    """Create RoomCallService instance with database session."""
+    return RoomCallService(db)
+
+
+RoomCallSvc = Annotated[RoomCallService, Depends(get_room_call_service)]
+
 
 def get_streaming_virtual_table_service(db: StreamingDBSession) -> VirtualTableService:
     """The table service for a CSV export, and nothing else.

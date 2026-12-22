@@ -1806,6 +1806,16 @@ include = [
     "app/services/room.py",
     "app/services/room_link.py",
     "app/api/routes/v1/rooms.py",
+    "app/db/models/room_activity.py",
+    "app/repositories/room_activity.py",
+    "app/repositories/room_call.py",
+    "app/repositories/room_schedule.py",
+    "app/schemas/room_activity.py",
+    "app/services/room_activity.py",
+    "app/services/room_call.py",
+    "app/services/room_schedule.py",
+    "app/services/room_tasks.py",
+    "app/worker/tasks/room_tasks.py",
 ]
 # Mirrors `[tool.coverage.run] omit` - one definition of "ours", asserted equal
 # by tests/test_coverage_gate.py.
@@ -3049,6 +3059,16 @@ include = [
     "app/services/room.py",
     "app/services/room_link.py",
     "app/api/routes/v1/rooms.py",
+    "app/db/models/room_activity.py",
+    "app/repositories/room_activity.py",
+    "app/repositories/room_call.py",
+    "app/repositories/room_schedule.py",
+    "app/schemas/room_activity.py",
+    "app/services/room_activity.py",
+    "app/services/room_call.py",
+    "app/services/room_schedule.py",
+    "app/services/room_tasks.py",
+    "app/worker/tasks/room_tasks.py",
 ]
 branch = true
 omit = [

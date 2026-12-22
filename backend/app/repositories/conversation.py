@@ -57,6 +57,7 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.message_reaction import MessageReaction
 from app.db.models.resource_grant import Visibility
+from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
 from app.repositories.conversation_member import is_member
@@ -3246,6 +3247,9 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
     )
     await db.execute(sql_delete(MessageReaction).where(MessageReaction.message_id.in_(ids)))
     await db.execute(sql_delete(ToolCall).where(ToolCall.message_id.in_(ids)))
+    # A pin quotes the message and a poll asks it: neither outlives its words.
+    await db.execute(sql_delete(RoomMark).where(RoomMark.message_id.in_(ids)))
+    await db.execute(sql_delete(RoomPoll).where(RoomPoll.message_id.in_(ids)))
     for row in messages:
         row.room_removed = True
         row.content = ""

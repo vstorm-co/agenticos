@@ -151,6 +151,13 @@ class _Store:
     async def rpush(self, key: str, value: str) -> None:
         self.lists.setdefault(key, []).append(value)
 
+    async def lpop(self, key: str, count: int) -> list[str] | None:
+        if self.fail:
+            raise ConnectionError("redis went away")
+        waiting = self.lists.get(key, [])
+        self.lists[key] = waiting[count:]
+        return waiting[:count] or None
+
     async def ltrim(self, key: str, start: int, _end: int) -> None:
         self.lists[key] = self.lists[key][start:]
 
@@ -194,6 +201,14 @@ def one_agent_per_chat(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "app.services.agent_session.ChatParticipantService", MagicMock(return_value=service)
     )
+
+
+@pytest.fixture(autouse=True)
+def not_a_room(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """The chats followed here are one person's, unless a test says it is a room."""
+    room = AsyncMock(return_value=False)
+    monkeypatch.setattr("app.services.agent_session.AgentSession._reads_a_room", room)
+    return room
 
 
 @pytest.fixture
@@ -1012,6 +1027,56 @@ class TestFollowingFromAnotherSocket:
         finally:
             store.fail = False
             await live_turn.end(turn)
+
+    async def test_any_member_stops_a_rooms_turn_and_adds_to_it(
+        self, store: _Store, not_a_room: AsyncMock
+    ) -> None:
+        not_a_room.return_value = True
+        writer, member = _session(), _session()
+        member.organization_id = writer.organization_id
+        member._room = CONVERSATION
+        heard: asyncio.Queue[str] = asyncio.Queue()
+        started: asyncio.Queue[live_turn.Turn] = asyncio.Queue()
+
+        async def write() -> None:
+            turn = await live_turn.begin(CONVERSATION, owner=writer._turn_owner(in_room=True))
+            assert turn is not None
+            turn.hear = heard.put_nowait
+            started.put_nowait(turn)
+            try:
+                await asyncio.Event().wait()
+            finally:
+                await live_turn.end(turn)
+
+        writing = asyncio.create_task(write())
+        async with asyncio.timeout(3):
+            turn = await started.get()
+            frame = {"conversation_id": CONVERSATION, "turn_id": turn.token}
+            admitted = AsyncMock(return_value=True)
+            with (
+                patch.object(member, "_still_reads", admitted),
+                patch.object(member, "_admit_room_post", admitted),
+            ):
+                await member.handle_frame({"type": "steer", "text": "In euros", **frame})
+                assert (await heard.get()).endswith("\nIn euros")
+                await member.handle_frame({"type": "stop", **frame})
+            with pytest.raises(asyncio.CancelledError):
+                await writing
+        assert _sent_events(member) == []
+        assert store.lists.get(turn.key("notes")) is None
+
+    async def test_a_note_for_no_turn_or_without_redis_is_refused(self, store: _Store) -> None:
+        owner = live_turn.TurnOwner(uuid4(), None)
+        assert not await live_turn.add_note(CONVERSATION, "a" * 32, owner, "x")
+        turn = await live_turn.begin(CONVERSATION, owner=owner)
+        assert turn is not None
+        turn.hear = lambda _note: None
+        store.fail = True
+        await live_turn._hear_notes(turn)
+        with patch.object(store, "pipeline", side_effect=ConnectionError("away")):
+            assert not await live_turn.add_note(CONVERSATION, turn.token, owner, "x")
+        store.fail = False
+        await live_turn.end(turn)
 
     @pytest.mark.parametrize("denial", ["reader", "other_tenant", "revoked", "stale", "other_room"])
     async def test_only_the_current_owner_can_stop_the_exact_turn(

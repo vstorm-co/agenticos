@@ -117,8 +117,21 @@ class RoomRead(BaseSchema):
     mentioned: bool = Field(
         default=False, description="Whether one of those unread messages names the reader"
     )
+    direct: ChatPerson | None = Field(
+        default=None,
+        description="The other person, where this is a conversation between two; null for a room",
+    )
+    last_read_at: datetime | None = Field(
+        default=None, description="When the reader last opened it; null before the first time"
+    )
     created_at: datetime
     updated_at: datetime | None = None
+
+
+class RoomDirect(BaseSchema):
+    """Whom to write to directly."""
+
+    user_id: UUID
 
 
 class RoomList(BaseSchema):

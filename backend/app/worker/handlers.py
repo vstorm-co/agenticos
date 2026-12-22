@@ -80,6 +80,7 @@ def production() -> Handlers:
         proactive_tasks,
         rag_tasks,
         report_tasks,
+        room_tasks,
         run_tasks,
         session_tasks,
         skill_check_tasks,
@@ -115,6 +116,7 @@ def production() -> Handlers:
                 _each_tick(event_source_tasks.cleanup_source_deliveries),
             ),
             Handler(jobs.WAKE_TASK, task_tasks.wake_task),
+            Handler(jobs.SEND_ROOM_POST, room_tasks.send_room_post),
             Handler(jobs.DELIVER_ROUTINE_ANSWER, trigger_tasks.deliver_routine_answer),
             Handler(
                 jobs.PROVISION_CONVERSATION_ENVIRONMENT,

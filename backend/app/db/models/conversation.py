@@ -86,6 +86,18 @@ class Conversation(Base, TimestampMixin):
             " AND (visibility IS NULL OR visibility IN ('open', 'private'))",
             name="ck_conversation_room_shape",
         ),
+        # Two people have one direct conversation, whoever opens it first.
+        Index(
+            "uq_conversation_direct_key",
+            "organization_id",
+            "direct_key",
+            unique=True,
+            postgresql_where=text("direct_key IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "direct_key IS NULL OR (kind = 'room' AND visibility = 'private')",
+            name="ck_conversation_direct",
+        ),
         # Conflicts on private names would reveal rooms to non-members.
         Index(
             "uq_conversation_room_name",
@@ -177,7 +189,8 @@ class Conversation(Base, TimestampMixin):
         String(16), nullable=False, default="chat", server_default="chat"
     )
     """`chat` for a person's conversation with agents, `room` for one people share
-    by membership (#3902), `direct` for a direct message (Part 3). A room has no
+    by membership (#3902), two people writing directly included (`direct_key`).
+    `direct` is unused. A room has no
     `user_id`: who owns it is its `owner` members, so it outlives its creator."""
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     """What a room is for, shown where people find it. Rooms only."""
@@ -185,6 +198,11 @@ class Conversation(Base, TimestampMixin):
     """A room's `open` (anyone in the organization may find and join it) or
     `private` (members add people). Null for everything that is not a room.
     Either way only members read and write it."""
+    direct_key: Mapped[str | None] = mapped_column(String(73), nullable=True)
+    """The two people of a direct conversation, ids in order; null for a room.
+
+    A direct conversation is a private room of two, so everything that decides who
+    reads a room, and keeps what is said there out of traces, holds for it unchanged."""
     work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
 
