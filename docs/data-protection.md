@@ -534,11 +534,12 @@ content: no message text, no document, no secret value and no hint of one, and
 a setting holding a credential is reported as set or unset rather than printed.
 
 `--older-than` is the retention period under consideration, in days, and the
-last column of its retention table counts what is older than it. The daily
+last column of its retention table counts the rows created before it. The daily
 `apply-retention` job already sweeps each organization by its own
-[retention](governance.md#retention) periods, so a row still counted belongs to
-an organization with a longer period or none, or is one the sweep keeps on
-purpose. The table's note names the stores the sweep reaches.
+[retention](governance.md#retention) periods, measuring some classes from their
+last activity rather than their creation, and no sweep reaches `embed_visitors`
+or `app_admin_audit_logs`. So a row counted there is not necessarily one a
+period would remove; the table's note says which stores the sweep reaches.
 
 Its last section counts the bytes no row names any more. Deleting a conversation
 or an account now unlinks their attachments after the commit, so that path no

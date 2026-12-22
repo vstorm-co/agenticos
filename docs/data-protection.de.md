@@ -1,5 +1,5 @@
 ---
-source_sha: "e02d211d2081"
+source_sha: "4ad98b43b3f5"
 ---
 
 # Datenschutz { #data-protection }
@@ -586,11 +586,13 @@ keinen Hinweis darauf, und eine Einstellung, die ein Zugangsdatum hält, wird al
 gesetzt oder ungesetzt gemeldet statt ausgegeben.
 
 `--older-than` ist die betrachtete Aufbewahrungsfrist in Tagen, und die letzte
-Spalte seiner Aufbewahrungstabelle zählt, was älter ist als sie. Der tägliche Job
-`apply-retention` bereinigt bereits jede Organisation nach ihren eigenen
-[Aufbewahrungsfristen](governance.md#retention), also gehört eine noch gezählte
-Zeile einer Organisation mit längerer oder ohne Frist, oder der Sweep behält sie
-absichtlich. Die Notiz der Tabelle nennt die Speicher, die der Sweep erreicht.
+Spalte seiner Aufbewahrungstabelle zählt die Zeilen, die davor angelegt wurden.
+Der tägliche Job `apply-retention` bereinigt bereits jede Organisation nach
+ihren eigenen [Aufbewahrungsfristen](governance.md#retention), misst einige
+Klassen ab der letzten Aktivität statt ab der Anlage, und `embed_visitors` und
+`app_admin_audit_logs` erreicht kein Sweep. Eine dort gezählte Zeile ist also
+nicht unbedingt eine, die eine Frist entfernen würde; die Notiz der Tabelle
+sagt, welche Speicher der Sweep erreicht.
 
 Sein letzter Abschnitt zählt die Bytes, die keine Zeile mehr benennt. Das Löschen
 einer Konversation oder eines Kontos löst deren Anhänge jetzt nach dem Commit, so

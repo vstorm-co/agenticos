@@ -1,5 +1,5 @@
 ---
-source_sha: "e02d211d2081"
+source_sha: "4ad98b43b3f5"
 ---
 
 # Protección de datos { #data-protection }
@@ -571,11 +571,13 @@ pista de uno, y un ajuste que guarda una credencial se informa como definido o n
 definido en vez de imprimirse.
 
 `--older-than` es el periodo de retención que se está considerando, en días, y
-la última columna de su tabla de retención cuenta lo que es más antiguo que él. La tarea diaria `apply-retention` ya limpia cada
-organización según sus propios periodos de [retención](governance.md#retention),
-así que una fila que sigue contada pertenece a una organización con un periodo
-más largo o sin periodo, o es una que el sweep conserva a propósito. La nota de
-la tabla nombra los almacenes a los que llega el sweep.
+la última columna de su tabla de retención cuenta las filas creadas antes. La
+tarea diaria `apply-retention` ya limpia cada organización según sus propios
+periodos de [retención](governance.md#retention), midiendo algunas clases desde
+su última actividad y no desde su creación, y ningún sweep llega a
+`embed_visitors` ni a `app_admin_audit_logs`. Así que una fila contada ahí no es
+necesariamente una que un periodo eliminaría; la nota de la tabla dice a qué
+almacenes llega el sweep.
 
 Su última sección cuenta los bytes que ya no nombra ninguna fila. Borrar una
 conversación o una cuenta desvincula ahora sus adjuntos tras el commit, así que

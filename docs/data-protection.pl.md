@@ -1,5 +1,5 @@
 ---
-source_sha: "e02d211d2081"
+source_sha: "4ad98b43b3f5"
 ---
 
 # Ochrona danych { #data-protection }
@@ -552,11 +552,12 @@ podpowiedzi, a ustawienie trzymające poświadczenie jest raportowane jako
 ustawione albo nieustawione, nie wypisywane.
 
 `--older-than` to rozważany okres retencji, w dniach, a ostatnia kolumna jego
-tabeli retencji liczy to, co jest od niego starsze. Codzienne zadanie `apply-retention` już czyści każdą organizację
-według jej własnych okresów [retencji](governance.md#retention), więc wiersz,
-który nadal jest liczony, należy do organizacji z dłuższym okresem albo bez
-okresu, albo sweep zostawia go celowo. Notka tabeli wymienia magazyny, do
-których sweep sięga.
+tabeli retencji liczy wiersze utworzone wcześniej. Codzienne zadanie
+`apply-retention` już czyści każdą organizację według jej własnych okresów
+[retencji](governance.md#retention), część klas mierząc od ostatniej aktywności,
+a nie od utworzenia, a `embed_visitors` i `app_admin_audit_logs` nie czyści
+żaden sweep. Wiersz liczony w tej kolumnie nie musi więc być tym, który okres by
+usunął; notka tabeli mówi, do których magazynów sweep sięga.
 
 Jego ostatnia sekcja liczy bajty, których nie nazywa już żaden wiersz. Usunięcie
 konwersacji albo konta odpina teraz ich załączniki po commicie, więc ta ścieżka

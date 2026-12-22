@@ -488,7 +488,7 @@ class TestRetention:
             "memory": "agent memory",
             "knowledge_documents": "uploaded documents",
             "artifacts": "published pages",
-            "audit": "audit entries are never swept",
+            "audit": "audit entries",
         }
 
         section = await _retention(_db(counts=[0] * 18), older_than_days=365)
@@ -497,6 +497,10 @@ class TestRetention:
         assert all(phrase in section.note for phrase in named.values())
         assert "apply-retention" in section.note
         assert "each organization" in section.note
+        assert "No sweep reaches audit entries, embed_visitors or app_admin_audit_logs" in (
+            section.note
+        )
+        assert "last activity" in section.note
         assert "Nothing here is swept" not in section.note
 
     async def test_an_empty_store_counts_as_zero_rather_than_none(self) -> None:
