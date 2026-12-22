@@ -144,6 +144,27 @@ async def test_files_at_one_place_are_named_and_each_can_be_read(world: World) -
     assert "As a PDF" in await _read(world, "r2.pdf")
 
 
+async def test_an_older_edition_in_several_files_is_asked_for_again_with_its_edition(
+    world: World,
+) -> None:
+    pdf = await _add(world, "r1.pdf", ["Old, as a PDF"])
+    docx = await _add(world, "r1.docx", ["Old, as a Word file"])
+    new = await _add(world, "r2.pdf", ["New"])
+    asked = change("House rules", [pdf, docx, new])
+    asked.groups[0].files[1].position = 1
+    async with world.factory() as db:
+        from app.services.document_group import DocumentGroupService
+
+        service = DocumentGroupService(db)
+        preview = await service.preview(world.ctx, world.kb.id, asked)
+        await service.save(world.ctx, world.kb.id, confirmed(preview, asked))
+        await db.commit()
+    told = await _read(world, "House rules", edition="r1")
+    # Without the edition, the name of an older file reads the current one.
+    assert "with the same `edition`" in told
+    assert "Old, as a Word file" in await _read(world, "r1.docx", edition="r1")
+
+
 async def test_of_files_with_one_name_the_last_added_is_read_and_said_so(world: World) -> None:
     await _add(world, "Plan.pdf", ["The first plan"])
     await _add(world, "Plan.pdf", ["The second plan"])

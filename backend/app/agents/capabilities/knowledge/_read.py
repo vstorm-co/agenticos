@@ -49,7 +49,7 @@ async def read_knowledge_document(
             found = await service.find(scopes, document, edition)
             files = _files_meant(found, document)
             if len({name_key(file.filename) for _, file in files}) > 1:
-                return _several_files(files)
+                return _several_files(files, edition)
             collection, file = max(files, key=lambda held: held[1].added_at)
             scope = expansion_scope(scopes[collection])
             assert scope is not None, "an agent's scope is never the unscoped one"
@@ -88,11 +88,13 @@ def _files_meant(found: FoundDocument, document: str) -> list[tuple[str, KnownDo
     return named or files
 
 
-def _several_files(files: Sequence[tuple[str, KnownDocument]]) -> str:
+def _several_files(files: Sequence[tuple[str, KnownDocument]], edition: str | None) -> str:
     names = dict.fromkeys(one_line(file.filename) for _, file in files)
+    # An older file's name alone finds the document, and so its current edition.
+    again = "" if edition is None else ", with the same `edition`"
     return (
         "That document is kept in several files. Call again with one of these as "
-        "`document`, exactly as written.\n\n"
+        f"`document`, exactly as written{again}.\n\n"
         + as_data("Its files", "\n".join(f"- {name}" for name in names))
     )
 
