@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "5ce6f8096d35"
 ---
 
 # Governance { #governance }
@@ -2800,7 +2800,7 @@ ellos; la página de la organización es donde se fijan los periodos por tenant.
 
 | Clase | Qué se va con ella | Medido desde |
 | --- | --- | --- |
-| Conversaciones | Mensajes, llamadas a herramientas y archivos; un lote bloqueado excluye conversaciones con runs sin terminar, y la tarea duradera de borrar archivos se confirma junto con las filas | La última actividad del hilo, para que uno al que alguien vuelve no sea viejo |
+| Conversaciones | Mensajes, llamadas a herramientas, archivos y los medios que la capability `media` descargó del historial; un lote bloqueado excluye conversaciones con runs sin terminar, y la tarea duradera de borrar archivos se confirma junto con las filas | La última actividad del hilo, para que uno al que alguien vuelve no sea viejo |
 | Runs | La fila del run, su manifiesto y sus aprobaciones de herramientas | El inicio del run |
 | Workspaces | El registro que la plataforma tiene de los archivos de un agente. Con el backend `state` la fila _es_ el almacenamiento; los archivos de un backend de sandbox los recoge el TTL del propio sandbox. Los de un proyecto se conservan mientras exista el proyecto | El último uso |
 | Aplicaciones | Una [página publicada](artifacts.md), todas sus versiones, grants y enlace público; el borrado de archivos se encola en la misma transacción | La última publicación, para que un informe que una programación vuelve a publicar no sea viejo |

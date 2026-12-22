@@ -728,10 +728,12 @@ class CleanupExternalState(Payload):
     restamps: list[Restamp]
     # Defaulted, so a job queued by a release before it existed still parses; and
     # left out of the dump when empty, so a worker from that release (whose payload
-    # forbids extra fields) still runs every cleanup that carries none. Only an
-    # organization purge carries prefixes, and only a current worker runs it.
+    # forbids extra fields) still runs every cleanup that carries none. An
+    # organization purge and the retention sweep carry prefixes, and only a
+    # current worker runs them.
     prefixes: list[str] = Field(default_factory=list, exclude_if=lambda prefixes: not prefixes)
-    """Storage prefixes removed whole - an organization's generated media (#2310)."""
+    """Storage prefixes removed whole - an organization's generated media (#2310), and
+    the media the `media` capability offloaded from an expired conversation's history."""
     required_paths: list[str] = Field(
         default_factory=list, exclude_if=lambda required_paths: not required_paths
     )

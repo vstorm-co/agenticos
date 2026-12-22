@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- The retention sweep now removes the media the `media` capability offloaded
+  from an expired conversation's history, as deleting the conversation by
+  hand does. Files earlier sweeps left behind stay in storage; the
+  data-protection report counts them among the files no row names.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
