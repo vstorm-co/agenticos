@@ -271,8 +271,9 @@ class ApprovedOutsideTheQueueError(ConfigurationError):
     capability that approves deferred calls inside the run has to record its decision
     there first, as the voice call's approval bridge does. One that approves through
     pydantic-ai alone is a composition the agent must not run with, so the run stops
-    naming it rather than parking the same call a second time. `details` names the
-    tool, the call and the approvers, never the call's arguments.
+    naming the capabilities that could have approved it rather than parking the same
+    call a second time. `details` names the tool, the call and those capabilities,
+    never the call's arguments.
     """
 
     message = "A gated tool call was approved outside the approval queue"

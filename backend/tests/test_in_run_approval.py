@@ -87,7 +87,7 @@ async def test_an_approval_from_an_in_run_reviewer_stops_the_run_naming_it() -> 
         await _agent(sent, reviewer).run("email the team", deps=_deps(channel))
 
     assert sent == []
-    assert "ApprovalReviewer" in raised.value.message
+    assert "one of: ApprovalReviewer" in raised.value.message
     assert raised.value.details == {
         "tool": "send_email",
         "tool_call_id": "call-1",
@@ -230,6 +230,20 @@ async def test_asking_again_about_a_recorded_call_records_nothing_new() -> None:
     assert len(channel.requested) == 1
 
 
+async def test_a_call_that_ran_under_standing_consent_is_recorded_again_when_asked_again() -> None:
+    """Nothing waits on a consented call, so asking again is a second execution with its own row."""
+    channel = _channel()
+    channel.standing_consent_by = uuid.uuid4()
+    assert isinstance(await channel(_request()), ApprovalGranted)
+
+    assert isinstance(
+        await channel(_request(approved_in_run=("ApprovalReviewer",))), ApprovalGranted
+    )
+
+    assert channel.parked == {}
+    assert len(channel.requested) == 2
+
+
 async def test_an_approval_outside_the_queue_with_no_named_approver_still_stops() -> None:
     channel = _channel()
     await channel(_request())
@@ -256,7 +270,9 @@ async def test_the_same_call_id_at_two_delegate_levels_parks_once_at_each() -> N
 
 def test_a_run_without_a_capability_tree_names_no_approver() -> None:
     from types import SimpleNamespace
+    from typing import cast
 
     from app.agents.capabilities.approval._capability import _deferred_call_approvers
 
-    assert _deferred_call_approvers(SimpleNamespace(root_capability=None)) == ()  # type: ignore[arg-type]
+    ctx = cast(RunContext[AgentDeps], SimpleNamespace(root_capability=None))
+    assert _deferred_call_approvers(ctx) == ()

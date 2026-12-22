@@ -24,7 +24,7 @@ Two things are versioned separately from this file and worth knowing about:
 - An agent run no longer asks a second time about a tool call that something
   else in the run already approved. The approval queue gets one entry for the
   call, not two. If an approval does not come through the approval queue, the
-  run stops and its error names the capability that gave it.
+  run stops and its error names the capabilities that could have given it.
 
 ## [1.131.0] - 2026-12-21
 

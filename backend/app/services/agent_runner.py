@@ -1760,6 +1760,8 @@ class ApprovalChannel:
         A call parks once: the run ends on it, so meeting it again in the same run
         means something re-ran it - an in-run approver, whose decision did not come
         through here. A resumed run starts with nothing parked, so its calls never match.
+        A call recorded under consent is not parked: nothing waits on it, and asking
+        again is a second execution that gets its own row.
         """
         task_id = None if delegate is None else delegate.task_id
         return any(
@@ -1839,7 +1841,11 @@ class ApprovalChannel:
 
 def _approved_outside_the_queue(request: ApprovalRequest) -> ApprovedOutsideTheQueueError:
     approvers = list(request.approved_in_run or ())
-    named = ", ".join(approvers) or "a capability other than the approval queue"
+    named = (
+        f"one of: {', '.join(approvers)}"
+        if approvers
+        else "a capability other than the approval queue"
+    )
     return ApprovedOutsideTheQueueError(
         message=(
             f"'{request.tool_name}' was approved inside the run by {named}, not through the "
