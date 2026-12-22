@@ -42,7 +42,7 @@ export function RoomWorkBar({
   return (
     <section
       aria-label={t("heading")}
-      className="bg-card border-border mb-2 space-y-2 rounded-2xl border px-3 py-2"
+      className="bg-card border-border mb-2 space-y-2 rounded-[1.25rem] border px-3 py-2"
     >
       <div className="flex min-h-8 items-center gap-2 text-sm">
         <Face agent={holder} />

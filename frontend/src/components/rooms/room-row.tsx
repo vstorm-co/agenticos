@@ -44,7 +44,7 @@ export function RowNews({ room, current }: { room: Room; current: boolean }) {
           })}
           className={cn(
             "shrink-0 rounded-full px-1.5 text-xs leading-5 font-semibold tabular-nums",
-            room.mentioned ? "bg-brand text-brand-foreground" : "bg-foreground/15 text-foreground",
+            room.mentioned ? "bg-badge text-badge-foreground" : "bg-foreground/15 text-foreground",
           )}
         >
           {room.mentioned && "@"}
@@ -77,8 +77,8 @@ export function RoomRow({
         onClick={onOpen}
         aria-current={current ? "page" : undefined}
         className={cn(
-          "hover:bg-muted/60 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 pr-9 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
-          current && "bg-muted font-medium",
+          "hover:bg-foreground/5 touch:min-h-11 flex min-h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 pr-9 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]",
+          current && "bg-accent hover:bg-accent font-medium",
           room.unread_count > 0 && !current && "font-semibold",
         )}
       >

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Ellipsis, SquarePen, type LucideIcon } from "lucide-react";
 
@@ -35,7 +35,7 @@ const AFTER = [destination("agents")];
  * The phone's navigation under the thumb: the places opened every day, a new
  * chat in the middle and the full drawer behind More.
  *
- * An open conversation has no bar: its composer owns that edge, and the chat's
+ * An open conversation or room has no bar: its composer owns that edge, and the chat's
  * own top carries the menu. While somebody types the stylesheet takes the bar
  * away with the room it holds (`[data-phone-nav]` in `globals.css`).
  */
@@ -43,11 +43,13 @@ export function PhoneNavBar() {
   const phone = usePhoneLayout();
   const pathname = stripLocale(usePathname());
   const reading = useConversationStore((state) => state.currentConversationId !== null);
+  // A room keeps its conversation in a scope of its own; the address says which is open.
+  const inRoom = useSearchParams().has("id") && pathname === ROUTES.ROOM;
   const { isOpen, open } = useSidebarStore();
   const { can } = usePermissions();
   const t = useTranslations("nav");
   const home = useTranslations("workspaceHome");
-  if (!phone || (pathname === ROUTES.CHAT && reading)) return null;
+  if (!phone || inRoom || (pathname === ROUTES.CHAT && reading)) return null;
 
   const entry = ({ labelKey, href, icon: Icon, permission, count }: (typeof BEFORE)[number]) =>
     permission && !can(permission) ? null : (

@@ -28,7 +28,7 @@ export function RoomCard({
     <section
       {...data}
       aria-label={label}
-      className="bg-card border-border mt-1 mb-2 w-full max-w-lg overflow-hidden rounded-2xl border"
+      className="bg-card border-border mt-1 mb-2 w-full max-w-lg overflow-hidden rounded-[1.25rem] border"
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <span

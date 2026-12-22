@@ -11,9 +11,13 @@ import { PhoneNavBar } from "./phone-nav-bar";
 const env = vi.hoisted(() => ({
   phone: true,
   pathname: "/agents",
+  search: "",
   can: (() => true) as (permission: string) => boolean,
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => env.pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => env.pathname,
+  useSearchParams: () => new URLSearchParams(env.search),
+}));
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => env.phone }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: env.can }) }));
 vi.mock("@/components/inbox/inbox-count", () => ({
@@ -31,6 +35,7 @@ function mount() {
 beforeEach(() => {
   env.phone = true;
   env.pathname = "/agents";
+  env.search = "";
   env.can = () => true;
   useConversationStore.setState({ currentConversationId: null });
   useSidebarStore.setState({ isOpen: false });
@@ -83,6 +88,18 @@ describe("PhoneNavBar", () => {
 
     // The conversation stays selected while the person is on another page.
     env.pathname = "/en/agents";
+    mount();
+    expect(screen.getByRole("navigation")).toBeInTheDocument();
+  });
+
+  it("gives an open room the whole edge, and comes back on the list of rooms", () => {
+    env.pathname = "/en/room";
+    env.search = "id=r1";
+    const { container, unmount } = mount();
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+
+    env.search = "";
     mount();
     expect(screen.getByRole("navigation")).toBeInTheDocument();
   });

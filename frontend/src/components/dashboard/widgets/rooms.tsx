@@ -78,7 +78,7 @@ export function RoomsWidget({ title, hint, seeAll, options }: DashboardWidgetPro
                     className={cn(
                       "shrink-0 rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
                       room.mentioned
-                        ? "bg-action text-action-foreground"
+                        ? "bg-badge text-badge-foreground"
                         : "bg-muted text-foreground",
                     )}
                   >

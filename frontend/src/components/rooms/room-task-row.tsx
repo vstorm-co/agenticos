@@ -86,7 +86,7 @@ export function RoomTaskRow({
             type="button"
             disabled={readOnly || setTaskStatus.isPending}
             aria-label={t("change", { title: task.title, status: t(`status.${task.status}`) })}
-            className="bg-control hover:bg-accent focus-visible:ring-ring touch:min-h-11 min-h-7 shrink-0 rounded-full px-2.5 text-xs focus-visible:ring-2 focus-visible:outline-none"
+            className="bg-control hover:bg-control-hover focus-visible:ring-ring touch:min-h-11 min-h-7 shrink-0 rounded-full px-2.5 text-xs focus-visible:ring-2 focus-visible:outline-none"
           >
             {t(`status.${task.status}`)}
           </button>

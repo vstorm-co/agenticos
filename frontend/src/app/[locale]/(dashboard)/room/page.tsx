@@ -93,7 +93,7 @@ function RoomWorkspace() {
         {showList && (
           <aside
             aria-label={title("heading")}
-            className="bg-sidebar-secondary flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
+            className="md:bg-sidebar-secondary flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
           >
             <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3">
               <RoomsSection

@@ -28,7 +28,7 @@ import { Perm } from "@/types/permissions";
 const ROOMS_BAND = "presence:rooms";
 
 const ICON_BUTTON =
-  "text-muted-foreground hover:text-foreground hover:bg-muted/60 touch-hit inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2";
+  "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2";
 
 /**
  * The reader's joined rooms, ordered separately from their chats.
@@ -89,7 +89,7 @@ export function RoomsSection({
             type="button"
             aria-expanded={!folded}
             onClick={() => toggle(ROOMS_BAND, folded)}
-            className="group/band text-muted-foreground hover:text-foreground hover:bg-muted/60 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+            className="group/band text-muted-foreground hover:text-foreground hover:bg-foreground/5 flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
           >
             <span className="text-foreground text-sm font-semibold">{t("heading")}</span>
             {folded && <span className="text-muted-foreground/70 tabular-nums">{mine.length}</span>}

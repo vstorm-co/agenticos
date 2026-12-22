@@ -131,7 +131,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     </DeploymentGate>
                   </MainViewport>
                 </ResponsiveChatShell>
-                <PhoneNavBar />
+                {/* It reads which room is open from the address, as the bar above does. */}
+                <Suspense fallback={null}>
+                  <PhoneNavBar />
+                </Suspense>
                 <CommandPalette />
                 <AddToAgentPrompt />
                 <OnboardingTour />
