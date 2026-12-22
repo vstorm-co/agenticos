@@ -35,7 +35,7 @@ at the repository root.
 
 Fonts
 
-Inter, Bricolage Grotesque and Geist Mono are served from src/app/fonts/ under
+Geist, Inter and Geist Mono are served from src/app/fonts/ under
 the SIL Open Font License 1.1; OFL.txt beside them carries the licence and each
 family's copyright notice.
 

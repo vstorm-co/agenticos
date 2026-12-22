@@ -78,8 +78,9 @@ export function SidebarShell({
           aria-label={collapsed ? t("newChat") : undefined}
           title={collapsed ? t("newChat") : undefined}
           className={cn(
-            buttonVariants({ variant: drawer ? "ghost" : "secondary" }),
-            collapsed ? "size-10 p-0" : "w-full justify-start gap-2.5 px-3",
+            buttonVariants({ variant: drawer ? "ghost" : "default" }),
+            collapsed ? "size-10.5 p-0" : "w-full justify-start gap-2.5 px-3.5",
+            !drawer && !collapsed && "h-10.5",
           )}
           data-tour="chat-start"
         >

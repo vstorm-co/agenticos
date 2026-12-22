@@ -10,11 +10,11 @@ test("dark Soft gives the sidebar and composer distinct surfaces by default", as
   await expect(seededChatAgent(page)).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.locator("html")).toHaveAttribute("data-palette", "soft");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(25, 25, 25)");
-  await expect(page.locator("[data-app-sidebar]")).toHaveCSS("background-color", "rgb(32, 32, 32)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(26, 27, 32)");
+  await expect(page.locator("[data-app-sidebar]")).toHaveCSS("background-color", "rgb(14, 15, 18)");
   await expect(page.locator(".composer-box:visible")).toHaveCSS(
     "background-color",
-    "rgb(48, 48, 48)",
+    "rgb(36, 38, 44)",
   );
   await page.unrouteAll({ behavior: "wait" });
 });

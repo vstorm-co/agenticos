@@ -18,12 +18,12 @@ export function InboxCount({ collapsed }: { collapsed: boolean }) {
   const label = t("inboxCount", { count: waiting });
   return collapsed ? (
     <span
-      className="bg-muted-foreground absolute top-1 right-1 h-1.5 w-1.5 rounded-full"
+      className="bg-badge ring-foreground/15 absolute top-1.5 right-1.5 size-[9px] rounded-full ring-1"
       aria-label={label}
     />
   ) : (
     <span
-      className="text-muted-foreground shrink-0 px-1 text-xs font-medium tabular-nums"
+      className="bg-badge text-badge-foreground inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums"
       aria-label={label}
     >
       {waiting}

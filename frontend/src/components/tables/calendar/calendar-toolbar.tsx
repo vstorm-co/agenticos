@@ -101,7 +101,7 @@ export function CalendarToolbar({
           </button>
         ))}
         <Tabs value={mode} onValueChange={(next) => onMode(next as CalendarMode)}>
-          <TabsList className="bg-foreground/[0.04] gap-1 rounded-lg p-1 shadow-none">
+          <TabsList className="shrink-0">
             {MODES.map((item) => (
               <TabsTrigger
                 key={item}

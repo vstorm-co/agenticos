@@ -70,7 +70,7 @@ describe("AppearanceMenu", () => {
     env.phone = phone;
     inMenu(<AccountPreferences />);
     await openSubmenu(/Appearance/);
-    expect(screen.getByRole("menuitemradio", { name: "Inter" })).toBeChecked();
+    expect(screen.getByRole("menuitemradio", { name: "Geist" })).toBeChecked();
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Serif" }));
     expect(screen.getByRole("menuitemradio", { name: "Serif" })).toBeChecked();
     expect(useThemeStore.getState().chatFont).toBe("serif");

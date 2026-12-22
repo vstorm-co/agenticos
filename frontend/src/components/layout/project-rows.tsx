@@ -58,7 +58,7 @@ export function ProjectRows({
           className={cn(
             SIDEBAR_NAV_LINK,
             "min-w-0",
-            collapsed ? "touch:min-w-10 w-9 justify-center" : "flex-1 gap-2.5 px-2.5",
+            collapsed ? "touch:min-w-10 w-10.5 justify-center" : "flex-1 gap-2.5 px-2.5",
           )}
         >
           <span className="relative shrink-0">

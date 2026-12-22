@@ -313,7 +313,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             hidden={inlineSearch}
             data-model-toolbar
           >
-            <TabsList className="min-w-0 flex-1 border-0 px-2 shadow-none" aria-label={t("model")}>
+            <TabsList className="min-w-0 flex-1 px-2" aria-label={t("model")}>
               <TabsTrigger value="catalog" aria-describedby={infoId}>
                 {t("allModels")}
               </TabsTrigger>

@@ -14418,7 +14418,7 @@
     "palette": "Odcienie",
     "chatFont": "Czcionka odpowiedzi",
     "chatFonts": {
-      "sans": "Inter",
+      "sans": "Geist",
       "serif": "Szeryfowa",
       "mono": "Mono"
     },

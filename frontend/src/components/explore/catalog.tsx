@@ -12,6 +12,7 @@ import { ArrowUpRight, Check, Pin, PinOff, UsersRound } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { SearchInput } from "@/components/ui";
+import { TAB_TRIGGER } from "@/components/ui/control-styles";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { useExplore } from "@/hooks/use-explore";
@@ -181,7 +182,7 @@ export function ExploreCatalog() {
           data-tab-indicator="line"
           role="group"
           aria-label={t("title")}
-          className="border-border flex gap-5 overflow-x-auto border-b"
+          className="flex gap-1 overflow-x-auto"
         >
           {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
             <button
@@ -190,10 +191,8 @@ export function ExploreCatalog() {
               aria-pressed={section === key}
               onClick={() => setSection(key)}
               className={cn(
-                "shrink-0 border-b-2 px-1 pb-2 text-sm font-medium",
-                key === section
-                  ? "text-foreground border-foreground"
-                  : "text-muted-foreground hover:text-foreground border-transparent",
+                TAB_TRIGGER,
+                key === section ? "bg-accent text-foreground" : "text-muted-foreground",
               )}
             >
               {t(key)}

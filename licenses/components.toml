@@ -113,11 +113,11 @@ fulfilled_by = "Debian's /usr/share/doc/fonts-*/copyright is in the image; insta
 # Bundled assets
 
 [[component]]
-name = "Inter, Bricolage Grotesque, Geist Mono (web fonts)"
-version = "Google Fonts v20, v9, v6 (frontend/src/app/fonts/README.md)"
+name = "Geist, Inter, Geist Mono (web fonts)"
+version = "Geist 1.401, Google Fonts v20 and v6 (frontend/src/app/fonts/README.md)"
 kind = "font, frontend image"
 license = "OFL-1.1"
-source = "https://fonts.google.com"
+source = "https://fonts.google.com, https://github.com/vercel/geist-font"
 status = "accepted"
 obligations = "Distribute with the licence text and each family's copyright notice; do not sell the fonts on their own; do not use the reserved font names for a modified version."
 fulfilled_by = "frontend/src/app/fonts/OFL.txt carries the licence and all three copyright notices; frontend/scripts/collect-licenses.ts copies it into the frontend image at /app/licenses/OFL.txt; the fonts are served unmodified under their own names."

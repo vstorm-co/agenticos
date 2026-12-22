@@ -99,7 +99,7 @@ they are not in this project's SBOM.
 
 | Asset | Where | Provenance |
 |---|---|---|
-| Interface fonts | `frontend/src/app/fonts/` | Inter, Bricolage Grotesque, Geist Mono, all OFL-1.1 |
+| Interface fonts | `frontend/src/app/fonts/` | Geist, Inter, Geist Mono, all OFL-1.1 |
 | Brand and provider glyphs | `frontend/src/components/brand/`, `backend/app/core/catalog/icons/` | Font Awesome, Simple Icons and hand-drawn marks; the sources are named in `NOTICE` |
 | The MCP server catalog | `backend/app/core/catalog/` | This project's own data about third-party servers, not the servers |
 | Model profile defaults | `backend/app/core/catalog/` | This project's own data; the models themselves are never shipped |

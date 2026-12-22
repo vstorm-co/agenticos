@@ -18338,7 +18338,7 @@
     "palette": "色调",
     "chatFont": "回复字体",
     "chatFonts": {
-      "sans": "Inter",
+      "sans": "Geist",
       "serif": "衬线",
       "mono": "等宽"
     },

@@ -37,8 +37,8 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
   // 900px is the workspace's docking threshold; reserve the widest list,
   // the app column and the main frame's border/inset before giving either up.
   const content = workspaceOpen ? 900 : 600;
-  const collapseConversations = chat && width !== null && width < content + 320 + 240 + 10;
-  const collapseNavigation = chat && width !== null && width < content + 48 + 240 + 10;
+  const collapseConversations = chat && width !== null && width < content + 320 + 256 + 12;
+  const collapseNavigation = chat && width !== null && width < content + 48 + 256 + 12;
   // The chat has its own column of conversations beside the navigation; the
   // full navigation would repeat in words what its icons already say, at the
   // transcript's expense, so the chat starts it on the rail at every width.
@@ -54,7 +54,12 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
         setWorkspaceOpen,
       }}
     >
-      <div ref={setShell} className="bg-sidebar flex min-h-0 flex-1" data-chat-shell>
+      <div
+        ref={setShell}
+        className="bg-sidebar flex min-h-0 flex-1"
+        data-chat-shell
+        data-tauri-drag-region
+      >
         {children}
       </div>
     </Context.Provider>

@@ -94,7 +94,7 @@ function NavLink({
         SIDEBAR_NAV_LINK,
         // One row height in both states, so collapsing the column moves no icon
         // up or down - the rail is the same list with its words taken away.
-        collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5",
+        collapsed ? "touch:min-w-10 w-10.5 justify-center" : "gap-2.5 px-2.5",
       )}
     >
       <NavIcon icon={item.icon} />
@@ -401,7 +401,7 @@ export function AppSidebar() {
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
         motionReady && !automatic && "sidebar-width-motion",
-        collapsed ? "w-14" : "w-[240px]",
+        collapsed ? "w-17" : "w-64",
       )}
     >
       {/* Native macOS window controls need their own draggable row, including

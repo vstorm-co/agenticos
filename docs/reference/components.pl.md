@@ -1,5 +1,5 @@
 ---
-source_sha: "767b18fe1f07"
+source_sha: "8912f2c898d4"
 ---
 
 # Inwentarz komponentów { #the-component-inventory }
@@ -103,7 +103,7 @@ projektu.
 
 | Zasób | Gdzie | Pochodzenie |
 |---|---|---|
-| Fonty interfejsu | `frontend/src/app/fonts/` | Inter, Bricolage Grotesque, Geist Mono, wszystkie OFL-1.1 |
+| Fonty interfejsu | `frontend/src/app/fonts/` | Geist, Inter, Geist Mono, wszystkie OFL-1.1 |
 | Glify marek i providerów | `frontend/src/components/brand/`, `backend/app/core/catalog/icons/` | Font Awesome, Simple Icons i znaki rysowane ręcznie; źródła nazywa `NOTICE` |
 | Katalog serwerów MCP | `backend/app/core/catalog/` | Własne dane tego projektu o serwerach firm trzecich, nie same serwery |
 | Domyślne profile modeli | `backend/app/core/catalog/` | Własne dane tego projektu; same modele nigdy nie są dostarczane |
