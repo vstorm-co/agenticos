@@ -24,6 +24,7 @@ from app.agents.capabilities.approval._policy import (
     approval_tool_ids,
     private_approval_fields,
     refuse_ungateable_approvals,
+    released_checks,
     tool_needs_approval,
     ungateable_tool_problems,
 )
@@ -44,6 +45,7 @@ __all__ = [
     "private_approval_fields",
     "refusal",
     "refuse_ungateable_approvals",
+    "released_checks",
     "tool_needs_approval",
     "ungateable_tool_problems",
 ]
