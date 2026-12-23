@@ -262,7 +262,7 @@ der Liste auf der Seite Skills für jeden, der diesen Skill bearbeiten darf. Ein
 Vorschlag für einen neuen Skill erscheint für jeden, der `skills:create` hält.
 Niemand sonst kann ihn auflisten oder öffnen:
 
-- **Review** öffnet die vorgeschlagenen Anweisungen, den Vergleich mit dem aktuellen
+- **Prüfen** (Review) öffnet die vorgeschlagenen Anweisungen, den Vergleich mit dem aktuellen
   Skill und die Referenzdateien. **Aktualisierung anwenden** speichert sofort eine
   neue Version. Agents dieser Linie verwenden sie beim nächsten Run. Tests sind
   optional; fehlende Testfragen blockieren die Übernahme nicht.
@@ -320,7 +320,7 @@ gelesen haben: Eine seitdem umgeschriebene Änderung - durch eine spätere Runde
 oder eine neue Anfrage - wird mit „The proposal changed since you opened it“
 abgelehnt, und von zwei gleichzeitig getroffenen Entscheidungen zählt nur eine.
 Ein Skill, den der Agent neu geschrieben hat, hat noch keine Agents, also legt
-**Apply** ihn sofort an.
+**Übernehmen** (Apply) ihn sofort an.
 
 ## Eine Änderung auf jedem Agent prüfen { #checking-a-change-on-every-agent }
 
@@ -518,7 +518,7 @@ bei einer Aktualisierung aus der Bibliothek und bei einer angewendeten Änderung
 dem Workspace eines Agents oder vom [Authoring-Assistenten](authoring.md#skills).
 Eine neue Kategorie allein erzeugt keine, weil kein Agent sie liest.
 
-**History** auf der Skill-Seite listet die Versionen, die neueste zuerst. Jede sagt,
+**Verlauf** (History) auf der Skill-Seite listet die Versionen, die neueste zuerst. Jede sagt,
 was sie erzeugt hat (`backfill`, `created`, `edit`, `resources`, `library`,
 `workspace`, `improve`, `restore`, `catch_up` oder `from_fork`) und wann, und wer sie gespeichert hat, für
 alle, die die Mitglieder der Organisation sehen dürfen. Eine Version behält ihre
@@ -651,7 +651,7 @@ auf der der Fork basiert, die neueste des Forks und die neueste von main. Ein Te
 den nur eine Seite geändert hat, nimmt den Text dieser Seite, und ein Teil, den beide
 gleich geändert haben, wird einmal übernommen. Ein Teil, den beide verschieden
 geändert haben, ist ein Konflikt, und das Modell schlägt einen Text dafür vor. Unter
-**Changes** kann eine Person jeden Teil umschreiben, auch den des Modells
+**Änderungen** (Changes) kann eine Person jeden Teil umschreiben, auch den des Modells
 (`GET …/improvements/{run_id}/merge`, dann `PATCH …/merge/description` oder
 `…/merge/parts/{index}`). Bei einer Datei, die beide Seiten verschieden geändert
 haben, behält eine Person eine Seite (`PATCH …/merge/files`); das Modell schreibt nie
@@ -1243,7 +1243,7 @@ die Bindung zu entfernen, oder binden Sie eine andere Version.
 
 Der Assistent kann **Ein Skill wäre sinnvoll** vorschlagen, wenn ein wiederverwendbarer Ablauf in mindestens drei verschiedenen Quellantworten vorkommt. Jede Textstelle muss in der Antwort selbst stehen; Kommentare allein belegen keinen wiederholten Ablauf. Die Karte zeigt Name, Beschreibung, vollständigen Inhalt, Begründung und geprüfte Belege. Eine Evaluation bindet einen temporären Skill nur an den Kandidaten: Sie erstellt weder einen Skill-Datensatz noch eine veröffentlichte Version.
 
-**Annehmen** (Accept) erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Rückgängig** (Undo) entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
+**Annehmen** (Accept) erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Verwerfen** (Dismiss) erstellt nichts. **Rückgängig** (Undo) entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
 
 Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er steht mit vollständigem Text unter **weitere Ideen warten auf Ihre Entscheidung**. **Skill erstellen** (Create skill) öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Skill erstellen** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
 

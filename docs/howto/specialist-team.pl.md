@@ -37,7 +37,7 @@ Opublikuj obu przed zbudowaniem recepcji. Delegat musi być opublikowanym agente
 2. W **Narzędzia** (Toolbox) włącz **Delegation**. Zostaw `allow_dynamic` wyłączone: ten agent zawsze wywołuje tylko dwóch wskazanych specjalistów, nigdy wymyślonego przez siebie.
 3. W **Delegaty** (Delegates) dodaj obu opublikowanych specjalistów, przypiętych do bieżącej wersji.
 4. Ustaw budżet i limit kroków na czas próby.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You are the front desk for this product's support. You never answer a billing

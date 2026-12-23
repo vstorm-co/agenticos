@@ -68,7 +68,7 @@ Fakty referencyjne: posiłek z klientem jest ograniczony do 40 EUR (sama polityk
 2. Utwórz kolekcję, a potem wgraj cztery pliki. Poczekaj, aż każdy osiągnie status `done`, zanim przejdziesz dalej.
 3. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 4. W **Narzędzia** (Toolbox) włącz **Wyszukiwanie wiedzy** (Knowledge search) i przypisz właśnie wypełnioną kolekcję. Zostaw `default_top_k` na wartości domyślnej — cztery krótkie dokumenty nie potrzebują więcej.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 Answer questions from the bound HR policy collection.

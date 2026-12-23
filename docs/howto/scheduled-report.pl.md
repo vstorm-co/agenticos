@@ -17,7 +17,7 @@ Użyj [działającej instalacji](../install.md) z profilem modelu. Nie potrzebuj
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) włącz **Wykresy** i **Aplikacje**.
 3. Ustaw budżet i limit kroków na czas próby. Zapisane runy użyły 15 kroków i kosztowały około 0,05 USD każdy.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You write short reports from data given in the task.

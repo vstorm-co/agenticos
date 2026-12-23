@@ -640,7 +640,7 @@ die Zugriffsrechte des Besitzers. Er erteilt die Einwilligung zur Freigabe
 der Ergebnisse. Der Besitzer wechselt nie automatisch. Wenn Sie sein Konto
 löschen, hat die Seite keinen Besitzer mehr.
 
-Der Besitzer übergibt sie mit **Change owner** im Menü der Seitenanzeige an ein
+Der Besitzer übergibt sie mit **Eigentümer ändern** (Change owner) im Menü der Seitenanzeige an ein
 anderes aktives Mitglied der Organisation, und ein Owner oder Admin darf jede Seite
 neu zuweisen, auch eine, deren Besitzer weg ist. Jeder tut das als er selbst, nicht
 durch Impersonation. Ein Grant zum Bearbeiten der Seite erlaubt es nicht. Es gibt
@@ -736,7 +736,7 @@ neue Bindings mit ihrer vollständigen Offenlegung und unveränderte eingeklappt
 
 Ein Schalter, **Das sehen andere** (What others see), zeigt die Seite so, wie die Zielgruppe sie hat.
 Das Panel nennt, wer die Version veröffentlicht hat und wann, und verlinkt auf die
-Unterhaltung, wenn der Besitzer sie öffnen darf. **Approve** bestätigt die Version.
+Unterhaltung, wenn der Besitzer sie öffnen darf. **Genehmigen** (Approve) bestätigt die Version.
 **Ablehnen** (Decline) hält die Zielgruppe auf der früheren Version und markiert die Version
 in ihrem Verlauf als `declined`; eine spätere erneute Veröffentlichung fragt erneut.
 In der Liste Requests bietet eine Versionsanfrage **Datenänderung prüfen**, nicht
@@ -1065,7 +1065,7 @@ dessen Budget, als hätte er den Workflow aus der Konsole ausgeführt. Sein Trig
 Seite verleiht nichts; der Run wird abgewiesen, wenn die Person ihn nicht selbst hätte
 starten können. Ein Run, der auf eine Freigabe wartet oder darauf, dass jemand ihn
 ansieht, bleibt im [Run-Verlauf](workflows.md#running-a-workflow) des Workflows, und der
-Betrachter zeigt eine Zeile mit **Open run**.
+Betrachter zeigt eine Zeile mit **Run öffnen** (Open run).
 
 Die Seite bekommt nie den ganzen Run. Sie liest eine Projektion: den Status, den
 Antworttext, die strukturierte Antwort ohne Dateiverweise, die erste Zeile eines Fehlers
@@ -1620,7 +1620,7 @@ können private Entwürfe bearbeiten.
 
 Sein Link - der, auf den die Karte im Chat und die Antwort des Agents zeigen -
 öffnet die Seite selbst (von der Karte im Chat aus in einem neuen Tab),
-fensterfüllend unter einer Leiste mit Titel, Version und **Share**. Der Link allein lässt niemanden hinein: Er öffnet sich nur für
+fensterfüllend unter einer Leiste mit Titel, Version und **Teilen**. Der Link allein lässt niemanden hinein: Er öffnet sich nur für
 ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
@@ -1630,7 +1630,7 @@ oder wählen Sie **Weitere Aktionen → Umbenennen (More actions → Rename)**.
 Mit Enter oder einem Klick außerhalb des Felds speichern Sie, mit Escape
 brechen Sie ab. Inhalt und Link bleiben beim Umbenennen erhalten.
 
-Unter **Share**
+Unter **Teilen**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
 
 | Reichweite | Wie | Wer |
@@ -1680,7 +1680,7 @@ Einem entzogenen Mitglied geht es wie zuvor genauso: Es verliert die App bei sei
 nächsten Anfrage, und eine Seite, die es bereits geöffnet hatte, bleibt
 höchstens für dasselbe Zeitfenster.
 
-Unter dem Link hält **Share** seine Einstellungen. Sie bleiben, wenn der Link
+Unter dem Link hält **Teilen** seine Einstellungen. Sie bleiben, wenn der Link
 ersetzt wird, und ein aus- und wieder eingeschalteter Link behält sie:
 
 | Einstellung | Was sie tut |
@@ -1734,7 +1734,7 @@ veröffentlicht dargestellt, mit jedem Binding auf `unavailable`.
    beim nächsten Laden, und die eigene Einwilligung jeder Seite bleibt unberührt; wird
    er wieder eingeschaltet, kommen die Seiten zurück, deren Einwilligung noch gilt.
 2. **Der Besitzer der Seite bestätigt sie für den Link.** Unter den Einstellungen des
-   Links in **Share** öffnet **Daten bestätigen** einen Bildschirm mit dem, was die
+   Links in **Teilen** öffnet **Daten bestätigen** einen Bildschirm mit dem, was die
    Einwilligung der Mitglieder zeigt - die Seitenabfragen der ausgelieferten Version in
    Worten, jede verknüpfte Tabelle, die sie erreichen - und mit dem, wer es lesen
    kann: jeder mit dem Link, ohne Konto und ohne Anmeldung, ob ein Passwort ihn schützt,
@@ -1908,7 +1908,7 @@ die Content-Route dieses Origins zu seinem `frame-src` hinzufügt. Siehe
 ## Eine Seite archivieren { #archiving-a-page }
 
 Archivieren nimmt eine Seite allen weg, ohne sie zu verlieren. Wer die Seite
-bearbeiten darf, wählt **Archive** im Menü **Weitere Aktionen** über ihr, und ein
+bearbeiten darf, wählt **Archivieren** (Archive) im Menü **Weitere Aktionen** über ihr, und ein
 Dialog sagt, was das bewirkt, bevor sich etwas ändert. Die Seite, ihre Versionen,
 ihre Grants und ihr Name bleiben erhalten. Nichts liefert sie aus, bis sie
 wiederhergestellt wird, von derselben Seite aus. Archivieren wird als
@@ -1937,7 +1937,7 @@ Archivieren schaltet den öffentlichen Link aus, auditiert als
 `artifact.public_link_disabled`, und löscht seine
 [Einwilligung für die Daten](#what-voids-it-and-what-does-not). Wiederherstellen
 schaltet keines von beidem wieder ein. Eine vor dem Archivieren verschickte Adresse
-bleibt tot, bis jemand unter **Share** eine neue erstellt. Ablaufdatum, angeheftete Version, Passwort und
+bleibt tot, bis jemand unter **Teilen** eine neue erstellt. Ablaufdatum, angeheftete Version, Passwort und
 Einbettungs-Websites des Links bleiben dafür erhalten.
 
 Über die API archiviert `POST /api/v1/artifacts/{id}/archive` eine Seite, und ein

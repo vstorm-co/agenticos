@@ -37,7 +37,7 @@ Nic tu nie jest prawdziwym repozytorium ani prawdziwym zgłoszeniem.
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. Zostaw Toolbox pusty na czas tej próby: agent ma tylko przeczytać dostawę i przeanalizować ją. **Data i godzina** (Date and time) wystarczy, jeśli segregacja ma odnosić się do dzisiejszej daty.
-3. Ustaw jako instrukcje prompt z gotowego szablonu, a potem **Publish**:
+3. Ustaw jako instrukcje prompt z gotowego szablonu, a potem **Opublikuj** (Publish):
 
 ```text
 You triage new GitHub issues from the delivery described in the task message.

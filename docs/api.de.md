@@ -79,7 +79,7 @@ Anmeldungen hält, und keinen benutzerbezogenen Sandbox-Arbeitsbereich. Wer den
 Schlüssel hält, ist ein Skript, nicht diese Person, also antwortet der Run wie
 auf einem öffentlichen Widget.
 
-Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Custom** beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
+Für das Genehmigen persönlicher Routinen und Watches ist der ausdrückliche Scope `personal:consent` nötig, ausgewählt unter **Benutzerdefiniert** (Custom) beim Ausstellen eines Schlüssels oder Autorisieren eines MCP-Clients. Er ist in keiner Voreinstellung enthalten, auch nicht in **Full access**. Die Bestätigung erlaubt dem Zugang, dauerhafte Routinen und Watches mit Ihren persönlichen Verbindungen und Daten zu genehmigen; die üblichen Scopes `agents:run` und `runs:view` erlauben das nicht. Bestehende Schlüssel und MCP-Autorisierungen erhalten diese persönliche Zustimmung nicht automatisch.
 
 **Arbeit, die als Sie handelt, richten Sie auch mit einem selbst ausgestellten
 Schlüssel ein.** Ein Schlüssel, den Sie erstellt haben, oder das Token eines
@@ -787,7 +787,7 @@ an oder aktualisiert ihn, mit `expected_revision`, sobald er existiert. `POST
 .../records/count` sagt, wie viele Datensätze dieselben Filter und dieselbe Suche
 treffen, höchstens 100.000.
 
-Ein Workflow, dessen Trigger-Knoten **Table record** ist, läuft nach der
+Ein Workflow, dessen Trigger-Knoten **Tabellendatensatz** (Table record) ist, läuft nach der
 Veröffentlichung für die Datensätze seiner Tabelle, die hinzugefügt, geändert oder
 gelöscht werden - je nachdem, was sein Trigger nennt. `GET
 .../triggers` listet die Workflows, die mit einer Tabelle starten, `PATCH

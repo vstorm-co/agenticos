@@ -35,7 +35,7 @@ tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 Poproś Architecta o zaplanowanie badań, pisania, programowania lub analizy
 rozwijanej przez wiele rozmów w projekcie. Może znaleźć istniejący projekt albo
 po Twojej akceptacji stworzyć prywatny z uzgodnionymi instrukcjami. Samo pytanie
-„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **New chat**;
+„jak to zrobić” nie tworzy projektu. Otwórz otrzymany link i wybierz **Nowy czat** (New chat);
 istniejącej rozmowy nie można przenieść do nowego projektu. Utworzenie projektu
 nie zapisuje jeszcze planowanych plików.
 
@@ -347,7 +347,7 @@ sprawdzenia projektu przechowywanego więcej niż 10 ms.
 ## Workflow runs { #workflow-runs }
 
 Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
-[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Workflow runs**,
+[zadaniu aplikacji](artifacts.md#app-tasks) - jest wymieniona w **Runy workflowów** (Workflow runs),
 od najnowszej aktywności, z aplikacją, osobą, która zaczęła zadanie, i jego statusem.
 Można zawęzić listę według statusu, workflowu i dni, w których zadanie było aktywne.
 

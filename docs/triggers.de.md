@@ -137,7 +137,7 @@ Vier Oberflächen, eine Liste:
 | Die Dashboard-Karte **Routinen**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
 
 Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
-Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
+Standardanordnung unter **Braucht Aufmerksamkeit** (Needs attention). Sie liest dieselbe organisationsweite
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
 

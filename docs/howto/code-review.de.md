@@ -110,7 +110,7 @@ Set up a tiny git repository in your workspace and review one change in it.
    about a line the diff did not change.
 ```
 
-Jeder `execute`-Aufruf des Agents (`git init`, jeder Commit, der Diff) zeigt im Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl und klicken Sie jeweils auf **Approve**. Der Run setzt dort fort, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
+Jeder `execute`-Aufruf des Agents (`git init`, jeder Commit, der Diff) zeigt im Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl und klicken Sie jeweils auf **Freigeben** (Approve). Der Run setzt dort fort, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 

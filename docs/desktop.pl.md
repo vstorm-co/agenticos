@@ -572,9 +572,9 @@ ktoś to zmienił - i co do własnego publicznego adresu.
 ## Coding agents na tym komputerze { #coding-agents-on-this-computer }
 
 **Settings → Desktop app → Coding agents on this computer** pokazuje wersje i
-stan logowania. **Set up** przygotowuje prywatny Node.js 24.19.0 oraz przypięte
+stan logowania. **Przygotuj** (Set up) przygotowuje prywatny Node.js 24.19.0 oraz przypięte
 adaptery z lockfile, sprawdzając integralność pobieranych plików. Nie musisz osobno
-instalować narzędzi deweloperskich. **Sign in** uruchamia logowanie OAuth agenta
+instalować narzędzi deweloperskich. **Zaloguj** (Sign in) uruchamia logowanie OAuth agenta
 w przeglądarce; AgenticOS nie odczytuje ani nie kopiuje poświadczeń.
 **Odśwież status** (Refresh status) jawnie sprawdza logowanie. Powrót do aplikacji nie odpytuje ciągle
 magazynu poświadczeń; udane logowanie i przygotowanie automatycznie odświeżają stan.

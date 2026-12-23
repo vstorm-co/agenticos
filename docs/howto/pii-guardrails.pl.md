@@ -28,7 +28,7 @@ Fakty referencyjne: `redact_pii_*` usuwa adresy e-mail, IBAN, numery kart (ze sp
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) włącz **Zabezpieczenia**. Nie dodaje żadnego narzędzia: nie ma tu nic do zatwierdzania przez człowieka, jest tylko sprawdzanie tekstu.
 3. W konfiguracji capability włącz **Usuń klucze API i tokeny z promptu użytkownika** (Redact API keys and tokens from the user's prompt), **Usuń adresy e-mail, numery telefonów, IBAN-y, numery kart i SSN z promptu** (Redact emails, phone numbers, IBANs, cards and SSNs from the prompt), **Usuń klucze API i tokeny z odpowiedzi agenta** (Redact API keys and tokens from the agent's answer) i **Usuń adresy e-mail, numery telefonów, IBAN-y, numery kart i SSN z odpowiedzi** (Redact emails, phone numbers, IBANs, cards and SSNs from the answer). Pozostaw **phone_regions** z wartością domyślną, która zawiera `US`. Ustaw **Zablokuj run, jeśli prompt zawiera którekolwiek z tych słów (oddzielone przecinkiem lub nową linią)** (Block the run if the prompt contains any of these terms (comma or newline separated)) na `wire transfer`.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You are a signup-support assistant.

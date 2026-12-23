@@ -701,7 +701,7 @@ czego sięga, a eval uruchamia tekst, którego nikt jeszcze nie przejrzał.
 Oba oznaczenia to deklaracja samego serwera, a **zaufanie do nich to decyzja
 operatora**: jest wyłączone na każdym połączeniu i nic po tej stronie nie
 sprawdza, co serwer mówi o sobie. Włącz je tylko dla serwera, o którym wiesz, że
-sięga do własnego systemu i do niczego więcej. Włącza się je w oknie **Tools**
+sięga do własnego systemu i do niczego więcej. Włącza się je w oknie **Narzędzia** (Tools)
 połączenia. Okno podaje, ile narzędzi deklaruje, że tylko czyta, a zmiana trafia
 do audytu razem z tą liczbą.
 
@@ -1155,7 +1155,7 @@ datą i liczbą narzędzi tam, gdzie je wylistował. Serwer kuratorowany, który
 odpowiedział, mówi to na czerwono i zostaje na liście, bo ktoś go wybrał; odbity
 wpis, który nie odpowiedział albo powtarza inny, nie jest już oferowany. Wpis
 kuratorowany, który obiecuje OAuth, a nie opublikował do tego metadanych, nie
-jest oznaczony jako sprawdzony, bo jego **Connect** to przycisk, który by zawiódł.
+jest oznaczony jako sprawdzony, bo jego **Podłącz** (Connect) to przycisk, który by zawiódł.
 
 Sprawdzenie uruchamia się przed każdym wydaniem z `--snapshot`, które zapisuje
 `app/core/catalog/mcp_checks.json`; `make platform-bootstrap` je wczytuje, więc nowe
@@ -1553,7 +1553,7 @@ Każde narzędzie to wywołanie [publicznego API](api.md) tym kluczem, więc jes
 odrzucane, limitowane i audytowane dokładnie tak jak to samo żądanie po HTTP;
 odmowa wraca jako błąd narzędzia nazywający brakujące uprawnienie.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Własny** (Custom) przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_my_connection` wymaga nowego potwierdzenia przy każdym wywołaniu.
 
@@ -1665,7 +1665,7 @@ Agenta da się tu zbudować od początku do końca: utworzyć szkic, edytować g
 wypróbować jako nieopublikowany draft przez `test_agent_draft` - run testowy,
 liczony do budżetu i zapisywany, odrzucany z podaniem powodu, gdy draft by się nie
 opublikował - i opublikować przez `publish_agent`, które wykonuje te same
-sprawdzenia co przycisk **Publish** w konsoli. `cron_expression` rutyny jest
+sprawdzenia co przycisk **Opublikuj** (Publish) w konsoli. `cron_expression` rutyny jest
 liczony w UTC. `set_my_language` przełącza język konsoli wywołującego (`en`, `pl`
 albo `de`) na każdym urządzeniu, na którym się loguje, a `set_my_profile`
 zapisuje jego rolę i to, czym się zajmuje, co od tej pory słyszy każdy agent.

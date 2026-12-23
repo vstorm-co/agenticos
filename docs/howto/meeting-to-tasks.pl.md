@@ -39,7 +39,7 @@ Na połączeniu zawęź `allowed_tools` do narzędzia tworzenia i komentowania, 
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) dodaj tracker w **Serwery MCP** (MCP servers).
-3. Wpisz poniższe instrukcje, a potem **Publish**.
+3. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You turn meeting notes into tracker tasks.

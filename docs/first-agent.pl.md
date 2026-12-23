@@ -75,7 +75,7 @@ Nazwa staje się uchwytem, po którym adresuje się agenta ze Slacka i z API,
 i jest zamrażana przy tworzeniu — `Support Copilot` staje się
 `@support-copilot`.
 
-Zakładka **Build** to instrukcje i model, a instrukcje są całością zachowania
+Zakładka **Budowa** (Build) to instrukcje i model, a instrukcje są całością zachowania
 agenta:
 
 ```markdown
@@ -111,7 +111,7 @@ Dwie rzeczy warto tu wiedzieć:
 
 ## 5. Daj mu coś do czytania { #5-give-it-something-to-read }
 
-**Knowledge → Collections** dla dokumentów. **Skills** dla spisanego know-how.
+**Knowledge → Collections** dla dokumentów. **Skille** (Skills) dla spisanego know-how.
 
 Różnica ma znaczenie:
 
@@ -144,7 +144,7 @@ się w całość.
 
 ## 7. Opublikuj { #7-publish }
 
-**Publish** najpierw waliduje draft, więc to jest też miejsce, w którym
+**Opublikuj** (Publish) najpierw waliduje draft, więc to jest też miejsce, w którym
 dowiadujesz się, że spec odwołuje się do kolekcji, którą ktoś usunął.
 
 !!! success "Spec odwołujący się do czegoś, czego brakuje, zostaje odrzucony tutaj, nigdy w czasie runa"
@@ -313,7 +313,7 @@ Cztery rzeczy, których ludzie szukają i nie znajdują sami:
   karty serwera na **Serwery MCP** (MCP servers). Zobacz [MCP](mcp.md#personal-or-organization-wide).
 - **Znajdź pliki, które zapisał agent** - to, co ludzie załączyli i co napisali
   agenci, jest w **Dokumenty** (Documents).
-- **Udostępnij go jak dokument** - **Share** w nagłówku Buildera dodaje osobę lub
+- **Udostępnij go jak dokument** - **Udostępnij** (Share) w nagłówku Buildera dodaje osobę lub
   grupę i ustawia, kto jeszcze go znajdzie. Zobacz [Uprawnienia](permissions.md).
 
 **AgenticOS** w **Czacie** odpowiada na te same pytania i linkuje do właściwej

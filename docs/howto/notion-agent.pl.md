@@ -28,7 +28,7 @@ Dla małego zespołu korzystającego z jednego wspólnego workspace'u prostszym 
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) dodaj serwer Notion w **Serwery MCP** (MCP servers), przypisany do konta organizacji (albo własnego konta każdej osoby). Na początek zostaw jego narzędzia bez ograniczeń albo zawęź `allowed_tools` w przypisaniu do samego narzędzia wyszukiwania i odczytu, jeśli ten agent nigdy nie powinien pisać.
-3. Wpisz poniższe instrukcje, a potem **Publish**.
+3. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You answer questions from this organization's Notion workspace.

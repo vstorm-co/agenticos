@@ -340,7 +340,7 @@ ustawieniach (*Czytanie załączników czatu*, `attachment_reader` w
 | Połączenie parsera (`connection`) | Połączenie usługi *Parser dokumentów* czyta plik w zadaniu w tle: Docling Serve, [model wizyjny](#vision-model-options) albo [serwer Markdown](#markdown-http). Przesłanie odpowiada od razu z `read_status: pending`. |
 | Brak (`none`) | Nic go nie czyta. Plik jest zapisywany i trafia do agenta jako plik. |
 
-Agent może wybrać inaczej w swoim specu (`attachment_reader`, w **Build** →
+Agent może wybrać inaczej w swoim specu (`attachment_reader`, w **Budowa** (Build) →
 *Czytanie załączników czatu*): agent od skanów na modelu wizyjnym, agent
 programistyczny na braku czytnika. Pominięte pole oznacza wybór organizacji.
 Wskazane tam połączenie jest sprawdzane przy publikacji agenta i odrzucane już
@@ -1249,7 +1249,7 @@ Własny endpoint może serwować dowolny model, więc o niczym nie wolno zakład
 Testy chronią przestrzeń wektorów kolekcji przed przypadkowym przesunięciem:
 
 - **Tworzenie kolekcji.** **Test** wykonuje jedno wywołanie na stałym tekście i mierzy
-  szerokość, która musi mieścić się między 1 a 4000 (limit indeksu). **Create** pozostaje
+  szerokość, która musi mieścić się między 1 a 4000 (limit indeksu). **Utwórz** (Create) pozostaje
   nieaktywne, dopóki Test dokładnie tego endpointu i modelu z formularza nie przejdzie.
   Przy tworzeniu nie ma obejścia.
 - **Zmiana istniejącej.** Każda zmiana, która mogłaby przesunąć przestrzeń wektorów,
@@ -2022,16 +2022,16 @@ przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
 `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Własne ustawienia kolekcji są pod **Edit** w nagłówku jej strony: nazwa,
+Własne ustawienia kolekcji są pod **Edytuj** (Edit) w nagłówku jej strony: nazwa,
 provider embeddingów, klucz i adres (model zostaje taki jak przy tworzeniu, a
 zmiana jest najpierw testowana) oraz sposób parsowania dokumentów. Kto może ją
-przeszukiwać, jest pokazane, ale niezmienne; **Share** daje dostęp osobom i grupom.
+przeszukiwać, jest pokazane, ale niezmienne; **Udostępnij** (Share) daje dostęp osobom i grupom.
 **Prześlij z innymi ustawieniami…** (Upload with different settings…) w menu przycisku **Wgraj** (Upload) ustawia zmiany tylko dla kolejnych
 uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
 kolekcję, widzi też **Każda organizacja (całe wdrożenie)** (Every organization (deployment-wide)): kolekcję app-scoped,
 która może wskazywać tylko połączenia całego wdrożenia i providerów bez klucza.
 
-W konsoli nieudany dokument ma ikonę ponowienia obok **Failed** dla każdego, kto
+W konsoli nieudany dokument ma ikonę ponowienia obok **Niepowodzenie** (Failed) dla każdego, kto
 może edytować kolekcję. Ponowienie parsuje z ustawieniami kolekcji takimi, jakie
 są w chwili kliknięcia, i zapisuje je na dokumencie. Skan, który zawiódł przy
 wyłączonym OCR, ponawia się więc po włączeniu OCR, bez ponownego uploadu.

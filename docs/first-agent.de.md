@@ -135,7 +135,7 @@ Das Schrittlimit ist das, was man vergisst. Es fängt die andere Art von
 Ausreißern ab: eine Tool-Schleife, die pro Aufruf billig ist und nie endet. Ein
 Budget rechnet dafür nur ab; ein Schrittlimit stoppt sie.
 
-Entscheiden Sie unter **Alerts**, wer erfährt, wenn dieser Agent an seinem Cap
+Entscheiden Sie unter **Warnungen** (Alerts), wer erfährt, wenn dieser Agent an seinem Cap
 anhält oder auf einer Freigabe parkt. Standardmäßig hören die Admins und der
 Owner des Agents vom Budget, und wer den Run gestartet hat plus die Admins hören
 von Freigaben — damit ein Run, den ein Zeitplan gestartet hat, nicht unbeobachtet
@@ -325,7 +325,7 @@ Vier Dinge, nach denen Leute suchen und die sie allein nicht finden:
   Siehe [MCP](mcp.md#personal-or-organization-wide).
 - **Die Dateien finden, die ein Agent gespeichert hat** - was Leute angehängt
   und Agents geschrieben haben, liegt unter **Dokumente** (Documents).
-- **Ihn wie ein Dokument teilen** - **Share** im Kopf des Builders fügt eine
+- **Ihn wie ein Dokument teilen** - **Freigeben** (Share) im Kopf des Builders fügt eine
   Person oder Gruppe hinzu und legt fest, wer ihn sonst findet. Siehe
   [Berechtigungen](permissions.md).
 

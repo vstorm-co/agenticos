@@ -196,7 +196,7 @@ ChatGPT](models.md#running-on-a-chatgpt-subscription) gespeichert, und sie ände
 sich, während sie verwendet wird: Jede Erneuerung verbraucht das Refresh-Token,
 deshalb wird das neue Paar unter derselben ID wieder versiegelt. Ihr Hinweis sind
 die letzten vier Zeichen der Account-ID. Wenn eine Anmeldung nicht mehr
-funktioniert, meldet **Reconnect** sich an ihrer Stelle erneut an.
+funktioniert, meldet **Neu verbinden** (Reconnect) sich an ihrer Stelle erneut an.
 
 `aws_credentials` ist der klarste Fall dafür, dass es Arten überhaupt gibt: die
 Access Key ID ist nicht geheim und der Secret Access Key ist es, und ein einzelnes

@@ -45,7 +45,7 @@ Fakt referencyjny, który strona wiki musi przenieść przez obie notatki: Alice
 2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`.
 3. Ustaw **session scope na `user`**, a nie domyślne `conversation`. Workspace o zakresie rozmowy w kolejnym czacie zaczyna od zera, a to dokładnie ten błąd „wiki wszystko zapomina”, który sprawdza ta strona. Workspace o zakresie agenta współdzieli każdy w organizacji, kto rozmawia z tym agentem, co jest złym modelem współdzielenia dla wiki jednej osoby. `user` trzyma jeden workspace dla danej osoby we wszystkich rozmowach i powierzchniach, przez które dociera do agenta, i dla nikogo innego. Co współdzieli każdy zakres, opisuje [Sandbox](../reference/capabilities.md#files-shell).
 4. Ustaw budżet i limit kroków na czas próby.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You maintain a small personal LLM wiki in your workspace: raw sources

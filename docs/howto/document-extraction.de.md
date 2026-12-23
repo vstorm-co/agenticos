@@ -129,7 +129,7 @@ Hängen Sie `INV-1001.pdf`, `INV-1002.pdf` und `INV-1003.pdf` an eine neue Konve
 Extract the invoice data from these three files into invoices.csv, with one row per invoice.
 ```
 
-Den Text eines PDFs auf der Runtime `workbench` zu lesen, führt `lit` oder `pdftotext` über `execute` aus, das genauso um Genehmigung bittet wie ein Shell-Befehl in [Eine CSV in ein prüfbares Diagramm umwandeln](csv-chart.md#run-it). Lesen Sie den Befehl und klicken Sie dann auf **Approve**. Das Schreiben der CSV selbst braucht keine Genehmigung. Der Agent kann in derselben Runde mehr als einmal bei `execute` parken. Eine mögliche Form: ein erster Versuch, der die Ausgabe von `lit` in eine Datei außerhalb des Workspaces schreibt, und ein zweiter, der sie direkt in die Ausgabe des Befehls druckt. Siehe den festgehaltenen Run unten.
+Den Text eines PDFs auf der Runtime `workbench` zu lesen, führt `lit` oder `pdftotext` über `execute` aus, das genauso um Genehmigung bittet wie ein Shell-Befehl in [Eine CSV in ein prüfbares Diagramm umwandeln](csv-chart.md#run-it). Lesen Sie den Befehl und klicken Sie dann auf **Freigeben** (Approve). Das Schreiben der CSV selbst braucht keine Genehmigung. Der Agent kann in derselben Runde mehr als einmal bei `execute` parken. Eine mögliche Form: ein erster Versuch, der die Ausgabe von `lit` in eine Datei außerhalb des Workspaces schreibt, und ein zweiter, der sie direkt in die Ausgabe des Befehls druckt. Siehe den festgehaltenen Run unten.
 
 ## Das Ergebnis prüfen { #check-the-result }
 

@@ -43,7 +43,7 @@ Sumy referencyjne policzone ręcznie: według regionów North 54 000, South 39 0
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
-3. Ustaw budżet na czas próby, a potem wpisz poniższe instrukcje i kliknij **Publish**.
+3. Ustaw budżet na czas próby, a potem wpisz poniższe instrukcje i kliknij **Opublikuj** (Publish).
 
 ```text
 You build spreadsheets and slide decks in your workspace from data the user

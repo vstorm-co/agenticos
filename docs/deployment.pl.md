@@ -913,7 +913,7 @@ pokazuje ten sam dzień jako kartę.
 
 Trzy akcje, każda zapisywana w audycie z tym, kto ją wykonał:
 
-- **Retry** daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
+- **Ponów** (Retry) daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
   jest odrzucany: jego kopia do parsowania zniknęła razem z nim, więc ponów
   dokument z jego bazy wiedzy, co ponownie parsuje zapisany plik.
 - **Anuluj** (Cancel) wycofuje zadanie, którego nikt jeszcze nie zaczął.

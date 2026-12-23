@@ -104,7 +104,7 @@ jako szkic. Zbuduj go w tej kolejności.
    triggerem Gmail podpina za Ciebie `thread_id`, `in_reply_to`, a przy wysyłce także `to`;
    `body` podpinasz sam, a każde z nich zmieniasz jak każde podpięcie.
 
-   Ustaw **Ask for approval** obu kroków na **Nigdy** (Never). Człowiek zatwierdził dokładny
+   Ustaw **Proś o zatwierdzenie** (Ask for approval) obu kroków na **Nigdy** (Never). Człowiek zatwierdził dokładny
    tekst krok wcześniej i inaczej zostałby zapytany drugi raz.
 
 Aby szybko zapisać ślad, dodaj do kroku [szybki log](../workflows.md#quick-log): zapisze
@@ -165,7 +165,7 @@ linię na stronie Logs workflow. Aby zachować ślad w tabeli, dodaj po którym�
    (`send-shared-mailbox-draft` dla skrzynki współdzielonej, które przyjmuje też
    `userId` podpięte z `mailbox` triggera).
 
-Po edytowalnym zatwierdzeniu ustaw **Ask for approval** każdego kroku `mcp.call` na
+Po edytowalnym zatwierdzeniu ustaw **Proś o zatwierdzenie** każdego kroku `mcp.call` na
 **Nigdy**. Gdy przed krokiem nic nie zatwierdzono, zostaw wartość domyślną,
 **Przed narzędziem, które może coś zmienić** (Before a tool that can change something). Ta zasada pyta przed każdym narzędziem,
 którego serwer nie oznacza jako tylko do odczytu, więc pyta także przed

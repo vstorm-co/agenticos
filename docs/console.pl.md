@@ -73,7 +73,7 @@ Files automatycznie wybiera domyślną lokalizację wskazaną przez serwer, gdy 
 
 Komunikat Plików o obszarze roboczym, który jeszcze nie powstał lub nie jest już przechowywany, różni się od błędu połączenia i nie dowodzi, że pliki nigdy nie istniały. Załączniki rozmowy pozostają dostępne. Dołącz i wyślij plik przez pole wiadomości albo poproś agenta o utworzenie pliku, aby użyć obszaru roboczego; rzeczywiste błędy połączenia i archiwum pozostają jawne. W czacie link do pliku zgodnego z potwierdzonym zapisem narzędzia otwiera podgląd obszaru roboczego. Niezweryfikowane ścieżki pozostają zwykłymi linkami; niedostępne prywatne źródło pliku nie staje się linkiem.
 
-Na początku czatu Inbox to jedna linijka w polu wiadomości, nad tekstem: najpierw zgody, na które coś czeka, potem do trzech propozycji, pilne pierwsze. Linijkę przesuwa się w bok do kolejnej sprawy; na komputerze przy liczniku pojawiają się po najechaniu strzałki. Propozycję przyjmuje się lub odrzuca na miejscu, a kliknięcie jej tytułu wstawia propozycję działania do pola wiadomości do edycji, bez wysyłania. **Review** przy zgodzie otwiera miejsce, w którym widać jej argumenty.
+Na początku czatu Inbox to jedna linijka w polu wiadomości, nad tekstem: najpierw zgody, na które coś czeka, potem do trzech propozycji, pilne pierwsze. Linijkę przesuwa się w bok do kolejnej sprawy; na komputerze przy liczniku pojawiają się po najechaniu strzałki. Propozycję przyjmuje się lub odrzuca na miejscu, a kliknięcie jej tytułu wstawia propozycję działania do pola wiadomości do edycji, bez wysyłania. **Przejrzyj** (Review) przy zgodzie otwiera miejsce, w którym widać jej argumenty.
 
 Na telefonie linijka i podpowiedzi znikają, gdy otwarta jest klawiatura, a podpowiedzi pojawiają się tylko przy pustym Inboxie; na komputerze podpowiedzi zostają pod polem i znikają podczas pisania. Po wysłaniu wiadomości linijki w tym czacie już nie ma. Domyślny układ listy rozmów to **Workspace — projects**; `?sidebar=compact` i `?sidebar=comfortable` pozostają dostępne do porównania.
 
@@ -152,7 +152,7 @@ Wprowadzenia do stron i objaśnienia ustawień są dostępne pod ikoną informac
 
 W Agentach, Skills, Context i historii uruchomień przycisk **Filtry** rozwija dodatkowe opcje niezależnie od rozmiaru ekranu i pokazuje liczbę aktywnych filtrów.
 
-Karty agentów pokazują publikację i dostęp bez rozwijania. Karty Skills i Context zachowują podgląd dokumentu, opis, **Używa** (Used by) z portretami agentów i **Dodaj do agenta**. Kategoria i odbiorcy są obok akcji. Aby usunąć skill lub plik kontekstu, otwórz edytor i menu z trzema kropkami obok **Share**; usunięcie wymaga potwierdzenia i uprawnień edytora.
+Karty agentów pokazują publikację i dostęp bez rozwijania. Karty Skills i Context zachowują podgląd dokumentu, opis, **Używa** (Used by) z portretami agentów i **Dodaj do agenta**. Kategoria i odbiorcy są obok akcji. Aby usunąć skill lub plik kontekstu, otwórz edytor i menu z trzema kropkami obok **Udostępnij** (Share); usunięcie wymaga potwierdzenia i uprawnień edytora.
 
 Nazwy, nawigacja i wartości formularzy używają wyraźnego tekstu pierwszego planu;
 metadane pozostają drugorzędne. Główne akcje mają kontrastujące neutralne
@@ -191,7 +191,7 @@ Na telefonie główne akcje strony pozostają widoczne, a drugorzędne polecenia
 
 Pola Markdown i edytory plików zostają na stronie i nie mają osobnego powiększonego widoku; długa notatka na canvasie workflow przewija się w swojej karcie. Opis i kategorię skilla można rozwinąć nad edytorem. Pole wiadomości na czacie zajmuje mniej miejsca i ogranicza wysokość długiego szkicu do dostępnej wysokości ekranu. Otwarcie nawigacji ustawia focus na panelu, a Tab nadal przechodzi do jego kontrolek. Na telefonie canvas workflow otwiera się z całym przepływem w widoku i startuje z ukrytą minimapą.
 
-Każde jawne kliknięcie **New chat** ponownie ustawia fokus w edytorze, także przy pustym szkicu; nadanie rozmowie identyfikatora podczas pisania nie żąda ponownego fokusu.
+Każde jawne kliknięcie **Nowy czat** (New chat) ponownie ustawia fokus w edytorze, także przy pustym szkicu; nadanie rozmowie identyfikatora podczas pisania nie żąda ponownego fokusu.
 
 Na telefonie edytory skilli i contextu chowają opis, kategorię i zarządzanie plikami podczas pisania. Jeden przycisk przełącza źródło i podgląd. Apps ma pływające przyciski powrotu i opcji; opcje rozwijają tytuł, wersję, motyw i udostępnianie.
 
@@ -227,7 +227,7 @@ Importy CSS, obrazy i fonty w podglądzie są rozwiązywane względem arkusza pr
 
 Metadane linków do plików zapisują dla lokalnych tur tylko niejawny identyfikator źródła. Powiązanie z folderem pozostaje na komputerze inicjującym, w zakresie konta i organizacji; inni uczestnicy i komputery nie mogą rozwiązać tych linków. Starsze źródła zawierające lokalną ścieżkę są pomijane przy odczycie zapisanych tur.
 
-**Mapa** (Visual map) w builderze agenta dopasowuje całą konfigurację po otwarciu i zmianie rozmiaru obszaru. **Reset view** ponownie dopasowuje mapę po przesunięciu lub przybliżeniu. Duże grupy pokazują sześć elementów i liczbę pozostałych; wybierz grupę, aby otworzyć pełną, przewijaną listę. Minimapa workflow pokazuje cały graf i pozwala przejść do innego miejsca bez zmiany przybliżenia.
+**Mapa** (Visual map) w builderze agenta dopasowuje całą konfigurację po otwarciu i zmianie rozmiaru obszaru. **Zresetuj widok** (Reset view) ponownie dopasowuje mapę po przesunięciu lub przybliżeniu. Duże grupy pokazują sześć elementów i liczbę pozostałych; wybierz grupę, aby otworzyć pełną, przewijaną listę. Minimapa workflow pokazuje cały graf i pozwala przejść do innego miejsca bez zmiany przybliżenia.
 
 Panel testowania w builderze można rozwinąć na cały obszar bez resetowania rozmowy ani niewysłanego tekstu. Porównanie dwóch wersji automatycznie otwiera ten widok; przycisk pełnego ekranu lub Escape przywraca builder. Wybór wersji ma osobny wiersz, dzięki czemu kontrolki testu mieszczą się w wąskim panelu. Na telefonie przełączaj porównywane chaty przyciskami wersji; obie rozmowy nadal działają i zachowują szkice. Wspólny prompt nadal trafia do obu naraz.
 
@@ -439,7 +439,7 @@ Utworzenie rutyny od razu przegląda jej dostęp: odczyty działają, narzędzia
 
 Przyrost poza zatwierdzone źródła, zmienione powiązanie lub zmieniony prompt blokują rutynę do czasu Twojego przeglądu; usunięcia oraz zmiany instrukcji lub modelu jej nie blokują. Nadal obowiązują zgody agenta, obowiązkowe zgody platformy i zgoda na lokalny folder. Tam, gdzie to dozwolone, **Ufaj agentowi** pozwala harmonogramowi podążać za agentem i pokazuje oznaczenie **Ufa agentowi**. Zobacz [Dostęp rutyny](governance.md#routine-access).
 
-Widok kalendarza tabeli może rysować nadchodzące uruchomienia rutyn jako warstwę **Agent runs**, z **Uruchom teraz** (Run now) dla tego, kto zarządza rutyną; zobacz [Widoki kalendarza](virtual-tables.md#calendar-views).
+Widok kalendarza tabeli może rysować nadchodzące uruchomienia rutyn jako warstwę **Uruchomienia agentów** (Agent runs), z **Uruchom teraz** (Run now) dla tego, kto zarządza rutyną; zobacz [Widoki kalendarza](virtual-tables.md#calendar-views).
 
 Uruchomienia nowej rutyny trafiają do jednego czatu tylko do odczytu. Osobny czat na run pozwala od razu kontynuować rozmowę; wspólną historię można sforkować.
 
@@ -538,7 +538,7 @@ naciśnięcie zamyka dialog.
 U dołu paska bocznego: bieżący licznik tego, czego jeszcze nie
 przeczytałeś, a kliknięcie otwiera samą listę. W przeciwieństwie do widgetu
 powyżej, otwarcie pobiera stronę, na której właśnie jesteś, a nie pięciokartowy
-podgląd — **Load more** cofa cię, stronę po stronie, przez organizację, w
+podgląd — **Wczytaj więcej** (Load more) cofa cię, stronę po stronie, przez organizację, w
 której właśnie jesteś, plus to, co zaadresowano do całego wdrożenia, aż dojdzie
 do tego, co wypadło z zasięgu.
 
@@ -1174,7 +1174,7 @@ dopóki nic nie przetranskrybowano. Liczby pochodzą z
 
 ### Karta Głos (Voice) agenta { #an-agents-voice-card }
 
-Zakładka **Build** agenta ma kartę **Głos (Voice)** po ustawieniach modelu, z
+Zakładka **Budowa** (Build) agenta ma kartę **Głos (Voice)** po ustawieniach modelu, z
 dwiema zakładkami: **Rozmowy głosowe** i **Dyktowanie**.
 
 **Dyktowanie** trzyma **Transkrybuj u providera**. Włączone, mikrofon w czacie
@@ -1332,9 +1332,9 @@ Każda wspomniana osoba, która może otworzyć czat, dostaje powiadomienie **Wz
 
 Zanim wiadomość wyjdzie, konsola sprawdza, kto może otworzyć czat. Jeśli ktoś nie może, najpierw pyta:
 
-- **Udostępnij i wyślij** (Share and send) udostępnia czat jako **View** albo **Edit**, a potem wysyła wiadomość. Osoba dostaje jedno powiadomienie, o wzmiance.
+- **Udostępnij i wyślij** (Share and send) udostępnia czat jako **Podgląd** (View) albo **Edycja** (Edit), a potem wysyła wiadomość. Osoba dostaje jedno powiadomienie, o wzmiance.
 - **Wyślij bez udostępniania** (Send without sharing) wysyła wiadomość. Osoba jest w niej wymieniona i nie dostaje powiadomienia.
-- **Keep editing** zostawia wiadomość w polu.
+- **Wróć do edycji** (Keep editing) zostawia wiadomość w polu.
 
 Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się przez projekt, więc osoby spoza projektu można tylko wymienić. Jeśli udostępnienie nie powiedzie się po wysłaniu, ostrzeżenie wymienia osoby, które nie dostały powiadomienia.
 
@@ -1358,7 +1358,7 @@ platformy przy ich własnej pracy. To, kto może przeczytać run i jego zapis, n
 zależy od rodzaju runa.
 
 Run agenta platformy pokazuje jego nazwę w kolumnie Agent i etykietę obok
-powierzchni: **Improve** dla asystenta, **Oceniający** dla sędziego, **Luki w
+powierzchni: **Poprawianie** (Improve) dla asystenta, **Oceniający** dla sędziego, **Luki w
 wiedzy** dla klasyfikatora i autora szkiców oraz **Pytania testowe** dla
 generatora przypadków. Agent odpowiadający na przypadek ewaluacji ma etykietę
 **Ewaluacja**. Obok etykiety jest link do miejsca, gdzie tę pracę się czyta:
@@ -1390,7 +1390,7 @@ Context i Documents. Ręczny wybór rozwinięcia lub zwinięcia jest zapamiętyw
 **Monitorowanie** (Monitoring) grupuje Activity i Background work i jest domyślnie zwinięte.
 
 **Połączenia** (Connections: MCP servers, Channels, Remote agents, Vault, Sandboxes) i
-**Organization** (Organizations, Groups) pozostają zwijane i zapamiętują wybór.
+**Organizacja** (Organization: Organizations, Groups) pozostają zwijane i zapamiętują wybór.
 Grupa zawierająca bieżącą stronę zawsze się otwiera, aby ta strona była widoczna.
 
 | Obszar            | Zawiera                                                                                        | Przeczytaj                                                               |
@@ -1398,13 +1398,13 @@ Grupa zawierająca bieżącą stronę zawsze się otwiera, aby ta strona była w
 | **Agenci** (Agents)        | Katalog, Builder, wersje, udostępnianie, testowanie, aktywność                                 | [Twój pierwszy agent](first-agent.md)                                    |
 | **Czat**          | Rozmowa z opublikowanym agentem                                                                | [Powierzchnie](channels.md)                                              |
 | **Wiedza**     | Kolekcje, dokumenty, źródła synchronizacji, ustawienia ingestii                                | [Przetwarzanie plików](file-processing.md)                               |
-| **Skills**        | Spisane procedury, które agent wczytuje na żądanie                                             | [Skille](skills.md)                                                      |
+| **Skille** (Skills)        | Spisane procedury, które agent wczytuje na żądanie                                             | [Skille](skills.md)                                                      |
 | **Context**       | Stała wiedza przypięta do wielu agentów                                                        | [Pliki kontekstowe](context.md)                                          |
 | **Tabele** (Tables)        | Typowane rekordy i ich kolumny, oglądane jako tabela, tablica kanban, lista, kalendarz lub oś czasu | [Virtual Tables](virtual-tables.md)                                      |
-| **Workflows**     | Wieloetapowe automatyzacje, które uruchamiają Twoje agenty, budowane na kanwie                 | [Workflows](workflows.md)                                                |
-| **Datasets**      | Wersjonowane przypadki testowe, importowane, eksportowane albo dodawane z ocenionej odpowiedzi | [Datasety](datasets.md)                                                  |
+| **Workflow** (Workflows)     | Wieloetapowe automatyzacje, które uruchamiają Twoje agenty, budowane na kanwie                 | [Workflows](workflows.md)                                                |
+| **Datasety** (Datasets)      | Wersjonowane przypadki testowe, importowane, eksportowane albo dodawane z ocenionej odpowiedzi | [Datasety](datasets.md)                                                  |
 | **Rutyny** (Routines)      | Harmonogramy i wyzwalacze zdarzeń                                                              | [Wyzwalacze](triggers.md)                                                |
-| **Runs**          | Co się uruchomiło, ile kosztowało, czego dotknęło, czy zakończyło się błędem                   | [Nadzór](governance.md#audit)                                            |
+| **Runy** (Runs)          | Co się uruchomiło, ile kosztowało, czego dotknęło, czy zakończyło się błędem                   | [Nadzór](governance.md#audit)                                            |
 | **Dokumenty** (Documents)     | Wszystkie pliki, które agenci trzymają dla ciebie: to, co załączyłeś, i to, co napisali        | [Sandbox](sandbox.md#what-the-file-browser-shows-and-what-it-leaves-out) |
 | **Sandboxy** (Sandboxes)     | Gdzie agenci uruchamiają kod: hosty, żywe sesje, polityka                                      | [Sandbox](sandbox.md)                                                    |
 | **Serwery MCP** (MCP servers)   | Połączenia z zewnętrznymi narzędziami, osobiste i na całą organizację                          | [MCP](mcp.md)                                                            |
@@ -1413,7 +1413,7 @@ Grupa zawierająca bieżącą stronę zawsze się otwiera, aby ta strona była w
 | **Vault**         | Poświadczenia, zapieczętowane per organizacja                                                  | [Sekrety](secrets.md)                                                    |
 | **Organizacje** (Organizations) | Członkowie, role, zaproszenia                                                                  | [Uprawnienia](permissions.md)                                            |
 | **Ustawienia** (Settings)      | Providerzy, domyślne ustawienia ingestii, powiadomienia, twój własny profil                    | [Konfiguracja](configuration.md)                                         |
-| **Admin**         | Sam deployment: użytkownicy, najemcy, system, zadania w tle, ustawienia deploymentu            | [Deployment](deployment.md)                                              |
+| **Administracja** (Admin)         | Sam deployment: użytkownicy, najemcy, system, zadania w tle, ustawienia deploymentu            | [Deployment](deployment.md)                                              |
 
 Katalog **Agenci** można filtrować po **category** i **tag** — edytowalnych,
 lokalnych dla organizacji etykietach pokazywanych na karcie każdego agenta.
@@ -1774,7 +1774,7 @@ Delegaci zachowują własne widoki aktywności przeglądarki i pulpitu. Delegat 
 
 W głównym czacie chip agenta wybiera agenta. Przycisk **Model** obok tarczy pokazuje model i otwiera bibliotekę modeli; w wąskim czacie widać samo logo modelu. Pierścień wokół Wyślij wypełnia się zgodnie z użyciem kontekstu rozmowy i robi się bursztynowy lub czerwony przy limicie.
 
-**Ustawienia czatu** (Chat controls, ⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i zwinięty wiersz **Usage**, który pokazuje zajętość kontekstu i koszt rozmowy, a po rozwinięciu wszystkie odczyty. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
+**Ustawienia czatu** (Chat controls, ⋯) zaczyna się od akcji otwartej rozmowy (udostępnij, zmień nazwę, ulubione, archiwizuj, usuń), potem lokalne narzędzia, powiadomienia i zwinięty wiersz **Użycie** (Usage), który pokazuje zajętość kontekstu i koszt rozmowy, a po rozwinięciu wszystkie odczyty. Na telefonie unosi się nad rozmową obok Files, więc żadna z tych akcji nie wymaga listy rozmów. Pole wiadomości zachowuje załączniki, agenta, tryb zatwierdzania i Wyślij w jednym wierszu. Biblioteka modeli na telefonie umieszcza wybór dostawcy nad listą modeli, zostawiając pełną szerokość na ich nazwy.
 
 Na telefonie menu czatu pokazuje od razu obszar roboczy, udostępnianie i status, jeśli są dostępne. Rozwiń **Więcej akcji**, aby zmienić nazwę, dodać do ulubionych, archiwizować lub usunąć rozmowę. W **Ustawieniach** są narzędzia, połączenia, powiadomienia i zapamiętane zgody. Sekcja użycia rozmowy zawiera kontekst i koszty.
 

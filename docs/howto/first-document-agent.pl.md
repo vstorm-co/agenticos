@@ -26,7 +26,7 @@ To wymyślone fakty dotyczące zasad. Nie podano żadnego limitu wydatków.
 1. W **Knowledge → Collections** otwórz okno tworzenia i rozwiń **Embeddingi** (Embeddings). Wybierz zgodnego dostawcę/model embeddingów oraz jego poświadczenie z vault albo lokalny endpoint, a potem utwórz kolekcję i wgraj plik. Sam model czatu nie wystarczy. Poczekaj na przetworzenie i sprawdź status dokumentu.
 2. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 3. W **Narzędzia** (Toolbox) włącz knowledge i przypisz tylko testową kolekcję. Wpisz poniższe instrukcje.
-4. Ustaw budżet i limit kroków odpowiedni do próby, a potem **Publish** wersję, którą będziesz testować.
+4. Ustaw budżet i limit kroków odpowiedni do próby, a potem **Opublikuj** (Publish) wersję, którą będziesz testować.
 
 ```text
 Answer equipment-policy questions from the bound handbook.

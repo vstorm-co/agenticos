@@ -106,7 +106,7 @@ Każda suma brutto to netto plus 21% podatku, więc błędną sumę da się spra
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`.
 3. Ustaw budżet i limit kroków. Przeczytanie trzech krótkich PDF-ów i zapisanie jednego CSV to kilka wywołań narzędzi.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You extract structured data from attached invoices.
@@ -153,7 +153,7 @@ Otwórz `invoices.csv` z workspace'u i sprawdź go bezpośrednio. Odpowiedź, kt
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
 - **Agent zgaduje datę dla INV-1003.** Instrukcje każą zostawić komórkę pustą i nazwać brak. Jeśli i tak ją uzupełnia, dopisz „do not infer a date from context” i przetestuj ponownie z tym samym plikiem.
-- **Run zatrzymuje się po przeczytaniu plików.** Czeka na zatwierdzenie `execute` dla `lit` albo `pdftotext`. Otwórz czat albo **Approvals** w **Aktywność** (Activity). W tej samej turze może zaparkować dwa razy; zobacz zapisany run powyżej.
+- **Run zatrzymuje się po przeczytaniu plików.** Czeka na zatwierdzenie `execute` dla `lit` albo `pdftotext`. Otwórz czat albo **Zatwierdzenia** (Approvals) w **Aktywność** (Activity). W tej samej turze może zaparkować dwa razy; zobacz zapisany run powyżej.
 - **`read_file` nie działa na ścieżce, którą właśnie zapisał `lit`.** `execute` może pisać w dowolnym miejscu kontenera, także poza `/workspace`, ale `read_file` jest ograniczone do workspace'u. Niech agent wypisuje wynik parsowania na wyjście polecenia albo zapisuje plik `-o` z `lit` w workspace'ie, a nie w `/tmp`.
 - **Suma różni się o kwotę podatku.** Sprawdź, czy agent przeczytał sumę wydrukowaną na fakturze, czy przeliczył ją sam. Tak mały przykład nigdy nie powinien wymagać przeliczania, a rozbieżność zwykle oznacza źle odczytaną pozycję.
 - **CSV za każdym razem ma inne kolumny.** Instrukcje nazywają je dokładnie. Jeśli model nadal zmienia kolejność albo dodaje kolumnę, podaj je jako dosłowną linię nagłówka, a nie prozą.

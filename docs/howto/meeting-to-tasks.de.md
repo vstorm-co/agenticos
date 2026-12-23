@@ -64,7 +64,7 @@ Attendees: Priya, Tom, Sana
 - Sana raised that the support queue is growing, but nobody was assigned to look into it.
 ```
 
-Jeder Anlege-Aufruf parkt für sich: Ein Modell, das in einem Schritt zwei Tasks vorschlägt, parkt zwei getrennte Genehmigungszeilen, jede unabhängig entschieden. Lesen Sie bei jeder den genauen Titel, die zugewiesene Person und das Fälligkeitsdatum, bevor Sie **Approve** wählen oder ablehnen. Ein abgelehnter Aufruf geht als Ablehnung an den Agent zurück, auf die er reagieren kann, nicht als Absturz.
+Jeder Anlege-Aufruf parkt für sich: Ein Modell, das in einem Schritt zwei Tasks vorschlägt, parkt zwei getrennte Genehmigungszeilen, jede unabhängig entschieden. Lesen Sie bei jeder den genauen Titel, die zugewiesene Person und das Fälligkeitsdatum, bevor Sie **Freigeben** (Approve) wählen oder ablehnen. Ein abgelehnter Aufruf geht als Ablehnung an den Agent zurück, auf die er reagieren kann, nicht als Absturz.
 
 ## Das Ergebnis prüfen { #check-the-result }
 

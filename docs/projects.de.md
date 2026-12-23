@@ -38,7 +38,7 @@ Bitte Architect, fortlaufende Recherche, Texte, Programmierung oder Analysen in
 einem Projekt zu planen. Er kann vorhandene Projekte finden oder nach deiner
 Freigabe ein privates Projekt mit den vereinbarten Anweisungen erstellen. Eine
 Frage nach dem Vorgehen erstellt noch kein Projekt. Öffne den Projektlink und
-wähle **New chat**; ein bestehender Chat lässt sich nicht dorthin verschieben.
+wähle **Neuer Chat** (New chat); ein bestehender Chat lässt sich nicht dorthin verschieben.
 Die Erstellung schreibt noch keine geplanten Dateien.
 
 Dateien und Anweisungen

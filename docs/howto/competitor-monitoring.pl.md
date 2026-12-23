@@ -39,7 +39,7 @@ Workspace [sandboksa](../sandbox.md) zakresowany na **conversation** przetrwa ka
 2. W **Narzędzia** (Toolbox) włącz **Czytanie stron** (Read web pages). Ogranicz `allowed_domains` do `github.com` i `example.com`, żeby nie dało się poprosić agenta o pobranie czegokolwiek innego.
 3. Włącz **Sandbox**. Zostaw backend na **Pliki** (Files, backend `state` - bez powłoki, bez połączenia sandboksa) i zakres na **Ta rozmowa** (This conversation) - domyślne ustawienia to dokładnie to, czego potrzebuje ten przepis.
 4. Ustaw budżet i limit kroków na czas próby. Każde zapisane odpalenie kosztowało około 0,07-0,14 USD.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You watch two pages for changes, once per run:

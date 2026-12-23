@@ -798,7 +798,7 @@ Das Access-Token läuft ab und wird erneuert, während Modelle laufen. Jede
 Erneuerung verbraucht das Refresh-Token, deshalb wird das neue Paar sofort wieder
 im selben Vault-Secret versiegelt. Zwei Runs, die im selben Moment erneuern,
 können trotzdem in eine Race Condition geraten. Der unterlegene wird abgelehnt,
-und die Abhilfe ist **Reconnect** am Secret: Damit melden Sie sich erneut an,
+und die Abhilfe ist **Neu verbinden** (Reconnect) am Secret: Damit melden Sie sich erneut an,
 ohne seine Id zu ändern.
 
 !!! warning "Was eine ChatGPT-Anmeldung nicht ist"

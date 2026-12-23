@@ -61,7 +61,7 @@ Sum revenue_eur by month. Return the totals as a table, draw a bar chart of them
 
 Der Anhang wird im Workspace unter `uploads/` abgelegt, und die Nachricht sagt dem Agent, wo. [Dateiverarbeitung](../file-processing.md) beschreibt das Routing.
 
-Wenn der Agent sein Skript ausführen will, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Einen Shell-Befehl auszuführen ist ein Seiteneffekt, daher genehmigt ihn standardmäßig eine Person. Lesen Sie den Befehl und klicken Sie dann auf **Approve**. Der Run läuft dort weiter, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
+Wenn der Agent sein Skript ausführen will, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Einen Shell-Befehl auszuführen ist ein Seiteneffekt, daher genehmigt ihn standardmäßig eine Person. Lesen Sie den Befehl und klicken Sie dann auf **Freigeben** (Approve). Der Run läuft dort weiter, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 

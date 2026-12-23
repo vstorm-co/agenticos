@@ -65,7 +65,7 @@ Do not answer from your own training knowledge without a source URL next to it.
 
 Öffnen Sie einen neuen Chat mit dem Agent und senden Sie die Frage aus *Die Eingabe vorbereiten*.
 
-Das Modell ruft `delegate` dreimal auf, einmal pro Lizenz. Jeder Aufruf ist eine eigene Delegation, nicht ein einzelner Aufruf für alle drei. **`delegate` steht hinter einem Gate**, also parken alle drei gemeinsam zur Genehmigung, weil ein Modellschritt mehrere Aufrufe auf einmal parken kann. Lesen Sie die drei vorgeschlagenen Spezialisten und klicken Sie dann auf **Approve**. Der Run setzt fort, startet die drei Spezialisten im Hintergrund und ruft `wait_tasks` auf, um ihre Ergebnisse einzusammeln, bevor er den Bericht schreibt.
+Das Modell ruft `delegate` dreimal auf, einmal pro Lizenz. Jeder Aufruf ist eine eigene Delegation, nicht ein einzelner Aufruf für alle drei. **`delegate` steht hinter einem Gate**, also parken alle drei gemeinsam zur Genehmigung, weil ein Modellschritt mehrere Aufrufe auf einmal parken kann. Lesen Sie die drei vorgeschlagenen Spezialisten und klicken Sie dann auf **Freigeben** (Approve). Der Run setzt fort, startet die drei Spezialisten im Hintergrund und ruft `wait_tasks` auf, um ihre Ergebnisse einzusammeln, bevor er den Bericht schreibt.
 
 ## Das Ergebnis prüfen { #check-the-result }
 

@@ -470,7 +470,7 @@ Liste an ihrer Grenze angehalten hat.
 
 ## Datensätze in der Konsole bearbeiten { #editing-in-the-console }
 
-Katalog und die Ansichten Table, Kanban und List verwenden ein gemeinsames Panel mit Suche und gespeicherten Ansichten. **Datensatz hinzufügen** (Add record) nutzt zwei Spalten auf großen Bildschirmen und eine auf dem Telefon; Langtext und Verknüpfungen behalten die volle Breite. Das Datensatz-Panel nutzt die gemeinsame Tastatur- und Fokussteuerung der Konsole. **Spalten** klappt vorhandene Auswahloptionen hinter ihrer Anzahl ein. Ladefehler bei Datensätzen bieten **Retry**.
+Katalog und die Ansichten Table, Kanban und List verwenden ein gemeinsames Panel mit Suche und gespeicherten Ansichten. **Datensatz hinzufügen** (Add record) nutzt zwei Spalten auf großen Bildschirmen und eine auf dem Telefon; Langtext und Verknüpfungen behalten die volle Breite. Das Datensatz-Panel nutzt die gemeinsame Tastatur- und Fokussteuerung der Konsole. **Spalten** klappt vorhandene Auswahloptionen hinter ihrer Anzahl ein. Ladefehler bei Datensätzen bieten **Erneut versuchen** (Retry).
 
 Die Karten des Katalogs sagen, wie viele Datensätze und aktive Spalten jede Tabelle hat,
 wer sie erreichen darf und wann sie sich zuletzt geändert hat. Auf der Seite einer
@@ -532,7 +532,7 @@ angehakt ist, und eine Pflichtspalte, die solche Werte enthält, behält ihren T
 sie optional ist. **Spalten** zeigt dieselbe Vorschau unter jeder Spalte, deren Typ
 sich ändert.
 
-In **Spalten** macht **Required** eine Spalte zur Pflicht, und eine archivierte Spalte
+In **Spalten** macht **Erforderlich** (Required) eine Spalte zur Pflicht, und eine archivierte Spalte
 wandert unter **Archived columns**, wo **Wiederherstellen** sie samt ihren Werten
 zurückbringt.
 
@@ -674,7 +674,7 @@ letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every ce
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
-**Stop**.
+**Stoppen** (Stop).
 
 Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
 Zellen nicht länger als die Hälfte des Zeitlimits des Workers; scheitert jeder Versuch eines
@@ -683,7 +683,7 @@ wartet auf den nächsten **Start**. Die Füllungen einer Organisation laufen unt
 Stapel für Stapel, sodass Füllungen vieler Tabellen warten, statt alle gemeinsam genutzten
 Worker zu belegen.
 
-Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn der Agent
+Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Zu prüfen** (Needs review), wenn der Agent
 unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
@@ -738,7 +738,7 @@ Ein Servercursor hält den Datensatz-Snapshot des Exports stabil und lädt höch
 vier Datensätze vorab. Er schließt nach Abschluss oder Abbruch; spätere Seiten
 durchlaufen frühere Datensätze nicht erneut.
 
-**Exportieren** (Export), unter **…** neben **Share**, speichert, was die Seite zeigt, als CSV-Datei: die Datensätze, die Filter und
+**Exportieren** (Export), unter **…** neben **Teilen** (Share), speichert, was die Seite zeigt, als CSV-Datei: die Datensätze, die Filter und
 Suche treffen, in der Reihenfolge des Rasters, unter seinen sichtbaren Spalten. `POST
 /tables/{id}/records/export` tut dasselbe für einen Aufrufer, mit denselben Filtern,
 Suche, Sortierung und einer Liste `columns`. Eine Option wird als ihre Bezeichnung
@@ -890,7 +890,7 @@ zeichnet nur die sichtbaren Zeilen. Jenseits der 10.000 Datensätze, die eine Ab
 
 **Ansichtseinstellungen** steuert Reihenfolge und Sichtbarkeit aller Spalten einschließlich Systemfelder. Ziehe Spalten oder nutze die Pfeile; in Table ziehe einen Spaltenkopf auf einen anderen oder wähle **Nach links** (Move left) bzw. **Nach rechts** (Move right) in seinem Menü; ausgeblendete Systemfelder behalten ihre automatischen Werte. **Text umbrechen** zeigt vollständigen Text mit Zeilenumbrüchen, ausgeschaltet bleiben Zeilen kompakt. Wähle automatische, ISO-, Tag-zuerst-, Monat-zuerst- oder lange Datumsangaben und automatische, 24-Stunden-, 12-Stunden- oder ausgeblendete Uhrzeiten. Reine Datumswerte behalten ihren Tag; Zeitstempel verwenden die Zeitzone der betrachtenden Person. **Ansicht speichern** speichert die Auswahl für diese Ansicht; **Als neue Ansicht speichern** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue. Formatierung ändert weder Werte noch Filter.
 
-Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unbenannter Datensatz** (Unnamed record) bei leerem Titel. **Triggers** bietet **Workflows öffnen** (Open workflows), wenn noch kein Workflow von der Tabelle startet.
+Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unbenannter Datensatz** (Unnamed record) bei leerem Titel. **Trigger** (Triggers) bietet **Workflows öffnen** (Open workflows), wenn noch kein Workflow von der Tabelle startet.
 
 ### Kalenderansichten { #calendar-views }
 
@@ -925,7 +925,7 @@ sieht den Kalender, kann aber weder ziehen noch hinzufügen.
 Kalender öffnet, und was zusätzlich schreibgeschützt unter den Datensätzen
 erscheint: die Kalenderansicht einer anderen Tabelle, **Meine Aufgaben** (My tasks; offene Aufgaben
 mit Fälligkeit im Zeitraum auf den eigenen Boards des Betrachters und ihm
-zugewiesene Aufgaben auf geteilten Boards) und **Agent runs** (anstehende geplante
+zugewiesene Aufgaben auf geteilten Boards) und **Agentenläufe** (Agent runs; anstehende geplante
 Läufe von Routinen, die der Betrachter sieht, und Arbeit, die ein Agent an einer
 sichtbaren Aufgabe geplant hat). Jede Ebene lässt sich in der Kalenderleiste
 ausblenden. Eine Ebene, deren Kalender der Betrachter nicht lesen darf, bleibt in
@@ -946,7 +946,7 @@ abgelehnt.
 
 ### Zeitleistenansichten { #timeline-views }
 
-**Timeline** zeichnet jeden Datensatz als Balken von einer Startspalte zu einer
+**Zeitleiste** (Timeline) zeichnet jeden Datensatz als Balken von einer Startspalte zu einer
 Endspalte desselben Typs, über Wochen, Monate oder Quartale. Beim ersten Mal fragt sie
 nach den beiden Spalten und speichert eine private Ansicht, die nach dem Start benannt
 ist. Ein Datensatz mit Ende und ohne Start ist eine Raute; ist eine Ja/Nein-Spalte
@@ -1001,7 +1001,7 @@ vier Spalten des Bildschirms und lässt leere weg. Eine Tabelle ohne Einfachausw
 stattdessen **Spalte hinzufügen** (Add a column) an.
 
 Der Eigentümer einer Ansicht schaltet sie mit der Schaltfläche neben **Umbenennen**
-zwischen **Privat** (Private) und **Shared** um. Wer die Ansicht eines anderen Mitglieds
+zwischen **Privat** (Private) und **Geteilt** (Shared) um. Wer die Ansicht eines anderen Mitglieds
 verwaltet, etwa ein Admin, bekommt diesen Schalter nicht: Ob jemandes eigene Filter
 geteilt werden, entscheidet diese Person selbst.
 
@@ -1177,7 +1177,7 @@ Tabellenereignisse verwenden beim Einfügen nach der Änderungssperre die Echtze
 
 
 Ein [Workflow](workflows.md#when-a-table-record-is-added), dessen Trigger-Knoten
-**Table record** ist, läuft nach der Veröffentlichung für das, was mit den Datensätzen
+**Tabellendatensatz** (Table record) ist, läuft nach der Veröffentlichung für das, was mit den Datensätzen
 seiner Tabelle geschieht - hinzufügen, ändern oder löschen, je nachdem, was `events`
 nennt; standardmäßig nur hinzufügen -, egal auf welchem Weg: in der Konsole, über die
 API, durch das Tabellen-Tool eines Agents oder den Tabellenschritt eines anderen
@@ -1195,7 +1195,7 @@ geändert hat, sofern Spalten gewählt sind.
 
 Er gibt dem Run den Datensatz: `record_id`, `event`, `values` nach Spalten-ID,
 dieselben Werte als `fields` nach Beschriftung und `author_id`, bei einer Änderung
-oder Löschung auch `before` und die `changed` Spalten nach Beschriftung. **Triggers**
+oder Löschung auch `before` und die `changed` Spalten nach Beschriftung. **Trigger**
 auf der Seite der Tabelle listet die Workflows, pausiert und setzt jeden fort und
 öffnet seinen Verlauf.
 

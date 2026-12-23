@@ -59,7 +59,7 @@ Auch die Konversation selbst kann mehr verlangen. Bevor sie den Agent um einen S
 Append these notes to the Q3 onboarding checklist page: attendees Ana and Marek, decided to move the kickoff to Monday, action item for Marek to update the calendar invite.
 ```
 
-Das Schreib-Tool parkt jetzt genauso wie `execute` im [CSV-Diagramm-Versuch](csv-chart.md#run-it): Der Chat zeigt **Tool-Freigabe erforderlich** (Tool approval required) mit genau der Seite und dem Inhalt, die das Modell senden will, und ein Mensch liest es, bevor er **Approve** wählt. Lassen Sie **Zu allem fragen** weg, und derselbe Schreibvorgang läuft sofort, ohne etwas zu prüfen. Ein Agent mit einer schreibfähigen Notion-Verbindung wird also nur so gut geprüft, wie es der Modus vorsieht, den die Person im Gespräch in dieser Runde zufällig gewählt hat.
+Das Schreib-Tool parkt jetzt genauso wie `execute` im [CSV-Diagramm-Versuch](csv-chart.md#run-it): Der Chat zeigt **Tool-Freigabe erforderlich** (Tool approval required) mit genau der Seite und dem Inhalt, die das Modell senden will, und ein Mensch liest es, bevor er **Freigeben** (Approve) wählt. Lassen Sie **Zu allem fragen** weg, und derselbe Schreibvorgang läuft sofort, ohne etwas zu prüfen. Ein Agent mit einer schreibfähigen Notion-Verbindung wird also nur so gut geprüft, wie es der Modus vorsieht, den die Person im Gespräch in dieser Runde zufällig gewählt hat.
 
 ## Das Ergebnis prüfen { #check-the-result }
 

@@ -2211,7 +2211,7 @@ delegacja uruchomiona od nowa i tak wydała to, co wydała.
 Workflow pyta krokiem [`human.approval`](reference/workflow-nodes.md#human-approval),
 a nie narzędziem za bramką: krok zapisuje własną prośbę - tytuł, podane mu
 szczegóły, kto może zdecydować i do kiedy - a jego run na nią czeka. Zakładka
-**Approvals** pokazuje je nad wywołaniami narzędzi, a decyzja budzi run, który idzie
+**Zatwierdzenia** (Approvals) pokazuje je nad wywołaniami narzędzi, a decyzja budzi run, który idzie
 dalej według odpowiedzi. Decyzja jest ostateczna i trafia do dziennika audytu razem
 z tym, o co pytano, i zostaje na liście **Zdecydowane** (Decided) razem z zapisem wywołań
 narzędzi. Krok, który wskazuje zatwierdzających, mogą rozstrzygnąć tylko
@@ -2308,11 +2308,11 @@ SMTP — a drugi nigdy się o tym nie dowie.
 
 **Settings → Notifications** zaczyna się od **Co do Ciebie trafia** (What reaches you): **Wszystko** (Everything),
 **Co mnie dotyczy** (What needs me) - każde zdarzenie w skrzynce, ale e-mail i push tylko dla
-tego, co czegoś od osoby wymaga albo mówi, że coś się zepsuło - lub **Custom**.
+tego, co czegoś od osoby wymaga albo mówi, że coś się zepsuło - lub **Własne** (Custom).
 Preset zapisuje się jednym żądaniem, w całości albo wcale, a strona pokazuje
 preset, któremu odpowiadają zapisane przełączniki.
 
-W **Custom** oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno — dana osoba może zostawić wiersz w aplikacji dla
+W **Własne** oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno — dana osoba może zostawić wiersz w aplikacji dla
 zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie. Nagłówek kolumny kanału włącza lub wyłącza
 ten kanał dla wszystkich zdarzeń naraz, a komunikat po tej zmianie oferuje
 **Cofnij**. Pomija alerty, które docierają zawsze (bezpieczeństwo, konfiguracja
@@ -2938,7 +2938,7 @@ Usunięte źródła, narzędzia MCP, capabilities lub powiązania przechodzą be
 
 Przechodzi też zmiana ustawień zatwierdzania powiązania, ostrzejsza lub łagodniejsza: bramka zatwierdzeń egzekwuje je przy każdym wywołaniu, a rutyna nigdy nie zwalnia zatwierdzenia, więc nie dają nic nowego do przejrzenia. Przegląd zapisany przed tą zasadą zablokuje się na takiej zmianie raz, do ponownego zapisania.
 
-Wyłączona capability i to, do czego sięga tylko ona - skille przy wyłączonej **Skills**, pliki kontekstu przy wyłączonej **Context**, kolekcje przy wyłączonej **Knowledge**, delegaci i zdalni agenci przy wyłączonej **Subagenci** (Subagents) - nie są źródłami: żaden run do nich nie sięga, więc przegląd ich nie wymienia, usunięcie któregoś nie blokuje rutyny, a edycja takiego skilla lub pliku kontekstu nie wymaga nowego przeglądu. Włączenie capability to nowe źródło i wymaga przeglądu.
+Wyłączona capability i to, do czego sięga tylko ona - skille przy wyłączonej **Skille** (Skills), pliki kontekstu przy wyłączonej **Context**, kolekcje przy wyłączonej **Knowledge**, delegaci i zdalni agenci przy wyłączonej **Subagenci** (Subagents) - nie są źródłami: żaden run do nich nie sięga, więc przegląd ich nie wymienia, usunięcie któregoś nie blokuje rutyny, a edycja takiego skilla lub pliku kontekstu nie wymaga nowego przeglądu. Włączenie capability to nowe źródło i wymaga przeglądu.
 
 Zmiana przypiętej wersji delegata wymaga przeglądu, także gdy jego publikacja zmienia tylko model.
 

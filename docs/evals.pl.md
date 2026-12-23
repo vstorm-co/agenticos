@@ -333,7 +333,7 @@ pozwala organizacji.
 Anulowanie (`POST /api/v1/eval-runs/{id}/cancel`, przez osobę, która run
 uruchomiła, albo każdego, kto może edytować agenta) zatrzymuje to, co się nie
 zaczęło: przypadki, które już działają, kończą się i są zachowywane, a żaden
-inny się nie zaczyna. Anulowanie zadania runu w **Admin** → **System** → **Zadania w tle** (Background jobs),
+inny się nie zaczyna. Anulowanie zadania runu w **Administracja** (Admin) → **System** → **Zadania w tle** (Background jobs),
 zanim przejął je worker, anuluje run tak samo, w ciągu kilku sekund.
 
 Run, którego worker nie może dokończyć - bo na przykład w trakcie stracił bazę -

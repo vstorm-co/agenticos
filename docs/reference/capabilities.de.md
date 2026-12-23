@@ -1582,7 +1582,7 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `ls`, `read_file`, `glob`, `grep` — _Lesen._
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
-mit **Open** und **Herunterladen** (Download) zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
+mit **Öffnen** (Open) und **Herunterladen** (Download) zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
 neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und

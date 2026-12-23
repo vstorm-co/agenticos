@@ -983,7 +983,7 @@ Karte.
 
 Drei Aktionen, jede mit dem Handelnden auditiert:
 
-- **Retry** gibt einem toten Job eine neue Reihe von Versuchen. Ein toter
+- **Wiederholen** (Retry) gibt einem toten Job eine neue Reihe von Versuchen. Ein toter
   Dokument-Ingest wird abgelehnt: seine Parse-Kopie ist mit ihm gegangen, also
   wiederholen Sie das Dokument aus seiner Wissensbasis, die die gespeicherte Datei
   erneut parst.

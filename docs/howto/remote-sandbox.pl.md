@@ -94,7 +94,7 @@ spoza `SANDBOX_ALLOWED_IPS`.
 Lokalny sandbox i nowa maszyna mogą działać obok siebie:
 
 - **Jeden agent na nowej maszynie:** w capability Sandbox agenta wybierz nowe
-  połączenie w polu **Sandbox connection** i opublikuj.
+  połączenie w polu **Połączenie sandbox** (Sandbox connection) i opublikuj.
 - **Każdy agent bez wyboru:** ustaw nowe połączenie jako domyślne dla organizacji.
   Agenci, którzy wskazują połączenie, zachowują je.
 - **Oba naraz:** zostaw lokalne połączenie jako domyślne i przenieś tylko agentów

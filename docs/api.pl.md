@@ -73,7 +73,7 @@ jego logowania, ani do przestrzeni roboczej sandboxa przypisanej do użytkownika
 Ten, kto trzyma klucz, jest skryptem, nie tą osobą, więc run odpowiada tak jak
 na publicznym widgecie.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Własny** (Custom) przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 **Pracę, która działa jako ty, ustawiasz też kluczem, który sam wydałeś.** Klucz,
 który utworzyłeś, albo token klienta MCP, który autoryzowałeś, może tworzyć i
@@ -729,7 +729,7 @@ istnieje, wymaga `expected_revision`. `POST .../records/query` filtruje, przeszu
 i sortuje po jednej stronie naraz, a `POST .../records/count` mówi, ile rekordów
 pasuje do tych samych filtrów i wyszukiwania, najwyżej 100 000.
 
-Workflow, którego węzłem wyzwalacza jest **Table record**, po publikacji
+Workflow, którego węzłem wyzwalacza jest **Rekord tabeli** (Table record), po publikacji
 uruchamia się dla rekordów jego tabeli dodanych, zmienionych lub usuniętych - zależnie
 od tego, co wymienia jego wyzwalacz. `GET .../triggers`
 wymienia workflow, które startują od tabeli, `PATCH .../triggers/{trigger_id}` z

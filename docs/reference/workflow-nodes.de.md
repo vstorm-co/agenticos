@@ -66,7 +66,7 @@ Die API akzeptiert ein leeres Array; ein Pflichtfeld muss vorhanden sein und dar
 `null` sein, während ein optionales Feld fehlen oder `null` sein darf. Nachfolgende Schritte lesen
 `payload.devices` als Array aus Zeichenfolgen.
 
-In **Run starten**, **Test draft** und öffentlichen Formularen geben Sie einen Eintrag pro Zeile ein.
+In **Run starten**, **Draft testen** (Test draft) und öffentlichen Formularen geben Sie einen Eintrag pro Zeile ein.
 Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leere Zeilen; Reihenfolge und Duplikate bleiben erhalten.
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
@@ -74,7 +74,7 @@ ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
 
 **Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
 [App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
-hochgeladen werden: **Run starten** und **Test draft** fragen sie von der Festplatte ab,
+hochgeladen werden: **Run starten** und **Draft testen** fragen sie von der Festplatte ab,
 und die API nimmt sie über
 [`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
 Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
@@ -209,7 +209,7 @@ ausdrücklichen Ablehnung der Konfiguration.
 
 ### trigger.manual { #trigger-manual }
 
-**Manual.** Von einer Person gestartet - **Test draft** im Editor oder **Run starten** auf
+**Manual.** Von einer Person gestartet - **Draft testen** im Editor oder **Run starten** auf
 seiner Run-Seite. Er gibt dem Graphen dasselbe wie **API-Anfrage** und nimmt
 dieselben Eingabefelder oder einen JSON-Schema-Vertrag. Der Editor fragt vor dem Start nach der Eingabe.
 
@@ -583,13 +583,13 @@ Geheimnisse gedacht: Nichts darin verwendet einen Schlüssel.
 
 Verkettet beantworten sie häufige Fragen ohne Code-Schritt:
 
-- **Die besten Leads, jeder einmal** - **Duplikate entfernen** (Remove duplicates) nach `email`, **Sort**
+- **Die besten Leads, jeder einmal** - **Duplikate entfernen** (Remove duplicates) nach `email`, **Sortieren** (Sort)
   nach `score` absteigend, **Limit** auf 10, dann **Felder bearbeiten** (Edit fields), das nur `name` und
   `score` behält, bereit für eine Nachricht.
 - **Summen je Region** - **Auffächern** (Split out) `lines`, sodass jede Bestellposition ein Element
   ist, dann **Zusammenfassen** (Summarize) die `sum` von `amount`, gruppiert nach `region`: ein Element
   je Region mit `sum_amount`.
-- **Eine Liste von Adressen** - **Aggregate** `email` gibt `values.email` weiter, alle
+- **Eine Liste von Adressen** - **Aggregieren** (Aggregate) `email` gibt `values.email` weiter, alle
   Adressen in einer Liste, für jede Einstellung, die eine Liste nimmt.
 
 Jeder Schritt liest `items` aus dem vorigen. `tests/integration/test_workflow_transform_composed.py`
@@ -1282,7 +1282,7 @@ Ein Schritt kann statt einer schlichten Freigabe **Auswahlmöglichkeiten (`choic
 anbieten, jede ein Weg der Freigabe: etwa einen Entwurf behalten oder ihn sofort
 senden. Bis zu fünf sind möglich, jede mit einer `id` (Kleinbuchstaben, Ziffern und
 Unterstriche, nicht `in`, `approved` oder `rejected`) und einem `label` mit bis zu
-40 Zeichen. Die Warteschlange zeigt statt **Approve** eine Schaltfläche je Auswahl,
+40 Zeichen. Die Warteschlange zeigt statt **Freigeben** (Approve) eine Schaltfläche je Auswahl,
 mit der Beschriftung genau so, wie sie geschrieben wurde, ohne Übersetzung; **Ablehnen** (Reject)
 bleibt. Der Schritt hat dann einen Ausgangsport je Auswahl, in dieser Reihenfolge,
 danach `rejected`, und keinen Port `approved`: Eine Kante von `approved` wird beim

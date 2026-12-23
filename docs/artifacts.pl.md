@@ -584,7 +584,7 @@ z uprawnień właściciela. To on wyraża zgodę na udostępnienie wyników.
 Właściciel nie zmienia się automatycznie. Po usunięciu jego konta strona
 pozostaje bez właściciela.
 
-Właściciel przekazuje ją innemu aktywnemu członkowi organizacji przez **Change owner**
+Właściciel przekazuje ją innemu aktywnemu członkowi organizacji przez **Zmień właściciela** (Change owner)
 w menu podglądu, a Owner albo Admin może przypisać dowolną stronę, także taką, której
 właściciela już nie ma. Każdy robi to jako on sam, nie przez impersonację. Grant
 na edycję strony tego nie dopuszcza. Nie ma do tego narzędzia agenta.
@@ -632,7 +632,7 @@ Właściciel dostaje powiadomienie w konsoli i e-mailem, zgodnie z ustawieniem w
 **Settings → Notifications** („Page requests"). Powiadomienie nazywa stronę
 i proszącego, nigdy jej danych.
 
-Odpowiada się na nie w sekcji **Requests** okna Share, a przycisk **Requests** na
+Odpowiada się na nie w sekcji **Prośby** (Requests) okna Share, a przycisk **Prośby** na
 pasku podglądu pokazuje, ile czeka. Zatwierdzenie prośby `audience` albo `access`
 stosuje widoczność i granty, o które prosiła, każde tylko tam, gdzie nadal poszerza.
 **Nigdy nie wyraża zgody na dane**: gdy wersja serwowana odbiorcom nie ma obowiązującej
@@ -1487,7 +1487,7 @@ w całej organizacji, w tym Owner i Admin, mogą edytować prywatne szkice.
 
 Jego link - ten, na który wskazują karta w czacie i odpowiedź agenta - otwiera
 samą stronę (karta w czacie otwiera ją w nowej karcie), na całe okno, pod
-jednym paskiem z tytułem, wersją i przyciskiem **Share**. Sam link nikogo nie
+jednym paskiem z tytułem, wersją i przyciskiem **Udostępnij**. Sam link nikogo nie
 wpuszcza: otwiera się tylko zalogowanemu członkowi, którego wpuszczają już
 poniższe zasady. Link wskazuje organizację, w której jest artefakt (`?org=`), więc członek kilku organizacji trafia do
 właściwej.
@@ -1496,7 +1496,7 @@ Jeśli masz prawo do edycji, kliknij tytuł aplikacji lub wybierz
 **Więcej akcji → Zmień nazwę (More actions → Rename)**. Naciśnij Enter lub kliknij poza polem, aby zapisać.
 Escape anuluje zmianę. Zmiana nazwy zachowuje treść i link.
 
-Pod **Share** każdy, kto może nią zarządzać, może ją udostępnić
+Pod **Udostępnij** każdy, kto może nią zarządzać, może ją udostępnić
 na trzy sposoby:
 
 | Zasięg | Jak | Kto |
@@ -1544,7 +1544,7 @@ tylko zewnętrzną granicą.
 Odwołany członek jest w tej samej sytuacji co wcześniej: traci aplikację przy następnym
 żądaniu, a strona, którą miał już otwartą, zostaje najwyżej przez to samo okno.
 
-Pod linkiem **Share** trzyma jego ustawienia. Zostają, gdy link jest wymieniany, a
+Pod linkiem **Udostępnij** trzyma jego ustawienia. Zostają, gdy link jest wymieniany, a
 link wyłączony i włączony ponownie je zachowuje:
 
 | Ustawienie | Co robi |
@@ -1593,7 +1593,7 @@ z każdym bindingiem `unavailable`.
    publicznej stronie i w każdym embedzie przy następnym ładowaniu, a zgodę każdej
    strony zostawia nietkniętą, więc ponowne włączenie przywraca strony, których
    zgoda nadal obowiązuje.
-2. **Właściciel strony potwierdza to dla linku.** W ustawieniach linku w **Share**
+2. **Właściciel strony potwierdza to dla linku.** W ustawieniach linku w **Udostępnij**
    **Potwierdź dane** otwiera ekran z tym, co pokazuje zgoda członków — zapytania strony
    obsługiwanej wersji opisane słowami, każda powiązana tabela, do której sięgają —
    oraz z tym, kto może to czytać: każdy z linkiem, bez konta i bez logowania, czy
@@ -1752,7 +1752,7 @@ originu do swojego `frame-src`. Zobacz [Konfiguracja](configuration.md#published
 ## Archiwizacja strony { #archiving-a-page }
 
 Archiwizacja zabiera stronę wszystkim, nie tracąc jej. Ktoś, kto może edytować
-stronę, wybiera **Archive** z menu **More actions** nad nią, a dialog mówi, co to
+stronę, wybiera **Archiwizuj** (Archive) z menu **Więcej akcji** nad nią, a dialog mówi, co to
 zrobi, zanim cokolwiek się zmieni. Strona, jej wersje, granty i nazwa zostają.
 Nic jej nie serwuje, dopóki nie zostanie przywrócona z tej samej strony.
 Archiwizacja trafia do audytu jako `artifact.archived`, a przywrócenie jako
@@ -1764,11 +1764,11 @@ tak, jakby jej nie było:
 - **Konsola.** Jej podgląd i dane na żywo są odrzucane, podobnie jak podpisany
   adres wydany przed archiwizacją. Czytelnik, który otworzy jej link, dowiaduje
   się, że nie jest dostępna. Ktoś, kto może ją edytować, widzi, kiedy ją
-  zarchiwizowano, razem z **Przywróć** (Restore) i **Delete**.
+  zarchiwizowano, razem z **Przywróć** (Restore) i **Usuń** (Delete).
 - **Listy.** Lista Aplikacje i widget na dashboardzie ją pomijają. Wybierz na
   liście **Także zarchiwizowane** (Archived included), żeby ją zobaczyć, z przerywaną obwódką wokół
   strony tam, gdzie udostępniana strona ma zieloną; czytnik ekranu odczytuje ją
-  jako **Archived**. Widzą ją tam tylko ci, którzy mogą ją edytować.
+  jako **Zarchiwizowany** (Archived). Widzą ją tam tylko ci, którzy mogą ją edytować.
 - **Publiczny link i embed.** Oba nie otwierają niczego.
 - **Agent.** `publish_artifact` odrzuca nazwę komunikatem wskazującym archiwum,
   więc run nie może założyć pod nią drugiej strony. `read_artifact`,
@@ -1778,7 +1778,7 @@ tak, jakby jej nie było:
 Archiwizacja wyłącza publiczny link, co trafia do audytu jako
 `artifact.public_link_disabled`, i czyści jego [zgodę na dane](#what-voids-it-and-what-does-not).
 Przywrócenie nie włącza żadnego z nich ponownie. Adres rozesłany przed archiwizacją
-pozostaje martwy, dopóki ktoś nie utworzy nowego w **Share**. Na tę okazję zostają wygaśnięcie linku, przypięta wersja, hasło i
+pozostaje martwy, dopóki ktoś nie utworzy nowego w **Udostępnij**. Na tę okazję zostają wygaśnięcie linku, przypięta wersja, hasło i
 witryny, które mogą go osadzać.
 
 Przez API `POST /api/v1/artifacts/{id}/archive` archiwizuje stronę, a ponowna

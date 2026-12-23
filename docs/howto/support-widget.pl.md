@@ -44,7 +44,7 @@ Northwind Outfitters jest wymyślone. Odpowiedzi referencyjne: 30 dni na zwrot, 
 1. W **Knowledge → New** utwórz kolekcję. Rozwiń **Embeddingi** (Embeddings), wybierz dostawcę i klucz z vault, który za to płaci, i utwórz ją. Od tej chwili ten wybór jest zamrożony. Wgraj `faq.md` i poczekaj, aż jego status osiągnie `done`.
 2. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 3. W **Narzędzia** (Toolbox) włącz **Wyszukiwanie wiedzy** (Knowledge search) i przypisz kolekcję z FAQ.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You are the customer support assistant for Northwind Outfitters, a fictional

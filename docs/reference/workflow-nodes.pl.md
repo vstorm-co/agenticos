@@ -62,7 +62,7 @@ API przyjmuje pustą tablicę; wymagane pole musi być obecne i nie może mieć 
 `null`, a opcjonalne można pominąć lub ustawić na `null`. Kolejne kroki odczytują
 `payload.devices` jako tablicę ciągów znaków.
 
-W **Uruchom run**, **Test draft** i formularzach publicznych wpisz jeden element w wierszu.
+W **Uruchom run**, **Testuj draft** (Test draft) i formularzach publicznych wpisz jeden element w wierszu.
 Formularz usuwa białe znaki na końcach każdego wiersza i pomija puste wiersze, zachowując kolejność i duplikaty.
 Pusta wymagana lista wymaga elementu; pusta opcjonalna lista jest pomijana. Wartości z API
 są zachowywane dokładnie, w tym białe znaki i puste ciągi znaków. Ten sam typ pola
@@ -70,7 +70,7 @@ jest dostępny w wyzwalaczach Manual, Form i Called by a workflow.
 
 **Plik** (`file`) i **Pliki** (`files`, do 20) przyjmują pliki, które dostarcza
 [zadanie aplikacji](../artifacts.md#app-tasks), albo pliki wgrane przy starcie runa:
-**Uruchom run** i **Test draft** proszą o nie z dysku, a API przyjmuje je przez
+**Uruchom run** i **Testuj draft** proszą o nie z dysku, a API przyjmuje je przez
 [`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Kolejne kroki
 czytają każdy jako referencję pliku - `{kind, file_id, content_type, byte_size}` - którą
 otwierają kroki plikowe i kroki agenta. Wgrany plik staje się jednym z własnych plików
@@ -198,7 +198,7 @@ Przekroczenie dowolnego limitu powoduje jawną odmowę przyjęcia konfiguracji.
 
 ### trigger.manual { #trigger-manual }
 
-**Manual.** Uruchamia go osoba - **Test draft** w edytorze albo **Uruchom run** na stronie
+**Manual.** Uruchamia go osoba - **Testuj draft** w edytorze albo **Uruchom run** na stronie
 runów. Przekazuje grafowi to samo, co **Żądanie API**, i przyjmuje te same pola
 wejścia lub kontrakt JSON Schema. Edytor prosi o wejście przed startem runa.
 
@@ -555,13 +555,13 @@ sekretów: nic w nim nie używa klucza.
 
 Połączone w łańcuch odpowiadają na częste pytania bez kroku z kodem:
 
-- **Najlepsze leady, każdy raz** - **Usuń duplikaty** (Remove duplicates) po `email`, **Sort** po
+- **Najlepsze leady, każdy raz** - **Usuń duplikaty** (Remove duplicates) po `email`, **Sortuj** (Sort) po
   `score` malejąco, **Limit** do 10, potem **Edytuj pola** (Edit fields) zostawiające tylko `name`
   i `score`, gotowe do wiadomości.
 - **Sumy według regionu** - **Rozbij na elementy** (Split out) `lines`, aby każda pozycja zamówienia była
   elementem, potem **Podsumuj** (Summarize) z `sum` pola `amount` grupowane po `region`: jeden
   element na region z `sum_amount`.
-- **Jedna lista adresów** - **Aggregate** `email` przekazuje `values.email`, wszystkie
+- **Jedna lista adresów** - **Agreguj** (Aggregate) `email` przekazuje `values.email`, wszystkie
   adresy na jednej liście, dla każdego ustawienia, które przyjmuje listę.
 
 Każdy krok czyta `items` z poprzedniego. `tests/integration/test_workflow_transform_composed.py`
@@ -1008,7 +1008,7 @@ agenta.
 `approval` decyduje, kiedy osoba najpierw zatwierdza wywołanie: `writes`,
 domyślnie, przed każdym narzędziem, którego serwer nie oznacza jako tylko do
 odczytu; `all` przed każdym wywołaniem; `none` nigdy. Prośba trafia do zakładki
-**Approvals**, tak jak przy [human.approval](#human-approval), do `approvers` albo
+**Zatwierdzenia** (Approvals), tak jak przy [human.approval](#human-approval), do `approvers` albo
 do każdego z `approvals:decide`. Zatwierdzone - narzędzie jest wywoływane;
 odrzucone - krok kończy się błędem `MCP_CALL_REJECTED`. Oznaczenie „tylko do
 odczytu” to deklaracja samego serwera, więc dla serwera, któremu tego nie
@@ -1169,10 +1169,10 @@ zmiany (`categories`, `read`, `unread`).
 
 ## human.approval { #human-approval }
 
-**Ask for approval** zatrzymuje run, dopóki osoba nie zatwierdzi albo nie odrzuci
+**Poproś o zatwierdzenie** (Ask for approval) zatrzymuje run, dopóki osoba nie zatwierdzi albo nie odrzuci
 tego, co run ma zrobić, a potem idzie dalej przez `approved` albo `rejected`.
 Zatwierdzający czyta `title` kroku i powiązane z nim `details` w zakładce
-**Approvals** w Activity albo przez `GET /api/v1/workflow-approvals`.
+**Zatwierdzenia** w Activity albo przez `GET /api/v1/workflow-approvals`.
 `approvers` i `approver_groups` wskazują, kto może zdecydować: te osoby i członkowie
 grup z `approvals:decide` ([grupy akceptujące](../governance.md#approval-groups)).
 Dostają powiadomienie w aplikacji. Gdy obie listy są puste, prośbę otrzymuje

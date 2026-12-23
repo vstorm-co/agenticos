@@ -185,7 +185,7 @@ dokładnie jeden. Zobacz [Outlook](triggers.md#outlook-1-minute-and-no-secret-an
 [zalogowanie do ChatGPT](models.md#running-on-a-chatgpt-subscription) i zmienia
 się w trakcie używania: każde odświeżenie zużywa refresh token, więc nowa para
 jest zapieczętowywana z powrotem pod tym samym id. Jego podpowiedź to ostatnie
-cztery znaki id konta. Gdy logowanie przestaje działać, **Reconnect** loguje
+cztery znaki id konta. Gdy logowanie przestaje działać, **Połącz ponownie** (Reconnect) loguje
 ponownie w jego miejsce.
 
 `aws_credentials` to najczytelniejszy argument za tym, żeby rodzaje w ogóle

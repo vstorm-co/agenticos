@@ -70,7 +70,7 @@ Nadawca, który nie połączył konta Slacka z członkiem organizacji, i tak dos
 
 Przejdź ścieżkę w tej kolejności:
 
-1. Wiersz bota w **Kanały** (Channels) pokazuje **Not connected**. Plakietka podaje przyczynę, często błędny lub brakujący token `xapp-`.
+1. Wiersz bota w **Kanały** (Channels) pokazuje **Niepołączony** (Not connected). Plakietka podaje przyczynę, często błędny lub brakujący token `xapp-`.
 2. Wiersz nadal mówi, że żaden agent nie jest powiązany, albo agent nie ma opublikowanej wersji.
 3. Brakuje scope'u albo eventu. Dodanie go oznacza ponowną instalację aplikacji, która wydaje nowy token `xoxb-`. Wklej nowy token w ustawieniach bota, inaczej bot zachowa dotychczasowy dostęp.
 4. Bota nie ma na kanale albo wiadomość nie zawierała rozpoznanej wzmianki.

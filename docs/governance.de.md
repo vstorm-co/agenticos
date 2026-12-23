@@ -2456,10 +2456,10 @@ E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
 **Settings → Notifications** beginnt mit **Was Sie erreicht** (What reaches you): **Alles** (Everything),
 **Was mich braucht** (What needs me) - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
 das, was etwas von der Person verlangt oder meldet, dass etwas kaputt ist - oder
-**Custom**. Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
+**Eigene** (Custom). Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
 und die Seite zeigt die Vorgabe, der die gespeicherten Schalter entsprechen.
 
-Unter **Custom** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
+Unter **Eigene** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
 Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt. Die Spaltenüberschrift eines Kanals
 schaltet diesen Kanal für alle Ereignisse auf einmal ein oder aus, mit **Rückgängig**
 in der Meldung danach. Sie überspringt die Warnungen, die immer ankommen

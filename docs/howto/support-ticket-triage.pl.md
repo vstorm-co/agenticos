@@ -27,7 +27,7 @@ Kryterium: T-1001 dotyczy rozliczeń, priorytet średni. T-1002 jest techniczne,
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu. Ta próba nie wymaga żadnej capability.
-2. Wpisz poniższe instrukcje, a potem **Publish**.
+2. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You triage inbound support tickets for a small SaaS product.

@@ -79,9 +79,9 @@ Kryterium: diff między wersjami ma dokładnie dwa prawdziwe defekty. `return to
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
 2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
-3. Włącz **Skills** i przypisz `code-review`.
+3. Włącz **Skille** (Skills) i przypisz `code-review`.
 4. Ustaw budżet na czas próby. Zapisany run użył około 40 kroków i kosztował około 0,18 USD, głównie przez powtarzane zatwierdzenia poleceń powłoki.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You review a change in a git repository using the bound code-review skill.
@@ -134,7 +134,7 @@ Przeczytaj diff samodzielnie, zanim zaufasz review. `git diff HEAD~1 HEAD` w pan
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
 - **Agent mówi, że nie ma powłoki.** Capability używa **Pliki** (Files) zamiast **Kontener**. Przełącz na Container i wybierz runtime `workbench`.
-- **Run zatrzymuje się po `git init` albo commicie.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Approvals** w **Aktywność** (Activity).
+- **Run zatrzymuje się po `git init` albo commicie.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Zatwierdzenia** (Approvals) w **Aktywność** (Activity).
 - **Review zgłasza coś w niezmienionym kodzie.** Zaostrz instrukcje: ma przeglądać tylko to, co pokazuje `git diff`, a nie cały plik.
 - **Uwaga nie ma file:line.** Poproś agenta, żeby jeszcze raz przeczytał szablony komentarzy z listy kontrolnej, które zawsze podają miejsce.
 - **Pierwsza tura jest powolna.** Buduje się obraz `workbench`. Kolejne sesje używają go ponownie. Zobacz [sandbox](../sandbox.md#when-a-build-is-paid-for).

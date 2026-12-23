@@ -66,7 +66,7 @@ hand-typed numbers) plus a bar chart of revenue by region. Then build a
 slide with the chart or its key numbers. Save both files in the workspace.
 ```
 
-Wenn der Agent sein Skript ausführt, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl, dann **Approve**. Siehe [Genehmigungen](../governance.md#approvals).
+Wenn der Agent sein Skript ausführt, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl, dann **Freigeben** (Approve). Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 

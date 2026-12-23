@@ -610,7 +610,7 @@ seiner eigenen öffentlichen Adresse.
 **Settings → Desktop app → Coding agents on this computer** zeigt Versionen und
 Anmeldestatus. **Einrichten** (Set up) richtet privates Node.js 24.19.0 und festgelegte
 Coding-Adapter anhand einer Lockdatei mit Integritätsprüfungen ein. Du musst keine
-Entwicklerwerkzeuge separat installieren. **Sign in** startet den eigenen
+Entwicklerwerkzeuge separat installieren. **Anmelden** (Sign in) startet den eigenen
 Browser-OAuth-Ablauf des Agenten; AgenticOS liest oder kopiert keine Zugangsdaten.
 **Status aktualisieren** (Refresh status) prüft die Anmeldung ausdrücklich. Der Fokuswechsel zur App
 fragt nicht ständig den Zugangsdaten-Speicher ab; erfolgreiche Anmeldung und

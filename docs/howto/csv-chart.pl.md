@@ -40,7 +40,7 @@ Pierwsza sesja buduje obraz `workbench`, około 2 GB. Na świeżym hoście licz 
 2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), nie **Pliki** (Files): workspace Files nie ma powłoki, więc agent nie może uruchomić skryptu. Wybierz połączenie i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
 3. Włącz **Wykresy** (Charts). Rysuje liczby, które agent już ma, więc wykres pokazuje to, co policzył skrypt.
 4. Ustaw budżet i limit kroków na czas próby. Zapisany run użył 25 kroków i kosztował około 0,11 USD.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You analyse CSV files the user attaches.
@@ -86,7 +86,7 @@ Porównuj każdą liczbę z wierszami źródła, nie z podsumowaniem w samej odp
 
 - **Agent mówi, że nie ma powłoki.** Capability używa **Pliki** zamiast **Kontener**.
 - **Pierwsza tura długo czeka.** Buduje się obraz `workbench`. Kolejne sesje używają go ponownie.
-- **Run zatrzymuje się po tym, jak agent zapisze skrypt.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Approvals** w **Aktywność** (Activity).
+- **Run zatrzymuje się po tym, jak agent zapisze skrypt.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Zatwierdzenia** (Approvals) w **Aktywność** (Activity).
 - **Błąd połączenia wskazuje sandbox.** Uruchom `agenticos cmd doctor`, a potem sprawdź połączenie w **Sandboxy** (Sandboxes).
 - **Któraś suma jest błędna.** Przeczytaj skrypt, zanim zmienisz prompt. Błąd obliczenia i brakujący runtime to różne problemy, a wyniki narzędzi w Activity pokazują, który wystąpił.
 

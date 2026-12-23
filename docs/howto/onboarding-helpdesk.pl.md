@@ -58,8 +58,8 @@ Acme Robotics jest wymyślona. Fakty referencyjne: wypłata w ostatni dzień rob
 1. W **Context → New** utwórz plik o nazwie `onboarding-guide`, wklej powyższe fakty, ustaw **Tryb** (Mode) na `inject` i dodaj opis, który człowiek później rozpozna.
 2. W **Skills → New** utwórz `request-access` z powyższą procedurą i opisem napisanym dla modelu: *"When somebody asks how to get access to a tool, a repository, a system, or is not sure who grants it."* Podłączony skill jest wybierany wyłącznie na podstawie nazwy i tej jednej linii.
 3. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-4. W **Narzędzia** (Toolbox) włącz **Context** i przypisz `onboarding-guide`. Włącz **Skills** i przypisz `request-access`.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+4. W **Narzędzia** (Toolbox) włącz **Context** i przypisz `onboarding-guide`. Włącz **Skille** (Skills) i przypisz `request-access`.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You are Acme Robotics' new-hire helpdesk assistant.

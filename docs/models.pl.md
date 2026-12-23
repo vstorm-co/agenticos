@@ -755,7 +755,7 @@ Token dostępu wygasa i jest odświeżany w trakcie działania modeli. Każde
 odświeżenie zużywa refresh token, więc nowa para jest od razu zapieczętowywana
 z powrotem w tym samym sekrecie w vault. Dwa runy odświeżające w tej samej
 chwili wciąż mogą się ścigać. Ten, który przegra, zostaje odrzucony, a
-rozwiązaniem jest **Reconnect** na sekrecie, który loguje ponownie bez zmiany
+rozwiązaniem jest **Połącz ponownie** (Reconnect) na sekrecie, który loguje ponownie bez zmiany
 jego id.
 
 !!! warning "Czym logowanie do ChatGPT nie jest"

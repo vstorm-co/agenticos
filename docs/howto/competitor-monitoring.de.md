@@ -37,7 +37,7 @@ Ein [Sandbox](../sandbox.md)-Workspace mit dem Scope **conversation** bleibt üb
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie unter **Toolbox** **Webseiten lesen** (Read web pages). Beschränken Sie `allowed_domains` auf `github.com` und `example.com`, damit der Agent nicht gebeten werden kann, etwas anderes abzurufen.
-3. Aktivieren Sie **Sandbox**. Lassen Sie das Backend auf **Dateien** (Files, das Backend `state` - keine Shell, keine Sandbox-Verbindung) und den Scope auf **This conversation** - die Standardwerte sind genau das, was dieses Rezept braucht.
+3. Aktivieren Sie **Sandbox**. Lassen Sie das Backend auf **Dateien** (Files, das Backend `state` - keine Shell, keine Sandbox-Verbindung) und den Scope auf **Diese Unterhaltung** (This conversation) - die Standardwerte sind genau das, was dieses Rezept braucht.
 4. Setzen Sie ein Budget und ein Schrittlimit für den Versuch. Jede festgehaltene Auslösung kostete etwa 0,07-0,14 USD.
 5. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf **Veröffentlichen** (Publish).
 
@@ -96,7 +96,7 @@ Drücken Sie zweimal, im Abstand weniger Minuten, **Jetzt ausführen** auf dem Z
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Jede Auslösung sagt "no prior state", nie einen Vergleich.** Der Workspace bleibt nicht erhalten. Prüfen Sie, dass der Scope **This conversation** ist, nicht **Niemand** (Nobody) - der Scope `run` öffnet bei jeder einzelnen Auslösung einen neuen, leeren Workspace.
+- **Jede Auslösung sagt "no prior state", nie einen Vergleich.** Der Workspace bleibt nicht erhalten. Prüfen Sie, dass der Scope **Diese Unterhaltung** ist, nicht **Niemand** (Nobody) - der Scope `run` öffnet bei jeder einzelnen Auslösung einen neuen, leeren Workspace.
 - **`read_memory` oder `write_memory` taucht überhaupt im Transkript auf.** Memory-Dateien ist noch gebunden. Entfernen Sie es; es kann diese Aufgabe bei einem Zeitplan nicht erfüllen.
 - **Eine echte Seitenänderung wird nicht gemeldet.** Nur eine Auslösung, die nach der Änderung läuft und nach einer Auslösung, die den vorherigen Zustand festgehalten hat, erfasst sie. Prüfen Sie in Activity die beiden Auslösungen vor und nach der Änderung, nicht nur die letzte.
 - **Jede Auslösung meldet eine Änderung, selbst wenn sich nichts bewegt hat.** Die Zusammenfassung ist zu weit gefasst - ein roher Seitenabruf enthält Star-Zahlen, relative Zeitstempel oder eine wechselnde Nonce, die bei jedem Abruf anders ist. Schränken Sie das, was die Instruktionen behalten, auf die eine Tatsache ein, die zählt.

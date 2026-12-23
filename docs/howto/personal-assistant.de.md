@@ -26,7 +26,7 @@ Summary format: short bullet points, not paragraphs
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Aktivieren Sie in der **Toolbox** **Memory**, **Datum und Uhrzeit** (Date and time) und **Frühere Gespräche** (Past conversations). Fügen Sie **Websuche** (Web search) hinzu, wenn das Briefing unten etwas nachschlagen soll; die Prüfungen hier brauchen es nicht.
+2. Aktivieren Sie in der **Toolbox** **Gedächtnis** (Memory), **Datum und Uhrzeit** (Date and time) und **Frühere Gespräche** (Past conversations). Fügen Sie **Websuche** (Web search) hinzu, wenn das Briefing unten etwas nachschlagen soll; die Prüfungen hier brauchen es nicht.
 3. Legen Sie Budget und Schrittlimit für den Versuch fest. Die festgehaltenen Runs nutzten 5–15 Schritte und kosteten jeweils etwa 0,01–0,04 USD.
 4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 

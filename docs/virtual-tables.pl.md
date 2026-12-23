@@ -184,7 +184,7 @@ jako nowa rewizja. Kolumna może stać się tekstem, liczbą albo liczbą całko
 
 ### Tekst formatowany i Markdown { #rich-text }
 
-Wybierz **Tekst formatowany (Markdown)** (Rich text (Markdown)) dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Podgląd** (Preview) używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
+Wybierz **Tekst formatowany (Markdown)** (Rich text (Markdown)) dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Pisz** (Write) oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Podgląd** (Preview) używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Pisz** przełącza do edycji.
 
 Kanban pokazuje kartę pod kursorem i docelową kolumnę, animuje przejście i od razu przenosi kartę na czas zapisu. Odmowa zapisu przywraca poprzednią kolumnę i zachowuje obsługę konfliktu. Menu Move to pozostaje dostępne z klawiatury.
 
@@ -345,7 +345,7 @@ Jej nazwa jest wolna dla nowej tabeli, a ona sama nadal wlicza się do
 [limitu tabel](#limits-and-retention) organizacji.
 
 W konsoli członek, który może edytować tabelę, znajdzie **Zarchiwizuj tabelę** (Archive table) w menu
-**More actions** na jej stronie. Dialog mówi, co robi archiwizacja, zanim cokolwiek
+**Więcej akcji** (More actions) na jej stronie. Dialog mówi, co robi archiwizacja, zanim cokolwiek
 się zmieni. Opublikowany workflow, który nadal czyta lub zapisuje tabelę i który
 wywołujący może edytować, odrzuca archiwizację kodem `SCHEMA_DEPENDENCY`, a dialog
 pokazuje go jako link. Zapisane widoki i wyzwalacze blokują tylko archiwizację kolumny.
@@ -354,7 +354,7 @@ Strona zarchiwizowanej tabeli mówi, kiedy ją zarchiwizowano. Dla członka, kt�
 edytować tabelę, komunikat zawiera **Przywróć** (Restore), które przywraca ją pod jej nazwą;
 każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. **Ostatnie** na
 stronie głównej Tabel pokazują aktywne tabele, dopóki nad nimi nie wybierze się
-**Także zarchiwizowane** (Archived included), a zarchiwizowaną oznaczają jako **Archived**.
+**Także zarchiwizowane** (Archived included), a zarchiwizowaną oznaczają jako **Zarchiwizowana** (Archived).
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|
@@ -440,7 +440,7 @@ i projekty, które może otworzyć. `has_more` mówi, że lista zatrzymała się
 
 ## Edycja rekordów w konsoli { #editing-in-the-console }
 
-Katalog oraz widoki Table, Kanban i List mają wspólny panel z wyszukiwaniem i zapisanymi widokami. **Dodaj rekord** (Add record) używa dwóch kolumn na większym ekranie i jednej na telefonie; długi tekst i powiązania zachowują pełną szerokość. Panel rekordu korzysta ze wspólnej obsługi klawiatury i fokusu konsoli. **Kolumny** zwija istniejące opcje wyboru pod ich liczbą. Błąd pobierania rekordów daje **Retry**.
+Katalog oraz widoki Table, Kanban i List mają wspólny panel z wyszukiwaniem i zapisanymi widokami. **Dodaj rekord** (Add record) używa dwóch kolumn na większym ekranie i jednej na telefonie; długi tekst i powiązania zachowują pełną szerokość. Panel rekordu korzysta ze wspólnej obsługi klawiatury i fokusu konsoli. **Kolumny** zwija istniejące opcje wyboru pod ich liczbą. Błąd pobierania rekordów daje **Ponów** (Retry).
 
 Karty katalogu mówią, ile rekordów i aktywnych kolumn ma każda tabela, kto ma do niej
 dostęp i kiedy ostatnio się zmieniła. Na stronie tabeli każdy nagłówek pokazuje typ
@@ -449,7 +449,7 @@ twój język. Panel rekordu ma w tytule pierwszą kolumnę rekordu i mówi, kied
 i kiedy ostatnio zmieniono.
 
 Kliknięcie nazwy tabeli u góry jej strony zmienia tę nazwę, tak samo jak **Zmień nazwę** (Rename) w
-**More actions**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
+**Więcej akcji**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
 nazwa, którą ma już inna aktywna tabela, zostaje odrzucona pod polem, z wpisaną próbą.
 Obie drogi widzi tylko ktoś, komu pozwala `can_manage` tabeli; na tablicy zadań to
 właściciel lub administrator albo lider zakresu tablicy.
@@ -473,7 +473,7 @@ przegrywa z nowszą zmianą, zostaje odrzucona, a nie zapisana na niej. Rekord o
 wtedy z odrzuconą wartością zachowaną obok **Odśwież i zastosuj ponownie** (Reload and reapply) i zostaje odczytany
 ponownie: pole mówi, co zawiera teraz, kto ostatnio zmienił rekord i kiedy, a tytuł
 panelu się odświeża. Zaznaczenie wierszy
-udostępnia **Delete** dla wszystkich naraz, każdy względem własnej rewizji: rekord,
+udostępnia **Usuń** (Delete) dla wszystkich naraz, każdy względem własnej rewizji: rekord,
 który ktoś w międzyczasie zmienił, zostaje, a konsola mówi, ile takich było. Panel
 rekordu usuwa pojedynczy rekord w ten sam sposób.
 
@@ -499,7 +499,7 @@ dopiero po zaznaczeniu pola pod nimi, a wymagana kolumna, która je zawiera, zac
 typ, dopóki nie stanie się opcjonalna. **Kolumny** pokazuje ten sam podgląd pod każdą
 kolumną, której typ się zmienia.
 
-W **Kolumny** przełącznik **Required** sprawia, że kolumna wymaga wartości, a
+W **Kolumny** przełącznik **Wymagana** (Required) sprawia, że kolumna wymaga wartości, a
 zarchiwizowana kolumna trafia do **Archived columns**, skąd **Przywróć** przywraca ją
 razem z jej wartościami.
 
@@ -614,7 +614,7 @@ Każda komórka jest wypełniana jako osoba, która jej chciała: ta, która nac
 dostępem, jak każdy uruchomiony przez nią przebieg. Nigdy nie działa jako członek, który
 ustawił kolumnę, więc edycja czytanej komórki nie wyda jego budżetu ani nie sięgnie tam,
 gdzie on ma dostęp. Każda odpowiedź to przebieg ze źródłem `table`, więc widać go w
-**Runs** i w raportach kosztów jak każdy inny.
+**Runy** (Runs) i w raportach kosztów jak każdy inny.
 
 Zmiana kogoś, kto nie może uruchamiać agenta, albo zmiana agenta, rutyny czy przebiegu
 API niczego nie dodaje do kolejki: rekord czeka, aż ktoś uprawniony naciśnie **Start**.
@@ -686,7 +686,7 @@ Jeden kursor serwera utrzymuje spójny snapshot rekordów eksportu, pobierając 
 wyprzedzeniem najwyżej cztery rekordy. Zamyka się po zakończeniu lub anulowaniu;
 kolejne strony nie skanują ponownie wcześniejszych rekordów.
 
-**Eksportuj** (Export), w menu **…** obok **Share**, zapisuje to, co pokazuje strona, jako plik CSV: rekordy pasujące do filtrów
+**Eksportuj** (Export), w menu **…** obok **Udostępnij** (Share), zapisuje to, co pokazuje strona, jako plik CSV: rekordy pasujące do filtrów
 i wyszukiwania, w kolejności siatki, w jej widocznych kolumnach. `POST
 /tables/{id}/records/export` robi to samo dla wywołującego, z tymi samymi filtrami,
 wyszukiwaniem, sortowaniem i listą `columns`. Opcja jest zapisywana jako jej etykieta,
@@ -750,7 +750,7 @@ a `POST /tables/{id}/imports/{import_id}/stop` go zatrzymuje.
 przesunięcia; bez niej to UTC. Konsola wysyła strefę przeglądarki, więc plik importowany
 w tle czyta czas tak samo jak import w przeglądarce; sama data to w obu północ UTC.
 
-**Nowa tabela** (New table) zaczyna się od kolumny **Name**. Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **Więcej opcji** (More options). Tabela zaczyna jako **Tylko ja** (Only me); **Wszyscy** (Everyone) otwiera ją dla organizacji, a **Wybrane osoby** (Some people) udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:
+**Nowa tabela** (New table) zaczyna się od kolumny **Nazwa** (Name). Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **Więcej opcji** (More options). Tabela zaczyna jako **Tylko ja** (Only me); **Wszyscy** (Everyone) otwiera ją dla organizacji, a **Wybrane osoby** (Some people) udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:
 **Zacznij od pliku CSV** (Start from a CSV file) zamienia nagłówek na kolumny i daje każdej najwęższy typ, w którym dają się odczytać
 wszystkie jej wartości - liczba całkowita, liczba, tak/nie, data, data i godzina
 w ISO, adres e-mail albo link - a w przeciwnym razie tekst lub długi tekst, gdy wartość ma podział wiersza albo
@@ -835,7 +835,7 @@ i zapisuje prywatny widok nazwany od niej. Druga kolumna tego samego typu może
 wskazywać koniec rekordu, który wtedy obejmuje kilka dni; inna kolumna może dawać mu
 tytuł, a kolumna jednokrotnego wyboru - kolor jego opcji: nowy kalendarz bierze
 pierwszą taką kolumnę tabeli, a opcja bez własnego koloru dostaje kolor według swojego
-miejsca w kolumnie. **Today** i strzałki przesuwają kalendarz, a przełączanie tam
+miejsca w kolumnie. **Dziś** (Today) i strzałki przesuwają kalendarz, a przełączanie tam
 między miesiącem, tygodniem i dniem niczego nie zapisuje. W widoku miesiąca rekord
 obejmujący kilka dni to jeden pasek przez te dni, w tygodniu mieszczą się trzy paski
 jeden nad drugim, a **N more** przy dniu otwiera resztę. Pojedynczy dzień pokazuje rekordy jako wiersze z godziną
@@ -858,10 +858,10 @@ kalendarz, ale nie mogą przeciągać ani dodawać.
 kalendarz się otwiera, oraz co jeszcze narysować pod rekordami, tylko do odczytu:
 widok kalendarza innej tabeli, **Moje zadania** (My tasks; otwarte zadania z terminem w zakresie na
 własnych tablicach oglądającego oraz zadania przypisane mu na tablicach
-współdzielonych) i **Agent runs** (nadchodzące zaplanowane uruchomienia rutyn, które
+współdzielonych) i **Uruchomienia agentów** (Agent runs; nadchodzące zaplanowane uruchomienia rutyn, które
 oglądający widzi, oraz praca, którą agent ma zaplanowaną przy widocznym zadaniu).
 Każdą warstwę można ukryć z paska kalendarza. Warstwa, której kalendarza oglądający
-nie może czytać, zostaje w widoku jako **Not available** i nic z niej nie jest
+nie może czytać, zostaje w widoku jako **Niedostępny** (Not available) i nic z niej nie jest
 rysowane. Kliknięcie uruchomienia agenta pokazuje agenta, termin i mniej więcej czas
 ostatnich uruchomień; **Uruchom teraz** (Run now) widzi ten, kto zarządza rutyną, **Przenieś** (Move) - kto może
 edytować pracę przy zadaniu, a **Otwórz zadanie** (Open the task) otwiera rekord zadania.
@@ -882,7 +882,7 @@ kolumny i zapisuje prywatny widok nazwany od kolumny początku. Rekord z końcem
 początku jest znacznikiem w kształcie rombu; gdy ustawiona jest kolumna tak/nie
 **Linia wydania** (Release line), znacznik rysuje przerywaną linię przez cały widok. Rekord bez końca
 nie ma paska: jest wymieniony pod wierszami z podpowiedzią, by uzupełnić koniec.
-Linia oznacza dzień dzisiejszy, a **Today** przywraca ją do widoku.
+Linia oznacza dzień dzisiejszy, a **Dziś** przywraca ją do widoku.
 
 Wiersze można grupować według kolumny jednokrotnego wyboru albo kolumny linku; grupę
 da się zwinąć i pokazuje ona liczbę rekordów. Każdy wiersz pokazuje tytuł, a jeśli je
@@ -925,7 +925,7 @@ to, co pokazuje ekran, jako nowy widok. Tablica kanban automatycznie wybiera jed
 przy kilku pyta, która tworzy tory. Zapis widoku zachowuje grupowanie. Karta pokazuje pod tytułem do czterech kolumn ekranu, pomijając puste. Tabela bez kolumny jednokrotnego wyboru proponuje zamiast tego **Dodaj kolumnę** (Add a
 column).
 
-Właściciel widoku przełącza go między **Private** a **Shared** przyciskiem obok
+Właściciel widoku przełącza go między **Prywatny** (Private) a **Udostępniony** (Shared) przyciskiem obok
 **Zmień nazwę**. Ktoś, kto zarządza widokiem innego członka, na przykład administrator, nie
 dostaje tego przełącznika: o udostępnieniu czyichś filtrów decyduje ich autor.
 
@@ -1087,7 +1087,7 @@ Zdarzenia tabel używają zegara ściennego przy wstawianiu po blokadzie mutacji
 
 
 [Workflow](workflows.md#when-a-table-record-is-added), którego węzłem wyzwalacza jest
-**Table record**, po publikacji uruchamia się dla tego, co dzieje się z rekordami jego
+**Rekord tabeli** (Table record), po publikacji uruchamia się dla tego, co dzieje się z rekordami jego
 tabeli - dodania, zmiany lub usunięcia, zależnie od `events`; domyślnie tylko dodania -
 niezależnie od drogi: w konsoli, przez API, przez narzędzie tabel agenta albo krok tabeli
 innego workflow. Upsert, który tworzy rekord, to dodanie, a taki, który go aktualizuje,
@@ -1109,7 +1109,7 @@ otwiera jego historię.
 
 Wstrzymanie go tam wymaga `tables:edit` na tabeli. Wznowienie znowu uruchamia
 workflow jako osobę, która go opublikowała, więc wymaga też `workflows:edit` i
-`workflows:run` na tym workflow, tak jak własny przełącznik **Active** workflow;
+`workflows:run` na tym workflow, tak jak własny przełącznik **Aktywny** (Active) workflow;
 członek, który może edytować tabelę, ale nie workflow, dostaje odpowiedź, że
 workflow nie istnieje.
 

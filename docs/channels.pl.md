@@ -124,7 +124,7 @@ W Builderze otwórz agenta → **Dostępność** (Availability) → *Website wid
   na stronie z cennikiem"*, *„Odpowiadaj po polsku"*. Nigdy nie zastępuje
   własnych instrukcji agenta, które należą do opublikowanej wersji.
 - **Rate limit** — wiadomości na odwiedzającego na minutę.
-- **Voice input** — `off`, `browser` albo `server`, co decyduje, dokąd trafia
+- **Wprowadzanie głosowe** (Voice input) — `off`, `browser` albo `server`, co decyduje, dokąd trafia
   głos odwiedzającego. Zobacz
   [dyktowanie w widgecie lub na hostowanej stronie](#dictation-on-a-widget-or-a-hosted-page).
 
@@ -564,7 +564,7 @@ strona włączyłaby sobie sama, byłaby taką, której nikt nie mógłby wyłą
 - **Przycisk do rozpoczęcia świeżego wątku**, domyślnie włączony. Wybija nowy
   klucz ciągłości, więc stary wątek nie jest usuwany: przestaje być tym, który ta
   przeglądarka wznawia.
-- **Voice input**, domyślnie wyłączony: `browser` dyktuje przez własną
+- **Wprowadzanie głosowe**, domyślnie wyłączony: `browser` dyktuje przez własną
   przeglądarkę odwiedzającego, a `server` przez providera speech-to-text
   organizacji. Wybór decyduje, dokąd trafia głos odwiedzającego — zobacz
   [dyktowanie w widgecie lub na hostowanej stronie](#dictation-on-a-widget-or-a-hosted-page).
@@ -1441,8 +1441,8 @@ wklej i ten, bo inaczej bot zachowa dostęp, który miał.
 !!! info "Bot, który na nic nie odpowiada: co jest raportowane, a co nie"
 
     Połączenie jest. Bot pollujący, którego strumień się nie otworzył albo
-    wciąż zawodzi, ma na swoim wierszu pod **Kanały** plakietkę **Not
-    connected** wraz z powodem — supervisor wie, a do #1351 wpisywał to do logu
+    wciąż zawodzi, ma na swoim wierszu pod **Kanały** plakietkę
+    **Niepołączony** (Not connected) wraz z powodem — supervisor wie, a do #1351 wpisywał to do logu
     kontenera i nigdzie indziej.
 
     Reszta nadal milczy, a to jest kolejność, w jakiej należy to sprawdzać: brak
@@ -1584,7 +1584,7 @@ tego deploymentu.
 1. W Mattermoście *Integrations → Bot Accounts → Add Bot Account*. Skopiuj token,
    który zostanie pokazany raz — to jest **token bota**.
 2. Zarejestruj go: **Channels → Add channel**, platforma `mattermost`, wklej token
-   i ustaw **Server URL** na swój Mattermost, np.
+   i ustaw **URL serwera** (Server URL) na swój Mattermost, np.
    `https://mattermost.acme.internal` albo `http://mattermost:8065` wewnątrz
    compose. Pole tokena webhooka zostaw puste.
 3. Dodaj bota do **zespołu**, czego *Integrations → Bot Accounts* nie robi:
@@ -2491,8 +2491,8 @@ Akceptacja brzmi jak prośba agenta, jego własnym głosem: co chce zrobić i je
 argument, który mówi, czego to dotyczy — *I need your approval to **search in
 Notion**: “what's new in releases”*. Narzędzie z serwera MCP jest nazwane usługą i
 czynnością, a nie identyfikatorem z prefiksem, a pozostałe argumenty zostają w
-**Approvals** w konsoli, gdzie ta sama prośba zaczyna się od tej jednej linii, a
-resztę chowa pod **Details**.
+**Zatwierdzenia** (Approvals) w konsoli, gdzie ta sama prośba zaczyna się od tej jednej linii, a
+resztę chowa pod **Szczegóły** (Details).
 
 Naciśnięcie działa jako osoba, która nacisnęła, przez jej powiązane konto:
 decyzja wymaga `approvals:decide`, a na pytanie może odpowiedzieć tylko osoba,
@@ -2517,7 +2517,7 @@ której działa run, albo kogoś, kto może edytować agenta.
 
 ### Rozstrzygnięte poza czatem { #decided-outside-the-chat }
 
-Prośbę zadaną na czacie można też rozstrzygnąć w **Approvals** w konsoli, w czacie
+Prośbę zadaną na czacie można też rozstrzygnąć w **Zatwierdzenia** w konsoli, w czacie
 webowym albo przez API HTTP. Gdy osoba to zrobi i rozstrzygnie ostatnią rzecz, na
 którą run czekał, serwer kontynuuje run jako ona i wysyła odpowiedź na czat, na
 którym padła prośba. Konsola mówi o tym zamiast sama wznawiać run, więc run jest
@@ -2725,7 +2725,7 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     ([kolejność](ml-services.md#which-engine-a-recording-reaches)). **Wybierz** (Choose)
     wskazuje własną parę bota — providera i jeden z jego modeli,
     z `app/core/catalog/speech_to_text_models.json` — oraz klucz z vaultu,
-    z którym jest wysyłana. **Off** nigdy nie transkrybuje, cokolwiek mówią
+    z którym jest wysyłana. **Wyłączona** (Off) nigdy nie transkrybuje, cokolwiek mówią
     agent czy organizacja. Obok wyboru Inherit pokazuje, do czego się
     rozwiązuje, które z tych dwojga je wybrało i czy ten poziom nadal
     potrzebuje klucza.

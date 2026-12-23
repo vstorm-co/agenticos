@@ -2159,13 +2159,13 @@ statt nach `processing` versetzt zu werden
 Die eigenen Einstellungen einer Collection liegen unter **Bearbeiten** (Edit) im Kopf ihrer
 Seite: der Name, Embedding-Anbieter, Schlüssel und Adresse (das Modell bleibt wie
 beim Anlegen, ein Wechsel wird zuerst getestet) und wie Dokumente geparst werden.
-Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Share** gibt Personen
+Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Freigeben** (Share) gibt Personen
 und Gruppen Zugriff. **Mit anderen Einstellungen hochladen…** (Upload with different settings…) im Menü der Schaltfläche **Hochladen** (Upload) setzt Änderungen
 nur für die nächsten Uploads und lässt die Collection unverändert. Ein
 Deployment-Administrator sieht beim Anlegen außerdem **Jede Organisation (deploymentweit)** (Every organization (deployment-wide)): eine app-scoped Collection, die nur deploymentweite
 Verbindungen und Provider ohne Schlüssel nennen darf.
 
-In der Konsole hat ein gescheitertes Dokument neben **Failed** ein Symbol zum
+In der Konsole hat ein gescheitertes Dokument neben **Fehlgeschlagen** (Failed) ein Symbol zum
 erneuten Versuch, für alle, die die Collection bearbeiten dürfen. Ein erneuter
 Versuch parst mit den Einstellungen der Collection, wie sie beim Klick
 sind, und hält sie am Dokument fest. Ein Scan, der bei ausgeschalteter OCR
@@ -2176,7 +2176,7 @@ Versuch ersetzt nur, was sein eigener gescheiterter Versuch hinterlassen hat; ei
 anderer Upload derselben Datei bleibt in der Liste.
 
 Die für die nächsten Uploads vorgemerkten Änderungen (**Upload with different settings…** im Menü der
-Schaltfläche **Hochladen**, dann **Apply**) gelten auch für einen erneuten Versuch, anstelle derer, mit
+Schaltfläche **Hochladen**, dann **Übernehmen** (Apply)) gelten auch für einen erneuten Versuch, anstelle derer, mit
 denen die Datei hochgeladen wurde. Ist nichts vorgemerkt - nach **Zurücksetzen** (Revert) -,
 liest ein erneuter Versuch nur mit den Einstellungen der Collection.
 
