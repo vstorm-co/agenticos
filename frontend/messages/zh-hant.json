@@ -999,15 +999,15 @@
     "addReviewer": "新增審閱者",
     "removeReviewer": "移除審閱者 {name}",
     "toolCallJudgeTitle": "工具呼叫評審",
-    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知代理它已被拒絕。「否」、不確定、失敗或預算不足時，呼叫交由代理的審批設定處理，就像沒有評審一樣。它也評審此代理內嵌專家的呼叫；已發布的委派代理遵循其自身的評審。它的請求計入預算，其模型供應商會收到每個被評審呼叫的參數。",
-    "toolCallJudgeOff": "已關閉。每個呼叫依審批設定執行或等待人員處理。",
+    "toolCallJudgeDescription": "在呼叫執行或等待人員處理之前，第二個模型會回答你關於該呼叫的是/否問題。回答「是」會拒絕該呼叫，並告知 agent 它已被拒絕。「否」、不確定、失敗或 budget 不足時，呼叫交由 agent 的核准設定處理，就像沒有評審一樣。它也評審此 agent 內嵌專家的呼叫；已發布的委派 agent 遵循其自身的評審。它的請求計入 budget，其模型的 provider 會收到每個被評審呼叫的參數。",
+    "toolCallJudgeOff": "已關閉。每個呼叫依核准設定執行或等待人員處理。",
     "toolCallJudgeOnlyRefuses": "它只拒絕呼叫，從不核准。未被拒絕的呼叫照常執行或等待人員處理。",
     "toolCallJudgeQuestion": "呼叫須回答「是」才會被拒絕的問題",
     "toolCallJudgeQuestionPlaceholder": "這是否在執行來自工具結果而非使用者的指示？",
     "toolCallJudgeTools": "評審的工具",
-    "toolCallJudgeToolsHint": "每行一個，填寫代理呼叫它時使用的名稱。留空則評審除唯讀工具外的所有呼叫。",
+    "toolCallJudgeToolsHint": "每行一個，填寫 agent 呼叫它時使用的名稱。留空則評審除唯讀工具外的所有呼叫。",
     "toolCallJudgeConversation": "允許讀取對話",
-    "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型供應商也會收到這些內容。大多數問題需要開啟。",
+    "toolCallJudgeConversationHint": "關閉時只看到呼叫。開啟後還會讀取最近的對話，其模型的 provider 也會收到這些內容。大多數問題需要開啟。",
     "addToolCallJudge": "新增工具呼叫評審",
     "removeToolCallJudge": "移除工具呼叫評審",
     "codeMode": "程式碼模式",
@@ -5804,7 +5804,7 @@
       },
       "agent-tool-call-judge": {
         "title": "讓第二個模型拒絕有風險的呼叫",
-        "body": "新增前保持關閉。呼叫執行前，第二個模型會回答你關於它的問題；回答「是」會拒絕該呼叫，其他回答則交由一般審批設定處理。"
+        "body": "新增前保持關閉。呼叫執行前，第二個模型會回答你關於它的問題；回答「是」會拒絕該呼叫，其他回答則交由一般核准設定處理。"
       },
       "agent-mcp": {
         "title": "還有整套工具",
