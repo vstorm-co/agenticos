@@ -116,7 +116,10 @@ async def test_written_content_is_added_as_a_document_and_the_topic_reads_covere
     [document] = await _documents(db, kb)
     stored = uploads.save_stream.await_args
     assert stored.args[1] == "visitor-parking.md"
-    assert stored.args[2].getvalue() == b"# Visitor parking\n\nVisitors park on level -1, by the lifts.\n"
+    assert (
+        stored.args[2].getvalue()
+        == b"# Visitor parking\n\nVisitors park on level -1, by the lifts.\n"
+    )
     assert (document.filetype, document.knowledge_gap_topic_id) == ("md", topic_id)
     assert document.initiated_by_user_id == ctx.user_id
     assert added.status == "covered"
