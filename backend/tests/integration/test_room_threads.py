@@ -18,12 +18,14 @@ from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import conversation as conversation_repo
 from app.repositories import message_reaction
+from app.repositories import room as room_repo
 from app.schemas.conversation import ConversationCreate, MessageCreate
 from app.schemas.room import RoomCreate, RoomMessagePost
 from app.services.conversation import ConversationService
@@ -225,6 +227,76 @@ async def test_a_thread_under_an_agents_message_is_that_agents(db: AsyncSession)
     assert await rooms.thread_agent(org.organization.id, elsewhere, answer) is None
     assert await rooms.thread_agent(other.organization.id, room_id, answer) is None
     assert await rooms.thread_agent(org.organization.id, room_id, uuid.uuid4()) is None
+
+
+async def test_an_answer_under_a_question_stays_in_the_rooms_own_line(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    room_id = await _room(db, org)
+    scout = await _agent(db, org, "ada", "Scout")
+    question = await conversation_repo.create_message(
+        db,
+        conversation_id=room_id,
+        role="user",
+        content="@Scout Friday?",
+        author_user_id=org.id("ada"),
+        parts=[
+            {"type": "mention", "mention_kind": "user", "mention_id": str(org.id("ada"))},
+            {"type": "mention", "mention_kind": "participant", "mention_id": str(scout.id)},
+        ],
+    )
+    run = AgentRun(
+        organization_id=org.organization.id,
+        agent_id=scout.id,
+        user_id=org.id("ada"),
+        conversation_id=room_id,
+        room_prompt_id=question.id,
+        was_in_room=True,
+        status="completed",
+    )
+    db.add(run)
+    await db.flush()
+    answer = await conversation_repo.create_message(
+        db,
+        conversation_id=room_id,
+        role="assistant",
+        content="Friday is free.",
+        agent_id=scout.id,
+        run_id=run.id,
+        reply_to_message_id=question.id,
+    )
+    await conversation_repo.create_message(
+        db,
+        conversation_id=room_id,
+        role="user",
+        content="Aside",
+        author_user_id=org.id("ada"),
+        reply_to_message_id=question.id,
+    )
+    later = await conversation_repo.create_message(
+        db, conversation_id=room_id, role="user", content="Next", author_user_id=org.id("ada")
+    )
+
+    line = await conversation_repo.get_recent_room_messages(
+        db, room_id, thread_root_id=None, limit=10
+    )
+    before = await conversation_repo.last_answer_before(
+        db, room_id, later.ordinal, in_room=True, root_id=None
+    )
+
+    assert [row.content for row in line] == ["@Scout Friday?", "Friday is free.", "Next"]
+    assert before is not None and before.id == answer.id
+    # What is written under a question to an agent is said to that agent.
+    assert await RoomService(db).thread_agent(org.organization.id, room_id, answer.id) == scout.id
+    history, reply = await room_repo.case_messages(
+        db,
+        room_id=room_id,
+        run_id=run.id,
+        root_id=question.id,
+        history_limit=5,
+        reply_limit=5,
+    )
+    assert [row.id for row in history] == [question.id]
+    assert [row.id for row in reply] == [answer.id]
 
 
 async def test_an_agent_in_a_thread_reads_it_and_the_room_before_it(db: AsyncSession) -> None:

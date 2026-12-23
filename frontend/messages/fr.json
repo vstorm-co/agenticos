@@ -3476,7 +3476,8 @@
       "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
       "lastReply": "dernière à {time}",
       "close": "Fermer le fil",
-      "placeholder": "Répondre dans le fil, @ pour mentionner"
+      "placeholder": "Répondre dans le fil, @ pour mentionner",
+      "waiting": "En attente d’approbation"
     }
   },
   "common": {
@@ -31148,11 +31149,7 @@
     "work": {
       "heading": "Agent au travail",
       "works": "{name} travaille",
-      "then": "Ensuite :",
-      "add": "Ajouter",
-      "addHint": "Dites à {name} ce qu'il faut prendre en compte",
-      "send": "Envoyer",
-      "stop": "Arrêter"
+      "then": "Ensuite :"
     },
     "call": {
       "start": "Démarrer un appel vocal",

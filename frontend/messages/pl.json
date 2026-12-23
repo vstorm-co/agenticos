@@ -2484,7 +2484,8 @@
       "replies": "{count, plural, =1 {1 odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
       "lastReply": "ostatnia o {time}",
       "close": "Zamknij wątek",
-      "placeholder": "Odpowiedz w wątku, oznacz przez @"
+      "placeholder": "Odpowiedz w wątku, oznacz przez @",
+      "waiting": "Oczekuje na zatwierdzenie"
     }
   },
   "errors": {
@@ -32877,11 +32878,7 @@
     "work": {
       "heading": "Agent pracuje",
       "works": "{name} pracuje",
-      "then": "Potem:",
-      "add": "Dopisz",
-      "addHint": "Dopisz, co {name} ma uwzględnić",
-      "send": "Wyślij",
-      "stop": "Zatrzymaj"
+      "then": "Potem:"
     },
     "call": {
       "start": "Zacznij rozmowę głosową",

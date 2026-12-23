@@ -1399,7 +1399,7 @@ When delivery fails or cannot be confirmed, later posts wait until you retry the
 
 On a phone, the top bar shows the room name. Open its menu to add an agent, see the members or, as the owner, change the settings. A reply to an older message shows a link to the thread. Open it to load the earlier messages.
 
-**Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. In the thread under an agent's answer, every reply asks that agent again, with no need to name it. In a thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.
+**Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. An agent answers under the message that asked it, and the thread opens for whoever asked. If the agent waits for a decision, the room says so under the question. In a thread under a question to an agent, or under its message, every reply asks that agent again, with no need to name it. In any other thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.
 
 Use **+**, drop files or paste them to attach up to 20 photos, recordings or documents. You can send files without text. To share files with an agent, pick it with `@` in **that message**, even in a thread under its reply. The agent can use the files its model or workspace supports. Its answer is visible to the room. The run omits your profile, working hours, email and groups from the instructions.
 
@@ -1425,7 +1425,7 @@ When you come back after eight hours or more, or to ten or more unread messages,
 
 ### An agent at work in a room { #room-work }
 
-Everybody in the room sees the steps of an agent as it works. Over the message box a line says which agent has the work and which ones named in the same message answer next. When an agent passes the work to another in the same thread, the line follows it. Anybody in the room can **Stop** the agent or **Add** something, which it reads at its next step under the name of whoever wrote it. The agent keeps working with the access of the person who asked it, and adding something approves nothing.
+Everybody in the room sees the steps of an agent as it works. Over the message box a line says which agent has the work and which ones named in the same message answer next. When an agent passes the work to another in the same thread, the line follows it. Anybody in the room can stop the agent with the button in the message box. The agent works with the access of the person who asked it.
 
 A [routine](triggers.md) can post its answers in a room, for example a plan every Monday morning. Choose the room under **Post in a room**. The routine posts there for as long as the person who made it is in the room. If somebody else edits the routine, it stops posting.
 

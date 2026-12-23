@@ -75,6 +75,7 @@ from app.schemas.conversation import (
     ConversationMessageFileSource,
     LocalMessageFileSource,
     MessagePart,
+    MessageReplyRef,
 )
 from app.schemas.mention import Mentionable, MentionRequest
 from app.schemas.room import ROOM_MESSAGE_MAX, RoomMessagePost
@@ -355,8 +356,12 @@ def _handover_frame(
         "conversation_id": conversation_id,
         "agent_id": str(handover.to.agent_id),
         **(
-            {"reply_to": prompt.reply.model_dump(mode="json")}
-            if thread is not None and prompt.reply is not None
+            {
+                "reply_to": (
+                    prompt.reply or MessageReplyRef(message_id=thread, role="user", excerpt="")
+                ).model_dump(mode="json")
+            }
+            if thread is not None
             else {}
         ),
         "from_agent_id": None if handover.from_agent_id is None else str(handover.from_agent_id),
@@ -1616,7 +1621,7 @@ class AgentSession:
             if in_room and file_ids and not named_ids:
                 raise BadRequestError(message="Mention the agent explicitly to share attachments")
             if in_room and not named_ids:
-                # A reply under an agent's message asks that agent unnamed; any
+                # A reply in an agent's thread asks that agent unnamed; any
                 # other turn in a room names who it asks.
                 thread_agent = await self._thread_agent(data)
                 if thread_agent is None:
@@ -1756,9 +1761,12 @@ class AgentSession:
             )
             await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
-        # In a room the answer is read in the thread it was asked in, and the agent
-        # reads that thread (#3902); a chat's reply is a quote and changes neither.
-        thread = prompt.reply.message_id if in_room and prompt.reply is not None else None
+        # In a room the answer is a reply: in the thread it was asked in, which the
+        # agent reads (#3902), or under a question asked outside one. A chat's reply
+        # is a quote and changes neither.
+        thread = None
+        if in_room:
+            thread = prompt.message_id if prompt.reply is None else prompt.reply.message_id
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"

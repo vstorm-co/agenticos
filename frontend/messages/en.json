@@ -3548,7 +3548,8 @@
       "replies": "{count, plural, =1 {1 reply} other {# replies}}",
       "lastReply": "last at {time}",
       "close": "Close thread",
-      "placeholder": "Reply in the thread, @ to mention"
+      "placeholder": "Reply in the thread, @ to mention",
+      "waiting": "Waiting for approval"
     }
   },
   "approvalFeedback": {
@@ -33110,11 +33111,7 @@
     "work": {
       "heading": "Agent at work",
       "works": "{name} is working",
-      "then": "Then:",
-      "add": "Add",
-      "addHint": "Tell {name} something to take into account",
-      "send": "Send",
-      "stop": "Stop"
+      "then": "Then:"
     },
     "call": {
       "start": "Start a voice call",

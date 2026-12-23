@@ -3350,7 +3350,8 @@
       "replies": "{count, plural, =1 {1 則回覆} other {# 則回覆}}",
       "lastReply": "最後回覆於 {time}",
       "close": "關閉討論串",
-      "placeholder": "在討論串中回覆，輸入 @ 可提及"
+      "placeholder": "在討論串中回覆，輸入 @ 可提及",
+      "waiting": "等待核准"
     },
     "answerMedia": {
       "code": "程式碼",
@@ -32694,11 +32695,7 @@
     "work": {
       "heading": "代理工作中",
       "works": "{name} 正在工作",
-      "then": "接著：",
-      "add": "補充",
-      "addHint": "告訴 {name} 需要考量的內容",
-      "send": "傳送",
-      "stop": "停止"
+      "then": "接著："
     },
     "call": {
       "start": "開始語音通話",

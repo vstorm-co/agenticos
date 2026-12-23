@@ -579,28 +579,10 @@ describe("coming back to a room", () => {
 describe("an agent at work in the room", () => {
   const writer = { ...SCOUT, id: "a-2", name: "Writer" } as Agent;
 
-  it("shows who has the work and who is next, and takes a word for them", async () => {
-    const onAdd = vi.fn();
-    const onStop = vi.fn();
-    render(
-      <RoomWorkBar holder={SCOUT} next={[writer]} onStop={onStop} stopping={false} onAdd={onAdd} />,
-      { wrapper },
-    );
+  it("shows who has the work and who is next, with nothing to press", () => {
+    render(<RoomWorkBar holder={SCOUT} next={[writer]} />, { wrapper });
     expect(screen.getByText("Scout is working")).toBeVisible();
     expect(screen.getByText("Writer")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
-    const words = screen.getByRole("textbox", { name: /Tell Scout/ });
-    fireEvent.submit(words);
-    expect(onAdd).not.toHaveBeenCalled();
-    await userEvent.type(words, " In euros {Enter}");
-    expect(onAdd).toHaveBeenCalledWith("In euros");
-    expect(screen.queryByRole("textbox")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
-    expect(onStop).toHaveBeenCalled();
-  });
-
-  it("offers nothing the reader cannot do", () => {
-    render(<RoomWorkBar holder={SCOUT} next={[]} stopping={false} />, { wrapper });
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

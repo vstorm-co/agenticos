@@ -659,7 +659,7 @@ class RoomService:
                 # Its agent answers every reply in it, so people's words there would
                 # be a question nobody is asked; the console sends them as one.
                 raise refused_field(
-                    "reply_to_message_id", "A reply under an agent's answer is a question to it"
+                    "reply_to_message_id", "A reply in an agent's thread is a question to it"
                 )
         if data.client_message_id is not None:
             saved = await room_repo.post_by_client_id(
@@ -834,10 +834,11 @@ class RoomService:
     ) -> UUID | None:
         """The agent whose thread a reply to `reply_to` lands in, if it is one's.
 
-        A thread under an agent's message is that agent's: a reply in it is a
-        question to it, answered without being named (#3902). A thread a person
-        started is theirs, even where an agent has answered in it. `None` for a
-        message outside this organization's room, as for a person's thread.
+        A thread under an agent's message, or under a question to an agent, is
+        that agent's: a reply in it is a question to it, answered without being
+        named (#3902). Any other thread a person started is theirs, even where an
+        agent has answered in it. `None` for a message outside this organization's
+        room, as for a person's thread.
         """
         if not await self.is_room(organization_id, conversation_id):
             return None
@@ -850,9 +851,18 @@ class RoomService:
             if root == answered.id
             else await conversation_repo.get_message_by_id(self.db, root)
         )
-        if first is None or first.role != "assistant":
+        if first is None:
             return None
-        return first.agent_id
+        if first.role == "assistant":
+            return first.agent_id
+        return next(
+            (
+                UUID(str(part["mention_id"]))
+                for part in first.parts or []
+                if part.get("type") == "mention" and part.get("mention_kind") == "participant"
+            ),
+            None,
+        )
 
     async def entered(
         self, ctx: AuthContext, room_id: UUID, *, writing: bool = False

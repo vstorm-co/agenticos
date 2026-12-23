@@ -3350,7 +3350,8 @@
       "replies": "{count, plural, =1 {1 条回复} other {# 条回复}}",
       "lastReply": "最后回复于 {time}",
       "close": "关闭讨论串",
-      "placeholder": "在讨论串中回复，输入 @ 可提及"
+      "placeholder": "在讨论串中回复，输入 @ 可提及",
+      "waiting": "等待审批"
     },
     "answerMedia": {
       "code": "代码",
@@ -32694,11 +32695,7 @@
     "work": {
       "heading": "智能体工作中",
       "works": "{name} 正在工作",
-      "then": "接下来：",
-      "add": "补充",
-      "addHint": "告诉 {name} 需要考虑的内容",
-      "send": "发送",
-      "stop": "停止"
+      "then": "接下来："
     },
     "call": {
       "start": "开始语音通话",

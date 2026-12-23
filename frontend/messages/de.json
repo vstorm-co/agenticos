@@ -3528,7 +3528,8 @@
       "replies": "{count, plural, =1 {1 Antwort} other {# Antworten}}",
       "lastReply": "zuletzt um {time}",
       "close": "Thread schließen",
-      "placeholder": "Im Thread antworten, @ zum Erwähnen"
+      "placeholder": "Im Thread antworten, @ zum Erwähnen",
+      "waiting": "Wartet auf Freigabe"
     }
   },
   "approvalFeedback": {
@@ -32423,11 +32424,7 @@
     "work": {
       "heading": "Agent bei der Arbeit",
       "works": "{name} arbeitet",
-      "then": "Danach:",
-      "add": "Ergänzen",
-      "addHint": "Sag {name}, was zu beachten ist",
-      "send": "Senden",
-      "stop": "Stoppen"
+      "then": "Danach:"
     },
     "call": {
       "start": "Sprachanruf starten",

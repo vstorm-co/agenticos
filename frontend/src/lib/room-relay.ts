@@ -17,7 +17,9 @@ export function roomRelay(
   const holder = working?.agentId ? known.get(working.agentId) : undefined;
   if (!working || !holder) return null;
   const line = messages.filter(
-    (message) => message.replyTo?.messageId === working.replyTo?.messageId,
+    (message) =>
+      message.replyTo?.messageId === working.replyTo?.messageId ||
+      message.id === working.replyTo?.messageId,
   );
   const askedAt = line.findLastIndex(
     (message) =>

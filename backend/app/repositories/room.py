@@ -14,6 +14,7 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message, RoomMessageHide
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.user import User
+from app.repositories.conversation import room_line
 from app.repositories.conversation_member import is_member
 
 
@@ -216,6 +217,8 @@ async def case_messages(
 
     Human posts can arrive between any two steps of the same agent turn.
     A thread includes its root but no adjacent main-line posts or sibling threads.
+    A question asked in the main line heads the thread it is answered in, so what
+    came before it is the main line.
     """
     question_id = (
         select(AgentRun.room_prompt_id)
@@ -223,6 +226,8 @@ async def case_messages(
         .scalar_subquery()
     )
     line = Message.reply_to_message_id == root_id
+    if root_id is not None:
+        line = or_(line, Message.id == root_id)
     turns = list(
         await db.scalars(
             select(Message)
@@ -243,7 +248,7 @@ async def case_messages(
         .where(
             Message.conversation_id == room_id,
             Message.ordinal < question.ordinal,
-            or_(line, Message.id == root_id) if root_id is not None else line,
+            room_line() if question.id == root_id else line,
         )
         .order_by(Message.ordinal.desc())
         .limit(history_limit)
