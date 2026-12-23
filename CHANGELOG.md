@@ -19,6 +19,20 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Give an agent a [tool-call judge](docs/governance.md#tool-call-judge)
+  (`tool_call_judge` in the spec): a second model that can refuse a tool call
+  before it runs or waits for approval. It never approves a call; every other
+  answer leaves the call to approval as before. Each refusal appears in the
+  approvals history. Off unless the spec names one. (#4298)
+
+### Upgrading
+
+- Migration `0502_tool_approval_judge` adds `decided_by_judge` to
+  `tool_approvals` and allows `decided_via = 'judge'`. Its downgrade stops
+  while a judge's refusal is recorded.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
