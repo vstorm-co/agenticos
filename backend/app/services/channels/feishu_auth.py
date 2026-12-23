@@ -33,6 +33,7 @@ import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import Enum
 from typing import Final, Literal, cast
 from uuid import UUID
 
@@ -97,6 +98,30 @@ def room_scope(organization_id: UUID, region: str, app_id: str, tenant_key: str)
 
 class FeishuAuthError(AuthenticationError):
     """An inbound request this bot must not believe. The message says which check failed."""
+
+
+class WebhookRefusal(Enum):
+    """Only the member name goes into logs, never an exception message."""
+
+    MISSING_ENCRYPT_KEY = "no Encrypt Key is configured"
+    MISSING_VERIFICATION_TOKEN = "no Verification Token is configured"
+    SUBSCRIPTION_MISMATCH = "another application or tenant"
+    UNSIGNED_EVENT = "an unsigned event"
+    MISSING_PAYLOAD = "no encrypted payload"
+    INVALID_ENCODING = "a payload that is not base64"
+    INVALID_LENGTH = "a payload of the wrong length"
+    DECRYPTION_FAILED = "a payload that does not decrypt"
+    UNSIGNED_REQUEST = "an unsigned request"
+    INVALID_TIMESTAMP = "a malformed timestamp"
+    STALE_TIMESTAMP = "a request signed at another time"
+    SIGNATURE_MISMATCH = "a signature that does not match"
+    TOKEN_MISMATCH = "a verification token that does not match"
+
+
+class FeishuWebhookError(FeishuAuthError):
+    def __init__(self, reason: WebhookRefusal) -> None:
+        self.reason = reason.name.lower()
+        super().__init__(message=reason.value, details={"reason": self.reason})
 
 
 class FeishuSubscriptionError(FeishuAuthError):
@@ -282,13 +307,13 @@ def decrypt_payload(encrypted: object, encrypt_key: str) -> str:
             the caller answers all of them alike.
     """
     if not isinstance(encrypted, str) or not encrypted:
-        raise FeishuAuthError("no encrypted payload")
+        raise FeishuWebhookError(WebhookRefusal.MISSING_PAYLOAD)
     try:
         raw = base64.b64decode(encrypted, validate=True)
     except (binascii.Error, ValueError) as exc:
-        raise FeishuAuthError("a payload that is not base64") from exc
+        raise FeishuWebhookError(WebhookRefusal.INVALID_ENCODING) from exc
     if len(raw) < 32 or len(raw) % 16 != 0:
-        raise FeishuAuthError("a payload of the wrong length")
+        raise FeishuWebhookError(WebhookRefusal.INVALID_LENGTH)
     key = hashlib.sha256(encrypt_key.encode()).digest()
     decryptor = Cipher(algorithms.AES(key), modes.CBC(raw[:16])).decryptor()
     unpadder = padding.PKCS7(128).unpadder()
@@ -296,7 +321,7 @@ def decrypt_payload(encrypted: object, encrypt_key: str) -> str:
         padded = decryptor.update(raw[16:]) + decryptor.finalize()
         return (unpadder.update(padded) + unpadder.finalize()).decode()
     except ValueError as exc:
-        raise FeishuAuthError("a payload that does not decrypt") from exc
+        raise FeishuWebhookError(WebhookRefusal.DECRYPTION_FAILED) from exc
 
 
 def verify_signature(
@@ -312,23 +337,23 @@ def verify_signature(
     nonce = headers.get("x-lark-request-nonce")
     signature = headers.get("x-lark-signature")
     if not timestamp or not nonce or not signature:
-        raise FeishuAuthError("an unsigned request")
+        raise FeishuWebhookError(WebhookRefusal.UNSIGNED_REQUEST)
     try:
         signed_at = float(timestamp)
     except ValueError as exc:
-        raise FeishuAuthError("a malformed timestamp") from exc
+        raise FeishuWebhookError(WebhookRefusal.INVALID_TIMESTAMP) from exc
     if signed_at > 1e11:  # milliseconds
         signed_at /= 1000
     if (
         not math.isfinite(signed_at)
         or abs((time.time() if now is None else now) - signed_at) > SIGNATURE_WINDOW_SECONDS
     ):
-        raise FeishuAuthError("a request signed at another time")
+        raise FeishuWebhookError(WebhookRefusal.STALE_TIMESTAMP)
     expected = hashlib.sha256(
         timestamp.encode() + nonce.encode() + encrypt_key.encode() + body
     ).hexdigest()
     if not hmac.compare_digest(expected.encode(), signature.lower().encode()):
-        raise FeishuAuthError("a signature that does not match")
+        raise FeishuWebhookError(WebhookRefusal.SIGNATURE_MISMATCH)
 
 
 def verify_token(given: object, expected: str) -> None:
@@ -338,7 +363,7 @@ def verify_token(given: object, expected: str) -> None:
         FeishuAuthError: If it is absent or different.
     """
     if not isinstance(given, str) or not hmac.compare_digest(given.encode(), expected.encode()):
-        raise FeishuAuthError("a verification token that does not match")
+        raise FeishuWebhookError(WebhookRefusal.TOKEN_MISMATCH)
 
 
 class FeishuAuth:

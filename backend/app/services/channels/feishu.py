@@ -85,6 +85,20 @@ IMAGE_LIMIT_BYTES: Final = 10 * 1024 * 1024
 FILE_LIMIT_BYTES: Final = 30 * 1024 * 1024
 """What the upload APIs take. A larger file is named in the reply instead."""
 
+# The message image endpoint accepts only these formats, not every image/* file.
+_UPLOAD_IMAGE_TYPES: Final = {
+    "image/bmp",
+    "image/gif",
+    "image/heic",
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/tiff",
+    "image/vnd.microsoft.icon",
+    "image/webp",
+    "image/x-icon",
+}
+
 _SNIFF_BYTES: Final = 16
 _IMAGE_SUFFIXES: Final = {
     "image/jpeg": "jpg",
@@ -270,7 +284,7 @@ class FeishuAdapter(ChannelAdapter):
         """Upload one file; `(message type, content)` to send it with."""
         data = attachment.content
         name = attachment.filename
-        if attachment.mime_type.startswith("image/") and len(data) <= IMAGE_LIMIT_BYTES:
+        if attachment.mime_type in _UPLOAD_IMAGE_TYPES and len(data) <= IMAGE_LIMIT_BYTES:
             body = await self._call(
                 credentials,
                 "POST",

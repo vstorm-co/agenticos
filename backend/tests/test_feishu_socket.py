@@ -169,13 +169,14 @@ async def test_socket_reconnects_and_only_acknowledges_after_commit(
         await socket.send(_frame("pong"))
         await socket.send(_frame("pong", b'{"PingInterval":60}'))
         await socket.send(_frame("card"))
-        await socket.send(_frame("event", b"lo", index=1, count=2))
-        await socket.send(_frame("event", b"hel", count=2))
+        payload = b"hello"
+        await socket.send(_frame("event", payload[3:], index=1, count=2))
+        await socket.send(_frame("event", payload[:3], count=2))
         for data in (None, b"wrong", b"rollback"):
             if data is not None:
                 await socket.send(_frame("event", data))
             ack = parse(await socket.recv())
-            assert commits == [b"hello"]
+            assert commits == [payload]
             assert ack.service == 23 and any(h.key == "biz_rt" for h in ack.headers)
             replies.append(json.loads(ack.payload)["code"])
         done.set()

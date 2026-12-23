@@ -1,7 +1,6 @@
 """Encrypted Feishu and Lark events, card interactions and address checks."""
 
 import asyncio
-import logging
 from typing import Any
 from uuid import UUID
 
@@ -19,7 +18,6 @@ from app.services.channels.feishu_protocol import Challenge, FeishuProtocolError
 from app.services.workflow_execution.exceptions import WorkflowRunInputTooLargeError
 from app.services.workflow_execution.resume import read_workflow_body
 
-logger = logging.getLogger(__name__)
 router = APIRouter()
 MAX_BODY_BYTES = 1_000_000
 CHALLENGE_SECONDS = 0.85
@@ -48,8 +46,7 @@ async def feishu_events(bot_id: UUID, request: Request, bot_service: ChannelBotS
         raise HTTPException(status_code=413, detail="Payload too large") from None
     except NotFeishuBot:
         raise HTTPException(status_code=403, detail="Forbidden") from None
-    except FeishuAuthError as exc:
-        logger.warning("feishu_event_refused", extra={"bot_id": str(bot_id), "reason": str(exc)})
+    except FeishuAuthError:
         raise HTTPException(status_code=401, detail="Unauthorized") from None
     except FeishuProtocolError:
         raise HTTPException(status_code=400, detail="Not a Feishu event") from None

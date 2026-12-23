@@ -958,6 +958,41 @@ class TestAnswering:
         assert b'name="file_type"' in feishu.api()[3].content
         assert b"\r\n\r\npdf\r\n" in feishu.api()[3].content
 
+    @pytest.mark.parametrize("credentials", [CN, INTL], ids=["feishu", "lark"])
+    @pytest.mark.parametrize(
+        ("filename", "mime_type", "data", "kind", "key"),
+        [
+            ("diagram.svg", "image/svg+xml", b"<svg/>", "file", "file_1"),
+            ("photo.avif", "image/avif", b"avif", "file", "file_1"),
+            ("chart.png", "image/png", b"123456", "image", "img_1"),
+            ("large.png", "image/png", b"1234567", "file", "file_1"),
+        ],
+    )
+    async def test_only_supported_images_within_the_limit_use_image_upload(
+        self,
+        credentials: FeishuCredentials,
+        filename: str,
+        mime_type: str,
+        data: bytes,
+        kind: str,
+        key: str,
+    ) -> None:
+        feishu = _Feishu()
+        room = f"fs1~{credentials.room_scope}~p~oc_dm"
+        attachment = OutgoingAttachment(filename, data, mime_type)
+        with patch("app.services.channels.feishu.IMAGE_LIMIT_BYTES", 6):
+            await _adapter(feishu).send_message(
+                credentials.encode(), OutgoingMessage(room, "", attachments=[attachment])
+            )
+        upload, post = feishu.api()
+        assert str(upload.url) == f"{credentials.host}/open-apis/im/v1/{kind}s"
+        assert f'name="{kind}"; filename="{filename}"'.encode() in upload.content
+        assert f"Content-Type: {mime_type}\r\n\r\n".encode() + data + b"\r\n" in upload.content
+        if kind == "file":
+            assert b"\r\n\r\nstream\r\n" in upload.content
+        assert _body(post)["msg_type"] == kind
+        assert json.loads(_body(post)["content"]) == {f"{kind}_key": key}
+
     async def test_a_file_too_large_to_upload_is_named_in_the_reply(self) -> None:
         feishu = _Feishu()
         with patch("app.services.channels.feishu.FILE_LIMIT_BYTES", 3):
@@ -1337,10 +1372,11 @@ class TestTheEndpoint:
     async def test_a_refusal_leaves_the_reason_but_never_the_payload_out_of_the_logs(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        with caplog.at_level("WARNING", logger=ROUTE), pytest.raises(HTTPException):
+        with caplog.at_level("WARNING", logger=INBOUND), pytest.raises(HTTPException):
             await _post(message_event(), headers=lambda raw: sign(raw, key="other"))
         [record] = [r for r in caplog.records if r.getMessage() == "feishu_event_refused"]
-        assert "does not match" in record.__dict__["reason"]
+        assert record.__dict__["reason"] == "signature_mismatch"
+        assert record.__dict__["bot_id"] == BOT_ID
         assert ENCRYPT_KEY not in str(record.__dict__)
 
     async def test_an_unknown_bot_answers_empty(self) -> None:

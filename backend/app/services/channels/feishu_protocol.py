@@ -32,7 +32,7 @@ from app.services.channels.base import (
     split_thread,
     thread_key,
 )
-from app.services.channels.feishu_auth import FeishuAuthError, valid_id
+from app.services.channels.feishu_auth import FeishuWebhookError, WebhookRefusal, valid_id
 from app.services.channels.webhooks import sign_press
 
 EVENT_MESSAGE: Final = "im.message.receive_v1"
@@ -126,7 +126,7 @@ def read_envelope(
             raise FeishuProtocolError("an address check without a token or challenge")
         return Challenge(token=token, challenge=challenge)
     if challenge_only:
-        raise FeishuAuthError("an unsigned event")
+        raise FeishuWebhookError(WebhookRefusal.UNSIGNED_EVENT)
     if body.get("schema") != "2.0":
         raise FeishuProtocolError("not a schema 2.0 event")
     header = _mapping(body.get("header"))

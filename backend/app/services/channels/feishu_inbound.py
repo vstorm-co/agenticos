@@ -23,6 +23,8 @@ from app.services.channels.feishu_auth import (
     FeishuAuthError,
     FeishuCredentials,
     FeishuSubscriptionError,
+    FeishuWebhookError,
+    WebhookRefusal,
     decrypt_payload,
     verify_signature,
     verify_token,
@@ -75,9 +77,20 @@ async def authenticate(
         or not bot.feishu_tenant_key
     ):
         raise NotFeishuBot
+    try:
+        return _verify_webhook(bot, raw, headers)
+    except FeishuAuthError as exc:
+        reason = exc.reason if isinstance(exc, FeishuWebhookError) else "authentication_failed"
+        logger.warning("feishu_event_refused", extra={"bot_id": str(bot.id), "reason": reason})
+        raise
+
+
+def _verify_webhook(
+    bot: ChannelBot, raw: bytes, headers: Mapping[str, str]
+) -> VerifiedEvent | Challenge:
     key = unseal_webhook_secret(bot)
     if not key:
-        raise FeishuAuthError("no Encrypt Key is configured")
+        raise FeishuWebhookError(WebhookRefusal.MISSING_ENCRYPT_KEY)
     signed = "x-lark-signature" in headers
     if signed:
         verify_signature(headers, raw, encrypt_key=key)
@@ -92,12 +105,12 @@ async def authenticate(
     # An unsigned address check can be identified only inside the encrypted body.
     envelope = read_envelope(plaintext, challenge_only=not signed)
     if secrets.verification_token is None:
-        raise FeishuAuthError("no Verification Token is configured")
+        raise FeishuWebhookError(WebhookRefusal.MISSING_VERIFICATION_TOKEN)
     verify_token(envelope.token, secrets.verification_token.get_secret_value())
     if isinstance(envelope, Challenge):
         return envelope
     if envelope.app_id != bot.feishu_app_id or envelope.tenant_key != bot.feishu_tenant_key:
-        raise FeishuAuthError("another application or tenant")
+        raise FeishuWebhookError(WebhookRefusal.SUBSCRIPTION_MISMATCH)
 
     return VerifiedEvent(bot, envelope)
 
