@@ -1,10 +1,18 @@
 # code.javascript.sandbox
 
 Runs JavaScript on Node, with the run's files, as a durable job on the
-organization's `sandboxd` connection. The script is the body of an async
-function: it reads the bound values as `args`, finds its input files in the
-folder named by `inputs`, writes files to `outputs`, may `await`, and what it
-`return`s is the step's `result`.
+organization's Docker (`sandboxd`) or OpenSandbox connection. The script is
+the body of an async function. It reads bound values as `args` and finds its
+input files in the folder named by `inputs`. It can write files to `outputs`
+and use `await`. Its return value becomes the step's `result`.
+
+## Runtime
+
+For OpenSandbox, leave **Runtime** empty to use the connection's default image,
+or set it to an image name. The image needs `node`, a POSIX shell and
+standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
+user needs write access to `/workspace`. For Docker, **Runtime** selects a
+sandboxd runtime and defaults to the connection's choice.
 
 ## Ports
 
@@ -20,7 +28,7 @@ and collect - is `_sandbox_job.py`'s, shared with `code.python.sandbox`, so the
 isolation, the limits and the retry guarantee are the same. What this step adds
 is its runner: `run.js` wraps the script in an async function, reads its return
 value back through `JSON.stringify`, and writes the answer and the `done` marker
-however the script ended. The runtime has to have Node.
+however the script ended.
 
 ## Failures
 

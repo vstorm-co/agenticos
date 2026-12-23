@@ -1585,23 +1585,31 @@ Tab, leaves the editor. **Test step** runs the script alone on what the steps
 before it handed on.
 
 `code.python.sandbox` runs full Python with packages and the run's files on the
-organization's `sandboxd` connection, and needs `sandbox:execute`. The script finds
-its input files in `inputs`, writes files to `outputs` and sets `result`. It is a
+organization's Docker (`sandboxd`) or OpenSandbox connection. It needs
+`sandbox:execute`. The script finds its input files in `inputs`, writes files
+to `outputs` and sets `result`. It is a
 durable job: the first dispatch starts it in the background, and every later one
 checks on it in the same session, so a restarted worker reconnects instead of
 starting it again. No platform credential is ever staged into the sandbox, and
 what the script can reach beyond its files is the host runtime's own
 configuration - choose a runtime without network for untrusted work.
 
+For OpenSandbox, leave **Runtime** empty to use the connection's default image,
+or set it to an image name. The image needs `python3`, a POSIX shell and
+standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
+user needs write access to `/workspace`. If a later dispatch cannot recover
+the original OpenSandbox session, it retries the lookup and never creates a
+replacement.
+
 | What happened | Result |
 |---|---|
 | The result is not JSON | `PYTHON_OUTPUT_NOT_JSON` |
 | The script raised or ran past a limit | `PYTHON_ERROR` |
 | The job ran past `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, the session purged |
-| No usable `sandboxd` connection | `SANDBOX_UNAVAILABLE` |
+| No usable Docker or OpenSandbox connection | `SANDBOX_UNAVAILABLE` |
 | It wrote more than 20 files or 100 MB, or printed more than 10 MB | `PYTHON_OUTPUT_TOO_LARGE`, measured in the sandbox before anything is fetched, and the session purged |
-| The host answered but could not start the sandbox - a workspace directory it cannot write, an image that would not build | `SANDBOX_START_FAILED` with a safe diagnosis; raw host output stays in the host's logs, retried |
-| The host could not be reached | `SANDBOX_UNREACHABLE`, retried |
+| The Docker host answered but could not start the sandbox - a workspace directory it cannot write, an image that would not build | `SANDBOX_START_FAILED` with a safe diagnosis; raw host output stays in the host's logs, retried |
+| The host could not be reached or the OpenSandbox session could not be recovered | `SANDBOX_UNREACHABLE`, retried |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1612,11 +1620,14 @@ configuration - choose a runtime without network for untrusted work.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` runs JavaScript on Node as the same durable job, on the
-same `sandboxd` connection, and needs `sandbox:execute`. The script is the body of
-an async function: it reads the bound values as `args`, its input files in
+organization's Docker or OpenSandbox connection. It needs `sandbox:execute`.
+The script is the body of an async function. It reads the bound values as
+`args`, its input files in
 `inputs`, writes files to `outputs`, may `await`, and what it `return`s is the
 step's `result` - `null` when it returns nothing. `require` loads Node's own
-modules and whatever the runtime has installed. Choose a runtime with Node.
+modules and whatever the runtime has installed. For OpenSandbox, use the
+connection's default image or select an image with Node.js (`node`). The
+same POSIX tools and writable `/workspace` are required.
 
 Its failures are the Python sandbox's, named for JavaScript: a thrown error is
 `JAVASCRIPT_ERROR`, a result that is no JSON value - a function, a `BigInt` -

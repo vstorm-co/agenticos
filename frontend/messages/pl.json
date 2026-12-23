@@ -15010,7 +15010,7 @@
     "pickerHostOff": "wyłączony",
     "pickerHostsEmpty": "Nie podłączono jeszcze żadnego hosta sandboxa.",
     "pickerHostsAdd": "Podłącz host",
-    "pickerHostOrphaned": "Host wskazany przez ten krok zniknął albo nie jest hostem sandboxd. Wybierz inny.",
+    "pickerHostOrphaned": "Host wskazany przez ten krok nie istnieje lub nie jest obsługiwany. Wybierz inny.",
     "pickerHostNeedsPermission": "Wybór hosta wymaga connections:view. Krok działa na domyślnym hoście organizacji.",
     "pickerMcpServerLabel": "Serwer MCP",
     "pickerMcpServerPlaceholder": "Wybierz serwer",

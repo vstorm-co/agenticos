@@ -13759,7 +13759,7 @@
     "pickerHostOff": "關閉",
     "pickerHostsEmpty": "尚未連線任何 sandbox 主機。",
     "pickerHostsAdd": "連線一個",
-    "pickerHostOrphaned": "此步驟指定的主機已不存在，或不是 sandboxd 主機。請另選一個。",
+    "pickerHostOrphaned": "此步驟選取的主機不存在或不受支援。請選擇其他主機。",
     "pickerHostNeedsPermission": "選擇主機需要 connections:view 權限。該步驟將在組織的預設主機上執行。",
     "pickerMcpServerLabel": "MCP 伺服器",
     "pickerMcpServerPlaceholder": "選擇伺服器",

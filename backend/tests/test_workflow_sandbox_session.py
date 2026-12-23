@@ -1,13 +1,31 @@
-"""The sandboxd session a workflow script step talks to: what each call becomes."""
+"""Sandbox sessions and durable dispatches for workflow script steps."""
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from collections.abc import AsyncIterator
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, call, patch
+from uuid import uuid4
 
 import httpx
 import pytest
+from opensandbox import Sandbox, SandboxManager
+from opensandbox.adapters.filesystem_adapter import FilesystemAdapter
+from opensandbox.exceptions import SandboxApiException, SandboxException
+from opensandbox.models.sandboxes import SandboxEndpoint
+from pydantic import SecretStr
 from pydantic_ai.workspaces import CommandResult, FileEntry
 
-from app.workflows.contracts.results import Failed
+from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
+from app.core.permissions import AuthContext
+from app.db.models.sandbox_connection import SandboxConnection
+from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
+from app.services.workflow_execution.context import DispatchContext, dispatching_as
+from app.workflows.contracts.io import FileRef
+from app.workflows.contracts.results import Completed, Failed, Waiting
 from app.workflows.nodes import _sandbox_job as job
+from app.workflows.nodes.code_javascript_sandbox import _handler as javascript
+from app.workflows.nodes.code_python_sandbox import _handler as python
 from app.workflows.nodes.code_python_sandbox._handler import PYTHON
 
 pytestmark = pytest.mark.anyio
@@ -27,8 +45,9 @@ def session() -> tuple[job._Sandbox, MagicMock, MagicMock]:
         return (
             job._Sandbox(
                 backend,
-                MagicMock(aclose=AsyncMock()),
                 job._CappedTransport(httpx.MockTransport(lambda _: httpx.Response(200))),
+                close=AsyncMock(),
+                purge=backend.purge,
             ),
             files,
             backend,
@@ -68,8 +87,6 @@ async def test_purging_gives_the_session_back(session) -> None:
 
 
 async def test_a_growing_native_read_stops_before_the_rest_of_the_stream_is_consumed() -> None:
-    from collections.abc import AsyncIterator
-
     class Growing(httpx.AsyncByteStream):
         def __init__(self) -> None:
             self.chunks_read = 0
@@ -98,7 +115,7 @@ async def test_a_growing_native_read_stops_before_the_rest_of_the_stream_is_cons
 async def test_the_sandbox_client_is_closed_when_the_attempt_ends(session) -> None:
     sandbox, _files, _backend = session
     await sandbox.close()
-    sandbox._client.aclose.assert_awaited_once()
+    sandbox._close.assert_awaited_once()
 
 
 @pytest.mark.security
@@ -219,8 +236,6 @@ async def test_host_diagnostics_stay_out_of_the_result_and_log(detail: str, capl
 
 @pytest.mark.parametrize("encoding", ["identity", "gzip"])
 async def test_error_bodies_are_bounded_before_parsing_and_always_closed(encoding: str) -> None:
-    from collections.abc import AsyncIterator
-
     class Growing(httpx.AsyncByteStream):
         chunks_read = 0
         closed = False
@@ -263,3 +278,404 @@ async def test_a_small_error_body_is_available_for_classification() -> None:
         response = await client.post("http://sandboxd:8080/sessions")
     assert response.json() == {"detail": "Permission denied"}
     assert response.headers["retry-after"] == "5"
+
+
+@pytest.mark.security
+async def test_opensandbox_missing_path_keeps_its_code_without_provider_diagnostics() -> None:
+    transport = job._CappedTransport(
+        httpx.MockTransport(
+            lambda _: httpx.Response(
+                404, json={"code": "FILE_NOT_FOUND", "message": "sensitive diagnostic"}
+            )
+        ),
+        redact_errors=True,
+    )
+    workspace = OpenSandboxWorkspace(
+        server_url="https://sandbox.example", api_key=SecretStr("host-bound-key"), image="script"
+    )
+    adapter = FilesystemAdapter(
+        workspace.connection(transport=transport),
+        SandboxEndpoint(endpoint="sandbox.example/proxy"),
+    )
+    try:
+        with pytest.raises(SandboxApiException) as error:
+            await adapter.get_file_info([f"{job.ROOT}/job.pid"])
+        assert error.value.error.code == "FILE_NOT_FOUND"
+        assert "sensitive diagnostic" not in str(error.value)
+    finally:
+        await transport.aclose()
+
+
+@pytest.fixture(params=["python", "javascript"])
+def script(request):
+    if request.param == "python":
+        return python, python.PythonSandboxConfig, python.PythonSandboxInput, python.PYTHON
+    return (
+        javascript,
+        javascript.JavaScriptSandboxConfig,
+        javascript.JavaScriptSandboxInput,
+        javascript.JAVASCRIPT,
+    )
+
+
+@pytest.fixture
+def open_job(monkeypatch):
+    tenant, host = uuid4(), uuid4()
+    auth = AuthContext(user_id=uuid4(), organization_id=tenant, role="owner")
+    current = DispatchContext(
+        organization_id=tenant,
+        workflow_run_id=uuid4(),
+        node_run_id=uuid4(),
+        node_instance_id=uuid4(),
+        attempt_no=1,
+        auth=auth,
+        resumed_agent_run_id=None,
+        idempotency_key="stable-operation-key",
+    )
+    resolved = ResolvedConnection(
+        SandboxConnection(
+            id=host,
+            organization_id=tenant,
+            kind="opensandbox",
+            base_url="https://sandbox.example",
+            default_runtime="script-default",
+            secure_access=True,
+        ),
+        "host-bound-key",
+    )
+    monkeypatch.setattr(SandboxConnectionService, "resolve", AsyncMock(return_value=resolved))
+    monkeypatch.setattr(job, "get_worker_db_context", MagicMock())
+    remote_files: dict[str, bytes] = {}
+    records = []
+    handles = []
+    launches = []
+
+    def page(_filter):
+        return SimpleNamespace(
+            sandbox_infos=list(records), pagination=SimpleNamespace(has_next_page=False)
+        )
+
+    manager = MagicMock(list_sandbox_infos=AsyncMock(side_effect=page), kill_sandbox=AsyncMock())
+    manager.close = AsyncMock()
+    monkeypatch.setattr(SandboxManager, "create", AsyncMock(return_value=manager))
+
+    async def create(_image, *, metadata, **_kwargs):
+        records.append(
+            SimpleNamespace(
+                id="remote-id", metadata=metadata, status=SimpleNamespace(state="Running")
+            )
+        )
+        return MagicMock(id="remote-id", close=AsyncMock())
+
+    create_sandbox = AsyncMock(side_effect=create)
+    monkeypatch.setattr(Sandbox, "create", create_sandbox)
+
+    async def shell(command: list[str], **_options: object) -> CommandResult:
+        line: str = command[-1]
+        if "nohup" in line:
+            launches.append(line)
+            if "mkdir launch" in line:
+                remote_files[f"{job.ROOT}/launch"] = b""
+            remote_files[f"{job.ROOT}/job.pid"] = b"123"
+        stdout = "1 8 36 10" if line == job._MEASURE else ""
+        return CommandResult(exit_code=0, stdout=stdout, stderr="")
+
+    real_backend = OpenSandboxWorkspace.backend
+
+    def backend(workspace, ref, *, transport):
+        async def read(path):
+            if path == f"{job.ROOT}/outputs/growing.txt":
+                adapter = FilesystemAdapter(
+                    workspace.connection(transport=transport),
+                    SandboxEndpoint(endpoint="sandbox.example/proxy"),
+                )
+                return await adapter.read_bytes(path)
+            return remote_files[path]
+
+        handle = real_backend(workspace, ref, transport=transport)
+        monkeypatch.setattr(handle, "exists", AsyncMock(side_effect=remote_files.__contains__))
+        monkeypatch.setattr(handle, "write_bytes", AsyncMock(side_effect=remote_files.__setitem__))
+        monkeypatch.setattr(handle, "read_bytes", AsyncMock(side_effect=read))
+        monkeypatch.setattr(
+            handle,
+            "list_dir",
+            AsyncMock(
+                return_value=[
+                    FileEntry(
+                        name="out.txt", path=f"{job.ROOT}/outputs/out.txt", is_dir=False, size=8
+                    )
+                ]
+            ),
+        )
+        monkeypatch.setattr(handle, "run", AsyncMock(side_effect=shell))
+        monkeypatch.setattr(handle, "aclose", AsyncMock())
+        handles.append(handle)
+        return handle
+
+    monkeypatch.setattr(OpenSandboxWorkspace, "backend", backend)
+    input_ref = FileRef(file_id=uuid4(), content_type="text/plain", byte_size=2)
+    load = AsyncMock(return_value=job.files.StoredFile(b"in", "text/plain", "named.txt"))
+    monkeypatch.setattr(job.files, "load", load)
+
+    async def save(data, *, content_type, filename):
+        return FileRef(file_id=uuid4(), content_type=content_type, byte_size=len(data))
+
+    save_file = AsyncMock(side_effect=save)
+    monkeypatch.setattr(job.files, "save", save_file)
+    return SimpleNamespace(
+        current=current,
+        connection_id=host,
+        remote_files=remote_files,
+        records=records,
+        handles=handles,
+        launches=launches,
+        manager=manager,
+        create=create_sandbox,
+        input_ref=input_ref,
+        load=load,
+        save=save_file,
+    )
+
+
+async def _dispatch(open_job, script, attempt):
+    module, config_model, input_model, _ = script
+    config = config_model(
+        code="script",
+        connection_id=open_job.connection_id,
+        timeout_seconds=301.25,
+        runtime="bare-image" if module is javascript else None,
+    )
+    with dispatching_as(replace(open_job.current, attempt_no=attempt)):
+        return await module.handle(config, input_model(args={"a": 1}, files=(open_job.input_ref,)))
+
+
+async def test_opensandbox_scripts_publish_with_an_org_connection(open_job, script) -> None:
+    module, config_model, _, _ = script
+    assert (
+        await module.check_resources(
+            MagicMock(),
+            open_job.current.auth,
+            config_model(code="script", connection_id=open_job.connection_id),
+        )
+        == []
+    )
+
+
+async def test_opensandbox_script_reattaches_across_dispatches(open_job, script) -> None:
+    module, _, _, language = script
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    first = open_job.handles[0]
+    assert open_job.remote_files[f"{job.ROOT}/{language.runner_name}"] == language.runner.encode()
+    assert open_job.remote_files[f"{job.ROOT}/inputs/00-named.txt"] == b"in"
+    assert "< /dev/null" in open_job.launches[0]
+    assert len(open_job.records[0].metadata) == 3
+    assert set(open_job.records[0].metadata.values()) == {
+        job.session_key(open_job.current.idempotency_key),
+        str(open_job.current.organization_id),
+        str(open_job.connection_id),
+    }
+    create = open_job.create.await_args
+    assert create.args == (("bare-image" if module is javascript else "script-default"),)
+    assert create.kwargs["timeout"] == timedelta(seconds=602)
+    assert create.kwargs["secure_access"] is True
+    connection = create.kwargs["connection_config"]
+    assert connection.api_key == "host-bound-key"
+    assert connection.use_server_proxy
+    first.aclose.assert_awaited_once()
+
+    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    assert open_job.handles[1] is not first
+    assert open_job.handles[1].ref == first.ref
+    open_job.handles[1].aclose.assert_awaited_once()
+    open_job.manager.kill_sandbox.assert_not_awaited()
+
+    open_job.remote_files.update(
+        {
+            f"{job.ROOT}/done": b"done",
+            f"{job.ROOT}/result.json": b'{"ok":true,"result":{"answer":42}}',
+            f"{job.ROOT}/log.txt": b"script log",
+            f"{job.ROOT}/outputs/out.txt": b"artifact",
+        }
+    )
+    result = await _dispatch(open_job, script, 3)
+    assert isinstance(result, Completed)
+    assert result.output.result == {"answer": 42}
+    assert result.output.stdout_tail == "script log"
+    assert result.output.log_file.byte_size == 10
+    assert result.output.output_files[0].byte_size == 8
+    assert open_job.save.await_args_list == [
+        call(b"script log", content_type="text/plain", filename="log.txt"),
+        call(b"artifact", content_type="text/plain", filename="out.txt"),
+    ]
+    assert len(open_job.launches) == 1
+    open_job.load.assert_awaited_once()
+    open_job.create.assert_awaited_once()
+    open_job.handles[2].aclose.assert_awaited_once()
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "lookup", ["missing", "wrong_tenant", "wrong_connection", "deleting", "multiple", "exception"]
+)
+async def test_opensandbox_poll_refuses_unverified_sandboxes(
+    open_job, script, lookup, caplog
+) -> None:
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    record = open_job.records.pop()
+    if lookup in {"wrong_tenant", "wrong_connection"}:
+        value = (
+            open_job.current.organization_id if lookup == "wrong_tenant" else open_job.connection_id
+        )
+        record.metadata = {
+            key: str(uuid4()) if tag == str(value) else tag for key, tag in record.metadata.items()
+        }
+        open_job.records.append(record)
+    elif lookup == "deleting":
+        record.status.state = "Deleting"
+        open_job.records.append(record)
+    elif lookup == "multiple":
+        open_job.records.extend(
+            [
+                record,
+                SimpleNamespace(id="another-id", metadata=record.metadata, status=record.status),
+            ]
+        )
+    elif lookup == "exception":
+        open_job.manager.list_sandbox_infos.side_effect = SandboxException("sensitive diagnostic")
+
+    failed = await _dispatch(open_job, script, 2)
+    assert isinstance(failed, Failed)
+    assert failed.error.code == "SANDBOX_UNREACHABLE"
+    assert failed.error.retryable
+    assert "sensitive diagnostic" not in failed.error.message
+    assert "sensitive diagnostic" not in caplog.text
+    assert len(open_job.handles) == 1
+    open_job.create.assert_awaited_once()
+    open_job.manager.kill_sandbox.assert_not_awaited()
+
+
+async def test_opensandbox_marker_without_pid_waits_until_timeout(open_job, script) -> None:
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    del open_job.remote_files[f"{job.ROOT}/job.pid"]
+    assert f"{job.ROOT}/launch" in open_job.remote_files
+    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+
+    open_job.remote_files[f"{job.ROOT}/started_at"] = (
+        (datetime.now(UTC) - timedelta(minutes=10)).isoformat().encode()
+    )
+    failed = await _dispatch(open_job, script, 3)
+    assert isinstance(failed, Failed)
+    assert failed.error.code == f"{script[3].code_prefix}_SANDBOX_TIMEOUT"
+    assert len(open_job.launches) == 1
+    open_job.create.assert_awaited_once()
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+
+
+async def test_opensandbox_recovers_a_created_session_after_losing_the_create_response(
+    open_job, script
+) -> None:
+    create = open_job.create.side_effect
+
+    async def lose_response(image: str, **kwargs: object) -> None:
+        await create(image, **kwargs)
+        raise SandboxException("response lost after creation")
+
+    open_job.create.side_effect = lose_response
+    failed = await _dispatch(open_job, script, 1)
+    assert isinstance(failed, Failed)
+    assert failed.error.code == "SANDBOX_UNREACHABLE"
+    assert failed.error.retryable
+    assert not open_job.handles
+
+    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    assert open_job.handles[0].ref.id == "remote-id"
+    assert len(open_job.launches) == 1
+    open_job.create.assert_awaited_once()
+
+
+async def test_opensandbox_script_failure_saves_the_log_and_destroys_the_session(
+    open_job, script
+) -> None:
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    open_job.remote_files.update(
+        {
+            f"{job.ROOT}/done": b"done",
+            f"{job.ROOT}/result.json": b'{"ok":false,"error":"script failed"}',
+            f"{job.ROOT}/log.txt": b"script log",
+            f"{job.ROOT}/outputs/out.txt": b"artifact",
+        }
+    )
+    failed = await _dispatch(open_job, script, 2)
+    assert isinstance(failed, Failed)
+    assert failed.error.code == f"{script[3].code_prefix}_ERROR"
+    open_job.save.assert_awaited_once_with(
+        b"script log", content_type="text/plain", filename="log.txt"
+    )
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+    open_job.handles[1].aclose.assert_awaited_once()
+
+
+@pytest.mark.security
+async def test_opensandbox_download_refuses_a_file_that_grows_after_measurement(
+    open_job, script, monkeypatch
+) -> None:
+    class Growing(httpx.AsyncByteStream):
+        chunks_read = 0
+        closed = False
+
+        async def __aiter__(self) -> AsyncIterator[bytes]:
+            for _ in range(100):
+                self.chunks_read += 1
+                yield b"01234567"
+
+        async def aclose(self) -> None:
+            self.closed = True
+
+    stream = Growing()
+
+    async def download(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/proxy/files/download"
+        assert request.headers["accept-encoding"] == "identity"
+        return httpx.Response(200, stream=stream)
+
+    transport = httpx.MockTransport(download)
+    monkeypatch.setattr(job.httpx, "AsyncHTTPTransport", lambda: transport)
+    monkeypatch.setattr(job, "MAX_OUTPUT_BYTES", 47)
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    open_job.remote_files.update(
+        {
+            f"{job.ROOT}/done": b"done",
+            f"{job.ROOT}/result.json": b'{"ok":true,"result":{"answer":42}}',
+            f"{job.ROOT}/log.txt": b"script log",
+        }
+    )
+    original_backend = OpenSandboxWorkspace.backend
+
+    def with_growing_output(workspace, ref, *, transport):
+        handle = original_backend(workspace, ref, transport=transport)
+        monkeypatch.setattr(
+            handle,
+            "list_dir",
+            AsyncMock(
+                return_value=[
+                    FileEntry(
+                        name="growing.txt",
+                        path=f"{job.ROOT}/outputs/growing.txt",
+                        is_dir=False,
+                        size=8,
+                    )
+                ]
+            ),
+        )
+        return handle
+
+    monkeypatch.setattr(OpenSandboxWorkspace, "backend", with_growing_output)
+    failed = await _dispatch(open_job, script, 2)
+    assert isinstance(failed, Failed)
+    assert failed.error.code == f"{script[3].code_prefix}_OUTPUT_TOO_LARGE"
+    assert stream.chunks_read == 2
+    assert stream.closed
+    open_job.save.assert_not_awaited()
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+    open_job.create.assert_awaited_once()

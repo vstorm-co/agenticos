@@ -14135,7 +14135,7 @@
     "pickerHostOff": "tắt",
     "pickerHostsEmpty": "Chưa kết nối máy chủ sandbox nào.",
     "pickerHostsAdd": "Kết nối một máy chủ",
-    "pickerHostOrphaned": "Máy chủ mà bước này nêu tên không còn nữa hoặc không phải máy chủ sandboxd. Hãy chọn máy chủ khác.",
+    "pickerHostOrphaned": "Máy chủ được chọn cho bước này không tồn tại hoặc không được hỗ trợ. Hãy chọn máy chủ khác.",
     "pickerHostNeedsPermission": "Chọn máy chủ cần connections:view. Bước này chạy trên máy chủ mặc định của tổ chức.",
     "pickerMcpServerLabel": "Máy chủ MCP",
     "pickerMcpServerPlaceholder": "Chọn một máy chủ",

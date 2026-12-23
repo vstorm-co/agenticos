@@ -14059,7 +14059,7 @@
     "pickerHostOff": "desligado",
     "pickerHostsEmpty": "Nenhum host de sandbox está conectado ainda.",
     "pickerHostsAdd": "Conectar um",
-    "pickerHostOrphaned": "O host nomeado nesta etapa não existe mais ou não é um host sandboxd. Escolha outro.",
+    "pickerHostOrphaned": "O host selecionado para esta etapa não existe ou não é compatível. Escolha outro.",
     "pickerHostNeedsPermission": "Escolher um host exige connections:view. A etapa é executada no host padrão da organização.",
     "pickerMcpServerLabel": "Servidor MCP",
     "pickerMcpServerPlaceholder": "Escolha um servidor",

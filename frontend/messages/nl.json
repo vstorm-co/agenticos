@@ -14059,7 +14059,7 @@
     "pickerHostOff": "uit",
     "pickerHostsEmpty": "Er is nog geen sandboxhost gekoppeld.",
     "pickerHostsAdd": "Er een koppelen",
-    "pickerHostOrphaned": "De host die deze stap noemt, is verdwenen of is geen sandboxd-host. Kies een andere.",
+    "pickerHostOrphaned": "De host die in deze stap is geselecteerd, ontbreekt of wordt niet ondersteund. Kies een andere.",
     "pickerHostNeedsPermission": "Een host kiezen vereist connections:view. De stap draait op de standaardhost van de organisatie.",
     "pickerMcpServerLabel": "MCP-server",
     "pickerMcpServerPlaceholder": "Een server kiezen",

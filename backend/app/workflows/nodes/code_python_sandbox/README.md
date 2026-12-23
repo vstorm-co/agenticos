@@ -1,9 +1,17 @@
 # code.python.sandbox
 
 Runs full Python, with packages and the run's files, as a durable job on the
-organization's `sandboxd` connection. The script reads the bound values as
-`args`, finds its input files in the folder named by `inputs`, writes files to
+organization's Docker (`sandboxd`) or OpenSandbox connection. The script reads
+the bound values as `args`, finds its input files in the folder named by `inputs`, writes files to
 `outputs`, and sets `result` to its answer.
+
+## Runtime
+
+For OpenSandbox, leave **Runtime** empty to use the connection's default image,
+or set it to an image name. The image needs `python3`, a POSIX shell and
+standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
+user needs write access to `/workspace`. For Docker, **Runtime** selects a
+sandboxd runtime and defaults to the connection's choice.
 
 ## Ports
 
@@ -12,14 +20,14 @@ organization's `sandboxd` connection. The script reads the bound values as
 | `in` | input | none | control flow; `args` and `files` are bound |
 | `out` | output | `PythonSandboxOutput` | `result`, `stdout_tail`, `log_file`, `output_files` |
 
-## A job, not a call
+## Job lifecycle
 
 The first dispatch stages the inputs and starts the script in the background.
-Every later one checks on it, so a worker that restarts, or a retry, finds the
-same session: it is named after the step's stable operation key. A launch is
-proven by the `job.pid` it writes, so a crash between staging and starting is
-completed rather than waited on. Checking before launching is what makes the step
-`idempotent`.
+Later dispatches check the same session using the step's stable operation key.
+With OpenSandbox, only the first dispatch can create a sandbox. If a later
+dispatch cannot find the original session, it fails with `SANDBOX_UNREACHABLE`.
+An atomic launch marker prevents relaunch if the worker loses the response
+before the PID is recorded.
 
 ## Isolation and limits
 

@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Run Python and JavaScript workflow steps on an organization OpenSandbox
+  connection. Choose the host in the editor and use its default image or set
+  an image for the step.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

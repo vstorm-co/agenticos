@@ -13917,7 +13917,7 @@
     "pickerHostOff": "вимкнено",
     "pickerHostsEmpty": "No sandbox хостинг досі підключений.",
     "pickerHostsAdd": "З’єднати один",
-    "pickerHostOrphaned": "Вузол цього кроку немає або він не є вузлом пісочниці. Виберіть інший.",
+    "pickerHostOrphaned": "Вибраний для цього кроку вузол відсутній або не підтримується. Виберіть інший.",
     "pickerHostNeedsPermission": "Для вибору хоста потрібен дозвіл connections:view. Крок виконуватиметься на типовому хості організації.",
     "pickerMcpServerLabel": "Сервер MCP",
     "pickerMcpServerPlaceholder": "Виберіть сервер",
