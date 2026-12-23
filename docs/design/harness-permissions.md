@@ -6,7 +6,7 @@ This page compares the permission layer in Pydantic AI Harness 1.0 with how Agen
 - `max_mode` and `managed_rules`;
 - `ask` and `deny` rules on tool arguments.
 
-It is research for issue #4328. For each candidate it says adopt, wrap or no, and why, and it drafts the follow-up issues. It changes no product behaviour.
+It is research for issue #4328. For each candidate it says adopt, wrap or no, and why, and it names the follow-up issues filed from it. It changes no product behaviour.
 
 ## Scope, versions and how it was read
 
@@ -116,7 +116,7 @@ Nothing was prototyped. Every claim below is settled by reading. No model was ca
 - **Secrets never in the reviewer's prompt.**
   - Harness sends the arguments as JSON, and optionally the conversation, to the reviewer's provider ([`_judge.py` L67-90](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/_judge.py#L67-L90); THREAT_MODEL L174).
   - Our reviewer and judge use the same `tool_call_prompt` with the parked arguments as they are (`agent_runner.py:1795-1799`; `_reviewer.py:124-130`).
-  - Neither side scrubs secret-shaped values from the prompt. See follow-up D.
+  - Neither side scrubs secret-shaped values from the prompt. See follow-up D (#4332).
 - **Private tool visibility.**
   - Harness has no notion of a call only some people may see.
   - Ours: `private_approval_fields` hides a parked call's private keys from people who may not see its run (`_policy.py:114`), and the judge refuses a private call without writing its row (`_judge.py:67`).
@@ -161,13 +161,13 @@ So wrap: store the rules per organization, resolve them when the run's agent is 
 - `deny` returns a refusal;
 - `ask` parks the call as always-asking, so the reviewer, standing consent and full-chat consent cannot release it.
 
-Use Harness's semantics, deny over ask over allow, with argument globs matched case-insensitively for ask and deny ([docs "Rules"](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/docs/harness/permissions.md#rules)), and keep `PermissionRuleSpec`'s shape ([`_rules.py` L114-122](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_rules.py#L114-L122)) so a rule reads the same in both. Follow-up A.
+Use Harness's semantics, deny over ask over allow, with argument globs matched case-insensitively for ask and deny ([docs "Rules"](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/docs/harness/permissions.md#rules)), and keep `PermissionRuleSpec`'s shape ([`_rules.py` L114-122](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_rules.py#L114-L122)) so a rule reads the same in both. Follow-up A (#4330).
 
 ### `ask` and `deny` rules on tool arguments: wrap, as a spec field after A
 
 Argument rules are the part of `rules` that maps to us. Today an argument condition can only come from a capability's code (`always_asks_when`, `_policy.py:101`), so a spec author cannot say "ask when `to` is not `*@acme.com`". Harness's 2.83 typing check makes such a rule safe to write: a rule that globs an argument a tool takes as a non-string raises `UserError` when the tools are prepared ([L482-501](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_capability.py#L482-L501), [L965-982](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_capability.py#L965-L982)). We would do that check at publish instead, where a spec is refused with a field.
 
-It is the same evaluator as A, with the spec as the source and without the person-only floor. A spec `ask` parks like the spec's own policy, so the reviewer may release it. Build it after A, on A's matcher. Shell `command` rules are out: our agents' shell runs inside the sandbox, whose own controls are the boundary. Follow-up B.
+It is the same evaluator as A, with the spec as the source and without the person-only floor. A spec `ask` parks like the spec's own policy, so the reviewer may release it. Build it after A, on A's matcher. Shell `command` rules are out: our agents' shell runs inside the sandbox, whose own controls are the boundary. Follow-up B (#4331).
 
 ### `approved_by` / `person_only` metadata: no change now
 
@@ -208,51 +208,17 @@ Both breaks are reported to #4327 rather than filed separately: the fix belongs 
 - **Catch a failing `review` in `Permissions`, or document that it does not.** `_cleared` awaits it uncaught (L565), while `ApprovalReviewer` maps its own failures to "ask the person".
 - **Reconcile two upstream statements about delegates.** The docs say `SubAgents` holds delegates to the managed layer whether or not it shares the `Permissions` (docs L318). The threat model says a sub-agent is held to them only when the parent's `Permissions` reaches it through `shared_capabilities` (THREAT_MODEL L176).
 
-## Follow-up issue drafts
+## Follow-up issues
 
-For the coordinator to file. Effort is a first estimate.
+Filed from this note. Each issue holds the scope and acceptance criteria.
 
-**A. Organization tool rules that an agent's spec cannot loosen.** `enhancement`, `security`, `effort:l`.
-
-- **Problem:** an organization has no tool policy above the spec. Every gate is the agent author's to set or clear.
-- **Scope:**
-  - organization-scoped rules (`deny` / `ask` / `allow` on tool id and argument globs, `PermissionRuleSpec` shape) with a migration and an admin page gated on a new permission;
-  - resolved when a run's agent is built and evaluated in `ApprovalGate` before the spec's policy;
-  - deny before ask; a managed `ask` parks as always-asking, out of reach of the reviewer and of standing and full-chat consent;
-  - a refusal that does not repeat the arguments;
-  - delegates held to the same rules.
-- **Acceptance:**
-  - a spec `required: default` cannot lift a managed ask;
-  - an approved call is still refused by a managed deny;
-  - the reviewer never releases a managed ask;
-  - tenant isolation tests;
-  - the rules are in the audit log.
-- **Depends on:** #4327.
-
-**B. Argument rules in the agent spec.** `enhancement`, `effort:m`.
-
-- **Problem:** a spec can gate a tool, but not a tool *with these arguments*.
-- **Scope:**
-  - `tool_rules` on the spec (`ask` / `deny`, tool id, argument globs), evaluated by A's matcher after the managed rules;
-  - publish refuses a glob on a non-string argument, naming the field;
-  - a spec `ask` parks like the spec's own policy (reviewable);
-  - no shell `command` rules.
-- **Acceptance:**
-  - stored specs without the field load unchanged;
-  - YAML export and import round-trip;
-  - a misspelled argument name is refused at publish.
-- **Depends on:** A.
-
-**C. Harness 1.0 private imports in the approval path.** The removed `TRANSCRIPT_FORMAT_NOTE` and the new `{consequence}`. Folded into #4327 rather than filed (see above).
-
-**D. Scrub secret-shaped values from the reviewer's and the judge's prompt.** `security`, `effort:s`.
-
-- **Problem:** the parked arguments, and with `include_conversation` the conversation, go to the second model's provider as they are. The issue's contract is that secrets never reach a reviewer's prompt.
-- **Scope:** pass the prompt through `app.core.redaction` before `run_ambient_agent` in `_reviewer.py` and `_judge.py`. The call still runs with its real arguments.
-- **Acceptance:** a parked call whose arguments hold a key-shaped value reaches the reviewer and the judge with it redacted, and runs unchanged on approval.
+- **A. Organization tool rules that an agent's spec cannot loosen:** #4330. It depends on #4327.
+- **B. Argument rules in the agent spec:** #4331. It depends on #4330.
+- **C. Harness 1.0 private imports in the approval path** (the removed `TRANSCRIPT_FORMAT_NOTE` and the new `{consequence}`): not filed. It belongs to #4327 (see above).
+- **D. Scrub secret-shaped values from the reviewer's and the judge's prompt:** #4332.
 
 ## Limitations
 
 - Read, not run. No prototype and no model calls, so nothing here measures how often a Harness rule or a reviewer would fire on our tools.
 - Two of the compared pieces are on unmerged branches (#4296, #4322). Their line numbers may move.
-- Follow-up D assumes a value in a tool's arguments can be secret-shaped. Whether our capabilities ever put one there was not surveyed.
+- Follow-up D (#4332) assumes a value in a tool's arguments can be secret-shaped. Whether our capabilities ever put one there was not surveyed.
