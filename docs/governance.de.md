@@ -909,8 +909,8 @@ Meldung bei dessen Erreichen; ein stummgeschalteter Fall bleibt im Monat stumm.
 
 Eine Routine hat eine **Zugriffsprüfung**: die Quellen, die sie erreichen darf, als
 Obergrenze, und eine Einstellung für jedes Tool ihres Agents. Der Ersteller öffnet sie
-als **Routine access** über den Schild in der Zeile der Routine, über einen Blocker
-oder während der Einrichtung. Zuerst öffnet sich der Tab **Tools**. Der Tab **Sources**
+als **Routinezugriff** (Routine access) über den Schild in der Zeile der Routine, über einen Blocker
+oder während der Einrichtung. Zuerst öffnet sich der Tab **Tools**. Der Tab **Quellen** (Sources)
 listet die geprüften Quellen nach Art auf - Capabilities, Skills, Wissensdatenbanken,
 Tabellen, Konten - und markiert eine nicht verfügbare Quelle in ihrer Zeile mit einem
 Link zur Behebung. Ein Banner nennt den wichtigsten Grund für eine nötige Prüfung, und
@@ -941,7 +941,7 @@ fragen** bei einem Tool mit Schloss wird nicht gespeichert: Es ist dort neben **
 einzige Wahl, also folgt die Routine dem Agent, sobald er nicht mehr fragt. Jede Zeile
 sagt außerdem, was ein Aufruf jetzt tut, die Bestätigungen des Agents eingeschlossen.
 
-**Delegate agents** ist eine weitere Zeile für die Delegaten als Ganzes: Ihre Tools,
+**Delegierte Agenten** (Delegate agents) ist eine weitere Zeile für die Delegaten als Ganzes: Ihre Tools,
 die etwas ändern, fragen, außer die Zeile steht auf **Frei ausführen**; das braucht
 dieselbe Berechtigung und Organisationseinstellung. Delegaten werden nicht Tool für Tool
 eingestellt. Schreibzugriffe auf AgenticOS Virtual Tables laufen innerhalb ihrer
@@ -965,7 +965,7 @@ der Rest ist der Standard des Modus.
 
 `approvals:decide` haben Owner, Admin und Operator. Ein Builder kann also
 Routinen erstellen, deren ändernde Tools fragen, ebenso eine Routine, die über einen
-Schlüssel oder von einem Agent erstellt wird. **Review access before enabling** speichert
+Schlüssel oder von einem Agent erstellt wird. **Zugriff vor dem Aktivieren prüfen** (Review access before enabling) speichert
 die Routine stattdessen pausiert und öffnet die Prüfung. Das Routineformular hat keine
 eigene Einstellung für Tool-Bestätigungen mehr.
 
@@ -973,7 +973,7 @@ Nur der Ersteller der Routine selbst liest und speichert ihre Prüfung: in einer
 Konsolensitzung oder mit einem von ihm ausgestellten Schlüssel mit dem Scope
 `personal:consent`. Das genügt für **Zuerst fragen**, **Aus** und **Frei ausführen** bei
 einem lesenden Tool. **Frei ausführen** bei einem ändernden Tool, **Frei ausführen** für
-Delegaten und **Trust the agent** brauchen zusätzlich eine Konsolensitzung. Ein Agent,
+Delegaten und **Dem Agenten vertrauen** (Trust the agent) brauchen zusätzlich eine Konsolensitzung. Ein Agent,
 eine Sitzung mit Identitätsübernahme und ein Administrator, der für einen anderen
 Eigentümer handelt, werden abgelehnt.
 
@@ -1000,12 +1000,11 @@ und die Prüfung werden vor jedem Tool erneut geprüft. Jeder Aufruf, der mit Zu
 des Erstellers ohne Rückfrage läuft, schreibt trotzdem einen genehmigten Eintrag mit
 seinen Argumenten.
 
-**Trust the agent** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
+**Dem Agenten vertrauen** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
 (`trust_agent`) nutzt die aktuellen Quellen und Tools des Agents ohne neue Prüfung;
 **Zuerst fragen** und **Aus** gelten weiter, andere Tools folgen den Einstellungen des
 Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Frei ausführen** **Wie der
-Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Trusts
-agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
+Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Vertraut dem Agenten** (Trusts agent). Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
 die **Routines may trust their agent** (`routines_may_trust_agent`) eingeschaltet hat.
 Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget and approvals**, ist
@@ -3112,7 +3111,7 @@ Die Liste zeigt automatische Pause und Fehlerzahl. Höchstens 50 Beobachtungen p
 
 ## Geprüfte Routinequellen { #routine-sources }
 
-Die [Zugriffsprüfung](#routine-access) einer Routine hält die Quellen, die sie erreichen darf, als Obergrenze fest. Im Modus `reviewed`, dem Standard, wird die Routine mit **Review access** blockiert, und kein Run startet, wenn:
+Die [Zugriffsprüfung](#routine-access) einer Routine hält die Quellen, die sie erreichen darf, als Obergrenze fest. Im Modus `reviewed`, dem Standard, wird die Routine mit **Zugriff prüfen** (Review access) blockiert, und kein Run startet, wenn:
 
 - eine Quelle über die Obergrenze hinausgeht: ein neues Konto, ein neues MCP-Tool, eine neue Capability, ein neuer oder geänderter Skill oder eine neue oder geänderte Kontextdatei, ein neuer Delegat oder Remote-Agent;
 - sich ein Capability- oder MCP-Server-Binding in etwas anderem als seinen Bestätigungseinstellungen ändert: seine Konfiguration, die Namen oder Beschreibungen seiner Tools, die erlaubten Tools;
@@ -3144,7 +3143,7 @@ Bereitstellungsweite Meldungen über pausierte Jobs behalten den normalen Gelese
 
 ### Routinen, Arbeitsgespräche und Inbox { #routines-working-conversations-and-inbox }
 
-**Routines** listet zeitgesteuerte Aufgaben, ereignisgesteuerte Aufgaben und
+**Routinen** (Routines) listet zeitgesteuerte Aufgaben, ereignisgesteuerte Aufgaben und
 Vorlagen zur lesenden Überwachung gemeinsam. Ein Trigger bestimmt, _wann_ eine
 Routine läuft; die Überwachungsvorlage begrenzt, _was_ sie tun darf. Für eine
 Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postfach.

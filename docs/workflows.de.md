@@ -1451,15 +1451,14 @@ Ein Trigger **Gmail** startet den Workflow, wenn im Gmail-Postfach der Organisat
 dem über das Portal **Gmail** verbundenen - eine Nachricht ankommt. Das Panel des
 Schritts sagt, ob ein Postfach verbunden ist, und verbindet eines, und die
 Veröffentlichung wird abgelehnt, bis es so ist. Das Postfach wird von dem Abruf gelesen, der auch die Gmail-Trigger der Agenten auslöst, jede Minute, und jede neue
-Nachricht, die zu allen gesetzten Filtern passt - **Subject contains** und **Sender
-contains** ohne Groß- und Kleinschreibung, **Label** genau -, startet einen Lauf als
+Nachricht, die zu allen gesetzten Filtern passt - **Betreff enthält** (Subject contains) und **Absender enthält** (Sender contains) ohne Groß- und Kleinschreibung, **Label** genau -, startet einen Lauf als
 das Mitglied, das den Workflow veröffentlicht hat.
 
 **Check for new mail every** im Postfachblock des Schritts ändert diesen Takt (1, 5, 15, 30 oder 60 Minuten). Es ist eine Einstellung des Postfachs und gilt für jeden Trigger darauf.
 
 **Use another account** im selben Block verbindet das Postfach nach einer Bestätigung erneut mit einem anderen Konto. Verwenden Sie es, wenn das verbundene Konto das Postfach, das die Trigger lesen, nicht öffnen kann, zum Beispiel ein Gastkonto. Das neue Konto ersetzt das alte für jeden Trigger und Schritt auf diesem Portal. Es erfordert die Berechtigung, Verbindungen zu verwalten. Google fordert Sie auch dann zur Kontoauswahl auf, wenn Sie nur mit einem Konto angemeldet sind.
 
-**Sender contains** liest die Adresse des Absenders, nie den Anzeigenamen:
+**Absender enthält** liest die Adresse des Absenders, nie den Anzeigenamen:
 `@acme.com` passt genau auf diese Domain und nicht auf ihre Subdomains, eine
 vollständige Adresse passt auf diese Adresse, anderer Text auf einen Teil der
 Adresse. Ist es gesetzt, muss die Nachricht außerdem die Prüfung des authentifizierten
@@ -1483,8 +1482,7 @@ Ein **Outlook**-Trigger tut dasselbe für das Microsoft-365-Postfach der Organis
 verbunden über das **Outlook**-Portal. Microsoft Graph wird Ordner für Ordner
 gelesen, deshalb nennt der Schritt den **Folder**, den er beobachtet - ohne Angabe
 den Posteingang - und, um ein gemeinsames Postfach zu lesen, das das verbundene Konto
-öffnen kann, das Feld **Shared mailbox**. Die Filter sind **Subject contains**, **Sender
-contains**, **Has attachments**, **Importance** und **Category**. Das erste Lesen
+öffnen kann, das Feld **Shared mailbox**. Die Filter sind **Betreff enthält**, **Absender enthält**, **Has attachments**, **Importance** und **Category**. Das erste Lesen
 eines Ordners beginnt mit dem Zeitpunkt, zu dem der Workflow veröffentlicht oder zuletzt
 eingeschaltet wurde; Post, die schon dort liegt, startet nichts.
 

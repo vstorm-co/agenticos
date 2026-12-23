@@ -8,7 +8,7 @@ description: "Rufen Sie zwei Seiten nach Zeitplan ab, vergleichen Sie jede mit d
 
 Bauen Sie einen Agent, der eine kleine Menge von Seiten abruft, eine kurze Zusammenfassung dessen behält, was er zuletzt gesehen hat, und beim nächsten Run sagt, was sich geändert hat - oder dass nichts sich geändert hat. Das Test-Setup beobachtet zwei Seiten, die Sie nicht kontrollieren, die sich aber selten ändern: die GitHub-Releases-Seite eines Projekts und `example.com`. Dies ist eine Anleitung zum Durchführen, mit zwei festgehaltenen Auslösungen als Referenz.
 
-Zwei Auslösungen beweisen zwei verschiedene Dinge. **Run now** beweist, dass die Vergleichslogik funktioniert. Es beweist nicht, dass eine *echte* Änderung je erfasst wird - das zeigt nur eine Auslösung, die eintrifft, nachdem sich die Seite tatsächlich geändert hat, und diese Seite kann eine solche nicht auf Abruf festhalten.
+Zwei Auslösungen beweisen zwei verschiedene Dinge. **Jetzt ausführen** (Run now) beweist, dass die Vergleichslogik funktioniert. Es beweist nicht, dass eine *echte* Änderung je erfasst wird - das zeigt nur eine Auslösung, die eintrifft, nachdem sich die Seite tatsächlich geändert hat, und diese Seite kann eine solche nicht auf Abruf festhalten.
 
 ## Was Sie brauchen { #what-you-need }
 
@@ -71,26 +71,26 @@ Run today's page check.
 
 ## Ausführen { #run-it }
 
-Drücken Sie zweimal, im Abstand weniger Minuten, **Run now** auf dem Zeitplan. Die erste Auslösung findet keine `watch-state.txt` und schreibt einen Basiswert. Die zweite liest ihn zurück und vergleicht.
+Drücken Sie zweimal, im Abstand weniger Minuten, **Jetzt ausführen** auf dem Zeitplan. Die erste Auslösung findet keine `watch-state.txt` und schreibt einen Basiswert. Die zweite liest ihn zurück und vergleicht.
 
 !!! warning "Eine veröffentlichte Korrektur versetzt einen laufenden Zeitplan nicht automatisch darauf"
 
-    Das Veröffentlichen prägt eine Version, verlegt aber nicht die [Umgebung](../environments.md), aus der ein Zeitplan liest, es sei denn, diese Umgebung hat **tracks latest** eingeschaltet - was `production` standardmäßig nicht hat. Wenn Sie den Agent bearbeiten, nachdem Sie den Trigger erstellt haben, befördern Sie die neue Version in diese Umgebung (**Promote v2 to…**, mit Ihrer Versionsnummer), bevor der nächste **Run now** läuft, sonst führt die Auslösung weiterhin die Version aus, die Sie gerade ersetzt haben.
+    Das Veröffentlichen prägt eine Version, verlegt aber nicht die [Umgebung](../environments.md), aus der ein Zeitplan liest, es sei denn, diese Umgebung hat **tracks latest** eingeschaltet - was `production` standardmäßig nicht hat. Wenn Sie den Agent bearbeiten, nachdem Sie den Trigger erstellt haben, befördern Sie die neue Version in diese Umgebung (**Promote v2 to…**, mit Ihrer Versionsnummer), bevor der nächste **Jetzt ausführen** läuft, sonst führt die Auslösung weiterhin die Version aus, die Sie gerade ersetzt haben.
 
 ## Das Ergebnis prüfen { #check-the-result }
 
 | Prüfung | Referenz |
 | --- | --- |
-| Erstes **Run now** | Meldet einen Basiswert, keine Änderung, und für keine Seite wird ein Unterschied gemeldet |
+| Erstes **Jetzt ausführen** | Meldet einen Basiswert, keine Änderung, und für keine Seite wird ein Unterschied gemeldet |
 | `watch-state.txt` nach der ersten Auslösung | Existiert, mit einer Zeile pro Seite |
-| Zweites **Run now** | Liest dieselbe Datei zurück und meldet für beide Seiten "keine Änderung" |
+| Zweites **Jetzt ausführen** | Liest dieselbe Datei zurück und meldet für beide Seiten "keine Änderung" |
 | Eine Seite, die Sie zwischen zwei Auslösungen bearbeitet haben | Meldet für diese eine Seite den alten und den neuen Wert |
 | Die Oberfläche des Runs in Activity | `schedule` für beide Auslösungen, derselbe Trigger, dieselbe Run-Log-Konversation |
 | Ein Run, dessen `web_fetch` auf eine dritte Domain zeigt | Abgelehnt - `allowed_domains` enthält sie nicht |
 
 !!! example "Festgehalten auf v0.0.504, 25. September 2026"
 
-    Modell: Claude Sonnet 4.6 über OpenRouter. Das erste **Run now** rief `web_fetch` auf beiden Seiten auf, dann `read_file` auf `watch-state.txt`, was fehlschlug, weil die Datei noch nicht existierte, dann `write_file`. Es meldete den neuesten Release der GitHub-Seite als `v0.0.504` sowie Überschrift und Absatz von example.com und sagte, dies sei ein Basiswert. Kosten: 0,13 USD. Das zweite **Run now**, etwa eine Minute später, las dieselbe Datei zurück, glich beide Zusammenfassungen ab und meldete für beide Seiten "No change", dann schrieb es die Datei mit demselben Inhalt neu. Kosten: 0,14 USD.
+    Modell: Claude Sonnet 4.6 über OpenRouter. Das erste **Jetzt ausführen** rief `web_fetch` auf beiden Seiten auf, dann `read_file` auf `watch-state.txt`, was fehlschlug, weil die Datei noch nicht existierte, dann `write_file`. Es meldete den neuesten Release der GitHub-Seite als `v0.0.504` sowie Überschrift und Absatz von example.com und sagte, dies sei ein Basiswert. Kosten: 0,13 USD. Das zweite **Jetzt ausführen**, etwa eine Minute später, las dieselbe Datei zurück, glich beide Zusammenfassungen ab und meldete für beide Seiten "No change", dann schrieb es die Datei mit demselben Inhalt neu. Kosten: 0,14 USD.
 
     Der erste Versuch verwendete `memory_files` statt einer Sandbox, genau wie diese Seite davor warnt: Beide Auslösungen riefen `read_memory` auf und erhielten die obige "no memory"-Ablehnung, und der Agent sagte der Person, die den Bericht liest, korrekt, dass er keinen Basiswert speichern konnte - statt zu behaupten, er habe es getan.
 

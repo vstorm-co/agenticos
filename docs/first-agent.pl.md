@@ -107,7 +107,7 @@ Dwie rzeczy warto tu wiedzieć:
 - **Nazwa i opis narzędzia są promptem.** Po `search_refund_policy` model sięga
   przy pytaniach, przy których pomija `search_documents`. Oba da się edytować per
   agent.
-- Nic nie prosi o zatwierdzenie, dopóki tego nie ustawisz. Wybierz **Always ask** przy capability albo przy jednym narzędziu, które człowiek ma zobaczyć, zanim się wykona.
+- Nic nie prosi o zatwierdzenie, dopóki tego nie ustawisz. Wybierz **Zawsze pytaj** (Always ask) przy capability albo przy jednym narzędziu, które człowiek ma zobaczyć, zanim się wykona.
 
 ## 5. Daj mu coś do czytania { #5-give-it-something-to-read }
 
@@ -281,9 +281,9 @@ wiedzy, połączenia MCP, organizacji, rutyny.
 
 Dwa z nich mają celowo inny kształt:
 
-- **Routines** kończy się *za* własnym tworzeniem. Harmonogram, który siedzi
+- **Rutyny** (Routines) kończy się *za* własnym tworzeniem. Harmonogram, który siedzi
   i czeka na zegar, niczego nie uczy, więc ostatnim przystankiem przewodnika jest
-  **Run now** przy świeżo utworzonym wierszu, a pierwsze odpalenie ląduje w logu
+  **Uruchom teraz** (Run now) przy świeżo utworzonym wierszu, a pierwsze odpalenie ląduje w logu
   runów na twoich oczach.
 - **Chat** proponuje prowadzone przejście przez samą powierzchnię czatu:
   rozpoczęcie rozmowy, przełączenie tego, który agent odpowiada, zmianę modelu

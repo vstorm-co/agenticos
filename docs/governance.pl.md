@@ -887,7 +887,7 @@ pytaj** przy narzędziu z kłódką też nie jest zapisywane: to jedyny wybór p
 **Wyłączone**, więc gdy agent przestaje pytać, rutyna idzie za nim. Każdy wiersz mówi też,
 co wywołanie robi teraz, łącznie z zatwierdzeniami samego agenta.
 
-**Agenci delegowani** to jeszcze jeden wiersz, dla delegatów jako całości: ich
+**Agenci-delegaci** to jeszcze jeden wiersz, dla delegatów jako całości: ich
 narzędzia, które coś zmieniają, pytają, chyba że ustawiono **Działaj swobodnie**, co wymaga
 tego samego uprawnienia i ustawienia organizacji. Delegatów nie konfiguruje się
 narzędzie po narzędziu. Zapisy do Virtual Tables w AgenticOS działają w granicach
@@ -917,7 +917,7 @@ otwiera przegląd. Formularz rutyny nie ma osobnego ustawienia zatwierdzania nar
 Przegląd czyta i zapisuje tylko twórca rutyny osobiście: w sesji konsoli albo kluczem,
 który sam wydał z zakresem `personal:consent`. To wystarcza do **Najpierw pytaj**,
 **Wyłączone** i **Działaj swobodnie** przy odczycie. **Działaj swobodnie** przy narzędziu
-zmieniającym coś, **Działaj swobodnie** dla delegatów i **Zaufaj agentowi** wymagają
+zmieniającym coś, **Działaj swobodnie** dla delegatów i **Ufaj agentowi** wymagają
 dodatkowo sesji konsoli. Agent, sesja podszywania się i administrator działający za
 innego właściciela są odrzucani.
 
@@ -941,7 +941,7 @@ może pożyczyć późniejszego przeglądu. Przed każdym narzędziem ponownie s
 członkostwo, uprawnienia, polityka organizacji i przegląd. Każde wywołanie wykonane bez
 pytania na podstawie zgody twórcy nadal zapisuje zatwierdzony wpis z argumentami.
 
-**Zaufaj agentowi** (**Trust the agent**) znajduje się w strefie zagrożenia dialogu.
+**Ufaj agentowi** (**Trust the agent**) znajduje się w strefie zagrożenia dialogu.
 Ufająca rutyna (`trust_agent`) korzysta z bieżących źródeł i narzędzi agenta bez nowego
 przeglądu; **Najpierw pytaj** i **Wyłączone** nadal obowiązują, a pozostałe narzędzia
 działają według ustawień samego agenta, także u delegatów. Jej dialog zamiast **Działaj
@@ -2958,7 +2958,7 @@ Alerty o wstrzymanych zadaniach całego wdrożenia zachowują zwykły stan odczy
 
 ### Rutyny, rozmowy robocze i Inbox { #routines-working-conversations-and-inbox }
 
-**Routines** pokazuje wspólnie zadania czasowe, zdarzeniowe i gotowe warianty
+**Rutyny** (Routines) pokazuje wspólnie zadania czasowe, zdarzeniowe i gotowe warianty
 monitorowania w trybie odczytu. Trigger określa, _kiedy_ uruchomić rutynę;
 wariant monitorujący ogranicza, _co_ może zrobić. Jedna odpowiedzialność powinna
 mieć jedną rutynę, bez dublowania obserwacji i zadania czasowego dla tej samej poczty.

@@ -446,7 +446,7 @@ Serwer sprawdza sesję przed przekazaniem każdej lokalnej operacji. Odwołana l
 
 W Builderze **Sandbox → Komputer** zapisuje `backend: local`, bez ścieżki i
 natywnej zgody. Każda osoba zatwierdza własne miejsce pracy w czacie desktopowym.
-Taki agent nie ma przestrzeni w chmurze, więc **Work on** nie oferuje dla niego
+Taki agent nie ma przestrzeni w chmurze, więc **Pracuj na** (Work on) nie oferuje dla niego
 chmury.
 
 Możesz do niego
@@ -584,7 +584,7 @@ W aplikacji desktopowej wybierz **Ustawienia czatu → Narzędzia i pliki → Ag
 Wybór dotyczy tego czatu. Reguły trybu tylko do odczytu i zatwierdzania nadal obowiązują, a natywną zgodę na start można zapamiętać dla agenta i folderu. Przejście do chmury usuwa wybór lokalnego coding agenta dla tej rozmowy. Ustawienia czatu rozwijają się nad polem wiadomości. Ma karty **Model**, **Narzędzia i pliki** (Coding agent, Work on, Browser, Computer use i skille) oraz **Preferencje** (zatwierdzanie i powiadomienia).
 
 Ustaw capability **Coding agent** na **On this computer**, wybierz folder w
-**Work on** i przyznaj mu pełny dostęp. Natywna zgoda jest zapamiętywana dla tego
+**Pracuj na** i przyznaj mu pełny dostęp. Natywna zgoda jest zapamiętywana dla tego
 agenta, folderu, wersji adaptera i połączenia. Usunięcie lub ponowne wybranie
 folderu usuwa zgodę i zatrzymuje działających w nim agentów; zmiana konta lub
 serwera też usuwa zgody. Adapter działa jako Twoje konto systemowe: folder

@@ -25,7 +25,7 @@ Przeczytaj to przed podłączeniem czegokolwiek, bo od tego zależy, czy ta stro
 ## Zbuduj agenta { #build-the-agent }
 
 1. Otwórz **Routines → New event trigger → Gmail → Connect account**. Zgoda daje dostęp do skrzynki tylko do odczytu. Podłączenie niczego nie uruchamia i niczego nie gubi: pozycja w skrzynce jest ustalana w chwili zakończenia zgody.
-2. Wybierz, co ma uruchamiać trigger: każda nowa wiadomość, tylko skrzynka odbiorcza albo oznaczone jako ważne. Zawęź dalej przez **Subject contains**, **Sender contains** albo etykietę Gmaila. Wszystkie trzy to opcjonalne filtry podciągu, a pominięty filtr oznacza, że uruchamia każda wiadomość w zakresie.
+2. Wybierz, co ma uruchamiać trigger: każda nowa wiadomość, tylko skrzynka odbiorcza albo oznaczone jako ważne. Zawęź dalej przez **Temat zawiera** (Subject contains), **Nadawca zawiera** (Sender contains) albo etykietę Gmaila. Wszystkie trzy to opcjonalne filtry podciągu, a pominięty filtr oznacza, że uruchamia każda wiadomość w zakresie.
 3. Zacznij od szablonu zamiast od pustego promptu. `GET /trigger-templates` zwraca dwa dla tego źródła:
 
    | Szablon | Co robi |
@@ -49,7 +49,7 @@ brief.
 
 Nie ma podpisanej dostawy do wysłania ręcznie: Gmail jest odpytywany, a nie wypycha zdarzeń, więc nie ma ani adresu URL, ani sekretu. Są dwa sposoby, żeby zobaczyć agenta w działaniu, zanim przyjdzie prawdziwa wiadomość:
 
-- **Run now** na triggerze uruchamia **podstawowy prompt agenta bez kontekstu dostawy**: bez wiadomości, bez nadawcy, bez niczego, na co można by przygotować odpowiedź. Dowodzi, że agent, jego budżet i stan publikacji są w porządku, ale nie sprawdza segregacji, bo w tym runie nie ma maila, na którym mogłyby zadziałać instrukcje szablonu.
+- **Uruchom teraz** (Run now) na triggerze uruchamia **podstawowy prompt agenta bez kontekstu dostawy**: bez wiadomości, bez nadawcy, bez niczego, na co można by przygotować odpowiedź. Dowodzi, że agent, jego budżet i stan publikacji są w porządku, ale nie sprawdza segregacji, bo w tym runie nie ma maila, na którym mogłyby zadziałać instrukcje szablonu.
 - **Prawdziwa wiadomość w podłączonej skrzynce** to jedyny sposób, żeby zobaczyć faktyczny szkic. Heartbeat czyta w odstępie ustawionym dla skrzynki (domyślnie minuta) to, co przyszło od ostatniego sprawdzenia, do 25 wiadomości na raz, więc najgorsze opóźnienie to ten odstęp, a nagły napływ z listy mailingowej nie zamienia się w setki runów.
 
 ## Sprawdź wynik { #check-the-result }
@@ -66,7 +66,7 @@ Gdy prawdziwa wiadomość uruchomi trigger, sprawdzenia ogólnie są takie:
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Nic się nie uruchamia.** Najpierw sprawdź status połączenia z Gmailem: zepsute odpytywanie jest zgłaszane na triggerze. Potem sprawdź filtr. Puste **Subject contains** albo **Sender contains** pasuje do wszystkiego, więc wąski filtr, który na papierze wygląda dobrze, może i tak wykluczyć wiadomość wysłaną jako test.
+- **Nic się nie uruchamia.** Najpierw sprawdź status połączenia z Gmailem: zepsute odpytywanie jest zgłaszane na triggerze. Potem sprawdź filtr. Puste **Temat zawiera** albo **Nadawca zawiera** pasuje do wszystkiego, więc wąski filtr, który na papierze wygląda dobrze, może i tak wykluczyć wiadomość wysłaną jako test.
 - **Spodziewasz się wysłanej odpowiedzi, a dostajesz wiadomość w czacie.** Tak to działa z założenia, to nie błąd; zobacz wyżej *Co agent może, a czego nie może zrobić z pocztą*. Skopiuj szkic do klienta poczty ręcznie.
 - **Pominięte zaległości po przestoju.** Google przechowuje około tygodnia historii. Kursor starszy niż to synchronizuje się do teraz, zamiast odtwarzać wszystko, co się nazbierało, więc skrzynka wyłączona dłużej niż tydzień ma lukę, której nic nie uzupełni.
 - **`Run now` wygląda na udane, ale nie wróciło nic użytecznego.** Uruchomił agenta bez dołączonej wiadomości. Tak ma być i nie jest to sposób na przetestowanie samej segregacji. Poczekaj na prawdziwą dostawę albo wyślij sobie pasujący testowy mail.

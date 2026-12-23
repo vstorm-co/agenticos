@@ -273,7 +273,7 @@ sekret do wklejenia. `triggered_by` to `github`.
 
 **Gmail.** Startuje od nowej wiadomości w podłączonej skrzynce Gmail organizacji,
 pasującej do wszystkich ustawionych filtrów, czytanej w odstępie **Check for new mail every** skrzynki (domyślnie minuta). Publikacja jest
-odrzucana, dopóki skrzynka nie jest podłączona. `triggered_by` to `gmail`. **Sender contains** dopasowuje adres nadawcy, nie nazwę
+odrzucana, dopóki skrzynka nie jest podłączona. `triggered_by` to `gmail`. **Nadawca zawiera** (Sender contains) dopasowuje adres nadawcy, nie nazwę
 wyświetlaną: `@acme.com` to dokładnie ta domena, bez poddomen. Gdy jest ustawiony,
 wiadomość musi też przejść sprawdzenie uwierzytelnienia nadawcy (DMARC albo podpis
 DKIM domeny nadawcy). Wiadomości z etykietą `SENT`, `DRAFT`, `SPAM` lub `TRASH` są
@@ -287,7 +287,7 @@ wiadomość.
 Run uruchomiony przez skrzynkę zapisuje załączniki wiadomości jako pliki runa, ale tylko
 gdy workflow je czyta: graf, który nie wiąże ani `attachments` triggera, ani całego jego
 wyjścia, zostawia każdy załącznik jako `not_fetched`. Każdy zapisany plik wlicza się do
-limitu plików organizacji, a do triggera bez **Sender contains** może napisać każdy, więc
+limitu plików organizacji, a do triggera bez **Nadawca zawiera** może napisać każdy, więc
 wiąż `attachments` tylko wtedy, gdy krok potrzebuje plików.
 
 Skrzynka podaje najwyżej 20 na wiadomość, a brane jest pod uwagę tylko pierwsze 10 z
@@ -320,7 +320,7 @@ współdzielonej, którą otwiera grant Microsoft organizacji, wymaga uprawnieni
 zarządzania połączeniami, tak jak w triggerach agentów Outlook; wymaga go każda publikacja, która ją wskazuje, bo osoba publikująca staje się
 członkiem, jako który skrzynka jest czytana, a wiadomość do workflow, którego
 publikujący już go nie ma, nie uruchamia runa.
-**Sender contains** dopasowuje adres nadawcy, jak w Gmailu, i wymaga poczty,
+**Nadawca zawiera** dopasowuje adres nadawcy, jak w Gmailu, i wymaga poczty,
 którą uwierzytelniła domena nadawcy albo która przyszła z wnętrza tenanta. Folder
 lub skrzynka współdzielona, które według Outlooka nie dają się odczytać,
 wyłączają workflow, z `mailbox_folder_unreadable` w dzienniku audytu. Zapisana konfiguracja,

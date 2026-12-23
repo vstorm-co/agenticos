@@ -279,7 +279,7 @@ domyślnie wykonywaną bez pytania. `tool_approval`, z oryginalną nazwą narzę
 serwerze, zapisuje wybór: `required` pyta, a `never` omija zwykłą bramkę powiązania.
 `all` pyta o każdą operację z domyślnym ustawieniem, również odczyty; obowiązkowe
 minimum i warunkowa zgoda na pracę agenta wygrywają z `never`. Mieszana grupa pokazuje
-**Per tool**. Nowe narzędzia podlegają polityce powiązania; niesklasyfikowane zapisy
+**Dla każdego narzędzia** (Per tool). Nowe narzędzia podlegają polityce powiązania; niesklasyfikowane zapisy
 platformy zachowawczo pytają.
 
 Reguły obowiązują także w kanałach i akcjach rutyn. Nie nadają powiązanej tożsamości,

@@ -8,7 +8,7 @@ description: "Daj agentowi samowystarczalne zadanie raportowe, uruchom je na ż�
 
 Zbuduj agenta, który pisze krótki raport z danych zawartych w zadaniu i publikuje go jako [aplikację](../artifacts.md) pod stałym linkiem. Potem ustaw mu cotygodniowy harmonogram. Dane zawierają wiersz, którego nie da się użyć, więc możesz sprawdzić, czy agent go zgłasza, zamiast ukrywać. To instrukcja wykonania z jednym zapisanym runem jako punktem odniesienia.
 
-Strona rozdziela dwa pytania. Czy raport wychodzi poprawnie? To sprawdzasz przyciskiem **Run now**. Czy harmonogram go dostarcza? Na to odpowiada dopiero zaplanowane odpalenie.
+Strona rozdziela dwa pytania. Czy raport wychodzi poprawnie? To sprawdzasz przyciskiem **Uruchom teraz** (Run now). Czy harmonogram go dostarcza? Na to odpowiada dopiero zaplanowane odpalenie.
 
 ## Zbuduj agenta { #build-the-agent }
 
@@ -44,13 +44,13 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Jako rytm wybierz **Weekly** w **How often**, zaznacz **Mon** i ustaw **Time (UTC)** na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
+Jako rytm wybierz **Co tydzień** (Weekly) w **Jak często** (How often), zaznacz **Pn** (Mon) i ustaw **Time (UTC)** na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
 
 Harmonogram wykonuje się jako członek organizacji, który go utworzył, z jego dostępem, a jego runy obciążają budżet agenta jak każde inne. Dlaczego tak jest, wyjaśniają [Koncepcje](../concepts.md#trigger).
 
 ## Uruchom teraz { #run-it-now }
 
-Naciśnij **Run now** na harmonogramie. Powoduje jedno dodatkowe odpalenie i nie zmienia cotygodniowego rytmu. Żądanie wraca, gdy tylko worker przyjmie odpalenie. Run pojawia się potem we własnej rozmowie harmonogramu, w sekcji **Routines** na pasku bocznym czatu.
+Naciśnij **Uruchom teraz** na harmonogramie. Powoduje jedno dodatkowe odpalenie i nie zmienia cotygodniowego rytmu. Żądanie wraca, gdy tylko worker przyjmie odpalenie. Run pojawia się potem we własnej rozmowie harmonogramu, w sekcji **Rutyny** (Routines) na pasku bocznym czatu.
 
 | Sprawdzenie | Kryterium |
 | --- | --- |
@@ -80,7 +80,7 @@ Otwórz stronę aplikacji i przeczytaj raport tam, nie tylko w odpowiedzi w czac
 
 ## Obserwuj prawdziwe odpalenie { #watch-a-real-fire }
 
-Run now dowodzi zadania, nie harmonogramu. Po pierwszym poniedziałku o 09:00 UTC sprawdź, czy w Activity sam pojawił się nowy run, czy aplikacja zyskała wersję i czy osoby, które mają ją czytać, mogą ją otworzyć. Karta **Routines** na dashboardzie pokazuje ostatni wynik każdej rutyny, więc harmonogram, który zaczyna zawodzić, jest widoczny.
+Run now dowodzi zadania, nie harmonogramu. Po pierwszym poniedziałku o 09:00 UTC sprawdź, czy w Activity sam pojawił się nowy run, czy aplikacja zyskała wersję i czy osoby, które mają ją czytać, mogą ją otworzyć. Karta **Rutyny** na dashboardzie pokazuje ostatni wynik każdej rutyny, więc harmonogram, który zaczyna zawodzić, jest widoczny.
 
 Harmonogram, którego twórca nie może już uruchamiać agenta, sam się wyłącza i zapisuje powód. Zobacz [Koncepcje](../concepts.md#it-runs-as-a-person).
 
