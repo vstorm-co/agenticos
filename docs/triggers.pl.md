@@ -67,7 +67,7 @@ podczas zmiany czasu są pomijane.
 Termin harmonogramu może nadejść, gdy run odpalony poprzednim razem wciąż
 trwa - nocna synchronizacja, która trwa dłużej niż noc, albo run zaparkowany na
 zatwierdzeniu, którego nikt nie rozstrzygnął. O tym, co się wtedy dzieje,
-decyduje **If the previous run is still going** w formularzu harmonogramu,
+decyduje **Jeśli poprzedni run wciąż trwa** (If the previous run is still going) w formularzu harmonogramu,
 `overlap` w API:
 
 | Opcja                | `overlap`          | Co robi                                                                                                        |
@@ -113,7 +113,7 @@ miesiąc rutyny jest już wydany, kończy się jako `budget_exceeded` bez wywoł
 
 ## Gdzie żyją w produkcie i jak je nazywać { #where-they-live-in-the-product-and-what-to-call-them }
 
-**Routines** to parasol - nawigacja, strona, własny panel agenta, boczny pasek
+**Rutyny** (Routines) to parasol - nawigacja, strona, własny panel agenta, boczny pasek
 czatu i kafelek na dashboardzie używają tego jednego słowa, więc człowiek spotyka
 ten sam rzeczownik, gdziekolwiek trafi. Dwie rodziny pod tym parasolem pozostają
 rozróżnione, bo zachowują się inaczej: **harmonogram** odpala się z zegara,
@@ -125,10 +125,10 @@ Cztery powierzchnie, jedna lista:
 
 | Gdzie                                     | Do czego służy                                                                                                                                      |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Routines** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
+| **Rutyny** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
 | Zakładka **Availability** agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
 | Sekcja Routines w bocznym pasku **czatu** | To, co agent, z którym rozmawiasz, robi sam z siebie                                                                                                |
-| Kafelek **Routines** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |
+| Kafelek **Rutyny** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |
 
 Kafelek dashboardu można dodać z `Customize` i jest na domyślnym układzie pod
 **Needs attention**. Czyta tę samą listę obejmującą całą organizację, więc ten,
@@ -704,7 +704,7 @@ wyniku nie jest powtarzany automatycznie.
 
 1. **Zarejestruj Appa** na [github.com/settings/apps](https://github.com/settings/apps)
    (albo w odpowiedniku twojej organizacji).
-   - **Webhook URL**: `https://<twoje wdrożenie>/api/v1/webhooks/github-app`. Jeden
+   - **Adres webhooka** (Webhook URL): `https://<twoje wdrożenie>/api/v1/webhooks/github-app`. Jeden
      URL dla wszystkich instalacji — i dlatego publiczny adres wdrożenia jest tu
      wymaganiem konfiguracji, a nie wartością czytaną w locie.
    - **Webhook secret**: wygeneruj. Podpisuje każdą dostawę z każdej instalacji
@@ -977,7 +977,7 @@ przekaźnika - nie widzą twojej maszyny. Dwa sposoby, żeby to obejść:
 - Odpowiedź sukcesu (`202`, dla Linear `200`) znaczy **przyjęte**, a nie zakończone. Przeczytaj run w Aktywności.
 - **Gmail jest odpytywany**, więc nie ma URL-a ani sekretu w ogóle — podłącz
   skrzynkę i to cała konfiguracja.
-- Na laptopie sięgnij po **Run now**, zanim sięgniesz po tunel.
+- Na laptopie sięgnij po **Uruchom teraz** (Run now), zanim sięgniesz po tunel.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

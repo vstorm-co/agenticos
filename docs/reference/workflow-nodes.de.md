@@ -288,7 +288,7 @@ Organisation, wenn sie kann, oder zeigt das Geheimnis einmal zum Einfügen.
 
 **Gmail.** Gestartet von einer neuen Nachricht im verbundenen Gmail-Postfach der
 Organisation, die zu allen gesetzten Filtern passt, im Prüfintervall **Check for new mail every** des Postfachs (standardmäßig eine Minute) gelesen. Die Veröffentlichung wird abgelehnt, bis ein Postfach verbunden ist. `triggered_by` ist
-`gmail`. **Sender contains** prüft die Adresse des Absenders, nicht den Anzeigenamen:
+`gmail`. **Absender enthält** (Sender contains) prüft die Adresse des Absenders, nicht den Anzeigenamen:
 `@acme.com` ist genau diese Domain, ohne Subdomains. Ist es gesetzt, muss die
 Nachricht außerdem die Prüfung des authentifizierten Absenders bestehen (DMARC oder
 eine DKIM-Signatur der Absenderdomain). Nachrichten mit dem Label `SENT`, `DRAFT`,
@@ -303,7 +303,7 @@ Ein Lauf, den das Postfach gestartet hat, speichert die Anhänge der Nachricht a
 Dateien des Runs, aber nur, wenn der Workflow sie liest: Ein Graph, der weder die
 `attachments` des Triggers noch seine gesamte Ausgabe bindet, lässt jeden Anhang
 `not_fetched`. Jede gespeicherte Datei zählt zum Dateikontingent der Organisation,
-und an einen Trigger ohne **Sender contains** kann jeder schreiben; binde `attachments`
+und an einen Trigger ohne **Absender enthält** kann jeder schreiben; binde `attachments`
 daher nur, wenn ein Schritt die Dateien braucht.
 
 Ein Postfach liefert höchstens 20 pro Nachricht, und nur die
@@ -337,7 +337,7 @@ der Veröffentlichung oder des letzten Einschaltens des Workflows. Ein gemeinsam
 Microsoft-Grant der Organisation öffnen kann, zu nennen, erfordert die Berechtigung,
 Verbindungen zu verwalten, wie bei Outlook-Agent-Triggern; jede Veröffentlichung, die eines nennt, braucht sie, weil die veröffentlichende
 Person zu dem Mitglied wird, als das das Postfach gelesen wird, und eine Nachricht
-an einen Workflow, dessen Veröffentlicher sie nicht mehr hat, startet keinen Run. **Sender contains** prüft die Adresse des
+an einen Workflow, dessen Veröffentlicher sie nicht mehr hat, startet keinen Run. **Absender enthält** prüft die Adresse des
 Absenders wie bei Gmail und verlangt Post, die die Absenderdomain authentifiziert hat
 oder die aus dem Tenant stammt. Ein Ordner oder gemeinsames Postfach, das Outlook als
 nicht lesbar meldet, schaltet den Workflow aus, mit `mailbox_folder_unreadable` im

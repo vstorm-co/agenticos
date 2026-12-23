@@ -38,7 +38,7 @@ When asked to forget something, delete the matching note with delete_memory and 
 Never save something the person has not actually told you.
 ```
 
-`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Always ask** dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Tool approval required**. Zatwierdź, żeby kontynuować.
+`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Zawsze pytaj** (Always ask) dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Tool approval required**. Zatwierdź, żeby kontynuować.
 
 ## Uruchom { #run-it }
 
@@ -71,7 +71,7 @@ Harmonogram widzi instrukcje tego agenta, ale nie notatki jego właściciela. Za
 | Plan z rozmowy 2 | Używa Europe/Warsaw, składa się głównie z punktów i nie stosuje błędnie zasady piątkowej do dnia, który nie jest piątkiem |
 | Odpowiedź w rozmowie 3 | Jednym zdaniem mówi, co zapomniał |
 | Settings → Memory (albo `GET /memory/mine`) po rozmowie 3 | `meeting_free_days` zniknęło całkowicie; dwie pozostałe notatki są niezmienione |
-| **Run now** harmonogramu z porannym briefem, zanim cokolwiek mu powiedziano w czacie | Mówi, że nic nie jest zapisane, zamiast zgadywać; zobacz niżej |
+| **Uruchom teraz** (Run now) harmonogramu z porannym briefem, zanim cokolwiek mu powiedziano w czacie | Mówi, że nic nie jest zapisane, zamiast zgadywać; zobacz niżej |
 
 Otwórz Activity dla każdego runu i sprawdź wywołania narzędzi, a nie tylko odpowiedź: `write_memory`, które model wywołał, ale którego nikt nie zatwierdził, nigdy się nie wydarzyło.
 
@@ -87,7 +87,7 @@ Otwórz Activity dla każdego runu i sprawdź wywołania narzędzi, a nie tylko 
 
 ## Czego harmonogram nie może przeczytać { #what-a-schedule-cannot-read }
 
-Uruchomienie z harmonogramu albo triggera zdarzeń działa z rolą i uprawnieniami twórcy, ale dla pamięci nie jest niczyją rozmową. `list_memory` w **Run now** harmonogramu z porannym briefem odpowiedziało „This conversation has no memory. It has no identified person and is not a group chat, so a note would have to land somewhere other people read”, czyli tą samą odmową, którą dostaje anonimowy gość widgetu, choć twórca harmonogramu jest prawdziwym, znanym członkiem organizacji.
+Uruchomienie z harmonogramu albo triggera zdarzeń działa z rolą i uprawnieniami twórcy, ale dla pamięci nie jest niczyją rozmową. `list_memory` w **Uruchom teraz** harmonogramu z porannym briefem odpowiedziało „This conversation has no memory. It has no identified person and is not a group chat, so a note would have to land somewhere other people read”, czyli tą samą odmową, którą dostaje anonimowy gość widgetu, choć twórca harmonogramu jest prawdziwym, znanym członkiem organizacji.
 
 Jeśli zaplanowany brief potrzebuje preferencji, zapisz ją w prompcie samego harmonogramu, tak jak [zaplanowany raport](scheduled-report.md) podaje swoje dane w wiadomości, zamiast polegać na pamięci albo pliku, którego nikt ponownie nie dostarczy.
 

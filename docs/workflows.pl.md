@@ -1336,14 +1336,14 @@ Wyzwalacz **Gmail** uruchamia workflow, gdy do skrzynki Gmail organizacji - tej
 podłączonej przez portal **Gmail** - przyjdzie wiadomość. Panel kroku mówi, czy
 skrzynka jest podłączona, i pozwala ją podłączyć, a publikacja jest odrzucana, dopóki
 nie jest. Skrzynka jest czytana tym samym odczytem, który uruchamia wyzwalacze Gmail agentów, co minutę, a każda nowa wiadomość pasująca do wszystkich ustawionych
-filtrów - **Subject contains** i **Sender contains** bez względu na wielkość liter
+filtrów - **Temat zawiera** (Subject contains) i **Nadawca zawiera** (Sender contains) bez względu na wielkość liter
 oraz **Label** dokładnie - uruchamia run jako członek, który opublikował workflow.
 
 **Check for new mail every** w bloku skrzynki w kroku zmienia ten takt (1, 5, 15, 30 lub 60 minut). To ustawienie skrzynki i dotyczy każdego triggera na niej.
 
 **Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami. Google prosi o wybór konta, nawet gdy w przeglądarce aktywne jest tylko jedno konto.
 
-**Sender contains** czyta adres nadawcy, nigdy nazwę wyświetlaną: `@acme.com`
+**Nadawca zawiera** czyta adres nadawcy, nigdy nazwę wyświetlaną: `@acme.com`
 pasuje dokładnie do tej domeny, a nie do jej poddomen, pełny adres pasuje do tego
 adresu, a inny tekst do fragmentu adresu. Gdy jest ustawiony, wiadomość musi też
 przejść sprawdzenie uwierzytelnienia nadawcy - DMARC zakończony powodzeniem albo
@@ -1365,7 +1365,7 @@ Wyzwalacz **Outlook** robi to samo dla skrzynki Microsoft 365 organizacji,
 podłączonej przez portal **Outlook**. Microsoft Graph jest czytany folder po
 folderze, więc krok wskazuje **Folder**, który obserwuje - domyślnie skrzynkę
 odbiorczą - oraz, aby czytać skrzynkę współdzieloną, którą podłączone konto może
-otworzyć, **Shared mailbox**. Filtry to **Subject contains**, **Sender contains**,
+otworzyć, **Shared mailbox**. Filtry to **Temat zawiera**, **Nadawca zawiera**,
 **Has attachments**, **Importance** i **Category**. Pierwszy odczyt folderu zaczyna
 się od chwili opublikowania lub ostatniego włączenia workflow, więc poczta, która już tam leży, niczego nie
 uruchamia.
