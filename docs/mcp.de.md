@@ -1,5 +1,5 @@
 ---
-source_sha: "3d8f01117359"
+source_sha: "983be4003a6a"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1354,6 +1354,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Lucid | oauth | `https://mcp.lucid.app/mcp` |
 | Excalidraw | none | `https://mcp.excalidraw.com/mcp` |
 | Canva | oauth | `https://mcp.canva.com/mcp` |
+| Mint | oauth | `https://mcp.mint.gg/mcp` |
 | Klaviyo | oauth | `https://mcp.klaviyo.com/mcp` |
 
 ### Automatisierung, Speicher, Produktivität, Medien { #automation-storage-productivity-media }
