@@ -916,7 +916,7 @@ Tabellen, Konten - und markiert eine nicht verfügbare Quelle in ihrer Zeile mit
 Link zur Behebung. Ein Banner nennt den wichtigsten Grund für eine nötige Prüfung, und
 ein Blocker öffnet den Tab, den er betrifft.
 
-Jedes Tool steht auf **Ohne Rückfrage**, **Erst fragen** oder **Off**. Die Zeilen sind
+Jedes Tool steht auf **Ohne Rückfrage**, **Zuerst fragen** oder **Off**. Die Zeilen sind
 nach Capability, Konto und Plattform gruppiert und als Lesen oder Ändern gekennzeichnet.
 **Set all** bietet **As the agent**, **Ask for everything** und **Run freely where
 allowed**. Für einen Aufruf gilt:
@@ -927,7 +927,7 @@ allowed**. Für einen Aufruf gilt:
    immer. Ein Schloss kennzeichnet diese Tools: Eine Routine hebt nie eine Bestätigung
    auf, die ihr Agent, eine Verbindung oder die Plattform verlangt, und **Ohne
    Rückfrage** wird nur angenommen, wo der Agent das Tool ohne Rückfrage laufen lässt.
-3. **Erst fragen** parkt den Aufruf zur Bestätigung.
+3. **Zuerst fragen** parkt den Aufruf zur Bestätigung.
 4. **Ohne Rückfrage** führt ein lesendes Tool aus. Ein Tool, das etwas ändert, läuft
    ohne Rückfrage, und der Freigabeeintrag nennt den Ersteller als Zustimmenden
    (`decided_via = "standing"`). Dafür muss der Ersteller zum Zeitpunkt des Aufrufs
@@ -959,7 +959,7 @@ Verbindungsprüfung, bevor seine Tools angezeigt werden können.
 Das Erstellen einer Routine prüft ihren Zugriff sofort. Der Modus ist `reviewed`; jedes
 Tool, das der Ersteller ohne Rückfrage laufen lassen darf, steht auf **Ohne Rückfrage** -
 jedes lesende Tool und jedes ändernde Tool, wenn der Ersteller die obigen Berechtigungen
-in einer Konsolensitzung hat - und alles andere auf **Erst fragen**, Delegaten
+in einer Konsolensitzung hat - und alles andere auf **Zuerst fragen**, Delegaten
 eingeschlossen. Davon wird nur **Ohne Rückfrage** bei einem ändernden Tool gespeichert;
 der Rest ist der Standard des Modus.
 
@@ -971,7 +971,7 @@ eigene Einstellung für Tool-Bestätigungen mehr.
 
 Nur der Ersteller der Routine selbst liest und speichert ihre Prüfung: in einer
 Konsolensitzung oder mit einem von ihm ausgestellten Schlüssel mit dem Scope
-`personal:consent`. Das genügt für **Erst fragen**, **Off** und **Ohne Rückfrage** bei
+`personal:consent`. Das genügt für **Zuerst fragen**, **Off** und **Ohne Rückfrage** bei
 einem lesenden Tool. **Ohne Rückfrage** bei einem ändernden Tool, **Ohne Rückfrage** für
 Delegaten und **Trust the agent** brauchen zusätzlich eine Konsolensitzung. Ein Agent,
 eine Sitzung mit Identitätsübernahme und ein Administrator, der für einen anderen
@@ -986,13 +986,13 @@ unverändert. Speichern aktiviert keine
 pausierte Routine und wird als `routine.access_reviewed` mit dem Modus und der Anzahl der
 Tools je Auswahl protokolliert.
 
-**Erst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
+**Zuerst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
 lässt, wird gespeichert und gilt also auch dann, wenn das Tool später als Lesezugriff
-gemeldet wird. **Off** und **Erst fragen** für ein Tool einer MCP-Verbindung oder ein
+gemeldet wird. **Off** und **Zuerst fragen** für ein Tool einer MCP-Verbindung oder ein
 Plattform-Tool gelten auch, wenn ein Delegat dieses Tool aufruft. Eine Routine, die auf
 eine andere Ereignisquelle verschoben wurde oder deren Ersteller die Organisation
 verlassen hat, wartet wieder auf die Prüfung ihres Erstellers und behält dafür ihr
-**Off** und **Erst fragen**, aber nicht ihr **Ohne Rückfrage**.
+**Off** und **Zuerst fragen**, aber nicht ihr **Ohne Rückfrage**.
 
 Jeder zugelassene Run behält die Prüfung, unter der er startete; ein geparkter Run kann
 keine spätere Prüfung übernehmen. Mitgliedschaft, Berechtigungen, Organisationsrichtlinie
@@ -1002,7 +1002,7 @@ seinen Argumenten.
 
 **Trust the agent** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
 (`trust_agent`) nutzt die aktuellen Quellen und Tools des Agents ohne neue Prüfung;
-**Erst fragen** und **Off** gelten weiter, andere Tools folgen den Einstellungen des
+**Zuerst fragen** und **Off** gelten weiter, andere Tools folgen den Einstellungen des
 Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Ohne Rückfrage** **Wie der
 Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Trusts
 agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
@@ -3134,7 +3134,7 @@ Jede zugelassene Ausführung behält ihren eigenen Quellen- und Kontenstand. Ein
 
 Die Migration `0416_routine_access_review.py` wandelt jede bestehende Routine an Ort und Stelle um, sodass keine Befugnis gewinnt und keine stehen bleibt. Eine Routine, die ihre Tools so ausführte, wie der Agent es erlaubt (**Zulässige Werkzeuge automatisch ausführen** oder keine Bestätigungswahl unter **Agent folgen**), tut das weiterhin, Delegaten eingeschlossen und ohne Berechtigungsprüfung, bis ihr Ersteller die Prüfung das nächste Mal speichert; danach gelten die obigen Regeln. Ihr Dialog sagt das und zeigt die Einstellungen, die das Speichern anwendet.
 
-Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Erst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
+Pro-Tool-Zustimmungen, die an die geprüfte Version gebunden sind, werden zu **Zuerst fragen**, weil die Migration die Fingerabdrücke, für die sie erteilt wurden, nicht prüfen kann; der Ersteller prüft sie erneut, damit diese Tools ohne Rückfrage laufen. **Vor Aktionen fragen** behält keine. Geparkte Runs werden umgewandelt, damit sie fortgesetzt werden können.
 
 Eine umgewandelte Prüfung erkennt eine Prompt-Änderung erst, wenn sie erneut gespeichert wird. Ein Downgrade stellt die alten Spalten wieder her: Routinen, die wie vom Agent erlaubt liefen, kehren dazu zurück, und jede andere Routine fragt wieder vor ihren ändernden Tools.
 
