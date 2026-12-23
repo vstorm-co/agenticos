@@ -4455,6 +4455,15 @@
         "newSkills": "{count, plural, =1 {1 neuer Skill vorgeschlagen} other {# neue Skills vorgeschlagen}}",
         "skills": "{count, plural, =1 {1 Skill-Änderung} other {# Skill-Änderungen}} zu prüfen"
       },
+      "github-skills": {
+        "title": "Skills von GitHub",
+        "description": "Skills, die GitHub folgen und auf jemanden warten: ein Update zu prüfen, eine fehlgeschlagene Prüfung oder pausierte automatische Veröffentlichung.",
+        "empty": {
+          "title": "Nichts braucht Aufmerksamkeit",
+          "description": "Updates zu prüfen, fehlgeschlagene Prüfungen und pausierte automatische Veröffentlichungen stehen hier."
+        },
+        "more": "Und {count} weitere, auf der Seite „Skills“ markiert."
+      },
       "improvements-waiting": {
         "title": "Verbesserungen, die auf Sie warten",
         "description": "Verbesserungssitzungen, Skill-Prüfungen und vorgeschlagene Skill-Änderungen, die auf Ihren nächsten Schritt oder Ihre Entscheidung warten.",
@@ -7550,6 +7559,14 @@
       "flow-app-submit": {
         "title": "Editor öffnen",
         "body": "Wähle Neue App. Dein Entwurf bleibt privat, bis du ihn teilst."
+      },
+      "skills-github": {
+        "title": "Von GitHub importieren",
+        "body": "Wählen Sie Skills aus einem öffentlichen Repository. Sie folgen ihm weiterhin: Jede Änderung dort wartet hier samt dem, was sie ändert, bis jemand sie freigibt."
+      },
+      "skill-github": {
+        "title": "Wem er auf GitHub folgt",
+        "body": "Ein verknüpfter Skill bezieht seinen Text aus einem öffentlichen Repository. Prüfen Sie sofort, lesen Sie, was ein Update ändert, und geben Sie es frei - oder trennen Sie den Skill, um ihn hier zu bearbeiten."
       }
     },
     "chooseLanguage": "Sprache",
@@ -11594,7 +11611,8 @@
           "improve": "Improve",
           "restore": "Wiederhergestellt",
           "catch_up": "Mit main abgeglichen",
-          "from_fork": "Aus einem Fork übernommen"
+          "from_fork": "Aus einem Fork übernommen",
+          "github": "Von GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · von 1 Agent genutzt} other { · von # Agents genutzt}}",
         "unknownAuthor": "Unbekannt",
@@ -11875,7 +11893,74 @@
       "download": "Datei herunterladen",
       "binaryHelp": "Binärdateien bleiben unverändert. Lade die Datei herunter oder ersetze sie durch einen Upload."
     },
-    "savingReachesEveryAgent": "Das Speichern erreicht jeden an diesen Skill gebundenen Agent beim nächsten Run. Es gibt keinen Entwurf und keinen Veröffentlichungsschritt."
+    "savingReachesEveryAgent": "Das Speichern erreicht jeden an diesen Skill gebundenen Agent beim nächsten Run. Es gibt keinen Entwurf und keinen Veröffentlichungsschritt.",
+    "github": {
+      "title": "GitHub",
+      "import": "Von GitHub importieren",
+      "importHint": "Wählen Sie Skills aus einem öffentlichen Repository. Jeder folgt weiterhin seinem Ordner auf GitHub: Eine Änderung dort wartet hier auf Freigabe. Nichts aus dem Repository wird ausgeführt.",
+      "repository": "Repository",
+      "branch": "Branch",
+      "defaultBranch": "Standard-Branch",
+      "find": "Skills suchen",
+      "found": "{count, plural, =0 {Kein Ordner mit einer SKILL.md} =1 {1 Skill gefunden} other {# Skills gefunden}}",
+      "foundMore": "Nur die ersten {count} sind aufgeführt.",
+      "root": "Repository-Wurzel",
+      "files": "{count, plural, =1 {1 Datei} other {# Dateien}}, {size}",
+      "importedPrivate": "Importierte Skills sind zunächst privat. Vorhandene Skills werden nie überschrieben.",
+      "importChosen": "{count, plural, =0 {Importieren} =1 {1 Skill importieren} other {# Skills importieren}}",
+      "imported": "{count, plural, =1 {Skill importiert} other {# Skills importiert}}",
+      "cancel": "Abbrechen",
+      "retry": "Erneut versuchen",
+      "check": "Jetzt prüfen",
+      "checked": "Zuletzt gelesen am {when}",
+      "noUpdate": "Kein Update wartet.",
+      "keptAsIs": "Die veröffentlichte Version bleibt, wie sie ist.",
+      "locked": "Die Anweisungen und Dateien folgen {repository} auf GitHub und sind hier deshalb schreibgeschützt. Erstellen Sie einen Fork, um sie zu ändern, oder trennen Sie den Skill auf seiner Seite.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Update zu prüfen",
+        "paused": "Automatische Veröffentlichung pausiert",
+        "problem": "GitHub-Prüfung fehlgeschlagen"
+      },
+      "problem": {
+        "not_found": "Das Repository gibt es nicht oder es ist privat.",
+        "moved": "Das Repository wurde umbenannt, verschoben oder ersetzt.",
+        "branch_missing": "Den Branch gibt es nicht mehr.",
+        "skill_missing": "Der Ordner enthält keine SKILL.md mehr.",
+        "skill_renamed": "SKILL.md gibt dem Skill einen anderen Namen, und ein Skill kann nicht umbenannt werden.",
+        "invalid_skill": "SKILL.md oder eine andere Datei verstößt gegen die Regeln für einen Skill.",
+        "unsupported_files": "Der Ordner enthält einen Symlink oder ein Submodul.",
+        "too_large": "Das ist größer, als ein Skill sein darf.",
+        "rate_limited": "GitHub nimmt von diesem Server vorerst keine Anfragen mehr an. Die Prüfung wird in etwa einer Stunde wiederholt.",
+        "unavailable": "GitHub hat keine brauchbare Antwort gegeben. Die Prüfung wird in etwa einer Stunde wiederholt.",
+        "name_taken": "Die Organisation hat bereits einen Skill mit diesem Namen."
+      },
+      "update": {
+        "title": "Ein Update wartet auf Freigabe",
+        "publish": "Freigeben und veröffentlichen",
+        "reach": "Damit geben Sie nur diesen Commit frei. Agents, die main folgen, bekommen ihn sofort; angeheftete Agents und Forks behalten ihre Version.",
+        "waits": "Es wurde nicht automatisch veröffentlicht, weil es mehr als sichtbaren Text in .md- und .txt-Dateien ändert.",
+        "change": {
+          "added": "hinzugefügt",
+          "changed": "geändert",
+          "removed": "entfernt"
+        },
+        "notComparable": "Zu groß oder kein Text, daher hier nicht vergleichbar.",
+        "onGitHub": "Auf GitHub öffnen",
+        "emptyFile": "Die Datei ist leer."
+      },
+      "auto": {
+        "label": "Text-Updates automatisch veröffentlichen",
+        "description": "Nur ein Update, in dem jede geänderte Datei eine sichtbare .md oder .txt ist. Alles andere wartet auf Freigabe.",
+        "paused": "Pausiert: Wer dies eingeschaltet hat, darf den Skill nicht mehr veröffentlichen. Ein Owner oder Administrator kann es wieder einschalten."
+      },
+      "unlink": {
+        "button": "Trennen",
+        "title": "Von GitHub trennen?",
+        "description": "Updates von GitHub enden und der Skill lässt sich hier bearbeiten. Seine Versionen, ihre Commits und die Agents, die ihn verwenden, bleiben. Er kann nicht erneut verknüpft werden; importieren Sie ihn dafür neu.",
+        "done": "Von GitHub getrennt"
+      }
+    }
   },
   "states": {
     "loading": "Wird geladen"

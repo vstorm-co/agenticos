@@ -4468,6 +4468,15 @@
         "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
         "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen"
       },
+      "github-skills": {
+        "title": "Skills van GitHub",
+        "description": "Skills die GitHub volgen en op iemand wachten: een update te beoordelen, een mislukte controle of gepauzeerd automatisch publiceren.",
+        "empty": {
+          "title": "Niets vraagt aandacht",
+          "description": "Updates te beoordelen, mislukte controles en gepauzeerd automatisch publiceren staan hier."
+        },
+        "more": "En nog {count}, gemarkeerd op de pagina Skills."
+      },
       "improvements-waiting": {
         "title": "Verbeteringen die op je wachten",
         "description": "Verbetersessies, skillcontroles en voorgestelde skillwijzigingen die wachten op je volgende stap of beslissing.",
@@ -7626,6 +7635,14 @@
       "flow-app-submit": {
         "title": "Open de editor",
         "body": "Kies Nieuwe app. Het concept blijft privé totdat je het deelt."
+      },
+      "skills-github": {
+        "title": "Importeren uit GitHub",
+        "body": "Kies skills uit een openbare repository. Ze blijven die volgen: elke wijziging daar wacht hier, met wat ze verandert, tot iemand haar goedkeurt."
+      },
+      "skill-github": {
+        "title": "Wat hij op GitHub volgt",
+        "body": "Een gekoppelde skill haalt zijn tekst uit een openbare repository. Controleer nu, lees wat een update verandert en keur haar goed - of ontkoppel de skill om hem hier te bewerken."
       }
     },
     "chooseLanguage": "Taal",
@@ -11684,7 +11701,8 @@
           "improve": "Verbeteren",
           "restore": "Hersteld",
           "catch_up": "Bijgewerkt met main",
-          "from_fork": "Overgenomen uit een fork"
+          "from_fork": "Overgenomen uit een fork",
+          "github": "Uit GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · gebruikt door 1 agent} other { · gebruikt door # agents}}",
         "unknownAuthor": "Onbekend",
@@ -11965,7 +11983,74 @@
       "download": "Bestand downloaden",
       "binaryHelp": "Binaire bestanden blijven ongewijzigd. Download dit bestand of vervang het door een upload."
     },
-    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap."
+    "savingReachesEveryAgent": "Na het opslaan gebruikt iedere agent aan wie deze skill is gekoppeld de wijziging bij de volgende run. Er is geen conceptversie of aparte publicatiestap.",
+    "github": {
+      "title": "GitHub",
+      "import": "Importeren uit GitHub",
+      "importHint": "Kies skills uit een openbare repository. Elke skill blijft zijn map op GitHub volgen: een wijziging daar wacht hier op goedkeuring. Er wordt niets uit de repository uitgevoerd.",
+      "repository": "Repository",
+      "branch": "Branch",
+      "defaultBranch": "Standaardbranch",
+      "find": "Skills zoeken",
+      "found": "{count, plural, =0 {Geen map met een SKILL.md} =1 {1 skill gevonden} other {# skills gevonden}}",
+      "foundMore": "Alleen de eerste {count} staan in de lijst.",
+      "root": "Hoofdmap van de repository",
+      "files": "{count, plural, =1 {1 bestand} other {# bestanden}}, {size}",
+      "importedPrivate": "Geïmporteerde skills beginnen privé. Bestaande skills worden nooit overschreven.",
+      "importChosen": "{count, plural, =0 {Importeren} =1 {1 skill importeren} other {# skills importeren}}",
+      "imported": "{count, plural, =1 {Skill geïmporteerd} other {# skills geïmporteerd}}",
+      "cancel": "Annuleren",
+      "retry": "Opnieuw proberen",
+      "check": "Nu controleren",
+      "checked": "Laatst gelezen op {when}",
+      "noUpdate": "Er wacht geen update.",
+      "keptAsIs": "De gepubliceerde versie blijft zoals ze is.",
+      "locked": "De instructies en bestanden volgen {repository} op GitHub, dus ze zijn hier alleen-lezen. Maak een fork om ze te wijzigen, of ontkoppel de skill op zijn pagina.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Update te beoordelen",
+        "paused": "Automatisch publiceren gepauzeerd",
+        "problem": "GitHub-controle mislukt"
+      },
+      "problem": {
+        "not_found": "De repository bestaat niet, of ze is privé.",
+        "moved": "De repository is hernoemd, verplaatst of vervangen.",
+        "branch_missing": "De branch bestaat niet meer.",
+        "skill_missing": "De map heeft geen SKILL.md meer.",
+        "skill_renamed": "SKILL.md geeft de skill een andere naam, en een skill kan niet worden hernoemd.",
+        "invalid_skill": "SKILL.md of een ander bestand voldoet niet aan de regels voor een skill.",
+        "unsupported_files": "De map bevat een symlink of een submodule.",
+        "too_large": "Dit is groter dan een skill mag zijn.",
+        "rate_limited": "GitHub accepteert voorlopig geen verzoeken meer van deze server. De controle wordt binnen ongeveer een uur herhaald.",
+        "unavailable": "GitHub gaf geen bruikbaar antwoord. De controle wordt binnen ongeveer een uur herhaald.",
+        "name_taken": "De organisatie heeft al een skill met deze naam."
+      },
+      "update": {
+        "title": "Een update wacht op goedkeuring",
+        "publish": "Goedkeuren en publiceren",
+        "reach": "Dit keurt alleen deze commit goed. Agents die main volgen, krijgen hem meteen; vastgezette agents en forks houden hun versie.",
+        "waits": "Hij is niet automatisch gepubliceerd, omdat hij meer wijzigt dan zichtbare tekst in .md- en .txt-bestanden.",
+        "change": {
+          "added": "toegevoegd",
+          "changed": "gewijzigd",
+          "removed": "verwijderd"
+        },
+        "notComparable": "Te groot of geen tekst, dus hier niet te vergelijken.",
+        "onGitHub": "Openen op GitHub",
+        "emptyFile": "Het bestand is leeg."
+      },
+      "auto": {
+        "label": "Tekstupdates automatisch publiceren",
+        "description": "Alleen een update waarin elk gewijzigd bestand een zichtbare .md of .txt is. Al het andere wacht op goedkeuring.",
+        "paused": "Gepauzeerd: wie dit aanzette, mag de skill niet meer publiceren. Een eigenaar of beheerder kan het weer aanzetten."
+      },
+      "unlink": {
+        "button": "Ontkoppelen",
+        "title": "Ontkoppelen van GitHub?",
+        "description": "Updates uit GitHub stoppen en de skill wordt hier bewerkbaar. Zijn versies, hun commits en de agents die hem gebruiken, blijven. Hij kan niet opnieuw worden gekoppeld; importeer hem daarvoor opnieuw.",
+        "done": "Ontkoppeld van GitHub"
+      }
+    }
   },
   "states": {
     "loading": "Laden"

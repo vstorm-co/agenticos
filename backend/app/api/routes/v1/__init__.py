@@ -53,7 +53,7 @@ from app.api.routes.v1 import project_filesystem
 from app.api.routes.v1 import secrets
 from app.api.routes.v1 import runs as agent_runs
 from app.api.routes.v1 import stats
-from app.api.routes.v1 import context_changes, skill_changes, skill_checks
+from app.api.routes.v1 import context_changes, skill_changes, skill_checks, skill_github
 from app.api.routes.v1 import workspaces as agent_workspaces
 from app.api.routes.v1 import skills as agent_skills
 from app.api.routes.v1 import artifact_documents, artifact_slides, artifact_workspace, artifacts
@@ -159,6 +159,7 @@ v1_router.include_router(embed_generated_media.router, prefix="/embed", tags=["e
 v1_router.include_router(agent_runs.router, tags=["runs"])
 v1_router.include_router(stats.router, tags=["stats"])
 v1_router.include_router(agent_skills.router, prefix="/skills", tags=["skills"])
+v1_router.include_router(skill_github.router, prefix="/skills", tags=["skills:github"])
 v1_router.include_router(skill_checks.router, prefix="/skills", tags=["skills:checks"])
 v1_router.include_router(skill_checks.awaiting, tags=["skills:checks"])
 v1_router.include_router(context_files.router, prefix="/context", tags=["context"])

@@ -77,6 +77,13 @@ class SendRoomPost(Payload):
     post_id: UUID
 
 
+class CheckGitHubSkills(Payload):
+    """One look at a public branch, for every skill that follows it."""
+
+    repository: str
+    branch: str
+
+
 class CollectAppTaskRun(Payload):
     """An App task's run that ended: its delivered files go where the task keeps them."""
 
@@ -1348,6 +1355,16 @@ ADVANCE_SKILL_CHECK = Task(
 )
 SWEEP_SKILL_CHECKS = _sweep("sweep-skill-checks")
 
+SWEEP_GITHUB_SKILLS = _sweep("sweep-github-skills")
+CHECK_GITHUB_SKILLS = Task(
+    kind="check-github-skills",
+    payload_type=CheckGitHubSkills,
+    pool=Pool.SYSTEM,
+    # The sweep asks again: a branch that was not recorded is still due.
+    max_attempts=1,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
 CHECK_AGENT_TRIGGERS = _sweep("check-agent-triggers")
 POLL_PORTAL_GRANTS = _sweep("poll-portal-grants")
 DELIVER_NOTIFICATIONS = _sweep("deliver-notifications")
@@ -1649,6 +1666,8 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_SKILL_IMPROVEMENTS,
         ADVANCE_SKILL_CHECK,
         SWEEP_SKILL_CHECKS,
+        SWEEP_GITHUB_SKILLS,
+        CHECK_GITHUB_SKILLS,
         CLASSIFY_GAPS,
         DRAFT_TOPIC,
         GENERATE_CASES,

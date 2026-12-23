@@ -62,6 +62,96 @@ Binary assets retain their exact bytes and raw-byte digests through versions, pi
 
 Fork and Check snapshots retain frontmatter. Catch-up merges unchanged or disjoint top-level metadata changes, and refuses conflicting edits to the same key rather than guessing which license or other metadata to keep. Resolve that metadata explicitly before retrying. A downgrade refuses binary files or preserved frontmatter instead of discarding them.
 
+## Follow a public GitHub repository { #following-github }
+
+**Skills → Import from GitHub** takes the address of a public repository on
+github.com and, if you name one, a branch; otherwise it reads the default branch. It
+lists the skills it finds with their name, description and files, and the commit it
+read them at. Choose the ones you want: nothing is chosen for you, and a skill added
+to the repository later is not imported by itself.
+
+- Every visible folder with a `SKILL.md` is one skill, the root included. A file
+  belongs to the nearest such folder above it, so a skill nested in another is its own.
+- Folders under a dot, such as `.claude`, are not offered. Plugins and their hooks are
+  not read.
+- Each chosen folder becomes a **private** skill with its own files, at exactly the
+  commit you were shown. If the branch has moved since, look again first.
+- A name the organization already uses is refused, never overwritten. A folder with a
+  symlink or a submodule is refused too, and so is one over the
+  [limits of a package](#importing-a-package) or with a `SKILL.md` over 256 KiB.
+
+Importing takes `skills:create`. Files are stored, never run, and nothing the
+repository asks for is installed.
+
+### While it follows
+
+GitHub is the only writer of a linked skill's main line. Editing it, adding a file,
+restoring a version, applying a change from an agent or the assistant, and moving a
+fork to main are refused. To change it here, make a [fork](#forks), which stays
+editable and catches up as usual, or unlink the skill. Its category, sharing and
+agents stay yours.
+
+Each branch is read once a day, for all the skills that follow it together, and
+**Check now** reads it at once. Only a change to the skill's own instructions or files
+makes an update; another commit in the repository does not.
+
+An update waits on the skill's page with every file it adds, changes or removes, and
+the text of each compared line by line. **Approve and publish** makes it main's newest
+version, for exactly the commit you read. When a newer commit changes the skill while
+you read, approving is refused and the newer update is shown. Agents on main get the
+version at once; pinned agents and forks keep theirs.
+
+**Skills from GitHub** is a dashboard card that lists every skill you may see with an
+update to review, a failed check or paused automatic publishing, and links to each one.
+Add it to the organization's dashboard with **Customize**, then **Add a widget**.
+
+Each version made this way records the repository, branch, folder and full commit, and
+**History** links to it. The record stays after the skill is unlinked.
+
+### Publishing text updates by themselves
+
+This is off by default. An owner or administrator who may edit the skill can turn on
+**Publish text updates automatically**. Then an update goes live without approval when
+everything it adds, changes or removes since the published version is a visible `.md`
+or `.txt` file. A script, a binary, a hidden file or hidden characters in a text make
+the whole update wait.
+
+A file is judged by what it holds, before and after, and not only by its name. Removing
+or replacing a binary called `notes.md` waits too. A file that git marks as executable,
+or that starts with `#!`, is a script.
+
+Every such publish checks again that the person who turned this on is still an owner
+or administrator and may still edit the skill. If not, it pauses and the page says so,
+until somebody who may turns it on again.
+
+### When GitHub cannot be read
+
+The page and the list say why: the repository is gone or private, was renamed or
+replaced, the branch or the folder's `SKILL.md` is missing, the skill was renamed, or
+its files break a rule. The published version stays as it is. The next check that
+succeeds clears the message. A check GitHub did not answer is tried again within about
+an hour.
+
+GitHub answers 60 requests an hour for one server address without an account, so an
+installation checks up to 15 branches an hour, 360 a day. The first 200 skills of a
+repository are listed. Private repositories, other hosts and linking a skill that
+already exists are not supported.
+
+**Unlink** stops the updates and gives main back to you. The skill, its versions and
+the agents that use it stay.
+
+| Route | What it does |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Lists the skills of a repository; creates nothing |
+| `POST /api/v1/skills/github/import` | Imports the chosen folders (`paths`) at the listed `commit_sha`, all or none |
+| `GET /api/v1/skills/github/attention` | The skills you may see with an update to review, a failed check or automatic publishing paused, without their text |
+| `GET /api/v1/skills/{id}/github` | What the skill follows, how the last check went and the update waiting |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | One file of that update beside the published one |
+| `POST /api/v1/skills/{id}/github/check` | Reads GitHub now |
+| `POST /api/v1/skills/{id}/github/publish` | Approves and publishes the update at `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Turns publishing by itself on or off; an API key may only turn it off |
+| `DELETE /api/v1/skills/{id}/github` | Unlinks the skill |
+
 ## Finding a skill in the library { #finding-a-skill }
 
 **Skills** opens as a plain paged grid with **No sections**. **Arrange by**,
@@ -459,12 +549,13 @@ measured neither.
 Every saved change to a skill makes a new version, and a version is never changed
 afterwards. Editing the text or the description makes one, and so do adding,
 changing or removing a file, a library refresh, and an applied change from an
-agent's workspace or from the [authoring assistant](authoring.md#skills). A new
-category alone does not, because no agent reads it.
+agent's workspace or from the [authoring assistant](authoring.md#skills), and an
+update from [GitHub](#following-github). A new category alone does not, because no
+agent reads it.
 
 **History** on the skill page lists the versions, newest first. Each one says what
 made it (`backfill`, `created`, `edit`, `resources`, `library`, `workspace`,
-`improve`, `restore`, `catch_up` or `from_fork`) and when, and who saved it to a reader who may see the
+`improve`, `restore`, `catch_up`, `from_fork` or `github`) and when, and who saved it to a reader who may see the
 organization's members. A version keeps its files as they were, so changing a file
 later does not change an earlier version.
 
@@ -796,11 +887,11 @@ but it is no longer the only way to be rid of a built-in.
 
 Adding a skill to the shipped library or the gallery is a deploy.
 
-The alternative — importing from a git URL — costs outbound network from the
-backend, a parser pointed at somebody else's repository, and a promise about content
-nobody here has read. Each folder in `app/core/catalog/skills/` and
-`app/core/catalog/skill_gallery/` is the same small promise the
-[MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
+An organization that wants somebody else's skills
+[follows their repository](#following-github), and one of its own people reads what
+arrives. These two reach organizations where nobody has read them yet, so each folder in
+`app/core/catalog/skills/` and `app/core/catalog/skill_gallery/` is the same small
+promise the [MCP catalog](mcp.md#the-catalog) makes: somebody looked at it.
 
 ## A skill's page
 
@@ -1106,6 +1197,8 @@ binding, or bind another version.
   nothing is re-checked at run time.
 - The **gallery** is seventy ready-made skills by industry, installed on request —
   unlike the bundled library, which arrives on its own.
+- A skill can **follow** a folder of a public GitHub repository. Its updates wait for
+  a person to approve the exact commit.
 
 ### Proposing a new skill { #proposing-a-new-skill }
 

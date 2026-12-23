@@ -473,6 +473,8 @@ class SkillImprovementService:
         line = await self._line(ctx, skill_id, fork_id, Perm.SKILLS_EDIT)
         if line.archived:
             raise refused_field("fork_id", "An archived fork cannot be improved")
+        if line.fork is None:
+            await self.versions.refuse_linked(line.skill)
         pack = await self._evidence(
             ctx, line, target.window_days, handed_from=None if seed is None else target.from_run
         )
@@ -790,6 +792,8 @@ class SkillImprovementService:
         source = SessionLine(skill, fork)
         if source.archived:
             raise refused_field("fork_id", "An archived fork cannot be merged")
+        if purpose is Purpose.TO_MAIN:
+            await self.versions.refuse_linked(skill)
         sides = await self.merges.merge_sides(ctx, skill=skill, fork=fork, kind=purpose)
         target = source if purpose is Purpose.CATCH_UP else SessionLine(skill, None)
         priced = (

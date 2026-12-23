@@ -1214,6 +1214,73 @@
       "text": "Metin",
       "download": "Dosyayı indir",
       "binaryHelp": "İkili dosyalar aynen korunur. Dosyayı indirin veya yükleyerek değiştirin."
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "GitHub'dan içe aktar",
+      "importHint": "Herkese açık bir depodan skill seçin. Her biri GitHub'daki klasörünü izlemeyi sürdürür: oradaki bir değişiklik burada onay bekler. Depodaki hiçbir şey çalıştırılmaz.",
+      "repository": "Depo",
+      "branch": "Dal",
+      "defaultBranch": "Varsayılan dal",
+      "find": "Skill'leri bul",
+      "found": "{count, plural, =0 {SKILL.md içeren klasör yok} =1 {1 skill bulundu} other {# skill bulundu}}",
+      "foundMore": "Yalnızca ilk {count} tanesi listeleniyor.",
+      "root": "Deponun kökü",
+      "files": "{count, plural, =1 {1 dosya} other {# dosya}}, {size}",
+      "importedPrivate": "İçe aktarılan skill'ler özel olarak başlar. Var olan skill'lerin üzerine asla yazılmaz.",
+      "importChosen": "{count, plural, =0 {İçe aktar} =1 {1 skill'i içe aktar} other {# skill'i içe aktar}}",
+      "imported": "{count, plural, =1 {Skill içe aktarıldı} other {# skill içe aktarıldı}}",
+      "cancel": "İptal",
+      "retry": "Yeniden dene",
+      "check": "Şimdi denetle",
+      "checked": "Son okuma: {when}",
+      "noUpdate": "Bekleyen güncelleme yok.",
+      "keptAsIs": "Yayımlanan sürüm olduğu gibi kalır.",
+      "locked": "Talimatlar ve dosyalar GitHub'daki {repository} deposunu izler, bu yüzden burada salt okunurdur. Değiştirmek için bir fork oluşturun ya da skill'in sayfasında bağlantısını kesin.",
+      "state": {
+        "linked": "GitHub",
+        "update": "İncelenecek güncelleme",
+        "paused": "Otomatik yayımlama duraklatıldı",
+        "problem": "GitHub denetimi başarısız"
+      },
+      "problem": {
+        "not_found": "Depo yok ya da özel.",
+        "moved": "Deponun adı değişti, taşındı ya da yerine başkası geldi.",
+        "branch_missing": "Dal artık yok.",
+        "skill_missing": "Klasörde artık SKILL.md yok.",
+        "skill_renamed": "SKILL.md skill'e başka bir ad veriyor ve bir skill'in adı değiştirilemez.",
+        "invalid_skill": "SKILL.md ya da başka bir dosya skill kurallarına uymuyor.",
+        "unsupported_files": "Klasörde bir sembolik bağlantı ya da alt modül var.",
+        "too_large": "Bu, bir skill'in olabileceğinden büyük.",
+        "rate_limited": "GitHub şimdilik bu sunucudan başka istek kabul etmiyor. Denetim yaklaşık bir saat içinde yinelenir.",
+        "unavailable": "GitHub kullanılabilir bir yanıt vermedi. Denetim yaklaşık bir saat içinde yinelenir.",
+        "name_taken": "Kuruluşta bu adda bir skill zaten var."
+      },
+      "update": {
+        "title": "Bir güncelleme onay bekliyor",
+        "publish": "Onayla ve yayımla",
+        "reach": "Bu yalnızca bu commit'i onaylar. main'i izleyen Agent'lar onu hemen alır; sabitlenmiş Agent'lar ve fork'lar kendi sürümünde kalır.",
+        "waits": ".md ve .txt dosyalarındaki görünür metinden fazlasını değiştirdiği için otomatik yayımlanmadı.",
+        "change": {
+          "added": "eklendi",
+          "changed": "değişti",
+          "removed": "kaldırıldı"
+        },
+        "notComparable": "Çok büyük ya da metin değil, bu yüzden burada karşılaştırılamaz.",
+        "onGitHub": "GitHub'da aç",
+        "emptyFile": "Dosya boş."
+      },
+      "auto": {
+        "label": "Metin güncellemelerini otomatik yayımla",
+        "description": "Yalnızca değişen her dosyanın görünür bir .md ya da .txt olduğu güncellemeler. Diğer her şey onay bekler.",
+        "paused": "Duraklatıldı: bunu açan kişi artık skill'i yayımlayamaz. Bir sahip ya da yönetici yeniden açabilir."
+      },
+      "unlink": {
+        "button": "Bağlantıyı kes",
+        "title": "GitHub bağlantısı kesilsin mi?",
+        "description": "GitHub'dan gelen güncellemeler durur ve skill burada düzenlenebilir olur. Sürümleri, onların commit'leri ve skill'i kullanan Agent'lar kalır. Yeniden bağlanamaz; bunun için baştan içe aktarın.",
+        "done": "GitHub bağlantısı kesildi"
+      }
     }
   },
   "workflows": {
@@ -10057,6 +10124,15 @@
           "map_tiles": "Sokak haritası altlığı"
         }
       },
+      "github-skills": {
+        "title": "GitHub'dan skill'ler",
+        "description": "GitHub'ı izleyen ve birini bekleyen skill'ler: incelenecek bir güncelleme, başarısız bir denetim ya da duraklatılmış otomatik yayımlama.",
+        "empty": {
+          "title": "Dikkat gerektiren bir şey yok",
+          "description": "İncelenecek güncellemeler, başarısız denetimler ve duraklatılmış otomatik yayımlamalar burada listelenir."
+        },
+        "more": "Ve Skill'ler sayfasında işaretlenmiş {count} tane daha."
+      },
       "knowledge-freshness": {
         "empty": {
           "description": "Drive veya S3’ten eşitlenen koleksiyonların güncelliği burada gösterilir.",
@@ -11871,6 +11947,14 @@
       "flow-app-submit": {
         "title": "Düzenleyiciyi açın",
         "body": "Yeni uygulama seçeneğini belirleyin. Taslağınız siz paylaşana kadar gizli kalır."
+      },
+      "skills-github": {
+        "title": "GitHub'dan içe aktarın",
+        "body": "Herkese açık bir depodan skill seçin. Skill'ler depoyu izlemeyi sürdürür: oradaki her değişiklik, neyi değiştirdiğiyle birlikte, biri onaylayana kadar burada bekler."
+      },
+      "skill-github": {
+        "title": "GitHub'da neyi izliyor",
+        "body": "Bağlı bir skill metnini herkese açık bir depodan alır. Şimdi denetleyin, güncellemenin neyi değiştirdiğini okuyup onaylayın - ya da burada düzenlemek için skill'in bağlantısını kesin."
       }
     }
   },

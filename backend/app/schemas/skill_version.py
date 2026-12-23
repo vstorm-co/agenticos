@@ -6,9 +6,9 @@ from uuid import UUID
 
 from pydantic import ConfigDict, Field, JsonValue, field_validator, model_validator
 
-from app.core.skill_files import ResourceEncoding, SkillMarkdown, validate_skill_metadata
+from app.core.skill_files import ExactPath, ResourceEncoding, SkillMarkdown, validate_skill_metadata
 from app.db.models.skill_check import AgentState, SampleKind
-from app.db.models.skill_version import SkillVersionSource
+from app.db.models.skill_version import SkillVersionSource, VersionOrigin
 from app.schemas.base import BaseSchema
 from app.schemas.resource_usage import AgentUsage
 
@@ -51,6 +51,13 @@ class SkillVersionSummary(BaseSchema):
     proposal_id: UUID | None = Field(
         default=None, description="The skill change it applied, when it came from one"
     )
+    origin: VersionOrigin | None = Field(
+        default=None,
+        description=(
+            "The public GitHub repository, branch, folder and exact commit it was imported "
+            "from; kept when the skill no longer follows it"
+        ),
+    )
     created_by: PersonRef | None = None
     created_at: datetime
     agents: int = Field(
@@ -61,7 +68,7 @@ class SkillVersionSummary(BaseSchema):
 class VersionResourceSummary(BaseSchema):
     encoding: ResourceEncoding = "utf8"
 
-    name: str
+    name: ExactPath
     description: str | None = None
     size_bytes: int
     digest: str = Field(

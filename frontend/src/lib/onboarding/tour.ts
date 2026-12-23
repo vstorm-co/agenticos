@@ -861,6 +861,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "page-secondary-actions",
     permission: Perm.skillsCreate,
   },
+  {
+    id: "skills-github",
+    page: ROUTES.SKILLS,
+    target: "skills-github",
+    activate: "page-secondary-actions",
+    permission: Perm.skillsCreate,
+  },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
   {
@@ -885,6 +892,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-groups",
     page: ROUTES.SKILLS,
     target: "group-filter",
+    permission: Perm.skillsView,
+    optional: true,
+  },
+  // Drawn only on a skill that was imported from GitHub and still follows it.
+  {
+    id: "skill-github",
+    page: SKILL_DETAIL,
+    target: "skill-github",
     permission: Perm.skillsView,
     optional: true,
   },
