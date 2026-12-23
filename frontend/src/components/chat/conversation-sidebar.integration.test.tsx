@@ -351,6 +351,8 @@ describe("a sidebar that leaves while refreshing", () => {
 
   it("does not restore a linked transcript after unmount during invalidation", async () => {
     window.history.replaceState({}, "", "/chat?id=c-late");
+    // The first read of a list refreshes nothing; the organization resolving does.
+    useOrgStore.setState({ activeOrgId: null });
     let finish = () => {};
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
@@ -615,6 +617,7 @@ describe("what the sidebar says about the list", () => {
           }
         : serveList(path, options),
     );
+    useOrgStore.setState({ activeOrgId: "fallback" });
     const grouped = mount();
     expect(await within(list()).findByRole("heading", { name: "Agents" })).toBeVisible();
     expect(within(list()).queryByRole("region", { name: "Rooms" })).toBeNull();

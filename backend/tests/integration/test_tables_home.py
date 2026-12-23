@@ -273,10 +273,13 @@ async def test_a_page_costs_the_same_queries_however_many_tables_it_lists(
             event.remove(engine.sync_engine, "before_cursor_execute", record)
         return len(statements)
 
+    # A preview reads records only for a table with a column to show.
+    columns = [ColumnInput(label="Supplier", type="text")]
+    await service.create_table(ctx, TableCreate(name="Offers", columns=columns))
     few = await count()
     assert await count(with_previews=True) == few + 1
     for index in range(6):
-        await service.create_table(ctx, TableCreate(name=f"More {index}"))
+        await service.create_table(ctx, TableCreate(name=f"More {index}", columns=columns))
     assert await count() == few
     assert await count(with_previews=True) == few + 1
 
