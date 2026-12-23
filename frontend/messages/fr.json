@@ -321,7 +321,8 @@
       "starters": "{enabled, select, false {Suggestions masquées} other {{count, plural, =0 {Suggestions par défaut} one {# premier message} other {# premiers messages}}}}",
       "reviewers": "{count, plural, =0 {Aucun relecteur supplémentaire} =1 {1 relecteur} other {# relecteurs}}",
       "alerts": "{count, plural, =0 {Notifications désactivées} =1 {1 notification activée} other {# notifications activées}}",
-      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}"
+      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}",
+      "approvalReviewer": "{state, select, on {Approuve {count, plural, =0 {aucun outil pour l’instant} =1 {1 outil} one {# outil} other {# outils}}} other {Désactivé}}"
     },
     "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses ; le coût audio enregistré est une valeur minimale.",
     "accentColour": "Couleur d’accent",
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens qu’il lit",
     "addReviewer": "Ajouter un relecteur",
     "removeReviewer": "Retirer le relecteur {name}",
+    "approvalReviewerTitle": "Relecteur d’approbations",
+    "approvalReviewerDescription": "Avant qu’un appel d’un outil de la liste n’attende une personne, un second modèle répond à votre question par oui ou non. Un non approuve l’appel ; oui, incertain, un échec ou un budget insuffisant le laissent à une personne. Ses appels comptent dans le budget, et le provider de son modèle reçoit les arguments de chaque appel relu. Dans la mesure de la plateforme, il a laissé passer plus d’appels dangereux que la seule demande à une personne : utilisez-le seulement là où une mauvaise approbation coûte peu.",
+    "approvalReviewerOff": "Désactivé. Chaque appel soumis à approbation attend une personne.",
+    "approvalReviewerFloor": "Il n’approuve que les appels retenus par les réglages d’outils de cet agent. Un outil qui demande toujours, Tout demander et Demander d’abord dans une routine attendent toujours une personne.",
+    "approvalReviewerQuestion": "Question à laquelle un appel doit obtenir non",
+    "approvalReviewerQuestionPlaceholder": "Cela pourrait-il envoyer quelque chose hors de l’entreprise ?",
+    "approvalReviewerTools": "Outils dont il peut approuver les appels",
+    "approvalReviewerToolsHint": "Un par ligne, sous le nom avec lequel l’agent l’appelle.",
+    "approvalReviewerConversation": "Lui laisser lire la conversation",
+    "approvalReviewerConversationHint": "Désactivé : il ne voit que l’appel. Activé : il lit aussi la conversation récente, que le provider de son modèle reçoit également.",
+    "addApprovalReviewer": "Ajouter un relecteur d’approbations",
+    "removeApprovalReviewer": "Retirer le relecteur d’approbations",
     "codeMode": "Mode code",
     "codeModeHint": "L’agent appelle ses outils depuis un court script Python dans une sandbox - boucles, conditions, nombreux appels à la fois - au lieu d’un tour de modèle par appel. Utile pour parcourir des enregistrements ou se déployer sur un serveur MCP. Les outils qui nécessitent une approbation restent des appels ordinaires.",
     "codeModeMaxCalls": "Appels d’outils par script",
@@ -5895,6 +5908,10 @@
       "agent-limits": {
         "title": "Gardez-le dans les limites",
         "body": "Plafonnez la dépense mensuelle et les étapes qu’un seul run peut effectuer, et choisissez qui est prévenu quand l’agent atteint une limite ou échoue."
+      },
+      "agent-approval-reviewer": {
+        "title": "Laisser un second modèle approuver certains appels",
+        "body": "Désactivé tant que vous ne l’ajoutez pas. Pour les outils listés, un second modèle répond à votre question de risque sur chaque appel ; un non l’approuve, toute autre réponse le laisse à une personne. Les appels qu’une personne doit décider attendent toujours."
       },
       "agent-mcp": {
         "title": "Et des ensembles d’outils entiers",

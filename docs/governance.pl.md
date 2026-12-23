@@ -1,5 +1,5 @@
 ---
-source_sha: "8638e01619a1"
+source_sha: "a88b2742c4b7"
 ---
 
 # Governance { #governance }
@@ -2015,9 +2015,10 @@ decyzja trafia do śladu audytowego jak każda inna.
 ### Recenzent zatwierdzeń { #approval-reviewer }
 
 Agent może pozwolić drugiemu modelowi zatwierdzać część wywołań wymagających
-zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Ustaw
-`approval_reviewer` w spec, przez YAML albo API. Builder nie ma jeszcze do tego
-kontrolki. Bez tego ustawienia recenzent jest wyłączony:
+zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Dodaj go na
+karcie **Recenzent zatwierdzeń** w Builderze, obok limitów; kartę widzą tylko
+osoby, które mogą edytować agenta. Możesz też ustawić `approval_reviewer` w spec. Dopóki go nie
+dodasz, jest wyłączony:
 
 ```yaml
 approval_reviewer:
@@ -2047,7 +2048,7 @@ To, co może zwolnić, jest celowo wąskie:
   w kolejce bez względu na to, co powiedziałby recenzent.
 - Tylko wywołania wstrzymane przez politykę narzędzi samego agenta. Wywołanie,
   które czeka, bo sesja czatu ma ustawione **Pytaj o wszystko** albo rutyna lub
-  obserwacja zdecydowała **Najpierw zapytaj**, czeka na człowieka: tę granicę
+  obserwacja zdecydowała **Najpierw pytaj**, czeka na człowieka: tę granicę
   ustawił człowiek, nie agent.
 - Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
   organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.

@@ -322,7 +322,8 @@
       "starters": "{enabled, select, false {Sugestões ocultas} other {{count, plural, =0 {Sugestões padrão} one {# primeira mensagem} other {# primeiras mensagens}}}}",
       "reviewers": "{count, plural, =0 {Nenhum revisor adicional} =1 {1 revisor} other {# revisores}}",
       "alerts": "{count, plural, =0 {Notificações desativadas} =1 {1 notificação ativada} other {# notificações ativadas}}",
-      "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}"
+      "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}",
+      "approvalReviewer": "{state, select, on {Aprova {count, plural, =0 {nenhuma ferramenta ainda} =1 {1 ferramenta} one {# ferramenta} other {# ferramentas}}} other {Desativado}}"
     },
     "voiceUnreportedTokenUsage": "Este provedor não informa cobranças de tokens. As chamadas não podem começar com um orçamento de gastos; o custo registrado do áudio é um valor mínimo.",
     "accentColour": "Cor de destaque",
@@ -1178,6 +1179,18 @@
     "reviewerWindow": "Tokens que ele lê",
     "addReviewer": "Adicionar um revisor",
     "removeReviewer": "Remover o revisor {name}",
+    "approvalReviewerTitle": "Revisor de aprovações",
+    "approvalReviewerDescription": "Antes que uma chamada de uma ferramenta da lista espere por uma pessoa, um segundo modelo responde à sua pergunta de sim ou não sobre ela. Um não aprova a chamada; sim, incerto, uma falha ou budget insuficiente a deixam para uma pessoa. As chamadas dele contam no budget, e o provider do modelo dele recebe os argumentos de cada chamada revisada. Na medição da plataforma, ele deixou passar mais chamadas inseguras do que só perguntar a uma pessoa, então use-o apenas onde uma aprovação errada custe pouco.",
+    "approvalReviewerOff": "Desativado. Toda chamada que precisa de aprovação espera por uma pessoa.",
+    "approvalReviewerFloor": "Ele aprova apenas chamadas retidas pelas configurações de ferramentas deste agent. Uma ferramenta que sempre pergunta, Perguntar sobre tudo e Perguntar antes em uma rotina continuam esperando por uma pessoa.",
+    "approvalReviewerQuestion": "Pergunta à qual uma chamada precisa receber não",
+    "approvalReviewerQuestionPlaceholder": "Isto pode enviar algo para fora da empresa?",
+    "approvalReviewerTools": "Ferramentas cujas chamadas ele pode aprovar",
+    "approvalReviewerToolsHint": "Uma por linha, pelo nome com que o agent a chama.",
+    "approvalReviewerConversation": "Deixar que leia a conversa",
+    "approvalReviewerConversationHint": "Desativado: vê só a chamada. Ativado: também lê a conversa recente, que o provider do modelo dele também recebe.",
+    "addApprovalReviewer": "Adicionar revisor de aprovações",
+    "removeApprovalReviewer": "Remover o revisor de aprovações",
     "codeMode": "Modo código",
     "codeModeHint": "O agente chama suas ferramentas a partir de um script Python curto em um sandbox - com laços, condições e muitas chamadas simultâneas - em vez de um turno do modelo por chamada. Vale a pena para processar registros ou distribuir chamadas por um servidor MCP. Ferramentas que exigem aprovação continuam como chamadas comuns.",
     "codeModeMaxCalls": "Chamadas de ferramenta por script",
@@ -6087,6 +6100,10 @@
       "agent-limits": {
         "title": "Mantenha dentro dos limites",
         "body": "Limite o gasto mensal e o número de passos que uma única execução pode dar, e escolha quem é avisado quando o agente atinge um limite ou falha."
+      },
+      "agent-approval-reviewer": {
+        "title": "Deixe um segundo modelo aprovar algumas chamadas",
+        "body": "Desativado até você adicioná-lo. Para as ferramentas da lista, um segundo modelo responde à sua pergunta de risco sobre cada chamada; um não a aprova, qualquer outra resposta a deixa para uma pessoa. Chamadas que uma pessoa precisa decidir sempre esperam."
       },
       "agent-mcp": {
         "title": "E conjuntos inteiros de ferramentas",

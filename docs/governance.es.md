@@ -1,5 +1,5 @@
 ---
-source_sha: "8638e01619a1"
+source_sha: "a88b2742c4b7"
 ---
 
 # Governance { #governance }
@@ -2031,9 +2031,11 @@ decisión llega al registro de auditoría como cualquier otra.
 ### Un revisor de aprobaciones { #approval-reviewer }
 
 Un agente puede dejar que un segundo modelo apruebe algunas de sus llamadas que
-requieren aprobación dentro del run, para que una persona vea menos. Configura
-`approval_reviewer` en la spec, por YAML o por la API. El Builder aún no tiene
-un control para ello. Está desactivado salvo que lo configures:
+requieren aprobación dentro del run, para que una persona vea menos. Añádelo en la
+tarjeta **Approval reviewer** del Builder, junto a los límites; la tarjeta solo
+la ven quienes pueden editar el agente. O configura `approval_reviewer` en la
+spec. Está
+desactivado salvo que lo añadas:
 
 ```yaml
 approval_reviewer:

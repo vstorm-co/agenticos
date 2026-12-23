@@ -322,7 +322,8 @@
       "starters": "{enabled, select, false {Suggesties verborgen} other {{count, plural, =0 {Standaardsuggesties} one {# eerste bericht} other {# eerste berichten}}}}",
       "reviewers": "{count, plural, =0 {Geen extra reviewers} =1 {1 reviewer} other {# reviewers}}",
       "alerts": "{count, plural, =0 {Meldingen uit} =1 {1 melding ingeschakeld} other {# meldingen ingeschakeld}}",
-      "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}"
+      "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}",
+      "approvalReviewer": "{state, select, on {Keurt goed: {count, plural, =0 {nog geen tools} =1 {1 tool} other {# tools}}} other {Uit}}"
     },
     "voiceUnreportedTokenUsage": "Deze provider rapporteert geen tokenkosten. Gesprekken kunnen niet starten met een uitgavenbudget; de geregistreerde audiokosten zijn een ondergrens.",
     "accentColour": "Accentkleur",
@@ -1178,6 +1179,18 @@
     "reviewerWindow": "Tokens die hij leest",
     "addReviewer": "Een reviewer toevoegen",
     "removeReviewer": "Reviewer {name} verwijderen",
+    "approvalReviewerTitle": "Goedkeuringsreviewer",
+    "approvalReviewerDescription": "Voordat een aanroep van een tool op de lijst op een persoon wacht, beantwoordt een tweede model uw ja/nee-vraag erover. Een nee keurt de aanroep goed; ja, onzeker, een fout of te weinig budget laten hem aan een persoon over. Zijn aanroepen tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep. In de meting van het platform liet hij meer onveilige aanroepen door dan alleen een persoon vragen. Gebruik hem alleen waar een verkeerde goedkeuring weinig kost.",
+    "approvalReviewerOff": "Uit. Elke aanroep die goedkeuring nodig heeft, wacht op een persoon.",
+    "approvalReviewerFloor": "Hij keurt alleen aanroepen goed die de toolinstellingen van deze agent tegenhouden. Een tool die altijd vraagt, Altijd vragen en Eerst vragen in een routine wachten nog steeds op een persoon.",
+    "approvalReviewerQuestion": "Vraag waarop een aanroep nee moet krijgen",
+    "approvalReviewerQuestionPlaceholder": "Kan dit iets buiten het bedrijf versturen?",
+    "approvalReviewerTools": "Tools waarvan hij aanroepen mag goedkeuren",
+    "approvalReviewerToolsHint": "Eén per regel, onder de naam waarmee de agent hem aanroept.",
+    "approvalReviewerConversation": "Laat hem het gesprek lezen",
+    "approvalReviewerConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, dat de provider van zijn model ook ontvangt.",
+    "addApprovalReviewer": "Goedkeuringsreviewer toevoegen",
+    "removeApprovalReviewer": "Goedkeuringsreviewer verwijderen",
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
@@ -6087,6 +6100,10 @@
       "agent-limits": {
         "title": "Houd hem binnen de perken",
         "body": "Begrens de maanduitgaven en het aantal stappen dat één run mag nemen, en kies wie te horen krijgt als de agent een limiet bereikt of faalt."
+      },
+      "agent-approval-reviewer": {
+        "title": "Laat een tweede model sommige aanroepen goedkeuren",
+        "body": "Uit tot u hem toevoegt. Voor de tools op de lijst beantwoordt een tweede model uw risicovraag over elke aanroep; een nee keurt hem goed, al het andere laat hem aan een persoon over. Aanroepen waarover een persoon moet beslissen, wachten altijd."
       },
       "agent-mcp": {
         "title": "En complete toolsets",

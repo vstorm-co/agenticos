@@ -137,7 +137,8 @@
       "starters": "{enabled, select, false {建议已隐藏} other {{count, plural, =0 {默认建议} other {# 条首条消息}}}}",
       "reviewers": "{count, plural, =0 {没有额外的审核者} =1 {1 位审核者} other {# 位审核者}}",
       "alerts": "{count, plural, =0 {通知已关闭} =1 {已启用 1 项通知} other {已启用 # 项通知}}",
-      "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}"
+      "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}",
+      "approvalReviewer": "{state, select, on {批准 {count, plural, =0 {暂无工具} =1 {1 个工具} other {# 个工具}}} other {关闭}}"
     },
     "voiceUnreportedTokenUsage": "此 provider 不报告 token 费用。设有支出 budget 时无法发起通话；已记录的音频成本仅为下限。",
     "accentColour": "强调色",
@@ -997,6 +998,18 @@
     "reviewerWindow": "读取的 token 数",
     "addReviewer": "添加审阅者",
     "removeReviewer": "移除审阅者 {name}",
+    "approvalReviewerTitle": "审批审阅者",
+    "approvalReviewerDescription": "在列表中某个工具的调用等待人工之前，第二个模型会就该调用回答你的是/否问题。回答“否”即批准该调用；“是”、不确定、失败或 budget 不足时，交由人工处理。它的调用计入 budget，其模型的 provider 会收到每个被审阅调用的参数。在平台的测量中，它放行的不安全调用比只询问人工更多，因此只在错误批准代价很小的地方使用。",
+    "approvalReviewerOff": "关闭。每个需要审批的调用都等待人工。",
+    "approvalReviewerFloor": "它只批准被此 agent 自身工具设置拦下的调用。总是询问的工具、“全部询问”以及例行任务中的“先询问”仍然等待人工。",
+    "approvalReviewerQuestion": "调用必须得到“否”的问题",
+    "approvalReviewerQuestionPlaceholder": "这可能会把内容发到公司外部吗？",
+    "approvalReviewerTools": "它可以批准其调用的工具",
+    "approvalReviewerToolsHint": "每行一个，使用 agent 调用它时的名称。",
+    "approvalReviewerConversation": "允许它阅读对话",
+    "approvalReviewerConversationHint": "关闭：只看到调用。开启：还会阅读最近的对话，其模型的 provider 也会收到这些内容。",
+    "addApprovalReviewer": "添加审批审阅者",
+    "removeApprovalReviewer": "移除审批审阅者",
     "codeMode": "代码模式",
     "codeModeHint": "agent 在 sandbox 中通过一段简短的 Python 脚本调用其工具——循环、条件、一次多个调用——而不是每次调用占用一个模型回合。适合逐条处理记录，或对 MCP 服务器做扇出调用。需要审批的工具仍作为普通调用。",
     "codeModeMaxCalls": "每个脚本的工具调用数",
@@ -5788,6 +5801,10 @@
       "agent-limits": {
         "title": "把它限制在范围内",
         "body": "限制每月支出以及单个 run 可执行的步骤数，并选择在 agent 触及限制或失败时通知谁。"
+      },
+      "agent-approval-reviewer": {
+        "title": "让第二个模型批准部分调用",
+        "body": "在你添加之前保持关闭。对于你列出的工具，第二个模型会就每个调用回答你的风险问题；回答“否”即批准，其他任何回答都交由人工。必须由人工决定的调用始终等待。"
       },
       "agent-mcp": {
         "title": "还有整套工具",
