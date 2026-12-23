@@ -1,12 +1,18 @@
 """The public API's OpenAPI document agrees with the routes a key may call (#1796)."""
 
+import asyncio
+import json
+import threading
+from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.openapi.utils import get_openapi
 from httpx import ASGITransport, AsyncClient
 
+from app.api import public_document
 from app.api.public_api import (
     INTERNAL,
     PUBLIC,
@@ -82,7 +88,7 @@ async def test_every_operation_needs_a_key_and_answers_the_error_envelope(
 
 
 async def test_the_document_is_built_once_per_process() -> None:
-    app.state.public_openapi = {"cached": True}
+    app.state.public_openapi = b'{"cached":true}'
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
             response = await http.get(f"{settings.API_V1_STR}/public/openapi.json")
@@ -203,3 +209,57 @@ async def test_filing_an_answer_in_a_dataset_is_the_one_public_dataset_route(
         f"{prefix}/{{dataset_id}}/cases/from-message"
     ]
     assert list(paths[f"{prefix}/{{dataset_id}}/cases/from-message"]) == ["post"]
+
+
+@pytest.fixture
+def small(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FastAPI:
+    monkeypatch.setattr(public_document, "STORED", tmp_path / "stored.json")
+    router = APIRouter(dependencies=[PUBLIC])
+
+    @router.get("/things")
+    async def things() -> dict[str, str]:
+        return {}
+
+    application = FastAPI(title="Acme", version="1.2.3")
+    application.include_router(router)
+    return application
+
+
+def test_the_stored_document_is_the_built_one_under_the_deployments_title(small: FastAPI) -> None:
+    built = public_document.render(small)
+    public_document.store(small)
+    with patch.object(public_document, "build") as build:
+        assert public_document.render(small) == built
+        small.title = "Renamed"
+        renamed = json.loads(public_document.render(small))
+    build.assert_not_called()
+    assert renamed["info"]["title"] == "Renamed public API"
+    assert "/things" in renamed["paths"]
+
+
+def test_a_document_another_version_stored_is_not_served(small: FastAPI) -> None:
+    public_document.store(small)
+    small.version = "1.2.4"
+    assert json.loads(public_document.render(small))["info"]["version"] == "1.2.4"
+
+
+async def test_concurrent_first_requests_render_once_and_off_the_event_loop() -> None:
+    threads: list[int] = []
+
+    def render(_app: FastAPI) -> bytes:
+        threads.append(threading.get_ident())
+        return b"{}"
+
+    app.state.public_openapi = None
+    try:
+        with patch.object(public_document, "render", render):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as http:
+                url = f"{settings.API_V1_STR}/public/openapi.json"
+                answers = await asyncio.gather(*(http.get(url) for _ in range(3)))
+    finally:
+        app.state.public_openapi = None
+    assert [answer.json() for answer in answers] == [{}, {}, {}]
+    assert len(threads) == 1
+    assert threads[0] != threading.get_ident()

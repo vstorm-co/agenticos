@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- `GET /api/v1/public/openapi.json` no longer builds the document inside an API worker, which held every other request for several seconds on the first call and kept about 127 MB in that worker. The image build writes it once; a source checkout builds it on a thread.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

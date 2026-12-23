@@ -6,28 +6,24 @@ while this one is the contract an integration is written against - and an
 integrator needs it from the deployment they integrate with.
 """
 
-from typing import Any
+import asyncio
 
-from fastapi import APIRouter, Request
-from fastapi.openapi.utils import get_openapi
+from fastapi import APIRouter, Request, Response
 
-from app.api.public_api import PUBLIC_OPENAPI_PATH, public_openapi, public_operations
+from app.api import public_document
+from app.api.public_api import PUBLIC_OPENAPI_PATH
 
 router = APIRouter()
 
+_rendering = asyncio.Lock()
 
-@router.get(PUBLIC_OPENAPI_PATH, include_in_schema=False)
-async def get_public_openapi(request: Request) -> Any:
+
+@router.get(PUBLIC_OPENAPI_PATH, include_in_schema=False, response_model=None)
+async def get_public_openapi(request: Request) -> Response:
     """The OpenAPI document of the routes an organization API key may call."""
-    cached = getattr(request.app.state, "public_openapi", None)
-    if cached is None:
-        app = request.app
-        full = get_openapi(
-            title=f"{app.title} public API",
-            version=app.version,
-            routes=app.routes,
-            separate_input_output_schemas=app.separate_input_output_schemas,
-        )
-        cached = public_openapi(full, public_operations(app.routes))
-        request.app.state.public_openapi = cached
-    return cached
+    state = request.app.state
+    if getattr(state, "public_openapi", None) is None:
+        async with _rendering:
+            if getattr(state, "public_openapi", None) is None:
+                state.public_openapi = await asyncio.to_thread(public_document.render, request.app)
+    return Response(content=state.public_openapi, media_type="application/json")
