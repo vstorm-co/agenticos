@@ -1597,9 +1597,10 @@ configuration - choose a runtime without network for untrusted work.
 For OpenSandbox, leave **Runtime** empty to use the connection's default image,
 or set it to an image name. The image needs `python3`, a POSIX shell and
 standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
-user needs write access to `/workspace`. If a later dispatch cannot recover
-the original OpenSandbox session, it retries the lookup and never creates a
-replacement.
+user needs write access to `/workspace`. OpenSandbox gets up to 120 seconds
+to become ready. If startup is interrupted before the step starts waiting
+for the script, a retry looks up the session and creates one if none exists.
+Once the step is waiting, retries only look up the original session.
 
 | What happened | Result |
 |---|---|

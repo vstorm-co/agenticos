@@ -3,10 +3,12 @@
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, call, patch
 from uuid import uuid4
 
+import anyio
 import httpx
 import pytest
 from opensandbox import Sandbox, SandboxManager
@@ -14,13 +16,14 @@ from opensandbox.adapters.filesystem_adapter import FilesystemAdapter
 from opensandbox.exceptions import SandboxApiException, SandboxException
 from opensandbox.models.sandboxes import SandboxEndpoint
 from pydantic import SecretStr
-from pydantic_ai.workspaces import CommandResult, FileEntry
+from pydantic_ai.workspaces import CommandResult, FileEntry, WorkspaceUnavailableError
 
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.core.permissions import AuthContext
 from app.db.models.sandbox_connection import SandboxConnection
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.workflow_execution.context import DispatchContext, dispatching_as
+from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
 from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Completed, Failed, Waiting
 from app.workflows.nodes import _sandbox_job as job
@@ -437,7 +440,7 @@ def open_job(monkeypatch):
     )
 
 
-async def _dispatch(open_job, script, attempt):
+async def _dispatch(open_job, script, attempt, *, resuming_wait=False):
     module, config_model, input_model, _ = script
     config = config_model(
         code="script",
@@ -445,7 +448,7 @@ async def _dispatch(open_job, script, attempt):
         timeout_seconds=301.25,
         runtime="bare-image" if module is javascript else None,
     )
-    with dispatching_as(replace(open_job.current, attempt_no=attempt)):
+    with dispatching_as(replace(open_job.current, attempt_no=attempt, resuming_wait=resuming_wait)):
         return await module.handle(config, input_model(args={"a": 1}, files=(open_job.input_ref,)))
 
 
@@ -477,13 +480,15 @@ async def test_opensandbox_script_reattaches_across_dispatches(open_job, script)
     create = open_job.create.await_args
     assert create.args == (("bare-image" if module is javascript else "script-default"),)
     assert create.kwargs["timeout"] == timedelta(seconds=602)
+    assert create.kwargs["ready_timeout"] == timedelta(seconds=120)
     assert create.kwargs["secure_access"] is True
     connection = create.kwargs["connection_config"]
     assert connection.api_key == "host-bound-key"
     assert connection.use_server_proxy
+    assert connection.request_timeout == timedelta(seconds=120)
     first.aclose.assert_awaited_once()
 
-    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    assert isinstance(await _dispatch(open_job, script, 2, resuming_wait=True), Waiting)
     assert open_job.handles[1] is not first
     assert open_job.handles[1].ref == first.ref
     open_job.handles[1].aclose.assert_awaited_once()
@@ -497,7 +502,7 @@ async def test_opensandbox_script_reattaches_across_dispatches(open_job, script)
             f"{job.ROOT}/outputs/out.txt": b"artifact",
         }
     )
-    result = await _dispatch(open_job, script, 3)
+    result = await _dispatch(open_job, script, 3, resuming_wait=True)
     assert isinstance(result, Completed)
     assert result.output.result == {"answer": 42}
     assert result.output.stdout_tail == "script log"
@@ -544,7 +549,7 @@ async def test_opensandbox_poll_refuses_unverified_sandboxes(
     elif lookup == "exception":
         open_job.manager.list_sandbox_infos.side_effect = SandboxException("sensitive diagnostic")
 
-    failed = await _dispatch(open_job, script, 2)
+    failed = await _dispatch(open_job, script, 2, resuming_wait=True)
     assert isinstance(failed, Failed)
     assert failed.error.code == "SANDBOX_UNREACHABLE"
     assert failed.error.retryable
@@ -594,6 +599,23 @@ async def test_opensandbox_recovers_a_created_session_after_losing_the_create_re
     open_job.create.assert_awaited_once()
 
 
+@pytest.mark.parametrize("first_dispatch_reached_host", [False, True])
+async def test_opensandbox_retry_creates_when_no_session_was_created(
+    open_job, script, first_dispatch_reached_host
+) -> None:
+    if first_dispatch_reached_host:
+        create = open_job.create.side_effect
+        open_job.create.side_effect = SandboxException("rejected before creation")
+        failed = await _dispatch(open_job, script, 1)
+        assert isinstance(failed, Failed)
+        assert failed.error.retryable
+        open_job.create.side_effect = create
+
+    assert not open_job.records
+    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    assert len(open_job.records) == len(open_job.launches) == 1
+
+
 async def test_opensandbox_script_failure_saves_the_log_and_destroys_the_session(
     open_job, script
 ) -> None:
@@ -614,6 +636,100 @@ async def test_opensandbox_script_failure_saves_the_log_and_destroys_the_session
     )
     open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
     open_job.handles[1].aclose.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("ok", "rejected_file", "cleanup_fails"),
+    [(False, "log.txt", False), (True, "out.txt", False), (True, "log.txt", True)],
+)
+async def test_opensandbox_purges_a_finished_job_when_a_file_exceeds_storage_quota(
+    open_job, script, ok, rejected_file, cleanup_fails, monkeypatch
+) -> None:
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    open_job.remote_files.update(
+        {
+            f"{job.ROOT}/done": b"done",
+            f"{job.ROOT}/result.json": b'{"ok":true,"result":42}' if ok else b'{"ok":false}',
+            f"{job.ROOT}/log.txt": b"script log",
+            f"{job.ROOT}/outputs/out.txt": b"artifact",
+        }
+    )
+    quota = WorkflowFileQuotaError(scope="run", limit=10, stored=10, requested=8)
+    save = open_job.save.side_effect
+
+    async def save_with_quota(data: bytes, *, content_type: str, filename: str) -> FileRef:
+        if filename == rejected_file:
+            raise quota
+        return await save(data, content_type=content_type, filename=filename)
+
+    open_job.save.side_effect = save_with_quota
+    if cleanup_fails:
+        open_job.manager.kill_sandbox.side_effect = SandboxException("cleanup failed")
+    discard = AsyncMock()
+    monkeypatch.setattr(job.files.SavedFileBatch, "discard", discard)
+
+    with pytest.raises(WorkflowFileQuotaError) as raised:
+        await _dispatch(open_job, script, 2, resuming_wait=True)
+    assert raised.value is quota
+    discard.assert_awaited_once()
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
+    open_job.handles[1].aclose.assert_awaited_once()
+
+
+@pytest.mark.security
+async def test_output_measurement_counts_symlink_targets(
+    tmp_path: Path, session, monkeypatch
+) -> None:
+    sandbox, workspace, _backend = session
+    (tmp_path / "outputs").mkdir()
+    (tmp_path / "target").write_bytes(b"0123456789")
+    (tmp_path / "outputs" / "link").symlink_to("../target")
+    (tmp_path / "result.json").write_text("{}")
+    (tmp_path / "log.txt").touch()
+    measured = await anyio.run_process(
+        ["/bin/sh", "-c", job._MEASURE.replace(job.ROOT, str(tmp_path))]
+    )
+    workspace.run.return_value = CommandResult(
+        exit_code=measured.returncode,
+        stdout=measured.stdout.decode(),
+        stderr=measured.stderr.decode(),
+    )
+    monkeypatch.setattr(job, "MAX_OUTPUT_BYTES", 11)
+
+    with pytest.raises(job._TooLarge):
+        await job._collect(sandbox)
+    workspace.read_bytes.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_opensandbox_shell_fallback_has_one_budget_across_commands(session) -> None:
+    sandbox, workspace, _backend = session
+    requests = 0
+
+    async def command(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        assert request.headers["accept-encoding"] == "identity"
+        return httpx.Response(200, stream=httpx.ByteStream(b"x" * (64 * 1024)))
+
+    transport = job._CappedTransport(httpx.MockTransport(command), redact_errors=True)
+    sandbox._transport = transport
+
+    async def shell_read(_path: str) -> bytes:
+        async with httpx.AsyncClient(transport=transport) as client:
+            try:
+                for _ in range(100):
+                    await client.post("https://sandbox.example/proxy/command")
+            except job._TooLarge:
+                # The harness reports a workspace error if a fallback command fails.
+                raise WorkspaceUnavailableError("Shell read failed") from None
+        return b""
+
+    workspace.read_bytes.side_effect = shell_read
+    with pytest.raises(job._TooLarge):
+        await sandbox.read_bytes("/output", max_bytes=10)
+    assert requests == 3
+    assert transport.shell_read_budget is None
 
 
 @pytest.mark.security

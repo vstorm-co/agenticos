@@ -1,5 +1,5 @@
 ---
-source_sha: "4ad83b3797bb"
+source_sha: "c9ae70bceb21"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1673,8 +1673,10 @@ Para OpenSandbox, deja **Runtime** vacío para usar la imagen predeterminada
 de la conexión o escribe un nombre de imagen. La imagen necesita `python3`,
 un shell POSIX y herramientas estándar como `tail`, `nohup`, `find`, `wc` y
 `awk`. El usuario del sandbox necesita permiso de escritura en `/workspace`.
-Si un despacho posterior no puede recuperar la sesión original de OpenSandbox,
-reintenta la búsqueda y no crea una sesión de reemplazo.
+OpenSandbox dispone de hasta 120 segundos para estar listo. Si el arranque
+se interrumpe antes de que el paso empiece a esperar al script, el siguiente
+intento busca la sesión y crea una si no existe. Una vez que el paso está en
+espera, los reintentos solo buscan la sesión original.
 
 | Qué pasó | Resultado |
 |---|---|

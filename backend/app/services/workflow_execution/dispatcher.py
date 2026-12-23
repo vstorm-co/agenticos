@@ -1235,6 +1235,7 @@ async def begin_attempt(
         nested=bool(node_run.scope_path),
         impersonated=run.impersonated,
         source=_run_source(run),
+        resuming_wait=node_run.resume_token is not None,
     )
     return BegunAttempt(
         workflow_run_id=run.id,

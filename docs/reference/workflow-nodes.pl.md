@@ -1,5 +1,5 @@
 ---
-source_sha: "4ad83b3797bb"
+source_sha: "c9ae70bceb21"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1642,9 +1642,11 @@ wybierz runtime bez sieci.
 W OpenSandbox pozostaw pole **Runtime** puste, aby użyć domyślnego obrazu
 połączenia, lub wpisz nazwę obrazu. Obraz musi zawierać `python3`, powłokę
 POSIX i standardowe narzędzia, takie jak `tail`, `nohup`, `find`, `wc` i `awk`.
-Użytkownik sandboxa potrzebuje prawa zapisu w `/workspace`. Jeśli przy
-kolejnej próbie nie da się odzyskać pierwotnej sesji OpenSandbox, system
-ponawia wyszukiwanie i nie tworzy sesji zastępczej.
+Użytkownik sandboxa potrzebuje prawa zapisu w `/workspace`. OpenSandbox ma
+do 120 sekund na osiągnięcie gotowości. Jeśli uruchamianie zostanie przerwane,
+zanim krok zacznie czekać na skrypt, ponowna próba wyszukuje sesję i tworzy
+ją, jeśli żadna nie istnieje. Gdy krok już czeka, ponowne próby jedynie
+wyszukują pierwotną sesję.
 
 | Co się stało | Wynik |
 |---|---|

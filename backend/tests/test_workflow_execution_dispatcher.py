@@ -970,6 +970,7 @@ class TestBeginAttemptHappyPath:
         assert begun.definition.id == test_node
         assert begun.handler_config.message == "hi"
         assert begun.handler_input is None
+        assert not begun.dispatch_context.resuming_wait
         assert node_run.status == NodeRunStatus.RUNNING.value
         # The fencing token `settle()` later checks against the outbox row's
         # *current* `claimed_by` - carried across the handler call rather
@@ -1073,6 +1074,7 @@ class TestBeginAttemptHappyPath:
         node_run = _node_run(
             workflow_run_id=run.id, node_instance_id=node.id, status=NodeRunStatus.WAITING.value
         )
+        node_run.resume_token = str(node_run.id)
         outbox = _outbox(node_run_id=node_run.id)
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
@@ -1089,6 +1091,7 @@ class TestBeginAttemptHappyPath:
         )
 
         assert begun is not None
+        assert begun.dispatch_context.resuming_wait
         assert run.status == WorkflowRunStatus.RUNNING.value
         assert run.paused_reason is None
 

@@ -133,6 +133,8 @@ class DispatchContext:
     source: RunSource | None = None
     """The page the run was started from - `WorkflowRun.source_artifact_id` and
     `source_version_number`, written by the server, never by the run's input."""
+    resuming_wait: bool = False
+    """Whether a prior dispatch parked this node and committed a resume token."""
 
 
 @dataclass(slots=True)

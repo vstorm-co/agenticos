@@ -4,10 +4,10 @@ For a script that needs packages or reads the run's files. It runs on the
 organization's Docker (sandboxd) or OpenSandbox connection. Only the script,
 bound arguments and input files are staged.
 
-The first dispatch starts the script in the background. Later dispatches use
-the step's stable operation key to find the same session. For OpenSandbox only
-the first dispatch can create a session, and an atomic launch marker prevents
-relaunch if the worker loses the response before the PID is written.
+Dispatches use the step's stable operation key to find the same session. An
+OpenSandbox retry can create a missing session until the node has parked to
+poll its background script. An atomic launch marker covers a lost response
+before the PID is written.
 
 `timeout_seconds` bounds the job's whole wall clock, measured from the launch
 time the job keeps beside itself. Past it the session is purged and the step
@@ -53,6 +53,7 @@ from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.workflow_execution import context
+from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
 from app.workflows import files
 from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Failed, Waiting
@@ -73,13 +74,14 @@ SANDBOXD_KIND = "docker"
 _SUPPORTED_KINDS = frozenset({SANDBOXD_KIND, "opensandbox"})
 _UNSUPPORTED_HOST = "Workflow scripts run on a Docker (sandboxd) or OpenSandbox connection"
 _GONE_STATES = frozenset({"stopping", "deleting", "terminated", "failed", "expired", "deleted"})
+_OPEN_SANDBOX_READY_TIMEOUT = timedelta(seconds=120)
 
 # What the job left, measured inside the sandbox before a byte of it is fetched:
 # the output count, their total size, the answer's size and the log's, one per
 # line. Only counts, never names - a script chooses its files' names.
 _MEASURE = (
-    f"cd {ROOT} && find outputs -maxdepth 1 -type f | wc -l"
-    " && find outputs -maxdepth 1 -type f -exec sh -c "
+    f"cd {ROOT} && find -L outputs -maxdepth 1 -type f | wc -l"
+    " && find -L outputs -maxdepth 1 -type f -exec sh -c "
     "'for path do wc -c < \"$path\"; done' sh {} + | awk '{n += $1} END {print n+0}'"
     " && { wc -c < result.json 2>/dev/null || echo 0; }"
     " && { wc -c < log.txt 2>/dev/null || echo 0; }"
@@ -136,18 +138,22 @@ async def check_connection(
     return []
 
 
+@dataclass
+class _ReadBudget:
+    remaining: int
+
+
 class _CappedStream(httpx.AsyncByteStream):
     """Reject oversized responses while HTTPX is still reading their chunks."""
 
-    def __init__(self, stream: httpx.AsyncByteStream, limit: int) -> None:
+    def __init__(self, stream: httpx.AsyncByteStream, budget: _ReadBudget) -> None:
         self._stream = stream
-        self._limit = limit
+        self._budget = budget
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
-        total = 0
         async for chunk in self._stream:
-            total += len(chunk)
-            if total > self._limit:
+            self._budget.remaining -= len(chunk)
+            if self._budget.remaining < 0:
                 raise _TooLarge
             yield chunk
 
@@ -162,10 +168,12 @@ class _CappedTransport(httpx.AsyncBaseTransport):
         self._inner = inner
         self._redact_errors = redact_errors
         self.read_limit = MAX_OUTPUT_BYTES
+        self.shell_read_budget: _ReadBudget | None = None
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         file_read = request.url.path.endswith(("/files/read", "/files/download"))
-        if file_read:
+        shell_budget = self.shell_read_budget if request.url.path.endswith("/command") else None
+        if file_read or shell_budget is not None:
             request.headers["Accept-Encoding"] = "identity"
         response = await self._inner.handle_async_request(request)
         assert isinstance(response.stream, httpx.AsyncByteStream)
@@ -192,14 +200,16 @@ class _CappedTransport(httpx.AsyncBaseTransport):
             for name in ("content-length", "content-encoding", "transfer-encoding"):
                 headers.pop(name, None)
             return httpx.Response(response.status_code, headers=headers, content=bytes(body))
-        if file_read and response.headers.get("content-encoding", "identity") != "identity":
+        if (file_read or shell_budget is not None) and response.headers.get(
+            "content-encoding", "identity"
+        ) != "identity":
             await response.aclose()
-            raise WorkspaceError("Sandbox file downloads must use identity encoding")
-        limit = self.read_limit if file_read else MAX_OUTPUT_BYTES
+            raise WorkspaceError("Sandbox file reads must use identity encoding")
+        budget = shell_budget or _ReadBudget(self.read_limit if file_read else MAX_OUTPUT_BYTES)
         return httpx.Response(
             response.status_code,
             headers=response.headers,
-            stream=_CappedStream(response.stream, limit),
+            stream=_CappedStream(response.stream, budget),
             extensions=response.extensions,
         )
 
@@ -243,9 +253,15 @@ class _Sandbox:
 
     async def read_bytes(self, path: str, *, max_bytes: int = MAX_OUTPUT_BYTES) -> bytes:
         self._transport.read_limit = max_bytes
+        # OpenSandbox's fallback makes multiple command requests for base64 chunks.
+        # Share one budget across them, with room for encoding and command frames.
+        shell_budget = _ReadBudget(2 * max_bytes + 128 * 1024)
+        self._transport.shell_read_budget = shell_budget
         try:
             data = await self._files.read_bytes(path)
         except (OSError, WorkspaceError, SandboxException) as exc:
+            if shell_budget.remaining < 0:
+                raise _TooLarge from None
             # The OpenSandbox SDK wraps transport errors. Keep an oversized stream
             # on the terminal cleanup path even when it crosses those wrappers.
             cause = exc.__cause__
@@ -256,8 +272,7 @@ class _Sandbox:
             raise
         finally:
             self._transport.read_limit = MAX_OUTPUT_BYTES
-        # The SDK's shell fallback has its own output cap; enforce the file's
-        # remaining budget too, whether this host supports native reads or not.
+            self._transport.shell_read_budget = None
         if len(data) > max_bytes:
             raise _TooLarge
         return data
@@ -301,8 +316,11 @@ def _open(resolved: ResolvedConnection, key: str, runtime: str | None, tenant: s
     return _Sandbox(backend, transport, close=client.aclose, purge=backend.purge)
 
 
-async def _find_open_sandbox(config: ConnectionConfig, metadata: dict[str, str]) -> str:
+async def _find_open_sandbox(
+    config: ConnectionConfig, metadata: dict[str, str], *, required: bool
+) -> str | None:
     match: str | None = None
+    gone = False
     manager = await SandboxManager.create(connection_config=config)
     try:
         page = 1
@@ -310,9 +328,10 @@ async def _find_open_sandbox(config: ConnectionConfig, metadata: dict[str, str])
             found = await manager.list_sandbox_infos(SandboxFilter(metadata=metadata, page=page))
             for info in found.sandbox_infos:
                 tags = info.metadata or {}
-                if info.status.state.lower() in _GONE_STATES or any(
-                    tags.get(key) != value for key, value in metadata.items()
-                ):
+                if any(tags.get(key) != value for key, value in metadata.items()):
+                    continue
+                if info.status.state.lower() in _GONE_STATES:
+                    gone = True
                     continue
                 if match is not None:
                     raise WorkspaceUnavailableError("Multiple OpenSandbox sessions match this job")
@@ -322,8 +341,8 @@ async def _find_open_sandbox(config: ConnectionConfig, metadata: dict[str, str])
             page += 1
     finally:
         await manager.close()
-    if match is None:
-        raise WorkspaceUnavailableError("The OpenSandbox session for this job was not found")
+    if match is None and (required or gone):
+        raise WorkspaceUnavailableError("No live OpenSandbox session matches this job")
     return match
 
 
@@ -358,20 +377,22 @@ async def _open_opensandbox(
         transport = _CappedTransport(httpx.AsyncHTTPTransport(), redact_errors=True)
         stack.push_async_callback(transport.aclose)
         config = workspace.connection(transport=transport)
-        if current.attempt_no == 1:
-            # Metadata can recover a lost create response but cannot deduplicate
-            # creates. Every later dispatch is lookup-only.
+        sandbox_id = await _find_open_sandbox(config, metadata, required=current.resuming_wait)
+        if sandbox_id is None:
+            # A retry reconciles a lost response before attempting another create.
+            create_config = config.model_copy(
+                update={"request_timeout": _OPEN_SANDBOX_READY_TIMEOUT}
+            )
             created = await Sandbox.create(
                 workspace.image,
                 metadata=metadata,
                 timeout=timedelta(seconds=max(600, math.ceil(timeout_seconds) + 300)),
+                ready_timeout=_OPEN_SANDBOX_READY_TIMEOUT,
                 secure_access=workspace.secure_access,
-                connection_config=config,
+                connection_config=create_config,
             )
             sandbox_id = created.id
             await created.close()
-        else:
-            sandbox_id = await _find_open_sandbox(config, metadata)
         ref = WorkspaceRef(provider="opensandbox", id=sandbox_id)
         backend = workspace.backend(ref, transport=transport)
         stack.push_async_callback(backend.aclose)
@@ -455,7 +476,9 @@ async def _collect(sandbox: _Sandbox) -> tuple[dict[str, Any], bytes, list[tuple
     for entry in await sandbox.list_dir(f"{ROOT}/outputs"):
         if entry.is_dir:
             continue
-        if len(produced) >= MAX_OUTPUT_FILES:
+        if len(produced) >= MAX_OUTPUT_FILES or (
+            entry.size is not None and entry.size > MAX_OUTPUT_BYTES - total
+        ):
             raise _TooLarge
         data = await sandbox.read_bytes(entry.path, max_bytes=MAX_OUTPUT_BYTES - total)
         total += len(data)
@@ -596,11 +619,30 @@ async def run_job(
             logger.warning("A sandbox script step could not reach its host: %s", exc)
             return _unreachable()
 
-        if not answer.get("ok"):
-            # Failed scripts retain their diagnostic log, but publish no output files.
-            async with files.saved_batch() as batch:
-                await batch.save(log, content_type="text/plain", filename="log.txt")
-                await sandbox.purge()
+        ok = answer.get("ok")
+        async with files.saved_batch() as batch:
+            try:
+                log_file = await batch.save(log, content_type="text/plain", filename="log.txt")
+                outputs = (
+                    [
+                        await batch.save(data, content_type=files.sniff(data), filename=name)
+                        for name, data in produced
+                    ]
+                    if ok
+                    else []
+                )
+            except WorkflowFileQuotaError:
+                if opensandbox:
+                    # Free provider capacity while preserving the terminal quota failure.
+                    try:
+                        await sandbox.purge()
+                    except _OpenSandboxCleanupError:
+                        logger.warning(
+                            "Could not remove the OpenSandbox session after a workflow file quota failure"
+                        )
+                raise
+            await sandbox.purge()
+        if not ok:
             if answer.get("not_json"):
                 return files.failed(
                     f"{language.code_prefix}_OUTPUT_NOT_JSON",
@@ -609,14 +651,6 @@ async def run_job(
             return files.failed(
                 f"{language.code_prefix}_ERROR", f"The script failed: {answer.get('error')}"
             )
-        async with files.saved_batch() as batch:
-            # Collection checks the aggregate as it streams, before any file is stored.
-            log_file = await batch.save(log, content_type="text/plain", filename="log.txt")
-            outputs = [
-                await batch.save(data, content_type=files.sniff(data), filename=name)
-                for name, data in produced
-            ]
-            await sandbox.purge()
         return JobResult(
             result=answer.get("result"),
             stdout_tail=log.decode("utf-8", errors="replace")[-LOG_TAIL_CHARS:],

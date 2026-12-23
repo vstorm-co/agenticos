@@ -22,12 +22,13 @@ sandboxd runtime and defaults to the connection's choice.
 
 ## Job lifecycle
 
-The first dispatch stages the inputs and starts the script in the background.
-Later dispatches check the same session using the step's stable operation key.
-With OpenSandbox, only the first dispatch can create a sandbox. If a later
-dispatch cannot find the original session, it fails with `SANDBOX_UNREACHABLE`.
-An atomic launch marker prevents relaunch if the worker loses the response
-before the PID is recorded.
+The step stages the inputs and starts the script in the background. Dispatches
+look up the session using the step's stable operation key. Before the step
+has started waiting for the script, a retry can create a sandbox if the
+OpenSandbox lookup finds no session. Once the step is waiting, a missing
+session returns `SANDBOX_UNREACHABLE`. OpenSandbox gets up to 120 seconds to
+become ready. An atomic launch marker prevents relaunch if the worker loses
+the response before the PID is recorded.
 
 ## Isolation and limits
 
