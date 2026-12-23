@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import NamedTuple
 from uuid import UUID
 
 MAX_LABEL_LENGTH = 64
@@ -44,20 +45,32 @@ class KnownDocument:
     is_duplicate: bool = False
 
 
+class CurrentFile(NamedTuple):
+    """A file that is the current edition of its document."""
+
+    document_id: str
+    filename: str
+    label: str
+
+
 @dataclass(frozen=True)
 class OlderEdition:
     """A stored document that a newer edition of the same document replaces in a search.
 
-    `current_ids` are the editions searched in its place, which is what ties a
-    result to the older editions that were left out for it. `is_copy` is a file another
-    one at its own place stands for, so there is no edition of its own to name in it.
+    `current` are the files searched in its place, which is what ties a result to the
+    older editions that were left out for it. `is_copy` is a file another one at its
+    own place stands for, so there is no edition of its own to name in it.
     """
 
     document_id: str
     group_name: str
     label: str
-    current_ids: tuple[str, ...]
+    current: tuple[CurrentFile, ...]
     is_copy: bool = False
+
+    @property
+    def current_ids(self) -> tuple[str, ...]:
+        return tuple(file.document_id for file in self.current)
 
 
 def without_copies[File: (GroupedFile, KnownDocument)](files: Iterable[File]) -> list[File]:
@@ -106,17 +119,22 @@ def older_editions(files: Iterable[GroupedFile]) -> tuple[OlderEdition, ...]:
         for member in members:
             places[member.position].append(member)
         standing = {at: _standing(files) for at, files in places.items()}
-        current = standing[last]
+        ids = standing[last]
+        current = tuple(
+            CurrentFile(m.vector_document_id, m.filename, m.label)
+            for m in places[last]
+            if m.vector_document_id in ids
+        )
         older += [
             OlderEdition(
                 document_id=m.vector_document_id,
                 group_name=m.group_name,
                 label=m.label,
-                current_ids=current,
+                current=current,
                 is_copy=m.vector_document_id not in standing[m.position],
             )
             for m in sorted(members, key=lambda member: (member.position, member.label))
-            if m.vector_document_id not in current
+            if m.vector_document_id not in ids
         ]
     return tuple(older)
 

@@ -121,7 +121,8 @@ async def test_an_older_edition_is_read_when_asked_for_and_the_current_one_other
     await world.group("House rules", old, new, labels=["2025", "2026"])
     current = await _read(world, "House rules")
     assert "23:00" in current and "22:00" not in current
-    assert "Older editions were left out: House rules (2025)." in current
+    assert "Note: r2.pdf is the current edition (2026) of House rules. " in current
+    assert "Older editions were left out: 2025." in current
     older = await _read(world, "House rules", edition="2025")
     assert "22:00" in older and "left out" not in older
 

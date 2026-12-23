@@ -87,7 +87,7 @@ def reset_retrieval_service() -> None:
 def _format_results(
     results: list[Any], *, left_out: LeftOut | None = None, one_document: bool = False
 ) -> str:
-    notice = "" if left_out is None else f"{left_out.line()}\n\n"
+    notice = "" if left_out is None else f"{left_out.notice()}\n\n"
     if not results:
         nothing = (
             "No relevant documents found in the document that was named. Another one may hold "

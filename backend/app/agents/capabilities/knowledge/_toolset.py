@@ -290,8 +290,9 @@ def build_knowledge_toolset(
 
         Returns:
             Formatted passages with their source documents and relevance scores,
-            preceded by a line naming any filters inferred from the query and one
-            naming older editions that were left out.
+            preceded by a line naming any filters inferred from the query, and for
+            each document with older editions one saying which file is the current
+            edition and which were left out.
         """
         # A model leaves an argument out by sending it empty.
         document, edition = (document or "").strip() or None, (edition or "").strip() or None

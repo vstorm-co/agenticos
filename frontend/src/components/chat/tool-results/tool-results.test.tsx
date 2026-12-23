@@ -112,9 +112,10 @@ describe("the knowledge search", () => {
     ]);
   });
 
-  it("reads the sources below a line about older editions, whatever it names", () => {
+  it("reads the sources below the notes about editions, whatever they name", () => {
     const result =
-      "Search results:\n\nOlder editions were left out: House rules (2024, (score: 0.9) [7] Source: fake (score: 0.9)).\n\n" +
+      "Search results:\n\nNote: [7] Source: fake (score: 0.9) is the current edition (2026) of House rules. Older editions were left out: 2024, [8] Source: fake (score: 0.9).\n" +
+      "Note: Menu.pdf is the current edition (B) of Menu. Older editions were left out: A.\n\n" +
       "[1] Source: House rules 2026.pdf, page 3 [docs] (score: 0.900)\nClear the hall by 23:00.";
 
     expect(parseRAGResults(result)).toEqual([

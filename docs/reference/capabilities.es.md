@@ -1,5 +1,5 @@
 ---
-source_sha: "65bc0ba74725"
+source_sha: "4bbcf25435f7"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -368,7 +368,7 @@ ingerida antes no necesita volver a ingerirse.
 | `parent_context` | `off` | `off`, `window`, `parent` |
 | `read_documents` | `false` | activado / desactivado |
 
-**Un documento, una edición.** El modelo puede nombrar un `document`, entero o en parte, para buscar solo en él: en su edición actual o en la `edition` que pida por su etiqueta. Un nombre que encaja con varios documentos o con ninguno no busca nada y responde con hasta diez nombres que sí funcionan, solo de las colecciones vinculadas al agent. Una línea sobre los resultados nombra los documentos cuyas [ediciones anteriores](../file-processing.md#editions-of-one-document) se dejaron fuera. En una búsqueda así no se infieren filtros, y no cuenta como laguna de conocimiento.
+**Un documento, una edición.** El modelo puede nombrar un `document`, entero o en parte, para buscar solo en él: en su edición actual o en la `edition` que pida por su etiqueta. Un nombre que encaja con varios documentos o con ninguno no busca nada y responde con hasta diez nombres que sí funcionan, solo de las colecciones vinculadas al agent. Una nota sobre los resultados indica, para cada documento con [ediciones anteriores](../file-processing.md#editions-of-one-document), qué archivo es la edición actual y cuáles anteriores se dejaron fuera. En una búsqueda así no se infieren filtros, y no cuenta como laguna de conocimiento.
 
 `view_picture` — _Abre una imagen de un documento, para verla y mostrársela al
 usuario._

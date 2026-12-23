@@ -34,6 +34,12 @@ async def world(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> World:
     return world
 
 
+HOUSE_RULES_NOTE = (
+    "Note: House rules 2026.pdf is the current edition (2026) of House rules. "
+    "Older editions were left out: 2024, 2025."
+)
+
+
 async def _house_rules(world: World) -> list[RAGDocument]:
     files = [
         await world.add(f"House rules {year}.pdf", (f"Clear the hall, {year}", 0.9))
@@ -72,7 +78,7 @@ async def test_a_named_document_is_searched_alone_in_its_current_edition(world: 
     told = await _ask(world, document="house")
     assert "Clear the hall, 2026" in told
     assert "Clear the hall, 2025" not in told and "catering" not in told
-    assert "Older editions were left out: House rules (2024, 2025)." in told
+    assert HOUSE_RULES_NOTE in told
 
 
 async def test_an_older_edition_is_read_when_it_is_asked_for(world: World) -> None:
@@ -84,7 +90,7 @@ async def test_an_older_edition_is_read_when_it_is_asked_for(world: World) -> No
 async def test_a_search_of_everything_says_which_older_editions_it_left_out(world: World) -> None:
     await _house_rules(world)
     await world.add("Catering.pdf", ("Late-night catering", 0.5))
-    assert "Older editions were left out: House rules (2024, 2025)." in await _ask(world)
+    assert HOUSE_RULES_NOTE in await _ask(world)
 
 
 async def test_a_wrong_name_is_an_answer_with_names_and_fails_nothing(world: World) -> None:

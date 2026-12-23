@@ -345,7 +345,7 @@ ingested earlier needs no re-ingestion.
 | `parent_context` | `off` | `off`, `window`, `parent` |
 | `read_documents` | `false` | on / off |
 
-**One document, one edition.** The model can name a `document`, in whole or in part, to search that one alone: its current edition, or the `edition` it asks for by label. A name that fits several documents or none searches nothing and answers with up to ten names that do work, only from the collections the agent is bound to. A line above the results names the documents whose [older editions](../file-processing.md#editions-of-one-document) were left out. No filters are inferred for such a search, and it is not counted as a knowledge gap.
+**One document, one edition.** The model can name a `document`, in whole or in part, to search that one alone: its current edition, or the `edition` it asks for by label. A name that fits several documents or none searches nothing and answers with up to ten names that do work, only from the collections the agent is bound to. A note above the results says, for each document with [older editions](../file-processing.md#editions-of-one-document), which file is the current edition and which older ones were left out. No filters are inferred for such a search, and it is not counted as a knowledge gap.
 
 `view_picture` — *Open a picture from a document, to look at it and show it to the
 user.*

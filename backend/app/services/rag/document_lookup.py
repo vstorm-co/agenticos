@@ -17,6 +17,7 @@ from difflib import get_close_matches
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import refused_field
 from app.services.rag.editions import (
+    CurrentFile,
     GroupedFile,
     KnownDocument,
     OlderEdition,
@@ -36,6 +37,9 @@ MAX_DOCUMENTS = 5
 
 MAX_EDITIONS = 10
 """How many older editions it lists of each."""
+
+MAX_FILES = 3
+"""How many files it names as the current edition of each."""
 
 _WORD = re.compile(r"[^\W_]+")
 
@@ -114,12 +118,14 @@ class Reading:
             return None
         found = {result.parent_doc_id for result in results}
         editions: dict[str, list[str]] = {}
+        current: dict[str, dict[CurrentFile, None]] = {}
         for edition in self.older:
             if edition.is_copy:
                 continue
             if not found.isdisjoint(edition.current_ids) if found else self.document is not None:
                 labels = editions.setdefault(edition.group_name, [])
                 labels += [edition.label] if edition.label not in labels else []
+                current.setdefault(edition.group_name, {}).update(dict.fromkeys(edition.current))
         if found and not editions:
             return None
         shown = list(editions.items())[:MAX_DOCUMENTS]
@@ -127,6 +133,7 @@ class Reading:
             documents=tuple(
                 LeftOutDocument(
                     document=name,
+                    current=tuple(current[name]),
                     editions=tuple(labels[-MAX_EDITIONS:]),
                     more=max(0, len(labels) - MAX_EDITIONS),
                 )
@@ -152,8 +159,25 @@ class LeftOutDocument:
     """A document and its older editions a search did not read, the newest ones when many."""
 
     document: str
+    current: tuple[CurrentFile, ...]
+    """The files that were read instead."""
     editions: tuple[str, ...]
     more: int = 0
+
+    def line(self) -> str:
+        """Which file is the current edition, and which older ones there are to ask for.
+
+        Nothing in a result says what edition its file is, and the file's name often does
+        not either: a model asked about "the 2024 rules" took the current ones for them.
+        """
+        files = list(dict.fromkeys(one_line(file.filename) for file in self.current))
+        labels = dict.fromkeys(one_line(file.label) for file in self.current)
+        return (
+            f"Note: {', '.join(files[:MAX_FILES])}{_and_more(len(files) - MAX_FILES)} "
+            f"{'is' if len(files) == 1 else 'are'} the current edition ({', '.join(labels)}) of "
+            f"{one_line(self.document)}. Older editions were left out: "
+            f"{', '.join(map(one_line, self.editions))}{_and_more(self.more)}."
+        )
 
 
 @dataclass(frozen=True)
@@ -163,19 +187,22 @@ class LeftOut:
     documents: tuple[LeftOutDocument, ...] = ()
     more: int = 0
 
-    def line(self) -> str:
-        """One line for a reader of the results. Names are text from outside: one line each."""
-        if not self.documents:
-            return "Older editions were left out."
-        named = [
-            f"{one_line(d.document)} ({', '.join(map(one_line, d.editions))}{_and_more(d.more)})"
-            for d in self.documents
-        ]
-        return f"Older editions were left out: {'; '.join(named)}{_and_more(self.more)}."
+    def notice(self) -> str:
+        """What a reader of the results is told, a line for each document.
+
+        Names are text from outside. None starts or ends a line, so none can pass for
+        the source line of a result.
+        """
+        lines = [document.line() for document in self.documents]
+        if not lines:
+            lines.append("Older editions were left out.")
+        elif self.more:
+            lines.append(f"Older editions of {self.more} more documents were left out.")
+        return "\n".join(lines)
 
 
 def _and_more(count: int) -> str:
-    return f" and {count} more" if count else ""
+    return f" and {count} more" if count > 0 else ""
 
 
 def find_document(

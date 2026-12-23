@@ -20,7 +20,7 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRunStatus
 from app.services.rag.document_lookup import DocumentChoiceError, Reading
-from app.services.rag.editions import OlderEdition
+from app.services.rag.editions import CurrentFile, OlderEdition
 from app.services.rag.filters import DocumentSelection, TenantScope
 from app.services.rag.models import SearchResult
 from app.workflows.contracts.io import Binding, NodeOutputRef
@@ -464,7 +464,11 @@ async def test_a_bound_document_and_edition_reach_the_search_and_older_ones_are_
     def reads(scopes: Any) -> Reading:
         return Reading(
             selections={next(iter(scopes)): only},
-            older=(OlderEdition("old", "House rules", "2024", ("current",)),),
+            older=(
+                OlderEdition(
+                    "old", "House rules", "2024", (CurrentFile("current", "now.pdf", "2026"),)
+                ),
+            ),
             document="House rules",
         )
 

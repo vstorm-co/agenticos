@@ -72,7 +72,7 @@ async def read_knowledge_document(
         notices.append(f"{len(files)} files have this name. This is the one added last.")
     left_out = Reading(selections={}, older=found.older, document=found.name).left_out([])
     if left_out is not None:
-        notices.append(left_out.line())
+        notices.append(left_out.notice())
     return _format(around, start, file, collection, notices)
 
 

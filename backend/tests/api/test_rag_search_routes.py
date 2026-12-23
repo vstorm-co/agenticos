@@ -21,7 +21,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.main import app
 from app.services.rag.document_lookup import DocumentChoiceError, Reading
-from app.services.rag.editions import OlderEdition
+from app.services.rag.editions import CurrentFile, OlderEdition
 from app.services.rag.filters import DocumentSelection, TenantScope
 from app.services.rag.models import SearchResult
 from tests.retrieval_fakes import reads_everything
@@ -232,7 +232,9 @@ class TestOneDocument:
         self, client: AsyncClient, access: MagicMock, retrieval: MagicMock
     ) -> None:
         only = DocumentSelection(only=frozenset({"current"}))
-        older = OlderEdition("old", "House rules", "2024", ("current",))
+        older = OlderEdition(
+            "old", "House rules", "2024", (CurrentFile("current", "now.pdf", "2026"),)
+        )
         retrieval.reading = AsyncMock(
             return_value=Reading(
                 selections={"handbook": only}, older=(older,), document="House rules"
