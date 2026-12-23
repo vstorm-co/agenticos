@@ -59,7 +59,7 @@ Dwa podłożone problemy: klauzula 5 niczego nie ogranicza (nieograniczona odpow
 
 1. W **Skills → Skill gallery** zainstaluj z półki legal `document-review-first-pass`.
 2. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-3. W **Toolbox** włącz **Skills** i przypisz właśnie zainstalowany skill.
+3. W **Narzędzia** (Toolbox) włącz **Skills** i przypisz właśnie zainstalowany skill.
 4. Wpisz poniższe instrukcje, a potem **Publish**.
 
 ```text

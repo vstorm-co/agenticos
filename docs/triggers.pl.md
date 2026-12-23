@@ -126,12 +126,12 @@ Cztery powierzchnie, jedna lista:
 | Gdzie                                     | Do czego służy                                                                                                                                      |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rutyny** (`/routines`)                | Każda rutyna w organizacji i dwa sposoby, żeby zacząć nową                                                                                          |
-| Zakładka **Availability** agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
+| Zakładka **Dostępność** (Availability) agenta          | Tylko rutyny tego agenta, obok miejsca, gdzie konfiguruje się jego ekspozycję                                                                       |
 | Sekcja Routines w bocznym pasku **czatu** | To, co agent, z którym rozmawiasz, robi sam z siebie                                                                                                |
 | Kafelek **Rutyny** na dashboardzie      | Najbliższe na górze, wraz z tym, jak poszło ostatnie odpalenie - rutyna psująca się co godzinę jest niewidoczna gdziekolwiek indziej na tej stronie |
 
 Kafelek dashboardu można dodać z `Customize` i jest na domyślnym układzie pod
-**Needs attention**. Czyta tę samą listę obejmującą całą organizację, więc ten,
+**Wymaga uwagi** (Needs attention). Czyta tę samą listę obejmującą całą organizację, więc ten,
 kto może widzieć agentów, widzi ich rutyny; wynik i koszt w każdym wierszu
 wymagają `runs:view` i po prostu ich nie ma bez tego uprawnienia.
 
@@ -369,7 +369,7 @@ Gmail jest odpytywany, więc konfiguracja to ekran zgody i nic poza tym.
 Nie ma URL-a do wklejenia ani sekretu do zapisania, bo nic do nas nie wysyła. Co
 warto wiedzieć o tym, jak to czyta:
 
-- **Co minutę albo tak często, jak ustawisz.** Heartbeat pyta Gmaila, co przyszło od ostatniego zajrzenia, więc najgorsze opóźnienie to ten odstęp - minuta, dopóki go nie zmienisz. **Check for new mail every** (1, 5, 15, 30 lub 60 minut) to ustawienie skrzynki, na jej karcie portalu i w kroku triggera Gmail, i dotyczy każdego triggera na tej skrzynce; zmiana wymaga `mcp:manage`. Odpytywanie jest celowe: alternatywa - `users.watch` do
+- **Co minutę albo tak często, jak ustawisz.** Heartbeat pyta Gmaila, co przyszło od ostatniego zajrzenia, więc najgorsze opóźnienie to ten odstęp - minuta, dopóki go nie zmienisz. **Sprawdzaj nowe wiadomości co** (Check for new mail every; 1, 5, 15, 30 lub 60 minut) to ustawienie skrzynki, na jej karcie portalu i w kroku triggera Gmail, i dotyczy każdego triggera na tej skrzynce; zmiana wymaga `mcp:manage`. Odpytywanie jest celowe: alternatywa - `users.watch` do
   tematu Google Cloud Pub/Sub - jest w czasie rzeczywistym i kosztuje temat oraz
   subskrypcję jako wymagania _deploymentu_, plus rejestrację, która wygasa co
   siedem dni i potrzebuje czegoś, co ją odnowi.
@@ -435,7 +435,7 @@ Gmail, więc konfiguracja to znowu ekran zgody.
 
 Czym różni się od Gmaila:
 
-- **Ten sam odstęp sprawdzania.** **Check for new mail every** dotyczy skrzynki
+- **Ten sam odstęp sprawdzania.** **Sprawdzaj nowe wiadomości co** dotyczy skrzynki
   Outlooka tak samo jak Gmaila: jedno ustawienie podłączonej skrzynki, wspólne dla
   każdego triggera na niej.
 - **Czyta foldery, nie skrzynkę.** Microsoft Graph zgłasza nową pocztę po jednym

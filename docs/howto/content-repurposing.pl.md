@@ -97,7 +97,7 @@ Fakty referencyjne do późniejszego sprawdzenia: o 25% szybciej (z 12 s do 9 s)
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Skills** i przypisz właśnie utworzony skill `brand-voice`.
+2. W **Narzędzia** (Toolbox) włącz **Skills** i przypisz właśnie utworzony skill `brand-voice`.
 3. Wpisz poniższe instrukcje, a potem **Publish**.
 
 ```text

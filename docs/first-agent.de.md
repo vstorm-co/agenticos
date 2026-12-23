@@ -68,7 +68,7 @@ ein neues Model umstellen, ohne einen einzigen Agent anzufassen.
     kommt mit geschriebenen Instructions, eingeschalteten Capabilities und den
     nötigen Skills daneben installiert.
 
-    Einer kommt als **Draft** an statt veröffentlicht, und das mit Absicht: ein
+    Einer kommt als **Entwurf** (Draft) an statt veröffentlicht, und das mit Absicht: ein
     Template kann Ihr Model nicht wählen, und es hat Ihre Knowledge-Collection nie
     gesehen. Der Rest dieser Seite ist, was Sie ohnehin als Nächstes tun.
 
@@ -76,7 +76,7 @@ Der Name wird zum Handle, unter dem er aus Slack und über die API angesprochen
 wird, und er ist bei der Erstellung eingefroren — aus `Support Copilot` wird
 `@support-copilot`.
 
-Der Tab **Build** besteht aus Instructions und einem Model, und die Instructions
+Der Tab **Bauen** (Build) besteht aus Instructions und einem Model, und die Instructions
 sind das gesamte Verhalten des Agents:
 
 ```markdown
@@ -146,7 +146,7 @@ zusammenpassen.
 
 ## 7. Veröffentlichen { #7-publish }
 
-**Publish** validiert zuerst den Draft, also erfahren Sie hier auch, dass das
+**Veröffentlichen** (Publish) validiert zuerst den Draft, also erfahren Sie hier auch, dass das
 Spec eine Collection referenziert, die jemand gelöscht hat.
 
 !!! success "Ein Spec, das etwas Fehlendes referenziert, wird hier abgelehnt, nie zur Laufzeit"
@@ -164,13 +164,13 @@ einem Dutzend Änderungen beantwortbar bleibt.
 **Test** in der Kopfzeile öffnet einen Chat gegen den veröffentlichten Agent.
 Fragen Sie ihn etwas.
 
-Schauen Sie dann in **Activity**: der Run, die ausgeführte Version, das
+Schauen Sie dann in **Aktivität** (Activity): der Run, die ausgeführte Version, das
 aufgelöste Model, die Token und was es gekostet hat. Wenn ein Tool eine Freigabe
 brauchte, liegt sie dort in der Warteschlange.
 
 ## 9. Ihn irgendwo hinstellen { #9-put-it-somewhere }
 
-**Availability** ist der Ort, an dem ein Agent aufhört, ein Ding in einem Builder
+**Verfügbarkeit** (Availability) ist der Ort, an dem ein Agent aufhört, ein Ding in einem Builder
 zu sein:
 
 | | |
@@ -178,11 +178,11 @@ zu sein:
 | **Exposures** | Wer ihn ausführen darf und wie — API-Keys, öffentliche Links |
 | **Channel bots** | Slack und Telegram. `@support-copilot` in einem Channel läuft als der *Absender*, nie als der Bot |
 | **Embeds** | Ein Widget für Ihre eigenen Seiten |
-| **Environments** | Benannte Zeiger auf Versionen, sodass Staging und Produktion sich unterscheiden können |
+| **Umgebungen** (Environments) | Benannte Zeiger auf Versionen, sodass Staging und Produktion sich unterscheiden können |
 
 ## Ihn exportieren { #export-it }
 
-**Download** gibt Ihnen das Spec als YAML.
+**Herunterladen** (Download) gibt Ihnen das Spec als YAML.
 
 Es benennt Referenzen — ein Model-Profil, eine Collection, ein Secret — und nie
 Werte, und genau das macht es sicher, es in Ihr eigenes Repository zu committen
@@ -318,13 +318,13 @@ Zwei davon sind mit Absicht anders geformt:
 Vier Dinge, nach denen Leute suchen und die sie allein nicht finden:
 
 - **Auf eine Website, eine gehostete Seite, einen WebSocket oder die öffentliche
-  API bringen** - der Tab **Availability** des Agents. Der Builder zeigt nach der
+  API bringen** - der Tab **Verfügbarkeit** des Agents. Der Builder zeigt nach der
   ersten Veröffentlichung dorthin.
 - **Ein Werkzeug mit dem eigenen Konto verbinden** - jede Person ihr eigenes
-  GitHub, Gmail oder Notion - über die Karte des Servers unter **MCP servers**.
+  GitHub, Gmail oder Notion - über die Karte des Servers unter **MCP-Server** (MCP servers).
   Siehe [MCP](mcp.md#personal-or-organization-wide).
 - **Die Dateien finden, die ein Agent gespeichert hat** - was Leute angehängt
-  und Agents geschrieben haben, liegt unter **Documents**.
+  und Agents geschrieben haben, liegt unter **Dokumente** (Documents).
 - **Ihn wie ein Dokument teilen** - **Share** im Kopf des Builders fügt eine
   Person oder Gruppe hinzu und legt fest, wer ihn sonst findet. Siehe
   [Berechtigungen](permissions.md).

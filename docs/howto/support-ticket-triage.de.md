@@ -27,7 +27,7 @@ Referenz: T-1001 betrifft die Abrechnung, mittlere Priorität. T-1002 ist techni
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil. Für diesen Versuch ist keine Capability nötig.
-2. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+2. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You triage inbound support tickets for a small SaaS product.
@@ -63,7 +63,7 @@ curl -sS -X POST "$URL" \
   --data-raw "$BODY"
 ```
 
-Wiederholen Sie das für T-1002 und T-1003. Jede angenommene Zustellung antwortet mit `202`, also angenommen, nicht fertig. Die ausgelösten Runs lesen Sie in **Activity** oder in der eigenen Konversation des Triggers unter **Routinen** (Routines).
+Wiederholen Sie das für T-1002 und T-1003. Jede angenommene Zustellung antwortet mit `202`, also angenommen, nicht fertig. Die ausgelösten Runs lesen Sie in **Aktivität** (Activity) oder in der eigenen Konversation des Triggers unter **Routinen** (Routines).
 
 ## Das Ergebnis prüfen { #check-the-result }
 

@@ -24,7 +24,7 @@ entscheidet nur, wo ein Chat anfängt.
 
 ## Aufgabentabelle und automatische Verfolgung { #task-table-and-automatic-tracking }
 
-**Task table** erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
+**Aufgabentabelle** (Task table) erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
 
 Für ein neues Aufgabenboard brauchst du `tables:create` und `tables:edit`.
 Um die automatische Verfolgung einzurichten, musst du das Projekt nutzen,
@@ -367,7 +367,7 @@ Prüfung eines gespeicherten Projekts um höchstens 10 ms verlängert.
 ## Workflow runs { #workflow-runs }
 
 Arbeit, die über eine App in einer Aufgabe dieses Projekts getan wurde - einer
-[App-Aufgabe](artifacts.md#app-tasks) -, steht unter **Workflow runs**, die neueste
+[App-Aufgabe](artifacts.md#app-tasks) -, steht unter **Workflow-Läufe** (Workflow runs), die neueste
 Aktivität zuerst, mit der App, der Person, die die Aufgabe begonnen hat, und ihrem
 Status. Eingrenzen lässt sich nach Status, nach Workflow und nach den Tagen, an denen
 die Aufgabe aktiv war.
@@ -377,7 +377,7 @@ wann gestartet hat, einer Wiederholung als solcher markiert und der ersten Zeile
 Fehlers.
 
 Ein Run, dessen Ergebnisse nicht gespeichert werden konnten, sagt warum, und
-**Save again** speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
+**Erneut speichern** (Save again) speichert sie als die Person, die es drückt, wenn sie das Projekt nutzen
 darf. Darunter stehen die Dateien, die sie bekam, wie viele Antworten die Seite
 gespeichert hat, und was die Runs geliefert haben, jeweils als eigene Datei des Projekts
 geöffnet. **Open in** führt zurück zur App mit der offenen Aufgabe. Ihr Ersteller oder
@@ -390,7 +390,7 @@ Workflow nutzte. Wer das Projekt ansehen darf, liest den Tab.
 
 ## Graphansicht { #graph-view }
 
-Wähle im Dateiexplorer **Graph view**, um verknüpfte Markdown-Notizen zu erkunden.
+Wähle im Dateiexplorer **Graphansicht** (Graph view), um verknüpfte Markdown-Notizen zu erkunden.
 Die Ansicht funktioniert für gemeinsame Projektdateien, Sandbox-Workspaces und
 einen freigegebenen Desktop-Ordner. Jeder Ort hat seinen eigenen Graphen;
 lokale Notizen werden nicht hochgeladen.
@@ -427,13 +427,13 @@ Dateinamen, Titel oder Aliase; doppelte Namen bleiben unaufgelöst. Markdown-Lin
 sind relativ zur Notiz. Codebeispiele und HTML-Kommentare werden ignoriert.
 
 Suche nach Titeln, Pfaden, Aliasen oder Tags. Wähle einen Knoten für seine Links,
-Rückverweise und unaufgelösten Verweise; **Open note** öffnet die Notiz. Gemeinsame
-Projektdateien behalten **Edit file** und bestehende Berechtigungen. Die Tasten
+Rückverweise und unaufgelösten Verweise; **Notiz öffnen** (Open note) öffnet die Notiz. Gemeinsame
+Projektdateien behalten **Datei bearbeiten** (Edit file) und bestehende Berechtigungen. Die Tasten
 steuern den Zoom, Ziehen auf leerem Hintergrund verschiebt den Graphen. Die
 Notizliste lässt sich auch mit der Tastatur bedienen.
 
 Die Ansicht liest Dateien alle 30 Sekunden, solange sie geöffnet ist, bei
-Fensterfokus oder mit **Refresh**. Agenten aktualisieren Notizen und Links ohne
+Fensterfokus oder mit **Aktualisieren** (Refresh). Agenten aktualisieren Notizen und Links ohne
 HTML neu zu erzeugen. Apps aktualisieren bereits Tabellen- und Workflow-Log-Bindings,
 haben aber kein Workspace-Datei-Binding; dieser Graph liest Notizen direkt. Eine
 Graphaktualisierung startet keinen Agenten zur Prüfung von Fakten oder Quellen.

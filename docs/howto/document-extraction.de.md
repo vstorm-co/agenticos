@@ -106,7 +106,7 @@ Jede Gesamtsumme ist Zwischensumme plus 21 % Steuer, sodass sich eine falsche Su
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie in der **Toolbox** **Sandbox**. Wählen Sie **Container**, Ihre Sandbox-Verbindung und die Runtime `workbench`.
 3. Legen Sie Budget und Schrittlimit fest. Drei kurze PDFs lesen und eine CSV schreiben sind eine Handvoll Tool-Aufrufe.
-4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You extract structured data from attached invoices.
@@ -153,7 +153,7 @@ Den Text eines PDFs auf der Runtime `workbench` zu lesen, führt `lit` oder `pdf
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
 - **Der Agent rät ein Datum für INV-1003.** Die Instruktionen sagen, die Zelle leer zu lassen und die Lücke zu nennen. Wenn er trotzdem eines einträgt, ergänzen Sie "do not infer a date from context" und testen Sie erneut mit derselben Datei.
-- **Der Run hält nach dem Lesen der Dateien an.** Er wartet auf die `execute`-Genehmigung für `lit` oder `pdftotext`. Öffnen Sie den Chat oder **Approvals** unter **Activity**. Er kann in derselben Runde zweimal parken; siehe den festgehaltenen Run oben.
+- **Der Run hält nach dem Lesen der Dateien an.** Er wartet auf die `execute`-Genehmigung für `lit` oder `pdftotext`. Öffnen Sie den Chat oder **Freigaben** (Approvals) unter **Aktivität** (Activity). Er kann in derselben Runde zweimal parken; siehe den festgehaltenen Run oben.
 - **`read_file` schlägt bei einem Pfad fehl, den `lit` gerade geschrieben hat.** `execute` kann überall im Container schreiben, auch außerhalb von `/workspace`, aber `read_file` ist auf den Workspace beschränkt. Lassen Sie den Agent direkt in die Ausgabe des Befehls parsen oder die `-o`-Datei von `lit` im Workspace schreiben, nicht in `/tmp`.
 - **Eine Summe weicht um den Steuerbetrag ab.** Prüfen Sie, ob der Agent die auf der Rechnung gedruckte Summe gelesen oder selbst eine berechnet hat. Ein so kleines Beispiel sollte nie eine Neuberechnung brauchen, und eine Abweichung bedeutet meist eine falsch gelesene Position.
 - **Die CSV hat jedes Mal andere Spalten.** Die Instruktionen nennen sie genau. Wenn das Modell die Reihenfolge trotzdem ändert oder eine Spalte hinzufügt, geben Sie sie als wörtliche Kopfzeile statt in Prosa an.

@@ -17,7 +17,7 @@ Zbuduj agenta, który bada organizację i pisze jednostronicowy brief przed rozm
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Web search** (metoda DuckDuckGo) i **Read web pages**.
+2. W **Narzędzia** (Toolbox) włącz **Web search** (metoda DuckDuckGo) i **Czytanie stron** (Read web pages).
 3. Ustaw budżet i limit kroków na czas próby. Zapisany run użył 20 kroków i kosztował około 0,26 USD.
 4. Wpisz poniższe instrukcje, a potem **Publish**.
 

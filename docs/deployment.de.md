@@ -206,7 +206,7 @@ Eine vorhandene Sitzung ohne bestätigte MFA kann den Authenticator einrichten. 
 
 Die Benutzerliste der Installation und die Mitgliederliste für Organisationsadministratoren zeigen den lokalen Authenticator und eine frühere OIDC-MFA-Bestätigung. Das OIDC-Abzeichen enthält die letzte Bestätigung. Für die Zugriffskontrolle zählt die aktuelle Sitzung.
 
-Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Finish setup** im Dashboard **Require two-step verification** an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
+Das Einrichtungsgespräch des Administrators und der Start eines Mitglieds fragen nicht nach einem Authenticator; stattdessen bietet die Liste **Einrichtung abschließen** (Finish setup) im Dashboard **Zwei-Schritt-Verifizierung verlangen** (Require two-step verification) an. Die Einrichtungsphasen für Deployment und Organisation behalten ihre Richtlinienschritte: Installationsadministratoren legen die Vorgabe im Schritt für den Zugang fest, Organisationsadministratoren in den Arbeitsbereichseinstellungen. Beide können dort ihren Authenticator einrichten, bevor sie die Vorgabe ändern.
 
 ## Wer sich registrieren darf { #who-may-register }
 
@@ -229,8 +229,7 @@ eigenen Satz der Richtlinie, denselben, den das Registrierungsformular zeigt.
 Das Einrichtungsgespräch des Anwendungsadministrators ändert `open` in
 `invite_only`, wenn sich seine letzte Runde öffnet, solange die Deployment-Phase
 noch nicht abgeschlossen ist, damit ein so eingerichtetes Deployment nicht
-standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Finish
-setup** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
+standardmäßig Fremde aufnimmt. **Decide who can join** in der Liste **Einrichtung abschließen** im Dashboard führt zu **Admin → Deployment → Zugang und Konten**, wo sich
 der Modus zurückstellen lässt. Ein Deployment, dessen Administrator die
 Deployment-Phase schon vorher abgeschlossen hat, behält seinen Modus.
 
@@ -974,9 +973,9 @@ und den Grund, listet die lebenden Worker und den nächsten Termin jedes
 Zeitplans. Darunter stehen die Jobs, neueste zuerst, gefiltert nach Zustand und
 Pool, jeder mit seinen Versuchen und dem Fehler, mit dem er zuletzt endete.
 
-Unter den Zählern zeigt **Activity** als Diagramm, was in den letzten 24
+Unter den Zählern zeigt **Aktivität** (Activity) als Diagramm, was in den letzten 24
 Stunden oder 7 Tagen beendet wurde, gestapelt danach, wie es endete, daneben
-die längste Wartezeit eines jetzt fälligen Jobs. **By kind** nennt für jede
+die längste Wartezeit eines jetzt fälligen Jobs. **Nach Art** (By kind) nennt für jede
 Art die Menge, die Toten, die Laufzeit im Median und im 95. Perzentil und wie
 lange ihre Jobs auf einen Worker warteten: Eine wachsende Wartezeit sagt, dass
 einem Pool Worker fehlen. Das Dashboard des Deployments zeigt denselben Tag als
@@ -988,8 +987,8 @@ Drei Aktionen, jede mit dem Handelnden auditiert:
   Dokument-Ingest wird abgelehnt: seine Parse-Kopie ist mit ihm gegangen, also
   wiederholen Sie das Dokument aus seiner Wissensbasis, die die gespeicherte Datei
   erneut parst.
-- **Cancel** zieht einen Job zurück, den noch niemand begonnen hat.
-- **Resume** lässt die Worker eine pausierte Art wieder abholen.
+- **Abbrechen** (Cancel) zieht einen Job zurück, den noch niemand begonnen hat.
+- **Fortsetzen** (Resume) lässt die Worker eine pausierte Art wieder abholen.
 
 Eine Art pausiert der Schutzschalter des Workers: Ihre Jobs haben ihren Worker
 `WORKER_BREAKER_DEATHS`-mal in Folge umgebracht, meist ein Dokument, dessen

@@ -63,7 +63,7 @@ curl -sS -X POST "$URL" \
   --data-raw "$BODY"
 ```
 
-Powtórz dla T-1002 i T-1003. Każda przyjęta dostawa odpowiada `202`, czyli „przyjęto”, a nie „zakończono”. Uruchomione runy przeczytasz w **Activity** albo w rozmowie samego triggera w **Rutyny** (Routines).
+Powtórz dla T-1002 i T-1003. Każda przyjęta dostawa odpowiada `202`, czyli „przyjęto”, a nie „zakończono”. Uruchomione runy przeczytasz w **Aktywność** (Activity) albo w rozmowie samego triggera w **Rutyny** (Routines).
 
 ## Sprawdź wynik { #check-the-result }
 

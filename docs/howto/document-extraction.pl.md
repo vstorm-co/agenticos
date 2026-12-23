@@ -104,7 +104,7 @@ Każda suma brutto to netto plus 21% podatku, więc błędną sumę da się spra
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Sandbox**. Wybierz **Container**, swoje połączenie sandboksa i runtime `workbench`.
+2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`.
 3. Ustaw budżet i limit kroków. Przeczytanie trzech krótkich PDF-ów i zapisanie jednego CSV to kilka wywołań narzędzi.
 4. Wpisz poniższe instrukcje, a potem **Publish**.
 
@@ -129,7 +129,7 @@ Załącz `INV-1001.pdf`, `INV-1002.pdf` i `INV-1003.pdf` do nowej rozmowy i wyś
 Extract the invoice data from these three files into invoices.csv, with one row per invoice.
 ```
 
-Odczytanie tekstu PDF-a na runtime'ie `workbench` uruchamia `lit` albo `pdftotext` przez `execute`, które prosi o zatwierdzenie tak samo jak polecenie powłoki w [Zamień CSV na wykres, który możesz sprawdzić](csv-chart.md#run-it). Przeczytaj polecenie, a potem **Approve**. Samo zapisanie CSV nie wymaga zatwierdzenia. Agent może w tej samej turze zaparkować na `execute` więcej niż raz. Jednym z możliwych przebiegów jest pierwsza próba, która zapisuje wynik `lit` do pliku poza workspace'em, i druga, która wypisuje go od razu na wyjście polecenia. Zobacz zapisany run poniżej.
+Odczytanie tekstu PDF-a na runtime'ie `workbench` uruchamia `lit` albo `pdftotext` przez `execute`, które prosi o zatwierdzenie tak samo jak polecenie powłoki w [Zamień CSV na wykres, który możesz sprawdzić](csv-chart.md#run-it). Przeczytaj polecenie, a potem **Zatwierdź** (Approve). Samo zapisanie CSV nie wymaga zatwierdzenia. Agent może w tej samej turze zaparkować na `execute` więcej niż raz. Jednym z możliwych przebiegów jest pierwsza próba, która zapisuje wynik `lit` do pliku poza workspace'em, i druga, która wypisuje go od razu na wyjście polecenia. Zobacz zapisany run poniżej.
 
 ## Sprawdź wynik { #check-the-result }
 
@@ -153,7 +153,7 @@ Otwórz `invoices.csv` z workspace'u i sprawdź go bezpośrednio. Odpowiedź, kt
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
 - **Agent zgaduje datę dla INV-1003.** Instrukcje każą zostawić komórkę pustą i nazwać brak. Jeśli i tak ją uzupełnia, dopisz „do not infer a date from context” i przetestuj ponownie z tym samym plikiem.
-- **Run zatrzymuje się po przeczytaniu plików.** Czeka na zatwierdzenie `execute` dla `lit` albo `pdftotext`. Otwórz czat albo **Approvals** w **Activity**. W tej samej turze może zaparkować dwa razy; zobacz zapisany run powyżej.
+- **Run zatrzymuje się po przeczytaniu plików.** Czeka na zatwierdzenie `execute` dla `lit` albo `pdftotext`. Otwórz czat albo **Approvals** w **Aktywność** (Activity). W tej samej turze może zaparkować dwa razy; zobacz zapisany run powyżej.
 - **`read_file` nie działa na ścieżce, którą właśnie zapisał `lit`.** `execute` może pisać w dowolnym miejscu kontenera, także poza `/workspace`, ale `read_file` jest ograniczone do workspace'u. Niech agent wypisuje wynik parsowania na wyjście polecenia albo zapisuje plik `-o` z `lit` w workspace'ie, a nie w `/tmp`.
 - **Suma różni się o kwotę podatku.** Sprawdź, czy agent przeczytał sumę wydrukowaną na fakturze, czy przeliczył ją sam. Tak mały przykład nigdy nie powinien wymagać przeliczania, a rozbieżność zwykle oznacza źle odczytaną pozycję.
 - **CSV za każdym razem ma inne kolumny.** Instrukcje nazywają je dokładnie. Jeśli model nadal zmienia kolejność albo dodaje kolumnę, podaj je jako dosłowną linię nagłówka, a nie prozą.

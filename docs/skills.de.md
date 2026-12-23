@@ -55,7 +55,7 @@ kein Pull Request, kein Entwickler.
 
 Im Agent Builder öffnet **Skills → New skill** die Erstellung direkt im Fähigkeitspanel. Beim Speichern entsteht ein Bibliothekseintrag, der dem aktuellen Entwurf zugeordnet wird; zugleich wird die Fähigkeit Skills aktiviert. Das Veröffentlichen bleibt ein eigener Schritt. Du brauchst Bearbeitungsrechte für den Agenten und `skills:create` zum Erstellen des Skills.
 
-Wenn du in **New skill** Dateien anhängst, sendet die Konsole die Anweisungen und Dateien gemeinsam an `POST /skills/with-files`. Die erste Version enthält alle Dateien. Lehnt der Server eine Datei ab, wird kein Skill erstellt. Spätere Änderungen an den Dateien erfordern Bearbeitungsrechte für diesen Skill.
+Wenn du in **Neuer Skill** (New skill) Dateien anhängst, sendet die Konsole die Anweisungen und Dateien gemeinsam an `POST /skills/with-files`. Die erste Version enthält alle Dateien. Lehnt der Server eine Datei ab, wird kein Skill erstellt. Spätere Änderungen an den Dateien erfordern Bearbeitungsrechte für diesen Skill.
 
 ## Ein vollständiges Skill-Paket importieren { #importing-a-package }
 
@@ -269,7 +269,7 @@ Niemand sonst kann ihn auflisten oder öffnen:
 - **Vor dem Anwenden testen (optional)** prüft die Änderung an den Agents der Linie.
   Das Ergebnis zeigt Regressionen und nicht geprüfte Agents vor der Entscheidung.
   Siehe [Eine Änderung auf jedem Agent prüfen](#checking-a-change-on-every-agent).
-- **Discard** behält den Eintrag. Ein Agent, der wiederholt dieselbe Änderung
+- **Verwerfen** (Discard) behält den Eintrag. Ein Agent, der wiederholt dieselbe Änderung
   vorschlägt, sagt jemandem etwas über den Skill, und eine gelöschte Zeile macht
   das unsichtbar.
 
@@ -529,7 +529,7 @@ Ein Skill, der schon vor den Versionen existierte, hat eine Version, v1: Text un
 Dateien zu dem Zeitpunkt, als die Versionierung begann. Davor wurde nichts
 festgehalten.
 
-**Restore** holt eine frühere Version als neue Version zurück. So bleibt die
+**Wiederherstellen** (Restore) holt eine frühere Version als neue Version zurück. So bleibt die
 History vollständig, und die neue Version sagt, aus welcher sie stammt.
 
 Eine Bearbeitung wird gegen die Version gespeichert, die die bearbeitende Person
@@ -592,7 +592,7 @@ main“ zählt die Main-Versionen danach, die geändert haben, was der Skill sag
 Denselben Text erneut wiederherzustellen ist keine Änderung, und ist main zu dem
 Text zurückgekehrt, den er liest, liegt er gar nicht zurück.
 
-**Change version** verschiebt einen Agent auf main, eine Main-Version oder einen
+**Version ändern** (Change version) verschiebt einen Agent auf main, eine Main-Version oder einen
 Fork, und das ist eine Änderung am Agent. Ob der Agent den Skill selbst nutzt,
 ergibt sich aus seinem Entwurf, wie der Builder ihn zeigt; einen Skill, den nur
 einer seiner Spezialisten bindet, ändert man im Builder. Mit dem Recht, ihn zu
@@ -1002,7 +1002,7 @@ für Sie an und ändert nichts, bevor Sie annehmen.
 
 Ein Schritt, der nicht laufen kann - sein Helfer ist archiviert oder nicht
 erreichbar, oder die übergebenen Belege sind weg -, schlägt mit dem Grund in der
-Sitzung fehl, und **Retry this step within the spending limit** führt ihn erneut
+Sitzung fehl, und **Schritt innerhalb des Limits wiederholen** (Retry this step within the spending limit) führt ihn erneut
 aus, als die Person, die es erneut versucht, sobald das behoben ist. Ein Schritt
 über dem Ausgabenlimit hält bei seinem Budget an. Keiner wird von selbst erneut
 gestellt.
@@ -1243,9 +1243,9 @@ die Bindung zu entfernen, oder binden Sie eine andere Version.
 
 Der Assistent kann **Ein Skill wäre sinnvoll** vorschlagen, wenn ein wiederverwendbarer Ablauf in mindestens drei verschiedenen Quellantworten vorkommt. Jede Textstelle muss in der Antwort selbst stehen; Kommentare allein belegen keinen wiederholten Ablauf. Die Karte zeigt Name, Beschreibung, vollständigen Inhalt, Begründung und geprüfte Belege. Eine Evaluation bindet einen temporären Skill nur an den Kandidaten: Sie erstellt weder einen Skill-Datensatz noch eine veröffentlichte Version.
 
-**Accept** erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Undo** entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
+**Annehmen** (Accept) erstellt den privaten Skill und bindet ihn in derselben Transaktion an den Draft des Agenten. Dafür sind `skills:create` und Bearbeitungszugriff auf den Agenten nötig. Ohne Erstellungsrecht bleibt der Vorschlag lesbar und prüfbar; die deaktivierte Annahme erklärt den Grund. **Dismiss** erstellt nichts. **Rückgängig** (Undo) entfernt die Bindung und behält den unabhängigen Skill. Erneutes Annehmen verwendet ihn nur bei unverändertem Namen und Inhalt. Skills enthalten Anweisungen und gewähren keine Tools. Zusätzlicher Tool-Zugriff benötigt eigene Richtlinienprüfungen; schreibende Tools erfordern eine Freigabe.
 
-Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er steht mit vollständigem Text unter **weitere Ideen warten auf Ihre Entscheidung**. **Create skill** öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Create skill** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
+Ein Ablauf aus weniger als drei verschiedenen Antworten wird nicht als Vorschlag aufgenommen. Er steht mit vollständigem Text unter **weitere Ideen warten auf Ihre Entscheidung**. **Skill erstellen** (Create skill) öffnet eine Vorschau: Name, Beschreibung und Inhalt lassen sich bearbeiten, und ein Hinweis nennt, auf wie vielen Antworten er beruht. **Skill erstellen** in der Vorschau legt den Skill in der Bibliothek an und bindet ihn an den Entwurf des Agenten, nie an eine veröffentlichte Version. Dafür gelten dieselben Berechtigungen wie für Accept, und es gibt keinen Modellaufruf. Ein zweiter Klick liefert den bereits erstellten Skill.
 
 Die Kostenschätzung berücksichtigt den vollständigen vorgeschlagenen Inhalt für jede Kandidatenantwort und bestätigende Wiederholungen zusätzlich zum historischen Antwortpreis.
 

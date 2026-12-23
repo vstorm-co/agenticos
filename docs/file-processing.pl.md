@@ -179,7 +179,7 @@ Agent bez workspace'u nie ma gdzie go rozpakować. Model dowiaduje się, że nie
 może otworzyć archiwum, i nie dostaje listy elementów, bo lista ścieżek
 pozwoliłaby mu odpowiadać na pytania o kod, którego nie może przeczytać.
 
-Żeby wydobyć pliki z powrotem, panel **Files** w czacie oferuje każdy folder i
+Żeby wydobyć pliki z powrotem, panel **Pliki** (Files) w czacie oferuje każdy folder i
 cały workspace jako `.zip` — zob.
 [Sandbox: pobieranie folderu](sandbox.md#downloading-a-folder-as-a-zip).
 
@@ -1232,7 +1232,7 @@ adresów, bo żaden zapisany wynik nie musi się z nim zgadzać.
 Wpis katalogu `openai_compatible`, widoczny jako **Custom (OpenAI-compatible)**, nie
 wymienia żadnych modeli. Embeduje przez dowolny endpoint zgodny z OpenAI, który
 organizacja rejestruje jako **połączenie usługi** (Knowledge → Integrations →
-**Add server**, styl API *OpenAI-compatible*), a model wpisuje się jako dowolny tekst.
+**Dodaj serwer** (Add server), styl API *OpenAI-compatible*), a model wpisuje się jako dowolny tekst.
 Połączenie może nieść klucz z vaultu organizacji (przeznaczenie `openai_compatible`):
 klucz może mieć tylko połączenie należące do organizacji, a przypięcie klucza
 użycza go każdej kolekcji na tym połączeniu, więc jego wybór wymaga `secrets:view`
@@ -1281,7 +1281,7 @@ Co robi Test:
   klucza albo podpięcie kolejnej bazy wiedzy do połączenia go unieważnia. Serwer nie
   testuje ponownie przy zapisie, więc zapis nic nie kosztuje.
 
-**Save without testing** wysyła `unverified: true` po potwierdzeniu. Jest zapisywane w
+**Zapisz bez testu** (Save without testing) wysyła `unverified: true` po potwierdzeniu. Jest zapisywane w
 audycie jako `knowledge_base.embedding_changed_unverified` albo
 `service_connection.updated_unverified`, z poprzednimi i nowymi ustawieniami, które nie
 są sekretne. Nie ma cofnięcia i nic poza wpisem audytu nie jest przechowywane. Przeniesienie
@@ -2025,10 +2025,10 @@ przez synchronizację — jest odrzucany z 400, zamiast być przestawiony na
 Własne ustawienia kolekcji są pod **Edit** w nagłówku jej strony: nazwa,
 provider embeddingów, klucz i adres (model zostaje taki jak przy tworzeniu, a
 zmiana jest najpierw testowana) oraz sposób parsowania dokumentów. Kto może ją
-przeszukiwać, jest pokazane, ale niezmienne; **Share** daje dostęp osobom i grupom. **Upload with different
-settings…** w menu przycisku **Upload** ustawia zmiany tylko dla kolejnych
+przeszukiwać, jest pokazane, ale niezmienne; **Share** daje dostęp osobom i grupom.
+**Prześlij z innymi ustawieniami…** (Upload with different settings…) w menu przycisku **Wgraj** (Upload) ustawia zmiany tylko dla kolejnych
 uploadów i zostawia kolekcję bez zmian. Administrator wdrożenia, tworząc
-kolekcję, widzi też **Every organization (deployment-wide)**: kolekcję app-scoped,
+kolekcję, widzi też **Każda organizacja (całe wdrożenie)** (Every organization (deployment-wide)): kolekcję app-scoped,
 która może wskazywać tylko połączenia całego wdrożenia i providerów bez klucza.
 
 W konsoli nieudany dokument ma ikonę ponowienia obok **Failed** dla każdego, kto
@@ -2039,15 +2039,15 @@ Ponowienie jest odrzucane, gdy obecny parser nie czyta już formatu pliku, a
 dokument zachowuje swoje ustawienia. Ponowienie zastępuje tylko to, co zostawiła
 jego własna nieudana próba; inny upload tego samego pliku zostaje na liście.
 
-Zmiany oczekujące dla kolejnych uploadów (**Upload with different settings…** w menu przycisku **Upload**, potem **Apply**)
+Zmiany oczekujące dla kolejnych uploadów (**Upload with different settings…** w menu przycisku **Wgraj**, potem **Zastosuj** (Apply))
 dotyczą też ponowienia, zamiast tych, z którymi plik został przesłany. Gdy żadne
-nie czekają - po **Revert** - ponowienie czyta z samymi ustawieniami kolekcji.
+nie czekają - po **Cofnij** (Revert) - ponowienie czyta z samymi ustawieniami kolekcji.
 
 Przez API `POST /rag/documents/{id}/retry` bez treści zachowuje zmiany, z
 którymi plik został przesłany; `ingestion_override` w treści je zastępuje, a
 pusty oznacza same ustawienia kolekcji. Ponowienie nigdy nie zastępuje innego
 uploadu tego samego pliku, nawet gdy pierwotny upload prosił o zastąpienie: do
-tego prześlij plik ponownie z `replace=true`. **Revert** w banerze usuwa oczekujące zmiany.
+tego prześlij plik ponownie z `replace=true`. **Cofnij** w banerze usuwa oczekujące zmiany.
 
 Ponowienie odrzuca też dokument organizacji nieprzypisany do żadnej bazy wiedzy: jego
 chunki zostałyby zapisane dla całego wdrożenia, gdzie baza organizacji, która go

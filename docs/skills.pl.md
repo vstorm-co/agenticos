@@ -54,7 +54,7 @@ południu. Bez deployu, bez pull requesta, bez inżyniera.
 
 W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Potrzebujesz prawa do edycji agenta i uprawnienia `skills:create` do utworzenia skilla.
 
-Gdy dodajesz pliki w oknie **New skill**, konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
+Gdy dodajesz pliki w oknie **Nowy skill** (New skill), konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
@@ -253,7 +253,7 @@ kto ma `skills:create`. Nikt inny nie może jej zobaczyć na liście ani otworzy
 - **Przetestuj przed zastosowaniem (opcjonalnie)** sprawdza zmianę na agentach tej
   linii. Wynik pokazuje regresje i agentów, których nie udało się sprawdzić,
   przed ostateczną decyzją. Zobacz [Sprawdzanie zmiany na każdym agencie](#checking-a-change-on-every-agent).
-- **Discard** zachowuje zapis. Agent proponujący w kółko tę samą zmianę mówi
+- **Odrzuć** (Discard) zachowuje zapis. Agent proponujący w kółko tę samą zmianę mówi
   komuś coś o skillu, a usunięty wiersz czyni to niewidocznym.
 
 !!! warning "Decyzja o propozycji jest ostateczna"
@@ -298,7 +298,7 @@ agentów. Decyzja wskazuje wersję zmiany, którą przeczytałeś: zmiana przepi
 od tego czasu - przez późniejszą turę albo nową prośbę - jest odrzucana z
 komunikatem „The proposal changed since you opened it”, a z dwóch decyzji
 podjętych naraz liczy się tylko jedna. Skill, który agent napisał od zera, nie ma
-jeszcze agentów, więc **Apply** tworzy go od razu.
+jeszcze agentów, więc **Zastosuj** (Apply) tworzy go od razu.
 
 ## Sprawdzanie zmiany na każdym agencie { #checking-a-change-on-every-agent }
 
@@ -480,7 +480,7 @@ pliku, odświeżenie z biblioteki oraz zastosowana zmiana z workspace agenta alb
 [asystenta authoringu](authoring.md#skills). Sama nowa kategoria jej nie tworzy, bo
 żaden agent jej nie czyta.
 
-**History** na stronie skilla pokazuje wersje od najnowszej. Przy każdej widać, co
+**Historia** (History) na stronie skilla pokazuje wersje od najnowszej. Przy każdej widać, co
 ją utworzyło (`backfill`, `created`, `edit`, `resources`, `library`, `workspace`,
 `improve`, `restore`, `catch_up` albo `from_fork`) i kiedy, a temu, kto może widzieć członków organizacji,
 także kto ją zapisał. Wersja zachowuje swoje pliki takie, jakie były, więc
@@ -489,7 +489,7 @@ późniejsza zmiana pliku nie zmienia wcześniejszej wersji.
 Skill, który istniał przed wersjami, ma jedną wersję, v1: treść i pliki z chwili,
 gdy wersjonowanie się zaczęło. Nic wcześniejszego nie zostało zapisane.
 
-**Restore** przywraca wcześniejszą wersję jako nową wersję, więc historia zostaje
+**Przywróć** (Restore) przywraca wcześniejszą wersję jako nową wersję, więc historia zostaje
 kompletna, a nowa wersja mówi, z której pochodzi.
 
 Edycja zapisuje się względem wersji, którą edytujący przeczytał. Jeśli ktoś w tym
@@ -545,7 +545,7 @@ roboczej, jest oznaczony osobno. Agentów, których nie widzisz, strona tylko li
 przywrócenie tego samego tekstu nie jest zmianą, a gdy main wróci do treści, którą
 agent czyta, agent nie jest w tyle wcale.
 
-**Change version** przesuwa jednego agenta na main, wersję main albo fork, i jest to
+**Zmień wersję** (Change version) przesuwa jednego agenta na main, wersję main albo fork, i jest to
 zmiana agenta. To, czy agent używa skilla sam, wynika z jego wersji roboczej, tak
 jak pokazuje ją Builder; skill, który wiąże tylko jeden z jego specjalistów, zmienia
 się w Builderze. Z prawem publikacji najnowszy opublikowany spec agenta, w którym
@@ -597,7 +597,7 @@ które main zostawił w tyle. Przez API:
 opiera, najnowszą wersję forka i najnowszą wersję main. Fragment zmieniony tylko po
 jednej stronie bierze tekst tej strony, a fragment zmieniony po obu stronach tak samo
 jest brany raz. Fragment zmieniony po obu stronach różnie to konflikt, dla którego
-model proponuje jeden tekst. Na kroku **Changes** osoba może przepisać każdy
+model proponuje jeden tekst. Na kroku **Zmiany** (Changes) osoba może przepisać każdy
 fragment, także propozycję modelu (`GET …/improvements/{run_id}/merge`, a potem
 `PATCH …/merge/description` albo `…/merge/parts/{index}`). Dla pliku zmienionego po
 obu stronach różnie osoba wybiera jedną stronę (`PATCH …/merge/files`); model nigdy
@@ -924,7 +924,7 @@ nie zaakceptujesz.
 
 Krok, który nie może się wykonać - jego helper jest zarchiwizowany albo poza
 zasięgiem, albo zniknęły dowody, które dostał - kończy się błędem z powodem
-zapisanym w sesji, a **Retry this step within the spending limit** wykonuje go
+zapisanym w sesji, a **Ponów ten krok w ramach limitu** (Retry this step within the spending limit) wykonuje go
 ponownie, jako osoba, która ponawia, gdy przyczyna zostanie usunięta. Krok ponad
 limitem wydatków zatrzymuje się na budżecie. Żaden nie jest ponawiany sam.
 
@@ -1147,9 +1147,9 @@ aby usunąć przypisanie, albo przypisz inną wersję.
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Cofnij** (Undo) usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
-Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
+Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Utwórz skill** (Create skill) otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Utwórz skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 
 Szacowany koszt uwzględnia pełną proponowaną treść dla każdej odpowiedzi kandydata i jej powtórzeń potwierdzających, oprócz historycznego kosztu odpowiedzi.
 

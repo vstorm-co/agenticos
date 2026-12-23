@@ -26,7 +26,7 @@ Summary format: short bullet points, not paragraphs
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Memory**, **Date and time** i **Past conversations**. Dodaj **Web search**, jeśli brief poniżej ma coś wyszukiwać; sprawdzenia tutaj tego nie wymagają.
+2. W **Narzędzia** (Toolbox) włącz **Memory**, **Data i godzina** (Date and time) i **Poprzednie rozmowy** (Past conversations). Dodaj **Web search**, jeśli brief poniżej ma coś wyszukiwać; sprawdzenia tutaj tego nie wymagają.
 3. Ustaw budżet i limit kroków na czas próby. Zapisane runy używały 5–15 kroków i kosztowały około 0,01–0,04 USD każdy.
 4. Wpisz poniższe instrukcje, a potem **Publish**.
 
@@ -38,7 +38,7 @@ When asked to forget something, delete the matching note with delete_memory and 
 Never save something the person has not actually told you.
 ```
 
-`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Zawsze pytaj** (Always ask) dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Tool approval required**. Zatwierdź, żeby kontynuować.
+`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Zawsze pytaj** (Always ask) dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Wymagane zatwierdzenie narzędzia** (Tool approval required). Zatwierdź, żeby kontynuować.
 
 ## Uruchom { #run-it }
 

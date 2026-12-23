@@ -37,10 +37,10 @@ Die erste Session baut das Image `workbench`, etwa 2 GB. Rechnen Sie auf einem f
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Aktivieren Sie unter **Toolbox** die Capability **Sandbox**. Wählen Sie **Container**, nicht **Files**: Der Files-Workspace hat keine Shell, daher kann der Agent kein Skript ausführen. Wählen Sie die Verbindung und die Runtime `workbench`, und behalten Sie den Konversations-Scope bei.
-3. Aktivieren Sie **Charts**. Die Capability zeichnet Zahlen, die der Agent bereits hat, sodass das Diagramm zeigt, was das Skript berechnet hat.
+2. Aktivieren Sie unter **Toolbox** die Capability **Sandbox**. Wählen Sie **Container**, nicht **Dateien** (Files): Der Files-Workspace hat keine Shell, daher kann der Agent kein Skript ausführen. Wählen Sie die Verbindung und die Runtime `workbench`, und behalten Sie den Konversations-Scope bei.
+3. Aktivieren Sie **Diagramme** (Charts). Die Capability zeichnet Zahlen, die der Agent bereits hat, sodass das Diagramm zeigt, was das Skript berechnet hat.
 4. Setzen Sie ein Budget und ein Schrittlimit für den Versuch. Der festgehaltene Run brauchte 25 Schritte und kostete etwa 0,11 USD.
-5. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf **Publish**.
+5. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You analyse CSV files the user attaches.
@@ -61,7 +61,7 @@ Sum revenue_eur by month. Return the totals as a table, draw a bar chart of them
 
 Der Anhang wird im Workspace unter `uploads/` abgelegt, und die Nachricht sagt dem Agent, wo. [Dateiverarbeitung](../file-processing.md) beschreibt das Routing.
 
-Wenn der Agent sein Skript ausführen will, zeigt der Chat **Tool approval required**. Einen Shell-Befehl auszuführen ist ein Seiteneffekt, daher genehmigt ihn standardmäßig eine Person. Lesen Sie den Befehl und klicken Sie dann auf **Approve**. Der Run läuft dort weiter, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
+Wenn der Agent sein Skript ausführen will, zeigt der Chat **Tool-Freigabe erforderlich** (Tool approval required). Einen Shell-Befehl auszuführen ist ein Seiteneffekt, daher genehmigt ihn standardmäßig eine Person. Lesen Sie den Befehl und klicken Sie dann auf **Approve**. Der Run läuft dort weiter, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 
@@ -84,9 +84,9 @@ Vergleichen Sie jede Zahl mit den Quellzeilen, nicht mit der Zusammenfassung in 
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Der Agent sagt, er habe keine Shell.** Die Capability verwendet **Files** statt **Container**.
+- **Der Agent sagt, er habe keine Shell.** Die Capability verwendet **Dateien** statt **Container**.
 - **Die erste Runde wartet lange.** Das Image `workbench` wird gebaut. Spätere Sessions verwenden es wieder.
-- **Der Run hält an, nachdem der Agent sein Skript geschrieben hat.** Er wartet auf die Genehmigung von `execute`. Öffnen Sie den Chat oder den Tab **Approvals** in **Activity**.
+- **Der Run hält an, nachdem der Agent sein Skript geschrieben hat.** Er wartet auf die Genehmigung von `execute`. Öffnen Sie den Chat oder den Tab **Freigaben** (Approvals) in **Aktivität** (Activity).
 - **Ein Verbindungsfehler nennt die Sandbox.** Führen Sie `agenticos cmd doctor` aus und prüfen Sie dann die Verbindung unter **Sandboxes**.
 - **Eine Summe ist falsch.** Lesen Sie das Skript, bevor Sie den Prompt ändern. Ein Rechenfehler und eine fehlende Runtime sind verschiedene Probleme, und die Tool-Ergebnisse in Activity zeigen, welches aufgetreten ist.
 

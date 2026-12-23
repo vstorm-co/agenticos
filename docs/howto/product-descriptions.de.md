@@ -66,7 +66,7 @@ compatibility that the source does not state.
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie in der **Toolbox** **Skills** und binden Sie `listing-copy-from-spec`.
-3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You write product listing descriptions from an attached catalogue file.

@@ -56,13 +56,13 @@ każdą odpowiedź, zanim trafi do skrzynki, i tam wybiera, czy ją wysłać, cz
 jako szkic. Zbuduj go w tej kolejności.
 
 1. Trigger **Gmail** ([`trigger.gmail`](../reference/workflow-nodes.md#trigger-gmail))
-   z **Label** `INBOX`. Jego wyjście zawiera `sender`, `subject`, `text`,
+   z **Etykieta** (Label) `INBOX`. Jego wyjście zawiera `sender`, `subject`, `text`,
    `message_id`, `thread_id` i `rfc_message_id`. Skrzynka jest sprawdzana co minutę,
    chyba że w kroku wybierzesz dłuższy odstęp.
 2. **Czy wymaga odpowiedzi?** [`ai.classify`](../reference/workflow-nodes.md#model-steps)
    z trzema kategoriami: `needs_reply`, `fyi` (newslettery, rachunki, powiadomienia,
    podziękowania) i `spam`, z `text` podpiętym z nadawcy, tematu i treści. Ustaw
-   **Minimum confidence**, na przykład `0.7`: mail, co do którego model jest mniej
+   **Minimalna pewność** (Minimum confidence), na przykład `0.7`: mail, co do którego model jest mniej
    pewny, wychodzi portem `unsure`, więc decyduje o nim człowiek, a nie model. Pewność
    modelu to jego własna deklaracja i nie jest skalibrowana, więc wypróbuj próg na
    własnej poczcie za pomocą [ewaluacji](../workflows.md#evals-for-a-model-step) kroku.
@@ -82,7 +82,7 @@ jako szkic. Zbuduj go w tej kolejności.
    włączonym `editable`, `proposal` podpiętym z przygotowanej odpowiedzi, samym mailem
    w `details` i dwoma **wyborami (`choices`)**: `send` (**Send now**) i `draft`
    (**Save as draft**). Zatwierdzający poprawia tekst i naciska przycisk odpowiadający
-   temu, co ma się z nim stać, albo **Reject**.
+   temu, co ma się z nim stać, albo **Odrzuć** (Reject).
 6. **Zapisz ją w skrzynce.** Jedno
    [`mcp.call`](../reference/workflow-nodes.md#mcp-call) na połączeniu Google Workspace
    na każdy wybór:
@@ -100,11 +100,11 @@ jako szkic. Zbuduj go w tej kolejności.
    `user_google_email` uzupełnia serwer działający z `MCP_ENABLE_OAUTH21=true`; w trybie
    single-user podepnij je z adresu skrzynki.
 
-   Wybranie **Create draft** lub **Send message** z grupy Gmail w selektorze kroków pod
+   Wybranie **Utwórz wersję roboczą** (Create draft) lub **Wyślij wiadomość** (Send message) z grupy Gmail w selektorze kroków pod
    triggerem Gmail podpina za Ciebie `thread_id`, `in_reply_to`, a przy wysyłce także `to`;
    `body` podpinasz sam, a każde z nich zmieniasz jak każde podpięcie.
 
-   Ustaw **Ask for approval** obu kroków na **Never**. Człowiek zatwierdził dokładny
+   Ustaw **Ask for approval** obu kroków na **Nigdy** (Never). Człowiek zatwierdził dokładny
    tekst krok wcześniej i inaczej zostałby zapytany drugi raz.
 
 Aby szybko zapisać ślad, dodaj do kroku [szybki log](../workflows.md#quick-log): zapisze
@@ -125,7 +125,7 @@ linię na stronie Logs workflow. Aby zachować ślad w tabeli, dodaj po którym�
 1. Trigger **Outlook** ([`trigger.outlook`](../reference/workflow-nodes.md#trigger-outlook)).
    Jego wyjście zawiera `message_id` i, dla skrzynki współdzielonej, `mailbox`.
 2. Ten sam krok przygotowujący i ten sam edytowalny `human.approval` co wyżej.
-3. **Przygotuj treść odpowiedzi.** Krok **Map fields** ([`data.map`](../reference/workflow-nodes.md#data-map))
+3. **Przygotuj treść odpowiedzi.** Krok **Mapuj pola** (Map fields, [`data.map`](../reference/workflow-nodes.md#data-map))
    buduje jedno pole, `reply_body`, typu `json` z `final` zatwierdzenia:
 
    ```text
@@ -166,15 +166,15 @@ linię na stronie Logs workflow. Aby zachować ślad w tabeli, dodaj po którym�
    `userId` podpięte z `mailbox` triggera).
 
 Po edytowalnym zatwierdzeniu ustaw **Ask for approval** każdego kroku `mcp.call` na
-**Never**. Gdy przed krokiem nic nie zatwierdzono, zostaw wartość domyślną,
-**Before a tool that can change something**. Ta zasada pyta przed każdym narzędziem,
+**Nigdy**. Gdy przed krokiem nic nie zatwierdzono, zostaw wartość domyślną,
+**Przed narzędziem, które może coś zmienić** (Before a tool that can change something). Ta zasada pyta przed każdym narzędziem,
 którego serwer nie oznacza jako tylko do odczytu, więc pyta także przed
 `create-reply-draft` i przed `draft_gmail_message` w Gmailu.
 
 ### Co robi powtórzenie { #what-a-repeat-does }
 
-Żaden z serwerów nie przyjmuje klucza idempotencji, więc zostaw **Idempotency key
-argument** puste w tych krokach. Poniższe sposoby sprawiają, że powtórzenie jest
+Żaden z serwerów nie przyjmuje klucza idempotencji, więc zostaw
+**Argument klucza idempotencji** (Idempotency key argument) puste w tych krokach. Poniższe sposoby sprawiają, że powtórzenie jest
 nieszkodliwe bez niego.
 
 - **Microsoft 365: utwórz, a potem wyślij po identyfikatorze szkicu.** Drugie

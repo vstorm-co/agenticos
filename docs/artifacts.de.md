@@ -546,7 +546,7 @@ eingeschaltet hat.
 
 Der Besitzer, und nur er selbst, bestätigt in der Seitenanzeige. Solange die
 neueste Version wartet, sagt das die Leiste unter dem Titel der Seite, mit
-**Confirm data**: Es öffnet, was die Version teilt und mit wem, und die Bestätigung
+**Daten bestätigen** (Confirm data): Es öffnet, was die Version teilt und mit wem, und die Bestätigung
 trägt einen Fingerabdruck dessen, was genau angezeigt wurde. Wurde die Seite
 dazwischen erneut veröffentlicht oder haben sich ihre Abfragen verschoben, wird
 die Bestätigung abgelehnt, und der Besitzer schaut erneut hin. Das Bestätigen
@@ -559,7 +559,7 @@ Daten weiterhin. Wer einen `edit`-Grant hat, kann das nicht: Ein Grant zum
 Bearbeiten der Seite ist keine Befugnis darüber, wessen Daten sie liest.
 
 **Zurückziehen** nimmt die Einwilligung zurück. Jeder, der die Seite bearbeiten
-darf, nutzt als er selbst **Stop sharing data** im Menü der Seitenanzeige. Jede
+darf, nutzt als er selbst **Daten nicht mehr freigeben** (Stop sharing data) im Menü der Seitenanzeige. Jede
 bisher erteilte Einwilligung wird ungültig, nicht nur die letzte, und die
 automatische Einwilligung schaltet sich aus. Auch jeder `edit_data`-Grant auf der
 Seite fällt auf `edit` zurück, sodass die nächste erneute Veröffentlichung eines
@@ -598,7 +598,7 @@ erreicht, nicht lesen kann.
 
 #### Automatische Einwilligung { #auto-consent }
 
-Der Besitzer kann für eine Seite **Share new versions automatically**
+Der Besitzer kann für eine Seite **Neue Versionen automatisch freigeben** (Share new versions automatically)
 einschalten. Standardmäßig ist es aus, und nur der Besitzer schaltet es als er
 selbst ein, nie ein Agent. Es fragt zuerst: „Any data change your runs make to this
 page, including new tables and columns, reaches everyone who can open it
@@ -693,8 +693,8 @@ Der Besitzer wird in der Konsole und per E-Mail benachrichtigt, wie unter
 **Settings → Notifications** eingestellt („Page requests“). Die
 Benachrichtigung nennt die Seite und den Anfragenden, nie ihre Daten.
 
-Beantwortet werden sie in einem Abschnitt **Requests** des Share-Dialogs, und eine
-Schaltfläche **Requests** in der Leiste der Seitenanzeige zeigt, wie viele warten.
+Beantwortet werden sie in einem Abschnitt **Anfragen** (Requests) des Share-Dialogs, und eine
+Schaltfläche **Anfragen** in der Leiste der Seitenanzeige zeigt, wie viele warten.
 Eine `audience`- oder `access`-Anfrage zu genehmigen, wendet die Sichtbarkeit und
 die Grants an, um die sie gebeten hat, jeweils nur dort, wo es noch erweitert.
 **Es willigt nie in Daten ein**: Hat die Version, die die Zielgruppe ausgeliefert
@@ -720,7 +720,7 @@ nicht, ist die Antwort. Eine Seite, die keine Daten liest, nimmt eine einfache
 
 Ein Mitglied der Organisation, das den Link einer Seite öffnet, die es nicht
 öffnen kann, sieht „You don't have access to this page“, ein Notizfeld und
-**Request access**. Sonst wird nichts preisgegeben: kein Titel, kein Besitzer, kein
+**Zugriff anfragen** (Request access). Sonst wird nichts preisgegeben: kein Titel, kein Besitzer, kein
 Agent. Ein abgemeldeter Besucher oder jemand aus einer anderen Organisation
 bekommt das übliche „nicht gefunden“.
 
@@ -728,18 +728,18 @@ bekommt das übliche „nicht gefunden“.
 
 Eine `version`-Anfrage öffnet dem Besitzer die Seite auf der ausstehenden Version,
 mit ihren echten Daten. Die Leiste sagt, wer die Daten geändert hat, die die Version zeigt,
-mit **Review data change**. Das Panel vergleicht die Seitenabfragen der Version mit
+mit **Datenänderung prüfen** (Review data change). Das Panel vergleicht die Seitenabfragen der Version mit
 der, die die Zielgruppe jetzt sieht, Binding für Binding und in Worten: Felder,
 Filter, Reihenfolge, Limit und verknüpfte Tabellen, hinzugefügt, entfernt oder
 geändert, jeweils markiert als **Shows more**, **Shows less** oder ohne Änderung,
 neue Bindings mit ihrer vollständigen Offenlegung und unveränderte eingeklappt.
 
-Ein Schalter, **What others see**, zeigt die Seite so, wie die Zielgruppe sie hat.
+Ein Schalter, **Das sehen andere** (What others see), zeigt die Seite so, wie die Zielgruppe sie hat.
 Das Panel nennt, wer die Version veröffentlicht hat und wann, und verlinkt auf die
 Unterhaltung, wenn der Besitzer sie öffnen darf. **Approve** bestätigt die Version.
-**Decline** hält die Zielgruppe auf der früheren Version und markiert die Version
+**Ablehnen** (Decline) hält die Zielgruppe auf der früheren Version und markiert die Version
 in ihrem Verlauf als `declined`; eine spätere erneute Veröffentlichung fragt erneut.
-In der Liste Requests bietet eine Versionsanfrage **Review data change**, nicht
+In der Liste Requests bietet eine Versionsanfrage **Datenänderung prüfen**, nicht
 Approve: Sie wird aus der Prüfung heraus bestätigt.
 
 ### Eine Seite aus einem Agent heraus teilen { #sharing-a-page-from-an-agent }
@@ -766,7 +766,7 @@ einige Quellen für diesen Betrachter nicht verfügbar sind. Ein Betrachter, der
 keine davon lesen kann, sieht kein Badge, und auf einer älteren Version gibt es
 ebenfalls keines.
 
-Die Seitenanzeige hat **Refresh**, das die Daten erneut liest und eine Seite, die
+Die Seitenanzeige hat **Aktualisieren** (Refresh), das die Daten erneut liest und eine Seite, die
 `agenticos.onData` verwendet, an Ort und Stelle aktualisiert; der Tooltip der
 Schaltfläche sagt, wann zuletzt gelesen wurde. Daneben liegt ein Menü für die
 automatische Aktualisierung: aus, jede Minute, alle 5 oder 15 Minuten oder jede
@@ -787,7 +787,7 @@ Version, die auf Bestätigung wartet, eine Anfrage zur Prüfung oder Quellen, di
 nicht gelesen werden können. Eine abgelehnte Seite sagt „This page's live data is
 not available to you.“ Ein Leser, dessen Quellen nicht gelesen werden können, sieht,
 wie viele („2 of 3 sources unavailable to you“). Ein Editor sieht außerdem für jede
-Quelle den Grund, mit einem Link **Open the table** zur gebundenen Tabelle.
+Quelle den Grund, mit einem Link **Tabelle öffnen** (Open the table) zur gebundenen Tabelle.
 
 Veröffentlicht ein Agent eine neue Version, während jemand die aktuelle offen hat,
 wechselt die Seitenanzeige beim nächsten Lesen (einer manuellen oder automatischen
@@ -796,7 +796,7 @@ Seite wird neu geladen, mit ihren eigenen Daten. Wer im Versionsmenü eine Versi
 gewählt hat, bleibt bei ihr.
 
 Auf einer älteren Version werden keine Live-Daten gelesen. Die Seitenanzeige sagt
-„Live data only on the current version.“ mit **Open current** und, für einen
+„Live data only on the current version.“ mit **Aktuelle Version öffnen** (Open current) und, für einen
 Editor, **Restore** für diese Version. Eine Wiederherstellung löst die
 Seitenabfragen der Version gegen die Tabellen im heutigen Zustand auf, ist also
 eine neue Abfrage, wenn eine Tabelle sich weiterentwickelt hat, und wartet wie
@@ -931,7 +931,7 @@ Ein Workflow kann nur dann eine Aktion sein, wenn alles Folgende zutrifft:
 - Der veröffentlichende Agent hat ihn in der [Workflows-Capability](reference/capabilities.md#workflows),
   sodass das, was eine Seite starten darf, Teil dessen ist, was der Autor des Agents
   geprüft hat;
-- er ist live (veröffentlicht, nicht archiviert) und startet aus einem **Manual**- oder
+- er ist live (veröffentlicht, nicht archiviert) und startet aus einem **Manuell** (Manual)- oder
   **API**-Trigger;
 - die Person hinter dem Run darf ihn ansehen und ausführen. Einen, den sie nicht darf,
   beantwortet die Plattform, als wäre er nicht gebunden, sodass eine Abweisung nie einen
@@ -1135,7 +1135,7 @@ Arbeit über eine App, mit ihren Antworten, den Dateien, die sie bekam, ihren Ru
 dem, was diese geliefert haben.
 
 Die Leiste über einer Seite mit Aktionen nennt die offene Aufgabe. Ihre Auswahl zeigt die
-zuletzt aktiven Aufgaben, jede mit ihrem Status, und findet jede andere über ihren Namen. **New task** fragt nach
+zuletzt aktiven Aufgaben, jede mit ihrem Status, und findet jede andere über ihren Namen. **Neue Aufgabe** (New task) fragt nach
 ihrem Namen und danach, wo ihre Dateien liegen, und nimmt nichts an:
 
 - **In einem Projekt.** Die Dateien kommen in einen Ordner eines Projekts, das die Person
@@ -1194,7 +1194,7 @@ beendet hat. Das Promise der Seite wird erfüllt, sobald die Lieferung fertig is
 Dateien im Ergebnis oder dem Grund, warum keine kamen.
 
 Eine fehlgeschlagene Lieferung wird in den Ergebnissen der Aufgabe und im Runs-Tab des
-Projekts angezeigt, mit dem Grund. **Save again** speichert die Dateien des Runs erneut als
+Projekts angezeigt, mit dem Grund. **Erneut speichern** (Save again) speichert die Dateien des Runs erneut als
 die Person, die es drückt, wenn sie die Aufgabe fortsetzen darf; der Run läuft nicht noch
 einmal, und das geht, solange die Dateien des Runs aufbewahrt werden. Eine nach einem
 Absturz wiederholte Lieferung findet die Datei, die sie schon geschrieben hat, Byte für
@@ -1265,7 +1265,7 @@ Der Server prüft, dass der Link die Seite öffnet und noch diese Version auslie
 das Formular, das diese Version deklariert, und übergibt ihm die Werte, wie es die eigene
 Seite des Formulars täte: dieselben Felder, dasselbe versteckte Fallenfeld und dasselbe
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. Der Run startet als das Mitglied, das das
-Formular veröffentlicht hat, mit dem Trigger **Form** (`form`), und hält die Seite und
+Formular veröffentlicht hat, mit dem Trigger **Formular** (Form, `form`), und hält die Seite und
 ihre Version fest, die die Schritte als [`source`](workflows.md#from-an-app) lesen.
 
 Niemand wird vorher gefragt, denn das Formular ist so öffentlich wie sein eigener Link. Der
@@ -1323,7 +1323,7 @@ Die Versionsliste erfasst Veröffentlichungen getrennt vom
   Unterhaltung, die auf eine entfernte Version verlinkt, sagt, dass die Version
   nicht mehr aufbewahrt wird, und bietet die neueste an.
 
-**Restore this version** holt eine aufbewahrte Version zurück. Ein Mitglied, das
+**Diese Version wiederherstellen** (Restore this version) holt eine aufbewahrte Version zurück. Ein Mitglied, das
 die Seite bearbeiten darf, öffnet die Version und stellt sie wieder her; das fügt
 eine neue Version mit den Bytes der alten hinzu, sodass die Geschichte behält, was
 passiert ist, und sich die Wiederherstellung genauso rückgängig machen lässt.
@@ -1404,7 +1404,7 @@ sie zu nutzen: das verbindliche Grundgerüst, jede Klasse des Kits, drei Vorlage
 (ein Dashboard, ein Bericht und eine mit `AO.records` gezeichnete Live-Tabelle),
 den Hausstil, Icons statt Emoji und wie man eine Seite mit `read_artifact` ändert.
 Eine neue Organisation bekommt ihn mit den anderen mitgelieferten Skills, eine
-bestehende über `seed-skills`, und der Tab **Page style** der Capability
+bestehende über `seed-skills`, und der Tab **Seitenstil** (Page style) der Capability
 Apps im Builder bietet ihn an. Bearbeiten Sie den Skill, um Ihre eigene
 Marke zu beschreiben, und der Agent folgt ihr.
 
@@ -1637,7 +1637,7 @@ kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
 |---|---|---|
 | Mitglieder oder Gruppen | `read` mit optionalem [Diskussionszugriff](#comments-and-suggestions), `edit` oder `edit_data` | Mitglieder dieser Organisation |
 | Die Organisation | Sichtbarkeit auf die ganze Organisation gesetzt | Jedes Mitglied, dessen Rolle geteilte Artefakte erreicht |
-| Jeder mit dem Link | **Create a public link** | Jeder, der die Adresse hat, ohne Konto |
+| Jeder mit dem Link | **Öffentlichen Link erstellen** (Create a public link) | Jeder, der die Adresse hat, ohne Konto |
 
 Teilen und Sichtbarkeit verwenden dasselbe Panel und dieselben Regeln wie bei
 Agents und Skills; siehe [Berechtigungen](permissions.md). Eine App zu
@@ -1668,8 +1668,8 @@ einem zufälligen 192-Bit-Schlüssel — derselben Regel, der auch der Schlüsse
 gehosteten Chat-Seite folgt. Er sagt nichts darüber, wer sie veröffentlicht hat
 oder zu welcher Organisation sie gehört.
 
-**Replace the link** stellt einen neuen Schlüssel aus, und der alte öffnet sofort
-nichts mehr. **Turn off** entfernt ihn. Beides wird im Audit-Trail festgehalten.
+**Link ersetzen** (Replace the link) stellt einen neuen Schlüssel aus, und der alte öffnet sofort
+nichts mehr. **Ausschalten** (Turn off) entfernt ihn. Beides wird im Audit-Trail festgehalten.
 Eine Seite, die jemand bereits geöffnet hat, zeigt weiter, was sie hat, aber beim
 erneuten Laden oder wenn ihre Inhaltsadresse erneut geöffnet wird, antwortet sofort
 404: Die Adresse nennt den Schlüssel des Links, und die Route prüft diesen Schlüssel
@@ -1685,10 +1685,10 @@ ersetzt wird, und ein aus- und wieder eingeschalteter Link behält sie:
 
 | Einstellung | Was sie tut |
 |---|---|
-| **Stops opening after** | Ein Datum, nach dem der Link nichts mehr öffnet, als wäre er aus |
-| **Shows** | Die neueste Version oder eine aufbewahrte Version, angeheftet, damit eine neue Veröffentlichung nicht ändert, was Personen mit dem Link schon gesehen haben. Eine angeheftete Version wird nie entfernt |
-| **Password** | Abgefragt, bevor die Seite öffnet. Der Link sagt nichts — weder den Titel noch wann sie veröffentlicht wurde —, bis es stimmt. Als Hash gespeichert, nie wieder angezeigt; jeder Versuch zählt gegen das Rate-Limit des Links. Wer es ändert oder entfernt, beendet die Adressen, die unter dem alten geöffnet wurden: Sie tragen keine Daten |
-| **Sites that may embed it** | Siehe unten |
+| **Öffnet nichts mehr nach** (Stops opening after) | Ein Datum, nach dem der Link nichts mehr öffnet, als wäre er aus |
+| **Zeigt** (Shows) | Die neueste Version oder eine aufbewahrte Version, angeheftet, damit eine neue Veröffentlichung nicht ändert, was Personen mit dem Link schon gesehen haben. Eine angeheftete Version wird nie entfernt |
+| **Passwort** (Password) | Abgefragt, bevor die Seite öffnet. Der Link sagt nichts — weder den Titel noch wann sie veröffentlicht wurde —, bis es stimmt. Als Hash gespeichert, nie wieder angezeigt; jeder Versuch zählt gegen das Rate-Limit des Links. Wer es ändert oder entfernt, beendet die Adressen, die unter dem alten geöffnet wurden: Sie tragen keine Daten |
+| **Websites, die sie einbetten dürfen** (Sites that may embed it) | Siehe unten |
 
 Die Karte sagt auch, wie oft der Link geöffnet wurde und wann zuletzt. Sie zählt
 Öffnungen, keine Personen: Über Besucher wird nichts gespeichert. Jede Änderung
@@ -1699,9 +1699,9 @@ nie mit einem Passwort.
 
 Eine öffentliche Seite lässt sich mit einem `<iframe>` auf einer Intranetseite, in
 einem Wiki oder auf der Website eines Kunden platzieren. Führen Sie die Websites
-unter **Sites that may embed it** auf — nur Schema und Host,
+unter **Websites, die sie einbetten dürfen** auf — nur Schema und Host,
 `https://intranet.example.com`, oder `https://*.example.com` für die Subdomains
-einer Website — und kopieren Sie den **Embed code**, den Share dann zeigt.
+einer Website — und kopieren Sie den **Einbettungscode** (Embed code), den Share dann zeigt.
 
 Der Code bettet `/api/v1/artifact-embed/<key>` vom Inhalts-Origin ein: ein kleines
 Dokument dieses Deployments, das die Seite seinerseits in derselben Sandbox wie
@@ -1726,15 +1726,15 @@ und in ihren Embeds nur, wenn zwei getrennte Entscheidungen getroffen wurden und
 dritte Prüfung bei jedem Laden besteht. Ohne sie wird die öffentliche Seite wie
 veröffentlicht dargestellt, mit jedem Binding auf `unavailable`.
 
-1. **Die Organisation erlaubt es.** Ein Owner oder Admin schaltet **Public pages with
-   live data** in den Einstellungen der Organisation ein. Der Schalter ist standardmäßig
+1. **Die Organisation erlaubt es.** Ein Owner oder Admin schaltet **Öffentliche Seiten mit Live-Daten** (Public pages with
+   live data) in den Einstellungen der Organisation ein. Der Schalter ist standardmäßig
    aus, warnt vor dem Einschalten und muss angemeldet als man selbst geändert werden,
    nie im Namen eines anderen. Er ist ein Kill-Switch, kein Reset: Wird er
    ausgeschaltet, verschwinden die Daten auf jeder öffentlichen Seite und in jedem Embed
    beim nächsten Laden, und die eigene Einwilligung jeder Seite bleibt unberührt; wird
    er wieder eingeschaltet, kommen die Seiten zurück, deren Einwilligung noch gilt.
 2. **Der Besitzer der Seite bestätigt sie für den Link.** Unter den Einstellungen des
-   Links in **Share** öffnet **Confirm data** einen Bildschirm mit dem, was die
+   Links in **Share** öffnet **Daten bestätigen** einen Bildschirm mit dem, was die
    Einwilligung der Mitglieder zeigt - die Seitenabfragen der ausgelieferten Version in
    Worten, jede verknüpfte Tabelle, die sie erreichen - und mit dem, wer es lesen
    kann: jeder mit dem Link, ohne Konto und ohne Anmeldung, ob ein Passwort ihn schützt,
@@ -1908,7 +1908,7 @@ die Content-Route dieses Origins zu seinem `frame-src` hinzufügt. Siehe
 ## Eine Seite archivieren { #archiving-a-page }
 
 Archivieren nimmt eine Seite allen weg, ohne sie zu verlieren. Wer die Seite
-bearbeiten darf, wählt **Archive** im Menü **More actions** über ihr, und ein
+bearbeiten darf, wählt **Archive** im Menü **Weitere Aktionen** über ihr, und ein
 Dialog sagt, was das bewirkt, bevor sich etwas ändert. Die Seite, ihre Versionen,
 ihre Grants und ihr Name bleiben erhalten. Nichts liefert sie aus, bis sie
 wiederhergestellt wird, von derselben Seite aus. Archivieren wird als
@@ -1920,11 +1920,11 @@ gäbe es sie nicht:
 - **Die Konsole.** Ihre Ansicht und ihre Live-Daten werden abgelehnt, ebenso eine
   signierte Adresse, die vor dem Archivieren ausgestellt wurde. Ein Leser, der
   ihren Link öffnet, erfährt, dass sie nicht verfügbar ist. Wer sie bearbeiten
-  darf, sieht, wann sie archiviert wurde, mit **Restore** und **Delete**.
+  darf, sieht, wann sie archiviert wurde, mit **Wiederherstellen** (Restore) und **Löschen** (Delete).
 - **Listen.** Die Liste Apps und das Dashboard-Widget lassen sie weg. Wählen
-  Sie in der Liste **Archived included**, um sie zu sehen, mit einem
+  Sie in der Liste **Auch archivierte** (Archived included), um sie zu sehen, mit einem
   gestrichelten Ring um die Seite, wo eine ausgelieferte Seite einen grünen hat;
-  ein Screenreader liest ihn als **Archived** vor. Dort sehen sie nur
+  ein Screenreader liest ihn als **Archiviert** (Archived) vor. Dort sehen sie nur
   diejenigen, die sie bearbeiten dürfen.
 - **Der öffentliche Link und die Einbettung.** Beide öffnen nichts.
 - **Der Agent.** `publish_artifact` lehnt den Namen mit einer Meldung ab, die das

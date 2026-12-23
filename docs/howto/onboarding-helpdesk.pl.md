@@ -55,10 +55,10 @@ Acme Robotics jest wymyślona. Fakty referencyjne: wypłata w ostatni dzień rob
 
 ## Zbuduj agenta { #build-the-agent }
 
-1. W **Context → New** utwórz plik o nazwie `onboarding-guide`, wklej powyższe fakty, ustaw **Mode** na `inject` i dodaj opis, który człowiek później rozpozna.
+1. W **Context → New** utwórz plik o nazwie `onboarding-guide`, wklej powyższe fakty, ustaw **Tryb** (Mode) na `inject` i dodaj opis, który człowiek później rozpozna.
 2. W **Skills → New** utwórz `request-access` z powyższą procedurą i opisem napisanym dla modelu: *"When somebody asks how to get access to a tool, a repository, a system, or is not sure who grants it."* Podłączony skill jest wybierany wyłącznie na podstawie nazwy i tej jednej linii.
 3. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-4. W **Toolbox** włącz **Context** i przypisz `onboarding-guide`. Włącz **Skills** i przypisz `request-access`.
+4. W **Narzędzia** (Toolbox) włącz **Context** i przypisz `onboarding-guide`. Włącz **Skills** i przypisz `request-access`.
 5. Wpisz poniższe instrukcje, a potem **Publish**.
 
 ```text
@@ -100,7 +100,7 @@ Najważniejsze są pierwsze dwa wiersze: jedna odpowiedź pochodzi z tekstu, kt�
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **W odpowiedzi brakuje stałego faktu.** Sprawdź **Mode** pliku kontekstu. Plik w trybie `link` w ogóle nie trafia do promptu, dopóki model nie zdecyduje się go przeczytać. Dla faktów, których nie wolno pominąć, użyj `inject`.
+- **W odpowiedzi brakuje stałego faktu.** Sprawdź **Tryb** pliku kontekstu. Plik w trybie `link` w ogóle nie trafia do promptu, dopóki model nie zdecyduje się go przeczytać. Dla faktów, których nie wolno pominąć, użyj `inject`.
 - **Skill nigdy się nie wczytuje.** Model wybiera go wyłącznie po nazwie i opisie. Opis, który brzmi jak tytuł („Access requests”), mówi mu mniej niż opis napisany jako *kiedy po to sięgnąć*.
 - **Agent recytuje skill przy każdym pytaniu.** Opis skilla jest zbyt szeroki albo instrukcje nie odróżniają „stałego faktu” od „procedury” na tyle wyraźnie, żeby model wiedział, czym jest dane pytanie.
 - **Edytowany plik kontekstu nie zmienia odpowiedzi.** Upewnij się, że edytujesz plik organizacji, a nie kopię. Pliki kontekstu są przypisywane po id i nie ma osobnej wersji dla każdego agenta.

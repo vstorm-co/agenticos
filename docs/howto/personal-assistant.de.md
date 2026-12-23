@@ -26,9 +26,9 @@ Summary format: short bullet points, not paragraphs
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Aktivieren Sie in der **Toolbox** **Memory**, **Date and time** und **Past conversations**. Fügen Sie **Web search** hinzu, wenn das Briefing unten etwas nachschlagen soll; die Prüfungen hier brauchen es nicht.
+2. Aktivieren Sie in der **Toolbox** **Memory**, **Datum und Uhrzeit** (Date and time) und **Frühere Gespräche** (Past conversations). Fügen Sie **Websuche** (Web search) hinzu, wenn das Briefing unten etwas nachschlagen soll; die Prüfungen hier brauchen es nicht.
 3. Legen Sie Budget und Schrittlimit für den Versuch fest. Die festgehaltenen Runs nutzten 5–15 Schritte und kosteten jeweils etwa 0,01–0,04 USD.
-4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
@@ -38,7 +38,7 @@ When asked to forget something, delete the matching note with delete_memory and 
 Never save something the person has not actually told you.
 ```
 
-`write_memory`, `edit_memory` und `delete_memory` laufen ohne Genehmigung, wie jedes Tool, bis sein Autor es hinter ein Gate stellt. Diese Anleitung tut das: Setzen Sie im Builder **Immer fragen** (Always ask) für alle drei, damit jedes Speichern oder Vergessen als **Tool approval required** parkt. Genehmigen Sie es, um fortzufahren.
+`write_memory`, `edit_memory` und `delete_memory` laufen ohne Genehmigung, wie jedes Tool, bis sein Autor es hinter ein Gate stellt. Diese Anleitung tut das: Setzen Sie im Builder **Immer fragen** (Always ask) für alle drei, damit jedes Speichern oder Vergessen als **Tool-Freigabe erforderlich** (Tool approval required) parkt. Genehmigen Sie es, um fortzufahren.
 
 ## Ausführen { #run-it }
 
@@ -99,7 +99,7 @@ In einem Gruppenchat ändert sich die Regel: Die Notizen gehören dem Raum, und 
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Ein Speichern oder Vergessen passiert nie.** Wenn `write_memory`, `edit_memory` und `delete_memory` hinter einem Gate stehen, prüfen Sie **Approvals** in Activity auf einen geparkten Aufruf, bevor Sie annehmen, das Modell habe die Anweisung ignoriert.
+- **Ein Speichern oder Vergessen passiert nie.** Wenn `write_memory`, `edit_memory` und `delete_memory` hinter einem Gate stehen, prüfen Sie **Freigaben** (Approvals) in Activity auf einen geparkten Aufruf, bevor Sie annehmen, das Modell habe die Anweisung ignoriert.
 - **Eine spätere Konversation kennt eine gespeicherte Vorliebe nicht.** Prüfen Sie, ob die Notiz eine Beschreibung hat. Die Übersicht listet höchstens 12 neuere Notizen mit Name und Beschreibung, und das Modell öffnet eine nur, wenn ihre Zeile relevant aussieht. Eine ältere Notiz ist nur über `list_memory` erreichbar, was ein leichteres Modell ungefragt vielleicht nicht aufruft.
 - **Ein geplantes Briefing rät, statt Ihre Notizen zu nutzen.** Erwartet; siehe oben [was ein Zeitplan nicht lesen kann](#what-a-schedule-cannot-read). Schreiben Sie die Tatsache in den Prompt des Zeitplans.
 - **Der Agent aktualisiert `MEMORY.md` nicht.** Diese Notiz gehört Ihnen: Der Agent darf sie lesen, seine Tools verweigern das Schreiben, und ihr Text erreicht nie die Anweisungen des Agents. Korrigieren Sie sie unter **Settings → Memory → Notes**.

@@ -67,7 +67,7 @@ na nowy model, nie dotykając ani jednego agenta.
     napisane instrukcje, włączone capabilities i zainstalowane obok skille,
     których potrzebuje.
 
-    Taki agent przychodzi jako **draft**, a nie opublikowany, i to celowo: szablon
+    Taki agent przychodzi jako **wersja robocza** (draft), a nie opublikowany, i to celowo: szablon
     nie może wybrać twojego modelu i nigdy nie widział twojej kolekcji wiedzy.
     Reszta tej strony to to, co robisz dalej — tak czy inaczej.
 
@@ -133,7 +133,7 @@ Limit kroków jest tym, o którym ludzie zapominają. Łapie drugi rodzaj rozbie
 się: pętlę narzędzia, która jest tania w przeliczeniu na wywołanie i nigdy się nie
 kończy. Budżet tylko ją rozlicza; limit kroków ją zatrzymuje.
 
-W sekcji **Alerts** zdecyduj, kto jest informowany, gdy ten agent zatrzyma się na
+W sekcji **Alerty** (Alerts) zdecyduj, kto jest informowany, gdy ten agent zatrzyma się na
 swoim capie albo zaparkuje na zatwierdzeniu. Domyślnie o budżecie dowiadują się
 administratorzy i właściciel agenta, a o zatwierdzeniach ten, kto uruchomił runa,
 plus administratorzy — więc run uruchomiony przez harmonogram nie parkuje bez
@@ -160,24 +160,24 @@ co agent zrobił w zeszły wtorek, pozostaje odpowiadalne po kilkunastu edycjach
 
 **Test**, w nagłówku, otwiera czat z opublikowanym agentem. Zapytaj go o coś.
 
-Potem zajrzyj do **Activity**: run, wersja, która się wykonała, model, do którego
+Potem zajrzyj do **Aktywność** (Activity): run, wersja, która się wykonała, model, do którego
 się rozwiązał, tokeny i to, ile kosztował. Jeśli jakieś narzędzie potrzebowało
 zatwierdzenia, jest tam w kolejce.
 
 ## 9. Umieść go gdzieś { #9-put-it-somewhere }
 
-**Availability** to miejsce, w którym agent przestaje być rzeczą w Builderze:
+**Dostępność** (Availability) to miejsce, w którym agent przestaje być rzeczą w Builderze:
 
 | | |
 |---|---|
 | **Exposures** | Kto może go uruchamiać i jak — klucze API, publiczne linki |
 | **Channel bots** | Slack i Telegram. `@support-copilot` na kanale działa jako *nadawca*, nigdy jako bot |
 | **Embeds** | Widget na twoje własne strony |
-| **Environments** | Nazwane wskaźniki na wersje, żeby staging i produkcja mogły się różnić |
+| **Środowiska** (Environments) | Nazwane wskaźniki na wersje, żeby staging i produkcja mogły się różnić |
 
 ## Wyeksportuj go { #export-it }
 
-**Download** daje ci spec w postaci YAML-a.
+**Pobierz** (Download) daje ci spec w postaci YAML-a.
 
 Nazywa on odwołania — profil modelu, kolekcję, sekret — a nigdy wartości, i to
 właśnie sprawia, że można go bezpiecznie zacommitować do własnego repozytorium
@@ -258,7 +258,7 @@ co należy w nim wpisać — nazwę skilla, którą wywołuje go model, opis, kt
 decyduje o tym, kiedy jest czytany, przełącznik na Source, gdzie zapisuje się
 know-how — i rusza dalej, kiedy rzecz naprawdę powstanie.
 
-Potem prowadzi cię z powrotem, *wskazując*: na **Agents** w panelu bocznym, na
+Potem prowadzi cię z powrotem, *wskazując*: na **Agenci** (Agents) w panelu bocznym, na
 ołówek edycji przy dokładnie tym agencie, którego właśnie zbudowałeś, na zakładkę
 Knowledge, gdzie podpina się nowa baza. Droga powrotna czeka na twoje kliknięcie,
 zamiast nawigować za ciebie, więc uczy ścieżki przez aplikację, zamiast ją
@@ -285,7 +285,7 @@ Dwa z nich mają celowo inny kształt:
   i czeka na zegar, niczego nie uczy, więc ostatnim przystankiem przewodnika jest
   **Uruchom teraz** (Run now) przy świeżo utworzonym wierszu, a pierwsze odpalenie ląduje w logu
   runów na twoich oczach.
-- **Chat** proponuje prowadzone przejście przez samą powierzchnię czatu:
+- **Czat** (Chat) proponuje prowadzone przejście przez samą powierzchnię czatu:
   rozpoczęcie rozmowy, przełączenie tego, który agent odpowiada, zmianę modelu
   albo wysiłku myślowego dla pojedynczego czatu. Czat może rozmawiać tylko
   z *opublikowanym* agentem, więc gdy nie ma żadnego, otwiera się propozycją
@@ -307,12 +307,12 @@ Dwa z nich mają celowo inny kształt:
 Cztery rzeczy, których ludzie szukają i nie znajdują sami:
 
 - **Postaw agenta na stronie, na hostowanej stronie, przez WebSocket albo
-  publiczne API** - zakładka **Availability** agenta. Builder wskazuje ją po
+  publiczne API** - zakładka **Dostępność** agenta. Builder wskazuje ją po
   pierwszej publikacji.
 - **Podłącz narzędzie własnym kontem** - każdy swój GitHub, Gmail czy Notion - z
-  karty serwera na **MCP servers**. Zobacz [MCP](mcp.md#personal-or-organization-wide).
+  karty serwera na **Serwery MCP** (MCP servers). Zobacz [MCP](mcp.md#personal-or-organization-wide).
 - **Znajdź pliki, które zapisał agent** - to, co ludzie załączyli i co napisali
-  agenci, jest w **Documents**.
+  agenci, jest w **Dokumenty** (Documents).
 - **Udostępnij go jak dokument** - **Share** w nagłówku Buildera dodaje osobę lub
   grupę i ustawia, kto jeszcze go znajdzie. Zobacz [Uprawnienia](permissions.md).
 

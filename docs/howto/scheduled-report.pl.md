@@ -15,7 +15,7 @@ Strona rozdziela dwa pytania. Czy raport wychodzi poprawnie? To sprawdzasz przyc
 Użyj [działającej instalacji](../install.md) z profilem modelu. Nie potrzebujesz sandboksa ani modelu embeddingów.
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Wykresy** i **Aplikacje**.
+2. W **Narzędzia** (Toolbox) włącz **Wykresy** i **Aplikacje**.
 3. Ustaw budżet i limit kroków na czas próby. Zapisane runy użyły 15 kroków i kosztowały około 0,05 USD każdy.
 4. Wpisz poniższe instrukcje, a potem **Publish**.
 
@@ -30,7 +30,7 @@ Nazwa aplikacji jest jej tożsamością. Każdy run tego agenta, który publikuj
 
 ## Utwórz harmonogram { #create-the-schedule }
 
-Otwórz **Routines → New schedule** albo zakładkę **Availability** agenta i wybierz agenta. Umieść dane w wiadomości, żeby późniejszy run nie zależał od pliku, który ktoś wgrał do wcześniejszego czatu:
+Otwórz **Routines → New schedule** albo zakładkę **Dostępność** (Availability) agenta i wybierz agenta. Umieść dane w wiadomości, żeby późniejszy run nie zależał od pliku, który ktoś wgrał do wcześniejszego czatu:
 
 ```text
 Create a report for the synthetic period Demo Week.

@@ -34,8 +34,8 @@ Opublikuj obu przed zbudowaniem recepcji. Delegat musi być opublikowanym agente
 ## Zbuduj recepcję { #build-the-front-desk }
 
 1. Utwórz trzeciego agenta, **uc-front-desk**, i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Delegation**. Zostaw `allow_dynamic` wyłączone: ten agent zawsze wywołuje tylko dwóch wskazanych specjalistów, nigdy wymyślonego przez siebie.
-3. W **Delegates** dodaj obu opublikowanych specjalistów, przypiętych do bieżącej wersji.
+2. W **Narzędzia** (Toolbox) włącz **Delegation**. Zostaw `allow_dynamic` wyłączone: ten agent zawsze wywołuje tylko dwóch wskazanych specjalistów, nigdy wymyślonego przez siebie.
+3. W **Delegaty** (Delegates) dodaj obu opublikowanych specjalistów, przypiętych do bieżącej wersji.
 4. Ustaw budżet i limit kroków na czas próby.
 5. Wpisz poniższe instrukcje, a potem **Publish**.
 

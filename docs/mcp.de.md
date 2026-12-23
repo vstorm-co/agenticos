@@ -418,7 +418,7 @@ nicht ein.
 Die Konten der Organisation binden auf dieselbe Weise nebeneinander: Jede ihrer
 Connections zu einem Server ist ein eigenes Binding unter eigenem Namen, mit
 eigenen Tools. Im Builder listen die Einstellungen eines Servers seine
-gebundenen Konten mit **Add another account**. Wähle unter **Tools** das Konto,
+gebundenen Konten mit **Weiteres Konto hinzufügen** (Add another account). Wähle unter **Tools** das Konto,
 dessen Tools und Freigaben du bearbeiten möchtest. Die anderen Konten bleiben
 unverändert. Wo ein Run einen Dienst über mehr
 als ein Konto erreicht, nennt eine Zeile seiner Anweisungen jedes Konto neben
@@ -893,9 +893,9 @@ Seiten.
 #### Beispiele mit Excalidraw und Figma { #design-mcp-apps }
 
 **Excalidraw:** Wähle den vorhandenen Katalogeintrag und verbinde ihn ohne
-Zugangsdaten. Aktiviere **Show the server's own pages in the chat**. Der öffentliche
+Zugangsdaten. Aktiviere **Die eigenen Seiten des Servers im Chat zeigen** (Show the server's own pages in the chat). Der öffentliche
 Endpunkt ist `https://mcp.excalidraw.com/mcp`. Genehmige `https://esm.sh` unter
-**Allowed page origins** nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
+**Erlaubte Seiten-Ursprünge** (Allowed page origins) nur, wenn die Ressource es weiterhin deklariert: Die aktuelle
 Seite lädt dort Abhängigkeiten. Kein Ursprung wird automatisch genehmigt.
 
 Binde die Verbindung an deinen Agenten, veröffentliche ihn und bitte im Webchat
@@ -930,7 +930,7 @@ ein Link ist keine interaktive Seite.
 
 ### Einen aus dem Builder heraus verbinden { #connecting-one-from-the-builder }
 
-Der Tab **MCP servers** eines Agents listet den gesamten Katalog, nicht nur das,
+Der Tab **MCP-Server** (MCP servers) eines Agents listet den gesamten Katalog, nicht nur das,
 wofür es Zugangsdaten gibt. Ein Server ohne welche ist kein Kontrollkästchen — es
 gibt keine Connection-Id, die der Spec halten könnte — also öffnet die Karte den
 Verbindungsdialog **an Ort und Stelle**.
@@ -1134,7 +1134,7 @@ und keine Auflistung:
   Kategorien, also bekommt jeder Eintrag beim Sync eine aus seinem eigenen Namen
   und seiner Beschreibung, gezählt an den Wörtern, an denen man jede Kategorie
   erkennt; ein Eintrag, der keines davon nennt, landet unter _other_, statt in
-  eine Überschrift geraten zu werden. Der Filter **Sign-in** fragt danach, was ein
+  eine Überschrift geraten zu werden. Der Filter **Anmeldung** (Sign-in) fragt danach, was ein
   Server verlangt - OAuth, ein Token, nichts -, und für einen gespiegelten Eintrag
   ist das, was die Katalogprüfung herausgefunden hat.
 - **Lokale Symbole.** Kuratierte Dienste verwenden mitgelieferte Markenlogos. Registereinträge ohne bekanntes Logo erhalten Dienst- oder Kategoriesymbole, statt für jeden Server ein Favicon abzurufen. Private, nicht klassifizierte Verbindungen behalten ein Monogramm. Der Katalog funktioniert offline und gibt die betrachteten Serverdomains nicht an einen externen Favicon-Dienst weiter.
@@ -1150,7 +1150,7 @@ und keine Auflistung:
   hundert, bis der Sync läuft — was sie vor all dem war, es geht also nichts
   verloren, während jemand dazu kommt.
 
-Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Custom server**
+Ein Server in keiner der beiden Listen ist trotzdem erreichbar: **Eigener Server** (Custom server)
 nimmt jede URL und braucht überhaupt keinen Katalogeintrag.
 
 !!! info "Vier davon sind Gateways, und sie sind ein anderes Versprechen"
@@ -1216,7 +1216,7 @@ kuratierter Server, der nicht geantwortet hat, sagt das in Rot und bleibt
 gelistet, weil jemand ihn gewählt hat; ein gespiegelter Eintrag, der nicht
 geantwortet hat oder einen anderen wiederholt, wird nicht mehr angeboten. Ein
 kuratierter Eintrag, der OAuth verspricht und die Metadaten dafür nicht
-veröffentlicht hat, gilt nicht als geprüft, denn sein **Connect** ist der Knopf,
+veröffentlicht hat, gilt nicht als geprüft, denn sein **Verbinden** (Connect) ist der Knopf,
 der scheitern würde.
 
 Die Prüfung läuft vor jedem Release mit `--snapshot`, das
@@ -1384,7 +1384,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 darüber erreichten Server sind das, was dieses Konto bei Smithery installiert hat,
 was der Agent also tun kann, wird dort entschieden und nicht hier.
 
-**Custom server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
+**Eigener Server** — jeder per URL erreichbare MCP-Server. Seine Tools werden beim
 Verbinden introspiziert, und nichts an ihm muss vorher im Katalog stehen. Der
 Katalog erspart jemandem das Nachschlagen einer URL; er ist kein Tor.
 
@@ -1738,7 +1738,7 @@ Ein Agent lässt sich hier von Anfang bis Ende bauen: entwerfen, bearbeiten, mit
 `test_agent_draft` als unveröffentlichter Entwurf ausprobieren - ein Test-Run,
 budgetiert und aufgezeichnet, mit Begründung abgelehnt, wenn der Entwurf nicht
 veröffentlicht werden könnte - und mit `publish_agent` veröffentlichen, das
-dieselben Prüfungen ausführt wie der Button **Publish** der Konsole. Der
+dieselben Prüfungen ausführt wie der Button **Veröffentlichen** (Publish) der Konsole. Der
 `cron_expression` einer Routine gilt in UTC. `set_my_language` stellt die Sprache
 der Konsole für den Aufrufer um (`en`, `pl` oder `de`), auf jedem Gerät, auf dem
 er sich anmeldet, und `set_my_profile` speichert seine Rolle und woran er

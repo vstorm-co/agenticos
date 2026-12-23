@@ -73,7 +73,7 @@ jego logowania, ani do przestrzeni roboczej sandboxa przypisanej do użytkownika
 Ten, kto trzyma klucz, jest skryptem, nie tą osobą, więc run odpowiada tak jak
 na publicznym widgecie.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Full access**. Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 **Pracę, która działa jako ty, ustawiasz też kluczem, który sam wydałeś.** Klucz,
 który utworzyłeś, albo token klienta MCP, który autoryzowałeś, może tworzyć i
@@ -338,7 +338,7 @@ wymaga klucza wydanego na `agents:run`.
 
 Klucz może też zapisać odpowiedź agenta w datasecie:
 `POST /api/v1/datasets/{dataset_id}/cases/from-message` z `message_id` odpowiedzi,
-tak jak **Add to dataset** w Activity - na przykład zaplanowany workflow, który
+tak jak **Dodaj do datasetu** (Add to dataset) w Activity - na przykład zaplanowany workflow, który
 zbiera odpowiedzi ocenione negatywnie. Wymaga `datasets:edit` na datasecie oraz
 `runs:view` albo dostępu do rozmowy, aby odczytać odpowiedź. Ta sama odpowiedź po
 raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla sesji.
@@ -346,7 +346,7 @@ raz drugi jest odrzucana z `409`. Pozostałe trasy datasetów zostają tylko dla
 `POST /api/v1/agents` tworzy agenta ze speca w treści i zostawia puste pole
 puste. Z `"from_starter": true` uzupełnia to, czego spec nie podaje -
 instrukcje, skille, własne narzędzia platformy i budżet - z agenta startowego
-AgenticOS, tak jak robi to **New agent** w konsoli.
+AgenticOS, tak jak robi to **Nowy agent** (New agent) w konsoli.
 
 **Run kontynuuje rozmowę.** Wywołanie bez `conversation_id` otwiera nową rozmowę
 dla wystawcy klucza i zwraca jej identyfikator jako `conversation_id`; wyślij go

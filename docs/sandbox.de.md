@@ -661,7 +661,7 @@ Was bleibt, ausgesprochen statt angedeutet:
 
 ## Was der Dateibrowser zeigt, und was er auslässt { #what-the-file-browser-shows-and-what-it-leaves-out }
 
-**Documents** (`/documents`) listet auf, was ein Agent **für eine Person** aufbewahrt, was nicht
+**Dokumente** (Documents, `/documents`) listet auf, was ein Agent **für eine Person** aufbewahrt, was nicht
 dieselbe Menge ist wie das, was auf dem Volume liegt. Drei Präfixe fallen aus jeder
 Auflistung, die eine Person liest - der Liste aller Dateien, den Dateien eines
 Ordners, dem Panel einer Unterhaltung und den Dateizahlen:
@@ -741,13 +741,13 @@ und ein Request zeichnet höchstens 24. Darüber hinaus behält eine Kachel das 
 Ein _gespeicherter_ Workspace zahlt keines von beidem — seine Dateien und deren Bytes
 sind eine Spalte der Zeile, die die Auflistung ohnehin gelesen hat.
 
-Das **Files**-Panel im Chat und die eigene Liste eines Workspace zeichnen ihre
-Kacheln wie **All files**: die ersten Zeilen einer gespeicherten Textdatei und
+Das **Dateien**-Panel (Files) im Chat und die eigene Liste eines Workspace zeichnen ihre
+Kacheln wie **Alle Dateien** (All files): die ersten Zeilen einer gespeicherten Textdatei und
 ein Bild als Vorschau innerhalb derselben Grenze.
 
 ### Einen Ordner als Zip herunterladen { #downloading-a-folder-as-a-zip }
 
-Der Bereich **Files** im Chat hat **Als .zip herunterladen** für den ganzen
+Der Bereich **Dateien** im Chat hat **Als .zip herunterladen** für den ganzen
 Workspace und an jedem Ordner eine Download-Schaltfläche. Beide rufen
 `GET /api/v1/conversations/{id}/workspace/archive?path=<folder>` auf (ein leerer
 `path` ist der ganze Workspace), autorisiert wie `/workspace/raw`: durch das Lesen
@@ -942,7 +942,7 @@ Aufräumen.
   auf dem eigenen Schlüssel der Organisation, der andere an das gebunden, was die
   Person auf ihm gewährt hat.
 
-Das Backend `state` zählt Dateien und leere Verzeichnisse zum Speicherlimit, auch beim abschließenden Zusammenführen gleichzeitiger Änderungen. Passen einzeln akzeptierte Dokumente nicht gemeinsam hinein, bleibt das gemeinsame Dokument unverändert und der spätere Stand wird als Wiederherstellungskopie unter **Documents** bestätigt. Der Run speichert einen Fehler mit der Workspace-ID der Kopie; eine Projektänderung meldet einen Konflikt statt Erfolg. Projektkopien erfordern sowohl Anzeige- als auch Nutzungszugriff. Ein Fremdschlüssel löscht die Kopie zusammen mit ihrer Quelle, auch bei gleichzeitiger Datenlöschung. Wird das Limit unter die Größe eines bestehenden Dokuments gesenkt, darf dieses weiterhin schrumpfen.
+Das Backend `state` zählt Dateien und leere Verzeichnisse zum Speicherlimit, auch beim abschließenden Zusammenführen gleichzeitiger Änderungen. Passen einzeln akzeptierte Dokumente nicht gemeinsam hinein, bleibt das gemeinsame Dokument unverändert und der spätere Stand wird als Wiederherstellungskopie unter **Dokumente** bestätigt. Der Run speichert einen Fehler mit der Workspace-ID der Kopie; eine Projektänderung meldet einen Konflikt statt Erfolg. Projektkopien erfordern sowohl Anzeige- als auch Nutzungszugriff. Ein Fremdschlüssel löscht die Kopie zusammen mit ihrer Quelle, auch bei gleichzeitiger Datenlöschung. Wird das Limit unter die Größe eines bestehenden Dokuments gesenkt, darf dieses weiterhin schrumpfen.
 
 Die Workbench-Anweisungen erklären Agenten, dass Befehle unter POSIX `/bin/sh` und nicht unter Bash laufen. Zum Beispiel erstellt `mkdir -p sources inbox notes` drei Ordner; `{sources,inbox,notes}` wird von dieser Shell nicht expandiert. Der aktive Executor behält seinen Arbeitsordner. Bei Live-Projektzugriff zeigt `PROJECT_DIR` auf `/project/<Lease-UUID>`; verwende diesen Pfad für gemeinsame Projektdateien. Das Benutzerverzeichnis (`~`) liegt außerhalb. Jeder Befehl startet einen neuen Prozess: Shellvariablen und Verzeichniswechsel gelten nicht für den nächsten Aufruf. Agenten sollen Fehler prüfen und Dateien vor einer Erfolgsmeldung verifizieren.
 

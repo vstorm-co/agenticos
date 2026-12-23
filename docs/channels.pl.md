@@ -101,9 +101,9 @@ Najkrótsza droga. Opublikuj agenta, utwórz embed, wklej dwie linijki.
 
 ### 1. Utwórz embed { #1-create-the-embed }
 
-W Builderze otwórz agenta → **Availability** → *Website widget*. Wybierasz:
+W Builderze otwórz agenta → **Dostępność** (Availability) → *Website widget*. Wybierasz:
 
-- **Allowed sites** — strony, z których ten widget może zostać otwarty. **Pusta
+- **Dozwolone witryny** (Allowed sites) — strony, z których ten widget może zostać otwarty. **Pusta
   lista nie pozwala na nic**, więc publikacja bez niej jest odrzucana, zamiast
   dawać widget, który nigdzie nie odpowiada. Klucz w tagu skryptu jest publiczny
   z natury, więc to lista originów jest tym, co faktycznie powstrzymuje kogoś
@@ -229,7 +229,7 @@ wss://your-api.example.com/api/v1/embed/PUBLIC_KEY/ws[?token=SIGNED_JWT]
 ```
 
 **Nie musisz składać go samodzielnie.** Opublikuj taki socket z Buildera — agent
-→ **Availability** → *Raw WebSocket* — a jego wiersz wypisze URL, zbudowany
+→ **Dostępność** → *Raw WebSocket* — a jego wiersz wypisze URL, zbudowany
 z własnego bazowego URL-a deploymentu, z przyciskiem kopiowania. **Widget**
 wypisuje to samo obok swojego tagu skryptu, bo widget jest klientem tego
 protokołu: przejście na własny interfejs to krok, a nie przepisywanie od nowa.
@@ -464,7 +464,7 @@ bramkowany przez `approvals:decide`, i należy do powierzchni, która wie, kto p
 Najkrótsza integracja, jaka istnieje: **wyślij komuś link.** Żadnej własnej
 strony, żadnego tagu `<script>`, żadnego klienta do napisania, żadnego logowania.
 
-W Builderze otwórz agenta → **Availability** → *Hosted page*. Nie ma tu żadnej
+W Builderze otwórz agenta → **Dostępność** → *Hosted page*. Nie ma tu żadnej
 strony do wskazania ani niczego do wklejenia — formularz pyta o tytuł, powitanie,
 kolor akcentu i logo, wszystko opcjonalne, i publikuje:
 
@@ -1044,7 +1044,7 @@ wywołujący — wartością `RATE_LIMIT_RUN_PER_MINUTE`.
 Agent innego systemu może wysyłać agentowi zadania przez
 [protokół Agent2Agent](https://a2a-protocol.org). Dla każdego agenta jest to
 wyłączone, dopóki ktoś, kto może go publikować, nie włączy **Agent2Agent (A2A)** w
-zakładce **Availability**, która pokazuje dwa adresy do przekazania drugiej stronie:
+zakładce **Dostępność**, która pokazuje dwa adresy do przekazania drugiej stronie:
 
 - **agent card** pod `/api/v1/a2a/{agent_id}/.well-known/agent-card.json`, czytelny
   bez klucza — nazwa agenta, opis, wersja, jego jedna umiejętność i sposób
@@ -1254,12 +1254,12 @@ Przychodzące `references` muszą być listą ciągów bez CR i LF; zachowane wp
      - **Events API.** **Najpierw** wklej signing secret z *Basic Information →
        App Credentials* w ustawieniach bota, a dopiero potem ustaw slackowy
        *Request URL* na `https://your-api.example.com/api/v1/slack/BOT_ID/events`
-       — id bota jest w jego wierszu pod **Channels**.
+       — id bota jest w jego wierszu pod **Kanały** (Channels).
 7. **App Home → Messages Tab**: włącz go i zaznacz *Allow users to send Slash
    commands and messages from the messages tab*. Bez tego Slack ukrywa pole
    wiadomości bota i wiadomość bezpośrednia jest niemożliwa.
-8. Opublikuj agenta, a potem go podepnij: Builder → agent → **Availability** →
-   bot albo **Channels** → wiersz bota → **Bind agent**.
+8. Opublikuj agenta, a potem go podepnij: Builder → agent → **Dostępność** →
+   bot albo **Kanały** → wiersz bota → **Powiąż agenta** (Bind agent).
 9. Zaproś bota na kanał — `/invite @your-bot` — i wspomnij o nim.
 
 !!! tip "Albo wklej manifest i pomiń kroki 2, 4, 6 i 7"
@@ -1441,7 +1441,7 @@ wklej i ten, bo inaczej bot zachowa dostęp, który miał.
 !!! info "Bot, który na nic nie odpowiada: co jest raportowane, a co nie"
 
     Połączenie jest. Bot pollujący, którego strumień się nie otworzył albo
-    wciąż zawodzi, ma na swoim wierszu pod **Channels** plakietkę **Not
+    wciąż zawodzi, ma na swoim wierszu pod **Kanały** plakietkę **Not
     connected** wraz z powodem — supervisor wie, a do #1351 wpisywał to do logu
     kontenera i nigdzie indziej.
 
@@ -1691,7 +1691,7 @@ Developer → Allow untrusted internal connections to*.
 Komenda slash pyta agenta tam, gdzie ją wpisano, tak jak `/agent` w Slacku. W
 Mattermost: *Integrations → Slash Commands → Add Slash Command*: słowo wyzwalające
 `agent`, metoda `POST` i adres żądania, który pokazują ustawienia bota. Mattermost
-pokaże wtedy token; wklej go w pole **Slash command token** bota. Każde żądanie go
+pokaże wtedy token; wklej go w pole **Token komendy slash** (Slash command token) bota. Każde żądanie go
 niesie, a bot bez niego odrzuca wszystkie.
 
 ## Microsoft Teams { #microsoft-teams }
@@ -1742,7 +1742,7 @@ grupowym albo na kanale odpowiedź go wymienia, bo Teams nie przyjmuje tam plik�
 bota. Wykres jest rysowany w wiadomości.
 
 **Rutyna może publikować swoją odpowiedź w Teams.** Każda rozmowa, w której jest
-bot, jest zapamiętywana. W polu **Also post the answer to Teams** rutyna wskazuje
+bot, jest zapamiętywana. W polu **Publikuj odpowiedź także w Teams** (Also post the answer to Teams) rutyna wskazuje
 kanał zespołu, w którym jest bot jej agenta, albo czat grupowy, w którym jest ten
 bot i w którym Teams pokazuje Ciebie. Odpowiedź z każdego uruchomienia bot publikuje tam
 jako nową wiadomość, pod nazwą rutyny, bez wspominania go przez nikogo. Czat
@@ -2290,7 +2290,7 @@ powodu okna uznaje za rozstrzygającą.
 **utility**, którego treść ma dokładnie jedną zmienną, ze stałym tekstem przed nią i
 po niej, na przykład `Oto odpowiedź na Twoją wcześniejszą wiadomość: {{1}} Napisz tu,
 jeśli potrzebujesz czegoś jeszcze.` Poczekaj na zatwierdzenie przez Meta, a potem
-wybierz go w polu **Late-answer template** (szablon późnej odpowiedzi), edytując
+wybierz go w polu **Szablon późnej odpowiedzi** (Late-answer template), edytując
 bota. Konsola pokazuje tylko szablony, które się nadają: zatwierdzone, utility, z
 jedną zmienną w treści, bez niczego innego, co się zmienia, i z co najwyżej jednym
 przyciskiem szybkiej odpowiedzi. Kliknięcie go po nadejściu odpowiedzi nie jest
@@ -2549,7 +2549,7 @@ Kontynuacja może zostać odrzucona, na przykład gdy czat zaczął się od nowa
 czasu pytania, jego polityka dostępu odmawia teraz osobie, która pytała, osoba
 rozstrzygająca nie może już rozstrzygać zatwierdzeń, bot został usunięty z agenta
 albo agenta nie da się już zbudować. Czat dostaje wtedy raz: „That was decided
-outside the chat, but the run could not continue." **Resume** na stronie runa nadal
+outside the chat, but the run could not continue." **Wznów** (Resume) na stronie runa nadal
 działa, do około godziny od ostatniej decyzji. Działa jak dawniej, bez sprawdzenia pokoju, i wysyła
 odpowiedź tylko na czat, który nadal wpuszcza pytającego. Sprawdzenie członkostwa,
 na które platforma nie umie odpowiedzieć, nie zatrzymuje kontynuacji.
@@ -2691,8 +2691,8 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     powiązań niesie własne instrukcje, własne odpytania o kanał i własny zakres
     workspace'u.
 
-    Powiąż lub odłącz agenta na jego zakładce **Availability** albo w wierszu
-    bota w **Channels**. Channels oferuje tylko agentów, których możesz
+    Powiąż lub odłącz agenta na jego zakładce **Dostępność** albo w wierszu
+    bota w **Kanały**. Channels oferuje tylko agentów, których możesz
     opublikować (`agents:publish` na tym agencie), i wiąże w domyślnym środowisku
     agenta; środowisko, wstrzymanie, odpytania i instrukcje zostają na zakładce
     Availability. Wiersz pokazuje agenta, którego nie możesz opublikować, bez
@@ -2719,10 +2719,10 @@ Diagnostyka usług osobistych obejmuje powiązania MCP oraz natywne produkty, ta
     trzyma nagranie w roli cytatu, a nie instrukcji, którą ktoś wpisał. Notatka
     głosowa z podpisem zostaje jedną wiadomością, bo tym właśnie ktoś ją wysłał.
 
-    Formularz każdego bota pod **Channels** daje trzy odpowiedzi. **Inherit**,
+    Formularz każdego bota pod **Kanały** daje trzy odpowiedzi. **Dziedzicz** (Inherit),
     domyślna, bierze providera i model agenta, którego bot obsługuje, potem
     organizacji, oraz język agenta, potem organizacji
-    ([kolejność](ml-services.md#which-engine-a-recording-reaches)). **Choose**
+    ([kolejność](ml-services.md#which-engine-a-recording-reaches)). **Wybierz** (Choose)
     wskazuje własną parę bota — providera i jeden z jego modeli,
     z `app/core/catalog/speech_to_text_models.json` — oraz klucz z vaultu,
     z którym jest wysyłana. **Off** nigdy nie transkrybuje, cokolwiek mówią
@@ -3654,11 +3654,11 @@ Automatyczny kontekst kanału zawiera nazwę, cel i ograniczoną listę widoczny
 
 ## Bot, którego wiadomości uruchamiają workflow { #a-bot-whose-messages-start-a-workflow }
 
-Workflow z wyzwalaczem **Channel message** przejmuje wiadomości bota zamiast jego
+Workflow z wyzwalaczem **Wiadomość na kanale** (Channel message) przejmuje wiadomości bota zamiast jego
 agenta. Docierają do niego tylko wiadomości, na które agent by odpowiedział, a z nich
 tylko te pasujące do filtra wyzwalacza: wiadomość wskazująca innego agenta przez
 `@handle` nadal trafia do niego, a tę, którą filtr pomija, obsługuje agent bota jak
-dotąd. Workflow odpowiada własnym krokiem **Send a message** w wątku, z którego
+dotąd. Workflow odpowiada własnym krokiem **Wyślij wiadomość** (Send a message) w wątku, z którego
 przyszła wiadomość. Zobacz [Z wiadomości na kanale](workflows.md#from-a-channel-message).
 
 ## Wybór { #choosing }
@@ -3794,7 +3794,7 @@ Długie zadania strumieniują tekst i rzeczywiste etapy narzędzi. W komunikator
 
 ### Reakcje wybierane przez agenta { #agent-chosen-reactions }
 
-Nowe podpięcia botów włączają wszystkie narzędzia obsługiwane przez daną platformę, w tym **React with emoji**, jeśli jest dostępne. Istniejące podpięcia zachowują wybrane ustawienia. Reakcjom towarzyszy odpowiedź tekstowa: krótkie potwierdzenie prostej prośby albo pełny raport, gdy jest potrzebny. Bot nie usuwa swojej wiadomości po dodaniu reakcji. Może reagować na kilka wcześniejszych wiadomości odczytanych z historii bieżącego kanału; niepowiązany nadawca nie uzyskuje dostępu do innych kanałów. Nieudane i częściowe reakcje są komunikowane zgodnie z wynikiem narzędzia.
+Nowe podpięcia botów włączają wszystkie narzędzia obsługiwane przez daną platformę, w tym **Odpowiadaj reakcjami emoji** (React with emoji), jeśli jest dostępne. Istniejące podpięcia zachowują wybrane ustawienia. Reakcjom towarzyszy odpowiedź tekstowa: krótkie potwierdzenie prostej prośby albo pełny raport, gdy jest potrzebny. Bot nie usuwa swojej wiadomości po dodaniu reakcji. Może reagować na kilka wcześniejszych wiadomości odczytanych z historii bieżącego kanału; niepowiązany nadawca nie uzyskuje dostępu do innych kanałów. Nieudane i częściowe reakcje są komunikowane zgodnie z wynikiem narzędzia.
 
 | Platforma | Natywne reakcje przez to połączenie | Limit i zakres |
 | --- | --- | --- |

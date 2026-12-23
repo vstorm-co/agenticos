@@ -10,7 +10,7 @@ Schalten Sie die [Guardrails-Capability](../reference/capabilities.md#guardrails
 
 ## Was Sie brauchen { #what-you-need }
 
-Eine [laufende Installation](../install.md) mit einem Modellprofil. Weder Sandbox noch Embedding-Modell werden gebraucht. Die Capability fügt keine Tools hinzu, also ist in der Toolbox nichts außer **Guardrails** nötig.
+Eine [laufende Installation](../install.md) mit einem Modellprofil. Weder Sandbox noch Embedding-Modell werden gebraucht. Die Capability fügt keine Tools hinzu, also ist in der Toolbox nichts außer **Schutzregeln** (Guardrails) nötig.
 
 ## Die Eingabe vorbereiten { #prepare-the-input }
 
@@ -26,9 +26,9 @@ Die Referenzfakten: `redact_pii_*` entfernt E-Mail, IBAN, Kreditkarte (mit Luhn-
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Aktivieren Sie in der **Toolbox** **Guardrails**. Es steuert kein Tool bei: Hier gibt es nichts, was ein Mensch genehmigen müsste, nur eine Prüfung von Text.
-3. Schalten Sie in der Konfiguration der Capability **Redact API keys and tokens from the user's prompt**, **Redact emails, phone numbers, IBANs, cards and SSNs from the prompt**, **Redact API keys and tokens from the agent's answer** und **Redact emails, phone numbers, IBANs, cards and SSNs from the answer** ein. Lassen Sie **phone_regions** auf dem Standardwert, der `US` enthält. Setzen Sie **Block the run if the prompt contains any of these terms (comma or newline separated)** auf `wire transfer`.
-4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+2. Aktivieren Sie in der **Toolbox** **Schutzregeln**. Es steuert kein Tool bei: Hier gibt es nichts, was ein Mensch genehmigen müsste, nur eine Prüfung von Text.
+3. Schalten Sie in der Konfiguration der Capability **API-Schlüssel und Tokens aus dem Prompt des Nutzers entfernen** (Redact API keys and tokens from the user's prompt), **E-Mail-Adressen, Telefonnummern, IBANs, Kartennummern und SSNs aus dem Prompt entfernen** (Redact emails, phone numbers, IBANs, cards and SSNs from the prompt), **API-Schlüssel und Tokens aus der Antwort des Agents entfernen** (Redact API keys and tokens from the agent's answer) und **E-Mail-Adressen, Telefonnummern, IBANs, Kartennummern und SSNs aus der Antwort entfernen** (Redact emails, phone numbers, IBANs, cards and SSNs from the answer) ein. Lassen Sie **phone_regions** auf dem Standardwert, der `US` enthält. Setzen Sie **Den Run blockieren, wenn der Prompt einen dieser Begriffe enthält (durch Komma oder Zeilenumbruch getrennt)** (Block the run if the prompt contains any of these terms (comma or newline separated)) auf `wire transfer`.
+4. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You are a signup-support assistant.

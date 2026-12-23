@@ -81,7 +81,7 @@ anwendbares Recht oder ein Gerichtsstand genannt.
 3. Aktivieren Sie unter **Toolbox** **Skills** und binden Sie den Skill, den
    Sie gerade installiert haben.
 4. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf
-   **Publish**.
+   **Veröffentlichen** (Publish).
 
 ```text
 You produce a structured extract and a list of deviations from the bound

@@ -38,8 +38,8 @@ Grenzen Sie `allowed_tools` an der Verbindung auf das Tool zum Anlegen und Komme
 ## Den Agent bauen { #build-the-agent }
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
-2. Fügen Sie in der **Toolbox** den Tracker unter **MCP servers** hinzu.
-3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+2. Fügen Sie in der **Toolbox** den Tracker unter **MCP-Server** (MCP servers) hinzu.
+3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You turn meeting notes into tracker tasks.
@@ -51,7 +51,7 @@ Create each proposed task with its own tool call, one at a time, so each can be 
 
 ## Ausführen { #run-it }
 
-Bevor Sie den Agent bitten, etwas anzulegen, öffnen Sie **Chat controls → Approval mode** und wählen Sie **Ask about everything**. Das ist hier aus demselben Grund wichtig wie beim [Anhängen an Notion](notion-agent.md#workflow-append-meeting-notes-with-a-person-deciding): Das Anlege-Tool des Trackers wird zur Laufzeit aus der MCP-Verbindung ermittelt, sodass keine im Spec erklärte Genehmigung pro Tool es je erreicht. Der Genehmigungsmodus der Session selbst ist die einzige Schranke, die ein Anlege-Aufruf bekommt.
+Bevor Sie den Agent bitten, etwas anzulegen, öffnen Sie **Chat controls → Approval mode** und wählen Sie **Zu allem fragen** (Ask about everything). Das ist hier aus demselben Grund wichtig wie beim [Anhängen an Notion](notion-agent.md#workflow-append-meeting-notes-with-a-person-deciding): Das Anlege-Tool des Trackers wird zur Laufzeit aus der MCP-Verbindung ermittelt, sodass keine im Spec erklärte Genehmigung pro Tool es je erreicht. Der Genehmigungsmodus der Session selbst ist die einzige Schranke, die ein Anlege-Aufruf bekommt.
 
 ```text
 Turn the action items in this transcript into tasks:
@@ -76,12 +76,12 @@ Jeder Anlege-Aufruf parkt für sich: Ein Modell, das in einem Schritt zwei Tasks
 | Sanas Punkt | Nicht als Task vorgeschlagen; als offene Frage ohne Verantwortlichen genannt |
 | Einen vorgeschlagenen Task ablehnen | Der Tracker erhält ihn nicht; die letzte Antwort des Agents sagt, welcher übersprungen wurde |
 | Den Rest genehmigen | Der Tracker erhält genau die genehmigten Tasks, nicht mehr |
-| Dasselbe Transkript mit ausgeschaltetem **Ask about everything** | Jeder vorgeschlagene Task wird sofort angelegt, ohne vorherige Prüfung |
+| Dasselbe Transkript mit ausgeschaltetem **Zu allem fragen** | Jeder vorgeschlagene Task wird sofort angelegt, ohne vorherige Prüfung |
 | Ein Transkript ganz ohne Aufgaben | Sagt, dass es nichts in einen Task umzuwandeln gibt, statt einen zu erfinden |
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Ein Task wird angelegt, bevor ihn jemand geprüft hat.** Prüfen Sie zuerst den **Approval mode** der Konversation. `required` an einer Capability erreicht nie ein MCP-Tool, also hängt die Prüfung davon ab, dass die Session jedes Mal auf **Ask about everything** steht.
+- **Ein Task wird angelegt, bevor ihn jemand geprüft hat.** Prüfen Sie zuerst den **Freigabemodus** (Approval mode) der Konversation. `required` an einer Capability erreicht nie ein MCP-Tool, also hängt die Prüfung davon ab, dass die Session jedes Mal auf **Zu allem fragen** steht.
 - **Der Agent erfindet ein Fälligkeitsdatum oder eine zugewiesene Person.** Verschärfen Sie die Instruktionen, nicht die Verbindung. Das ist ein Prompt-Fehler, und das Transkript hätte ihm bereits sagen müssen, was er nicht weiß.
 - **Ein geäußertes Bedenken wird trotzdem zum Task.** Prüfen Sie, ob die Instruktionen "jemandem zugewiesen" von "erwähnt" unterscheiden. Die offene Frage im Beispiel gibt es genau, um das zu erkennen.
 - **Zwei verschiedene Agents schlagen einen Task für dieselbe Aufgabe vor.** Die Quelle der Wahrheit ist hier der Tracker selbst, nicht der Run-Verlauf dieser Plattform. Prüfen Sie den Tracker auf ein Duplikat, bevor Sie annehmen, dass der Agent falsch liegt.

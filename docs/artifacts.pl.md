@@ -500,7 +500,7 @@ jest `pending`: dotyczy to także pierwszej wersji z bindingami, chyba że wła�
 ma włączoną [auto-zgodę](#auto-consent).
 
 Potwierdza właściciel, i tylko on jako on sam, w podglądzie. Gdy najnowsza wersja
-czeka, pasek pod tytułem strony mówi o tym, z przyciskiem **Confirm data**: otwiera
+czeka, pasek pod tytułem strony mówi o tym, z przyciskiem **Potwierdź dane** (Confirm data): otwiera
 to, co wersja udostępnia i komu, a potwierdzenie niesie odcisk dokładnie tego, co
 pokazano. Jeśli strona została w międzyczasie opublikowana ponownie albo jej zapytania
 się zmieniły, potwierdzenie jest odrzucane i właściciel patrzy jeszcze raz.
@@ -513,7 +513,7 @@ Nie może tego zrobić nikt z grantem `edit`: grant na edycję strony nie daje w
 nad tym, czyje dane ona czyta.
 
 **Wycofanie** cofa zgodę. Każdy, kto może edytować stronę, jako on sam, używa
-**Stop sharing data** w menu podglądu. Każda dotychczasowa zgoda staje się nieważna,
+**Przestań udostępniać dane** (Stop sharing data) w menu podglądu. Każda dotychczasowa zgoda staje się nieważna,
 nie tylko ostatnia, a auto-zgoda się wyłącza. Każdy grant `edit_data` na stronie
 spada też do `edit`, więc następna republikacja edytora danych czeka na właściciela
 zamiast cofać wycofanie. Odbiorcy zachowują stronę i tracą jej dane, dopóki
@@ -546,7 +546,7 @@ strony nie może czytać tabeli, do której sięga zapytanie.
 
 #### Auto-zgoda { #auto-consent }
 
-Właściciel może włączyć dla strony **Share new versions automatically**. Domyślnie
+Właściciel może włączyć dla strony **Udostępniaj nowe wersje automatycznie** (Share new versions automatically). Domyślnie
 jest wyłączone i tylko właściciel, jako on sam, może to włączyć, nigdy agent. Najpierw
 pyta: „Any data change your runs make to this page, including new tables and
 columns, reaches everyone who can open it without asking you. This includes API runs." Wpis
@@ -656,24 +656,24 @@ może zatwierdzić każdy jej edytor.
 #### Prośba o dostęp { #requesting-access }
 
 Członek organizacji, który otwiera link strony, której nie może otworzyć, widzi „You
-don't have access to this page", pole notatki i **Request access**. Nic więcej nie
+don't have access to this page", pole notatki i **Poproś o dostęp** (Request access). Nic więcej nie
 jest ujawniane: ani tytuł, ani właściciel, ani agent. Niezalogowany odwiedzający albo
 ktoś z innej organizacji dostaje zwykłe „nie znaleziono".
 
 #### Przegląd zmienionej wersji { #reviewing-a-changed-version }
 
 Prośba `version` otwiera właścicielowi stronę na oczekującej wersji, z jej prawdziwymi
-danymi. Pasek mówi, kto zmienił dane, które pokazuje wersja, z przyciskiem **Review data
-change**. Panel porównuje zapytania strony wersji z tym, które odbiorcy widzą teraz,
+danymi. Pasek mówi, kto zmienił dane, które pokazuje wersja, z przyciskiem **Sprawdź zmianę danych** (Review data
+change). Panel porównuje zapytania strony wersji z tym, które odbiorcy widzą teraz,
 binding po bindingu i słowami: dodane, usunięte albo zmienione pola, filtry, kolejność,
 limit i powiązane tabele, każde oznaczone **Shows more**, **Shows less** albo bez
 zmiany, nowe bindingi z pełnym ujawnieniem, a niezmienione zwinięte.
 
-Przełącznik **What others see** pokazuje stronę taką, jaką mają odbiorcy. Panel
+Przełącznik **Co widzą inni** (What others see) pokazuje stronę taką, jaką mają odbiorcy. Panel
 nazywa, kto opublikował wersję i kiedy, i linkuje do rozmowy, gdy właściciel może ją
-otworzyć. **Approve** potwierdza wersję. **Decline** zostawia odbiorców przy wcześniejszej
+otworzyć. **Zatwierdź** (Approve) potwierdza wersję. **Odrzuć** (Decline) zostawia odbiorców przy wcześniejszej
 wersji i oznacza wersję jako `declined` w jej historii; kolejna republikacja pyta
-ponownie. Na liście Requests prośba o wersję oferuje **Review data change**, nie
+ponownie. Na liście Requests prośba o wersję oferuje **Sprawdź zmianę danych**, nie
 Approve: potwierdza się ją z przeglądu.
 
 ### Udostępnianie strony przez agenta { #sharing-a-page-from-an-agent }
@@ -698,7 +698,7 @@ dane napływają, i robi się bursztynowa, gdy część źródeł jest dla tego
 oglądającego niedostępna. Oglądający, który nie może odczytać żadnego z nich, nie
 widzi plakietki; nie ma jej też na starszej wersji.
 
-Podgląd ma przycisk **Refresh**, który czyta dane ponownie i aktualizuje w miejscu
+Podgląd ma przycisk **Odśwież** (Refresh), który czyta dane ponownie i aktualizuje w miejscu
 stronę korzystającą z `agenticos.onData`; w podpowiedzi przycisku widać, kiedy dane
 odczytano ostatnio. Obok jest menu automatycznego odświeżania: wyłączone, co minutę,
 co 5 albo 15 minut albo co godzinę. Każdy oglądający wybiera własne ustawienie, a wybór jest
@@ -717,8 +717,8 @@ Wiersz pod paskiem pojawia się tylko wtedy, gdy coś wymaga uwagi: wersja czeka
 na potwierdzenie, prośba do przejrzenia albo źródła, których nie da się odczytać.
 Strona, do której dostępu odmówiono, mówi „This page's live data is not available to
 you.” Czytelnik, którego źródeł nie da się odczytać, widzi, ilu („2 of 3 sources
-unavailable to you”). Edytor widzi też dla każdego źródła powód, z linkiem **Open the
-table** do związanej tabeli.
+unavailable to you”). Edytor widzi też dla każdego źródła powód, z linkiem **Otwórz tabelę** (Open the
+table) do związanej tabeli.
 
 Gdy agent opublikuje nową wersję, a ktoś ma otwartą bieżącą, najbliższy odczyt
 (odświeżenie, ręczne albo automatyczne) przenosi podgląd na wersję, którą teraz
@@ -726,7 +726,7 @@ dostaje: strona ładuje się ponownie, z własnymi danymi. Oglądający, który 
 wersję z menu wersji, zostaje przy niej.
 
 Na starszej wersji dane na żywo nie są czytane. Podgląd mówi „Live data only on the
-current version.” z przyciskiem **Open current**, a edytorowi pokazuje też
+current version.” z przyciskiem **Otwórz bieżącą** (Open current), a edytorowi pokazuje też
 **Restore** dla tej wersji. Przywrócenie rozwiązuje zapytania strony tej wersji
 względem tabel takich, jakie są teraz, więc jest nowym zapytaniem, gdy tabela poszła
 dalej, i czeka na zgodę jak każda inna republikacja.
@@ -845,7 +845,7 @@ Workflow może być akcją tylko wtedy, gdy spełnione jest wszystko naraz:
 
 - agent publikujący ma go w [capability Workflowy](reference/capabilities.md#workflows),
   więc to, co strona może uruchomić, jest częścią tego, co sprawdził autor agenta;
-- jest aktywny (opublikowany, niezarchiwizowany) i startuje od triggera **Manual** albo
+- jest aktywny (opublikowany, niezarchiwizowany) i startuje od triggera **Ręcznie** (Manual) albo
   **API**;
 - osoba stojąca za runem może go zobaczyć i uruchomić. Odpowiedź dla workflowu, którego
   nie może, brzmi tak, jakby nie był powiązany, więc odmowa nigdy nie wymienia workflowu,
@@ -970,7 +970,7 @@ budżetu, jakby uruchomił workflow z konsoli. Jego triggerem jest **App** (`app
 zapisuje stronę i wersję, na którą osoba patrzyła. Strona niczego nie nadaje; run jest
 odrzucany, gdy osoba nie mogłaby go uruchomić sama. Run, który czeka na zatwierdzenie
 albo aż ktoś na niego spojrzy, zostaje w [historii runów](workflows.md#running-a-workflow)
-workflowu, a oglądający pokazuje wiersz z **Open run**.
+workflowu, a oglądający pokazuje wiersz z **Otwórz run** (Open run).
 
 Strona nigdy nie dostaje całego runa. Czyta projekcję: status, tekst odpowiedzi,
 odpowiedź strukturalną z usuniętymi referencjami do plików, pierwszy wiersz błędu
@@ -1034,7 +1034,7 @@ pracuje w **zadaniu aplikacji**: jednej pracy przez jedną aplikację, z jej odp
 plikami, które dostała, jej runami i tym, co dostarczyły.
 
 Pasek nad stroną z akcjami nazywa otwarte zadanie. Jego lista pokazuje ostatnio aktywne
-zadania, każde z jego statusem, a każde inne znajduje po nazwie. **New task** pyta o nazwę i o to, gdzie są
+zadania, każde z jego statusem, a każde inne znajduje po nazwie. **Nowe zadanie** (New task) pyta o nazwę i o to, gdzie są
 trzymane pliki, i niczego nie zakłada:
 
 - **W projekcie.** Pliki trafiają do folderu projektu, którego osoba może używać,
@@ -1090,7 +1090,7 @@ przerwało. Promise strony kończy się, gdy dostarczanie się zakończy, z plik
 albo z powodem, dla którego ich nie ma.
 
 Nieudane dostarczenie widać w wynikach zadania i w zakładce runów projektu, razem z
-powodem. **Save again** zapisuje pliki runa ponownie jako osoba, która go naciska, jeśli
+powodem. **Zapisz ponownie** (Save again) zapisuje pliki runa ponownie jako osoba, która go naciska, jeśli
 może kontynuować zadanie; run nie wykonuje się ponownie, a działa to, dopóki pliki runa są
 przechowywane. Dostarczenie powtórzone po awarii znajduje plik, który już zapisało, bajt w
 bajt, i nie zapisuje drugiej kopii.
@@ -1135,7 +1135,7 @@ workflowu.
 
 Workflow musi być podpięty w capability Workflows agenta i uruchamialny przez osobę stojącą
 za publikującym runem, a do tego musi zaczynać się od dokładnie jednego wyzwalacza
-**Form**, którego strona jest opublikowana i nie jest wstrzymana. Pominięcie `form`
+**Formularz** (Form), którego strona jest opublikowana i nie jest wstrzymana. Pominięcie `form`
 zachowuje formularz bieżącej wersji, a `""` go usuwa. Tak jak akcje, formularz jest
 zapisywany z wersją, deklaruje, zmienia lub usuwa go tylko run działający w imieniu
 członka, a przywrócenie wersji sprawdza go ponownie.
@@ -1160,7 +1160,7 @@ Serwer sprawdza, że link otwiera stronę i wciąż serwuje tę wersję, znajduj
 który ta wersja deklaruje, i przekazuje mu wartości tak, jak zrobiłaby to własna strona
 formularza: te same pola, to samo ukryte pole-pułapka i ten sam
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. Run startuje jako członek, który opublikował
-formularz, z wyzwalaczem **Form** (`form`), i zapisuje stronę oraz jej wersję, które
+formularz, z wyzwalaczem **Formularz** (`form`), i zapisuje stronę oraz jej wersję, które
 kroki czytają jako [`source`](workflows.md#from-an-app).
 
 Nikt nie jest pytany wcześniej, bo formularz jest tak publiczny jak jego własny link.
@@ -1216,7 +1216,7 @@ w [historii zmian](#create-and-edit-an-app).
   której przypięty jest publiczny link. Rozmowa, która linkuje do usuniętej
   wersji, mówi, że wersja nie jest już przechowywana, i proponuje najnowszą.
 
-**Restore this version** przywraca zachowaną wersję. Członek, który może edytować
+**Przywróć tę wersję** (Restore this version) przywraca zachowaną wersję. Członek, który może edytować
 stronę, otwiera wersję i ją przywraca; dodaje to nową wersję z bajtami starej,
 więc historia zachowuje to, co się stało, a przywrócenie można cofnąć tak samo.
 Nic nowego nie jest zapisywane w magazynie. Trafia to do dziennika audytu. Nowa
@@ -1290,7 +1290,7 @@ obowiązkowy szkielet, każda klasa biblioteki, trzy szablony (dashboard, raport
 tabela na żywo rysowana przez `AO.records`), styl domu, ikony zamiast emoji i
 sposób zmiany strony przez `read_artifact`. Nowa organizacja dostaje go razem z
 innymi dołączonymi skillami, istniejąca przez `seed-skills`, a zakładka
-**Page style** capability Aplikacje w Builderze go proponuje. Edytuj skill, żeby
+**Styl stron** (Page style) capability Aplikacje w Builderze go proponuje. Edytuj skill, żeby
 opisać własny branding, a agent będzie się go trzymał.
 
 ### Kontrakt strony i ostrzeżenia przy publikacji { #the-page-contract-and-the-publish-warnings }
@@ -1503,7 +1503,7 @@ na trzy sposoby:
 |---|---|---|
 | Członkowie lub grupy | `read` z opcjonalnym [dostępem do dyskusji](#comments-and-suggestions), `edit` lub `edit_data` | Członkowie tej organizacji |
 | Organizacja | Widoczność ustawiona na całą organizację | Każdy członek, którego rola sięga do udostępnionych artefaktów |
-| Każdy, kto ma link | **Create a public link** | Każdy, kto zna adres, bez konta |
+| Każdy, kto ma link | **Utwórz link publiczny** (Create a public link) | Każdy, kto zna adres, bez konta |
 
 Udostępnianie i widoczność korzystają z tego samego panelu i tych samych reguł co
 agenci i skille; zobacz [Uprawnienia](permissions.md). Zarządzanie aplikacją —
@@ -1533,8 +1533,8 @@ Publiczny link to `/a/<key>` pod własnym adresem konsoli, z losowym kluczem o
 długości 192 bitów — według tej samej reguły co klucz hostowanej strony czatu. Nie
 mówi nic o tym, kto ją opublikował ani do której organizacji należy.
 
-**Replace the link** wydaje nowy klucz, a stary od razu przestaje cokolwiek
-otwierać. **Turn off** usuwa link. Oba działania trafiają do dziennika audytu.
+**Wymień link** (Replace the link) wydaje nowy klucz, a stary od razu przestaje cokolwiek
+otwierać. **Wyłącz** (Turn off) usuwa link. Oba działania trafiają do dziennika audytu.
 Strona, którą ktoś ma już otwartą, wyświetla dalej to, co ma, ale jej ponowne
 załadowanie albo ponowne otwarcie jej adresu treści od razu kończy się odpowiedzią
 404: adres wskazuje klucz linku, a trasa sprawdza ten klucz przy każdym ładowaniu.
@@ -1549,10 +1549,10 @@ link wyłączony i włączony ponownie je zachowuje:
 
 | Ustawienie | Co robi |
 |---|---|
-| **Stops opening after** | Data, po której link niczego nie otwiera, jakby był wyłączony |
-| **Shows** | Najnowszą wersję albo jedną zachowaną wersję przypiętą tak, żeby nowa publikacja nie zmieniła tego, co osoby z linkiem już widziały. Przypięta wersja nigdy nie jest usuwana |
-| **Password** | Pytanie przed otwarciem strony. Link nie mówi nic — ani tytułu, ani kiedy ją opublikowano — dopóki hasło nie jest poprawne. Przechowywane jako hash, nigdy nie pokazywane ponownie; każda próba liczy się do limitu żądań linku. Zmiana albo usunięcie hasła kończy adresy otwarte pod starym: nie niosą żadnych danych |
-| **Sites that may embed it** | Zobacz niżej |
+| **Przestaje działać po** (Stops opening after) | Data, po której link niczego nie otwiera, jakby był wyłączony |
+| **Pokazuje** (Shows) | Najnowszą wersję albo jedną zachowaną wersję przypiętą tak, żeby nowa publikacja nie zmieniła tego, co osoby z linkiem już widziały. Przypięta wersja nigdy nie jest usuwana |
+| **Hasło** (Password) | Pytanie przed otwarciem strony. Link nie mówi nic — ani tytułu, ani kiedy ją opublikowano — dopóki hasło nie jest poprawne. Przechowywane jako hash, nigdy nie pokazywane ponownie; każda próba liczy się do limitu żądań linku. Zmiana albo usunięcie hasła kończy adresy otwarte pod starym: nie niosą żadnych danych |
+| **Witryny, które mogą ją osadzić** (Sites that may embed it) | Zobacz niżej |
 
 Karta mówi też, ile razy link otwarto i kiedy ostatnio. Liczy otwarcia, nie
 osoby: nic o odwiedzającym nie jest zapisywane. Każda zmiana ustawień trafia do
@@ -1561,9 +1561,9 @@ audytu, z nazwami zmienionych ustawień i nigdy z hasłem.
 ### Osadzanie na innej witrynie { #embedding-it-on-another-site }
 
 Publiczną stronę można umieścić na stronie intranetu, w wiki albo na witrynie
-klienta za pomocą `<iframe>`. Wymień witryny w **Sites that may embed it** — tylko
+klienta za pomocą `<iframe>`. Wymień witryny w **Witryny, które mogą ją osadzić** — tylko
 schemat i host, `https://intranet.example.com`, albo `https://*.example.com` dla
-subdomen witryny — i skopiuj **Embed code**, który wtedy pokazuje Share.
+subdomen witryny — i skopiuj **Kod do osadzenia** (Embed code), który wtedy pokazuje Share.
 
 Kod osadza `/api/v1/artifact-embed/<key>` z originu treści: mały dokument samego
 wdrożenia, który z kolei osadza stronę w tym samym sandboksie co wszędzie indziej.
@@ -1587,14 +1587,14 @@ każdym ładowaniu. Bez nich publiczna strona renderuje się tak, jak ją opubli
 z każdym bindingiem `unavailable`.
 
 1. **Organizacja na to pozwala.** Owner albo Admin włącza w ustawieniach organizacji
-   **Public pages with live data**. Domyślnie jest wyłączone, ostrzega przed
+   **Strony publiczne z danymi na żywo** (Public pages with live data). Domyślnie jest wyłączone, ostrzega przed
    włączeniem i trzeba je zmienić, będąc zalogowanym jako ten sam użytkownik, nigdy
    w czyimś imieniu. To wyłącznik, nie reset: wyłączenie ukrywa dane na każdej
    publicznej stronie i w każdym embedzie przy następnym ładowaniu, a zgodę każdej
    strony zostawia nietkniętą, więc ponowne włączenie przywraca strony, których
    zgoda nadal obowiązuje.
 2. **Właściciel strony potwierdza to dla linku.** W ustawieniach linku w **Share**
-   **Confirm data** otwiera ekran z tym, co pokazuje zgoda członków — zapytania strony
+   **Potwierdź dane** otwiera ekran z tym, co pokazuje zgoda członków — zapytania strony
    obsługiwanej wersji opisane słowami, każda powiązana tabela, do której sięgają —
    oraz z tym, kto może to czytać: każdy z linkiem, bez konta i bez logowania, czy
    chroni go hasło, kiedy wygasa i każda witryna osadzająca. Właściciel, albo w jego
@@ -1764,9 +1764,9 @@ tak, jakby jej nie było:
 - **Konsola.** Jej podgląd i dane na żywo są odrzucane, podobnie jak podpisany
   adres wydany przed archiwizacją. Czytelnik, który otworzy jej link, dowiaduje
   się, że nie jest dostępna. Ktoś, kto może ją edytować, widzi, kiedy ją
-  zarchiwizowano, razem z **Restore** i **Delete**.
+  zarchiwizowano, razem z **Przywróć** (Restore) i **Delete**.
 - **Listy.** Lista Aplikacje i widget na dashboardzie ją pomijają. Wybierz na
-  liście **Archived included**, żeby ją zobaczyć, z przerywaną obwódką wokół
+  liście **Także zarchiwizowane** (Archived included), żeby ją zobaczyć, z przerywaną obwódką wokół
   strony tam, gdzie udostępniana strona ma zieloną; czytnik ekranu odczytuje ją
   jako **Archived**. Widzą ją tam tylko ci, którzy mogą ją edytować.
 - **Publiczny link i embed.** Oba nie otwierają niczego.

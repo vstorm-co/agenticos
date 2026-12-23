@@ -81,7 +81,7 @@ Referenz: Der Diff zwischen den Versionen hat genau zwei echte Fehler. `return t
 2. Aktivieren Sie in der **Toolbox** **Sandbox**. Wählen Sie **Container**, Ihre Sandbox-Verbindung und die Runtime `workbench`, und behalten Sie den Konversations-Scope bei.
 3. Aktivieren Sie **Skills** und binden Sie `code-review`.
 4. Legen Sie ein Budget für den Versuch fest. Der festgehaltene Run nutzte etwa 40 Schritte und kostete etwa 0,18 USD, vor allem durch die wiederholten Shell-Genehmigungen.
-5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You review a change in a git repository using the bound code-review skill.
@@ -110,7 +110,7 @@ Set up a tiny git repository in your workspace and review one change in it.
    about a line the diff did not change.
 ```
 
-Jeder `execute`-Aufruf des Agents (`git init`, jeder Commit, der Diff) zeigt im Chat **Tool approval required**. Lesen Sie den Befehl und klicken Sie jeweils auf **Approve**. Der Run setzt dort fort, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
+Jeder `execute`-Aufruf des Agents (`git init`, jeder Commit, der Diff) zeigt im Chat **Tool-Freigabe erforderlich** (Tool approval required). Lesen Sie den Befehl und klicken Sie jeweils auf **Approve**. Der Run setzt dort fort, wo er angehalten hat. Um das für einen vertrauenswürdigen Test-Agent zu überspringen, ändern Sie die Genehmigungseinstellung von `execute` im Builder. Siehe [Genehmigungen](../governance.md#approvals).
 
 ## Das Ergebnis prüfen { #check-the-result }
 
@@ -133,8 +133,8 @@ Lesen Sie den Diff selbst, bevor Sie dem Review vertrauen. `git diff HEAD~1 HEAD
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Der Agent sagt, er habe keine Shell.** Die Capability nutzt **Files** statt **Container**. Wechseln Sie zu Container und wählen Sie die Runtime `workbench`.
-- **Der Run hält nach `git init` oder einem Commit an.** Er wartet auf die Genehmigung von `execute`. Öffnen Sie den Chat oder den Tab **Approvals** in **Activity**.
+- **Der Agent sagt, er habe keine Shell.** Die Capability nutzt **Dateien** (Files) statt **Container**. Wechseln Sie zu Container und wählen Sie die Runtime `workbench`.
+- **Der Run hält nach `git init` oder einem Commit an.** Er wartet auf die Genehmigung von `execute`. Öffnen Sie den Chat oder den Tab **Freigaben** (Approvals) in **Aktivität** (Activity).
 - **Das Review meldet etwas in unverändertem Code.** Verschärfen Sie die Instruktionen: Es soll nur prüfen, was `git diff` zeigt, nicht die ganze Datei.
 - **Ein Befund hat kein file:line.** Bitten Sie den Agent, die Kommentarvorlagen der Checkliste erneut zu lesen, die immer eine Stelle nennen.
 - **Der erste Durchgang ist langsam.** Das `workbench`-Image wird gebaut. Spätere Sessions verwenden es wieder. Siehe [die Sandbox](../sandbox.md#when-a-build-is-paid-for).

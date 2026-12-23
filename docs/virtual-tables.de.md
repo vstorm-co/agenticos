@@ -100,7 +100,7 @@ Unter **Tabellen** steht Ihr privates Aufgabenboard an erster Stelle, wenn es
 zur Suche und den Filtern passt. Die übrigen Tabellen folgen nach dem Zeitpunkt
 der letzten Änderung, einschließlich Änderungen an Datensätzen. Jede Karte zeigt
 Eigentümer, Ansichten, Größe und wer die Tabelle zuletzt geändert hat. War es ein
-Agent, sehen Sie seinen Namen. Mit **Filters** filtern Sie nach Eigentümer.
+Agent, sehen Sie seinen Namen. Mit **Filter** (Filters) filtern Sie nach Eigentümer.
 
 Über den passenden Tabellen zeigt **Seiten** Datensätze mit passenden Titeln an,
 die zuletzt geänderten zuerst. Jeder Treffer öffnet sich als [Seite](#record-page).
@@ -192,7 +192,7 @@ Typ wird zu ihr.
 
 ### Formatierter Text und Markdown { #rich-text }
 
-Wähle **Rich text (Markdown)** für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Write** bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Preview** nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. Auf breiteren Bildschirmen öffnet **Expand editor** mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Write** wechselt zur Bearbeitung.
+Wähle **Formatierter Text (Markdown)** (Rich text (Markdown)) für Notizen mit Überschriften, Listen, Aufgaben, Tabellen, Links und Code. Ein Zellklick öffnet den Datensatz. **Schreiben** (Write) bietet ein Dokumentfeld mit Werkzeugen für Fett, Kursiv, Links, Bilder und Video. **Vorschau** (Preview) nutzt den Chat-Renderer für Links und Bilder; direkte HTTP(S)-Links auf MP4, WebM oder Ogg werden als Video mit Steuerelementen ohne Autoplay angezeigt. Rohes HTML wird nicht ausgeführt. Auf breiteren Bildschirmen öffnet **Expand editor** mehr Platz. Gespeicherte Dokumente starten in der Vorschau; **Schreiben** wechselt zur Bearbeitung.
 
 Kanban zeigt eine Karte unter dem Zeiger und markiert die Zielspalte; beim Speichern steht die Karte bereits dort. Bei abgelehntem Schreiben kehrt sie zurück und die Konfliktaktionen bleiben erhalten. Das Menü Move to ist per Tastatur erreichbar.
 
@@ -200,7 +200,7 @@ Dokumenteigenschaften stehen über dem Markdown-Editor. **Erstellt**, **Zuletzt 
 
 Dokumenteigenschaften gehören in typisierte Tabellenspalten. Der Markdown-Editor erstellt oder bearbeitet keine YAML-Eigenschaften mehr. Neue Notizbuchvorlagen enthalten nur Markdown. Bereits importierte Header bleiben bei Inhaltsänderungen unverändert erhalten, damit historische Daten nicht verloren gehen. Automatische Datumsangaben und Schreibquellen stammen weiterhin aus dem Datensatz.
 
-Wähle die Standardvorlage beim Erstellen einer Rich-Text-Spalte oder unter **Columns**. Leeres Dokument, Notiz, Besprechungsnotizen und Projektbeschreibung sind anpassbare Startpunkte. Die Vorlage nutzt den vorhandenen Spaltenwert `default`: Konsole, API und Workflow übernehmen ihn beim Erstellen, wenn die Zelle fehlt. Ein ausdrücklich angegebener Wert, auch eine leere Zeichenfolge, hat Vorrang. Eine Vorlagenänderung betrifft nur neue Datensätze. **Spaltenvorlage verwenden** ersetzt nach Bestätigung den Inhalt eines bestehenden Dokuments und behält seine Eigenschaften. Textabfragen und Konvertierungen behalten ihre bisherigen Verträge.
+Wähle die Standardvorlage beim Erstellen einer Rich-Text-Spalte oder unter **Spalten** (Columns). Leeres Dokument, Notiz, Besprechungsnotizen und Projektbeschreibung sind anpassbare Startpunkte. Die Vorlage nutzt den vorhandenen Spaltenwert `default`: Konsole, API und Workflow übernehmen ihn beim Erstellen, wenn die Zelle fehlt. Ein ausdrücklich angegebener Wert, auch eine leere Zeichenfolge, hat Vorrang. Eine Vorlagenänderung betrifft nur neue Datensätze. **Spaltenvorlage verwenden** ersetzt nach Bestätigung den Inhalt eines bestehenden Dokuments und behält seine Eigenschaften. Textabfragen und Konvertierungen behalten ihre bisherigen Verträge.
 
 ## Verknüpfungen, Nachschlagen und Zusammenfassungen { #links-lookups-and-rollups }
 
@@ -366,19 +366,19 @@ Kein Datensatz wird angelegt, geändert oder gelöscht, und weder ihr Name noch 
 Spalten ändern sich. Ihr Name ist für eine neue Tabelle frei, und sie zählt weiterhin
 zum [Tabellenlimit](#limits-and-retention) der Organisation.
 
-In der Konsole findet ein Mitglied, das die Tabelle bearbeiten darf, **Archive table**
-im Menü **More actions** auf ihrer Seite. Der Dialog sagt, was das Archivieren
+In der Konsole findet ein Mitglied, das die Tabelle bearbeiten darf, **Tabelle archivieren** (Archive table)
+im Menü **Weitere Aktionen** (More actions) auf ihrer Seite. Der Dialog sagt, was das Archivieren
 bewirkt, bevor sich etwas ändert. Ein veröffentlichter Workflow, der die Tabelle noch
 liest oder schreibt und den der Aufrufer bearbeiten darf, lehnt die Archivierung mit
 `SCHEMA_DEPENDENCY` ab, und der Dialog führt ihn als Link auf. Gespeicherte Ansichten
 und Trigger blockieren nur das Archivieren einer Spalte.
 
 Die Seite einer archivierten Tabelle sagt, wann sie archiviert wurde. Für ein
-Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Restore**, das sie
+Mitglied, das die Tabelle bearbeiten darf, trägt der Hinweis **Wiederherstellen** (Restore), das sie
 unter ihrem Namen zurückholt; alle anderen lesen ihre Datensätze und erfahren, wer
 sie wiederherstellen kann. **Zuletzt** auf der Tabellen-Startseite
-listet aktive Tabellen, bis darüber **Archived included** gewählt wird, und markiert
-eine archivierte als **Archived**.
+listet aktive Tabellen, bis darüber **Auch archivierte** (Archived included) gewählt wird, und markiert
+eine archivierte als **Archiviert** (Archived).
 
 | Aktion | Route | Abgelehnt mit |
 |---|---|---|
@@ -470,7 +470,7 @@ Liste an ihrer Grenze angehalten hat.
 
 ## Datensätze in der Konsole bearbeiten { #editing-in-the-console }
 
-Katalog und die Ansichten Table, Kanban und List verwenden ein gemeinsames Panel mit Suche und gespeicherten Ansichten. **Add record** nutzt zwei Spalten auf großen Bildschirmen und eine auf dem Telefon; Langtext und Verknüpfungen behalten die volle Breite. Das Datensatz-Panel nutzt die gemeinsame Tastatur- und Fokussteuerung der Konsole. **Columns** klappt vorhandene Auswahloptionen hinter ihrer Anzahl ein. Ladefehler bei Datensätzen bieten **Retry**.
+Katalog und die Ansichten Table, Kanban und List verwenden ein gemeinsames Panel mit Suche und gespeicherten Ansichten. **Datensatz hinzufügen** (Add record) nutzt zwei Spalten auf großen Bildschirmen und eine auf dem Telefon; Langtext und Verknüpfungen behalten die volle Breite. Das Datensatz-Panel nutzt die gemeinsame Tastatur- und Fokussteuerung der Konsole. **Spalten** klappt vorhandene Auswahloptionen hinter ihrer Anzahl ein. Ladefehler bei Datensätzen bieten **Retry**.
 
 Die Karten des Katalogs sagen, wie viele Datensätze und aktive Spalten jede Tabelle hat,
 wer sie erreichen darf und wann sie sich zuletzt geändert hat. Auf der Seite einer
@@ -480,14 +480,14 @@ Datensatz-Panel trägt die erste Spalte des Datensatzes als Titel und sagt, wann
 hinzugefügt und zuletzt geändert wurde.
 
 Ein Klick auf den Namen einer Tabelle oben auf ihrer Seite benennt sie um, ebenso
-**Rename** unter **More actions**: Enter oder ein Klick daneben speichert, Escape lässt
+**Umbenennen** (Rename) unter **Weitere Aktionen**: Enter oder ein Klick daneben speichert, Escape lässt
 den Namen, wie er war, und ein Name, den schon eine andere aktive Tabelle trägt, wird
 unter dem Feld abgelehnt, mit dem Versuch darin. Beides sieht nur, wem `can_manage` der
 Tabelle es erlaubt; auf einem Aufgabenboard sind das ein Owner oder Admin oder die
 Leitung des Bereichs, zu dem das Board gehört.
 
 Ein Mitglied, das die Tabelle bearbeiten darf, fügt Datensätze auf ihrer Seite hinzu,
-ändert und löscht sie. **Add record** fragt nach einem Wert je aktiver Spalte, im Typ
+ändert und löscht sie. **Datensatz hinzufügen** fragt nach einem Wert je aktiver Spalte, im Typ
 der Spalte. Eine Pflichtspalte ohne Standardwert ist mit `*` markiert und muss
 ausgefüllt sein, bevor der Datensatz geschrieben wird; jede andere leere Spalte
 übernimmt ihren Standardwert. Ein Klick auf eine Zelle bearbeitet sie direkt: Enter
@@ -498,42 +498,42 @@ Zeilenanfang, neben der Zeilennummer, öffnet den ganzen Datensatz.
 Die Zeile unter dem Raster fügt Datensätze beim Tippen hinzu: Was du tippst, landet
 in der ersten Textspalte, und Enter legt den Datensatz an und lässt die Zeile für den
 nächsten bereit. Eine Tabelle mit einer weiteren Pflichtspalte öffnet stattdessen
-**Add record** mit dem getippten Wert, sodass nichts geschrieben wird, bevor alle
+**Datensatz hinzufügen** mit dem getippten Wert, sodass nichts geschrieben wird, bevor alle
 Pflichtwerte da sind.
 
 Jede Bearbeitung ist ein `PATCH` gegen die angezeigte Revision, daher wird eine
 Bearbeitung, die gegen eine neuere Änderung verliert, abgelehnt statt darüber
-geschrieben. Der Datensatz öffnet sich dann mit dem abgelehnten Wert neben **Reload and
-reapply** und wird neu gelesen: Das Feld sagt, was es jetzt enthält, wer den Datensatz
-zuletzt geändert hat und wann, und der Titel des Panels zieht nach. Markierte Zeilen bieten **Delete** für alle an, jede gegen ihre eigene
+geschrieben. Der Datensatz öffnet sich dann mit dem abgelehnten Wert neben **Neu laden und erneut anwenden** (Reload and
+reapply) und wird neu gelesen: Das Feld sagt, was es jetzt enthält, wer den Datensatz
+zuletzt geändert hat und wann, und der Titel des Panels zieht nach. Markierte Zeilen bieten **Löschen** (Delete) für alle an, jede gegen ihre eigene
 Revision: Ein zwischenzeitlich geänderter Datensatz bleibt erhalten, und die Konsole
 sagt, wie viele es waren. Das Datensatz-Panel löscht einen einzelnen Datensatz auf
 dieselbe Weise.
 
-Ein Löschen wartet ein paar Sekunden mit **Undo** in seiner
+Ein Löschen wartet ein paar Sekunden mit **Rückgängig** (Undo) in seiner
 Meldung, bevor es gesendet wird; die Datensätze verschwinden sofort aus jeder Ansicht,
 und Undo bringt sie unverändert zurück. Wer die Tabelle nur ansehen darf, sieht dasselbe Raster schreibgeschützt,
 und ein Klick auf eine Zeile öffnet den Datensatz.
 
 Für ein Mitglied, das die Tabelle bearbeiten darf, öffnet der Kopf einer Spalte ein Menü.
-**Sort ascending** und **Sort descending** sortieren das Raster nach ihr, und **Hide in
-this view** nimmt sie vom Bildschirm, bis die Schaltfläche für ausgeblendete Spalten sie
-wieder zeigt; **Save view** speichert beides. **Rename** und **Archive column** ändern die
+**Aufsteigend sortieren** (Sort ascending) und **Absteigend sortieren** (Sort descending) sortieren das Raster nach ihr, und **In dieser Ansicht ausblenden** (Hide in
+this view) nimmt sie vom Bildschirm, bis die Schaltfläche für ausgeblendete Spalten sie
+wieder zeigt; **Ansicht speichern** (Save view) speichert beides. **Umbenennen** und **Spalte archivieren** (Archive column) ändern die
 Tabelle für alle, jeweils als dieselbe neue Schemaversion, die der Dialog Columns
 schreiben würde, und eine Archivierung von etwas, das noch verwendet wird,
 wird abgelehnt, mit den Workflows, Ansichten und Triggern im Dialog. Das **+** nach der letzten Spalte fügt eine hinzu,
 anfangs optional.
 
-**Change type** bietet nur die Typen an, in die sich die Werte der
+**Typ ändern** (Change type) bietet nur die Typen an, in die sich die Werte der
 Spalte umwandeln lassen, und zeigt die Folgen, bevor etwas gespeichert wird: wie viele
 Werte neu geschrieben werden und unverändert bleiben, einige Beispiele und wie viele
 sich nicht umwandeln lassen. Diese werden erst geleert, wenn das Kästchen darunter
 angehakt ist, und eine Pflichtspalte, die solche Werte enthält, behält ihren Typ, bis
-sie optional ist. **Columns** zeigt dieselbe Vorschau unter jeder Spalte, deren Typ
+sie optional ist. **Spalten** zeigt dieselbe Vorschau unter jeder Spalte, deren Typ
 sich ändert.
 
-In **Columns** macht **Required** eine Spalte zur Pflicht, und eine archivierte Spalte
-wandert unter **Archived columns**, wo **Restore** sie samt ihren Werten
+In **Spalten** macht **Required** eine Spalte zur Pflicht, und eine archivierte Spalte
+wandert unter **Archived columns**, wo **Wiederherstellen** sie samt ihren Werten
 zurückbringt.
 
 Das Lesen des Vergleichs erhält ungespeicherte Änderungen anderer Felder und deren ursprüngliche Revision. Ein weiterer Konflikt liest einen neuen Vergleich; eine Antwort für einen geschlossenen Datensatz schließt keinen anderen. Lange Werte erscheinen als gekürzte Vorschau.
@@ -646,7 +646,7 @@ hat, kann den eigenen Lauf angeben.
 
 ### Spalten, die ein Agent füllt { #agent-columns }
 
-**Fill with an agent** im Menü einer Spaltenüberschrift beauftragt einen der
+**Mit einem Agenten füllen** (Fill with an agent) im Menü einer Spaltenüberschrift beauftragt einen der
 veröffentlichten Agenten, die Sie ausführen dürfen, die Zellen dieser Spalte zu schreiben.
 Sie geben eine Anweisung und die Spalten, die er liest, höchstens 20; der Agent erhält
 deren Werte als Daten, nie als Anweisungen, und beantwortet eine Zelle nach der anderen mit
@@ -689,7 +689,7 @@ die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung ei
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
 
 Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
-begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**. Sie öffnet die
+begonnen hat, pro Spalte und Tag eine Benachrichtigung **Zu prüfende Zellen** (Cells to review). Sie öffnet die
 Prüfung der Spalte, die auch **Prüfen** in der Leiste öffnet: jede unsichere Antwort mit
 Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
 übernimmt eine Antwort unverändert und ändert nur ihre Markierung; **Zum Korrigieren
@@ -726,7 +726,7 @@ ein Agent gefüllt hat.
 
 ### Import und Export { #import-and-export }
 
-Ordne beim CSV-Import jede Tabellenspalte, einschließlich **External id**, nur einmal zu. Doppelte Ziele werden markiert und blockieren den Import, bis du ein anderes Ziel wählst oder eine Dateispalte überspringst.
+Ordne beim CSV-Import jede Tabellenspalte, einschließlich **Externe ID** (External id), nur einmal zu. Doppelte Ziele werden markiert und blockieren den Import, bis du ein anderes Ziel wählst oder eine Dateispalte überspringst.
 
 Exporte lesen höchstens 4 MiB des entpackten Datensatz-JSON pro Seite (oder
 einen Datensatz), mit maximal 500 Datensätzen pro Seite. Eine Organisation kann
@@ -738,7 +738,7 @@ Ein Servercursor hält den Datensatz-Snapshot des Exports stabil und lädt höch
 vier Datensätze vorab. Er schließt nach Abschluss oder Abbruch; spätere Seiten
 durchlaufen frühere Datensätze nicht erneut.
 
-**Export**, unter **…** neben **Share**, speichert, was die Seite zeigt, als CSV-Datei: die Datensätze, die Filter und
+**Exportieren** (Export), unter **…** neben **Share**, speichert, was die Seite zeigt, als CSV-Datei: die Datensätze, die Filter und
 Suche treffen, in der Reihenfolge des Rasters, unter seinen sichtbaren Spalten. `POST
 /tables/{id}/records/export` tut dasselbe für einen Aufrufer, mit denselben Filtern,
 Suche, Sortierung und einer Liste `columns`. Eine Option wird als ihre Bezeichnung
@@ -746,16 +746,16 @@ geschrieben, mehrere als `a; b`, und eine Textzelle, die eine Tabellenkalkulatio
 Formel lesen würde, beginnt mit `'`. Mehr als 100.000 passende Datensätze werden mit
 `EXPORT_TOO_LARGE` (413) abgelehnt.
 
-**Import**, im selben Menü, liest eine komma- oder semikolongetrennte CSV-Datei, deren erste Zeile die
+**Importieren** (Import), im selben Menü, liest eine komma- oder semikolongetrennte CSV-Datei, deren erste Zeile die
 Spalten benennt. Jede Spalte der Datei wird der gleichnamigen Tabellenspalte oder
-**External id** zugeordnet und kann umgelenkt oder übersprungen werden. Ein Wert, der
+**Externe ID** zugeordnet und kann umgelenkt oder übersprungen werden. Ein Wert, der
 sich nicht als Typ seiner Spalte lesen lässt, lässt seine Zeile scheitern, bevor etwas
 gesendet wird. Der Rest geht zu je 200 an `POST /tables/{id}/records/batch`, das jeden
 Datensatz einzeln schreibt und die abgelehnten mit ihren Codes auflistet, und die Konsole
 listet jede gescheiterte Zeile mit ihrer Zeilennummer. Jeder hinzugefügte Datensatz
 startet die Trigger der Tabelle wie jeder andere.
 
-Mit zugeordneter **External id** importiert **Update records already here** eine Datei
+Mit zugeordneter **Externe ID** importiert **Datensätze aktualisieren, die schon hier sind** (Update records already here) eine Datei
 erneut, um die Tabelle zu aktualisieren: Eine Zeile, deren externe ID die Tabelle schon
 hat, ändert die genannten Zellen dieses Datensatzes, statt als vergeben abgelehnt zu
 werden (`update_existing` im Batch), und der Import zählt, was er hinzugefügt und was er
@@ -808,8 +808,8 @@ wird; ohne sie ist es UTC. Die Konsole sendet die des Browsers, sodass eine Date
 Hintergrund ihre Zeiten liest wie ein Import im Browser; ein reines Datum ist in beiden
 Mitternacht UTC.
 
-**New table** beginnt mit einer Spalte **Name**. Geben Sie den Tabellennamen an, wählen Sie, wer sie sehen kann, und fügen Sie die Spalten hinzu; die Beschreibung steht unter **More options**. Eine Tabelle beginnt als **Only me**; **Everyone** öffnet sie für die Organisation, und **Some people** teilt sie mit den gewählten Gruppen und Mitgliedern, jeweils auf `read`, in derselben Anfrage (`group_ids` und `user_ids` bei `POST /tables`). Stattdessen kann sie mit einer Datei
-beginnen: **Start from a CSV file** macht aus der Kopfzeile Spalten und gibt jeder den engsten Typ, als den
+**Neue Tabelle** (New table) beginnt mit einer Spalte **Name**. Geben Sie den Tabellennamen an, wählen Sie, wer sie sehen kann, und fügen Sie die Spalten hinzu; die Beschreibung steht unter **Weitere Optionen** (More options). Eine Tabelle beginnt als **Nur ich** (Only me); **Alle** (Everyone) öffnet sie für die Organisation, und **Bestimmte Personen** (Some people) teilt sie mit den gewählten Gruppen und Mitgliedern, jeweils auf `read`, in derselben Anfrage (`group_ids` und `user_ids` bei `POST /tables`). Stattdessen kann sie mit einer Datei
+beginnen: **Mit einer CSV-Datei beginnen** (Start from a CSV file) macht aus der Kopfzeile Spalten und gibt jeder den engsten Typ, als den
 sich alle ihre Werte lesen lassen - Ganzzahl, Zahl, Ja/Nein, Datum, Datum und
 Uhrzeit in ISO, eine E-Mail-Adresse oder ein Link - und sonst Text, oder langen Text, sobald ein Wert einen Zeilenumbruch
 hat oder länger als 1.000 Zeichen ist. Der Name kommt aus der Datei, und beides lässt
@@ -865,7 +865,7 @@ einer Auswahloption, die er hält. Die Suche wird mit den Filtern kombiniert, un
 leere Suche sucht nichts. Eine gespeicherte Ansicht bewahrt sie neben ihren Filtern auf.
 In der Konsole sendet das Suchfeld sie, und **Filter** schreibt die Bedingungen: eine
 Spalte, einen Operator, den ihr Typ unterstützt, und einen Wert. Jede vollständige
-Bedingung grenzt die Datensätze sofort ein, und **Save view** speichert Bedingungen,
+Bedingung grenzt die Datensätze sofort ein, und **Ansicht speichern** speichert Bedingungen,
 Suche und Sortierung in der angezeigten Ansicht.
 
 Die Reihenfolge ist total. Auf die gewünschte Sortierung (`created_at`, `updated_at`
@@ -886,22 +886,22 @@ zeichnet nur die sichtbaren Zeilen. Jenseits der 10.000 Datensätze, die eine Ab
 
 ## Gespeicherte Ansichten { #saved-views }
 
-**Sortieren** neben **Filter** wählt eine sortierbare Spalte und aufsteigende oder absteigende Reihenfolge für Tabelle, Liste oder Karten innerhalb jeder Kanban-Spalte. Ausgeblendete sortierbare Spalten und Systemdaten bleiben verfügbar. Die Schaltfläche zeigt Spalte und Richtung. Der Server sortiert vor der Seiteneinteilung, auch noch nicht geladene Datensätze. **Ansicht speichern** behält die Reihenfolge zusammen mit Filtern und Darstellung; **Save as a new view** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue Ansicht. **Standardreihenfolge: älteste zuerst** stellt die Sortierung nach Erstellungsdatum wieder her.
+**Sortieren** neben **Filter** wählt eine sortierbare Spalte und aufsteigende oder absteigende Reihenfolge für Tabelle, Liste oder Karten innerhalb jeder Kanban-Spalte. Ausgeblendete sortierbare Spalten und Systemdaten bleiben verfügbar. Die Schaltfläche zeigt Spalte und Richtung. Der Server sortiert vor der Seiteneinteilung, auch noch nicht geladene Datensätze. **Ansicht speichern** behält die Reihenfolge zusammen mit Filtern und Darstellung; **Als neue Ansicht speichern** (Save as a new view) im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue Ansicht. **Standardreihenfolge: älteste zuerst** stellt die Sortierung nach Erstellungsdatum wieder her.
 
-**Ansichtseinstellungen** steuert Reihenfolge und Sichtbarkeit aller Spalten einschließlich Systemfelder. Ziehe Spalten oder nutze die Pfeile; in Table ziehe einen Spaltenkopf auf einen anderen oder wähle **Move left** bzw. **Move right** in seinem Menü; ausgeblendete Systemfelder behalten ihre automatischen Werte. **Text umbrechen** zeigt vollständigen Text mit Zeilenumbrüchen, ausgeschaltet bleiben Zeilen kompakt. Wähle automatische, ISO-, Tag-zuerst-, Monat-zuerst- oder lange Datumsangaben und automatische, 24-Stunden-, 12-Stunden- oder ausgeblendete Uhrzeiten. Reine Datumswerte behalten ihren Tag; Zeitstempel verwenden die Zeitzone der betrachtenden Person. **Ansicht speichern** speichert die Auswahl für diese Ansicht; **Save as a new view** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue. Formatierung ändert weder Werte noch Filter.
+**Ansichtseinstellungen** steuert Reihenfolge und Sichtbarkeit aller Spalten einschließlich Systemfelder. Ziehe Spalten oder nutze die Pfeile; in Table ziehe einen Spaltenkopf auf einen anderen oder wähle **Nach links** (Move left) bzw. **Nach rechts** (Move right) in seinem Menü; ausgeblendete Systemfelder behalten ihre automatischen Werte. **Text umbrechen** zeigt vollständigen Text mit Zeilenumbrüchen, ausgeschaltet bleiben Zeilen kompakt. Wähle automatische, ISO-, Tag-zuerst-, Monat-zuerst- oder lange Datumsangaben und automatische, 24-Stunden-, 12-Stunden- oder ausgeblendete Uhrzeiten. Reine Datumswerte behalten ihren Tag; Zeitstempel verwenden die Zeitzone der betrachtenden Person. **Ansicht speichern** speichert die Auswahl für diese Ansicht; **Als neue Ansicht speichern** im Menü **⋯** neben der Ansichtsauswahl erstellt eine neue. Formatierung ändert weder Werte noch Filter.
 
-Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unnamed record** bei leerem Titel. **Triggers** bietet **Open workflows**, wenn noch kein Workflow von der Tabelle startet.
+Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Listenzeilen benennen zusätzliche Felder und zeigen **Unbenannter Datensatz** (Unnamed record) bei leerem Titel. **Triggers** bietet **Workflows öffnen** (Open workflows), wenn noch kein Workflow von der Tabelle startet.
 
 ### Kalenderansichten { #calendar-views }
 
-**Calendar** ordnet die Datensätze auf einem Monat, einer Woche oder einem Tag nach
+**Kalender** (Calendar) ordnet die Datensätze auf einem Monat, einer Woche oder einem Tag nach
 einer Datums- oder Datum-und-Uhrzeit-Spalte an. Beim ersten Mal fragt er, welche
 Datumsspalte jeden Datensatz platziert, und speichert eine private Ansicht, die nach
 ihr benannt ist. Eine zweite Spalte desselben Typs kann das Ende eines Datensatzes
 markieren, der dann mehrere Tage überspannt; eine weitere Spalte kann ihn betiteln,
 und eine Einzelauswahl-Spalte kann ihn nach ihrer Option einfärben: Ein neuer
 Kalender nimmt die erste solche Spalte der Tabelle, und eine Option ohne eigene Farbe
-bekommt eine nach ihrer Stelle in der Spalte. **Today** und die Pfeile bewegen den
+bekommt eine nach ihrer Stelle in der Spalte. **Heute** (Today) und die Pfeile bewegen den
 Kalender, und das Umschalten zwischen Monat, Woche und Tag dort speichert nichts. Im
 Monat ist ein Datensatz über mehrere Tage ein Balken über diese Tage, eine Woche
 stapelt drei Balken, und **N more** an einem Tag öffnet den Rest. Ein einzelner Tag listet seine Datensätze als Zeilen mit
@@ -916,23 +916,23 @@ Das Ziehen eines Datensatzes auf einen anderen Tag schreibt den neuen Start und 
 um dieselbe Zahl von Tagen verschobene Ende über die normale Datensatzänderung mit
 der Revision, die der Kalender gelesen hat. Ein zwischenzeitlich von jemand anderem
 geänderter Datensatz wird abgelehnt; der Kalender zeigt dann den jetzt gespeicherten
-Wert und bietet **Move it again** oder **Keep their change** an. Ein Klick öffnet den
+Wert und bietet **Erneut verschieben** (Move it again) oder **Deren Änderung behalten** (Keep their change) an. Ein Klick öffnet den
 Datensatz; **+** an einem Tag legt einen Datensatz an, der an diesem Tag beginnt (um
 09:00 bei einer Datum-und-Uhrzeit-Spalte). Wer die Tabelle nicht bearbeiten darf,
 sieht den Kalender, kann aber weder ziehen noch hinzufügen.
 
-**View settings** wählt Start-, End-, Titel- und Farbspalte, den Modus, in dem der
+**Ansichtseinstellungen** (View settings) wählt Start-, End-, Titel- und Farbspalte, den Modus, in dem der
 Kalender öffnet, und was zusätzlich schreibgeschützt unter den Datensätzen
-erscheint: die Kalenderansicht einer anderen Tabelle, **My tasks** (offene Aufgaben
+erscheint: die Kalenderansicht einer anderen Tabelle, **Meine Aufgaben** (My tasks; offene Aufgaben
 mit Fälligkeit im Zeitraum auf den eigenen Boards des Betrachters und ihm
 zugewiesene Aufgaben auf geteilten Boards) und **Agent runs** (anstehende geplante
 Läufe von Routinen, die der Betrachter sieht, und Arbeit, die ein Agent an einer
 sichtbaren Aufgabe geplant hat). Jede Ebene lässt sich in der Kalenderleiste
 ausblenden. Eine Ebene, deren Kalender der Betrachter nicht lesen darf, bleibt in
-der Ansicht, erscheint als **Not available** und zeichnet nichts. Ein Klick auf einen
+der Ansicht, erscheint als **Nicht verfügbar** (Not available) und zeichnet nichts. Ein Klick auf einen
 Agentenlauf zeigt den Agent, den Zeitpunkt und ungefähr die Dauer der letzten Läufe;
-**Jetzt ausführen** (Run now) erscheint für jemanden, der die Routine verwaltet, **Move** für
-Aufgabenarbeit, die der Betrachter bearbeiten darf, und **Open the task** öffnet den
+**Jetzt ausführen** (Run now) erscheint für jemanden, der die Routine verwaltet, **Verschieben** (Move) für
+Aufgabenarbeit, die der Betrachter bearbeiten darf, und **Aufgabe öffnen** (Open the task) öffnet den
 Datensatz der Aufgabe.
 
 `GET /tables/{id}/views/{view_id}/calendar?from=&to=` liest eine Kalenderansicht über
@@ -950,9 +950,9 @@ abgelehnt.
 Endspalte desselben Typs, über Wochen, Monate oder Quartale. Beim ersten Mal fragt sie
 nach den beiden Spalten und speichert eine private Ansicht, die nach dem Start benannt
 ist. Ein Datensatz mit Ende und ohne Start ist eine Raute; ist eine Ja/Nein-Spalte
-**Release line** gesetzt, zeichnet die Raute eine gestrichelte Linie quer durch die
+**Release-Linie** (Release line) gesetzt, zeichnet die Raute eine gestrichelte Linie quer durch die
 Ansicht. Ein Datensatz ohne Ende hat keinen Balken: Er steht unter den Zeilen mit
-dem Hinweis, sein Ende zu setzen. Eine Linie markiert heute, und **Today** holt sie
+dem Hinweis, sein Ende zu setzen. Eine Linie markiert heute, und **Heute** holt sie
 zurück in den Blick.
 
 Zeilen lassen sich nach einer Einzelauswahl- oder Verknüpfungsspalte gruppieren; eine
@@ -975,7 +975,7 @@ dieselbe Konfliktmeldung wie im Kalender zeigt. Ein Ende rückt nie vor seinen S
 Wer die Tabelle nicht bearbeiten darf, sieht die Zeitleiste, kann aber nichts
 verschieben.
 
-**Blocked by** ist eine Verknüpfungsspalte zur selben Tabelle. Ein Pfeil läuft vom Ende
+**Blockiert durch** (Blocked by) ist eine Verknüpfungsspalte zur selben Tabelle. Ein Pfeil läuft vom Ende
 jedes Blockierers zu dem Datensatz, den er blockiert; ein Datensatz, der beginnt,
 bevor ein Blockierer endet, wird markiert. Das Verschieben eines Balkens verschiebt
 nie einen anderen.
@@ -995,17 +995,17 @@ bedeutet nur "sichtbar für jeden, der bereits `tables:view` auf der übergeordn
 Tabelle hält" - sie erweitert den Zugriff nie über das hinaus, was die Tabelle
 selbst erlaubt.
 
-In der Konsole heißt der Bildschirm ohne gewählte Ansicht **All records**, und **+**
+In der Konsole heißt der Bildschirm ohne gewählte Ansicht **Alle Datensätze** (All records), und **+**
 daneben speichert, was er zeigt, als neue Ansicht. Ein Kanban-Board ohne gespeicherte Gruppierung nutzt die einzige aktive Einfachauswahl-Spalte automatisch. Bei mehreren wählen Sie die Spalte für die Bahnen. Eine gespeicherte Ansicht behält diese Gruppierung. Eine Karte zeigt unter ihrem Titel bis zu
 vier Spalten des Bildschirms und lässt leere weg. Eine Tabelle ohne Einfachauswahl-Spalte bietet
-stattdessen **Add a column** an.
+stattdessen **Spalte hinzufügen** (Add a column) an.
 
-Der Eigentümer einer Ansicht schaltet sie mit der Schaltfläche neben **Rename**
-zwischen **Private** und **Shared** um. Wer die Ansicht eines anderen Mitglieds
+Der Eigentümer einer Ansicht schaltet sie mit der Schaltfläche neben **Umbenennen**
+zwischen **Privat** (Private) und **Shared** um. Wer die Ansicht eines anderen Mitglieds
 verwaltet, etwa ein Admin, bekommt diesen Schalter nicht: Ob jemandes eigene Filter
 geteilt werden, entscheidet diese Person selbst.
 
-Auf dem Telefon enthält das Menü **Views** einer gespeicherten Ansicht das Speichern einer weiteren Ansicht, Umbenennen, Teilen und Löschen mit denselben Berechtigungen wie die Desktop-Steuerelemente.
+Auf dem Telefon enthält das Menü **Ansichten** (Views) einer gespeicherten Ansicht das Speichern einer weiteren Ansicht, Umbenennen, Teilen und Löschen mit denselben Berechtigungen wie die Desktop-Steuerelemente.
 
 `GET/POST /tables/{id}/views` und `GET/PATCH/DELETE /tables/{id}/views/{view_id}`
 listen, erstellen, lesen, aktualisieren und löschen sie. Die Liste ist mit `skip`
@@ -1202,7 +1202,7 @@ auf der Seite der Tabelle listet die Workflows, pausiert und setzt jeden fort un
 Ihn dort zu pausieren braucht `tables:edit` auf der Tabelle. Ihn fortzusetzen
 startet den Workflow wieder als die Person, die ihn veröffentlicht hat, und braucht
 deshalb auch `workflows:edit` und `workflows:run` auf diesem Workflow, wie der
-eigene Schalter **Active** des Workflows; ein Mitglied, das die Tabelle bearbeiten
+eigene Schalter **Aktiv** (Active) des Workflows; ein Mitglied, das die Tabelle bearbeiten
 darf, den Workflow aber nicht, erfährt, dass der Workflow nicht gefunden wurde.
 
 Ein Trigger startet nur für Datensätze, die hinzukommen, während er eingeschaltet ist.
@@ -1430,7 +1430,7 @@ Ein **Agent** kann ebenfalls eine gemeinsame Aufgabentabelle besitzen. Der Zugri
 
 Sie können Projektaufgaben aus privaten Unterhaltungen außerhalb des Projekts erstellen. Lassen Sie die Arbeitsunterhaltung offen: Die Aufgabe öffnet ihre eigene Unterhaltung im Projekt, ohne Ihr privates Transkript zu verknüpfen. Eine ausdrücklich verknüpfte Unterhaltung aus einem anderen Projekt wird abgelehnt.
 
-Aufgaben werden in **Tables** (`/tables`) verwaltet. **Hintergrundarbeit** (`/work`) zeigt laufende Hintergrundchats und ihren Verlauf. Eine Aufgabe ist ein Virtual-Table-Datensatz mit Arbeitschat und einem Inbox-Fall, wenn Aufmerksamkeit nötig ist. Tabelle, Kanban und Aufgaben-API verwenden dieselbe Revision, ohne eine zweite synchronisierte TODO-Liste.
+Aufgaben werden in **Tabellen** (Tables, `/tables`) verwaltet. **Hintergrundarbeit** (`/work`) zeigt laufende Hintergrundchats und ihren Verlauf. Eine Aufgabe ist ein Virtual-Table-Datensatz mit Arbeitschat und einem Inbox-Fall, wenn Aufmerksamkeit nötig ist. Tabelle, Kanban und Aufgaben-API verwenden dieselbe Revision, ohne eine zweite synchronisierte TODO-Liste.
 
 Eine Aufgabentabelle entsteht bei der ersten Nutzung für eine **Person**, ein **Projekt**, eine **Gruppe** oder eine **Organisation** und wird wiederverwendet. Projects und Groups bieten **Aufgaben**; Tables öffnet die private Tabelle. Installation und neue Mitgliedschaften erzeugen keine leeren Tabellen. Die erste Erstellung erfordert `tables:create`. Aktuelle Projektberechtigungen und Gruppenmitgliedschaften gelten auch für Tabellen-API, Verknüpfungen und gespeicherte Ansichten. Private Aufgaben bleiben selbst vor einem anderen Organisationseigentümer verborgen. Eigene bestehende Aufgabentabellen und Projektverfolgungs-Presets werden nicht automatisch umgewandelt.
 
@@ -1463,13 +1463,13 @@ Tabelleneditoren können **Als Standard festlegen** unter **Ansichtseinstellunge
 Aufgabennotizen sind Markdown-Dokumente mit demselben Rich-Text-Editor und derselben Vorschau wie andere Dokumentzellen. Separate Beziehungen **Person** und **Agent** behalten die verantwortliche Person und den ausführenden Agenten. **Nächster Schritt** wählt Person oder Agent und kehrt nach einem Ergebnis zur Person zurück. Die verantwortliche Person startet Agentenarbeit mit ihrem eigenen Konto. Für eine Übergabe zuerst die Person als nächsten Schritt wählen und den Empfänger selbst starten lassen.
 
 
-**Group by** unter **View settings** wird automatisch gespeichert, wenn ein Bearbeiter eine Spalte auswählt. Ein verwaltbarer gespeicherter Kanban wird aktualisiert; andernfalls wird eine private Ansicht erstellt und ausgewählt. Bei abgelehntem Speichern bleibt die bisherige Gruppierung erhalten. Leser können die Gruppierung vorübergehend ändern. **Set as default** unter **View settings** speichert das aktuelle Format für alle; normale Tabellen öffnen sich als Table, bis ein Bearbeiter eine andere Standardansicht auswählt.
+**Gruppieren nach** (Group by) unter **Ansichtseinstellungen** wird automatisch gespeichert, wenn ein Bearbeiter eine Spalte auswählt. Ein verwaltbarer gespeicherter Kanban wird aktualisiert; andernfalls wird eine private Ansicht erstellt und ausgewählt. Bei abgelehntem Speichern bleibt die bisherige Gruppierung erhalten. Leser können die Gruppierung vorübergehend ändern. **Als Standard festlegen** (Set as default) unter **Ansichtseinstellungen** speichert das aktuelle Format für alle; normale Tabellen öffnen sich als Table, bis ein Bearbeiter eine andere Standardansicht auswählt.
 
 Ein Agent kann nicht gelöscht werden, solange eine verwaltete Aufgabe von seiner geplanten Ausführung abhängt. Weise diese Aufgaben zuerst neu zu, schließe sie ab oder brich sie ab; das Löschen darf ihre Ausführung nicht stillschweigend verwerfen.
 
 Beim Wiederherstellen einer archivierten verwalteten Aufgabentafel werden geplante Erinnerungen für Personen erneut eingereiht, auch wenn ihr Termin während der Archivierung verstrichen ist. Die Zustellung prüft weiterhin den aktuellen Zugriff des ursprünglichen Erstellers und Empfängers; die Wiederherstellung autorisiert keine neue Agentenarbeit. Auch die eigenen Aufgaben schreiben nicht in eine archivierte Tafel: Ein Fall, der in der Zwischenzeit in der Inbox erledigt wird, lässt seine Aufgabe unverändert, und erst die Wiederherstellung der Tafel setzt sie auf erledigt oder abgebrochen. Einen Fall wieder zu öffnen, dessen Aufgabe auf einer archivierten Tafel liegt, wird mit `TABLE_ARCHIVED` abgelehnt.
 
 
-Mitglieder mit Berechtigung zum Erstellen von Tabellen erhalten ihre fehlende private Aufgabentabelle beim ersten Besuch von **Tables**. Bestehende Tabellen werden wiederverwendet; dabei entstehen keine Organisations- oder Agent-Backlogs. Projekte bieten **Task table** zum Erstellen oder Öffnen ihrer Tabelle. Ohne Erstellungsrecht bleiben zugängliche Tabellen verfügbar, ohne einen verbotenen Schreibversuch.
+Mitglieder mit Berechtigung zum Erstellen von Tabellen erhalten ihre fehlende private Aufgabentabelle beim ersten Besuch von **Tabellen**. Bestehende Tabellen werden wiederverwendet; dabei entstehen keine Organisations- oder Agent-Backlogs. Projekte bieten **Aufgabentabelle** (Task table) zum Erstellen oder Öffnen ihrer Tabelle. Ohne Erstellungsrecht bleiben zugängliche Tabellen verfügbar, ohne einen verbotenen Schreibversuch.
 
 Inbox zeigt eine Aufgabe, wenn eine Person handeln oder ein Ergebnis prüfen muss; sie ist kein zweiter Aufgabenspeicher. Watches, Mail-Trigger und Routinen können Inbox-Fälle ohne Aufgabenrekord erzeugen. Aufgaben stehen für konkrete Verpflichtungen, nicht jedes Ereignis. Eine vereinbarte Tabellenkonvention darf mit geprüfter Tabellen-ID gespeichert werden; der aktuelle Aufgabenstatus bleibt in der Tabelle.

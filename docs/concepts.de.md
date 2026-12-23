@@ -63,7 +63,7 @@ Der Spec hält zwei Regeln ein, und sie sind es, die ihn nützlich machen.
 
 !!! info "Eine Antwort kann Daten sein"
 
-    Standardmäßig antwortet ein Agent in Text. Stellen Sie **Answer format** auf
+    Standardmäßig antwortet ein Agent in Text. Stellen Sie **Antwortformat** (Answer format) auf
     strukturierte Daten oder `output_schema` im Spec, und er antwortet stattdessen
     mit einem Objekt benannter Felder: Das Modell wird um diese Form gebeten, und
     eine Antwort, die sie verletzt, geht zum Korrigieren zurück, bevor der Run
@@ -81,7 +81,7 @@ Der Spec hält zwei Regeln ein, und sie sind es, die ihn nützlich machen.
 
 !!! note "Categories und Tags stehen neben dem Spec, nicht in ihm"
 
-    Eine Agent-Zeile trägt außerdem editierbare **Categories** und **Tags** —
+    Eine Agent-Zeile trägt außerdem editierbare **Kategorien** (Categories) und **Tags** —
     organisationslokale Labels zum Finden und Filtern von Agents. Wie ein Avatar
     ändern sie weder, was der Agent ausführt, noch was sein exportiertes YAML
     bedeutet, sodass ein Neu-Taggen keine Veröffentlichung und keine neue Version
@@ -146,7 +146,7 @@ des Agenten bleiben synchron. Neue Runs können während der Validierung starten
 
 ### Environments { #environments }
 
-**Environments** sind benannte Zeiger auf Versionen, und jedes sagt, ob eine
+**Umgebungen** (Environments) sind benannte Zeiger auf Versionen, und jedes sagt, ob eine
 Veröffentlichung es verschieben darf.
 
 !!! important "Veröffentlichen prägt eine Version. Sie irgendwohin zu stellen, ist eine eigene Entscheidung"
@@ -417,7 +417,7 @@ seine Antwort ist nicht alles, was verlangt wurde. Die Gründe, nach Vorrang:
 | `goal_unmet` | die [Abschlussprüfung](reference/capabilities.md#completion-check) nahm die Antwort nie an |
 | `unverified` | die Antwort ist ungeprüft: die Änderungen wurden nicht getestet oder der Judge konnte nicht laufen |
 
-Die Konsole zeigt es als Badge **Partial**. Es ist eine Markierung auf einem
+Die Konsole zeigt es als Badge **Teilweise** (Partial). Es ist eine Markierung auf einem
 abgeschlossenen Run, kein eigener Status.
 
 Ein Run, der _innerhalb einer Delegation_ parkt, speichert eine Ebene je Agent,

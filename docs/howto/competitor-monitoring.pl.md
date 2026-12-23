@@ -36,8 +36,8 @@ Workspace [sandboksa](../sandbox.md) zakresowany na **conversation** przetrwa ka
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Read web pages**. Ogranicz `allowed_domains` do `github.com` i `example.com`, żeby nie dało się poprosić agenta o pobranie czegokolwiek innego.
-3. Włącz **Sandbox**. Zostaw backend na **Files** (backend `state` - bez powłoki, bez połączenia sandboksa) i zakres na **This conversation** - domyślne ustawienia to dokładnie to, czego potrzebuje ten przepis.
+2. W **Narzędzia** (Toolbox) włącz **Czytanie stron** (Read web pages). Ogranicz `allowed_domains` do `github.com` i `example.com`, żeby nie dało się poprosić agenta o pobranie czegokolwiek innego.
+3. Włącz **Sandbox**. Zostaw backend na **Pliki** (Files, backend `state` - bez powłoki, bez połączenia sandboksa) i zakres na **Ta rozmowa** (This conversation) - domyślne ustawienia to dokładnie to, czego potrzebuje ten przepis.
 4. Ustaw budżet i limit kroków na czas próby. Każde zapisane odpalenie kosztowało około 0,07-0,14 USD.
 5. Wpisz poniższe instrukcje, a potem **Publish**.
 
@@ -63,7 +63,7 @@ Never say a page changed unless the two lines you compared actually differ.
 
 ## Utwórz harmonogram { #create-the-schedule }
 
-Otwórz **Routines → New schedule** albo zakładkę **Availability** agenta, wybierz agenta i ustaw dzienną kadencję. Prompt musi tylko nazwać zadanie:
+Otwórz **Routines → New schedule** albo zakładkę **Dostępność** (Availability) agenta, wybierz agenta i ustaw dzienną kadencję. Prompt musi tylko nazwać zadanie:
 
 ```text
 Run today's page check.
@@ -111,7 +111,7 @@ Naciśnij **Uruchom teraz** na harmonogramie dwa razy, w odstępie kilku minut. 
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Każde odpalenie mówi „no prior state”, nigdy porównania.** Workspace się nie utrzymuje. Sprawdź, czy zakres to **This conversation**, a nie **Nobody** - zakres `run` otwiera przy każdym odpaleniu świeży, pusty workspace.
+- **Każde odpalenie mówi „no prior state”, nigdy porównania.** Workspace się nie utrzymuje. Sprawdź, czy zakres to **Ta rozmowa**, a nie **Nikt** (Nobody) - zakres `run` otwiera przy każdym odpaleniu świeży, pusty workspace.
 - **W transkrypcie w ogóle pojawia się `read_memory` albo `write_memory`.** Pliki pamięci są nadal przypisane. Usuń je; nie mogą wykonać tego zadania w harmonogramie.
 - **Prawdziwa zmiana strony nie jest zgłaszana.** Wychwytuje ją dopiero odpalenie, które nastąpi po zmianie i po odpaleniu, które zapisało wcześniejszy stan. Sprawdź w Activity oba odpalenia po obu stronach zmiany, nie tylko ostatnie.
 - **Każde odpalenie zgłasza zmianę, nawet gdy nic się nie ruszyło.** Podsumowanie jest zbyt szerokie - surowe pobranie strony obejmuje liczby gwiazdek, względne znaczniki czasu albo zmieniający się nonce, który różni się przy każdym pobraniu. Zawęź w instrukcjach to, co ma znaczenie, do jednego istotnego faktu.

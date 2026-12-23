@@ -366,7 +366,7 @@ wurde.
 
 Ein Schlüssel kann auch die Antwort eines Agents in einem Dataset ablegen:
 `POST /api/v1/datasets/{dataset_id}/cases/from-message` mit der `message_id` der
-Antwort, wie **Add to dataset** in Activity - etwa ein geplanter Workflow, der die
+Antwort, wie **Zum Dataset hinzufügen** (Add to dataset) in Activity - etwa ein geplanter Workflow, der die
 negativ bewerteten Antworten sammelt. Er braucht `datasets:edit` auf dem Dataset
 und `runs:view` oder Zugriff auf die Unterhaltung, um die Antwort zu lesen. Dieselbe
 Antwort ein zweites Mal wird mit `409` abgelehnt. Die übrigen Dataset-Routen
@@ -375,7 +375,7 @@ bleiben der Sitzung vorbehalten.
 `POST /api/v1/agents` legt einen Agent aus dem Spec im Body an und lässt ein
 leeres Feld leer. Mit `"from_starter": true` füllt es, was der Spec auslässt -
 die Instruktionen, Skills, die eigenen Tools der Plattform und das Budget - aus
-dem AgenticOS-Starter-Agent, wie es **New agent** in der Konsole tut.
+dem AgenticOS-Starter-Agent, wie es **Neuer Agent** (New agent) in der Konsole tut.
 
 **Ein Run setzt eine Unterhaltung fort.** Ein Aufruf ohne `conversation_id`
 öffnet eine neue Unterhaltung für den Aussteller des Schlüssels und gibt ihre Id
@@ -499,7 +499,7 @@ Berechtigung entscheidet der Service, anhand der Grants genau dieses Agents — 
 Rollen-Tor auf einer Route für eine einzelne Ressource
 [kann sie nicht sehen](permissions.md).
 
-`PATCH /api/v1/agents/{id}/metadata` setzt die **Categories** und **Tags** eines
+`PATCH /api/v1/agents/{id}/metadata` setzt die **Kategorien** (Categories) und **Tags** eines
 Agents mit einem Body wie `{"categories": [...], "tags": [...]}`, wobei eine leere
 Liste den jeweiligen Aspekt löscht. Die Werte werden normalisiert — getrimmt,
 Leerraum zusammengefasst, in der Groß-/Kleinschreibung gefaltet und dedupliziert
