@@ -65,6 +65,7 @@ class Case:
     file_bytes: int
     changed: bool = False
     untracked_bytes: int = 0
+    untracked_files: int = 0
 
 
 @dataclass
@@ -245,6 +246,8 @@ async def measure(
             await workspace.write_bytes(path, body)
         if case.untracked_bytes:
             await workspace.write_bytes("exports/archive.bin", b"\x00" * case.untracked_bytes)
+        for index in range(case.untracked_files):
+            await workspace.write_bytes(f"notes/{index:05}.md", b"n" * 1024)
     measured = await _run(ctx, project_id)
     for path in paths:
         await measured.read_file(path)
@@ -296,12 +299,8 @@ async def measure(
 
         async def projection() -> None:
             async with get_db_context() as db:
-                await workspace_repo.tracked_project_files(
-                    db,
-                    organization_id=ctx.organization_id,
-                    project_id=project_id,
-                    paths=resolved,
-                    budget=STALE_CHECKED_BYTES,
+                await workspace_repo.tracked_file_digests(
+                    db, organization_id=ctx.organization_id, project_id=project_id, paths=resolved
                 )
 
         result.repository_ms = _summary(await _timed(projection, checks))
@@ -321,6 +320,7 @@ CASES = [
     ),
     *(Case(f"{backend}-20x50KiB", backend, 20, 51_200) for backend in ("service", "state")),
     Case("state-1x4KiB-beside-50MiB", "state", 1, 4096, untracked_bytes=50 * 1024 * 1024),
+    Case("state-1x4KiB-beside-2000x1KiB", "state", 1, 4096, untracked_files=2000),
 ]
 
 

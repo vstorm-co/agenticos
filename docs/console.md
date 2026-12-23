@@ -94,7 +94,7 @@ In Build, Instructions has its own writing surface; Model and the optional Varia
 
 In Build, First messages previews cards with the icon, title and message. Open a card to edit it. Saving a built-in example as a custom message keeps the other examples in the draft. The Skills, Context and Knowledge search pickers in Toolbox use selectable rows. Previously used models remain in the single Models list.
 
-Variables, Voice, First messages, Run reviewers, Alerts and Tracing start collapsed, with the current configuration visible in each summary. Open the section you want to change; required setup and validation errors remain reachable. Model stays open, and Voice setup links open its matching tab.
+Variables, Voice, First messages, Run reviewers, Approval reviewer, Alerts and Tracing start collapsed, with the current configuration visible in each summary. Open the section you want to change; required setup and validation errors remain reachable. Model stays open, and Voice setup links open its matching tab.
 
 The inline instructions editor scales to the window height; drag its lower edge to make it taller. For an existing model, Provider and Model stay visible while **Connection settings** holds its endpoint, authorization, API and region; missing required setup or a refused field opens it.
 
@@ -386,7 +386,7 @@ and recent agents first and searches names and descriptions.
 
 The chat sidebar's **Agents** section lists the agents working for you: the ones you pinned, the five you used most recently in the last two weeks, the five you made and edited in that time (drafts too), and any agent with a run on your behalf. The most demanding comes first: waiting on you, then stopped, then working, then thinking, then an answer you have not opened, then idle. Only your own runs count: chats you started, routines you created and work an agent delegated for you. Another person's run of a shared agent shows on the agent's own page, not here.
 
-It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
+It lists every agent at work, waiting, stopped or with an answer ready, every pinned agent, and the first three otherwise; the rest wait behind **N more agents**. The section shows while **Group chats by project** is on; a plain list of chats leaves it out. To move it below the chats, hide it or show it over a plain list, open **Filter and sort → Layout**. That tab also hides **Shared with you** and turns off the headings by day. Its heading folds it away like the chat groups below, and the choice is remembered with theirs.
 
 A ring around each face shows the state: an arc in the agent's own colour turns while it thinks or runs a tool, an amber ring breathes while it waits for your approval or answer, a red ring stays when it stopped, and a green tick sits on its corner while a finished answer is unopened. An idle agent has nothing around its face, and a draft you have not published is greyed. With reduced motion the arc is a still ring. The section asks again the moment a chat turn starts or ends, so the ring follows your own chats at once.
 
@@ -1001,8 +1001,9 @@ is kept the same way. It needs the deployment's sign-in browser
 for your answer, an approval or an account connection. It also works after you reload a
 parked question or approval. Stopping a parked run closes its pending calls without
 asking the model to continue and preserves the cost already recorded. You can stop your
-own run; approval deciders can also stop a run awaiting approval. If a temporary error
-prevents stopping, the card stays available for retry.
+own run. People who can decide approvals can also stop a run awaiting approval.
+In a room, they must still be members to stop someone else's run. If a temporary
+error prevents stopping, the card stays available for retry.
 
 ### What an answer can show { #answer-rendering }
 
@@ -1306,6 +1307,32 @@ Before a message goes out, the console checks who can open the chat. If someone 
 
 Only the chat's owner can share it. A project's chat is shared through its project, so people outside the project can only be named. If a share fails after the message is sent, a warning lists the people who were not notified.
 
+### Who can be reached { #presence }
+
+With directory access, open **Rooms**: **Direct messages** under the list shows everybody in the organization, with a dot on the face of those who can be reached.
+
+A person's face carries a dot that says whether they can be reached now. Green means **Available**: they have the console open. A dark dot means **Focus**, and a hollow grey ring means **Away**; both are set by the person with an end time and stay until it passes, even while they are offline. No dot means **Offline**: nobody has seen their console for five minutes. A screen reader reads the state, the time it ends and the person's line of text.
+
+The dot appears on the faces at the top of a shared chat, on the face of a message's author, in the `@` menu, on a project's chats, on a table record written by a person, on the face in a person's card and on your own face at the foot of the sidebar. In the `@` menu the available people come first. An arrival or a status change shows at once; going offline shows within a minute. Agents keep the dot described in [Your agents in the sidebar](#agents-sidebar).
+
+The dashboard widget **Who can be reached**, for members who may see the organization's members, counts who is available now, splits everybody else between a meeting, Focus, Away and offline, and shows the available people's faces. You are not counted.
+
+Set your own status from **Status** in the account menu at the foot of the sidebar. **Focus for an hour** and **Away until** nine tomorrow morning take one click, on your own clock. **Custom…** opens a dialog for Focus or Away, an end time in your time zone and a line of text such as "Back at 3".
+
+Focus lasts at most 24 hours and Away at most 30 days. While your Focus runs, a push telling you someone mentioned you still arrives, but without a sound or vibration; other pushes are unchanged. **Clear status** removes a status before it ends. A status belongs to the organization you have open, and the item shows the one colleagues see now.
+
+Meeting sharing is off by default. Turn on **Show meetings from my calendar** under **Status** to enable it for all your organizations. Only colleagues in the organization where you connected the calendar can see its busy times.
+
+A red dot means **In a meeting**: the Google or Microsoft calendar you connected as your own account in **Integrations** ([Integrations](integrations.md)) says you are busy, and colleagues see until when. They never see the meeting's title, place or who is invited. The console asks that calendar about every five minutes, so a meeting shows within five minutes of starting. A status you set outranks a meeting, and a meeting outranks Available.
+
+Click a person's face to open their card: their name, whether they can be reached, their role in the organization, their job title, the time where they are, and up to five projects you both work in, with how many more there are. A project is listed only when you can open it yourself.
+
+The card opens from the faces at the top of a shared chat, from the face of a message's author and from a table record written by a person, for members who may see the organization's members. The job title and the time zone are the ones each person keeps under *What your agents know about you* in **Settings → Profile**.
+
+A table and an open record show the faces of the colleagues who have them open, in one line over the records; a record opened as its own page shows them under its title. Someone editing a cell in the grid is named first, with the column, for example *Anna is editing the cell Due at*. Only members who may open the table see this, and an API key neither appears nor sees who is there. A person drops out when they leave the table or about 45 seconds after their console stops saying they are still on it.
+
+You can keep up to eight live connections open per person or API key. If a ninth tab stops receiving live updates, close another tab and reload the ninth. All your tabs share eight table presence updates every ten seconds. After rapid changes, the next heartbeat refreshes your position.
+
 ### Status and the chat board { #chat-board }
 
 A chat can carry a status: **To do**, **In progress** or **Done**. Set it from **Status** in the chat's menu in the list, or from the actions of the conversation you have open. The status belongs to the chat, not to you: everybody who can open it sees the same one. Its owner and the people it was shared with to edit can change it; somebody it was shared with to view sees the status and cannot change it. Choose **No status** to clear it.
@@ -1313,6 +1340,111 @@ A chat can carry a status: **To do**, **In progress** or **Done**. Set it from *
 A status mark sits before the chat's title in the list. Done chats leave their date bands for a folded **Done** band at the bottom of the list, so finished work stays findable without crowding what is still open. Unread, favourite and project chats keep their own bands. The flat list has no bands, so a done chat stays in its place there. To see one status only, pick it under **Status** in **Filter and sort**; **No status** lists the chats nobody gave one. The **Shared with you** band is hidden while a status filter is on.
 
 The board button at the top of the list opens the **Chat board**: one column per status and one for chats without a status, each holding your own chats and those shared with you, newest first. Drag a card to another column to change its status, or use **Move to** in the card's menu from the keyboard. A chat shared with you to view can be opened from the board but not moved. Each column shows its newest 100 chats and says how many it holds in all; archived chats are left out.
+
+### Rooms { #rooms }
+
+A room is a conversation people share by membership. **Rooms** has its own place in the navigation, at `/room`, apart from your chats with agents at `/chat`. It lists the rooms you are in. A lock marks a private one. A link that opened a room in the chat still works and takes you to the room.
+
+One search finds a room or a person by name. **Filter and sort** beside the heading shows only open or private rooms and orders them by name, unread messages or mentions. The choice is kept for your account in this browser, apart from the chat list's. On a phone the list fills the screen, and the arrow in an open room returns to it.
+
+- **New room**, behind the plus beside the heading, opens one. Give it a name and choose who can find it; a description is under **Advanced options**. **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. All built-in roles except Viewer can create rooms. Custom roles need `rooms:create`.
+- **Browse rooms**, behind the same plus, lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it. Use the arrows below the list to see the next ten rooms. The list always holds all the rooms you belong to. It is off when there is no room to join.
+- A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
+- **Mute notifications**, in a room's menu, keeps its messages off your phone and browser. The room still shows how many you have not read, without adding them to the number beside **Rooms**, and a message that names you is still told. The **Global** room starts muted for everybody. See [push](mobile.md#push).
+
+**Global** is the organization's own room, marked with a globe and kept at the top of the list. It exists from the organization's first day and everybody is in it: joining the organization puts you in the room, and leaving the organization takes you out. A personal organization gets it with its second member. Nobody can leave it on their own or be removed from it, and it cannot be made private or archived. Its owners, at first the owners of the organization, can change its name and description.
+
+A room says who joined and who left in one quiet line between the messages, and several people arriving together share a line. These lines do not count as unread, and agents asked in the room do not see them.
+
+Open rooms have unique names in the organization. Private rooms can share a name with any room. When making a private room open, choose a name that no open room uses.
+
+Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization, or deletes their account, leaves its rooms with it.
+
+When the last member leaves, the archive becomes private and its name is available again. People outside the room see only operational details in the run record, such as timing and usage. Only current members can see the question preview, read the transcript or open files from the run. If delivery cannot be confirmed after reconnecting, check the room before choosing **Send again**. A retry keeps the original message ID.
+
+An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** in its menu puts an `@` in the message box, so you can name the agent to ask.
+
+In rooms and threads, messages appear on the left, including yours. When one person posts several times in a row, up to five minutes apart on the same day, their name and picture appear once. You can still react to or delete each post separately. An agent’s name carries the **agent** label. A dot on a face, in the header and beside the messages, marks somebody who has the room open now. Over the message box a line says who is typing and which agent is answering.
+
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+
+Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used.
+
+Each MCP call requires fresh approval, including reads. So does each call to an account the organization connected (such as Gmail or Slack), to a messaging bot and in the mounted-folder terminal. The same applies each time the agent or a delegate searches a connected collection or opens a document picture. A blanket approval cannot authorize these reads. Check what the agent will read before you approve, since its answer goes to the whole room. The workspace lasts for one answer.
+
+In rooms, the agent and its delegates can use bound context files only on demand. Even files set to `inject` stay out of the initial prompt. Listing names and descriptions and reading a file each require separate approval from a room member with approval rights. If the agent’s read tool is off, these files are unavailable in rooms.
+
+When an agent asked in a room waits for an [approval](governance.md#approvals), the call it wants to make shows under its message for everybody in the room. Only the person who asked the agent can approve a platform tool call. Other MCP calls and reads from collections require a room member with permission to decide approvals. Everybody else sees the call and whom it waits for, with no buttons. Once somebody answers, everybody in the room sees at once that it was approved or rejected, and by whom, and the agent goes on answering where it was asked, in the room or in its thread.
+
+Only current members can see or decide on a room call, including through the approvals queue and its CSV export. An approver outside the room cannot act on the call.
+
+For room calls, the agent's notification list is limited to current members. The requester also receives a notice for their own platform call while they remain a member. Leaving hides the notice and stops queued email.
+
+Only current members can read or change the outcome of a room run, including its rating and notes.
+
+Watching or controlling the browser or desktop of a room run also requires current membership, even for the person who started it. The server checks when you connect, before every command and every 30 seconds while you watch. Organization API keys cannot open a room view. When you leave a room, its runs disappear from agent activity.
+
+When an agent works in a room or uses evidence from one, Logfire traces exclude messages, replies, tool arguments and tool results. This also applies to delegated work, even if an agent normally records full traces. Timing and token counts remain available.
+
+In the mobile app you can write to people without agreeing to AI processing. The app asks for consent when you name an agent or reply in an agent’s thread. Your draft stays in the message box while you decide.
+
+The live update feed allows eight connections per person across all tabs and API keys, and 256 per organization. Close an unused tab before reconnecting if you reach the limit.
+
+Chat has the same connection limits with a separate count. If too many room messages arrive at once, wait a few seconds and choose **Send again**. If the organization reaches its [storage limit](configuration.md#rate-limiting), contact your administrator.
+
+When delivery fails or cannot be confirmed, later posts wait until you retry the first post, remove it from the queue or receive confirmation. People can still talk while an agent waits for an answer.
+
+On a phone, the top bar shows the room name. Open its menu to add an agent, see the members or, as the owner, change the settings. A reply to an older message shows a link to the thread. Open it to load the earlier messages.
+
+**Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. An agent answers under the message that asked it, and the thread opens for whoever asked. If the agent waits for a decision, the room says so under the question. In a thread under a question to an agent, or under its message, every reply asks that agent again, with no need to name it. In any other thread a person started, people write to each other and name an agent with `@` to ask it. **Reply** on a message inside the thread quotes it, so it is clear which one you answer. An agent answering in a room starts from the thread it was asked in and the messages before it, and can open anything else there itself: the whole conversation, any thread and any file, a page at a time. Drag the edge of a thread to make it wider, or open it over the whole window with the button at its top.
+
+Use **+**, drop files or paste them to attach up to 20 photos, recordings or documents. You can send files without text. An agent asked in the room can open any file shared there, now or earlier, as far as its model or workspace supports it. Its answer is visible to the room. The run omits your profile, working hours, email and groups from the instructions.
+
+Select a photo in a chat or a room to see it over the whole window. Select it again to zoom in, move between the photos with the arrow keys and close it with Escape. The photo can be downloaded from there.
+
+Choose the smiley in the composer to insert emoji, or type a face such as `:)` or `<3`, which turns into its emoji at once; Backspace right after gives your typing back. Use a message's actions to react or reply. Typing in a thread shows up inside that thread. A link card shows the address locally. Select **Show link preview** to request a public HTTPS page's title and description. The server skips addresses with credentials or a query string. Close a card with **×** to hide it for yourself during this visit.
+
+**Delete for me** hides the message in your transcript across devices. **Delete for everyone** removes its body and files from the room and keeps replies in their thread. You can withdraw your own messages. Room owners can also moderate others' messages. Removing a post cannot recall copies already downloaded or sent to a model.
+
+A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A phone with a number says how many people talk there now. The **Rooms** card on the dashboard lists the rooms you are in, the ones that name you and the ones with the most unread messages first.
+
+**Chat** and **Rooms** in the navigation count what you have not read: chats with an answer you have not opened, and messages in your rooms and direct messages. The count of rooms stands out when one of the messages names you. On the folded navigation a dot stands for the number.
+
+A room you come back to opens where you left off: a **New** line stands over the first message you have not read. A message that names you stands out in the room with a coloured background. Small faces under a message show who has read the room up to there; select them, or **Who read it** in a message's actions, to see who has read it and who has not. A message that arrives while the console is in a tab behind another one counts as read once you come back to it.
+
+### What a room keeps { #room-keeps }
+
+A message's actions include what the room should not lose. **Pin in the room** keeps a message, with its files and links, at hand. **Keep as a decision** asks for one sentence saying what was agreed and records who kept it and when. **Make a task** gives the message to a person in the room or to an agent, and the message shows who has it and where it stands.
+
+All of it is in the panel beside the messages, where **Tasks**, **Decisions**, **Pinned**, **To send** and the room's **Files** each have a tab. The panel button at the end of the room's header opens and closes the panel and counts what is kept; on a phone, open it from the room's menu or the line under its name. Every entry leads back to its message, and every file says who shared it and when.
+
+A task given to an agent starts at once, with your access and budget. Its result comes to you to review. The room sees the status, not the result, until you share it. The room's tasks are also a board in [Tables](virtual-tables.md), which only the room's members see.
+
+The **Tasks** tab lists them by status, one status below another. Drag a task to another status, or change its status from its menu. **Open the task board** takes you to the table and creates it if the room has none, which needs permission to create tables. Anybody in the room can pin, decide and change a task's status.
+
+- **Start a poll**, behind **+** in the message box, asks the room to vote. Choose up to ten answers, and whether people may choose several. Everybody sees who chose what, and can change their vote until the poll ends. Whoever asked it, or an owner of the room, ends it. An agent asked in the room can put a poll under its answer. A vote never approves an action.
+- **Send later** appears there once you have written something. The message goes out in your name at the time you choose. Only you see that it waits, and you can remove it until then. If you have left the room or it is archived by then, the message is not sent and the list says why. A message with files, or one that names an agent, cannot wait; for an agent, use a [routine](triggers.md).
+- **Search messages and files** in the room's header finds messages and file names that hold every word you type. A result opens in its place in the room.
+
+When you come back after eight hours or more, or to ten or more unread messages, the room opens with a **While you were away** line above the conversation. Open it to read what was decided, the messages that name you, your open tasks, a poll you have not answered, and the files shared. It quotes the room; no model writes it.
+
+### An agent at work in a room { #room-work }
+
+Everybody in the room sees the steps of an agent as it works. Over the message box a line says which agent has the work and which ones named in the same message answer next. When an agent passes the work to another in the same thread, the line follows it. Anybody in the room can stop the agent with the button in the message box. The agent works with the access of the person who asked it.
+
+A [routine](triggers.md) can post its answers in a room, for example a plan every Monday morning. Choose the room under **Post in a room**. The routine posts there for as long as the person who made it is in the room. If somebody else edits the routine, it stops posting.
+
+### Voice calls in a room { #room-calls }
+
+The phone button in a room's header starts a voice call. Nothing is scheduled, and up to eight people can take part. While it goes on, everybody in the room sees it under the header, with who talks and for how long, and joins it there with **Join**. A ring around a face marks who is speaking, for the people in the call. The call also starts as a message in the room, so the people who were away see that it began, and the room counts as unread for them.
+
+The call stays with you on other pages of the console, in a small window, until you leave it or close the tab. **Notes** is one text everybody in the call writes in. When the last person leaves, the message says who took part and for how long, and holds the notes, which are kept as a decision.
+
+The sound goes directly between the browsers. The platform does not record or hear it. Between different networks, browsers often need help to reach each other; an administrator sets that up with the [`ROOM_CALL_*` settings](configuration.md#rate-limiting). Without it, a call can work in one office and stay silent between two; the call then says with whom there is no sound.
+
+### Direct messages { #direct-messages }
+
+**Direct messages**, under the rooms, lists your colleagues, ten at a time: the ones you already talk with first, unread ones on top, then everybody else by name. Select a person to open your conversation, or to begin one; **Message** on a person's card does the same. Seeing the whole list needs `members:view`; without it you see the conversations you have. It is a private room of exactly two, so everything above works in it, but nobody can be added and nobody can leave. There is one per pair, and it does not count toward the room limits. Starting one needs `rooms:create`.
 
 ## Activity { #activity }
 

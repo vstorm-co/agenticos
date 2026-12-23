@@ -22,6 +22,7 @@ store.
 """
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -57,6 +58,9 @@ class _Body:
 
     def close(self) -> None:
         self.closed = True
+
+
+_STORED_AT = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 class _Client:
@@ -118,7 +122,11 @@ class _Paginator:
         self.objects = objects
 
     def paginate(self, *, Bucket: str, Prefix: str) -> list[dict[str, Any]]:
-        matched = [{"Key": key} for key in self.objects if key.startswith(Prefix)]
+        matched = [
+            {"Key": key, "LastModified": _STORED_AT}
+            for key in self.objects
+            if key.startswith(Prefix)
+        ]
         return [{"Contents": matched}] if matched else [{}]
 
 
@@ -340,6 +348,14 @@ class TestSavingIsCancellationSafe:
 
         assert removed == 2
         assert list(client.objects) == ["media/org/other/c"]
+
+    async def test_what_was_stored_since_is_spared(self) -> None:
+        client = _Client()
+        storage = S3FileStorage(client, "files")
+        await storage.save_at("media/room/a", b"1")
+
+        assert await storage.delete_prefix("media/room", before=_STORED_AT) == 0
+        assert await storage.delete_prefix("media/room", before=_STORED_AT + timedelta(1)) == 1
 
     async def test_a_key_s3_refuses_fails_the_prefix_after_the_rest_go(self) -> None:
         """`delete_objects` answers 200 and lists refused keys in `Errors`; read

@@ -1,5 +1,5 @@
 ---
-source_sha: "054471e2a9cf"
+source_sha: "00ddb20777bd"
 ---
 
 # Konfiguracja { #configuration }
@@ -1000,7 +1000,7 @@ poniżej dotyczą wyłącznie workspace'u opartego na kontenerze.
 | Zmienna | Domyślnie | Uwagi |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Limit odczytu lub zapisu pliku w bajtach na hoście sandboxd w dołączonych plikach Compose. Sprawdź oddzielnie hosty zdalne |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Na **przechowywany** workspace. Po jego przekroczeniu zapis zostaje odrzucony komunikatem, który czyta model |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Na **przechowywany** workspace: jego pliki, katalogi i skrót SHA-256 zapisany dla każdego pliku. Po jego przekroczeniu zapis zostaje odrzucony komunikatem, który czyta model |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Powyżej tej wartości załączony obraz jest zapisywany do workspace'u i nie jest dodatkowo wysyłany inline |
 | `PROJECT_STALE_FILE_NOTICES` | `false` | Przed każdym żądaniem do modelu sprawdza pliki projektu odczytane przez run i wymienia te, które zmienił inny członek ([projekty](projects.md#when-a-shared-file-changes-during-a-run)). Sprawdzenie trwa do dwóch sekund. Domyślnie wyłączone: każde sprawdzenie dodaje 20-400 ms do żądania do modelu ([pomiar](projects.md#what-a-check-costs)) |
 
@@ -1402,16 +1402,23 @@ Walidacja produkcyjna: `CORS_ORIGINS` nie może zawierać `"*"` przy
 
 ## Ograniczanie liczby żądań { #rate-limiting }
 
-Stosowane do powierzchni, do których może sięgnąć obcy, i tylko do nich: publicznego
-API runów, skryptu widżetu, jego configu, handshake'u socketu którejkolwiek z tych
-powierzchni, configu i logo hostowanej strony oraz uploadu, dyktowania i rozmowy głosowej odwiedzającego. Własne
-trasy konsoli są za sesją i nie są mierzone, z jednym wyjątkiem: zapisami do
-[Virtual Tables](virtual-tables.md), które przechowują migawkę każdej zmiany. Czy całe
-API powinno nosić sufit, to osobna decyzja, nie ta.
+Limity chronią publiczne API uruchomień, widżet, strony hostowane, nawiązywanie połączeń oraz przesyłanie plików, dyktowanie i połączenia głosowe gości. W konsoli obejmują też wybrane zapisy, w tym [Virtual Tables](virtual-tables.md) i wiadomości w [pokojach](console.md#rooms).
+
+Czat ma osobny limit ośmiu połączeń na osobę i 256 na organizację, niezależny od aktualizacji na żywo. W ciągu dziesięciu sekund jedna osoba może wysłać dziesięć wiadomości, a cała organizacja 100, łącznie we wszystkich pokojach i kartach. Jednocześnie mogą trwać dwa zapisy na osobę i sześć na organizację. Redis współdzieli liczniki między procesami. Gdy jest niedostępny, każdy proces stosuje limity lokalnie.
+
+Ustawianie i usuwanie statusu mają wspólny limit 12 prób na osobę i 120 na organizację w ciągu minuty. Ponowny zapis tego samego statusu z tą samą godziną zakończenia i notatką nie wysyła powiadomienia. W ciągu godziny pokój można próbować utworzyć 10 razy na osobę i 100 razy na organizację. Limity egzekwuje Redis, a w razie awarii każdy proces osobno.
+
+Zmiany członkostwa i ustawień pokoju mają wspólny limit 30 prób na osobę i 300 na organizację w ciągu minuty. Powtórne dołączenie, ponowne zaproszenie tej samej osoby i zapis bez zmian nie wysyłają powiadomień. Pokazywanie spotkań można włączyć sześć razy w ciągu minuty, a wyłączyć w każdej chwili.
 
 | Zmienna | Domyślnie | Opis |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, na wołającego |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Liczba pokojów, które osoba może utworzyć w jednej organizacji. Wyjście z pokoju lub przekazanie własności nie zwalnia miejsca. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Liczba pokojów przechowywanych przez organizację, w tym prywatnych i zarchiwizowanych. Usunięcie pokoju zwalnia miejsce w obu limitach. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty zarezerwowane na wiadomości między ludźmi we wszystkich pokojach organizacji. Liczą się tekst, identyfikator klienta i nazwy wspomnianych osób w UTF-8, oryginalny rozmiar załączników oraz po 1 KiB za wiadomość, każdą wzmiankę i każdy załącznik. Ponowienie zapisanego wpisu niczego nie dolicza. Usunięcie pokoju zwalnia miejsce. |
+| `ROOM_CALL_STUN_URLS` | `[]` | Lista JSON serwerów STUN dla rozmów głosowych w pokojach, np. `["stun:stun.example.com:3478"]`. Mówią przeglądarce, jaki ma adres publiczny. Domyślnie pusta, bo publiczny serwer STUN poznaje adres każdego, kto dołącza do rozmowy. |
+| `ROOM_CALL_TURN_URLS` | `[]` | Lista JSON serwerów pośredniczących TURN dla przeglądarek, których sieci nie łączą się bezpośrednio. Używana tylko razem z sekretem. |
+| `ROOM_CALL_TURN_SECRET` | puste | Wspólny sekret serwera TURN (`static-auth-secret` w coturn). Zostaje na serwerze; każda przeglądarka dostaje utworzone z niego hasło, które wygasa po sześciu godzinach. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Każda trasa z `auth.py` — logowanie, rejestracja, odświeżenie, trasy prośby i weryfikacji dla resetu i magic linku. Liczone **per IP oraz, gdy treść go niesie, per przesłany adres**. Zobacz niżej |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Na adres, i **dwa osobne liczniki tej wielkości**: jeden dla `widget.js`, jeden dla wpuszczenia — `/config` widżetu plus handshake socketu którejkolwiek z powierzchni. Zobacz niżej |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Config hostowanej strony, **na stronę** — oraz jej logo, na osobnym liczniku. [Formularz](workflows.md#from-a-form) workflow jest odczytywany na liczniku tej wielkości, na formularz. Zobacz niżej |

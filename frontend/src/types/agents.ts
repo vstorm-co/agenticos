@@ -117,6 +117,20 @@ export interface RunReviewerSpec {
   window: number;
 }
 
+/** Mirrors `ApprovalReviewerSpec`: a second model that may approve listed gated calls. */
+export interface ApprovalReviewerSpec {
+  /** What the calls it approves are attributed to. `^[a-z0-9][a-z0-9_-]{0,39}$`. */
+  name: string;
+  /** Null in a draft; publish requires one. */
+  model_profile_id: string | null;
+  /** The yes/no risk question; a "no" approves the call. Empty in a draft. */
+  question: string;
+  /** The tool names, as the agent calls them, whose calls it may approve. */
+  tools: string[];
+  /** Whether it also reads the recent conversation, not only the call. */
+  include_conversation: boolean;
+}
+
 /** Mirrors `CodeModeSpec`: many tool calls from one sandboxed script (#2107). */
 export interface CodeModeSpec {
   enabled: boolean;
@@ -535,6 +549,8 @@ export interface AgentSpec {
   loop_guard?: LoopGuardSpec;
   /** Second models that review the run while it goes; defaulted to none server side. */
   reviewers?: RunReviewerSpec[];
+  /** Absent or null: every gated call waits for a person. */
+  approval_reviewer?: ApprovalReviewerSpec | null;
   /** Whether tools are called from one sandboxed script; defaulted off server side. */
   code_mode?: CodeModeSpec;
   /** What a gated call does in a run nobody follows; absent waits, as before #3959. */

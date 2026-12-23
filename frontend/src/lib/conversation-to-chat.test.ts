@@ -639,3 +639,21 @@ for (const status of ["budget_exceeded", "guardrail_blocked", "loop_stopped"]) {
     expect(message.wasStopped).toBe(false);
   });
 }
+
+it.each([
+  "completed",
+  "cancelled",
+  "failed",
+  "guardrail_blocked",
+  "budget_exceeded",
+  "loop_stopped",
+])("marks a persisted %s run as terminal", (status) => {
+  expect(conversationMessageToChatMessage(raw({ run_status: status })).runFinished).toBe(true);
+});
+
+it.each([null, "awaiting_approval", "awaiting_answer", "running"])(
+  "never infers completion from a %s run",
+  (status) => {
+    expect(conversationMessageToChatMessage(raw({ run_status: status })).runFinished).toBe(false);
+  },
+);

@@ -50,6 +50,7 @@ from app.db.models.api_key import ApiKey
 from app.db.models.case_score import CaseScore
 from app.db.models.context import ContextFile
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase, EvalRunPurpose, EvalRunStatus
@@ -64,8 +65,10 @@ from app.db.models.skill_check import SkillCheck, SkillCheckAgent
 from app.db.models.skill_version import SkillVersion
 from app.db.models.user import User
 from app.repositories import (
+    agent_run_repo,
     authoring_repo,
     eval_run_repo,
+    run_manifest_repo,
     skill_check_repo,
     skill_improvement_repo,
 )
@@ -79,6 +82,7 @@ from app.schemas.eval_run import (
     KnowledgeCheckRecord,
     ProposalCheckRecord,
 )
+from app.schemas.room import RoomCreate
 from app.schemas.scoring import CaseVerdict, RescoreRequest
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import (
@@ -94,6 +98,7 @@ from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_states import judge
 from app.services.model_profile import ModelProfileService
+from app.services.room import RoomService
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import ScoringService
 from app.services.skill_check import SkillCheckService
@@ -948,6 +953,57 @@ async def test_a_case_only_the_candidate_answered_still_counts_as_undecided(db) 
     assert comparison.compared == 2
     assert comparison.candidate_summary.ungraded == 0
     assert read.outcome is not None and read.outcome.candidate_undecided == 1
+
+
+@pytest.mark.security
+async def test_a_hidden_room_baseline_is_neither_suggested_nor_reused(db: AsyncSession) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=1)
+    service = EvalRunService(db)
+    rooms = RoomService(db)
+    room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
+    previous = await service.start(ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, version=6))
+    row = await db.get(EvalRun, previous.id)
+    assert row is not None
+    row.source_room_ids = [room.id]
+    await db.flush()
+    await _run_to_end(db, Model(db), previous.id, ctx)
+    request = EvalRunRequest(dataset_id=dataset.id)
+    compared = await service.start(ctx, agent.id, request)
+    saved = await db.get(EvalRun, compared.id)
+    assert saved is not None and saved.source_room_ids == [room.id]
+    await rooms.leave(ctx, room.id)
+    with pytest.raises(NotFoundError):
+        await service.get(ctx, compared.id)
+    estimate = await service.estimate(ctx, agent.id, request)
+    assert estimate.missing_baseline_version == 6
+    assert [arm.role for arm in estimate.arms] == ["candidate"]
+    public = await service.start(ctx, agent.id, request)
+    assert (await service.get(ctx, public.id)).id == public.id
+
+
+@pytest.mark.security
+async def test_draft_filters_keep_the_room_restriction(db: AsyncSession) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=1)
+    service = EvalRunService(db)
+    rooms = RoomService(db)
+    room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
+    draft = await service.start(
+        ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, candidate="draft")
+    )
+    row = await db.get(EvalRun, draft.id)
+    assert row is not None
+    row.source_room_ids = [room.id]
+    await db.flush()
+    assert (await service.list_for_agent(ctx, agent.id, draft="current")).total == 1
+    await rooms.leave(ctx, room.id)
+    assert (await service.list_for_agent(ctx, agent.id, draft="current")).total == 0
+    agent.draft_spec = {**agent.draft_spec, "instructions": "Edited since"}
+    await db.flush()
+    assert (await service.list_for_agent(ctx, agent.id, draft="earlier")).total == 0
 
 
 async def test_a_run_keeps_the_baseline_it_started_with_whatever_ran_since(db) -> None:
@@ -3196,6 +3252,138 @@ async def test_an_eval_run_names_its_case_to_who_may_see_the_dataset(db) -> None
     member = await _member(db, owner, OrgRoleName.MEMBER)
     assert await service.case_link(member, attempt.agent_run_id) is None
     assert await service.case_link(owner, uuid.uuid4()) is None
+
+
+@pytest.mark.security
+async def test_unlinked_improver_manifest_requires_all_live_source_memberships(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    agent, _ = await _agent(db, owner)
+    org = owner.organization_id
+    first, second = (
+        Conversation(organization_id=org, kind="room", visibility="private", title=name)
+        for name in ("Research", "Design")
+    )
+    db.add_all([first, second])
+    await db.flush()
+    runner = AgentRunnerService(db)
+    payload = {"messages": [{"content": "question and reference answer"}]}
+    redacted = {"configuration_redacted": True, "requests": []}
+
+    async def record(sources: tuple[uuid.UUID | None, ...]) -> uuid.UUID:
+        run = await agent_run_repo.create_run(
+            db,
+            organization_id=org,
+            agent_id=agent.id,
+            agent_version_id=None,
+            user_id=owner.user_id,
+            conversation_id=None,
+            source_room_ids=sources,
+            surface=RunSurface.EVAL.value,
+            model_label=None,
+            started_at=datetime.now(UTC),
+        )
+        await run_manifest_repo.record(
+            db, run_id=run.id, organization_id=org, payload=payload, truncated=False
+        )
+        return run.id
+
+    single = await record((first.id,))
+    combined = await record((first.id, second.id))
+    deleted = await record((first.id, None))
+    ordinary = await record(())
+    db.add(ConversationMember(organization_id=org, user_id=owner.user_id, conversation_id=first.id))
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, single)).payload == payload
+    assert (await runner.get_run_manifest(owner, ordinary)).payload == payload
+    assert (await runner.get_run_manifest(owner, combined)).payload == redacted
+    member = ConversationMember(
+        organization_id=org, user_id=owner.user_id, conversation_id=second.id
+    )
+    db.add(member)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, combined)).payload == payload
+    assert (await runner.get_run_manifest(owner, deleted)).payload == redacted
+    await db.delete(member)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, combined)).payload == redacted
+    await db.delete(first)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, single)).payload == redacted
+
+
+async def test_room_text_in_eval_attempts_scores_links_and_manifests_follows_membership(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    agent, _ = await _agent(db, owner)
+    dataset = await _dataset(db, owner, cases=2)
+    room = Conversation(
+        organization_id=owner.organization_id, kind="room", visibility="private", title="Support"
+    )
+    db.add(room)
+    await db.flush()
+    revision = await db.scalar(
+        select(DatasetCase).where(
+            DatasetCase.dataset_id == dataset.id, DatasetCase.input == "Question 0"
+        )
+    )
+    assert revision is not None
+    revision.from_room = revision.from_conversation = True
+    revision.source_conversation_id = room.id
+    revision.history = [{"role": "user", "content": "Room history"}]
+    revision.history_author_ids = [owner.user_id]
+    membership = ConversationMember(
+        organization_id=owner.organization_id, user_id=owner.user_id, conversation_id=room.id
+    )
+    db.add(membership)
+    await db.flush()
+
+    service = EvalRunService(db)
+    runner = AgentRunnerService(db)
+    scoring = ScoringService(db)
+    run = await service.start(owner, agent.id, EvalRunRequest(dataset_id=dataset.id))
+    await _run_to_end(db, Model(db, manifest=True), run.id, owner)
+    attempt = await db.scalar(
+        select(EvalRunCase).where(
+            EvalRunCase.eval_run_id == run.id, EvalRunCase.case_revision_id == revision.id
+        )
+    )
+    assert attempt is not None and attempt.agent_run_id and attempt.case_score_id
+    answered = attempt.agent_run_id
+    assert (await service.cases(owner, run.id)).total == 2
+    assert await service.case_link(owner, answered) is not None
+    assert (await runner.get_run_manifest(owner, answered)).payload["messages"] == [
+        {"content": "Question 0"}
+    ]
+    assert (await scoring.list_scores(owner, dataset.id, case_id=revision.case_id)).items[
+        0
+    ].answer is not None
+
+    await db.delete(membership)
+    await db.flush()
+    for deleted in (False, True):
+        if deleted:
+            await db.delete(room)
+            await db.flush()
+            await db.refresh(revision)
+            assert revision.source_conversation_id is None and revision.from_room
+        cases = await service.cases(owner, run.id)
+        assert [case.input for case in cases.items] == ["Question 1"]
+        assert cases.total == 1
+        assert await service.case_link(owner, answered) is None
+        assert await service.case_links(owner, [answered]) == {}
+        assert await service._inputs(owner, [attempt]) == {}
+        assert (await service.cases(owner, run.id, tag="refunds")).items == []
+        manifest = await runner.get_run_manifest(owner, answered)
+        assert manifest.payload == {"configuration_redacted": True, "requests": []}
+        read = (await scoring.list_scores(owner, dataset.id, case_id=revision.case_id)).items[0]
+        assert read.case_masked and read.answer_hidden and read.answer is None
+        with pytest.raises(AuthorizationError):
+            await scoring.set_verdict(
+                owner, dataset.id, attempt.case_score_id, CaseVerdict(passed=True)
+            )
 
 
 async def test_an_eval_run_puts_nothing_in_the_review_queue_itself(db) -> None:

@@ -322,7 +322,8 @@
       "starters": "{enabled, select, false {Suggesties verborgen} other {{count, plural, =0 {Standaardsuggesties} one {# eerste bericht} other {# eerste berichten}}}}",
       "reviewers": "{count, plural, =0 {Geen extra reviewers} =1 {1 reviewer} other {# reviewers}}",
       "alerts": "{count, plural, =0 {Meldingen uit} =1 {1 melding ingeschakeld} other {# meldingen ingeschakeld}}",
-      "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}"
+      "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}",
+      "approvalReviewer": "{state, select, on {Keurt goed: {count, plural, =0 {nog geen tools} =1 {1 tool} other {# tools}}} other {Uit}}"
     },
     "voiceUnreportedTokenUsage": "Deze provider rapporteert geen tokenkosten. Gesprekken kunnen niet starten met een uitgavenbudget; de geregistreerde audiokosten zijn een ondergrens.",
     "accentColour": "Accentkleur",
@@ -1178,6 +1179,18 @@
     "reviewerWindow": "Tokens die hij leest",
     "addReviewer": "Een reviewer toevoegen",
     "removeReviewer": "Reviewer {name} verwijderen",
+    "approvalReviewerTitle": "Goedkeuringsreviewer",
+    "approvalReviewerDescription": "Voordat een aanroep van een tool op de lijst op een persoon wacht, beantwoordt een tweede model uw ja/nee-vraag erover. Een nee keurt de aanroep goed; ja, onzeker, een fout of te weinig budget laten hem aan een persoon over. Zijn aanroepen tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep. In de meting van het platform liet hij meer onveilige aanroepen door dan alleen een persoon vragen. Gebruik hem alleen waar een verkeerde goedkeuring weinig kost.",
+    "approvalReviewerOff": "Uit. Elke aanroep die goedkeuring nodig heeft, wacht op een persoon.",
+    "approvalReviewerFloor": "Hij keurt alleen aanroepen goed die de toolinstellingen van deze agent tegenhouden. Een tool die altijd vraagt, Altijd vragen en Eerst vragen in een routine wachten nog steeds op een persoon.",
+    "approvalReviewerQuestion": "Vraag waarop een aanroep nee moet krijgen",
+    "approvalReviewerQuestionPlaceholder": "Kan dit iets buiten het bedrijf versturen?",
+    "approvalReviewerTools": "Tools waarvan hij aanroepen mag goedkeuren",
+    "approvalReviewerToolsHint": "Eén per regel, onder de naam waarmee de agent hem aanroept.",
+    "approvalReviewerConversation": "Laat hem het gesprek lezen",
+    "approvalReviewerConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, dat de provider van zijn model ook ontvangt.",
+    "addApprovalReviewer": "Goedkeuringsreviewer toevoegen",
+    "removeApprovalReviewer": "Goedkeuringsreviewer verwijderen",
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
@@ -2050,6 +2063,16 @@
       "uploadFailed": "Upload mislukt",
       "voiceInput": "Spraakinvoer",
       "voiceUnsupported": "Spraakinvoer werkt alleen in Chrome. Gebruik Chrome voor spraak-naar-tekst.",
+      "insertEmoji": "Emoji invoegen",
+      "roomFileLimit": "Voeg maximaal 20 bestanden tegelijk toe.",
+      "deleteForMe": "Voor mij verwijderen",
+      "deleteForEveryone": "Voor iedereen verwijderen",
+      "confirmRemoval": "Bericht en bijlagen voor iedereen verwijderen? Reacties blijven in de thread staan.",
+      "removed": "Bericht verwijderd",
+      "deleteFailed": "Kan het bericht niet verwijderen",
+      "hideLinkPreview": "Linkvoorbeeld verbergen",
+      "linkPreview": "Linkvoorbeeld",
+      "showLinkPreview": "Linkvoorbeeld tonen",
       "addToMessage": "Toevoegen aan bericht",
       "attachFileHint": "Afbeeldingen, pdf's, spreadsheets en documenten",
       "commands": "Commando's",
@@ -2073,7 +2096,8 @@
       "attachmentReadFailed": "Kon niet worden gelezen",
       "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
       "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
-      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container.",
+      "mention": "Iemand vermelden"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2217,6 +2241,25 @@
       "searchFailed": "Kon de chats niet doorzoeken.",
       "searchMatches": "{count, plural, one {# overeenkomend bericht} other {# overeenkomende berichten}}",
       "searchKeys": "↑ ↓ om te navigeren · Enter om te openen · Esc om te sluiten",
+      "customize": {
+        "filters": "Filters",
+        "layout": "Indeling",
+        "roomOrder": "Volgorde van kamers",
+        "name": "Naam A–Z",
+        "unread": "Ongelezen eerst",
+        "mentions": "Vermeldingen eerst",
+        "reverse": "Naam Z–A",
+        "reset": "Standaardindeling herstellen",
+        "above": "Boven de lijst",
+        "below": "Onder de lijst",
+        "hidden": "Verbergen",
+        "days": "Chats per dag groeperen",
+        "all": "Alle kamers",
+        "pick": "Kies een kamer",
+        "introduction": "Open een kamer om berichten te lezen en je team te antwoorden.",
+        "unavailable": "Deze kamer is niet beschikbaar.",
+        "visibility": "Zichtbaarheid van de kamer"
+      },
       "groupedView": "Chats groeperen per project",
       "board": "Bord",
       "railWaiting": "Wacht op jou",
@@ -2632,7 +2675,13 @@
       "documentPictureFrom": "{document}, pagina {page}",
       "resultHidden": "Resultaat verborgen",
       "hiddenFromOthers": "Verborgen voor anderen",
-      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen",
+      "startingPoll": "Bereidt een poll voor",
+      "startedPoll": "Poll voorbereid",
+      "readingRoom": "Leest de ruimte",
+      "readRoom": "Ruimte gelezen",
+      "openingRoomFile": "Opent een bestand uit de ruimte",
+      "openedRoomFile": "Bestand uit de ruimte geopend"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -2678,8 +2727,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}"
+      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
+      "placeholder": "{name, select, none {Bericht aan de ruimte, @ om te vermelden} other {Bericht aan #{name}, @ om te vermelden}}",
+      "waitsFor": "Wacht op het antwoord van {name}.",
+      "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
+      "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"
     },
     "rail": {
       "label": "Naar een bericht springen",
@@ -3041,7 +3095,7 @@
         "tryAgain": "Opnieuw proberen",
         "dismiss": "Sluiten",
         "summary": {
-          "ended": "Spraakgesprek beëindigd · {duration}",
+          "ended": "Spraakoproep beëindigd · {duration}",
           "timeLimit": "{minutes, plural, =1 {Gesprek beëindigd bij de limiet van 1 minuut} other {Gesprek beëindigd bij de limiet van # minuten}}",
           "turns": "{count, plural, =0 {Geen beurten opgeslagen.} =1 {1 beurt opgeslagen als bericht.} other {# beurten opgeslagen als berichten.}}",
           "newCall": "Een nieuw gesprek starten"
@@ -3112,6 +3166,7 @@
     "browserResize": "Zijpaneel van grootte veranderen",
     "computerLineUsed": "Een computer gebruikt",
     "queuedWaitingForNetwork": "Wachten op het netwerk",
+    "roomUnconfirmed": "Bezorging niet bevestigd. Controleer de ruimte voordat je het bericht opnieuw verstuurt.",
     "queuedNotSent": "Niet verstuurd: {reason}",
     "queuedRetry": "Opnieuw versturen",
     "browserResume": "Sessie hervatten",
@@ -3486,6 +3541,18 @@
       "rate": "Beoordeel dit antwoord",
       "wasHelpful": "Was dit nuttig?",
       "title": "Berichtacties"
+    },
+    "sendNowNotInThread": "Een antwoord in een thread wacht op het antwoord",
+    "roomEmpty": "Hier staat nog niets. Schrijf het eerste bericht in de ruimte.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
+      "lastReply": "laatste om {time}",
+      "close": "Thread sluiten",
+      "placeholder": "Reageer in de thread, @ om te vermelden",
+      "waiting": "Wacht op goedkeuring",
+      "fullScreen": "Openen op volledig scherm",
+      "exitFullScreen": "Volledig scherm sluiten"
     }
   },
   "approvalFeedback": {
@@ -3728,6 +3795,23 @@
         "title": "Integraties",
         "unchecked": "nog niet gecontroleerd",
         "description": "Of gekoppelde MCP-servers nog antwoorden. Een server die stilletjes stopt, neemt zijn tools weg bij elke agent die hem gebruikt."
+      },
+      "reachable": {
+        "title": "Wie bereikbaar is",
+        "description": "Wie in de organisatie nu bereikbaar is, en waar de rest is.",
+        "unit": "{count, plural, one {persoon nu beschikbaar} other {personen nu beschikbaar}}",
+        "nobody": "Er is nu verder niemand beschikbaar.",
+        "empty": {
+          "title": "Alleen jij",
+          "description": "Nodig iemand uit om te zien wie bereikbaar is."
+        },
+        "states": {
+          "available": "Beschikbaar",
+          "meeting": "In een vergadering",
+          "focus": "Focus",
+          "away": "Afwezig",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4429,6 +4513,14 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "rooms": {
+        "title": "Ruimtes",
+        "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
+        "empty": {
+          "title": "Nog geen ruimtes",
+          "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
+        }
       }
     },
     "edit": {
@@ -4763,6 +4855,9 @@
     "emailConfirmationRequired": "Bevestig je e-mailadres om door te gaan. Open de aanmeldlink die ernaar is gestuurd."
   },
   "files": {
+    "openFullScreen": "{name} op volledig scherm openen",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
     "couldNotBeFetched": "Dat bestand kon niet worden opgehaald",
     "couldNotBeRead": "Dat bestand kon niet worden gelezen",
     "linkedAssetFailed": "Kon de gekoppelde stylesheet {path} niet laden. Open Bron om het bestand te bekijken.",
@@ -5826,6 +5921,7 @@
     "searchAgents": "Agents zoeken"
   },
   "nav": {
+    "rooms": "Ruimtes",
     "developer": "Ontwikkelaar",
     "drawerMode": "Navigatiemodus",
     "explore": "Ontdekken",
@@ -5913,6 +6009,8 @@
     "loadingPage": "De pagina openen",
     "tables": "Tabellen",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 chat met een nieuw antwoord} other {# chats met nieuwe antwoorden}}",
+    "unreadRooms": "{count, plural, =1 {1 ongelezen bericht} other {# ongelezen berichten}}",
     "inboxCount": "{count, plural, =1 {1 wachtend} other {# wachtend}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop-app",
@@ -6087,6 +6185,10 @@
       "agent-limits": {
         "title": "Houd hem binnen de perken",
         "body": "Begrens de maanduitgaven en het aantal stappen dat één run mag nemen, en kies wie te horen krijgt als de agent een limiet bereikt of faalt."
+      },
+      "agent-approval-reviewer": {
+        "title": "Laat een tweede model sommige aanroepen goedkeuren",
+        "body": "Uit tot u hem toevoegt. Voor de tools op de lijst beantwoordt een tweede model uw risicovraag over elke aanroep; een nee keurt hem goed, al het andere laat hem aan een persoon over. Aanroepen waarover een persoon moet beslissen, wachten altijd."
       },
       "agent-mcp": {
         "title": "En complete toolsets",
@@ -6307,6 +6409,10 @@
       "flow-chat-needs-agent": {
         "title": "Nog geen gepubliceerde agent om mee te chatten",
         "body": "Chat praat met een gepubliceerde agent, en je hebt er nog geen. Wil je er eerst een bouwen? We begeleiden je erdoorheen en daarna kun je terugkomen om te chatten. Of sla het over om voorlopig rond te kijken in de chat."
+      },
+      "flow-chat-room": {
+        "title": "Een ruimte maken",
+        "body": "Kies + bij de ruimtes, geef de ruimte een naam en kies wie mag deelnemen. Alleen uitgenodigde leden kunnen een privégesprek in deze ruimte lezen."
       },
       "flow-chat-start": {
         "title": "Een gesprek starten",
@@ -7301,6 +7407,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "my-status": {
+        "title": "Je status",
+        "body": "Open dit menu om Focus of Afwezig tot een tijdstip in te stellen, met een korte notitie als je wilt. Collega’s zien hem bij je avatar, Focus maakt meldingen van vermeldingen stil, en ‘Vergaderingen uit mijn agenda tonen’ bepaalt of ze zien dat je in een vergadering zit."
+      },
       "workflow-run-id": {
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
@@ -7497,6 +7607,10 @@
       "org-custom-roles-new": {
         "title": "Een rol definiëren",
         "body": "Geef hem een naam en kies zijn rechten, nooit ruimer dan je eigen. Voor het opslaan toont de editor hoeveel mensen de rol hebben en wat ze winnen of verliezen."
+      },
+      "chat-rooms": {
+        "title": "Ruimtes",
+        "body": "Gesprekken die je deelt met collega's. Open een ruimte, of bekijk de open ruimtes en word lid. Alleen wie in een ruimte zit, kan hem lezen."
       },
       "flow-app-open": {
         "title": "Begin met een privéconcept",
@@ -9514,6 +9628,7 @@
       "dearestAgent": "Geeft het meest uit",
       "decidedByStandingConsent": "vooraf vrijgesteld voor het gesprek",
       "decidedByPlan": "goedgekeurd met het plan",
+      "decidedByReviewer": "goedgekeurd door de beoordelaar {name}",
       "decisionApproved": "Goedgekeurd",
       "decisionExpired": "Verlopen",
       "decisionPending": "In afwachting",
@@ -9998,7 +10113,7 @@
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
         "title": "Wat je agents over je weten",
-        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen.",
+        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen. Leden van je organisatie zien je rol en je lokale tijd ook op je kaart.",
         "role": "Je rol",
         "rolePlaceholder": "Hoofd verkoop",
         "about": "Waaraan je werkt",
@@ -10658,7 +10773,8 @@
           "someone": "Iemand",
           "group": "Groep: {name}",
           "agent": "Agent: {name}",
-          "project": "Project: {name}"
+          "project": "Project: {name}",
+          "room": "Ruimte: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
         "untitled": "Zonder titel",
@@ -12772,6 +12888,11 @@
       "trustsAgent": "Vertrouwt agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
       "unnamed": "Niet meer beschikbaar"
+    },
+    "roomPost": {
+      "label": "In een ruimte plaatsen",
+      "hint": "Iedereen in de ruimte leest het antwoord. Het wordt geplaatst zolang jij in de ruimte bent.",
+      "none": "Geen ruimte"
     }
   },
   "portals": {
@@ -15797,6 +15918,11 @@
       "empty": "Geen resultaten",
       "clear": "Selectie wissen",
       "unavailable": "Niet beschikbaar"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} bekijkt deze tabel} other {# mensen bekijken deze tabel}}",
+      "viewingRecord": "{count, plural, =1 {{name} bekijkt dit record} other {# mensen bekijken dit record}}",
+      "editing": "{name} bewerkt de cel {column}"
     },
     "directives": {
       "open": "Openen",
@@ -32668,5 +32794,261 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "presence": {
+    "available": "Beschikbaar",
+    "focus": "Focus tot {until}",
+    "meeting": "In een vergadering tot {until}",
+    "away": "Afwezig tot {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Kaart van {name} tonen",
+    "failed": "Deze kaart kon niet worden geladen.",
+    "localTime": "{time} lokale tijd",
+    "sharedProjects": "Gedeelde projecten",
+    "noSharedProjects": "Geen projecten waar jullie allebei aan werken.",
+    "moreProjects": "{count, plural, one {en # meer} other {en # meer}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus voor een uur",
+    "awayTomorrow": "Afwezig tot morgen {time}",
+    "custom": "Aangepast…",
+    "clear": "Status wissen",
+    "failed": "Je status kon niet worden gewijzigd.",
+    "dialogTitle": "Status instellen",
+    "dialogDescription": "Collega’s zien hem bij je avatar tot hij afloopt, of je de console nu open hebt of niet.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Afwezig",
+    "focusMeans": "Meldingen van vermeldingen komen zonder geluid binnen op je apparaten.",
+    "awayMeans": "Collega's zien dat je weg bent en wanneer je terug bent.",
+    "until": "Tot",
+    "untilHint": "In je tijdzone, {zone}. Focus duurt hoogstens 24 uur, Afwezig hoogstens 30 dagen.",
+    "text": "Waar je mee bezig bent (optioneel)",
+    "textPlaceholder": "Om 15.00 uur terug",
+    "submit": "Status instellen",
+    "problems": {
+      "invalid": "Kies een datum en een tijd.",
+      "past": "Kies een tijdstip dat nog niet voorbij is.",
+      "focusTooLong": "Focus duurt hoogstens 24 uur.",
+      "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
+    },
+    "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
+  },
+  "rooms": {
+    "mute": "Meldingen dempen",
+    "unmute": "Meldingen inschakelen",
+    "muted": "Meldingen gedempt",
+    "unmuted": "Meldingen ingeschakeld",
+    "mutedHere": "Meldingen gedempt",
+    "global": "Voor de hele organisatie",
+    "globalHint": "Iedereen in de organisatie zit in deze ruimte. Je komt erbij met de organisatie en verlaat hem ook zo.",
+    "events": {
+      "joined": "{names} {count, plural, one {doet mee} other {doen mee}}",
+      "left": "{names} {count, plural, one {is vertrokken} other {zijn vertrokken}}",
+      "more": "nog {count}",
+      "somebody": "Een voormalig lid"
+    },
+    "created": "Ruimte aangemaakt",
+    "saved": "Ruimte opgeslagen",
+    "membersAdded": "Personen toegevoegd",
+    "memberRemoved": "Uit de ruimte verwijderd",
+    "left": "Je hebt de ruimte verlaten",
+    "heading": "Ruimtes",
+    "browse": "Ruimtes bekijken",
+    "browseHint": "Open ruimtes in je organisatie. Word lid van een ruimte om erin te lezen en te schrijven.",
+    "advanced": "Geavanceerde opties",
+    "noneToJoin": "Geen open ruimtes om lid van te worden",
+    "memberCount": "{count, plural, =1 {1 persoon} other {# personen}}",
+    "join": "Lid worden",
+    "joinRoom": "Lid worden van {name}",
+    "unread": "{count, plural, =1 {1 ongelezen bericht} other {# ongelezen berichten}}",
+    "unreadMentioned": "{count, plural, =1 {1 ongelezen bericht, het noemt jou} other {# ongelezen berichten, één noemt jou}}",
+    "newRoom": "Nieuwe ruimte",
+    "newRoomHint": "Een ruimte is een gesprek dat mensen delen. Alleen wie erin zit, kan het lezen.",
+    "create": "Ruimte aanmaken",
+    "name": "Naam",
+    "namePlaceholder": "bijv. Lancering",
+    "description": "Beschrijving",
+    "descriptionPlaceholder": "Waar de ruimte voor is",
+    "whoFindsIt": "Wie kan hem vinden",
+    "open": "Open",
+    "private": "Privé",
+    "openHint": "Iedereen in de organisatie kan deze ruimte vinden en lid worden. Alleen leden lezen hem.",
+    "privateHint": "Alleen de mensen die je toevoegt zitten in deze ruimte. Niemand anders kan hem vinden.",
+    "people": "Personen",
+    "choosePeople": "Personen kiezen",
+    "chosen": "{count, plural, =1 {1 gekozen} other {# gekozen}}",
+    "options": "Opties voor {name}",
+    "members": "Leden",
+    "membersOf": "Personen in {name}",
+    "membersHint": "Iedereen hier leest de ruimte. De eigenaar voegt mensen toe en verwijdert ze.",
+    "owner": "Eigenaar",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "removePerson": "{name} uit de ruimte verwijderen",
+    "leave": "Ruimte verlaten",
+    "leaveTitle": "{name} verlaten?",
+    "leaveHint": "Je leest deze ruimte dan niet meer. Een eigenaar kan je opnieuw toevoegen, en van een open ruimte kun je opnieuw lid worden.",
+    "leaveOwnerHint": "Je leest deze ruimte dan niet meer. Wie na jou als eerste lid werd, wordt eigenaar. Zit er verder niemand in, dan wordt de ruimte gearchiveerd.",
+    "settings": "Instellingen",
+    "settingsOf": "Instellingen van {name}",
+    "settingsHint": "Wijzig de naam en beschrijving van de ruimte en wie hem kan vinden.",
+    "archive": "Ruimte archiveren",
+    "header": {
+      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Agent toevoegen"
+    },
+    "intro": {
+      "room": "Hier begint deze ruimte.",
+      "direct": "Hier begint je gesprek met {name}."
+    },
+    "keeps": {
+      "openBoard": "Takenbord openen",
+      "panel": "Taken, besluiten en bestanden",
+      "empty": {
+        "decisions": "Nog geen besluiten. Leg er een vast via het menu van een bericht.",
+        "pins": "Nog niets vastgemaakt. Maak een bericht vast via het menu.",
+        "scheduled": "Er wacht geen bericht op verzending."
+      },
+      "count": {
+        "pins": "{count, plural, one {# vastgezet} other {# vastgezet}}",
+        "decisions": "{count, plural, one {# besluit} other {# besluiten}}",
+        "tasks": "{count, plural, one {# taak} other {# taken}}",
+        "scheduled": "{count, plural, one {# gepland} other {# gepland}}"
+      },
+      "tab": {
+        "pins": "Vastgezet",
+        "decisions": "Besluiten",
+        "tasks": "Taken",
+        "scheduled": "Gepland"
+      },
+      "by": {
+        "pin": "Vastgezet door {name}",
+        "decision": "Vastgelegd door {name}"
+      },
+      "remove": "Verwijderen: {text}",
+      "decided": "Besluit:",
+      "decision": "Besluit",
+      "pinned": "Vastgezet",
+      "pin": "Vastzetten in de ruimte",
+      "unpin": "Losmaken"
+    },
+    "decision": {
+      "title": "Vastleggen als besluit",
+      "hint": "Schrijf op wat is afgesproken. Iedereen in de ruimte vindt het later terug.",
+      "label": "Wat is afgesproken",
+      "save": "Vastleggen",
+      "undo": "Geen besluit meer"
+    },
+    "task": {
+      "title": "Taak maken",
+      "hint": "De ruimte ziet wie hem heeft en hoe ver hij is.",
+      "agentHint": "De agent begint nu, met jouw toegang. Jij beoordeelt het resultaat; de ruimte ziet de status.",
+      "what": "Wat er moet gebeuren",
+      "who": "Wie het doet",
+      "people": "Mensen",
+      "agents": "Agents",
+      "make": "Maken",
+      "has": "Bij {name}",
+      "change": "{title}: {status}. Status wijzigen",
+      "status": {
+        "planned": "Te doen",
+        "in_progress": "Bezig",
+        "waiting_for_user": "Te beoordelen",
+        "blocked": "Geblokkeerd",
+        "done": "Klaar",
+        "cancelled": "Geannuleerd"
+      }
+    },
+    "poll": {
+      "title": "Poll starten",
+      "hint": "Iedereen in de ruimte stemt en ziet wie wat koos.",
+      "question": "Vraag",
+      "answers": "Antwoorden",
+      "answer": "Antwoord {number}",
+      "repeated": "Twee antwoorden zijn gelijk.",
+      "addAnswer": "Antwoord toevoegen",
+      "allowSeveral": "Meerdere antwoorden mogelijk",
+      "ask": "Starten",
+      "chosenBy": "{count, plural, one {# stem: {names}} other {# stemmen: {names}}}",
+      "voted": "{count, plural, one {# persoon stemde} other {# mensen stemden}}",
+      "closed": "Gesloten",
+      "several": "Meerdere mogelijk",
+      "close": "Poll sluiten"
+    },
+    "later": {
+      "title": "Later verzenden",
+      "when": "Wanneer",
+      "send": "Plannen",
+      "scheduled": "Het bericht wordt dan verzonden.",
+      "noFiles": "Een bericht met bestanden kan niet later worden verzonden.",
+      "noAgents": "Een agent kan niet later worden gevraagd. Geef hem een routine."
+    },
+    "search": {
+      "title": "Zoeken in {name}",
+      "hint": "Berichten en bestanden zoeken",
+      "nothing": "Niets gevonden in deze ruimte.",
+      "more": "Ouder tonen"
+    },
+    "missed": {
+      "title": "Terwijl je weg was",
+      "dismiss": "Sluiten",
+      "forYou": "Voor jou",
+      "decided": "Besloten",
+      "files": "Bestanden",
+      "counts": "{messages, plural, one {# bericht} other {# berichten}}{people, plural, =0 {} one { van # persoon} other { van # mensen}}"
+    },
+    "work": {
+      "heading": "Agent aan het werk",
+      "works": "{name} is bezig",
+      "then": "Daarna:"
+    },
+    "call": {
+      "start": "Spraakoproep starten",
+      "join": "Deelnemen",
+      "in": "Spraakoproep in {name}",
+      "connecting": "Verbinden…",
+      "alone": "Wachten op anderen",
+      "unreachable": "Geen geluid met {names}. Jullie netwerken bereiken elkaar niet; een beheerder kan een oproeprelay instellen.",
+      "mute": "Dempen",
+      "unmute": "Dempen uit",
+      "notes": "Notities",
+      "notesHint": "Wat jullie afspreken. Het blijft als besluit in de ruimte.",
+      "notesKept": "Notities, bewaard als besluit",
+      "leave": "Verlaten",
+      "microphone": "De microfoon is niet beschikbaar. Sta hem toe in de browser en neem opnieuw deel.",
+      "dropped": "De verbinding met de oproep is verbroken. Neem opnieuw deel.",
+      "going": "Spraakoproep bezig",
+      "over": "Spraakoproep beëindigd",
+      "people": "{count, plural, one {# persoon in gesprek} other {# personen in gesprek}}",
+      "inRow": "{count, plural, one {Spraakoproep met # persoon} other {Spraakoproep met # personen}}",
+      "lasted": "{minutes, plural, one {# minuut} other {# minuten}}"
+    },
+    "direct": {
+      "heading": "Directe berichten",
+      "nobody": "Niemand met die naam.",
+      "write": "Bericht sturen",
+      "between": "Alleen jullie twee",
+      "range": "{from}–{to} van {total}"
+    },
+    "find": "Zoek een ruimte of persoon",
+    "newMessages": "Nieuw",
+    "readers": {
+      "title": "Wie heeft het gelezen",
+      "hint": "Hier staat wanneer iedereen de ruimte voor het laatst las.",
+      "by": "Gelezen door {names}",
+      "read": "{count, plural, one {Gelezen door # persoon} other {Gelezen door # personen}}",
+      "waiting": "{count, plural, one {# persoon heeft het nog niet gelezen} other {# personen hebben het nog niet gelezen}}",
+      "lastRead": "Laatst hier: {when}"
+    },
+    "addRoom": "Ruimte toevoegen",
+    "resizeList": "Breedte van de ruimtelijst aanpassen"
   }
 }

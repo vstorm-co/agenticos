@@ -22,11 +22,11 @@ function ChatMenu() {
   return slot && createPortal(<button type="button">Fixture chat menu</button>, slot);
 }
 
-function mount() {
+function mount(openingThread = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <PhoneChatBarProvider>
-        <PhoneChatBar />
+        <PhoneChatBar openingThread={openingThread} />
         <ChatMenu />
       </PhoneChatBarProvider>
     </NextIntlClientProvider>,
@@ -54,6 +54,11 @@ describe("PhoneChatBar", () => {
     expect(pill).toContainElement(screen.getByRole("button", { name: "Fixture chat menu" }));
     // The empty composer is already a new chat.
     expect(screen.queryByRole("link", { name: "New chat" })).not.toBeInTheDocument();
+  });
+
+  it("reserves the new chat action while a linked thread is opening", () => {
+    mount(true);
+    expect(screen.getByRole("link", { name: "New chat" })).toBeVisible();
   });
 
   it("opens the shared inbox in place and keeps the conversation mounted", async () => {

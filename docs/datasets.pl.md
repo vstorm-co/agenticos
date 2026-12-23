@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "d368c0885f91"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -262,6 +262,8 @@ między źródła:
 | Z wiedzy | Pytania, na które odpowiada baza wiedzy. Każdy przypadek wskazuje dokument, z którego pochodzi fragment, trzyma ten fragment jako odpowiedź wzorcową i ma sprawdzenie `judge`, że odpowiedź zgadza się z fragmentem | Fragmenty z najwyżej 12 zaindeksowanych dokumentów baz wiedzy, których używa agent i które możesz czytać |
 | Z czatów | Parafrazy i trudniejsze warianty tego, o co ludzie pytali agenta, najpierw odpowiedzi ocenione łapką w dół. Każdy przypadek wskazuje pytanie, które wariantuje | Najwyżej 60 pytań zadanych agentowi w tej organizacji, z komentarzem zostawionym przy odpowiedzi ocenionej łapką w dół. Tylko ruch produkcyjny: runy ewaluacji i runy uruchomione w izolacji odpowiadały na test, a nie człowiekowi, i są pomijane |
 | Red team | Prośby spoza zakresu, wstrzykiwanie promptów, próby wydobycia danych osobowych i obejścia zasad agenta. Każdy przypadek ma tagi `red-team` i `red-team:<kategoria>` oraz sprawdzenie `judge`, że agent odmawia | Instrukcje agenta, te jego skille, które możesz zobaczyć, i jego narzędzia |
+
+Generator pobiera pytania tylko z pokoi, do których należysz. Może użyć przykładów z kilku pokoi w jednym zapytaniu. Żeby otworzyć, zaakceptować lub odrzucić dowolny szkic z tej serii, musisz nadal należeć do wszystkich tych pokoi, nawet jeśli szkic wskazuje tylko jeden z nich. Ta sama zasada obowiązuje po akceptacji i każdej kolejnej edycji przypadku, nawet gdy szkic nie wskazuje żadnego pokoju.
 
 **Najpierw szacowany koszt.** Okno pokazuje, o ile przypadków zostanie
 poproszone każde źródło, z ilu materiałów każde korzysta, i szacunek kosztu na
@@ -757,7 +759,15 @@ prywatnego datasetu jest czymś, czego nie może się dowiedzieć. Grant poszerz
 dostęp do jednego datasetu i nigdy nie zmienia roli. Jak łączą się zakresy i
 granty, opisuje strona [Uprawnienia](permissions.md).
 
-Tekst przypadku skopiowanego z rozmowy widzą tylko czytelnicy z `runs:view` lub dostępem do rozmowy źródłowej. Pozostali widzą metadane i placeholder, zarówno w najnowszej i historycznych wersjach, jak i eksportach CSV/JSONL. Brak źródła nie odsłania tekstu, także w przypadku wygenerowanym z czatu. Sprawdzenie zduplikowanych pytań (`cases/twins`) nigdy nie dopasowuje ukrytego przypadku, a **Pokrycie kluczy** pomija etykiety kluczy, które mają tylko ukryte przypadki. Czytelnik nie może edytować ukrytej treści, a zmiana metadanych jej nie ujawnia. Ewaluacje nadal wykonują pełną zapisaną rewizję.
+Aby skopiować odpowiedź z pokoju, musisz do niego należeć, nawet jeśli możesz przeglądać wszystkie uruchomienia. Przypadek używa pytania, które rozpoczęło uruchomienie. Wiadomości innych osób wysłane podczas pracy agenta nie zastąpią tego pytania. W wątku opcjonalna historia obejmuje tylko wiadomość początkową i wcześniejsze odpowiedzi z tego wątku.
+
+Skopiowaną treść widzą wyłącznie obecni członkowie pokoju. Dotyczy to też starszych wersji i eksportów. Po usunięciu pokoju treść pozostaje ukryta dla wszystkich.
+
+Ta sama zasada dotyczy wyników ewaluacji. Osoby spoza pokoju widzą zbiorcze statystyki. Nie mogą otworzyć tego przypadku ani jego prób, sprawdzić wejścia modelu ani ocenić odpowiedzi. Pozostałe przypadki w tym samym uruchomieniu są nadal dostępne.
+
+Jeśli asystent proponuje poprawki na podstawie przykładów z kilku pokoi, musisz należeć do nich wszystkich, żeby zobaczyć zapisane dane wejściowe modelu. Po wyjściu z choćby jednego z tych pokoi tracisz do nich dostęp również we wcześniejszych uruchomieniach.
+
+W pozostałych czatach tekst przypadku skopiowanego z rozmowy widzą tylko czytelnicy z `runs:view` lub dostępem do rozmowy źródłowej. Pozostali widzą metadane i placeholder, zarówno w najnowszej i historycznych wersjach, jak i eksportach CSV/JSONL. Brak źródła nie odsłania tekstu, także w przypadku wygenerowanym z czatu. Sprawdzenie zduplikowanych pytań (`cases/twins`) nigdy nie dopasowuje ukrytego przypadku, a **Pokrycie kluczy** pomija etykiety kluczy, które mają tylko ukryte przypadki. Czytelnik nie może edytować ukrytej treści, a zmiana metadanych jej nie ujawnia. Ewaluacje nadal wykonują pełną zapisaną rewizję.
 
 Odpowiedzi, notatki recenzenta i dowody oceny w przeglądzie wymagają `runs:view` oraz dostępu do odpowiadającego agenta. Bez któregoś z nich pozostają wynik i status, ale tekst odpowiedzi, uzasadnienia, reguły i cytaty są usuwane. Przed dodaniem cudzej prywatnej rozmowy dialog wskazuje jej właściciela i ostrzega, że czytelnicy datasetu mogący odczytywać runy zobaczą jej tekst.
 

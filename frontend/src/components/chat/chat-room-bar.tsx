@@ -2,12 +2,9 @@
 
 import { useTranslations } from "next-intl";
 
+import { PeopleFaces } from "@/components/people/people-faces";
 import { cn } from "@/lib/utils";
 import type { ChatPerson } from "@/types";
-import { PersonFace } from "./person-face";
-
-/** Faces shown before the rest of the room folds into a count. */
-const FACES = 4;
 
 interface ChatRoomBarProps {
   /** Who has the conversation open, the reader included. */
@@ -21,8 +18,8 @@ interface ChatRoomBarProps {
  * Who else is in this conversation right now, over the top of it.
  *
  * Drawn only when somebody else is: a chat the reader has to themselves needs no
- * bar saying so. The faces carry a live dot, the way a shared document shows
- * who has it open. Sharing with somebody new is the chat menu's: an Invite
+ * bar saying so. Each face carries the person's presence, so somebody here in
+ * focus shows it the way they do everywhere else, and opens their card. Sharing with somebody new is the chat menu's: an Invite
  * beside the people already here read as inviting them again.
  */
 export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
@@ -30,8 +27,6 @@ export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
   const others = present.filter((person) => person.user_id !== meId);
   if (others.length === 0) return null;
 
-  const shown = others.slice(0, FACES);
-  const more = others.length - shown.length;
   const names = others.map((person) => person.name);
 
   return (
@@ -41,19 +36,7 @@ export function ChatRoomBar({ present, meId, className }: ChatRoomBarProps) {
         className,
       )}
     >
-      <span className="flex shrink-0 items-center" aria-hidden>
-        {shown.map((person, index) => (
-          <span key={person.user_id} className={cn("relative", index > 0 && "-ml-1.5")}>
-            <PersonFace person={person} className="ring-background h-6 w-6 text-[9px] ring-2" />
-            <span className="bg-success ring-background absolute -right-px -bottom-px h-2 w-2 rounded-full ring-2" />
-          </span>
-        ))}
-        {more > 0 && (
-          <span className="bg-muted text-muted-foreground ring-background -ml-1.5 grid h-6 min-w-6 place-items-center rounded-full px-1 text-[10px] font-medium ring-2">
-            {t("more", { count: more })}
-          </span>
-        )}
-      </span>
+      <PeopleFaces people={others} />
       <span
         className="text-muted-foreground min-w-0 flex-1 truncate text-xs"
         title={names.join(", ")}

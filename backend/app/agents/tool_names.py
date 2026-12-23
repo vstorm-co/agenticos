@@ -14,6 +14,8 @@ from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS
 from app.agents.connect_on_use import CHECK_SERVICE_ACCESS, CONNECT_ACCOUNT
 from app.agents.hand_off import HAND_OFF_TOOL
 from app.agents.pass_turn import PASS_TURN
+from app.agents.room_poll import START_POLL
+from app.agents.room_reader import OPEN_ROOM_FILE, READ_ROOM
 from app.agents.setup_briefing import REQUEST_CAPABILITY
 from app.agents.spec import AgentSpec
 
@@ -31,6 +33,9 @@ PLATFORM_TOOL_NAMES = frozenset(
         REQUEST_COMPUTER_ACCESS,
         HAND_OFF_TOOL,
         PASS_TURN,
+        START_POLL,
+        READ_ROOM,
+        OPEN_ROOM_FILE,
     }
 )
 """The tools the platform adds to a run beside its capabilities'.
@@ -39,7 +44,8 @@ PLATFORM_TOOL_NAMES = frozenset(
 or a skill, `search_tools` with tool search, `final_result` for a structured
 answer, and on the surfaces that can wait for a person or hand a call to its
 twin, `connect_account`, `request_computer_access` and `hand_off`; and in a
-console chat other agents take part in, `pass_turn`.
+console chat other agents take part in, `pass_turn`; and in a
+room, `start_poll`, `read_room` and `open_room_file`.
 """
 
 

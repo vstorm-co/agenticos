@@ -89,6 +89,7 @@ class PushMessagingService : PushService() {
                 .setContentText(push.optString("body"))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(push.optString("body")))
                 .setAutoCancel(true)
+                .setSilent(push.optBoolean("silent"))
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setContentIntent(
                     PendingIntent.getActivity(

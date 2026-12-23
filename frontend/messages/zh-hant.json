@@ -137,7 +137,8 @@
       "starters": "{enabled, select, false {建議已隱藏} other {{count, plural, =0 {預設建議} other {# 條首條訊息}}}}",
       "reviewers": "{count, plural, =0 {沒有額外的稽核者} =1 {1 位稽核者} other {# 位稽核者}}",
       "alerts": "{count, plural, =0 {通知已關閉} =1 {已啟用 1 項通知} other {已啟用 # 項通知}}",
-      "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}"
+      "tracing": "{project, select, custom {自訂專案} other {部署專案}} · {content, select, none {不含內容} other {完整追蹤}}",
+      "approvalReviewer": "{state, select, on {核准 {count, plural, =0 {尚無工具} =1 {1 個工具} other {# 個工具}}} other {關閉}}"
     },
     "voiceUnreportedTokenUsage": "此 provider 不報告 token 費用。設有支出 budget 時無法發起通話；已記錄的音訊成本僅為下限。",
     "accentColour": "強調色",
@@ -997,6 +998,18 @@
     "reviewerWindow": "讀取的 token 數",
     "addReviewer": "新增審閱者",
     "removeReviewer": "移除審閱者 {name}",
+    "approvalReviewerTitle": "核准審閱者",
+    "approvalReviewerDescription": "在清單中某個工具的呼叫等待人員之前，第二個模型會就該呼叫回答你的是/否問題。回答「否」即核准該呼叫；「是」、不確定、失敗或 budget 不足時，交由人員處理。它的呼叫計入 budget，其模型的 provider 會收到每個被審閱呼叫的參數。在平台的量測中，它放行的不安全呼叫比只詢問人員更多，因此只在錯誤核准代價很小的地方使用。",
+    "approvalReviewerOff": "關閉。每個需要核准的呼叫都等待人員。",
+    "approvalReviewerFloor": "它只核准被此 agent 自身工具設定攔下的呼叫。一律詢問的工具、「全部詢問」以及例行任務中的「先詢問」仍會等待人員。",
+    "approvalReviewerQuestion": "呼叫必須得到「否」的問題",
+    "approvalReviewerQuestionPlaceholder": "這可能會把內容傳到公司外部嗎？",
+    "approvalReviewerTools": "它可以核准其呼叫的工具",
+    "approvalReviewerToolsHint": "每行一個，使用 agent 呼叫它時的名稱。",
+    "approvalReviewerConversation": "允許它閱讀對話",
+    "approvalReviewerConversationHint": "關閉：只看到呼叫。開啟：還會閱讀最近的對話，其模型的 provider 也會收到這些內容。",
+    "addApprovalReviewer": "新增核准審閱者",
+    "removeApprovalReviewer": "移除核准審閱者",
     "codeMode": "程式碼模式",
     "codeModeHint": "agent 在 sandbox 中透過一段簡短的 Python 指令碼呼叫其工具——迴圈、條件、一次多個呼叫——而不是每次呼叫佔用一個模型回合。適合逐條處理記錄，或對 MCP 伺服器做扇出呼叫。需要核准的工具仍作為普通呼叫。",
     "codeModeMaxCalls": "每個指令碼的工具呼叫數",
@@ -1866,6 +1879,16 @@
       "uploadFailed": "上傳失敗",
       "voiceInput": "語音輸入",
       "voiceUnsupported": "語音輸入僅支援 Chrome。請使用 Chrome 進行語音轉文字。",
+      "insertEmoji": "插入表情符號",
+      "roomFileLimit": "一次最多附加 20 個檔案。",
+      "deleteForMe": "僅為我刪除",
+      "deleteForEveryone": "為所有人刪除",
+      "confirmRemoval": "為所有人刪除此訊息和附件？回覆將保留在討論串中。",
+      "removed": "訊息已刪除",
+      "deleteFailed": "無法刪除訊息",
+      "hideLinkPreview": "隱藏連結預覽",
+      "linkPreview": "連結預覽",
+      "showLinkPreview": "顯示連結預覽",
       "addToMessage": "新增到訊息",
       "attachFileHint": "圖片、PDF、電子表格和文件",
       "commands": "命令",
@@ -1889,7 +1912,8 @@
       "attachmentReadFailed": "無法讀取",
       "waitingForAttachments": "正在等待附件讀取完成",
       "shareLarge": "將大檔案儲存到 {project} 中？有權存取該專案的所有人都可以讀取。",
-      "containerDrop": "超過 100 MiB 的檔案會進入 sandboxd 容器。"
+      "containerDrop": "超過 100 MiB 的檔案會進入 sandboxd 容器。",
+      "mention": "提及某人"
     },
     "knowledgeBase": "知識庫",
     "link": "連結",
@@ -2033,6 +2057,25 @@
       "searchFailed": "無法搜尋聊天。",
       "searchMatches": "{count, plural, other {# 條符合的訊息}}",
       "searchKeys": "↑ ↓ 導航 · Enter 開啟 · Esc 關閉",
+      "customize": {
+        "filters": "篩選",
+        "layout": "版面配置",
+        "roomOrder": "房間排序",
+        "name": "名稱 A–Z",
+        "unread": "未讀優先",
+        "mentions": "提及優先",
+        "reverse": "名稱 Z–A",
+        "reset": "還原預設版面配置",
+        "above": "清單上方",
+        "below": "清單下方",
+        "hidden": "隱藏",
+        "days": "按日分組聊天",
+        "all": "所有房間",
+        "pick": "選擇房間",
+        "introduction": "開啟房間，閱讀訊息並回覆團隊。",
+        "unavailable": "此房間無法使用。",
+        "visibility": "房間可見度"
+      },
       "groupedView": "按專案分組聊天",
       "board": "看板",
       "railWaiting": "等你處理",
@@ -2448,7 +2491,13 @@
       "documentPictureFrom": "{document}，第 {page} 頁",
       "resultHidden": "結果已隱藏",
       "hiddenFromOthers": "對其他人隱藏",
-      "resultHiddenFromOthers": "結果對其他人隱藏"
+      "resultHiddenFromOthers": "結果對其他人隱藏",
+      "startingPoll": "正在準備投票",
+      "startedPoll": "已準備投票",
+      "readingRoom": "正在閱讀房間",
+      "readRoom": "已閱讀房間",
+      "openingRoomFile": "正在開啟房間中的檔案",
+      "openedRoomFile": "已開啟房間中的檔案"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -2494,8 +2543,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} 也在這裡} other {# 人和你在一起}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} 正在輸入} other {{name} 正在輸入}}"
+      "typing": "{count, plural, =1 {{name} 正在輸入} other {{name} 正在輸入}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} 正在回覆} other {{name} 正在回覆}}",
+      "placeholder": "{name, select, none {向房間傳送訊息，輸入 @ 可提及} other {向 #{name} 傳送訊息，輸入 @ 可提及}}",
+      "waitsFor": "正在等待 {name} 回應。",
+      "approved": "{named, select, no {已核准} other {{name} 已核准}}",
+      "rejected": "{named, select, no {已拒絕} other {{name} 已拒絕}}"
     },
     "rail": {
       "label": "跳轉到某條訊息",
@@ -2930,6 +2984,7 @@
     "browserResize": "調整側邊欄大小",
     "computerLineUsed": "使用了電腦",
     "queuedWaitingForNetwork": "正在等待網路",
+    "roomUnconfirmed": "暫時無法確認是否已送達。請先查看房間，再決定是否重新傳送。",
     "queuedNotSent": "未傳送：{reason}",
     "queuedRetry": "重新傳送",
     "browserResume": "恢復會話",
@@ -3288,6 +3343,18 @@
       "rate": "評價此回答",
       "wasHelpful": "這有幫助嗎？",
       "title": "訊息操作"
+    },
+    "sendNowNotInThread": "討論串中的回覆會等待回答完成",
+    "roomEmpty": "還沒有訊息。在房間裡傳送第一則訊息吧。",
+    "thread": {
+      "title": "討論串",
+      "replies": "{count, plural, =1 {1 則回覆} other {# 則回覆}}",
+      "lastReply": "最後回覆於 {time}",
+      "close": "關閉討論串",
+      "placeholder": "在討論串中回覆，輸入 @ 可提及",
+      "waiting": "等待核准",
+      "fullScreen": "全螢幕開啟",
+      "exitFullScreen": "結束全螢幕"
     },
     "answerMedia": {
       "code": "程式碼",
@@ -4245,6 +4312,31 @@
       "background-tasks": {
         "title": "背景主題",
         "description": "你委派的工作及其結果"
+      },
+      "reachable": {
+        "title": "現在可以聯絡誰",
+        "description": "查看組織內目前可以聯絡的成員及其他人的狀態。",
+        "unit": "{count, plural, other {人目前可以聯絡}}",
+        "nobody": "目前沒有其他人可以聯絡。",
+        "empty": {
+          "title": "只有你",
+          "description": "邀請其他人，看看現在可以聯絡誰。"
+        },
+        "states": {
+          "available": "有空",
+          "meeting": "開會中",
+          "focus": "專注",
+          "away": "離開",
+          "offline": "離線"
+        }
+      },
+      "rooms": {
+        "title": "房間",
+        "description": "你的房間。提及你和未讀訊息最多的房間排在前面。",
+        "empty": {
+          "title": "還沒有房間",
+          "description": "在聊天中建立房間或加入公開房間。"
+        }
       }
     },
     "edit": {
@@ -4579,6 +4671,9 @@
     "emailConfirmationRequired": "請確認你的信箱地址後繼續，開啟傳送到該信箱的登入連結即可。"
   },
   "files": {
+    "openFullScreen": "全螢幕開啟 {name}",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
     "couldNotBeFetched": "無法獲取該檔案",
     "couldNotBeRead": "無法讀取該檔案",
     "linkedAssetFailed": "無法載入連結的樣式表 {path}。請開啟“原始碼”檢視該檔案。",
@@ -5527,6 +5622,7 @@
     "searchAgents": "搜尋 agent"
   },
   "nav": {
+    "rooms": "房間",
     "explore": "探索",
     "accountActivity": "帳戶活動",
     "members": "成員",
@@ -5612,6 +5708,8 @@
     "loadingPage": "正在開啟頁面",
     "tables": "表",
     "inbox": "收件匣",
+    "unreadChats": "{count, plural, =1 {1 個聊天有新回答} other {# 個聊天有新回答}}",
+    "unreadRooms": "{count, plural, =1 {1 則未讀訊息} other {# 則未讀訊息}}",
     "inboxCount": "{count, plural, =1 {1 項待處理} other {# 項待處理}}",
     "blobby": "Blobby",
     "desktopApp": "桌面應用程式",
@@ -5788,6 +5886,10 @@
       "agent-limits": {
         "title": "把它限制在範圍內",
         "body": "限制每月支出以及單個 run 可執行的步驟數，並選擇在 agent 觸及限制或失敗時通知誰。"
+      },
+      "agent-approval-reviewer": {
+        "title": "讓第二個模型核准部分呼叫",
+        "body": "在你新增之前保持關閉。對於你列出的工具，第二個模型會就每個呼叫回答你的風險問題；回答「否」即核准，其他任何回答都交由人員。必須由人員決定的呼叫一律等待。"
       },
       "agent-mcp": {
         "title": "還有整套工具",
@@ -6008,6 +6110,10 @@
       "flow-chat-needs-agent": {
         "title": "還沒有可聊天的已發布 agent",
         "body": "聊天需要與已發布的 agent 對話，而你還沒有。要先建置一個嗎？我們會引導你完成，之後你可以回來聊天。也可以先跳過，隨便看看聊天。"
+      },
+      "flow-chat-room": {
+        "title": "建立房間",
+        "body": "選取房間清單旁的加號，為房間命名並選擇誰可以加入。只有受邀成員才能閱讀私人房間中的對話。"
       },
       "flow-chat-start": {
         "title": "開始對話",
@@ -7190,6 +7296,14 @@
       "org-custom-roles-new": {
         "title": "定義角色",
         "body": "輸入名稱並選擇權限。你只能授予自己擁有的權限。儲存前可查看受影響的人數，以及他們將取得或失去的權限。"
+      },
+      "my-status": {
+        "title": "你的狀態",
+        "body": "在這裡設定專注或離開狀態、選擇結束時間，也可以填寫說明。同事能在你的頭像上看到狀態。專注期間，提及通知會靜音。你可以選擇是否顯示行事曆中的會議。"
+      },
+      "chat-rooms": {
+        "title": "房間",
+        "body": "在房間裡與同事交談。你可以建立房間，也可以瀏覽並加入公開房間。只有房間成員才能閱讀訊息。"
       },
       "app-create": {
         "title": "建立私人應用程式",
@@ -9215,6 +9329,7 @@
       "dearestAgent": "支出最多",
       "decidedByStandingConsent": "已為此對話預先豁免",
       "decidedByPlan": "隨計畫一併核准",
+      "decidedByReviewer": "由審核者 {name} 核准",
       "decisionApproved": "已核准",
       "decisionExpired": "已過期",
       "decisionPending": "待處理",
@@ -9699,7 +9814,7 @@
       "prefArtifactShareRequestedTrigger": "有人請求開啟或共享你擁有的頁面，或更改其顯示的資料。",
       "agentContext": {
         "title": "你的 agent 對你的瞭解",
-        "description": "每個 agent 在對話開始時都會讀取這些內容，因此你無需在聊天中重複說明。",
+        "description": "每個 agent 在對話開始時都會讀取這些內容，因此你無需在聊天中重複說明。組織成員還可以在你的名片上看到你的職稱和當地時間。",
         "role": "你的角色",
         "rolePlaceholder": "銷售負責人",
         "about": "你負責的工作",
@@ -10359,7 +10474,8 @@
           "someone": "某人",
           "group": "群組：{name}",
           "agent": "Agent：{name}",
-          "project": "專案：{name}"
+          "project": "專案：{name}",
+          "room": "聊天室：{name}"
         },
         "records": "{count, plural, other {# 條記錄}}",
         "untitled": "未命名",
@@ -12473,6 +12589,11 @@
       "trustsAgent": "信任 agent",
       "kind": "{kind, select, capability {Capability} skill {Skill} context {上下文件案} knowledge {知識庫} table {表} delegate {委託 agent} remote_agent {遠端 agent} platform {平臺} mcp_account {MCP 帳戶} chat_connection {聊天連線} phone {電話} terminal_account {終端帳戶} terminal_credential {終端憑證} event_source {事件源} other {其他}}",
       "unnamed": "已不可用"
+    },
+    "roomPost": {
+      "label": "發布到聊天室",
+      "hint": "聊天室的每個人都會看到回答。只要您在聊天室中就會發布。",
+      "none": "不發布"
     }
   },
   "portals": {
@@ -15639,6 +15760,11 @@
         "more": "顯示更多",
         "fillAgain": "重新填充空儲存格"
       }
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} 正在檢視這張資料表} other {# 人正在檢視這張資料表}}",
+      "viewingRecord": "{count, plural, =1 {{name} 正在檢視這筆記錄} other {# 人正在檢視這筆記錄}}",
+      "editing": "{name} 正在編輯 {column} 儲存格"
     }
   },
   "groups": {
@@ -32368,6 +32494,262 @@
     "unexpectedEnd": "第 {line} 行第 {column} 欄：JSON 提前結束。有括號、花括號或引號沒有閉合。",
     "unexpectedCharacter": "第 {line} 行第 {column} 欄：出現意外字元。",
     "format": "格式化 JSON"
+  },
+  "presence": {
+    "available": "有空",
+    "focus": "專注至 {until}",
+    "meeting": "開會至 {until}",
+    "away": "離開至 {until}",
+    "offline": "離線",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "查看 {name} 的名片",
+    "failed": "無法載入名片。",
+    "localTime": "當地時間 {time}",
+    "sharedProjects": "共同專案",
+    "noSharedProjects": "你們沒有共同參與的專案。",
+    "moreProjects": "{count, plural, other {還有 # 個}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "狀態",
+    "focusHour": "專注一小時",
+    "awayTomorrow": "離開至明天 {time}",
+    "custom": "自訂…",
+    "clear": "清除狀態",
+    "failed": "無法變更狀態。",
+    "dialogTitle": "設定狀態",
+    "dialogDescription": "狀態到期前，即使你關閉了主控台，同事仍能在你的頭像上看到狀態。",
+    "state": "狀態",
+    "focus": "專注",
+    "away": "離開",
+    "focusMeans": "有人提及你時，裝置會收到靜音通知。",
+    "awayMeans": "同事能看到你已離開以及何時回來。",
+    "until": "結束時間",
+    "untilHint": "使用你的時區 {zone}。專注最長 24 小時，離開最長 30 天。",
+    "text": "你在做什麼（選填）",
+    "textPlaceholder": "下午 3 點回來",
+    "submit": "設定狀態",
+    "problems": {
+      "invalid": "請選擇日期和時間。",
+      "past": "請選擇未來的時間。",
+      "focusTooLong": "專注最長 24 小時。",
+      "awayTooLong": "離開最長 30 天。"
+    },
+    "calendarMeetings": "顯示我行事曆中的會議"
+  },
+  "rooms": {
+    "mute": "將通知靜音",
+    "unmute": "開啟通知",
+    "muted": "通知已靜音",
+    "unmuted": "通知已開啟",
+    "mutedHere": "通知已靜音",
+    "global": "面向整個組織",
+    "globalHint": "組織中的每個人都在此房間中。成員隨組織加入，也隨組織離開。",
+    "events": {
+      "joined": "{names} {count, plural, other {加入了房間}}",
+      "left": "{names} {count, plural, other {離開了房間}}",
+      "more": "另外 {count} 人",
+      "somebody": "前成員"
+    },
+    "created": "房間已建立",
+    "saved": "房間已儲存",
+    "membersAdded": "已新增成員",
+    "memberRemoved": "已移出房間",
+    "left": "你已離開房間",
+    "heading": "房間",
+    "browse": "瀏覽房間",
+    "browseHint": "組織中的公開房間。加入後即可閱讀和傳送訊息。",
+    "advanced": "進階選項",
+    "noneToJoin": "沒有可加入的公開房間",
+    "memberCount": "{count, plural, =1 {1 人} other {# 人}}",
+    "join": "加入",
+    "joinRoom": "加入 {name}",
+    "unread": "{count, plural, =1 {1 則未讀訊息} other {# 則未讀訊息}}",
+    "unreadMentioned": "{count, plural, =1 {1 則未讀訊息，其中一則提及你} other {# 則未讀訊息，其中一則提及你}}",
+    "newRoom": "新增房間",
+    "newRoomHint": "房間是成員間共用的對話。只有房間成員才能閱讀訊息。",
+    "create": "建立房間",
+    "name": "名稱",
+    "namePlaceholder": "例如：產品發表",
+    "description": "說明",
+    "descriptionPlaceholder": "房間的用途",
+    "whoFindsIt": "誰可以找到這個房間",
+    "open": "公開",
+    "private": "私人",
+    "openHint": "組織中的任何人都可以找到並加入這個房間。只有成員才能閱讀訊息。",
+    "privateHint": "只有你新增的人才能進入這個房間。其他人無法找到它。",
+    "people": "人員",
+    "choosePeople": "選擇人員",
+    "chosen": "{count, plural, =1 {已選取 1 人} other {已選取 # 人}}",
+    "options": "{name} 的選項",
+    "members": "成員",
+    "membersOf": "{name} 的成員",
+    "membersHint": "這裡的每個人都能閱讀房間訊息。房主可以新增和移除成員。",
+    "owner": "房主",
+    "add": "新增",
+    "remove": "移除",
+    "removePerson": "將 {name} 移出房間",
+    "leave": "離開房間",
+    "leaveTitle": "離開 {name}？",
+    "leaveHint": "離開後你將無法閱讀房間訊息。房主可以重新新增你。如果是公開房間，你也可以自行重新加入。",
+    "leaveOwnerHint": "離開後你將無法閱讀房間訊息。在你之後最早加入的成員會成為房主。如果沒有其他成員，房間將封存。",
+    "settings": "設定",
+    "settingsOf": "{name} 的設定",
+    "settingsHint": "變更房間的名稱、說明以及誰可以找到它。",
+    "archive": "封存房間",
+    "header": {
+      "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 個 agent} other {，# 個 agent}}",
+      "addAgent": "新增 agent"
+    },
+    "intro": {
+      "room": "這個房間從這裡開始。",
+      "direct": "你與 {name} 的對話從這裡開始。"
+    },
+    "keeps": {
+      "openBoard": "開啟任務看板",
+      "panel": "任務、決定和檔案",
+      "empty": {
+        "decisions": "還沒有決定。可從訊息選單中儲存。",
+        "pins": "還沒有釘選內容。可從訊息選單中釘選。",
+        "scheduled": "沒有等待傳送的訊息。"
+      },
+      "count": {
+        "pins": "{count, plural, other {# 則釘選}}",
+        "decisions": "{count, plural, other {# 項決定}}",
+        "tasks": "{count, plural, other {# 項工作}}",
+        "scheduled": "{count, plural, other {# 則待傳送}}"
+      },
+      "tab": {
+        "pins": "釘選",
+        "decisions": "決定",
+        "tasks": "工作",
+        "scheduled": "待傳送"
+      },
+      "by": {
+        "pin": "由 {name} 釘選",
+        "decision": "由 {name} 保留"
+      },
+      "remove": "移除：{text}",
+      "decided": "決定：",
+      "decision": "決定",
+      "pinned": "已釘選",
+      "pin": "在聊天室釘選",
+      "unpin": "取消釘選"
+    },
+    "decision": {
+      "title": "保留為決定",
+      "hint": "寫下達成的共識。聊天室的每個人之後都能找到。",
+      "label": "達成的共識",
+      "save": "保留",
+      "undo": "不再是決定"
+    },
+    "task": {
+      "title": "建立工作",
+      "hint": "聊天室可以看到由誰負責以及進度。",
+      "agentHint": "代理會立即以您的權限開始。結果由您審閱，聊天室可看到狀態。",
+      "what": "要做什麼",
+      "who": "由誰來做",
+      "people": "人員",
+      "agents": "代理",
+      "make": "建立",
+      "has": "由 {name} 負責",
+      "change": "{title}：{status}。變更狀態",
+      "status": {
+        "planned": "待辦",
+        "in_progress": "進行中",
+        "waiting_for_user": "待審閱",
+        "blocked": "受阻",
+        "done": "已完成",
+        "cancelled": "已取消"
+      }
+    },
+    "poll": {
+      "title": "發起投票",
+      "hint": "聊天室的每個人都可投票，並看到誰選了什麼。",
+      "question": "問題",
+      "answers": "選項",
+      "answer": "選項 {number}",
+      "repeated": "有兩個相同的選項。",
+      "addAnswer": "新增選項",
+      "allowSeveral": "可選擇多個選項",
+      "ask": "發起",
+      "chosenBy": "{count, plural, other {# 票：{names}}}",
+      "voted": "{count, plural, other {# 人已投票}}",
+      "closed": "已結束",
+      "several": "可複選",
+      "close": "結束投票"
+    },
+    "later": {
+      "title": "稍後傳送",
+      "when": "時間",
+      "send": "排程",
+      "scheduled": "訊息將在該時間傳送。",
+      "noFiles": "含檔案的訊息無法稍後傳送。",
+      "noAgents": "無法稍後詢問代理。請改用例行工作。"
+    },
+    "search": {
+      "title": "在 {name} 中搜尋",
+      "hint": "搜尋訊息和檔案",
+      "nothing": "此聊天室中找不到內容。",
+      "more": "顯示更早的"
+    },
+    "missed": {
+      "title": "您離開期間",
+      "dismiss": "關閉",
+      "forYou": "與您相關",
+      "decided": "已決定",
+      "files": "檔案",
+      "counts": "{messages, plural, other {# 則訊息}}{people, plural, =0 {} other {，來自 # 人}}"
+    },
+    "work": {
+      "heading": "代理工作中",
+      "works": "{name} 正在工作",
+      "then": "接著："
+    },
+    "call": {
+      "start": "開始語音通話",
+      "join": "加入",
+      "in": "{name} 中的語音通話",
+      "connecting": "正在連線…",
+      "alone": "等待其他人",
+      "unreachable": "與 {names} 之間沒有聲音。你們的網路無法互通；管理員可以設定通話中繼。",
+      "mute": "靜音",
+      "unmute": "取消靜音",
+      "notes": "筆記",
+      "notesHint": "你們達成的共識。會以決定保留在聊天室。",
+      "notesKept": "記錄，已保存為決定",
+      "leave": "離開",
+      "microphone": "麥克風無法使用。請在瀏覽器中允許後重新加入。",
+      "dropped": "通話連線已中斷。請重新加入。",
+      "going": "語音通話進行中",
+      "over": "語音通話已結束",
+      "people": "{count, plural, other {# 人正在通話}}",
+      "inRow": "{count, plural, other {語音通話，# 人}}",
+      "lasted": "{minutes, plural, other {# 分鐘}}"
+    },
+    "direct": {
+      "heading": "私訊",
+      "nobody": "沒有該名稱的人員。",
+      "write": "傳訊息",
+      "between": "僅你們兩人",
+      "range": "第 {from}–{to} 項，共 {total} 項"
+    },
+    "find": "尋找房間或成員",
+    "newMessages": "新訊息",
+    "readers": {
+      "title": "誰已讀",
+      "hint": "顯示每個人最近一次閱讀此房間的時間。",
+      "by": "{names} 已讀",
+      "read": "{count, plural, other {# 人已讀}}",
+      "waiting": "{count, plural, other {# 人未讀}}",
+      "lastRead": "最近在此：{when}"
+    },
+    "addRoom": "新增房間",
+    "resizeList": "調整聊天室清單寬度"
   },
   "appWorkspace": {
     "edit": "編輯草稿",

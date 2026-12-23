@@ -5,7 +5,7 @@ import type { Delegation } from "@/types";
 import { memo, useEffect, useMemo, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
-import { MentionChip } from "./mention-chip";
+import { isMe, MentionChip } from "./mention-chip";
 import { stillMentioned } from "@/lib/mentions";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,13 @@ import type { PinnedPrompts } from "./chat-container";
 import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
+import { PersonCardTrigger } from "@/components/people/person-card-trigger";
+import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
 import { ReplyQuote } from "./reply-quote";
+import { MessageKeeps, MessageWords } from "@/components/rooms/message-keeps";
+import { RoomLinks } from "./room-link-preview";
+import { useRoomThreads } from "./room-threads";
 import { YouFace } from "./you-face";
 import { RatingButtons } from "./rating-buttons";
 import { BlockedFold } from "./blocked-fold";
@@ -31,7 +36,7 @@ import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
 import { getFileUrl } from "@/lib/file-api";
 import { KeptImage } from "./kept-image";
@@ -87,6 +92,9 @@ interface MessageItemProps {
    * empty rather than removed, so the whole turn stays in one column.
    */
   continuesTurn?: boolean;
+  /** Adjacent posts sharing one room heading still have separate actions. */
+  roomFollowUp?: boolean;
+  roomFollowed?: boolean;
   /**
    * The turn ends here, so the time and the cost belong under this message.
    *
@@ -151,6 +159,8 @@ export const MessageItem = memo(function MessageItem({
   agent,
   groupPosition,
   continuesTurn = false,
+  roomFollowUp = false,
+  roomFollowed = false,
   endsTurn = true,
   turnUsage,
   onRegenerate,
@@ -166,6 +176,7 @@ export const MessageItem = memo(function MessageItem({
   // Passing a new object for every answer on each text delta defeated memo.
   const asked: AskedBefore | undefined = question === undefined ? undefined : { question, earlier };
   const t = useTranslations("chat");
+  const locale = useLocale();
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
   // Asked under the answer whether it helped: on the latest answer until it is
@@ -173,6 +184,9 @@ export const MessageItem = memo(function MessageItem({
   // shown, so the rating's own dialogs are not unmounted by the rating.
   const [rating, setRating] = useState(false);
   const isUser = message.role === "user";
+  // A room's reply is read in its thread, under the message it answers: no quote.
+  const room = useRoomThreads();
+  const inRoom = room !== null;
   // A mention sits in the text it was typed into; only one the text does not
   // carry - a turn sent before that was so - is shown as a chip beside it.
   const unplaced = (message.mentions ?? []).filter(
@@ -180,6 +194,7 @@ export const MessageItem = memo(function MessageItem({
   );
   const updateMessage = useChatStore((state) => state.updateMessage);
   const openPreview = useFilePreviewStore((s) => s.open);
+  const showPicture = useFilePreviewStore((s) => s.showPicture);
   const openSources = useSourcesPanelStore((s) => s.open);
   const toggleSources = useSourcesPanelStore((s) => s.toggle);
   const sourcesExpanded = useSourcesPanelStore((s) => s.isOpen && s.messageId === message.id);
@@ -190,6 +205,9 @@ export const MessageItem = memo(function MessageItem({
     isUser && message.sender && message.sender.user_id !== authUser?.id ? message.sender : null;
   // Somebody who has since left: never drawn as the reader.
   const former = isUser && message.senderGone === true;
+  // In a room, the author has it open now - the dot the room's header shows too.
+  const authorId = teammate ? teammate.user_id : isUser && !former ? authUser?.id : undefined;
+  const here = authorId !== undefined && room?.present?.has(authorId) === true;
   // Read once per turn and handed to each step, so a public surface can render the
   // same step without a session - see `TurnParts`.
   const mcpServers = useMcpToolServers(isUser ? null : (message.agentId ?? null));
@@ -223,6 +241,7 @@ export const MessageItem = memo(function MessageItem({
   // stopped indicator, timestamp and cost.
   const hasBody =
     Boolean(message.content) ||
+    (inRoom && isUser && Boolean(message.files?.length)) ||
     (!isUser && ((message.parts?.length ?? 0) > 0 || message.runFailed === true));
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
@@ -257,8 +276,31 @@ export const MessageItem = memo(function MessageItem({
     : undefined;
 
   // Whose words these are, which the bubbles of the turn's text are drawn in.
-  const voice: BubbleVoice =
-    teammate || former ? { kind: "person" } : isUser ? { kind: "self" } : { kind: "agent" };
+  // A room sets everybody's flat on the left, the reader's too (#3902).
+  const flat = inRoom && !compact;
+  // Somebody wrote to the reader by name: the whole message stands out, not only the name.
+  const namesMe =
+    flat &&
+    message.sender?.user_id !== room?.myId &&
+    !!message.mentions?.some((item) => isMe(item, room?.myId));
+  const followUp = flat && roomFollowUp;
+  const authorName = teammate
+    ? teammate.name
+    : former
+      ? t("rail.formerMember")
+      : isUser
+        ? (flat && authUser?.full_name) || t("rail.you")
+        : (agent?.name ?? t("rail.agent"));
+  const voice: BubbleVoice = flat
+    ? { kind: "room" }
+    : teammate || former
+      ? { kind: "person" }
+      : isUser
+        ? { kind: "self" }
+        : { kind: "agent" };
+  // Which side the person's message sits on: the right is the chat's, never a room's.
+  const right = isUser && !flat;
+  const faceSize = compact ? "h-6 w-6" : right ? "h-7 w-7" : "h-9 w-9";
   const react = useToggleReaction(message);
   const { actions, dialogs, reply, copyInline } = useMessageActions({
     message: visibleText === message.content ? message : { ...message, content: visibleText },
@@ -275,7 +317,8 @@ export const MessageItem = memo(function MessageItem({
     onRate: () => setRating(true),
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
-  const own = isUser && !teammate && !former;
+  // The reader's own messages sit on the right and are pulled the other way.
+  const own = right && !teammate && !former;
   const touch = useMessageTouch({
     onLongPress: reachable ? () => setSheetOpen(true) : null,
   });
@@ -290,11 +333,19 @@ export const MessageItem = memo(function MessageItem({
     !message.isTemporaryId &&
     (rating || (latest && message.user_rating == null));
 
-  const avatar = (
+  // A room marks who is reading. Keep availability in the card so two
+  // different states never share a dot on the same face.
+  const teammateFace = teammate && (
+    <PersonFace person={teammate} className={cn(faceSize, "text-[10px]")} />
+  );
+  const disc = (
     <div
       className={cn(
-        "z-10 flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full",
-        compact ? "h-6 w-6" : isUser ? "h-7 w-7" : "h-9 w-9",
+        "z-10 flex flex-shrink-0 items-center justify-center rounded-full",
+        // A teammate's face clips itself, and their presence dot sits on its
+        // edge, where clipping this box would cut it off.
+        !teammate && "overflow-hidden",
+        faceSize,
         // A fill only behind the fallback icon. A face or a picture brings its
         // own disc, and a dark one behind it showed as a thin ring wherever the
         // two edges did not quite meet.
@@ -303,7 +354,15 @@ export const MessageItem = memo(function MessageItem({
       )}
     >
       {teammate ? (
-        <PersonFace person={teammate} className="h-full w-full text-[10px]" />
+        inRoom ? (
+          <PersonCardTrigger userId={teammate.user_id} name={teammate.name}>
+            {teammateFace}
+          </PersonCardTrigger>
+        ) : (
+          <Presence kind="person" userId={teammate.user_id} card={{ name: teammate.name }}>
+            {teammateFace}
+          </Presence>
+        )
       ) : former ? (
         <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
           <UserRound className="h-3.5 w-3.5" aria-hidden />
@@ -325,15 +384,41 @@ export const MessageItem = memo(function MessageItem({
       )}
     </div>
   );
+  // Beside the disc rather than in it: the disc clips whatever it holds to a circle.
+  const avatar = here ? (
+    <div className="relative flex-shrink-0">
+      {disc}
+      <span
+        data-here
+        aria-hidden
+        className="bg-success ring-background absolute right-0 bottom-0 z-10 size-2.5 rounded-full ring-2"
+      />
+    </div>
+  ) : (
+    disc
+  );
 
+  const words = (
+    <MessageBody
+      message={message}
+      isUser={isUser}
+      mcpServers={mcpServers}
+      agents={agents}
+      endsTurn={endsTurn}
+      onCiteClick={onCiteClick}
+    />
+  );
   const row = (
     <div
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
       data-message-id={message.id}
+      data-room-row={flat || undefined}
+      data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
       data-own-message={own || undefined}
+      data-names-me={namesMe || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
       className={cn(
         // The face and the name on one line over the message, as in the
@@ -341,7 +426,7 @@ export const MessageItem = memo(function MessageItem({
         // width: a column of avatars beside every turn spent a gutter on a face
         // that only needs saying once per turn.
         "group relative flex flex-col overflow-visible",
-        compact ? "gap-1.5" : "gap-2",
+        flat ? "gap-0.5" : compact ? "gap-1.5" : "gap-2",
         // Each edge decided once, and never as `py-*` with a `pt-0` over it: two
         // utilities of equal specificity leave which one wins to the order of the
         // generated stylesheet, and a segment reading `py-3 pt-0 pb-0` kept its
@@ -356,13 +441,24 @@ export const MessageItem = memo(function MessageItem({
         // 12px a side between messages, not 16: under every message sits its row of
         // time and actions, 36px that is empty until hovered, so 32px on top of it
         // left a 68px hole between a question and its answer (#2302).
-        continuesTurn ? "pt-0" : compact || isGrouped ? "pt-2" : "pt-3",
-        endsTurn ? (compact || isGrouped ? "pb-2" : "pb-3") : "pb-0",
-        isUser && "items-end",
+        continuesTurn ? "pt-0" : followUp ? "pt-0.5" : compact || isGrouped ? "pt-2" : "pt-3",
+        !endsTurn
+          ? "pb-0"
+          : flat && roomFollowed
+            ? "pb-0.5"
+            : compact || isGrouped
+              ? "pb-2"
+              : "pb-3",
+        right && "items-end",
+        // A room's row reaches the edges of its column, so it lights up whole under the pointer.
+        flat &&
+          "hover:bg-foreground/[0.03] -mx-[var(--chat-content-padding,0.625rem)] px-[var(--chat-content-padding,0.625rem)] transition-colors",
+        namesMe &&
+          "bg-(--names-me) shadow-[inset_3px_0_0_var(--color-warning)] [--names-me:color-mix(in_oklch,var(--color-warning)_18%,var(--color-background))] hover:bg-(--names-me)",
       )}
       {...touch.handlers}
     >
-      {reachable && !(isUser && !continuesTurn) && (
+      {reachable && !(right && !continuesTurn) && (
         <MessageToolbar
           actions={actions}
           reply={reply}
@@ -370,38 +466,81 @@ export const MessageItem = memo(function MessageItem({
           mine={mine}
           meta={meta}
           compact={compact}
-          own={isUser}
+          floating={flat}
+          own={right}
         />
       )}
       {/* Which agent answered, on the turn it answered: a conversation that
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
-      {!continuesTurn && (
+      {followUp && (
+        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="sr-only">{authorName} </span>
+          <time dateTime={message.timestamp.toISOString()}>
+            {message.timestamp.toLocaleTimeString(locale, {
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+            })}
+          </time>
+          {reachable && (
+            <button
+              type="button"
+              className="touch:block absolute -inset-x-0.5 -inset-y-0.5 hidden rounded"
+              aria-label={t("actions.title")}
+              aria-haspopup="dialog"
+              onClick={() => setSheetOpen(true)}
+            />
+          )}
+        </div>
+      )}
+      {!continuesTurn && !followUp && (
         <div
           data-message-author
-          className={cn("flex items-center gap-2", isUser && "flex-row-reverse")}
+          className={cn(
+            "flex items-center gap-2",
+            right && "flex-row-reverse",
+            // A room's words sit right under the name, as a messenger sets them:
+            // the face hangs beside both instead of making the name line its height.
+            flat && "relative min-h-5 pl-11",
+          )}
         >
-          {avatar}
+          {flat ? (
+            <div data-room-face className="absolute top-0 left-0">
+              {avatar}
+            </div>
+          ) : (
+            avatar
+          )}
           <span
             className={cn(
               "truncate",
               compact
                 ? "text-muted-foreground text-xs font-medium"
-                : "text-muted-foreground text-sm font-normal",
+                : flat
+                  ? "text-foreground text-[15px] font-semibold"
+                  : "text-muted-foreground text-sm font-normal",
             )}
           >
-            {teammate
-              ? teammate.name
-              : former
-                ? t("rail.formerMember")
-                : isUser
-                  ? t("rail.you")
-                  : (agent?.name ?? t("rail.agent"))}
+            {authorName}
             {!isUser && message.agentVersion !== undefined && (
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
           </span>
+          {flat && !isUser && (
+            <span className="bg-muted text-muted-foreground rounded px-1.5 py-px text-[11px] leading-4">
+              {t("room.agent")}
+            </span>
+          )}
+          {flat && (
+            <time
+              dateTime={message.timestamp.toISOString()}
+              className="text-muted-foreground text-xs tabular-nums"
+            >
+              {message.timestamp.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
+            </time>
+          )}
           {reachable && (
             <button
               type="button"
@@ -414,7 +553,7 @@ export const MessageItem = memo(function MessageItem({
               <MoreHorizontal aria-hidden className="size-4" />
             </button>
           )}
-          {reachable && isUser && (
+          {reachable && right && (
             <MessageToolbar
               actions={actions}
               reply={reply}
@@ -434,13 +573,15 @@ export const MessageItem = memo(function MessageItem({
           className={cn(
             "overflow-hidden",
             compact ? "space-y-1.5" : "space-y-2",
-            isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
+            right ? "flex max-w-[85%] flex-col items-end" : "w-full",
+            // Under the name, beside the face, as a room's messages are read.
+            flat && "max-w-5xl pl-11",
             !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
         >
           {isUser && unplaced.length > 0 && (
-            <div className="flex flex-wrap justify-end gap-1.5">
+            <div className={cn("flex flex-wrap gap-1.5", right && "justify-end")}>
               {unplaced.map((item) => (
                 <MentionChip key={`${item.kind}:${item.id}`} item={item} />
               ))}
@@ -460,14 +601,15 @@ export const MessageItem = memo(function MessageItem({
               return (
                 // `justify-end`: a person's files sit flush right with their
                 // message, also on the second row a wrap starts.
-                <div className="flex flex-wrap items-start justify-end gap-2">
+                <div className={cn("flex flex-wrap items-start gap-2", right && "justify-end")}>
                   {attachments.map((att) =>
                     att.kind === "image" ? (
                       <button
                         type="button"
                         key={att.file.id}
-                        onClick={() => openPreview(att.file)}
-                        className="hover:ring-foreground/30 block overflow-hidden rounded-xl border ring-2 ring-transparent transition-shadow"
+                        onClick={() => showPicture(att.file)}
+                        // Drawn inside its edge: the message clips what reaches past it.
+                        className="hover:outline-foreground/40 focus-visible:outline-ring block cursor-zoom-in overflow-hidden rounded-xl border outline-2 -outline-offset-2 outline-transparent transition-[outline-color]"
                         title={t("openFile", { name: att.file.filename })}
                       >
                         <KeptImage
@@ -507,7 +649,7 @@ export const MessageItem = memo(function MessageItem({
               );
             })()}
 
-          {message.replyTo && !isUser && (
+          {message.replyTo && !isUser && !inRoom && (
             <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
           )}
           <AnswerContext
@@ -532,22 +674,36 @@ export const MessageItem = memo(function MessageItem({
                   }
             }
           >
-            <MessageBody
-              message={message}
-              isUser={isUser}
-              mcpServers={mcpServers}
-              agents={agents}
-              endsTurn={endsTurn}
-              onCiteClick={onCiteClick}
-            />
+            {room?.roomId ? (
+              <MessageWords
+                roomId={room.roomId}
+                messageId={message.persistedId ?? message.id}
+                content={message.content}
+              >
+                {words}
+              </MessageWords>
+            ) : (
+              words
+            )}
           </AnswerContext>
+          {room?.roomId && !message.isStreaming && (
+            <RoomLinks roomId={room.roomId} text={message.content} />
+          )}
+          {room?.roomId && !message.isStreaming && !message.isTemporaryId && (
+            <MessageKeeps
+              roomId={room.roomId}
+              messageId={message.persistedId ?? message.id}
+              content={message.content}
+              readOnly={room.keep === undefined}
+            />
+          )}
 
           {(message.reactions?.length ?? 0) > 0 && (
             // Under the message, with air above them, as Slack has them.
             <ReactionChips
               groups={message.reactions ?? []}
               onToggle={react}
-              end={isUser}
+              end={right}
               className="pt-1 pb-0.5"
             />
           )}
@@ -628,6 +784,9 @@ export const MessageItem = memo(function MessageItem({
             answer introduces belongs with the answer, not after its receipt. */}
           <TurnFiles message={message} />
           <TurnExtras message={message} agentName={agent?.name} />
+          {/* In a room, what the run waits on and who answered it: part of the
+            answer, so above the actions and the question whether it helped. */}
+          {!isUser && endsTurn && message.runId !== undefined && room?.approval?.(message.runId)}
 
           {canShowActions &&
             ((!isUser && message.wasStopped === true && !stopFolded) ||
@@ -782,6 +941,9 @@ function MessageBody({
   endsTurn: boolean;
   onCiteClick?: (index: number) => void;
 }) {
+  // A room's reply is read in its thread, so it quotes only another reply there.
+  const inRoom = useRoomThreads() !== null;
+  const quote = isUser ? (inRoom ? message.replyTo?.quoted : message.replyTo) : undefined;
   const workingSince = useWorkingStore((state) =>
     message.isStreaming && message.conversationId ? state.since[message.conversationId] : undefined,
   );
@@ -835,10 +997,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || (isUser && message.replyTo)) && (
+          {(message.content || quote) && (
             <TextBubble
               text={message.content}
-              replyTo={isUser ? message.replyTo : undefined}
+              replyTo={quote}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}
               isUser={isUser}

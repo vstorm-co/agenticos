@@ -100,6 +100,7 @@ from app.services.improvement_states import affordable
 from app.services.message_history import HistoryMessage, build_message_history
 from app.services.notifications import NotificationService
 from app.services.rag.overlay import KnowledgeOverlay, OverlayDocument
+from app.services.room import hidden_room_sources
 from app.services.scorers import ScoredAnswer, every_call_kept, scored_calls
 from app.services.scoring import ScoringService
 from app.services.transcript import RecordedToolCall
@@ -447,6 +448,8 @@ class EvalRunWorker:
         lost, or a key narrowed, in between must not leave the run spending on
         what its starter could no longer start.
         """
+        if await hidden_room_sources(db, ctx, run.source_room_ids):
+            return False
         if run.proposal_check is not None:
             record = ProposalCheckRecord.model_validate(run.proposal_check)
             if record.knowledge is not None:
@@ -611,6 +614,9 @@ class EvalRunWorker:
                 else ProposalCheckRecord.model_validate(run.proposal_check)
             )
             isolation = RunIsolation(
+                source_room_ids=tuple(
+                    dict.fromkeys((*(run.source_room_ids or ()), *revision.source_room_ids))
+                ),
                 recording=await self._recording(db, ctx, run, revision),
                 live_reads=run.live_reads,
                 improvement_run_id=None if record is None else record.improvement_run_id,
@@ -769,6 +775,7 @@ class EvalRunWorker:
                     ctx,
                     dataset=dataset,
                     case=revision,
+                    candidate_rooms=run.source_room_ids or (),
                     answer=answer,
                     scoring=DatasetScoring.model_validate(run.scoring),
                     eval_run_id=run.id,
