@@ -1,5 +1,5 @@
 ---
-source_sha: "27f47ac36a44"
+source_sha: "58bfc0da37b5"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -464,12 +464,19 @@ Tres modos, que es lo único que varía de verdad entre servidores.
     Para servidores que requieren varias cabeceras, el administrador de la
     instalación puede añadir `personal_fields` a una entrada de token en
     `backend/app/core/catalog/mcp_servers.json`. Indica una URL HTTPS fija para
-    Streamable HTTP. Cada elemento define una variable y una cabecera, por
-    ejemplo `{"name":"KEY","label":"API key","header":"X-Service-Key"}`. También
+    Streamable HTTP. Cada elemento define una variable y una cabecera. También
     admite `description`, `type` (`text` o `password`), `required` y `sensitive`.
     Por defecto son campos de contraseña obligatorios y enmascarados. Define
-    hasta doce campos únicos, al menos uno obligatorio. Las cabeceras empiezan
-    por `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` o `X-Tenant-`.
+    hasta doce campos únicos, al menos uno obligatorio.
+
+    Para Atlassian, asigna `JIRA_PAT` a `X-Atlassian-Jira-Personal-Token` y
+    `CONFLUENCE_PAT` a `X-Atlassian-Confluence-Personal-Token`. Usa nombres de
+    cabecera con el formato `X-<espacio de nombres>-<nombre>`, con letras ASCII o
+    dígitos en cada segmento, un solo guion entre segmentos y un máximo de 80
+    caracteres. Los nombres se comparan sin distinguir mayúsculas de minúsculas.
+    Se reservan `X-Forwarded-*`, `X-Real-IP`, `X-Original-*`, `X-Rewrite-*`,
+    `X-HTTP-Method*`, `X-Method-Override` y `X-Accel-*`. Tampoco se admiten
+    cabeceras estándar como `Authorization`, `Host` y `Cookie`.
 
     Cada miembro introduce sus propios valores. La consola envía `auth_fields`
     y `field_revision` del catálogo. La bóveda cifra todos los campos, incluidos

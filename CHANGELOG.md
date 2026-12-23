@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Map personal MCP credentials to vendor-specific headers, including the Jira
+  and Confluence personal token headers used by self-hosted Atlassian MCP servers.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

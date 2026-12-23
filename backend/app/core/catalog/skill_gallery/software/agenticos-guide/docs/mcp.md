@@ -428,11 +428,18 @@ Three modes, which is the only thing that really varies between servers.
     can add `personal_fields` to a token entry in
     `backend/app/core/catalog/mcp_servers.json`. Set a fixed HTTPS URL for
     Streamable HTTP. Each item defines one variable and its destination header.
-    For example, use `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
     You can also set `description`, `type` (`text` or `password`), `required` and
     `sensitive`. Fields default to required, masked passwords. Define up to
-    twelve unique fields and require at least one. Headers start with
-    `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` or `X-Tenant-`.
+    twelve unique fields and require at least one.
+
+    For Atlassian, map `JIRA_PAT` to `X-Atlassian-Jira-Personal-Token` and
+    `CONFLUENCE_PAT` to `X-Atlassian-Confluence-Personal-Token`. Use header names
+    of the form `X-<namespace>-<name>` with ASCII letters or digits in each segment,
+    single hyphens between segments, and at most 80 characters. Names are compared
+    without regard to case. Reserved names and prefixes include `X-Forwarded-*`,
+    `X-Real-IP`, `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`,
+    `X-Method-Override` and `X-Accel-*`. Standard headers such as `Authorization`,
+    `Host` and `Cookie` are also unavailable.
 
     Each member enters their own values. The console sends `auth_fields` and
     the catalog's `field_revision`. The vault encrypts the whole set, including

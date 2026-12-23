@@ -1,5 +1,5 @@
 ---
-source_sha: "27f47ac36a44"
+source_sha: "58bfc0da37b5"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -448,11 +448,19 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
     `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.
     Ustaw stały adres HTTPS dla Streamable HTTP. Każdy element określa zmienną
-    i nagłówek, np. `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    i nagłówek.
     Możesz też ustawić `description`, `type` (`text` lub `password`), `required`
     i `sensitive`. Domyślnie pola są wymagane i maskowane jak hasła. Zdefiniuj
-    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane. Nagłówki
-    mają prefiks `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` lub `X-Tenant-`.
+    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane.
+
+    W przypadku Atlassian przypisz `JIRA_PAT` do `X-Atlassian-Jira-Personal-Token`
+    i `CONFLUENCE_PAT` do `X-Atlassian-Confluence-Personal-Token`. Używaj nazw
+    nagłówków w formacie `X-<przestrzeń nazw>-<nazwa>`. Każdy segment może zawierać
+    litery ASCII i cyfry, a segmenty muszą być rozdzielone pojedynczymi łącznikami.
+    Nazwa może mieć najwyżej 80 znaków. Przy porównywaniu nazw wielkość liter nie
+    ma znaczenia. Zastrzeżone nazwy i prefiksy to `X-Forwarded-*`, `X-Real-IP`,
+    `X-Original-*`, `X-Rewrite-*`, `X-HTTP-Method*`, `X-Method-Override` i `X-Accel-*`.
+    Standardowe nagłówki, takie jak `Authorization`, `Host` i `Cookie`, są również niedostępne.
 
     Każdy użytkownik wpisuje własne wartości. Konsola wysyła `auth_fields`
     i `field_revision` z katalogu. Sejf szyfruje cały zestaw wraz z polami
