@@ -1253,6 +1253,7 @@ per-account endpoint.
 | Calendly | oauth | `https://mcp.calendly.com/` |
 | Typeform | oauth | `https://api.typeform.com/mcp` |
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
+| QuestionPunk | oauth | `https://app.questionpunk.com/api/v1` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
 | Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |

@@ -29,3 +29,5 @@ The contract:
 - `magic-hour.svg`: the official [Magic Hour](https://magichour.ai) logo mark, with its original paths and without the white mask layer. Contributed by Magic Hour.
 
 - `frappe.svg`: the [Frappe Framework favicon](https://github.com/frappe/frappe/blob/d55593311f2767abf58c3ed588f69f0a24b249d8/frappe/public/images/frappe-favicon.svg) with its two polygons combined into a single monochrome path. See the [MIT license](sources/frappe/LICENSE).
+
+- `questionpunk.svg`: the official [QuestionPunk](https://www.questionpunk.com) logo mark, with its two original paths combined into a single monochrome path. The mark belongs to QuestionPunk, which contributed it for this catalog.

@@ -36,6 +36,15 @@ def test_logbrew_uses_the_hosted_oauth_server() -> None:
     assert entry.icon == "logbrew" and not entry.token_hint
 
 
+def test_questionpunk_uses_the_hosted_oauth_server() -> None:
+    entry = BY_KEY["questionpunk"]
+    assert entry.category == "productivity"
+    assert entry.auth == "oauth" and entry.url == "https://app.questionpunk.com/api/v1"
+    assert entry.docs_url == "https://www.questionpunk.com/features/mcp-server"
+    assert entry.icon == "questionpunk" and catalog.custom_icon(entry.icon) is not None
+    assert not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]

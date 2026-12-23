@@ -83,6 +83,10 @@ Two things are versioned separately from this file and worth knowing about:
   match standings or manage bots with an account. (#4264)
 - Add Magic Hour from the MCP catalog to let agents create and edit images, video
   and audio. It needs a Magic Hour API key, and creating media uses credits.
+- Add QuestionPunk from the MCP catalog to let agents create, edit and publish
+  surveys and AI-moderated interviews, and read the responses and reports. It
+  needs a QuestionPunk account. Voice interviews, premium AI models, AI persona
+  tests and AI analysis use credits.
 - Choose Hopscotch in a model profile to list its Chat Completions models
   with your vault key, at the default endpoint or your own URL. Set token
   prices on the profile to use a spending limit. See [Models](docs/models.md).
