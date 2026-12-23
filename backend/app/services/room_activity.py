@@ -37,7 +37,7 @@ from app.schemas.room_activity import (
     RoomSearchResults,
     RoomTaskRead,
 )
-from app.services import chat_room
+from app.services import chat_room, rate_limit
 from app.services.room import OWNER, RoomService
 from app.services.task_access import may_edit_board_table
 from app.services.task_columns import from_cells
@@ -219,6 +219,14 @@ class RoomActivityService:
         terms = query.split()[:SEARCH_TERMS_MAX]
         if not terms:
             return RoomSearchResults(items=[], has_more=False)
+        # Parts of words match, so each search reads the room's messages through.
+        await rate_limit.require_write_budget(
+            surface="room_search",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=60),
+            organization_limit=rate_limit.Limit(attempts=600),
+        )
         found = await room_activity_repo.search(
             self.db,
             room_id=room_id,

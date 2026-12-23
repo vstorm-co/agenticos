@@ -14,7 +14,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+    RateLimitError,
+)
 from app.db.models.background_job import BackgroundJob
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
@@ -31,6 +36,7 @@ from app.schemas.room_activity import (
     RoomTaskCreate,
 )
 from app.schemas.task import TaskCreate
+from app.services import rate_limit
 from app.services.retention import RetentionService
 from app.services.room import RoomService
 from app.services.room_activity import MARKS_MAX, RoomActivityService
@@ -216,6 +222,20 @@ async def test_search_finds_words_and_files_and_says_where(db: AsyncSession) -> 
     assert [hit.message_id for hit in (await service.search(world.ctx("ada"), room, "0%")).items]
     assert (await service.search(world.ctx("ada"), room, "9%")).items == []
     assert (await service.search(world.ctx("ada"), room, "  ")).items == []
+
+
+async def test_a_member_searches_only_so_often(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    world = await room_world(db)
+    service, room = RoomActivityService(db), world.room.id
+    for _ in range(60):
+        await service.search(world.ctx("ada"), room, "budget")
+    with pytest.raises(RateLimitError):
+        await service.search(world.ctx("ada"), room, "budget")
+    assert (await service.search(world.ctx("grace"), room, "budget")).items == []
 
 
 async def test_a_long_message_is_quoted_around_the_word_found(db: AsyncSession) -> None:

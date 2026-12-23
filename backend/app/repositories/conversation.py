@@ -680,6 +680,8 @@ LISTED_COLUMNS = (
     Conversation.organization_id,
     Conversation.title,
     Conversation.is_archived,
+    # Whether the row may be opened at all, asked of rows a listing loaded first.
+    Conversation.source_room_ids,
     Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
@@ -1466,7 +1468,7 @@ async def read_candidates(
         (
             await db.scalars(
                 select(Conversation)
-                .options(load_only(*LISTED_COLUMNS, Conversation.source_room_ids, raiseload=True))
+                .options(load_only(*LISTED_COLUMNS, raiseload=True))
                 .where(Conversation.organization_id == organization_id, Conversation.id.in_(ids))
             )
         ).all()
