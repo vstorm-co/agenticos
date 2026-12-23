@@ -38,6 +38,7 @@ const COLLECTION: KnowledgeBaseDetail = {
   collection_name: "org handbook",
   scope: "org",
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_provider: "openrouter",

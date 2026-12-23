@@ -37,6 +37,9 @@ export interface RAGSearchRequest {
   limit?: number;
   min_score?: number;
   filters?: RetrievalFilters;
+  /** Search one document by its name, in its current version or the one `edition` labels. */
+  document?: string;
+  edition?: string;
 }
 
 export interface RAGSearchResult {
@@ -44,6 +47,8 @@ export interface RAGSearchResult {
   metadata: Record<string, unknown>;
   score: number;
   parent_doc_id: string;
+  /** The older versions of its document that were not read, the newest first. */
+  older_editions: { document: string; editions: string[] } | null;
   /**
    * The page a citation may name, or null when the document's format has no
    * pages. Read this rather than `metadata.page_num`, which is 1 for every

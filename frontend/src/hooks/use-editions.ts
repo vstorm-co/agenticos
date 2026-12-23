@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client";
 import { ApiError, fieldProblems, getErrorMessage } from "@/lib/api-error";
@@ -56,24 +57,45 @@ export function useSaveChange(kbId: string) {
   );
 }
 
+/** How long an edit rests before the server is asked what it comes to. */
+const CHECK_DELAY_MS = 300;
+
 /**
- * A grouping being edited, and the preview it can be saved by.
+ * A grouping being edited, checked by the server after every edit.
  *
- * `current` says that the preview is of what is on the screen. Every edit ends it,
- * and so does a refusal because something shown has changed: nothing is saved that
- * was not looked at.
+ * `current` says that the server has answered for exactly what is on the screen.
+ * Nothing is saved before that, so nothing is saved that was not shown.
  */
-export function useGroupingDraft(kbId: string, initial: GroupingDraft) {
+export function useGroupingDraft(
+  kbId: string,
+  initial: GroupingDraft,
+  {
+    patterns,
+    ready = true,
+    live: liveAtOnce = true,
+  }: {
+    /** The name patterns to save with it, when they are being changed. */
+    patterns?: EditionPattern[];
+    /** Whether it is complete enough to be checked. */
+    ready?: boolean;
+    /** Check from the start, rather than once `check` is called. */
+    live?: boolean;
+  } = {},
+) {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(initial);
   const [preview, setPreview] = useState<GroupingPreview | null>(null);
-  const [edited, setEdited] = useState(false);
-  const [busy, setBusy] = useState<"preview" | "save" | null>(null);
+  const [live, setLive] = useState(liveAtOnce);
+  /** Counts the edits, and which of them the last answer or refusal was about. */
+  const [revision, setRevision] = useState(1);
+  const [answered, setAnswered] = useState(0);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  /** Something in the preview changed while it was open. */
+  /** Something shown had changed when it was saved, and is shown as it is now. */
   const [outdated, setOutdated] = useState(false);
+  const refused = error !== null;
 
   const failed = useCallback(
     (reason: unknown) => {
@@ -84,68 +106,90 @@ export function useGroupingDraft(kbId: string, initial: GroupingDraft) {
     [tErrors],
   );
 
-  const edit = useCallback((change: (draft: GroupingDraft) => GroupingDraft) => {
-    setDraft(change);
-    setEdited(true);
+  const asking = live && ready && answered !== revision;
+  useEffect(() => {
+    if (!asking) return;
+    // An answer that comes after another edit is about something else.
+    let stale = false;
+    const timer = setTimeout(() => {
+      previewGrouping(kbId, draftChange(draft, patterns))
+        .then((answer) => {
+          if (stale) return;
+          setDraft(previewedDraft(draft, answer.groups));
+          setPreview(answer);
+          setError(null);
+          setFields({});
+        })
+        .catch((reason: unknown) => {
+          if (!stale) failed(reason);
+        })
+        .finally(() => {
+          if (!stale) setAnswered(revision);
+        });
+    }, CHECK_DELAY_MS);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [asking, draft, failed, kbId, patterns, revision]);
+
+  /** Ask the server about what is on the screen, and again after every edit. */
+  const check = useCallback(() => {
+    setLive(true);
+    setError(null);
+    setFields({});
+    setRevision((n) => n + 1);
   }, []);
 
-  /** Ask what the draft would do, and show the answer in its place. */
-  const show = useCallback(
-    async (pattern?: EditionPattern | null, from: GroupingDraft = draft): Promise<boolean> => {
-      setBusy("preview");
-      setError(null);
-      setFields({});
-      try {
-        const answer = await previewGrouping(kbId, draftChange(from, pattern));
-        setDraft(previewedDraft(from, answer.groups));
-        setPreview(answer);
-        setEdited(false);
-        setOutdated(false);
-        return true;
-      } catch (reason) {
-        failed(reason);
-        return false;
-      } finally {
-        setBusy(null);
-      }
-    },
-    [draft, failed, kbId],
-  );
+  const edit = useCallback((change: (draft: GroupingDraft) => GroupingDraft) => {
+    setDraft(change);
+    setOutdated(false);
+    setError(null);
+    setFields({});
+    setRevision((n) => n + 1);
+  }, []);
 
-  const save = useCallback(
-    async (pattern?: EditionPattern | null): Promise<boolean> => {
-      if (!preview || edited) return false;
-      setBusy("save");
-      setError(null);
-      try {
-        await saveGrouping(kbId, draftChange(draft, pattern), preview.token);
-        await queryClient.invalidateQueries({ queryKey: qk.kb.detail(kbId) });
-        return true;
-      } catch (reason) {
-        if (reason instanceof ApiError && reason.code === "GROUPING_CHANGED") {
-          setEdited(true);
-          setOutdated(true);
-        } else {
-          failed(reason);
-        }
-        return false;
-      } finally {
-        setBusy(null);
+  /** Start over, unchecked, because what the draft was made from has changed. */
+  const reset = useCallback(() => {
+    setLive(false);
+    setPreview(null);
+    edit(() => initial);
+  }, [edit, initial]);
+
+  const current = preview !== null && !asking && !refused && answered === revision;
+
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!preview || !current) return false;
+    setSaving(true);
+    try {
+      await saveGrouping(kbId, draftChange(draft, patterns), preview.token);
+      await queryClient.invalidateQueries({ queryKey: qk.kb.detail(kbId) });
+      return true;
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.code === "GROUPING_CHANGED") {
+        check();
+        setOutdated(true);
+      } else {
+        toast.error(getErrorMessage(reason, tErrors));
       }
-    },
-    [draft, edited, failed, kbId, preview, queryClient],
-  );
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, [check, current, draft, kbId, patterns, preview, queryClient, tErrors]);
 
   return {
     draft,
     preview,
-    current: preview !== null && !edited,
-    busy,
+    current,
+    checking: asking,
+    saving,
     error,
     fields,
     outdated,
     edit,
-    show,
+    check,
+    reset,
     save,
   };
 }

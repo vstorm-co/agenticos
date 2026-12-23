@@ -5,8 +5,10 @@ export type EditionNote =
 
 export type EditionOrder = "letters" | "numbers" | "dates";
 
-/** How a knowledge base's files are named, so that they can be grouped by it. */
+/** One way the files of a knowledge base are named, so that they can be grouped by it. */
 export interface EditionPattern {
+  /** A regular expression names its groups `name`, `number` and `version`. */
+  kind: "simple" | "regex";
   template: string;
   order: EditionOrder;
   /** Group new files that fit as they are indexed. */
@@ -19,8 +21,12 @@ export interface EditionFile {
   filename: string;
   label: string | null;
   position: number | null;
+  /** It says what another file of the same version says, so only that one is searched. */
+  is_duplicate: boolean;
   added_at: string;
   chunk_count: number;
+  /** Whether it has searchable text. */
+  indexed: boolean;
   decided_by: "person" | "pattern" | null;
   searched_now: boolean;
   searched_after: boolean;
@@ -37,7 +43,8 @@ export interface EditionGroup {
 export interface EditionOverview {
   groups: EditionGroup[];
   groups_total: number;
-  pattern: EditionPattern | null;
+  /** In the order they are asked: the first one a file fits decides. */
+  patterns: EditionPattern[];
   /** Indexed files in no document that nobody has decided about. */
   waiting: EditionFile[];
   waiting_total: number;
@@ -61,10 +68,10 @@ export interface GroupingChange {
   groups: {
     id: string | null;
     name: string;
-    files: { document_id: string; label: string; position: number }[];
+    files: { document_id: string; label: string; position: number; is_duplicate: boolean }[];
   }[];
   delete?: string[];
   not_editions: string[];
-  /** Sent only to set the pattern; null removes it. */
-  pattern?: EditionPattern | null;
+  /** Sent only to set the patterns, all of them. */
+  patterns?: EditionPattern[];
 }

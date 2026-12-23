@@ -50,61 +50,77 @@ export function GroupingDialogFrame({
 }
 
 /** Why the last preview or save did not happen. */
-export function GroupingProblem({ error, outdated }: { error: string | null; outdated: boolean }) {
+export function GroupingProblem({
+  error,
+  outdated,
+  onRetry,
+}: {
+  error: string | null;
+  outdated: boolean;
+  /** Ask again about what is on the screen: what went wrong may be over. */
+  onRetry: () => void;
+}) {
   const t = useTranslations("editions");
+  const tc = useTranslations("common");
   if (!error && !outdated) return null;
   return (
     <Alert variant={error ? "destructive" : "default"}>
-      <AlertDescription>{error ?? t("outdated")}</AlertDescription>
+      <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+        {error ?? t("outdated")}
+        {error && (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            {tc("retry")}
+          </Button>
+        )}
+      </AlertDescription>
     </Alert>
   );
 }
 
-/** Cancel, and one next step: a preview until it is of what is on the screen, then Save. */
+/** Cancel, and one next step: a check, where one has to be asked for, and then Save. */
 export function GroupingActions({
   current,
-  hasPreview,
-  busy,
-  disabled = false,
+  checking,
+  saving,
   onClose,
-  onPreview,
+  onCheck,
+  checkDisabled = false,
   onSave,
   children,
 }: {
+  /** Whether what is on the screen was checked, so that it can be saved. */
   current: boolean;
-  hasPreview: boolean;
-  busy: "preview" | "save" | null;
-  /** Nothing to preview yet. */
-  disabled?: boolean;
+  checking: boolean;
+  saving: boolean;
   onClose: () => void;
-  onPreview: () => void;
+  /** Ask for the first check. Without it, every edit is checked by itself. */
+  onCheck?: () => void;
+  checkDisabled?: boolean;
   onSave: () => void;
   children?: React.ReactNode;
 }) {
   const t = useTranslations("editions");
   const tc = useTranslations("common");
+  const working = checking || saving;
   return (
     <div className="shrink-0 space-y-2">
       {children}
       {current && <p className="text-muted-foreground text-xs">{t("liveNotice")}</p>}
       <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy !== null} onClick={onClose}>
+        <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
           {tc("cancel")}
         </Button>
-        {hasPreview && !current && (
-          // Kept in sight and off, so it is clear what the preview is for.
-          <Button type="button" variant="outline" disabled>
+        {onCheck ? (
+          <Button type="button" disabled={working || checkDisabled} onClick={onCheck}>
+            {working && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            {t("preview")}
+          </Button>
+        ) : (
+          <Button type="button" disabled={working || !current} onClick={onSave}>
+            {working && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {tc("save")}
           </Button>
         )}
-        <Button
-          type="button"
-          disabled={busy !== null || disabled}
-          onClick={current ? onSave : onPreview}
-        >
-          {busy !== null && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {current ? tc("save") : t(hasPreview ? "updatePreview" : "preview")}
-        </Button>
       </DialogFooter>
     </div>
   );

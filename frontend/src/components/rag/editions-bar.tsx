@@ -1,18 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, ListFilter } from "lucide-react";
+import { Layers } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui";
+import { Button, NativeSelect } from "@/components/ui";
 import { DocumentGroupDialog, type GroupingTarget } from "@/components/rag/document-group-dialog";
 import { GroupByNameDialog } from "@/components/rag/group-by-name-dialog";
 import { WaitingFilesDialog } from "@/components/rag/waiting-files-dialog";
 import { useEditions } from "@/hooks/use-editions";
 import { getErrorMessage } from "@/lib/api-error";
 import { getKBDocument } from "@/lib/rag-api";
-import type { KBDocument } from "@/types";
+import type { KBDocument, KBDocumentQuery } from "@/types";
+
+type VersionFilter = NonNullable<KBDocumentQuery["versions"]>;
+
+const FILTERS: Record<VersionFilter, string> = {
+  current: "filterCurrent",
+  older: "filterOlder",
+  ungrouped: "filterUngrouped",
+};
 
 /**
  * What a knowledge base keeps in several versions, above its files, and the dialogs
@@ -23,16 +31,17 @@ import type { KBDocument } from "@/types";
 export function EditionsBar({
   kbId,
   mayEdit,
-  onlyUngrouped,
-  onOnlyUngrouped,
+  filter,
+  onFilter,
   target,
   onTarget,
   onOpenFile,
 }: {
   kbId: string;
   mayEdit: boolean;
-  onlyUngrouped: boolean;
-  onOnlyUngrouped: (only: boolean) => void;
+  /** Which files the table below shows; all of them without it. */
+  filter: VersionFilter | undefined;
+  onFilter: (filter: VersionFilter | undefined) => void;
   /** What the table asked to group or to change, until that dialog closes. */
   target: GroupingTarget | null;
   onTarget: (target: GroupingTarget | null) => void;
@@ -43,7 +52,7 @@ export function EditionsBar({
   const tErrors = useTranslations("errors");
   const [open, setOpen] = useState<"pattern" | "waiting" | null>(null);
   const { data, error, refetch } = useEditions(kbId, { limit: 1, waiting_limit: 0 });
-  const used = data !== undefined && (data.groups_total > 0 || data.pattern !== null);
+  const used = data !== undefined && (data.groups_total > 0 || data.patterns.length > 0);
 
   const openFile = async (documentId: string) => {
     try {
@@ -89,15 +98,25 @@ export function EditionsBar({
                     {t("waitingCount", { count: data.waiting_total })}
                   </Button>
                 )}
-                <Button
-                  variant={onlyUngrouped ? "secondary" : "ghost"}
-                  size="sm"
-                  aria-pressed={onlyUngrouped}
-                  onClick={() => onOnlyUngrouped(!onlyUngrouped)}
+                <NativeSelect
+                  aria-label={t("filter")}
+                  className="h-8 w-auto text-sm"
+                  value={filter ?? ""}
+                  onChange={(event) =>
+                    onFilter(
+                      (Object.keys(FILTERS) as VersionFilter[]).find(
+                        (key) => key === event.target.value,
+                      ),
+                    )
+                  }
                 >
-                  <ListFilter className="size-3.5" aria-hidden />
-                  {t("onlyUngrouped")}
-                </Button>
+                  <option value="">{t("filterAll")}</option>
+                  {Object.entries(FILTERS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {t(label)}
+                    </option>
+                  ))}
+                </NativeSelect>
               </>
             )
           )}
@@ -106,14 +125,11 @@ export function EditionsBar({
               variant="outline"
               size="sm"
               className="ms-auto"
-              title={
-                data.pattern?.automatic
-                  ? t("patternOn", { template: data.pattern.template })
-                  : undefined
-              }
               onClick={() => setOpen("pattern")}
             >
-              {t(data.pattern ? "editPattern" : "groupByName")}
+              {data.patterns.length > 0
+                ? t("editPatterns", { count: data.patterns.length })
+                : t("groupByName")}
             </Button>
           )}
         </div>
@@ -121,7 +137,7 @@ export function EditionsBar({
       {open === "pattern" && data && (
         <GroupByNameDialog
           kbId={kbId}
-          pattern={data.pattern}
+          patterns={data.patterns}
           onClose={() => setOpen(null)}
           onOpenFile={(documentId) => void openFile(documentId)}
         />

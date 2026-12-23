@@ -96,6 +96,7 @@ const COLLECTION: KnowledgeBase = {
   scope: "org",
   visibility: "org",
   is_default: true,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_provider: "openrouter",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -39,6 +39,7 @@ export function listedFile(doc: KBDocument): DraftFile {
     filename: doc.filename,
     added_at: doc.created_at,
     chunk_count: doc.chunk_count,
+    indexed: doc.vector_document_id !== null,
     searched_now: doc.edition ? doc.edition.searched : doc.vector_document_id !== null,
   });
 }
@@ -107,8 +108,7 @@ export function DocumentGroupDialog({
     name: "",
     files: [],
   };
-  // The lists they are chosen from show the newest first; here the oldest comes first.
-  const arrived = target.files.toSorted((a, b) => a.added_at.localeCompare(b.added_at));
+  const arrived = target.files.toSorted((a, b) => b.added_at.localeCompare(a.added_at));
   let initial: GroupingDraft = addFiles({ groups: [start], takenOut: [] }, start.key, arrived);
   if (target.takeOutId) initial = takeOut(initial, start.key, target.takeOutId);
   return (
@@ -116,38 +116,35 @@ export function DocumentGroupDialog({
       key={groupId ?? "new"}
       {...props}
       initial={initial}
-      previewFirst={target.takeOutId !== undefined}
       onPickDocument={stored ? undefined : setGroupId}
     />
   );
 }
 
+function isNamed(draft: GroupingDraft): boolean {
+  return draft.groups.every((group) => group.files.length === 0 || group.name.trim() !== "");
+}
+
 function GroupByHand({
   kbId,
   initial,
-  previewFirst,
   onClose,
   onOpenFile,
   onPickDocument,
 }: DialogProps & {
   initial: GroupingDraft;
-  /** There is nothing left to arrange: show at once what it comes to. */
-  previewFirst: boolean;
   onPickDocument?: (groupId: string) => void;
 }) {
   const t = useTranslations("editions");
-  const grouping = useGroupingDraft(kbId, initial);
-  const { draft, preview, current, busy, error, outdated, edit, show, save } = grouping;
-  const asked = useRef(false);
-  useEffect(() => {
-    if (previewFirst && !asked.current) {
-      asked.current = true;
-      void show();
-    }
-  }, [previewFirst, show]);
+  const [named, setNamed] = useState(isNamed(initial));
+  const { draft, preview, current, checking, saving, error, outdated, edit, check, save } =
+    useGroupingDraft(kbId, initial, { ready: named });
+  const change: typeof edit = (next) => {
+    setNamed(isNamed(next(draft)));
+    edit(next);
+  };
 
   const [group] = draft.groups;
-  const nameless = draft.groups.some((each) => each.files.length > 0 && each.name.trim() === "");
   const [fileText, setFileText] = useState("");
   const files = useDocumentSearch(kbId, fileText);
   const addable = (files.data?.items ?? []).filter(
@@ -164,16 +161,14 @@ function GroupByHand({
     <GroupingDialogFrame
       title={t("handTitle")}
       description={t("handDescription")}
-      busy={busy === "save"}
+      busy={saving}
       onClose={onClose}
       footer={
         <GroupingActions
           current={current}
-          hasPreview={preview !== null}
-          busy={busy}
-          disabled={nameless}
+          checking={checking}
+          saving={saving}
           onClose={onClose}
-          onPreview={() => void show()}
           onSave={() =>
             void save().then((saved) => {
               if (!saved) return;
@@ -184,11 +179,11 @@ function GroupByHand({
         />
       }
     >
-      <GroupingProblem error={error} outdated={outdated} />
+      <GroupingProblem error={error} outdated={outdated} onRetry={check} />
       {onPickDocument && !preview && (
         <NamePicker
           label={t("existingDocument")}
-          disabled={busy !== null}
+          disabled={saving}
           asked={documentText}
           onAsk={setDocumentText}
           items={(documents.data?.groups ?? []).flatMap((each) =>
@@ -211,14 +206,14 @@ function GroupByHand({
         draft={draft}
         preview={preview}
         previewed={current}
-        disabled={busy !== null}
-        edit={edit}
+        disabled={saving}
+        edit={change}
         onOpen={onOpenFile}
       />
       {group && (
         <NamePicker
           label={t("addFile")}
-          disabled={busy !== null}
+          disabled={saving}
           asked={fileText}
           onAsk={setFileText}
           items={addable.map((doc) => ({
@@ -230,7 +225,7 @@ function GroupByHand({
           isError={files.isError}
           onPick={(id) => {
             const doc = addable.find((each) => each.id === id);
-            if (doc) edit((from) => addFiles(from, group.key, [listedFile(doc)]));
+            if (doc) change((from) => addFiles(from, group.key, [listedFile(doc)]));
           }}
         />
       )}

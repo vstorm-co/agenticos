@@ -398,7 +398,10 @@ describe("files that are versions of one document", () => {
     group_id: "g",
     document: "House rules",
     label: "2025",
+    number: 1,
+    count: 2,
     searched: false,
+    duplicate: false,
     decided_by: "pattern" as const,
   };
   const old: KBDocument = { ...indexed, id: "old", filename: "rules 2025.pdf", edition };
@@ -406,7 +409,7 @@ describe("files that are versions of one document", () => {
     ...indexed,
     id: "new",
     filename: "rules 2026.pdf",
-    edition: { ...edition, label: "2026", searched: true, decided_by: "person" },
+    edition: { ...edition, label: "rules 2026", number: 2, searched: true, decided_by: "person" },
   };
   const menu = async (at: number) => {
     const [, ...rows] = screen.getAllByRole("row");
@@ -415,17 +418,23 @@ describe("files that are versions of one document", () => {
     await userEvent.click(within(row).getAllByRole("button").at(-1) ?? row);
   };
 
-  it("says which document a file is a version of, whether it is searched and who said so", () => {
-    show({ documents: [old, current, { ...old, id: "late", vector_document_id: null }] });
-    const [, first, second, third] = screen.getAllByRole("row");
-    if (!first || !second || !third) throw new Error("three rows expected");
-    expect(first).toHaveTextContent("House rules · 2025");
-    expect(first).toHaveTextContent("Older version, not searched");
-    expect(first).toHaveTextContent("Grouped by the name pattern");
-    expect(second).not.toHaveTextContent("Older version");
-    expect(second).toHaveTextContent("Grouped by a person");
-    // Not searched because it is not indexed yet, which says nothing about its place.
-    expect(third).not.toHaveTextContent("Older version");
+  it("marks which version a file is, of which document, and whether it is searched", () => {
+    const twin = { ...old, id: "twin", edition: { ...edition, duplicate: true } };
+    const late = { ...old, id: "late", vector_document_id: null };
+    show({ documents: [old, current, twin, late] });
+    const [, first, second, third, fourth] = screen.getAllByRole("row");
+    if (!first || !second || !third || !fourth) throw new Error("four rows expected");
+    expect(within(first).getByText("2025")).toBeInTheDocument();
+    expect(first).not.toHaveTextContent("v1");
+    expect(first).toHaveTextContent("Older version");
+    expect(first).toHaveTextContent("House rules");
+    expect(within(first).getByTitle("Grouped by a name pattern")).toBeInTheDocument();
+    // A label that is only the file's own name says nothing the row does not.
+    expect(within(second).getByText("v2")).toBeInTheDocument();
+    expect(second).toHaveTextContent("Current");
+    expect(within(second).getByTitle("Grouped by a person")).toBeInTheDocument();
+    expect(third).toHaveTextContent("Duplicate");
+    expect(fourth).toHaveTextContent("Not indexed yet");
   });
 
   it("groups the selected files, whether or not they are indexed", async () => {
@@ -457,7 +466,7 @@ describe("files that are versions of one document", () => {
 
   it("only shows the versions to somebody without write access", async () => {
     show({ mayEdit: false, onGroup: vi.fn(), onEditVersions: vi.fn(), documents: [old] });
-    expect(screen.getByText("House rules · 2025")).toBeInTheDocument();
+    expect(screen.getByText("2025")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     await menu(0);
     expect(screen.queryByRole("menuitem", { name: "Edit versions" })).not.toBeInTheDocument();

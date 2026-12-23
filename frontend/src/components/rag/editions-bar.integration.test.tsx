@@ -14,6 +14,7 @@ import type {
   GroupingChange,
   GroupingPreview,
 } from "@/types/editions";
+import type { KBDocumentQuery } from "@/types";
 import type { GroupingTarget } from "./document-group-dialog";
 import { EditionsBar } from "./editions-bar";
 
@@ -28,7 +29,8 @@ vi.mock("sonner", () => ({
 }));
 
 const PATTERN: EditionPattern = {
-  template: "{name} rev {edition}",
+  kind: "simple",
+  template: "{name} rev {version}",
   order: "letters",
   automatic: false,
 };
@@ -39,8 +41,10 @@ function file(id: string, more: Partial<EditionFile> = {}): EditionFile {
     filename: `${id}.pdf`,
     label: null,
     position: null,
+    is_duplicate: false,
     added_at: "2026-12-01T10:00:00Z",
     chunk_count: 3,
+    indexed: true,
     decided_by: null,
     searched_now: true,
     searched_after: true,
@@ -53,7 +57,7 @@ function file(id: string, more: Partial<EditionFile> = {}): EditionFile {
 const server = {
   groups: [] as EditionGroup[],
   waiting: [] as EditionFile[],
-  pattern: null as EditionPattern | null,
+  patterns: [] as EditionPattern[],
   proposed: [] as { name: string; files: string[] }[],
   documents: [] as object[],
 };
@@ -64,7 +68,7 @@ function answer(change: GroupingChange): GroupingPreview {
     ...change.not_editions,
     ...change.groups.flatMap((group) => group.files.map((each) => each.document_id)),
   ]);
-  const proposed = !change.pattern
+  const proposed = !change.patterns?.length
     ? []
     : server.proposed.flatMap(({ name, files }) => {
         const left = files.filter((id) => !named.has(id));
@@ -74,7 +78,12 @@ function answer(change: GroupingChange): GroupingPreview {
               {
                 id: null,
                 name,
-                files: left.map((id, at) => ({ document_id: id, label: "", position: at + 1 })),
+                files: left.map((id, at) => ({
+                  document_id: id,
+                  label: "",
+                  position: at + 1,
+                  is_duplicate: false,
+                })),
               },
             ];
       });
@@ -87,7 +96,8 @@ function answer(change: GroupingChange): GroupingPreview {
         file(each.document_id, {
           label: each.label || each.document_id,
           position: each.position,
-          searched_after: each.position === last,
+          is_duplicate: each.is_duplicate,
+          searched_after: each.position === last && !each.is_duplicate,
           notes: each.document_id.startsWith("odd") ? ["title_differs"] : [],
         }),
       ),
@@ -114,7 +124,7 @@ const saved = () => post.mock.calls.filter(([path]) => path === "/kb/kb-1/editio
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(server, { groups: [], waiting: [], pattern: null, proposed: [], documents: [] });
+  Object.assign(server, { groups: [], waiting: [], patterns: [], proposed: [], documents: [] });
   get.mockImplementation(async (path: string) => {
     const url = new URL(path, "http://console.example.com");
     if (url.pathname === "/kb/kb-1/documents") return { items: server.documents, total: 0 };
@@ -128,7 +138,7 @@ beforeEach(() => {
     return {
       groups,
       groups_total: groups.length,
-      pattern: server.pattern,
+      patterns: server.patterns,
       waiting,
       waiting_total: waiting.length,
     };
@@ -140,13 +150,13 @@ beforeEach(() => {
 
 function Bar({ target: first = null, mayEdit = true, onOpenFile = vi.fn() }: BarProps) {
   const [target, setTarget] = useState<GroupingTarget | null>(first);
-  const [only, setOnly] = useState(false);
+  const [filter, setFilter] = useState<KBDocumentQuery["versions"]>();
   return (
     <EditionsBar
       kbId="kb-1"
       mayEdit={mayEdit}
-      onlyUngrouped={only}
-      onOnlyUngrouped={setOnly}
+      filter={filter}
+      onFilter={setFilter}
       target={target}
       onTarget={setTarget}
       onOpenFile={onOpenFile}
@@ -170,6 +180,16 @@ function show(props: BarProps = {}) {
 }
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const row = (name: string) => {
+  const item = button(`Open ${name}`).closest("li");
+  if (!item) throw new Error(`${name} is in no row`);
+  return within(item);
+};
+const tick = async (...files: string[]) => {
+  for (const name of files) {
+    await userEvent.click(screen.getByRole("checkbox", { name: `Select ${name}` }));
+  }
+};
 const names = () =>
   screen.getAllByRole("button", { name: /^Open / }).map((each) => each.textContent);
 
@@ -185,18 +205,18 @@ describe("the versions of a knowledge base's documents", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("says how many there are and shows only files in none", async () => {
+  it("says how many there are and filters the files by what a search reads", async () => {
     server.groups = [{ id: "g", name: "House rules", files: [file("a")] }];
-    server.pattern = { ...PATTERN, automatic: true };
+    server.patterns = [PATTERN, { ...PATTERN, automatic: true }];
     show();
     expect(await screen.findByText("1 document in several versions")).toBeInTheDocument();
-    expect(button("Name pattern")).toHaveAttribute(
-      "title",
-      "New files that fit {name} rev {edition} are grouped automatically",
-    );
-    const only = button("Only files in no document");
-    await userEvent.click(only);
-    expect(only).toHaveAttribute("aria-pressed", "true");
+    expect(button("2 name patterns")).toBeInTheDocument();
+    const filter = screen.getByLabelText("Show versions");
+    expect(filter).toHaveDisplayValue("All files");
+    await userEvent.selectOptions(filter, "Current versions only");
+    expect(filter).toHaveValue("current");
+    await userEvent.selectOptions(filter, "All files");
+    expect(filter).toHaveValue("");
   });
 
   it("says when they could not be loaded, and tries again", async () => {
@@ -211,28 +231,39 @@ describe("the versions of a knowledge base's documents", () => {
 describe("grouping by hand", () => {
   const target = () => ({ groupId: null, files: [addedFile(file("a")), addedFile(file("b"))] });
 
-  it("orders, labels and names the files, and saves only what was previewed", async () => {
+  it("orders, labels and names the files, and saves what the server has checked", async () => {
     show({ target: target() });
-    expect(button("Preview")).toBeDisabled();
-    await userEvent.type(screen.getByLabelText("Document name"), "House rules");
+    expect(names()).toEqual(["a.pdf", "b.pdf"]);
+    expect(button("Save")).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Version label of a.pdf"), "2026");
     await userEvent.click(button("Move a.pdf down"));
     expect(names()).toEqual(["b.pdf", "a.pdf"]);
-    expect(screen.queryByText("Current")).not.toBeInTheDocument();
+    // Which one is current follows at once, before the server has said anything.
+    expect(row("b.pdf").getByText("Current")).toBeInTheDocument();
+    expect(row("a.pdf").getByText("Older version")).toBeInTheDocument();
+    // Numbered only where nobody and no pattern has named the version.
+    expect(row("b.pdf").getByText("v2")).toBeInTheDocument();
+    expect(row("a.pdf").queryByText("v1")).not.toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
 
-    await userEvent.click(button("Preview"));
-    expect(await screen.findByText("Current")).toBeInTheDocument();
-    expect(screen.getByText("No longer searched")).toBeInTheDocument();
-    expect(screen.getByText(/1 document · 1 file leaves the search/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Document name"), "House rules");
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    expect(screen.getByText(/1 document with versions · 1 file becomes/)).toBeInTheDocument();
     expect(screen.getByText(/Published agents and workflows answer from/)).toBeInTheDocument();
 
-    // An edit makes the preview one of something else, so it cannot be saved by it.
-    await userEvent.click(screen.getByRole("checkbox", { name: /a.pdf is the same version/ }));
+    // An edit has to be checked before it can be saved, which it is by itself.
+    expect(screen.queryByRole("button", { name: "Mark as duplicates" })).not.toBeInTheDocument();
+    await tick("a.pdf", "b.pdf");
+    await userEvent.click(button("Same version, search both"));
     expect(button("Save")).toBeDisabled();
-    expect(screen.queryByText("Current")).not.toBeInTheDocument();
-    await userEvent.click(button("Update preview"));
-    expect(await screen.findAllByText("Current")).toHaveLength(2);
+    expect(screen.getAllByText("Current")).toHaveLength(2);
+    expect(row("a.pdf").getByText("Same version as b.pdf")).toBeInTheDocument();
+    // The one listed first stays, whichever was ticked first, and nothing stays ticked.
+    await tick("a.pdf", "b.pdf");
+    await userEvent.click(button("Mark as duplicates"));
+    expect(row("a.pdf").getByText("Duplicate")).toBeInTheDocument();
+    expect(row("a.pdf").getByText("Duplicate of b.pdf")).toBeInTheDocument();
+    await waitFor(() => expect(button("Save")).toBeEnabled());
     await userEvent.click(button("Save"));
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Versions saved"));
@@ -247,8 +278,8 @@ describe("grouping by hand", () => {
               id: null,
               name: "House rules",
               files: [
-                { document_id: "b", label: "b", position: 1 },
-                { document_id: "a", label: "2026", position: 1 },
+                { document_id: "b", label: "b", position: 1, is_duplicate: false },
+                { document_id: "a", label: "2026", position: 1, is_duplicate: true },
               ],
             },
           ],
@@ -258,42 +289,82 @@ describe("grouping by hand", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("starts with the oldest file first, however they were listed", () => {
-    const newest = addedFile(file("new", { added_at: "2026-12-05T10:00:00Z" }));
-    show({ target: { groupId: null, files: [newest, addedFile(file("old"))] } });
-    expect(names()).toEqual(["old.pdf", "new.pdf"]);
+  it("makes a duplicate a version of its own again, and unticks a file", async () => {
+    show({ target: target() });
+    await tick("a.pdf", "b.pdf", "b.pdf");
+    expect(screen.queryByRole("button", { name: "Mark as duplicates" })).not.toBeInTheDocument();
+    await tick("b.pdf");
+    await userEvent.click(button("Mark as duplicates"));
+    await userEvent.click(button("Make b.pdf a version of its own"));
+    expect(screen.queryByText("Duplicate")).not.toBeInTheDocument();
   });
 
-  it("asks for another look when something shown has changed since", async () => {
+  it("starts with the newest file on top, however they were listed", () => {
+    const newest = addedFile(file("new", { added_at: "2026-12-05T10:00:00Z" }));
+    show({ target: { groupId: null, files: [addedFile(file("old")), newest] } });
+    expect(names()).toEqual(["new.pdf", "old.pdf"]);
+  });
+
+  it("says which files cannot be searched yet or were added twice", async () => {
+    server.groups = [
+      {
+        id: "g",
+        name: "House rules",
+        files: [
+          file("first", { filename: "rules.pdf", position: 1 }),
+          file("again", { filename: "rules.pdf", position: 1, added_at: "2026-12-02T10:00:00Z" }),
+          file("new", { position: 2, indexed: false }),
+        ],
+      },
+    ];
+    show({ target: { groupId: "g", files: [] } });
+    await screen.findByDisplayValue("House rules");
+    expect(row("new.pdf").getByText("Not indexed yet")).toBeInTheDocument();
+    expect(screen.getAllByText("Current")).toHaveLength(1);
+    expect(screen.getByText("Duplicate")).toBeInTheDocument();
+    expect(screen.getByText("Duplicate of rules.pdf")).toBeInTheDocument();
+  });
+
+  it("shows how it looks now when something had changed since", async () => {
     show({ target: target() });
     await userEvent.type(screen.getByLabelText("Document name"), "House rules");
-    await userEvent.click(button("Preview"));
-    await screen.findByText("Current");
+    await waitFor(() => expect(button("Save")).toBeEnabled());
     post.mockRejectedValueOnce(
       new ApiError(409, "Changed", { error: { code: "GROUPING_CHANGED", message: "Changed" } }),
     );
     await userEvent.click(button("Save"));
-    expect(await screen.findByText(/has changed since. Update the preview/)).toBeInTheDocument();
-    expect(button("Save")).toBeDisabled();
-    await userEvent.click(button("Update preview"));
+    expect(await screen.findByText(/had changed since you opened it/)).toBeInTheDocument();
     await waitFor(() => expect(button("Save")).toBeEnabled());
-    expect(screen.queryByText(/has changed since/)).not.toBeInTheDocument();
+    await userEvent.click(button("Save"));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Versions saved"));
   });
 
-  it("keeps the dialog open and says why when it cannot be previewed or saved", async () => {
+  it("keeps the dialog open and says why when it cannot be checked or saved", async () => {
     show({ target: target() });
-    await userEvent.type(screen.getByLabelText("Document name"), "House rules");
     const taken = "This knowledge base already has a document named 'House rules'.";
     post.mockRejectedValueOnce(new ApiError(400, taken, { error: { code: "X", message: taken } }));
-    await userEvent.click(button("Preview"));
+    await userEvent.type(screen.getByLabelText("Document name"), "House rules");
     expect(await screen.findByText(taken)).toBeInTheDocument();
-    await userEvent.click(button("Preview"));
-    await screen.findByText("Current");
+    expect(button("Save")).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Document name"), " 2");
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    expect(screen.queryByText(taken)).not.toBeInTheDocument();
     const down = "The database is away.";
     post.mockRejectedValueOnce(new ApiError(503, down, { error: { code: "X", message: down } }));
     await userEvent.click(button("Save"));
-    expect(await screen.findByText(down)).toBeInTheDocument();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(down));
     expect(button("Save")).toBeEnabled();
+  });
+
+  it("asks again when a check failed for a reason that is over", async () => {
+    show({ target: target() });
+    const down = "The database is away.";
+    post.mockRejectedValueOnce(new ApiError(503, down, { error: { code: "X", message: down } }));
+    await userEvent.type(screen.getByLabelText("Document name"), "House rules");
+    expect(await screen.findByText(down)).toBeInTheDocument();
+    await userEvent.click(button("Retry"));
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    expect(screen.queryByText(down)).not.toBeInTheDocument();
   });
 
   it("adds files to a document that exists, found by its name, and more files by theirs", async () => {
@@ -322,17 +393,17 @@ describe("grouping by hand", () => {
     await userEvent.click(await screen.findByRole("button", { name: /House rules/ }));
 
     expect(await screen.findByDisplayValue("House rules")).toBeInTheDocument();
-    expect(names()).toEqual(["old.pdf", "a.pdf"]);
+    expect(names()).toEqual(["a.pdf", "old.pdf"]);
     await userEvent.type(screen.getByRole("searchbox", { name: "Add another file" }), "c{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "c.pdf" }));
-    expect(names()).toEqual(["old.pdf", "a.pdf", "c.pdf"]);
+    expect(names()).toEqual(["c.pdf", "a.pdf", "old.pdf"]);
     // One that was added here is only not added any more.
     await userEvent.click(button("Take a.pdf out"));
-    expect(names()).toEqual(["old.pdf", "c.pdf"]);
+    expect(names()).toEqual(["c.pdf", "old.pdf"]);
     expect(screen.queryByText("Taken out")).not.toBeInTheDocument();
   });
 
-  it("shows at once what taking a file out of its document comes to, and puts it back", async () => {
+  it("checks at once what taking a file out of its document comes to, and puts it back", async () => {
     server.groups = [
       { id: "g", name: "House rules", files: [file("a", { position: 1, label: "2025" })] },
     ];
@@ -372,45 +443,56 @@ describe("grouping by name", () => {
     ];
   });
 
+  const template = () => screen.getByLabelText("File name looks like");
+
   async function open() {
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
     expect(button("Preview")).toBeDisabled();
-    await userEvent.type(screen.getByLabelText("Name pattern"), "{{name} rev {{edition}");
+    await userEvent.type(template(), "{{name} rev {{version}");
     await userEvent.click(button("Preview"));
     await screen.findByRole("region", { name: "House rules" });
   }
 
+  it("explains the placeholders on an example", async () => {
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
+    expect(screen.getByText("Booking terms 4734B.pdf")).toBeInTheDocument();
+    expect(screen.getByText(/What tells the versions apart/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Type"), "Regular expression");
+    expect(screen.getByText(/Name the groups/)).toBeInTheDocument();
+    expect(screen.queryByText("Booking terms 4734B.pdf")).not.toBeInTheDocument();
+  });
+
   it("shows what the pattern groups and saves the groups, the pattern and the switch", async () => {
     await open();
-    expect(screen.getByText(/2 documents · 2 files leave the search/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 documents with versions · 2 files become older versions/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Different title")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "poster.pdf", hidden: true })).toBeInTheDocument();
 
     const automatic = screen.getByRole("switch", { name: "Group new files automatically" });
     expect(automatic).not.toBeChecked();
     await userEvent.click(button("Take odd menu A.pdf out"));
-    await userEvent.click(button("Update preview"));
-    await waitFor(() => expect(button("Save")).toBeEnabled());
-    // Part of what is saved, so of what is previewed too.
+    // Part of what is saved, so it is checked too, and the edits stay.
     await userEvent.click(automatic);
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(3));
+    expect(button("Save")).toBeDisabled();
     await waitFor(() => expect(button("Save")).toBeEnabled());
     await userEvent.click(button("Save"));
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Versions saved"));
     expect(saved()[0]?.[1]).toMatchObject({
-      pattern: { ...PATTERN, automatic: true },
+      patterns: [{ ...PATTERN, automatic: true }],
       not_editions: ["odd menu A"],
       groups: [{ name: "House rules" }, { name: "Menu", files: [{ document_id: "menu B" }] }],
     });
   });
 
-  it("puts back the first file of a new document after another preview", async () => {
+  it("puts back the first file of a new document after another check", async () => {
     await open();
     const rules = () => within(screen.getByRole("region", { name: "House rules" }));
     await userEvent.click(button("Take rules A.pdf out"));
-    await userEvent.click(button("Update preview"));
     await waitFor(() => expect(button("Save")).toBeEnabled());
     expect(screen.getByText("Taken out")).toBeInTheDocument();
     await userEvent.click(button("Put rules A.pdf back"));
@@ -418,39 +500,54 @@ describe("grouping by name", () => {
     expect(rules().getByText("rules B.pdf")).toBeInTheDocument();
   });
 
-  it("forgets what was edited when the pattern changes", async () => {
+  it("forgets what was edited when a pattern changes", async () => {
     await open();
     await userEvent.click(button("Take rules A.pdf out"));
     await userEvent.selectOptions(screen.getByLabelText("Versions are"), "numbers");
     expect(screen.queryByText("Taken out")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "House rules" })).not.toBeInTheDocument();
-    expect(button("Save")).toBeDisabled();
+    expect(button("Preview")).toBeEnabled();
   });
 
-  it("says what is wrong with the pattern beside it", async () => {
+  it("keeps several patterns, and says what is wrong beside the one it is about", async () => {
+    server.patterns = [PATTERN];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
-    const input = screen.getByLabelText("Name pattern");
+    await userEvent.click(await screen.findByRole("button", { name: "1 name pattern" }));
+    await userEvent.click(button("Add another pattern"));
+    expect(button("Preview")).toBeDisabled();
+    expect(screen.getByText("The first pattern that fits a file is used.")).toBeInTheDocument();
+    const second = within(screen.getByRole("region", { name: "Pattern 2" }));
+    const input = second.getByLabelText("File name looks like");
+    const message = "The pattern needs {version}.";
     post.mockRejectedValueOnce(
       new ApiError(422, "Invalid", {
         error: {
           code: "VALIDATION_ERROR",
           message: "Invalid",
-          details: { fields: [{ field: "pattern", message: "The pattern needs {edition}." }] },
+          details: { fields: [{ field: "patterns.1", message }] },
         },
       }),
     );
     await userEvent.type(input, "{{name}{Enter}");
     await waitFor(() => expect(input).toBeInvalid());
-    expect(input).toHaveAccessibleDescription(/The pattern needs \{edition\}\./);
+    expect(input).toHaveAccessibleDescription(message);
+
+    await userEvent.type(input, " v{{version}{Enter}");
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    expect(input).toBeValid();
+    await userEvent.click(button("Save"));
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]?.[1]).toMatchObject({
+      patterns: [PATTERN, { ...PATTERN, template: "{name} v{version}" }],
+    });
   });
 
   it("can be saved when nothing fits yet", async () => {
     server.proposed = [];
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
-    await userEvent.type(screen.getByLabelText("Name pattern"), "{{name} rev {{edition}{Enter}");
-    expect(await screen.findByText(/No file that waits .* fits this pattern/)).toBeInTheDocument();
+    await userEvent.type(template(), "{{name} rev {{version}{Enter}");
+    expect(await screen.findByText(/No ungrouped file fits/)).toBeInTheDocument();
     expect(button("Save")).toBeEnabled();
   });
 
@@ -461,7 +558,7 @@ describe("grouping by name", () => {
     }));
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Group by name" }));
-    await userEvent.type(screen.getByLabelText("Name pattern"), "{{name} {{edition}{Enter}");
+    await userEvent.type(template(), "{{name} {{version}{Enter}");
     await screen.findByRole("region", { name: "Hall 01" });
     expect(screen.getAllByRole("region", { name: /^Hall/ })).toHaveLength(10);
     await userEvent.type(screen.getByRole("searchbox", { name: /Find a document/ }), "hall 23");
@@ -470,31 +567,30 @@ describe("grouping by name", () => {
     expect(screen.getByText("Nothing found.")).toBeInTheDocument();
   });
 
-  it("stops using a pattern, and says so when that fails", async () => {
-    server.pattern = PATTERN;
+  it("removes the last pattern and leaves what it grouped", async () => {
+    server.patterns = [PATTERN];
     show();
-    await userEvent.click(await screen.findByRole("button", { name: "Name pattern" }));
-    await userEvent.click(button("Stop using this pattern"));
-    const down = "The database is away.";
-    post.mockRejectedValueOnce(new ApiError(503, down, { error: { code: "X", message: down } }));
-    await userEvent.click(button("Stop using this pattern"));
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith(down));
-    await userEvent.click(button("Stop using this pattern"));
+    await userEvent.click(await screen.findByRole("button", { name: "1 name pattern" }));
+    await userEvent.click(button("Remove pattern 1"));
+    expect(screen.getByText(/Documents that were grouped stay grouped/)).toBeInTheDocument();
+    await userEvent.click(button("Preview"));
+    await waitFor(() => expect(button("Save")).toBeEnabled());
+    await userEvent.click(button("Save"));
     await waitFor(() => expect(saved()).toHaveLength(1));
-    expect(saved()[0]?.[1]).toMatchObject({ groups: [], pattern: null });
+    expect(saved()[0]?.[1]).toMatchObject({ groups: [], patterns: [] });
   });
 });
 
 describe("files waiting for a decision", () => {
   beforeEach(() => {
-    server.pattern = PATTERN;
+    server.patterns = [PATTERN];
     server.waiting = [file("poster"), file("map")];
   });
 
   async function open(props: BarProps = {}) {
     show(props);
     await userEvent.click(
-      await screen.findByRole("button", { name: "2 files are waiting for a decision" }),
+      await screen.findByRole("button", { name: "2 files are not grouped yet" }),
     );
     await screen.findByRole("button", { name: "Open poster.pdf" });
   }

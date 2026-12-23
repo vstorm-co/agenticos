@@ -31,6 +31,7 @@ const KB: KnowledgeBaseDetail = {
   organization_id: "org-1",
   owner_user_id: null,
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-large",
   embedding_provider: "openrouter",
