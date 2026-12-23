@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
 from app.api.public_api import public_openapi, public_operations
+from app.core.config import settings
 
 STORED = Path(__file__).parent / "_public_openapi.json"
 """Inside the package, so a bind mount of the source hides the image's copy with it."""
@@ -32,7 +33,7 @@ def build(app: FastAPI) -> dict[str, Any]:
 
 
 def render(app: FastAPI) -> bytes:
-    """The document as served: the stored one if this version wrote it, else a new one.
+    """The document as served: the stored one if it describes this app, else a new one.
 
     The title is the deployment's, which the image build could not know.
     """
@@ -42,7 +43,7 @@ def render(app: FastAPI) -> bytes:
 
 
 def store(app: FastAPI) -> None:
-    STORED.write_bytes(_encode(build(app)))
+    STORED.write_bytes(_encode({"prefix": settings.API_V1_STR, "document": build(app)}))
 
 
 def _title(app: FastAPI) -> str:
@@ -50,10 +51,16 @@ def _title(app: FastAPI) -> str:
 
 
 def _stored(version: str) -> dict[str, Any] | None:
+    """The stored document, unless another version or another `API_V1_STR` wrote it.
+
+    The prefix is part of every path, and a deployment may set its own at runtime.
+    """
     if not STORED.is_file():
         return None
-    document: dict[str, Any] = json.loads(STORED.read_bytes())
-    return document if document["info"]["version"] == version else None
+    stored: dict[str, Any] = json.loads(STORED.read_bytes())
+    document: dict[str, Any] = stored["document"]
+    matches = stored["prefix"] == settings.API_V1_STR and document["info"]["version"] == version
+    return document if matches else None
 
 
 def _encode(document: dict[str, Any]) -> bytes:

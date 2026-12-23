@@ -7,6 +7,7 @@ integrator needs it from the deployment they integrate with.
 """
 
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, Request, Response
 
@@ -19,7 +20,7 @@ _rendering = asyncio.Lock()
 
 
 @router.get(PUBLIC_OPENAPI_PATH, include_in_schema=False, response_model=None)
-async def get_public_openapi(request: Request) -> Response:
+async def get_public_openapi(request: Request) -> Any:
     """The OpenAPI document of the routes an organization API key may call."""
     state = request.app.state
     if getattr(state, "public_openapi", None) is None:

@@ -243,6 +243,16 @@ def test_a_document_another_version_stored_is_not_served(small: FastAPI) -> None
     assert json.loads(public_document.render(small))["info"]["version"] == "1.2.4"
 
 
+def test_a_document_stored_under_another_api_prefix_is_not_served(
+    small: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    public_document.store(small)
+    monkeypatch.setattr(settings, "API_V1_STR", "/custom/v2")
+    with patch.object(public_document, "build", wraps=public_document.build) as build:
+        public_document.render(small)
+    build.assert_called_once_with(small)
+
+
 async def test_concurrent_first_requests_render_once_and_off_the_event_loop() -> None:
     threads: list[int] = []
 
