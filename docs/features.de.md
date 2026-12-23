@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5830169f5d"
+source_sha: "755aee4272b7"
 ---
 
 # Funktionen { #features }
@@ -182,6 +182,9 @@ Einmal veröffentlichen. Derselbe Runner antwortet auf all diesen:
   läuft, die sie geschickt hat — nicht als der Bot
 - **WhatsApp**, in Direktchats, mit Antworten in Text und einem Mitglied, das per Code
   aus dem Chat verknüpft wird
+- **Feishu** und **Lark**, per WebSocket oder verschlüsseltem Webhook, in Direktchats
+  und in Gruppen-Threads, mit Antworten als Karten, deren Schaltflächen für
+  Freigaben und Fragen dienen
 
 Spracherkennung läuft auch hier über den eigenen Provider der Organisation:
 Diktieren im Web-Chat, auf einer gehosteten Seite und im Widget sowie

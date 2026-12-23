@@ -32,6 +32,7 @@ from app.services.channels import (
     register_lazy_adapter,
 )
 from app.services.channels.base import OutgoingMessage
+from app.services.channels.feishu import feishu_adapter
 
 logger = logging.getLogger(__name__)
 
@@ -194,3 +195,4 @@ def ensure_channel_adapters() -> None:
     teams_adapter()
     whatsapp_adapter()
     google_chat_adapter()
+    feishu_adapter()

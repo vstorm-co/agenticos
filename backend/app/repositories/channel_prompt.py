@@ -5,10 +5,121 @@ from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_run import AgentRun, RunStatus
-from app.db.models.channel_prompt import APPROVAL, FOLLOW_UP, QUESTION, ChannelPrompt
+from app.db.models.channel_prompt import (
+    APPROVAL,
+    FOLLOW_UP,
+    QUESTION,
+    ChannelPrompt,
+    FeishuCardEvent,
+    FeishuCardReceipt,
+)
+
+
+async def claim_card_target(
+    db: AsyncSession, *, prompt_id: UUID, organization_id: UUID, bot_id: UUID
+) -> ChannelPrompt | None:
+    """Recheck eligibility in SQL even if a previously loaded prompt is stale."""
+    return await db.scalar(
+        select(ChannelPrompt)
+        .where(
+            ChannelPrompt.id == prompt_id,
+            ChannelPrompt.organization_id == organization_id,
+            ChannelPrompt.bot_id == bot_id,
+            ChannelPrompt.answered_at.is_(None),
+        )
+        .with_for_update()
+    )
+
+
+async def record_card(
+    db: AsyncSession, *, prompt: ChannelPrompt, generation: UUID, message_id: str
+) -> None:
+    """Replace the previous receipt atomically, only after a confirmed send."""
+    values = {
+        "message_id": message_id,
+        "authorization_generation": generation,
+        "platform_chat_id": prompt.platform_chat_id,
+    }
+    await db.execute(
+        insert(FeishuCardReceipt)
+        .values(
+            organization_id=prompt.organization_id,
+            bot_id=prompt.bot_id,
+            prompt_id=prompt.id,
+            **values,
+        )
+        .on_conflict_do_update(index_elements=["prompt_id"], set_=values)
+    )
+
+
+async def current_card(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    bot_id: UUID,
+    generation: UUID,
+    message_id: str,
+    lock: bool = False,
+) -> ChannelPrompt | None:
+    """Recover the authoritative prompt and thread, never the button's proposed destination."""
+    receipt = FeishuCardReceipt
+    stmt = (
+        select(ChannelPrompt)
+        .join(receipt, receipt.prompt_id == ChannelPrompt.id)
+        .where(
+            receipt.organization_id == organization_id,
+            receipt.bot_id == bot_id,
+            receipt.authorization_generation == generation,
+            receipt.message_id == message_id,
+            receipt.platform_chat_id == ChannelPrompt.platform_chat_id,
+            ChannelPrompt.answered_at.is_(None),
+        )
+    )
+    if lock:
+        stmt = stmt.with_for_update()
+    return await db.scalar(stmt)
+
+
+async def admit_card_event(db: AsyncSession, *, prompt: ChannelPrompt, event_id: str) -> bool:
+    """The unique insert and the job must commit or roll back together."""
+    return (
+        await db.scalar(
+            insert(FeishuCardEvent)
+            .values(
+                organization_id=prompt.organization_id,
+                bot_id=prompt.bot_id,
+                prompt_id=prompt.id,
+                event_id=event_id,
+            )
+            .on_conflict_do_nothing()
+            .returning(FeishuCardEvent.event_id)
+        )
+        is not None
+    )
+
+
+async def consume_card_event(db: AsyncSession, *, prompt: ChannelPrompt, event_id: str) -> bool:
+    """Fence even a multi-select toggle, which deliberately leaves its prompt open."""
+    event = FeishuCardEvent
+    return (
+        await db.scalar(
+            update(event)
+            .where(
+                event.organization_id == prompt.organization_id,
+                event.bot_id == prompt.bot_id,
+                event.prompt_id == prompt.id,
+                event.event_id == event_id,
+                event.consumed.is_(False),
+            )
+            .values(consumed=True)
+            .returning(event.event_id)
+        )
+        is not None
+    )
 
 
 async def create(

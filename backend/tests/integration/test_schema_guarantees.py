@@ -873,6 +873,10 @@ async def _bot(db, org: Organization, *, platform: str = "slack") -> ChannelBot:
         name="Acme Support",
         token_encrypted="sealed",
     )
+    if platform == "feishu":
+        bot.feishu_region = "cn"
+        bot.feishu_app_id = "cli_acme"
+        bot.feishu_tenant_key = "tenant_acme"
     db.add(bot)
     await db.flush()
     return bot

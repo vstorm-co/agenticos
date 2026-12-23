@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "fea2a861202e"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -4048,7 +4048,7 @@ der Aufruf erscheint als gewöhnlicher Schritt. Verfolgt in
 
 ## Nächste Schritte { #follow-ups }
 
-In Teams, Slack, WhatsApp und Telegram bietet **Nächste Schritte** dem Hauptagenten auch `offer_buttons` für gezielte Aktionen nach einer Antwort. Dafür ist kein Vorschlagsmodell erforderlich. Bis zu drei Schaltflächen sind möglich. Ein Link öffnet eine HTTPS-Adresse. Eine Antwort sendet ihre Beschriftung als nächste Nachricht. Automatische Vorschläge entfallen für diese Runde. Eine Antwort erteilt keine Genehmigung.
+In Teams, Slack, WhatsApp, Telegram und Feishu / Lark bietet **Nächste Schritte** dem Hauptagenten auch `offer_buttons` für gezielte Aktionen nach einer Antwort. Dafür ist kein Vorschlagsmodell erforderlich. Bis zu drei Schaltflächen sind möglich. Ein Link öffnet eine HTTPS-Adresse. Eine Antwort sendet ihre Beschriftung als nächste Nachricht. Automatische Vorschläge entfallen für diese Runde. Eine Antwort erteilt keine Genehmigung.
 
 Schaltflächen werden im Konsolenchat und den genannten Nachrichtenkanälen
 unterstützt. Öffentliche Widgets, gehostete Seiten und reine Embed-Sockets

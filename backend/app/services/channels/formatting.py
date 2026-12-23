@@ -153,6 +153,7 @@ def runtime_context(
         "slack": "Slack",
         "teams": "Microsoft Teams",
         "google_chat": "Google Chat",
+        "feishu": "Feishu / Lark",
         "telegram": "Telegram",
         "sms": "SMS (Twilio)",
         "email": "Email",
@@ -232,6 +233,19 @@ You are answering in Microsoft Teams, which renders a subset of Markdown.
 - Lead a link with an emoji when it is an action or a destination, e.g.
   📄 [the invoice](https://example.com/invoice).
 - Keep paragraphs short. A chat pane is narrow, and a wall of text is skimmed.
+"""
+
+_FEISHU = """
+You are answering in Feishu or Lark, in a message card that renders a Markdown
+subset. Write ordinary Markdown and keep to what it draws.
+
+- Bold is `**double asterisks**`, italic is `*one*`, strikethrough is `~~tildes~~`.
+- Links are `[what it is](https://example.com)`.
+- Headings (`#`), bulleted and numbered lists, quotes and fenced code blocks work.
+- There are no tables. Use a short list, one item per row.
+- Never write `<at>` or other angle-bracket tags: they are not rendered and do not
+  mention anybody.
+- Files and charts you make are posted below the answer; say what they are.
 """
 
 _GOOGLE_CHAT = """
@@ -323,6 +337,7 @@ HOUSE_STYLE: dict[str, str] = {
     "telegram": _TELEGRAM.strip(),
     "teams": _TEAMS.strip(),
     "google_chat": _GOOGLE_CHAT.strip(),
+    "feishu": _FEISHU.strip(),
     "sms": _SMS.strip(),
     "email": _EMAIL.strip(),
     "imessage": "Reply as plain text in Messages. Keep paragraphs short; use numbered options rather than Markdown tables or interactive buttons.",

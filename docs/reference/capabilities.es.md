@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "fea2a861202e"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3877,7 +3877,7 @@ tarjeta: la llamada se muestra como un paso corriente. Seguimiento en
 
 ## Follow-ups { #follow-ups }
 
-En Teams, Slack, WhatsApp y Telegram, **Follow-ups** también ofrece al agente principal `offer_buttons` para acciones concretas tras una respuesta. No hace falta un modelo de sugerencias. Puedes pedir hasta tres botones. Un enlace abre una dirección HTTPS. Una respuesta envía su etiqueta como siguiente mensaje y sustituye las sugerencias automáticas de ese turno. No concede ninguna aprobación.
+En Teams, Slack, WhatsApp, Telegram y Feishu / Lark, **Follow-ups** también ofrece al agente principal `offer_buttons` para acciones concretas tras una respuesta. No hace falta un modelo de sugerencias. Puedes pedir hasta tres botones. Un enlace abre una dirección HTTPS. Una respuesta envía su etiqueta como siguiente mensaje y sustituye las sugerencias automáticas de ese turno. No concede ninguna aprobación.
 
 Los botones funcionan en el chat de la consola y los canales de mensajería
 indicados. Los widgets públicos, las páginas alojadas y los sockets embed

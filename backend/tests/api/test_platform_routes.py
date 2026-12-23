@@ -2490,6 +2490,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # would simply mean the integration never worked.
         ("POST", f"{V1}/slack/{{bot_id}}/events"),
         ("POST", f"{V1}/telegram/{{bot_id}}/webhook"),
+        # Feishu / Lark encrypts and signs each event with the app's Encrypt Key and
+        # names the app and its Verification Token in the body; the handler checks
+        # the signature, token, application and tenant before admitting any work.
+        ("POST", f"{V1}/feishu/{{bot_id}}/events"),
         # SMS and e-mail are the same arrangement: Twilio signs its request with the
         # account's auth token, and a mail relay signs its own with the bot's secret;
         # each handler verifies that against the bot named in the path (#2082).

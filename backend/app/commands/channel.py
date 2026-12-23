@@ -5,6 +5,7 @@ Commands:
     channel-add-bot           - Register a new channel bot
     channel-webhook-register  - Register a bot's webhook URL with its platform
     channel-webhook-delete    - Remove webhook for a bot (switches to polling)
+    channel-feishu-check      - Check local Feishu or Lark configuration without sending
     channel-test-message      - Send a test message through a bot
     channel-whatsapp-health   - Check Meta messaging health without sending
     channel-forget-customer   - Erase a WhatsApp customer and what is kept of them
@@ -33,10 +34,11 @@ from typing import Any, Literal, TextIO
 from uuid import UUID
 
 import click
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from app.commands import command, error, info, success
 from app.core.exceptions import AppException, NotFoundError
+from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_db_context
 from app.repositories import organization_repo
 from app.schemas.channel_bot import (
@@ -45,9 +47,10 @@ from app.schemas.channel_bot import (
     ChannelBotUpdate,
     PublicLineRead,
 )
-from app.services.channel_bot import ChannelBotService, unseal_webhook_secret
+from app.services.channel_bot import ChannelBotService, unseal_feishu_secrets, unseal_webhook_secret
 from app.services.channels import INBOUND_PATHS, get_adapter, inbound_webhook_url
 from app.services.channels.base import OutgoingMessage
+from app.services.channels.feishu import feishu_adapter
 from app.services.channels.whatsapp_erasure import CustomerErasure
 
 
@@ -177,6 +180,7 @@ def _read_bot_token(token: str | None, token_file: TextIO | None) -> str:
             "email",
             "imessage",
             "whatsapp",
+            "feishu",
         ]
     ),
     help="Platform name",
@@ -215,7 +219,7 @@ def _read_bot_token(token: str | None, token_file: TextIO | None) -> str:
     help=(
         "The token the platform generated for its outgoing webhook. Mattermost "
         "shows it when the integration is created; Telegram needs none here. "
-        "WhatsApp: the Meta app secret."
+        "WhatsApp: the Meta app secret. Feishu / Lark uses hidden prompts instead."
     ),
 )
 @click.option(
@@ -243,6 +247,27 @@ def _read_bot_token(token: str | None, token_file: TextIO | None) -> str:
     default=None,
     help="The token Meta's webhook handshake presents; you choose it. WhatsApp only.",
 )
+@click.option(
+    "--feishu-region",
+    default=None,
+    type=click.Choice(["cn", "intl"]),
+    help="Feishu (cn, open.feishu.cn) or Lark (intl, open.larksuite.com). Feishu only; cannot change later.",
+)
+@click.option(
+    "--feishu-app-id",
+    default=None,
+    help="The custom app's App ID (cli_...). Feishu only; use the hidden App Secret prompt or --token-file.",
+)
+@click.option(
+    "--feishu-tenant-key",
+    default=None,
+    help="The enterprise tenant key of the self-built Feishu / Lark app.",
+)
+@click.option(
+    "--feishu-transport",
+    type=click.Choice(["websocket", "webhook"]),
+    help="Feishu / Lark: outbound WebSocket (default) or encrypted HTTPS webhook.",
+)
 @_org_option
 def channel_add_bot(
     platform: str,
@@ -259,6 +284,10 @@ def channel_add_bot(
     whatsapp_phone_number_id: str | None,
     whatsapp_account_id: str | None,
     whatsapp_verify_token: str | None,
+    feishu_region: Literal["cn", "intl"] | None,
+    feishu_app_id: str | None,
+    feishu_tenant_key: str | None,
+    feishu_transport: str | None,
 ) -> None:
     """Encrypt the bot token and register the bot in the database.
 
@@ -266,7 +295,20 @@ def channel_add_bot(
     it, which is what a Mattermost server behind a VPN usually is.
     """
 
+    if platform == "feishu" and (token is not None or webhook_secret is not None):
+        raise click.UsageError("Use hidden prompts for Feishu credentials, not command arguments.")
+    if platform != "feishu" and feishu_transport is not None:
+        raise click.UsageError("--feishu-transport requires --platform feishu.")
+    if feishu_transport == "webhook" and token_file is sys.stdin:
+        # Leave the next two lines for the other hidden inputs.
+        token, token_file = token_file.readline(503).rstrip("\r\n"), None
     resolved_token = _read_bot_token(token, token_file)
+    feishu_verification_token = None
+    if feishu_transport == "webhook":
+        webhook_secret = click.prompt("Encrypt Key", hide_input=True, type=str).strip()
+        feishu_verification_token = SecretStr(
+            click.prompt("Verification Token", hide_input=True, type=str).strip()
+        )
 
     async def _run() -> None:
         try:
@@ -285,6 +327,10 @@ def channel_add_bot(
                 whatsapp_phone_number_id=whatsapp_phone_number_id,
                 whatsapp_account_id=whatsapp_account_id,
                 whatsapp_verify_token=whatsapp_verify_token,
+                feishu_region=feishu_region,
+                feishu_tenant_key=feishu_tenant_key,
+                feishu_app_id=feishu_app_id,
+                feishu_verification_token=feishu_verification_token,
             )
         except ValidationError:
             # Pydantic model errors can carry the full credential-bearing input.
@@ -300,13 +346,33 @@ def channel_add_bot(
         info(f"  Mode     : {mode}")
         if api_base_url:
             info(f"  Server   : {api_base_url}")
-        if webhook_secret or platform in ("teams", "google_chat", "whatsapp"):
+        if platform == "feishu" and not data.webhook_mode:
+            info("  WebSocket: select long connection for both events and callbacks.")
+        elif webhook_secret or platform in ("teams", "google_chat", "whatsapp"):
             info(f"  Webhook  : {inbound_webhook_url(platform, bot.id)}")
 
     asyncio.run(_run())
 
 
-@command("channel-webhook-register", help="Register a bot's webhook URL with its platform")
+def _feishu_webhook_instructions(bot: ChannelBot, *, register: bool) -> None:
+    """Feishu manages both subscriptions in its console, not through a bot API."""
+    if not bot.webhook_mode:
+        raise click.ClickException(
+            "This Feishu / Lark bot uses WebSocket. Change the connection in Channels first."
+        )
+    if not register:
+        raise click.ClickException(
+            "Remove both subscriptions in the Feishu / Lark developer console and publish the "
+            "change. The CLI cannot remove them or switch the bot to WebSocket."
+        )
+    url = inbound_webhook_url(bot.platform, bot.id)
+    if not url.startswith("https://"):
+        raise click.ClickException("Set an HTTPS PUBLIC_BASE_URL for Feishu / Lark webhooks.")
+    info("In the Feishu / Lark developer console, set both request URLs and publish the app:")
+    info(f"im.message.receive_v1 and card.action.trigger: {url}")
+
+
+@command("channel-webhook-register", help="Register a webhook or show manual setup instructions")
 @click.option("--bot-id", required=True, help="Bot UUID")
 @_org_option
 def channel_webhook_register(bot_id: str, org_id: str | None) -> None:
@@ -324,6 +390,9 @@ def channel_webhook_register(bot_id: str, org_id: str | None) -> None:
                 bot = await svc.get(_coerce_bot_id(bot_id))
             except NotFoundError:
                 error(f"Bot not found: {bot_id}")
+                return
+            if bot.platform == "feishu":
+                _feishu_webhook_instructions(bot, register=True)
                 return
             token = svc.get_decrypted_token(bot)
 
@@ -345,7 +414,7 @@ def channel_webhook_register(bot_id: str, org_id: str | None) -> None:
     asyncio.run(_run())
 
 
-@command("channel-webhook-delete", help="Remove webhook for a bot (switch to polling)")
+@command("channel-webhook-delete", help="Remove a webhook where the platform supports it")
 @click.option("--bot-id", required=True, help="Bot UUID")
 @_org_option
 def channel_webhook_delete(bot_id: str, org_id: str | None) -> None:
@@ -358,6 +427,9 @@ def channel_webhook_delete(bot_id: str, org_id: str | None) -> None:
             except NotFoundError:
                 error(f"Bot not found: {bot_id}")
                 return
+            if bot.platform == "feishu":
+                _feishu_webhook_instructions(bot, register=False)
+                return
             token = svc.get_decrypted_token(bot)
 
         adapter = get_adapter(bot.platform)
@@ -366,6 +438,39 @@ def channel_webhook_delete(bot_id: str, org_id: str | None) -> None:
             success("Webhook removed. Bot is now in polling mode.")
         else:
             error("Failed to remove webhook. Check logs for details.")
+
+    asyncio.run(_run())
+
+
+@command("channel-feishu-check", help="Check local Feishu / Lark configuration without sending")
+@click.option("--bot-id", required=True, help="Bot UUID")
+@_org_option
+def channel_feishu_check(bot_id: str, org_id: str | None) -> None:
+    """Read local identity and vault state only; neither authorize nor send to the vendor."""
+
+    async def _run() -> None:
+        async with _channel_service(org_id) as service:
+            try:
+                bot = await service.get(_coerce_bot_id(bot_id))
+            except NotFoundError:
+                raise click.ClickException("Bot not found.") from None
+            if bot.platform != "feishu":
+                raise click.ClickException("Not a Feishu or Lark bot.")
+            try:
+                sealed = unseal_feishu_secrets(bot)
+                key = unseal_webhook_secret(bot) if bot.webhook_mode else None
+            except ValueError, AppException:
+                raise click.ClickException("Cannot read the bot credentials.") from None
+            url = inbound_webhook_url(bot.platform, bot.id) if bot.webhook_mode else "WebSocket"
+            if not (bot.feishu_region and bot.feishu_app_id and bot.feishu_tenant_key):
+                raise click.ClickException("Check the Feishu app identity.")
+            if bot.webhook_mode and not (
+                key and sealed.verification_token and url.startswith("https://")
+            ):
+                raise click.ClickException("Check the identity, credentials and HTTPS endpoint.")
+            info(f"Configured locally (not live tested); active: {bot.is_active}")
+            info(f"{bot.feishu_region} / {bot.feishu_app_id} / {bot.feishu_tenant_key}")
+            info(f"im.message.receive_v1 and card.action.trigger: {url}")
 
     asyncio.run(_run())
 
@@ -397,7 +502,7 @@ def channel_test_message(bot_id: str, chat_id: str, text: str, org_id: str | Non
                 return
             token = svc.get_decrypted_token(bot)
 
-        adapter = get_adapter(bot.platform)
+        adapter = feishu_adapter() if bot.platform == "feishu" else get_adapter(bot.platform)
         # A self-hosted platform's address travels with the message: the adapter
         # is a singleton and the server is per bot.
         msg = OutgoingMessage(platform_chat_id=chat_id, text=text, api_base_url=bot.api_base_url)

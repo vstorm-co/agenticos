@@ -3641,7 +3641,7 @@ also read once for how they like such drafts written, and the agent
 
 ## Follow-ups { #follow-ups }
 
-On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
+On Teams, Slack, WhatsApp, Telegram and Feishu / Lark, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
 
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion

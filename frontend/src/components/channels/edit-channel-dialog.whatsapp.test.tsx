@@ -95,6 +95,7 @@ function draft(overrides: Partial<ChannelBotDraft> = {}): ChannelBotDraft {
     whatsappPhoneNumberId: "106540352242922",
     whatsappAccountId: "102290129340398",
     whatsappVerifyToken: "",
+    feishuVerificationToken: "",
     whatsappLateTemplate: null,
     webhookMode: true,
     respondToBroadcasts: false,

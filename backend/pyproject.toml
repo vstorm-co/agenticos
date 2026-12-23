@@ -104,6 +104,7 @@ dependencies = [
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
+    "protobuf>=6.33.6",
     # Required, not optional: hybrid retrieval fuses BM25 with the vector search
     # and a deployment cannot choose otherwise. It is also the only reason
     # `numpy` (24 MB) is installed - a real cost, taken deliberately (#155).
@@ -918,6 +919,16 @@ include = [
     "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
+    # Feishu / Lark: the signed webhook, the tenant token, what a message and a card
+    # say, and the Open API calls.
+    "app/services/channels/feishu_auth.py",
+    "app/services/channels/feishu_protocol.py",
+    "app/services/channels/feishu.py",
+    "app/services/channels/feishu_cards.py",
+    "app/services/channels/feishu_inbound.py",
+    "app/services/channels/feishu_frames.py",
+    "app/services/channels/feishu_socket.py",
+    "app/api/routes/v1/feishu_webhook.py",
     "app/repositories/channel_prompt.py",
     "app/services/collection_access.py",
     "app/services/criterion_access.py",
@@ -2147,6 +2158,16 @@ include = [
     "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
+    # Feishu / Lark: the signed webhook, the tenant token, what a message and a card
+    # say, and the Open API calls.
+    "app/services/channels/feishu_auth.py",
+    "app/services/channels/feishu_protocol.py",
+    "app/services/channels/feishu.py",
+    "app/services/channels/feishu_cards.py",
+    "app/services/channels/feishu_inbound.py",
+    "app/services/channels/feishu_frames.py",
+    "app/services/channels/feishu_socket.py",
+    "app/api/routes/v1/feishu_webhook.py",
     "app/repositories/channel_prompt.py",
     "app/services/collection_access.py",
     "app/services/criterion_access.py",

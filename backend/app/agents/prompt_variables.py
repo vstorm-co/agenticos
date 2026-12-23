@@ -134,6 +134,7 @@ _CHANNELS = {
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
     "google_chat": "Google Chat",
+    "feishu": "Feishu / Lark",
     "sms": "SMS",
     "email": "e-mail",
     "whatsapp": "WhatsApp",

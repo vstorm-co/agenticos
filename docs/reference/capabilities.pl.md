@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "fea2a861202e"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3770,7 +3770,7 @@ wywołanie pokazuje się jako zwykły krok. Śledzone w
 
 ## Następne kroki { #follow-ups }
 
-W Teams, Slacku, WhatsAppie i Telegramie funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
+W Teams, Slacku, WhatsAppie, Telegramie oraz Feishu / Lark funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
 
 Przyciski są obsługiwane w czacie konsoli i wymienionych kanałach wiadomości.
 Publiczne widgety, strony hostowane i surowe sockety embed nie obsługują kart

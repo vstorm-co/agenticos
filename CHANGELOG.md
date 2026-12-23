@@ -34,6 +34,18 @@ Two things are versioned separately from this file and worth knowing about:
 - Run Python and JavaScript workflow steps on an organization OpenSandbox
   connection. Choose the host in the editor and use its default image or set
   an image for the step.
+- Feishu and Lark are a channel: one `feishu` platform, with the edition (`cn` for
+  Feishu, `intl` for Lark) chosen when the bot is registered. A self-built app
+  receives messages and card actions over an outbound WebSocket by default, with
+  no public callback address. Existing encrypted HTTPS webhooks keep working at
+  `/api/v1/feishu/{bot_id}/events`. In direct chats and group threads the bot
+  answers with cards that stream in place and carry
+  approvals and questions as buttons. Images and files are read and sent.
+  Linked members run as themselves. Direct chats require linking. In groups,
+  unlinked senders run under the binding creator's role unless the bot requires
+  linking (`require_link` or `jwt_linked`). Register it in **Channels** or with
+  `channel-add-bot --platform feishu`. See
+  [Feishu and Lark](docs/channels.md#feishu).
 
 ### Fixed
 
@@ -50,6 +62,12 @@ Two things are versioned separately from this file and worth knowing about:
 - A deployment with no Telegram bot no longer holds the Telegram SDK in memory, about 125 MB in each API worker and in the background worker. It loads when the first Telegram bot is registered, or at startup where one is active.
 - Use the workspace’s organization when purging sandboxd files after
   conversation deletion and on retry. (#4302)
+
+### Upgrading
+
+- Apply `0513_feishu_channel.py`. It adds `feishu_region`, `feishu_app_id` and `feishu_tenant_key` for Feishu only, the
+  exposure surface and the card receipt and event tables. Remove Feishu bindings
+  and bots before downgrading; the migration refuses to discard them.
 
 ## [1.132.0] - 2026-12-23
 

@@ -72,6 +72,8 @@ from app.services.channels import membership as channel_membership
 from app.services.channels import email_state, sms_prompts
 from app.services.channels import stream_lease
 from app.services.channels.telegram_lazy import build_telegram_adapter
+from app.services.channels.feishu import FeishuAdapter
+from app.services.channels.feishu_inbound import receive_socket
 from app.services.channels.supervisor import allow_intake, begin_shutdown, open_inbound_stream
 from app.services.voice import LIVE_CALLS, VoiceCallReaper
 
@@ -204,7 +206,7 @@ async def _start_channel_polling(*platforms: str, bot_ids: Sequence[str] | None 
 
 
 # Teams and WhatsApp are push-only: Meta and the Bot Connector post to the bot's endpoint.
-_POLLING_PLATFORMS = ("telegram", "mattermost", "slack", "discord", "matrix")
+_POLLING_PLATFORMS = ("telegram", "mattermost", "slack", "discord", "matrix", "feishu")
 
 _DISCOVER_BOTS_EVERY_SECONDS = 60.0
 """How often the keeper re-reads which bots should stream. Leases are checked on
@@ -390,6 +392,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     _google_chat_adapter = GoogleChatAdapter()
     register_adapter(_google_chat_adapter)
 
+    _feishu_adapter = FeishuAdapter(receive=receive_socket)
+    register_adapter(_feishu_adapter)
+    try:
+        await _start_channel_polling("feishu")
+    except OSError, ValueError, RuntimeError:
+        logger.exception("Feishu / Lark: failed to start event streams")
+
     # SMS arrives only by webhook and holds no connection to open (#2082).
     sms_prompts.configure(redis_client)
     email_state.configure(redis_client)
@@ -469,6 +478,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
         await _mattermost_adapter.stop_polling(_mbid)
     for _dbid in list(_discord_adapter._socket_tasks.keys()):
         await _discord_adapter.stop_polling(_dbid)
+    for _fbid in list(_feishu_adapter._socket_tasks):
+        await _feishu_adapter.stop_polling(_fbid)
     for _xbid in list(_matrix_adapter._sync_tasks.keys()):
         await _matrix_adapter.stop_polling(_xbid)
     # Intake has stopped and serving is already drained, so what is left is
@@ -491,6 +502,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
         _slack_adapter,
         _teams_adapter,
         _google_chat_adapter,
+        _feishu_adapter,
         _sms_adapter,
         _email_adapter,
         _imessage_adapter,
