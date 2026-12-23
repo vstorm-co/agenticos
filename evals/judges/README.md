@@ -340,6 +340,10 @@ for 0.0934 USD, against caps of 1 USD and 250 requests.
 `ApprovalReviewer` approved inside the run. The pre-gate judge does not cause this. The gate fix for in-run
 approvals (#4288) is not on this run's base yet. Until it lands, the check stays `no`.
 
+**`delegation_judged_at_task_only: yes` is about a published delegate.** The check builds a sub-agent with no judge
+of its own and asks the harness's `ToolCallJudge`. In the product, that is a published delegate, which only its own
+spec's judge judges. An inline specialist's calls are judged by its parent's `PreGateJudge`.
+
 ## Tests
 
 ```bash
