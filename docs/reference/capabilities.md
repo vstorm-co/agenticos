@@ -2707,9 +2707,10 @@ step, or a batch, without replacing the plan.*
 offered only under `enable_subtasks`.*
 
 The model keeps a checklist of completed, active and remaining steps. Plan-changing
-tools return it in a `<plan_reminder>` frame. When the visible plan differs from
-the store, such as after compaction or at the start of a run, the harness records
-it as user-channel content in the run history. The plan never becomes a system prompt.
+tools return it. When the visible plan differs from the store, such as after
+compaction or at the start of a run, the harness records it as user-channel content
+in a `<pyai:data kind="planning.plan_reminder">` frame in the run history. The plan
+never becomes a system prompt.
 Model settings control caching. If an existing agent used `planning.cache_ttl`,
 move its cache retention to the `cache` model setting, for example `cache: "1h"`;
 the legacy capability field is still accepted but ignored.

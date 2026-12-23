@@ -19,6 +19,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Pydantic AI moves to 2.84 and its harness to 1.0. Text a capability adds
+  to the conversation, such as a project's notes or a plan reminder, now
+  reaches the model in a new frame. The first turn of each existing
+  conversation after the upgrade misses the provider's prompt cache once.
+  Agent behaviour is otherwise unchanged.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.81 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue. Restart the run instead.
+- The loop guard's and guardrails' trace attributes now start with
+  `pydantic_ai.`: `detect_loops.*` becomes `pydantic_ai.detect_loops.*`, and
+  `guardrail.*` becomes `pydantic_ai.guardrail.*`. Update Logfire queries and
+  alerts that filter on the old names.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "e35cf6828a07"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3006,9 +3006,10 @@ einen Schritt oder eine Gruppe, ohne den Plan zu ersetzen._
 Planung, nur unter `enable_subtasks` angeboten._
 
 Das Modell führt eine Checkliste erledigter, aktiver und verbleibender Schritte.
-Planändernde Tools geben sie in einem `<plan_reminder>`-Rahmen zurück. Weicht der
-sichtbare Plan vom Store ab, etwa nach einer Kompaktierung oder zu Run-Beginn,
-speichert der Harness ihn als Nutzerkanal-Inhalt im Run-Verlauf. Er wird nie zum
+Planändernde Tools geben sie zurück. Weicht der sichtbare Plan vom Store ab, etwa
+nach einer Kompaktierung oder zu Run-Beginn, speichert der Harness ihn als
+Nutzerkanal-Inhalt in einem `<pyai:data kind="planning.plan_reminder">`-Rahmen im
+Run-Verlauf. Er wird nie zum
 System-Prompt. Die Modelleinstellungen steuern den Cache. Nutzte ein Agent
 `planning.cache_ttl`, verschieben Sie die Cache-Dauer in die Modelleinstellung
 `cache`, etwa `cache: "1h"`; das bisherige Capability-Feld wird weiterhin
