@@ -10062,59 +10062,6 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
     });
 
-    it("adds to a teammate's turn, and says to the room what came too late for it", async () => {
-      const { result } = room();
-      receive("turn_attached", { conversation_id: "r-1", turn_id: "turn-1" });
-      receive("model_request_start", {});
-      expect(result.current.canAddToTurn).toBe(true);
-      act(() => result.current.addToTurn("In euros"));
-      act(() => result.current.addToTurn("And short"));
-      expect(sent).toHaveBeenLastCalledWith({
-        type: "steer",
-        conversation_id: "r-1",
-        turn_id: "turn-1",
-        text: "And short",
-      });
-      receive("steer_applied", { text: "Ada (also in this room): In euros", said: "In euros" });
-      expect(result.current.steers.map((steer) => steer.text)).toEqual(["And short"]);
-      expect(useChatStore.getState().messages.at(-1)?.parts?.at(-1)).toMatchObject({
-        type: "steer",
-        content: "Ada (also in this room): In euros",
-      });
-      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
-      expect(result.current.steers).toEqual([]);
-      await waitFor(() => expect(roomFrames().at(-1)).toMatchObject({ message: "And short" }));
-    });
-
-    it("says what a teammate's turn sent back once, and keeps what it still holds", async () => {
-      const { result } = room();
-      receive("turn_attached", { conversation_id: "r-1", turn_id: "turn-1" });
-      receive("model_request_start", {});
-      act(() => result.current.addToTurn("In euros"));
-      act(() => result.current.addToTurn("And short"));
-      receive("steer_unapplied", { texts: ["In euros"] });
-      expect(result.current.steers.map((steer) => steer.text)).toEqual(["And short"]);
-      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
-      expect(result.current.steers).toEqual([]);
-      await waitFor(() =>
-        expect(roomFrames().map((frame) => (frame as { message: string }).message)).toEqual([
-          "In euros",
-          "And short",
-        ]),
-      );
-    });
-
-    it("adds to its own turn as any correction goes, and to none it cannot name", () => {
-      const { result } = room();
-      act(() => result.current.addToTurn("In euros"));
-      expect(sent).toHaveBeenLastCalledWith({ type: "steer", text: "In euros" });
-      sent.mockClear();
-      receive("turn_attached", { conversation_id: "r-1" });
-      expect(result.current.canAddToTurn).toBe(false);
-      act(() => result.current.addToTurn("Nobody hears this"));
-      expect(sent).not.toHaveBeenCalled();
-    });
-
     it("reads what the room keeps again when somebody changes it", () => {
       const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
       room();
@@ -10249,7 +10196,23 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
     });
 
-    it("draws a followed answer asked in the room's own line there", () => {
+    it("answers a question asked in the room's own line under it", () => {
+      const { result } = room();
+      act(() =>
+        result.current.sendMessage("@Scout status?", undefined, undefined, [
+          { kind: "participant", id: "agent-scout", name: "Scout" },
+        ]),
+      );
+      receive("user_prompt", { content: "@Scout status?", message_id: "m-5" });
+      receive("model_request_start", {});
+
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ id: "m-5" });
+      expect(question?.replyTo).toBeUndefined();
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-5" } });
+    });
+
+    it("draws a followed answer asked in the room's own line under the question", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });
       receive("turn_prompt", {
@@ -10261,7 +10224,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       });
       receive("model_request_start", {});
 
-      expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
+      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-5");
     });
 
     it("keeps a question to a thread's agent in its thread while it waits", async () => {

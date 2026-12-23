@@ -35,6 +35,19 @@ describe("the thread a reply is written in (#3902)", () => {
       root: { messageId: "m-3", role: "user", excerpt: "Friday?", sender: anna },
     });
   });
+
+  it("is the asked agent's when a question to it heads it", () => {
+    const thread = roomThread(
+      message({
+        id: "m-3",
+        content: "@Scout Friday?",
+        sender: anna,
+        mentions: [{ kind: "participant", id: "a-1", name: "Scout" }],
+      }),
+    );
+    expect(thread.agentId).toBe("a-1");
+    expect(thread.root.agentId).toBeUndefined();
+  });
 });
 
 describe("the link under a message heading a thread (#3902)", () => {
@@ -66,6 +79,16 @@ describe("the link under a message heading a thread (#3902)", () => {
     expect(screen.getByText(`last at ${last}`)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "5 replies" }));
     expect(open).toHaveBeenCalledWith("m-1");
+  });
+
+  it("says that an answer in it waits for a decision", () => {
+    link({
+      open: vi.fn(),
+      replies: () => [message({ id: "r-1", role: "assistant", agentId: "a-1", runId: "run-1" })],
+      waiting: (runId) => runId === "run-1",
+    });
+    expect(screen.getByText("Waiting for approval")).toBeVisible();
+    expect(screen.queryByText(/last at/)).toBeNull();
   });
 
   it("draws an agent no longer listed as an agent, not as nobody", () => {

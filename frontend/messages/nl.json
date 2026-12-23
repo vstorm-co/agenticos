@@ -3547,7 +3547,8 @@
       "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
       "lastReply": "laatste om {time}",
       "close": "Thread sluiten",
-      "placeholder": "Reageer in de thread, @ om te vermelden"
+      "placeholder": "Reageer in de thread, @ om te vermelden",
+      "waiting": "Wacht op goedkeuring"
     }
   },
   "approvalFeedback": {
@@ -32992,11 +32993,7 @@
     "work": {
       "heading": "Agent aan het werk",
       "works": "{name} is bezig",
-      "then": "Daarna:",
-      "add": "Toevoegen",
-      "addHint": "Zeg {name} waar rekening mee te houden",
-      "send": "Verzenden",
-      "stop": "Stoppen"
+      "then": "Daarna:"
     },
     "call": {
       "start": "Spraakoproep starten",

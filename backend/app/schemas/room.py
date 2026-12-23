@@ -61,8 +61,9 @@ class RoomMessagePost(BaseSchema):
         default=None,
         description=(
             "The earlier message in this room the message answers. The message is"
-            " written in that message's thread; a reply under an agent's answer is"
-            " a question to the agent and is refused here"
+            " written in that message's thread; a reply under an agent's answer,"
+            " or under a question to an agent, is a question to that agent and is refused"
+            " here"
         ),
     )
 

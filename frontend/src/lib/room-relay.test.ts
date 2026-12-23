@@ -31,6 +31,15 @@ describe("who has a room's work", () => {
     expect(names([answer("gone", true)])).toBeNull();
   });
 
+  it("goes on under the question that asked them", () => {
+    const question = { ...asked("scout", "writer"), id: "m-1" };
+    const root = { messageId: "m-1" } as ChatMessage["replyTo"];
+    expect(names([question, { ...answer("scout", true), replyTo: root }])).toEqual([
+      "scout",
+      "writer",
+    ]);
+  });
+
   it("stands alone in a thread that named nobody", () => {
     const root = { messageId: "m-1" } as ChatMessage["replyTo"];
     expect(names([asked("writer"), said({ ...answer("scout", true), replyTo: root })])).toEqual([

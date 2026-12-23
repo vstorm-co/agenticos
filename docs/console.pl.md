@@ -1,5 +1,5 @@
 ---
-source_sha: "d8a1c0bfbdcf"
+source_sha: "92d2fc2c6bfa"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1427,7 +1427,7 @@ Jeśli wysłanie wiadomości się nie udało lub brakuje potwierdzenia, kolejne 
 
 Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać agenta, wyświetlić członków, a jako właściciel również zmienić ustawienia. Przy odpowiedzi na starszą wiadomość zobaczysz link do wątku. Otwórz go, aby wczytać wcześniejsze wiadomości.
 
-**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
+**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. Agent odpowiada pod wiadomością, w której go zapytano, a wątek otwiera się osobie, która pytała. Gdy agent czeka na decyzję, pokój mówi o tym pod pytaniem. W wątku pod pytaniem do agenta albo pod jego wiadomością każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W każdym innym wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
 
 Przyciskiem **+**, przeciągnięciem lub wklejeniem dodasz do 20 zdjęć, nagrań lub dokumentów. Możesz wysłać same pliki. Aby przekazać je agentowi, wybierz go przez `@` w **tej samej wiadomości**, również w wątku pod jego odpowiedzią. Agent może korzystać z plików obsługiwanych przez model lub środowisko pracy. Odpowiedź zobaczą osoby w pokoju. Instrukcje agenta pomijają Twój profil, godziny pracy, adres e-mail i grupy.
 
@@ -1453,7 +1453,7 @@ Gdy wracasz po co najmniej ośmiu godzinach albo do co najmniej dziesięciu niep
 
 ### Agent przy pracy w pokoju { #room-work }
 
-Każdy w pokoju widzi kroki agenta podczas pracy. Linia nad polem wiadomości mówi, który agent ma pracę i którzy wymienieni w tej samej wiadomości odpowiedzą po nim. Gdy agent przekaże pracę innemu w tym samym wątku, linia za nią podąża. Każdy w pokoju może agenta **Zatrzymać** albo coś **Dopisać**, a agent przeczyta to przy następnym kroku, z imieniem osoby, która to napisała. Agent dalej pracuje z dostępem osoby, która go zapytała, a dopisanie niczego nie zatwierdza.
+Każdy w pokoju widzi kroki agenta podczas pracy. Linia nad polem wiadomości mówi, który agent ma pracę i którzy wymienieni w tej samej wiadomości odpowiedzą po nim. Gdy agent przekaże pracę innemu w tym samym wątku, linia za nią podąża. Każdy w pokoju może zatrzymać agenta przyciskiem w polu wiadomości. Agent pracuje z dostępem osoby, która go zapytała.
 
 [Rutyna](triggers.md) może publikować odpowiedzi w pokoju, na przykład plan w każdy poniedziałek rano. Wybierz pokój w polu **Napisz w pokoju**. Rutyna publikuje tam, dopóki jej twórca jest w pokoju. Jeśli ktoś inny ją zmieni, przestaje publikować.
 

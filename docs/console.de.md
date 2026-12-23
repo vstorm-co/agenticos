@@ -1,5 +1,5 @@
 ---
-source_sha: "d8a1c0bfbdcf"
+source_sha: "92d2fc2c6bfa"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1514,7 +1514,7 @@ Scheitert die Zustellung oder fehlt die Bestätigung, warten weitere Nachrichten
 
 Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen Agenten hinzufügen, die Mitglieder anzeigen und als Eigentümer die Einstellungen ändern. Bei einer Antwort auf eine ältere Nachricht sehen Sie einen Link zum Thread. Öffnen Sie ihn, um frühere Nachrichten zu laden.
 
-**Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
+**Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Ein Agent antwortet unter der Nachricht, die ihn gefragt hat, und der Thread öffnet sich für die fragende Person. Wartet der Agent auf eine Entscheidung, steht das im Raum unter der Frage. In einem Thread unter einer Frage an einen Agenten oder unter seiner Nachricht fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In jedem anderen Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
 
 Über **+**, per Drag-and-drop oder durch Einfügen hängen Sie bis zu 20 Fotos, Aufnahmen oder Dokumente an. Sie können auch Dateien ohne Text senden. Um Dateien mit einem Agenten zu teilen, wählen Sie ihn mit `@` in **derselben Nachricht** aus, auch im Thread unter seiner Antwort. Der Agent kann Dateien nutzen, die sein Modell oder seine Arbeitsumgebung unterstützt. Der Raum sieht die Antwort. Die Anweisungen enthalten weder Ihr Profil und Ihre Arbeitszeiten noch Ihre E-Mail-Adresse und Gruppen.
 
@@ -1540,7 +1540,7 @@ Kommst du nach acht Stunden oder mehr zurück, oder zu zehn oder mehr ungelesene
 
 ### Ein Agent bei der Arbeit im Raum { #room-work }
 
-Alle im Raum sehen die Schritte eines Agenten, während er arbeitet. Eine Zeile über dem Nachrichtenfeld sagt, welcher Agent die Arbeit hat und welche in derselben Nachricht genannten danach antworten. Gibt ein Agent die Arbeit im selben Thread an einen anderen weiter, folgt die Zeile ihr. Alle im Raum können den Agenten **Stoppen** oder etwas **Ergänzen**, das er beim nächsten Schritt unter dem Namen der schreibenden Person liest. Der Agent arbeitet weiter mit dem Zugriff der Person, die ihn gefragt hat, und eine Ergänzung genehmigt nichts.
+Alle im Raum sehen die Schritte eines Agenten, während er arbeitet. Eine Zeile über dem Nachrichtenfeld sagt, welcher Agent die Arbeit hat und welche in derselben Nachricht genannten danach antworten. Gibt ein Agent die Arbeit im selben Thread an einen anderen weiter, folgt die Zeile ihr. Alle im Raum können den Agenten mit der Schaltfläche im Nachrichtenfeld stoppen. Der Agent arbeitet mit dem Zugriff der Person, die ihn gefragt hat.
 
 Eine [Routine](triggers.md) kann ihre Antworten in einem Raum posten, zum Beispiel jeden Montagmorgen einen Plan. Wähle den Raum unter **In einem Raum posten**. Die Routine postet dort, solange die Person, die sie angelegt hat, im Raum ist. Bearbeitet jemand anderes die Routine, postet sie nicht mehr.
 

@@ -43,8 +43,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Come back to a room where you left off: a line marks the first message you
   have not read, and a message that names you stands out. See who has read a
   message. A typed `:)` turns into its emoji.
-- See which agent has a room's work and which answers next. Anybody in
-  the room can stop it or tell it more. An agent can put a poll under its
+- See which agent has a room's work and which answers next. Its answer
+  comes as a reply under the question. An agent can put a poll under its
   answer, and a routine can post in a room.
 - Open **Rooms** from the navigation at `/room`, apart from chats with
   agents at `/chat`. Search the list, show only open or private rooms and

@@ -607,8 +607,6 @@ export function ChatContainer({
     retryQueued,
     resumeQueued,
     sendQueuedNow,
-    canAddToTurn,
-    addToTurn,
     moveQueued,
     clearQueued,
     steers,
@@ -1162,7 +1160,7 @@ export function ChatContainer({
         onRetryQueued={retryQueued}
         onResumeQueued={resumeQueued}
         onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
-        onAddToTurn={canAddToTurn ? addToTurn : undefined}
+        askedId={inRoom ? sentTurnId : null}
         onMoveQueued={moveQueued}
         transcriptRef={transcriptRef}
         bindScroller={bindScroller}
@@ -1355,7 +1353,8 @@ interface ChatUIProps {
   onConnectionResponse?: (connected: boolean) => void;
   onStop?: () => void;
   /** Tell the agent at work in this room something, whoever asked it. */
-  onAddToTurn?: (text: string) => void;
+  /** The message this tab last sent to the room's main line, by the id it was drawn with. */
+  askedId: string | null;
   isStopping?: boolean;
   isFollowingOtherTurn?: boolean;
   canStopParked?: boolean;
@@ -1479,7 +1478,7 @@ function ChatUIContent({
   pendingConnection,
   onConnectionResponse,
   onStop,
-  onAddToTurn,
+  askedId,
   isStopping = false,
   isFollowingOtherTurn = false,
   canStopParked = false,
@@ -1689,8 +1688,11 @@ function ChatUIContent({
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
+      waiting: (runId) => pendingApproval?.runId === runId || roomWaiting?.[runId] !== undefined,
     };
   }, [
+    pendingApproval,
+    roomWaiting,
     threads,
     conversationId,
     presentIds,
@@ -1714,6 +1716,17 @@ function ChatUIContent({
     // closing the thread afterwards keeps it closed.
     setLinkedOpened(linkedMessageId);
     setOpenThread({ conversationId, rootId: linkedRoot });
+  }
+  // Whoever asked an agent reads its answer as it is written, which is under their
+  // question. Once per question, so a thread they closed stays closed.
+  const [answerOpened, setAnswerOpened] = useState<string | null>(null);
+  const answeredRoot =
+    askedId !== null && askedId !== answerOpened
+      ? transcript.find((message) => (message.renderKey ?? message.id) === askedId)?.id
+      : undefined;
+  if (answeredRoot && threads?.get(answeredRoot)?.some((reply) => reply.role === "assistant")) {
+    setAnswerOpened(askedId);
+    if (openThread === null) setOpenThread({ conversationId, rootId: answeredRoot });
   }
   const threadRoot =
     inRoom && openThread?.conversationId === conversationId
@@ -2464,16 +2477,7 @@ function ChatUIContent({
                   />
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
-                {relay && (
-                  <RoomWorkBar
-                    holder={relay.holder}
-                    next={relay.next}
-                    // Watching a turn that names no way to stop it only stops the watching.
-                    onStop={isFollowingOtherTurn ? undefined : onStop}
-                    stopping={isStopping}
-                    onAdd={onAddToTurn}
-                  />
-                )}
+                {relay && <RoomWorkBar holder={relay.holder} next={relay.next} />}
                 {/* Right over the box the reply is written in, where a messenger says it. */}
                 <TypingIndicator
                   people={typing}

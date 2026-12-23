@@ -13679,7 +13679,8 @@
       "replies": "{count, plural, =1 {1 yanıt} other {# yanıt}}",
       "lastReply": "son yanıt {time}",
       "close": "Konuyu kapat",
-      "placeholder": "Konuda yanıtla, bahsetmek için @"
+      "placeholder": "Konuda yanıtla, bahsetmek için @",
+      "waiting": "Onay bekliyor"
     }
   },
   "admin": {
@@ -29889,11 +29890,7 @@
     "work": {
       "heading": "Agent çalışıyor",
       "works": "{name} çalışıyor",
-      "then": "Sonra:",
-      "add": "Ekle",
-      "addHint": "{name} neyi dikkate almalı, yazın",
-      "send": "Gönder",
-      "stop": "Durdur"
+      "then": "Sonra:"
     },
     "call": {
       "start": "Sesli görüşme başlat",

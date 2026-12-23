@@ -3520,7 +3520,8 @@
       "replies": "{count, plural, =1 {1 câu trả lời} other {# câu trả lời}}",
       "lastReply": "lần cuối lúc {time}",
       "close": "Đóng chuỗi trả lời",
-      "placeholder": "Trả lời trong chuỗi, @ để nhắc đến"
+      "placeholder": "Trả lời trong chuỗi, @ để nhắc đến",
+      "waiting": "Đang chờ phê duyệt"
     }
   },
   "common": {
@@ -33108,11 +33109,7 @@
     "work": {
       "heading": "Agent đang làm việc",
       "works": "{name} đang làm việc",
-      "then": "Tiếp theo:",
-      "add": "Thêm",
-      "addHint": "Cho {name} biết điều cần lưu ý",
-      "send": "Gửi",
-      "stop": "Dừng"
+      "then": "Tiếp theo:"
     },
     "call": {
       "start": "Bắt đầu cuộc gọi thoại",

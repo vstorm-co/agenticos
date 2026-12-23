@@ -3547,7 +3547,8 @@
       "replies": "{count, plural, =1 {1 resposta} other {# respostas}}",
       "lastReply": "última às {time}",
       "close": "Fechar conversa",
-      "placeholder": "Responder na conversa, @ para mencionar"
+      "placeholder": "Responder na conversa, @ para mencionar",
+      "waiting": "Aguardando aprovação"
     }
   },
   "approvalFeedback": {
@@ -32992,11 +32993,7 @@
     "work": {
       "heading": "Agente a trabalhar",
       "works": "{name} está a trabalhar",
-      "then": "Depois:",
-      "add": "Acrescentar",
-      "addHint": "Diga a {name} o que deve ter em conta",
-      "send": "Enviar",
-      "stop": "Parar"
+      "then": "Depois:"
     },
     "call": {
       "start": "Iniciar chamada de voz",

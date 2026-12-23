@@ -2207,6 +2207,21 @@ async def get_message_by_id(db: AsyncSession, message_id: UUID) -> Message | Non
     return await db.get(Message, message_id)
 
 
+def room_line() -> ColumnElement[bool]:
+    """A room's main line: what is outside a thread, and each answer to it.
+
+    An agent answers under the question it was asked, so its answer is a reply. It
+    stays part of what was said in the room; what follows in the thread does not.
+    """
+    return or_(
+        Message.reply_to_message_id.is_(None),
+        exists().where(
+            AgentRun.id == Message.run_id,
+            AgentRun.room_prompt_id == Message.reply_to_message_id,
+        ),
+    )
+
+
 async def last_answer_before(
     db: AsyncSession,
     conversation_id: UUID,
@@ -2222,8 +2237,11 @@ async def last_answer_before(
         Message.ordinal < ordinal,
     )
     if in_room:
-        line = Message.reply_to_message_id == root_id
-        query = query.where(or_(line, Message.id == root_id) if root_id is not None else line)
+        query = query.where(
+            or_(Message.reply_to_message_id == root_id, Message.id == root_id)
+            if root_id is not None
+            else room_line()
+        )
     return await db.scalar(query.order_by(Message.ordinal.desc()).limit(1))
 
 
@@ -2508,8 +2526,7 @@ async def get_recent_room_messages(
 ) -> list[Message]:
     """The last `limit` messages of one line of a room, still oldest first.
 
-    With no thread, the room's own line: every message outside a thread. With
-    one, the room as it stood when the thread began, its first message included,
+    With no thread, the room's own line (`room_line`). With one, the room as it stood when the thread began, its first message included,
     then the thread's replies; later room messages and other threads are left out.
     Loaded as `get_recent_messages` loads its window, for the same history.
     """
@@ -2519,7 +2536,7 @@ async def get_recent_room_messages(
         Message.role != "system",
     )
     if thread_root_id is None:
-        query = query.where(Message.reply_to_message_id.is_(None))
+        query = query.where(room_line())
     else:
         began = (
             select(Message.ordinal)
@@ -2528,7 +2545,7 @@ async def get_recent_room_messages(
         )
         query = query.where(
             or_(
-                and_(Message.reply_to_message_id.is_(None), Message.ordinal <= began),
+                and_(room_line(), Message.ordinal <= began),
                 Message.reply_to_message_id == thread_root_id,
             )
         )

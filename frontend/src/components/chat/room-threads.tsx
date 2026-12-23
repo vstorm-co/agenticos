@@ -45,6 +45,8 @@ export interface RoomThreads {
    * that run's messages: in a room a decision is read where the agent asked for it.
    */
   approval?: (runId: string) => ReactNode;
+  /** Whether a run waits for a decision, said beside the thread it is asked in. */
+  waiting?: (runId: string) => boolean;
 }
 
 export const RoomThreadsContext = createContext<RoomThreads | null>(null);
@@ -57,6 +59,8 @@ export function useRoomThreads(): RoomThreads | null {
 /** The thread a reply under `root` is written in, and who answers it unnamed. */
 export function roomThread(root: ChatMessage): RoomThread {
   const agentId = root.role === "assistant" ? root.agentId : undefined;
+  // A question to an agent is answered under it, so what follows there is for that agent.
+  const asked = root.mentions?.find((mention) => mention.kind === "participant")?.id;
   return {
     root: {
       messageId: root.id,
@@ -65,7 +69,7 @@ export function roomThread(root: ChatMessage): RoomThread {
       sender: root.role === "user" ? root.sender : undefined,
       agentId,
     },
-    agentId,
+    agentId: agentId ?? asked,
   };
 }
 
@@ -122,6 +126,7 @@ export function ThreadLink({
   const replies = threads?.replies(message.id) ?? [];
   const open = threads?.open;
   const last = replies.at(-1)?.timestamp;
+  const waiting = replies.some((reply) => reply.runId && threads?.waiting?.(reply.runId));
   if (open === undefined || last === undefined) return null;
   return (
     // Under the message's words, beside its author's face, as a room sets it.
@@ -148,11 +153,15 @@ export function ThreadLink({
         {t("replies", { count: replies.length })}
         <ChevronRight className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
       </button>
-      <span className="text-muted-foreground tabular-nums">
-        {t("lastReply", {
-          time: last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        })}
-      </span>
+      {waiting ? (
+        <span className="text-warning-ink">{t("waiting")}</span>
+      ) : (
+        <span className="text-muted-foreground tabular-nums">
+          {t("lastReply", {
+            time: last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          })}
+        </span>
+      )}
     </div>
   );
 }

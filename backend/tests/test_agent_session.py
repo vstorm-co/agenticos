@@ -6050,6 +6050,33 @@ class TestAnsweringInARoomsThread:
         assert chat.answer.await_args.kwargs["reply_to_message_id"] == root
         assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] == root
 
+    async def test_a_question_outside_a_thread_is_answered_under_itself(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        question = uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "book it",
+            conversation_id=_CONVERSATION,
+            mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
+        )
+
+        with (
+            _chat(run) as chat,
+            patch("app.services.agent_session.room_repo.hidden_ids", AsyncMock(return_value=set())),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION, newly_created=False, message_id=question
+            )
+            await session.process_message(frame)
+
+        assert chat.answer.await_args.kwargs["reply_to_message_id"] == question
+        assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] == question
+        passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]
+        assert passed[0]["reply_to"]["message_id"] == str(question)
+
     async def test_the_next_room_agent_receives_the_question_and_its_thread(
         self,
         not_in_a_room: AsyncMock,
