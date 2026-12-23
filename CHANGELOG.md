@@ -41,6 +41,10 @@ Two things are versioned separately from this file and worth knowing about:
   else in the run already approved. The approval queue gets one entry for the
   call, not two. If an approval does not come through the approval queue, the
   run stops and its error names the capabilities that could have given it.
+- On a voice call, an approval now applies only to the agent that asked for it.
+  Before, when two agents in the call gave a tool call the same id, the caller
+  could be asked about one agent's call while the other agent's call ran on
+  the approval.
 
 ## [1.131.0] - 2026-12-21
 
