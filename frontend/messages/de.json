@@ -321,7 +321,8 @@
       "starters": "{enabled, select, false {Vorschläge ausgeblendet} other {{count, plural, =0 {Standardvorschläge} one {# erste Nachricht} other {# erste Nachrichten}}}}",
       "reviewers": "{count, plural, =0 {Keine zusätzlichen Reviewer} =1 {1 Reviewer} other {# Reviewer}}",
       "alerts": "{count, plural, =0 {Benachrichtigungen aus} =1 {1 Benachrichtigung aktiv} other {# Benachrichtigungen aktiv}}",
-      "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}"
+      "tracing": "{project, select, custom {Eigenes Projekt} other {Projekt der Installation}} · {content, select, none {Ohne Inhalte} other {Vollständige Traces}}",
+      "approvalReviewer": "{state, select, on {Gibt frei: {count, plural, =0 {noch kein Tool} =1 {1 Tool} other {# Tools}}} other {Aus}}"
     },
     "voiceUnreportedTokenUsage": "Dieser Anbieter meldet keine Tokenkosten. Anrufe mit Ausgabenlimit können nicht starten; die erfassten Audiokosten sind eine Untergrenze.",
     "accentColour": "Akzentfarbe",
@@ -1180,6 +1181,18 @@
     "reviewerWindow": "Gelesene Tokens",
     "addReviewer": "Reviewer hinzufügen",
     "removeReviewer": "Reviewer {name} entfernen",
+    "approvalReviewerTitle": "Freigabeprüfer",
+    "approvalReviewerDescription": "Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet ein zweites Modell Ihre Ja/Nein-Frage dazu. Ein Nein gibt den Aufruf frei; Ja, unsicher, ein Fehler oder zu wenig Budget überlassen ihn einer Person. Seine Aufrufe zählen zum Budget, und der Provider seines Modells erhält die Argumente jedes geprüften Aufrufs. In der Messung der Plattform ließ er mehr unsichere Aufrufe durch als die Frage an eine Person allein. Setzen Sie ihn nur ein, wo eine falsche Freigabe wenig kostet.",
+    "approvalReviewerOff": "Aus. Jeder freigabepflichtige Aufruf wartet auf eine Person.",
+    "approvalReviewerFloor": "Er gibt nur Aufrufe frei, die die Tool-Einstellungen dieses Agents anhalten. Ein Tool, das immer fragt, Zu allem fragen und Zuerst fragen in einer Routine warten weiter auf eine Person.",
+    "approvalReviewerQuestion": "Frage, auf die ein Aufruf Nein bekommen muss",
+    "approvalReviewerQuestionPlaceholder": "Könnte das etwas außerhalb des Unternehmens senden?",
+    "approvalReviewerTools": "Tools, deren Aufrufe er freigeben darf",
+    "approvalReviewerToolsHint": "Eines pro Zeile, unter dem Namen, mit dem der Agent es aufruft.",
+    "approvalReviewerConversation": "Unterhaltung lesen lassen",
+    "approvalReviewerConversationHint": "Aus: Er sieht nur den Aufruf. An: Er liest auch die letzte Unterhaltung, die auch der Provider seines Modells erhält.",
+    "addApprovalReviewer": "Freigabeprüfer hinzufügen",
+    "removeApprovalReviewer": "Freigabeprüfer entfernen",
     "codeMode": "Code-Modus",
     "codeModeHint": "Der Agent ruft seine Tools aus einem kurzen Python-Skript in einer Sandbox auf - Schleifen, Bedingungen, viele Aufrufe auf einmal - statt eines Modell-Turns pro Aufruf. Lohnt sich, um Datensätze abzuarbeiten oder über einen MCP-Server auszufächern. Tools, die eine Freigabe brauchen, bleiben normale Aufrufe.",
     "codeModeMaxCalls": "Tool-Aufrufe pro Skript",
@@ -2046,6 +2059,16 @@
       "uploadFailed": "Upload fehlgeschlagen",
       "voiceInput": "Spracheingabe",
       "voiceUnsupported": "Spracheingabe wird nur in Chrome unterstützt. Nutzen Sie Chrome für Sprache-zu-Text.",
+      "insertEmoji": "Emoji einfügen",
+      "roomFileLimit": "Bis zu 20 Dateien gleichzeitig anhängen.",
+      "deleteForMe": "Für mich löschen",
+      "deleteForEveryone": "Für alle löschen",
+      "confirmRemoval": "Nachricht und Anhänge für alle löschen? Antworten bleiben im Thread.",
+      "removed": "Nachricht gelöscht",
+      "deleteFailed": "Nachricht konnte nicht gelöscht werden",
+      "hideLinkPreview": "Linkvorschau ausblenden",
+      "linkPreview": "Linkvorschau",
+      "showLinkPreview": "Linkvorschau anzeigen",
       "addToMessage": "Zur Nachricht hinzufügen",
       "attachFileHint": "Bilder, PDFs, Tabellen und Dokumente",
       "commands": "Befehle",
@@ -2069,7 +2092,8 @@
       "attachmentReadFailed": "Konnte nicht gelesen werden",
       "waitingForAttachments": "Warten, bis die Anhänge gelesen sind",
       "shareLarge": "Große Dateien in {project} speichern? Alle mit Projektzugriff können sie lesen.",
-      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container."
+      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container.",
+      "mention": "Jemanden erwähnen"
     },
     "knowledgeBase": "Wissensdatenbank",
     "link": "Link",
@@ -2213,6 +2237,25 @@
       "searchFailed": "Die Chats konnten nicht durchsucht werden.",
       "searchMatches": "{count, plural, one {# passende Nachricht} other {# passende Nachrichten}}",
       "searchKeys": "↑ ↓ navigieren · Enter öffnen · Esc schließen",
+      "customize": {
+        "filters": "Filter",
+        "layout": "Layout",
+        "roomOrder": "Reihenfolge der Räume",
+        "name": "Name A–Z",
+        "unread": "Ungelesene zuerst",
+        "mentions": "Erwähnungen zuerst",
+        "reverse": "Name Z–A",
+        "reset": "Standardlayout wiederherstellen",
+        "above": "Über der Liste",
+        "below": "Unter der Liste",
+        "hidden": "Ausblenden",
+        "days": "Chats nach Tag gruppieren",
+        "all": "Alle Räume",
+        "pick": "Raum auswählen",
+        "introduction": "Öffnen Sie einen Raum, um Nachrichten zu lesen und Ihrem Team zu antworten.",
+        "unavailable": "Dieser Raum ist nicht verfügbar.",
+        "visibility": "Sichtbarkeit des Raums"
+      },
       "groupedView": "Chats nach Projekt gruppieren",
       "board": "Board",
       "railWaiting": "Wartet auf dich",
@@ -2628,7 +2671,13 @@
       "documentPictureFrom": "{document}, Seite {page}",
       "resultHidden": "Ergebnis verborgen",
       "hiddenFromOthers": "Vor anderen verborgen",
-      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen"
+      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen",
+      "startingPoll": "Bereitet eine Umfrage vor",
+      "startedPoll": "Umfrage vorbereitet",
+      "readingRoom": "Liest den Raum",
+      "readRoom": "Raum gelesen",
+      "openingRoomFile": "Öffnet eine Datei aus dem Raum",
+      "openedRoomFile": "Datei aus dem Raum geöffnet"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -2674,8 +2723,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} ist auch hier} other {# Personen sind mit dir hier}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}"
+      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}",
+      "agent": "Agent",
+      "answering": "{count, plural, =1 {{name} antwortet} other {{name} antworten}}",
+      "placeholder": "{name, select, none {Nachricht an den Raum, @ zum Erwähnen} other {Nachricht an #{name}, @ zum Erwähnen}}",
+      "waitsFor": "Wartet auf die Antwort von {name}.",
+      "approved": "{named, select, no {Genehmigt} other {Genehmigt von {name}}}",
+      "rejected": "{named, select, no {Abgelehnt} other {Abgelehnt von {name}}}"
     },
     "rail": {
       "label": "Zu einer Nachricht springen",
@@ -3124,6 +3178,7 @@
     "browserResize": "Breite des Seitenbereichs ändern",
     "computerLineUsed": "Hat einen Computer bedient",
     "queuedWaitingForNetwork": "Wartet auf das Netz",
+    "roomUnconfirmed": "Zustellung unbestätigt. Prüfe vor dem erneuten Senden den Raum.",
     "queuedNotSent": "Nicht gesendet: {reason}",
     "queuedRetry": "Erneut senden",
     "browserResume": "Sitzung fortsetzen",
@@ -3466,6 +3521,18 @@
       "rate": "Diese Antwort bewerten",
       "wasHelpful": "War das hilfreich?",
       "title": "Nachrichtenaktionen"
+    },
+    "sendNowNotInThread": "Eine Antwort in einem Thread wartet auf die Antwort",
+    "roomEmpty": "Hier steht noch nichts. Schreib die erste Nachricht in den Raum.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 Antwort} other {# Antworten}}",
+      "lastReply": "zuletzt um {time}",
+      "close": "Thread schließen",
+      "placeholder": "Im Thread antworten, @ zum Erwähnen",
+      "waiting": "Wartet auf Freigabe",
+      "fullScreen": "Im Vollbild öffnen",
+      "exitFullScreen": "Vollbild beenden"
     }
   },
   "approvalFeedback": {
@@ -3708,6 +3775,23 @@
         "title": "Integrationen",
         "unchecked": "noch nicht geprüft",
         "description": "Ob verbundene MCP-Server noch antworten. Einer, der still ausfällt, nimmt jedem Agent, der ihn nutzt, seine Tools."
+      },
+      "reachable": {
+        "title": "Wer erreichbar ist",
+        "description": "Wer in der Organisation jetzt erreichbar ist und wo alle anderen sind.",
+        "unit": "{count, plural, one {Person jetzt verfügbar} other {Personen jetzt verfügbar}}",
+        "nobody": "Gerade ist sonst niemand verfügbar.",
+        "empty": {
+          "title": "Nur Sie",
+          "description": "Laden Sie jemanden ein, um zu sehen, wer erreichbar ist."
+        },
+        "states": {
+          "available": "Verfügbar",
+          "meeting": "In einer Besprechung",
+          "focus": "Fokus",
+          "away": "Abwesend",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4409,6 +4493,14 @@
       "background-tasks": {
         "title": "Hintergrundthemen",
         "description": "Deine delegierten Aufgaben und Ergebnisse"
+      },
+      "rooms": {
+        "title": "Räume",
+        "description": "Ihre Räume, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.",
+        "empty": {
+          "title": "Noch keine Räume",
+          "description": "Erstellen Sie im Chat einen Raum oder treten Sie dort einem offenen bei."
+        }
       }
     },
     "edit": {
@@ -4727,6 +4819,9 @@
     "emailConfirmationRequired": "Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren. Öffnen Sie den Anmeldelink, der an sie gesendet wurde."
   },
   "files": {
+    "openFullScreen": "{name} im Vollbild öffnen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
     "couldNotBeFetched": "Diese Datei konnte nicht abgerufen werden",
     "couldNotBeRead": "Diese Datei konnte nicht gelesen werden",
     "linkedAssetFailed": "Das verknüpfte Stylesheet {path} konnte nicht geladen werden. Öffne den Quelltext, um die Datei zu prüfen.",
@@ -5753,6 +5848,7 @@
     "searchAgents": "Agenten suchen"
   },
   "nav": {
+    "rooms": "Räume",
     "developer": "Entwickler",
     "drawerMode": "Navigationsmodus",
     "explore": "Entdecken",
@@ -5840,6 +5936,8 @@
     "loadingPage": "Seite wird geöffnet",
     "tables": "Tabellen",
     "inbox": "Posteingang",
+    "unreadChats": "{count, plural, =1 {1 Chat mit neuer Antwort} other {# Chats mit neuen Antworten}}",
+    "unreadRooms": "{count, plural, =1 {1 ungelesene Nachricht} other {# ungelesene Nachrichten}}",
     "inboxCount": "{count, plural, =1 {1 wartet} other {# warten}}",
     "consoleVersion": "Konsolenversion {version}",
     "updateAvailable": "Version {version} ist verfügbar",
@@ -6011,6 +6109,10 @@
       "agent-limits": {
         "title": "Halten Sie ihn in Grenzen",
         "body": "Begrenzen Sie die Monatsausgaben und die Schritte, die ein einzelner Run gehen darf, und wählen Sie, wer erfährt, wenn der Agent an ein Limit stößt oder scheitert."
+      },
+      "agent-approval-reviewer": {
+        "title": "Ein zweites Modell einige Aufrufe freigeben lassen",
+        "body": "Aus, bis Sie ihn hinzufügen. Für die aufgeführten Tools beantwortet ein zweites Modell Ihre Risikofrage zu jedem Aufruf; ein Nein gibt ihn frei, alles andere überlässt ihn einer Person. Aufrufe, über die eine Person entscheiden muss, warten immer."
       },
       "agent-mcp": {
         "title": "Und ganze Tool-Sammlungen",
@@ -6231,6 +6333,10 @@
       "flow-chat-needs-agent": {
         "title": "Noch kein veröffentlichter Agent zum Chatten",
         "body": "Der Chat spricht mit einem veröffentlichten Agent, und Sie haben noch keinen. Wollen Sie zuerst einen bauen? Wir führen Sie hindurch, und danach können Sie zum Chat zurückkommen. Oder überspringen Sie es und sehen Sie sich den Chat vorerst an."
+      },
+      "flow-chat-room": {
+        "title": "Einen Raum erstellen",
+        "body": "Wählen Sie das Pluszeichen neben Räume. Geben Sie dem Raum einen Namen und legen Sie fest, wer beitreten darf. In privaten Räumen lesen nur eingeladene Mitglieder mit."
       },
       "flow-chat-start": {
         "title": "Eine Unterhaltung beginnen",
@@ -7245,6 +7351,10 @@
         "title": "Wählen Sie Ihre Organisation",
         "body": "Der Name zeigt die Organisation, in der Sie arbeiten. Öffnen Sie das Menü, um die Organisation zu wechseln, Organisationen zu verwalten oder eine neue anzulegen. Agents, Wissen und Aktivität folgen Ihrer Auswahl."
       },
+      "my-status": {
+        "title": "Ihr Status",
+        "body": "Öffnen Sie dieses Menü, um Fokus oder Abwesend bis zu einer Uhrzeit festzulegen, auf Wunsch mit einer kurzen Notiz. Andere sehen ihn an Ihrem Profilbild, Fokus stellt Benachrichtigungen über Erwähnungen stumm, und „Besprechungen aus meinem Kalender zeigen“ entscheidet, ob man Sie in einer Besprechung sieht."
+      },
       "workflow-run-id": {
         "title": "Diesen Run identifizieren",
         "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."
@@ -7421,6 +7531,10 @@
       "org-custom-roles-new": {
         "title": "Rolle festlegen",
         "body": "Geben Sie einen Namen ein und wählen Sie Berechtigungen bis zu Ihrem eigenen Umfang. Vor dem Speichern sehen Sie, wie viele Personen betroffen sind und welche Rechte hinzukommen oder wegfallen."
+      },
+      "chat-rooms": {
+        "title": "Räume",
+        "body": "Gespräche, die Sie mit Kolleginnen und Kollegen teilen. Öffnen Sie einen Raum oder durchsuchen Sie die offenen und treten Sie bei. Nur wer in einem Raum ist, kann ihn lesen."
       },
       "flow-app-open": {
         "title": "Mit einem privaten Entwurf beginnen",
@@ -8793,6 +8907,7 @@
       "dearestAgent": "Gibt am meisten aus",
       "decidedByStandingConsent": "im Voraus für die Unterhaltung übergangen",
       "decidedByPlan": "mit dem Plan freigegeben",
+      "decidedByReviewer": "vom Prüfer {name} genehmigt",
       "decisionApproved": "Freigegeben",
       "decisionExpired": "Abgelaufen",
       "decisionPending": "Offen",
@@ -9277,7 +9392,7 @@
       "prefArtifactShareRequestedTrigger": "Jemand bittet darum, eine Ihrer Seiten zu öffnen oder zu teilen, oder ändert die Daten, die sie zeigt.",
       "agentContext": {
         "title": "Was Ihre Agents über Sie wissen",
-        "description": "Jeder Agent liest das zu Beginn eines Gesprächs, damit Sie es im Chat nie wiederholen müssen.",
+        "description": "Jeder Agent liest das zu Beginn eines Gesprächs, damit Sie es im Chat nie wiederholen müssen. Mitglieder Ihrer Organisation sehen Ihre Rolle und Ihre Ortszeit außerdem auf Ihrer Karte.",
         "role": "Ihre Rolle",
         "rolePlaceholder": "Vertriebsleitung",
         "about": "Woran Sie arbeiten",
@@ -9937,7 +10052,8 @@
           "someone": "Jemand",
           "group": "Gruppe: {name}",
           "agent": "Agent: {name}",
-          "project": "Projekt: {name}"
+          "project": "Projekt: {name}",
+          "room": "Raum: {name}"
         },
         "records": "{count, plural, one {# Eintrag} other {# Einträge}}",
         "untitled": "Ohne Titel",
@@ -12690,6 +12806,11 @@
       "trustsAgent": "Vertraut dem Agenten",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Kontextdateien} knowledge {Wissensdatenbanken} table {Tabellen} delegate {Delegierte Agenten} remote_agent {Entfernte Agenten} platform {Plattform} mcp_account {MCP-Konten} chat_connection {Chat-Verbindungen} phone {Telefon} terminal_account {Terminal-Konten} terminal_credential {Terminal-Zugangsdaten} event_source {Ereignisquelle} other {Sonstige}}",
       "unnamed": "Nicht mehr verfügbar"
+    },
+    "roomPost": {
+      "label": "In einem Raum posten",
+      "hint": "Alle im Raum lesen die Antwort. Sie wird gepostet, solange du im Raum bist.",
+      "none": "Kein Raum"
     }
   },
   "portals": {
@@ -15529,6 +15650,11 @@
       "empty": "Keine Ergebnisse",
       "clear": "Auswahl löschen",
       "unavailable": "Nicht verfügbar"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} sieht sich diese Tabelle an} other {# Personen sehen sich diese Tabelle an}}",
+      "viewingRecord": "{count, plural, =1 {{name} sieht sich diesen Datensatz an} other {# Personen sehen sich diesen Datensatz an}}",
+      "editing": "{name} bearbeitet die Zelle {column}"
     },
     "directives": {
       "open": "Öffnen",
@@ -32108,5 +32234,261 @@
     "unexpectedEnd": "Zeile {line}, Spalte {column}: Das JSON endet zu früh. Eine Klammer oder ein Anführungszeichen ist nicht geschlossen.",
     "unexpectedCharacter": "Zeile {line}, Spalte {column}: unerwartetes Zeichen.",
     "format": "JSON formatieren"
+  },
+  "presence": {
+    "available": "Verfügbar",
+    "focus": "Fokus bis {until}",
+    "meeting": "In einer Besprechung bis {until}",
+    "away": "Abwesend bis {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Karte von {name} anzeigen",
+    "failed": "Diese Karte konnte nicht geladen werden.",
+    "localTime": "{time} Ortszeit",
+    "sharedProjects": "Gemeinsame Projekte",
+    "noSharedProjects": "Keine Projekte, an denen Sie beide arbeiten.",
+    "moreProjects": "{count, plural, one {und # weiteres} other {und # weitere}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Fokus für eine Stunde",
+    "awayTomorrow": "Abwesend bis morgen, {time}",
+    "custom": "Eigener…",
+    "clear": "Status entfernen",
+    "failed": "Ihr Status konnte nicht geändert werden.",
+    "dialogTitle": "Status festlegen",
+    "dialogDescription": "Andere sehen ihn an Ihrem Profilbild, bis er endet, auch wenn Ihre Konsole geschlossen ist.",
+    "state": "Status",
+    "focus": "Fokus",
+    "away": "Abwesend",
+    "focusMeans": "Benachrichtigungen über Erwähnungen erreichen Ihre Geräte ohne Ton.",
+    "awayMeans": "Kollegen sehen, dass Sie weg sind und wann Sie zurück sind.",
+    "until": "Bis",
+    "untilHint": "In Ihrer Zeitzone, {zone}. Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage.",
+    "text": "Was Sie gerade tun (optional)",
+    "textPlaceholder": "Ab 15 Uhr zurück",
+    "submit": "Status festlegen",
+    "problems": {
+      "invalid": "Wählen Sie ein Datum und eine Uhrzeit.",
+      "past": "Wählen Sie einen Zeitpunkt, der noch nicht vorbei ist.",
+      "focusTooLong": "Fokus dauert höchstens 24 Stunden.",
+      "awayTooLong": "Abwesend dauert höchstens 30 Tage."
+    },
+    "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
+  },
+  "rooms": {
+    "mute": "Benachrichtigungen stummschalten",
+    "unmute": "Benachrichtigungen einschalten",
+    "muted": "Benachrichtigungen stummgeschaltet",
+    "unmuted": "Benachrichtigungen eingeschaltet",
+    "mutedHere": "Benachrichtigungen stummgeschaltet",
+    "global": "Für die ganze Organisation",
+    "globalHint": "In diesem Raum sind alle aus der Organisation. Man tritt ihm mit der Organisation bei und verlässt ihn mit ihr.",
+    "events": {
+      "joined": "{names} {count, plural, one {ist beigetreten} other {sind beigetreten}}",
+      "left": "{names} {count, plural, one {hat den Raum verlassen} other {haben den Raum verlassen}}",
+      "more": "{count} weitere",
+      "somebody": "Ein ehemaliges Mitglied"
+    },
+    "created": "Raum erstellt",
+    "saved": "Raum gespeichert",
+    "membersAdded": "Personen hinzugefügt",
+    "memberRemoved": "Aus dem Raum entfernt",
+    "left": "Sie haben den Raum verlassen",
+    "heading": "Räume",
+    "browse": "Räume durchsuchen",
+    "browseHint": "Offene Räume in Ihrer Organisation. Treten Sie einem bei, um darin zu lesen und zu schreiben.",
+    "advanced": "Erweiterte Optionen",
+    "noneToJoin": "Keine offenen Räume zum Beitreten",
+    "memberCount": "{count, plural, =1 {1 Person} other {# Personen}}",
+    "join": "Beitreten",
+    "joinRoom": "{name} beitreten",
+    "unread": "{count, plural, =1 {1 ungelesene Nachricht} other {# ungelesene Nachrichten}}",
+    "unreadMentioned": "{count, plural, =1 {1 ungelesene Nachricht, sie erwähnt Sie} other {# ungelesene Nachrichten, eine erwähnt Sie}}",
+    "newRoom": "Neuer Raum",
+    "newRoomHint": "Ein Raum ist ein Gespräch, das Personen teilen. Nur wer darin ist, kann ihn lesen.",
+    "create": "Raum erstellen",
+    "name": "Name",
+    "namePlaceholder": "z. B. Launch",
+    "description": "Beschreibung",
+    "descriptionPlaceholder": "Wofür der Raum da ist",
+    "whoFindsIt": "Wer ihn finden kann",
+    "open": "Offen",
+    "private": "Privat",
+    "openHint": "Alle in der Organisation können diesen Raum finden und ihm beitreten. Lesen können ihn nur Mitglieder.",
+    "privateHint": "Nur die Personen, die Sie hinzufügen, sind in diesem Raum. Niemand sonst kann ihn finden.",
+    "people": "Personen",
+    "choosePeople": "Personen auswählen",
+    "chosen": "{count, plural, =1 {1 ausgewählt} other {# ausgewählt}}",
+    "options": "Optionen für {name}",
+    "members": "Mitglieder",
+    "membersOf": "Personen in {name}",
+    "membersHint": "Alle hier lesen den Raum. Sein Eigentümer fügt Personen hinzu und entfernt sie.",
+    "owner": "Eigentümer",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "removePerson": "{name} aus dem Raum entfernen",
+    "leave": "Raum verlassen",
+    "leaveTitle": "{name} verlassen?",
+    "leaveHint": "Sie lesen diesen Raum dann nicht mehr. Ein Eigentümer kann Sie wieder hinzufügen, und einem offenen Raum können Sie erneut beitreten.",
+    "leaveOwnerHint": "Sie lesen diesen Raum dann nicht mehr. Wer nach Ihnen als Erstes beigetreten ist, wird sein Eigentümer. Ist sonst niemand darin, wird der Raum archiviert.",
+    "settings": "Einstellungen",
+    "settingsOf": "Einstellungen von {name}",
+    "settingsHint": "Ändern Sie den Namen und die Beschreibung des Raums und wer ihn finden kann.",
+    "archive": "Raum archivieren",
+    "header": {
+      "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}",
+      "addAgent": "Agent hinzufügen"
+    },
+    "intro": {
+      "room": "Hier beginnt dieser Raum.",
+      "direct": "Hier beginnt deine Unterhaltung mit {name}."
+    },
+    "keeps": {
+      "openBoard": "Aufgabentafel öffnen",
+      "panel": "Aufgaben, Entscheidungen und Dateien",
+      "empty": {
+        "decisions": "Noch keine Entscheidungen. Halte sie über das Menü einer Nachricht fest.",
+        "pins": "Noch nichts angeheftet. Hefte eine Nachricht über ihr Menü an.",
+        "scheduled": "Keine Nachricht wartet auf den Versand."
+      },
+      "count": {
+        "pins": "{count, plural, one {# angeheftet} other {# angeheftet}}",
+        "decisions": "{count, plural, one {# Entscheidung} other {# Entscheidungen}}",
+        "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
+        "scheduled": "{count, plural, one {# geplant} other {# geplant}}"
+      },
+      "tab": {
+        "pins": "Angeheftet",
+        "decisions": "Entscheidungen",
+        "tasks": "Aufgaben",
+        "scheduled": "Geplant"
+      },
+      "by": {
+        "pin": "Angeheftet von {name}",
+        "decision": "Festgehalten von {name}"
+      },
+      "remove": "Entfernen: {text}",
+      "decided": "Entscheidung:",
+      "decision": "Entscheidung",
+      "pinned": "Angeheftet",
+      "pin": "Im Raum anheften",
+      "unpin": "Loslösen"
+    },
+    "decision": {
+      "title": "Als Entscheidung festhalten",
+      "hint": "Schreibe, was vereinbart wurde. Alle im Raum finden es später.",
+      "label": "Was vereinbart wurde",
+      "save": "Festhalten",
+      "undo": "Keine Entscheidung mehr"
+    },
+    "task": {
+      "title": "Aufgabe erstellen",
+      "hint": "Der Raum sieht, wer sie hat und wie weit sie ist.",
+      "agentHint": "Der Agent beginnt sofort, mit deinem Zugriff. Das Ergebnis prüfst du; der Raum sieht den Status.",
+      "what": "Was zu tun ist",
+      "who": "Wer es macht",
+      "people": "Personen",
+      "agents": "Agents",
+      "make": "Erstellen",
+      "has": "Bei {name}",
+      "change": "{title}: {status}. Status ändern",
+      "status": {
+        "planned": "Offen",
+        "in_progress": "In Arbeit",
+        "waiting_for_user": "Zu prüfen",
+        "blocked": "Blockiert",
+        "done": "Erledigt",
+        "cancelled": "Abgebrochen"
+      }
+    },
+    "poll": {
+      "title": "Umfrage starten",
+      "hint": "Alle im Raum stimmen ab und sehen, wer was gewählt hat.",
+      "question": "Frage",
+      "answers": "Antworten",
+      "answer": "Antwort {number}",
+      "repeated": "Zwei Antworten sind gleich.",
+      "addAnswer": "Antwort hinzufügen",
+      "allowSeveral": "Mehrere Antworten möglich",
+      "ask": "Starten",
+      "chosenBy": "{count, plural, one {# Stimme: {names}} other {# Stimmen: {names}}}",
+      "voted": "{count, plural, one {# Person hat abgestimmt} other {# Personen haben abgestimmt}}",
+      "closed": "Beendet",
+      "several": "Mehrere möglich",
+      "close": "Umfrage beenden"
+    },
+    "later": {
+      "title": "Später senden",
+      "when": "Wann",
+      "send": "Planen",
+      "scheduled": "Die Nachricht wird dann gesendet.",
+      "noFiles": "Eine Nachricht mit Dateien kann nicht später gesendet werden.",
+      "noAgents": "Ein Agent kann nicht später gefragt werden. Gib ihm eine Routine."
+    },
+    "search": {
+      "title": "{name} durchsuchen",
+      "hint": "Nachrichten und Dateien durchsuchen",
+      "nothing": "Nichts in diesem Raum gefunden.",
+      "more": "Ältere anzeigen"
+    },
+    "missed": {
+      "title": "Während du weg warst",
+      "dismiss": "Schließen",
+      "forYou": "Für dich",
+      "decided": "Entschieden",
+      "files": "Dateien",
+      "counts": "{messages, plural, one {# Nachricht} other {# Nachrichten}}{people, plural, =0 {} one { von # Person} other { von # Personen}}"
+    },
+    "work": {
+      "heading": "Agent bei der Arbeit",
+      "works": "{name} arbeitet",
+      "then": "Danach:"
+    },
+    "call": {
+      "start": "Sprachanruf starten",
+      "join": "Beitreten",
+      "in": "Sprachanruf in {name}",
+      "connecting": "Verbindung…",
+      "alone": "Warten auf andere",
+      "unreachable": "Kein Ton mit {names}. Eure Netze erreichen sich nicht; ein Administrator kann ein Anruf-Relay einrichten.",
+      "mute": "Stumm",
+      "unmute": "Ton an",
+      "notes": "Notizen",
+      "notesHint": "Was ihr vereinbart. Es bleibt als Entscheidung im Raum.",
+      "notesKept": "Notizen, als Entscheidung festgehalten",
+      "leave": "Verlassen",
+      "microphone": "Das Mikrofon ist nicht verfügbar. Erlaube es im Browser und tritt erneut bei.",
+      "dropped": "Die Verbindung zum Anruf ist abgebrochen. Tritt erneut bei.",
+      "going": "Sprachanruf läuft",
+      "over": "Sprachanruf beendet",
+      "people": "{count, plural, one {# Person spricht} other {# Personen sprechen}}",
+      "inRow": "{count, plural, one {Sprachanruf mit # Person} other {Sprachanruf mit # Personen}}",
+      "lasted": "{minutes, plural, one {# Minute} other {# Minuten}}"
+    },
+    "direct": {
+      "heading": "Direktnachrichten",
+      "nobody": "Niemand mit diesem Namen.",
+      "write": "Nachricht schreiben",
+      "between": "Nur ihr beide",
+      "range": "{from}–{to} von {total}"
+    },
+    "find": "Raum oder Person finden",
+    "newMessages": "Neu",
+    "readers": {
+      "title": "Wer hat es gelesen",
+      "hint": "Hier steht, wann jede Person den Raum zuletzt gelesen hat.",
+      "by": "Gelesen von {names}",
+      "read": "{count, plural, one {Von # Person gelesen} other {Von # Personen gelesen}}",
+      "waiting": "{count, plural, one {# Person hat es noch nicht gelesen} other {# Personen haben es noch nicht gelesen}}",
+      "lastRead": "Zuletzt hier: {when}"
+    },
+    "addRoom": "Raum hinzufügen",
+    "resizeList": "Breite der Raumliste ändern"
   }
 }

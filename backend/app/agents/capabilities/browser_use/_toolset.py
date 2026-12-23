@@ -200,6 +200,7 @@ async def _live(
             organization_id=deps.organization_id,
             agent_id=deps.agent_id,
             user_id=deps.user_id,
+            source_room_ids=deps.source_room_ids,
             remembers=signed_in,
             # A browse carrying its person's kept sign-ins is theirs to watch and
             # drive alone: the pages are their accounts, whoever else may see runs

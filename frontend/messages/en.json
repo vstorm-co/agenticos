@@ -321,7 +321,8 @@
       "starters": "{enabled, select, false {Suggestions hidden} other {{count, plural, =0 {Default suggestions} one {# first message} other {# first messages}}}}",
       "reviewers": "{count, plural, =0 {No additional reviewers} =1 {1 reviewer} other {# reviewers}}",
       "alerts": "{count, plural, =0 {Notifications off} =1 {1 notification enabled} other {# notifications enabled}}",
-      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}"
+      "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}",
+      "approvalReviewer": "{state, select, on {Approves {count, plural, =0 {no tools yet} =1 {1 tool} other {# tools}}} other {Off}}"
     },
     "voiceUnreportedTokenUsage": "This provider does not report token charges. Calls cannot start with a spending budget; recorded audio cost is a lower bound.",
     "accentColour": "Accent colour",
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens it reads",
     "addReviewer": "Add a reviewer",
     "removeReviewer": "Remove reviewer {name}",
+    "approvalReviewerTitle": "Approval reviewer",
+    "approvalReviewerDescription": "Before a call of a tool you list waits for a person, a second model answers your yes/no question about it. A no approves the call; yes, unsure, a failure or too little budget leave it for a person. Its calls count against the budget, and its model's provider receives each reviewed call's arguments. In the platform's measurement it let more unsafe calls through than asking a person alone, so use it only where a wrong approval costs little.",
+    "approvalReviewerOff": "Off. Every call that needs approval waits for a person.",
+    "approvalReviewerFloor": "It approves only calls this agent's own tool settings hold. A tool that always asks, Ask about everything and a routine's Ask first still wait for a person.",
+    "approvalReviewerQuestion": "Question a call must answer no to",
+    "approvalReviewerQuestionPlaceholder": "Could this send anything outside the company?",
+    "approvalReviewerTools": "Tools it may approve",
+    "approvalReviewerToolsHint": "One per line, by the name the agent calls it.",
+    "approvalReviewerConversation": "Let it read the conversation",
+    "approvalReviewerConversationHint": "Off, it sees only the call. On, it also reads the recent conversation, and its model's provider receives that too.",
+    "addApprovalReviewer": "Add an approval reviewer",
+    "removeApprovalReviewer": "Remove the approval reviewer",
     "codeMode": "Code mode",
     "codeModeHint": "The agent calls its tools from one short Python script in a sandbox - loops, conditions, many calls at once - instead of one model turn per call. Worth it for working through records or fanning out over an MCP server. Tools that need approval stay ordinary calls.",
     "codeModeMaxCalls": "Tool calls per script",
@@ -2050,6 +2063,16 @@
       "uploadFailed": "Upload failed",
       "voiceInput": "Voice input",
       "voiceUnsupported": "Voice input is only supported in Chrome. Use Chrome for speech-to-text.",
+      "insertEmoji": "Insert emoji",
+      "roomFileLimit": "Attach up to 20 files at once.",
+      "deleteForMe": "Delete for me",
+      "deleteForEveryone": "Delete for everyone",
+      "confirmRemoval": "Remove this message and its attachments for everyone? Replies will stay in the thread.",
+      "removed": "Message deleted",
+      "deleteFailed": "Could not delete the message",
+      "hideLinkPreview": "Hide link preview",
+      "linkPreview": "Link preview",
+      "showLinkPreview": "Show link preview",
       "addToMessage": "Add to message",
       "attachFileHint": "Images, PDFs, spreadsheets and documents",
       "commands": "Commands",
@@ -2073,7 +2096,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2217,6 +2241,25 @@
       "searchFailed": "Could not search chats.",
       "searchMatches": "{count, plural, one {# matching message} other {# matching messages}}",
       "searchKeys": "↑ ↓ to navigate · Enter to open · Esc to close",
+      "customize": {
+        "filters": "Filters",
+        "layout": "Layout",
+        "roomOrder": "Room order",
+        "name": "Name A–Z",
+        "unread": "Unread first",
+        "mentions": "Mentions first",
+        "reverse": "Name Z–A",
+        "reset": "Restore default layout",
+        "above": "Above the list",
+        "below": "Below the list",
+        "hidden": "Hidden",
+        "days": "Group chats by day",
+        "all": "All rooms",
+        "pick": "Choose a room",
+        "introduction": "Open a room to read messages and reply to your team.",
+        "unavailable": "This room is unavailable.",
+        "visibility": "Room visibility"
+      },
       "groupedView": "Group chats by project",
       "board": "Board",
       "railWaiting": "Waiting for you",
@@ -2632,7 +2675,13 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Result hidden",
       "hiddenFromOthers": "Hidden from others",
-      "resultHiddenFromOthers": "Result hidden from others"
+      "resultHiddenFromOthers": "Result hidden from others",
+      "startingPoll": "Preparing a poll",
+      "startedPoll": "Prepared a poll",
+      "readingRoom": "Reading the room",
+      "readRoom": "Read the room",
+      "openingRoomFile": "Opening a file from the room",
+      "openedRoomFile": "Opened a file from the room"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -2678,8 +2727,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room, @ to mention} other {Message #{name}, @ to mention}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -3128,6 +3182,7 @@
     "browserResize": "Resize side panel",
     "computerLineUsed": "Used a computer",
     "queuedWaitingForNetwork": "Waiting for the network",
+    "roomUnconfirmed": "Delivery unconfirmed. Check the room before sending again.",
     "queuedNotSent": "Not sent: {reason}",
     "queuedRetry": "Send again",
     "browserResume": "Resume session",
@@ -3486,6 +3541,18 @@
       "rate": "Rate this answer",
       "wasHelpful": "Was this helpful?",
       "title": "Message actions"
+    },
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
+    "roomEmpty": "Nothing here yet. Write the first message to the room.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 reply} other {# replies}}",
+      "lastReply": "last at {time}",
+      "close": "Close thread",
+      "placeholder": "Reply in the thread, @ to mention",
+      "waiting": "Waiting for approval",
+      "fullScreen": "Open full screen",
+      "exitFullScreen": "Exit full screen"
     }
   },
   "approvalFeedback": {
@@ -3728,6 +3795,23 @@
         "title": "Integrations",
         "unchecked": "not probed yet",
         "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
+      },
+      "reachable": {
+        "title": "Who can be reached",
+        "description": "Who in the organization can be reached now, and where everybody else is.",
+        "unit": "{count, plural, one {person available now} other {people available now}}",
+        "nobody": "Nobody else is available right now.",
+        "empty": {
+          "title": "Just you",
+          "description": "Invite somebody to see who can be reached."
+        },
+        "states": {
+          "available": "Available",
+          "meeting": "In a meeting",
+          "focus": "Focus",
+          "away": "Away",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4429,6 +4513,14 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
       }
     },
     "edit": {
@@ -4763,6 +4855,9 @@
     "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
+    "openFullScreen": "Open {name} full screen",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "couldNotBeFetched": "That file could not be fetched",
     "couldNotBeRead": "That file could not be read",
     "linkedAssetFailed": "Could not load the linked stylesheet {path}. Open Source to inspect the file.",
@@ -5942,6 +6037,7 @@
     "searchAgents": "Search agents"
   },
   "nav": {
+    "rooms": "Rooms",
     "developer": "Developer",
     "drawerMode": "Navigation mode",
     "explore": "Explore",
@@ -6029,6 +6125,8 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 chat with a new answer} other {# chats with new answers}}",
+    "unreadRooms": "{count, plural, =1 {1 unread message} other {# unread messages}}",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -6203,6 +6301,10 @@
       "agent-limits": {
         "title": "Keep it in bounds",
         "body": "Cap the monthly spend and the steps a single run may take, and choose who gets told when the agent hits a limit or fails."
+      },
+      "agent-approval-reviewer": {
+        "title": "Let a second model approve some calls",
+        "body": "Off unless you add it. For the tools you list, a second model answers your risk question about each call; a no approves it, anything else leaves it for a person. Calls a person must decide always wait."
       },
       "agent-mcp": {
         "title": "And whole tool sets",
@@ -6423,6 +6525,10 @@
       "flow-chat-needs-agent": {
         "title": "No published agent to chat with yet",
         "body": "Chat talks to a published agent, and you don't have one yet. Want to build one first? We'll guide you through it and you can come back to chat after. Or skip to look around chat for now."
+      },
+      "flow-chat-room": {
+        "title": "Create a room",
+        "body": "Choose + beside Rooms to name a room and choose who can join. In a private room, only invited members can read the conversation."
       },
       "flow-chat-start": {
         "title": "Start a conversation",
@@ -7437,6 +7543,10 @@
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
       },
+      "my-status": {
+        "title": "Your status",
+        "body": "Open this menu to set Focus or Away until a time, with a line of text if you like. Colleagues see it on your face, Focus keeps mention notifications quiet, and “Show meetings from my calendar” decides whether they see you in a meeting."
+      },
       "workflow-run-id": {
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
@@ -7613,6 +7723,10 @@
       "org-custom-roles-new": {
         "title": "Define a role",
         "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
+      },
+      "chat-rooms": {
+        "title": "Rooms",
+        "body": "Conversations you share with colleagues. Open a room, or browse the open ones and join. Only the people in a room read it."
       },
       "flow-app-open": {
         "title": "Start a private draft",
@@ -9627,6 +9741,7 @@
       "dearestAgent": "Spending the most",
       "decidedByStandingConsent": "waived in advance for the conversation",
       "decidedByPlan": "approved with the plan",
+      "decidedByReviewer": "approved by the reviewer {name}",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",
@@ -10111,7 +10226,7 @@
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
         "title": "What your agents know about you",
-        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat.",
+        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat. Members of your organization also see your role and your local time on your card.",
         "role": "Your role",
         "rolePlaceholder": "Head of sales",
         "about": "What you work on",
@@ -10771,7 +10886,8 @@
           "someone": "Someone",
           "group": "Group: {name}",
           "agent": "Agent: {name}",
-          "project": "Project: {name}"
+          "project": "Project: {name}",
+          "room": "Room: {name}"
         },
         "records": "{count, plural, one {# record} other {# records}}",
         "untitled": "Untitled",
@@ -12898,6 +13014,11 @@
       "trustsAgent": "Trusts agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
+    },
+    "roomPost": {
+      "label": "Post in a room",
+      "hint": "Everyone in the room reads the answer. It is posted for as long as you are in the room.",
+      "none": "No room"
     }
   },
   "portals": {
@@ -15923,6 +16044,11 @@
       "empty": "No matches",
       "clear": "Clear selection",
       "unavailable": "Unavailable"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} is viewing this table} other {# people are viewing this table}}",
+      "viewingRecord": "{count, plural, =1 {{name} is viewing this record} other {# people are viewing this record}}",
+      "editing": "{name} is editing the cell {column}"
     },
     "directives": {
       "open": "Open",
@@ -32794,5 +32920,261 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "meeting": "In a meeting until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Show {name}'s card",
+    "failed": "Could not load this card.",
+    "localTime": "{time} local time",
+    "sharedProjects": "Projects you share",
+    "noSharedProjects": "No projects you both work in.",
+    "moreProjects": "{count, plural, other {and # more}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus for an hour",
+    "awayTomorrow": "Away until {time} tomorrow",
+    "custom": "Custom…",
+    "clear": "Clear status",
+    "failed": "Could not change your status.",
+    "dialogTitle": "Set a status",
+    "dialogDescription": "Colleagues see it on your face until it ends, whether or not you have the console open.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Away",
+    "focusMeans": "Mention notifications reach your devices without a sound.",
+    "awayMeans": "Colleagues see that you are out and when you are back.",
+    "until": "Until",
+    "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
+    "text": "What you are doing (optional)",
+    "textPlaceholder": "Back at 3",
+    "submit": "Set status",
+    "problems": {
+      "invalid": "Choose a date and a time.",
+      "past": "Choose a time that has not passed yet.",
+      "focusTooLong": "Focus lasts at most 24 hours.",
+      "awayTooLong": "Away lasts at most 30 days."
+    },
+    "calendarMeetings": "Show meetings from my calendar"
+  },
+  "rooms": {
+    "mute": "Mute notifications",
+    "unmute": "Turn notifications on",
+    "muted": "Notifications muted",
+    "unmuted": "Notifications on",
+    "mutedHere": "Notifications muted",
+    "global": "Everybody in the organization",
+    "globalHint": "Everybody in the organization is in this room. People join it with the organization and leave with it.",
+    "events": {
+      "joined": "{names} {count, plural, one {joined} other {joined}}",
+      "left": "{names} {count, plural, one {left} other {left}}",
+      "more": "{count} more",
+      "somebody": "A former member"
+    },
+    "created": "Room created",
+    "saved": "Room saved",
+    "membersAdded": "People added",
+    "memberRemoved": "Removed from the room",
+    "left": "You left the room",
+    "heading": "Rooms",
+    "browse": "Browse rooms",
+    "browseHint": "Open rooms in your organization. Join one to read and write in it.",
+    "advanced": "Advanced options",
+    "noneToJoin": "No open rooms to join",
+    "memberCount": "{count, plural, =1 {1 person} other {# people}}",
+    "join": "Join",
+    "joinRoom": "Join {name}",
+    "unread": "{count, plural, =1 {1 unread message} other {# unread messages}}",
+    "unreadMentioned": "{count, plural, =1 {1 unread message, it mentions you} other {# unread messages, one mentions you}}",
+    "newRoom": "New room",
+    "newRoomHint": "A room is a conversation people share. Only the people in it read it.",
+    "create": "Create room",
+    "name": "Name",
+    "namePlaceholder": "e.g. Launch",
+    "description": "Description",
+    "descriptionPlaceholder": "What the room is for",
+    "whoFindsIt": "Who can find it",
+    "open": "Open",
+    "private": "Private",
+    "openHint": "Anyone in the organization can find this room and join it. Only members read it.",
+    "privateHint": "Only the people you add are in this room. Nobody else can find it.",
+    "people": "People",
+    "choosePeople": "Choose people",
+    "chosen": "{count, plural, =1 {1 chosen} other {# chosen}}",
+    "options": "Options for {name}",
+    "members": "Members",
+    "membersOf": "People in {name}",
+    "membersHint": "Everyone here reads the room. Its owner adds and removes people.",
+    "owner": "Owner",
+    "add": "Add",
+    "remove": "Remove",
+    "removePerson": "Remove {name} from the room",
+    "leave": "Leave room",
+    "leaveTitle": "Leave {name}?",
+    "leaveHint": "You stop reading this room. An owner can add you again, or you can join it again if it is open.",
+    "leaveOwnerHint": "You stop reading this room. The person who joined first after you becomes its owner. If nobody else is in it, the room is archived.",
+    "settings": "Settings",
+    "settingsOf": "{name} settings",
+    "settingsHint": "Change the room's name, description and who can find it.",
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    },
+    "intro": {
+      "room": "This is where the room begins.",
+      "direct": "This is where your conversation with {name} begins."
+    },
+    "keeps": {
+      "openBoard": "Open the task board",
+      "panel": "Tasks, decisions and files",
+      "empty": {
+        "decisions": "Nothing decided yet. Keep a decision from a message's menu.",
+        "pins": "Nothing pinned yet. Pin a message from its menu.",
+        "scheduled": "Nothing waits to be sent."
+      },
+      "count": {
+        "pins": "{count, plural, one {# pinned} other {# pinned}}",
+        "decisions": "{count, plural, one {# decision} other {# decisions}}",
+        "tasks": "{count, plural, one {# task} other {# tasks}}",
+        "scheduled": "{count, plural, one {# to send} other {# to send}}"
+      },
+      "tab": {
+        "pins": "Pinned",
+        "decisions": "Decisions",
+        "tasks": "Tasks",
+        "scheduled": "To send"
+      },
+      "by": {
+        "pin": "Pinned by {name}",
+        "decision": "Kept by {name}"
+      },
+      "remove": "Remove: {text}",
+      "decided": "Decision:",
+      "decision": "Decision",
+      "pinned": "Pinned",
+      "pin": "Pin in the room",
+      "unpin": "Unpin"
+    },
+    "decision": {
+      "title": "Keep as a decision",
+      "hint": "Write what was agreed. Everyone in the room can find it later.",
+      "label": "What was agreed",
+      "save": "Keep",
+      "undo": "Not a decision any more"
+    },
+    "task": {
+      "title": "Make a task",
+      "hint": "The room sees who has it and where it stands.",
+      "agentHint": "The agent starts now, with your access. Its result comes to you to review; the room sees the status.",
+      "what": "What to do",
+      "who": "Who does it",
+      "people": "People",
+      "agents": "Agents",
+      "make": "Make task",
+      "has": "With {name}",
+      "change": "{title}: {status}. Change status",
+      "status": {
+        "planned": "To do",
+        "in_progress": "In progress",
+        "waiting_for_user": "To review",
+        "blocked": "Blocked",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      }
+    },
+    "poll": {
+      "title": "Start a poll",
+      "hint": "Everyone in the room votes and sees who chose what.",
+      "question": "Question",
+      "answers": "Answers",
+      "answer": "Answer {number}",
+      "repeated": "Two answers are the same.",
+      "addAnswer": "Add an answer",
+      "allowSeveral": "People may choose several answers",
+      "ask": "Start poll",
+      "chosenBy": "{count, plural, one {# vote: {names}} other {# votes: {names}}}",
+      "voted": "{count, plural, one {# person voted} other {# people voted}}",
+      "closed": "Closed",
+      "several": "Several answers allowed",
+      "close": "End poll"
+    },
+    "later": {
+      "title": "Send later",
+      "when": "When",
+      "send": "Schedule",
+      "scheduled": "The message will be sent then.",
+      "noFiles": "A message with files cannot be sent later.",
+      "noAgents": "An agent cannot be asked later. Give it a routine instead."
+    },
+    "search": {
+      "title": "Search {name}",
+      "hint": "Search messages and files",
+      "nothing": "Nothing found in this room.",
+      "more": "Show older"
+    },
+    "missed": {
+      "title": "While you were away",
+      "dismiss": "Close",
+      "forYou": "For you",
+      "decided": "Decided",
+      "files": "Files",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { from # person} other { from # people}}"
+    },
+    "work": {
+      "heading": "Agent at work",
+      "works": "{name} is working",
+      "then": "Then:"
+    },
+    "call": {
+      "start": "Start a voice call",
+      "join": "Join",
+      "in": "Voice call in {name}",
+      "connecting": "Connecting…",
+      "alone": "Waiting for others",
+      "unreachable": "No sound with {names}. Your networks cannot reach each other; an administrator can set up a call relay.",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "notes": "Notes",
+      "notesHint": "What you agree. It stays in the room as a decision.",
+      "notesKept": "Notes, kept as a decision",
+      "leave": "Leave",
+      "microphone": "The microphone is not available. Allow it in the browser and join again.",
+      "dropped": "The call's connection was lost. Join again.",
+      "going": "Voice call in progress",
+      "over": "Voice call ended",
+      "people": "{count, plural, one {# person talking} other {# people talking}}",
+      "inRow": "{count, plural, one {Voice call with # person} other {Voice call with # people}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
+    },
+    "direct": {
+      "heading": "Direct messages",
+      "nobody": "Nobody by that name.",
+      "write": "Message",
+      "between": "Only the two of you",
+      "range": "{from}–{to} of {total}"
+    },
+    "find": "Find a room or a person",
+    "newMessages": "New",
+    "readers": {
+      "title": "Who read it",
+      "hint": "The room shows when each person last read it.",
+      "by": "Read by {names}",
+      "read": "{count, plural, one {Read by # person} other {Read by # people}}",
+      "waiting": "{count, plural, one {# person has not read it yet} other {# people have not read it yet}}",
+      "lastRead": "Last here {when}"
+    },
+    "addRoom": "Add a room",
+    "resizeList": "Resize the room list"
   }
 }

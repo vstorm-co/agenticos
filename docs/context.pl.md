@@ -1,5 +1,5 @@
 ---
-source_sha: "1df1236bec81"
+source_sha: "c1cc038d6618"
 ---
 
 # Pliki kontekstowe { #context-files }
@@ -42,6 +42,8 @@ treść.
 ## Dwa tryby, a różnica między nimi to koszt { #two-modes-and-the-difference-is-cost }
 
 Każde przypięcie pliku ma tryb w ustawieniach capability **Context** agenta. Ten sam wspólny plik można wstrzykiwać u jednego agenta, udostępniać na żądanie u drugiego lub wyłączyć u trzeciego.
+
+W pokojach agent i jego pomocnicy mogą korzystać z przypisanych plików kontekstu tylko na żądanie. Nawet pliki z ustawieniem `inject` nie trafiają do początkowych instrukcji. Udostępnienie listy nazw i opisów oraz każdy odczyt pliku wymagają osobnej zgody uprawnionego członka pokoju. Jeśli agent ma wyłączone narzędzie odczytu, pliki te są w pokoju niedostępne.
 
 === "`inject` — zawsze obecny"
 

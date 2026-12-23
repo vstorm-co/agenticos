@@ -53,6 +53,7 @@ from app.services.artifact_scan import scan_off_loop, skill_parts
 from app.services.authz import PrincipalService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.skill_versions import SkillVersionService, manifest_of
 from app.services.skill_workspace import SkillChange
 from app.services.skills import SkillService, SkillUpload
@@ -171,7 +172,7 @@ class SkillProposalService:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return []
         proposals = await skill_proposal_repo.list_for_organization(
-            self.db, organization_id=ctx.organization_id, status=status
+            self.db, organization_id=ctx.organization_id, status=status, reader_id=ctx.user_id
         )
         skills = await skill_repo.get_many(
             self.db,
@@ -288,7 +289,11 @@ class SkillProposalService:
         proposal = await skill_proposal_repo.get(
             self.db, proposal_id, organization_id=ctx.organization_id
         )
-        if proposal is None or not await self._may_decide(ctx, proposal):
+        if (
+            proposal is None
+            or not await self._may_decide(ctx, proposal)
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
+        ):
             raise NotFoundError(
                 message="Skill change not found", details={"proposal_id": str(proposal_id)}
             )

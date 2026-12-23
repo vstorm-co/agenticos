@@ -5,11 +5,16 @@ import { useTranslations } from "next-intl";
 import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
-import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
+import {
+  ChatWorkspaceBoundary,
+  isRoomPanel,
+  useRequiredChatWorkspace,
+  type RoomPanel,
+} from "./chat-workspace-context";
 import { ChatWorkspaceTabs, WORKSPACE_RAIL } from "./chat-workspace-tabs";
 
 interface FrameProps {
-  panel?: "browser" | "desktop" | "files" | "apps";
+  panel?: "browser" | "desktop" | "files" | "apps" | RoomPanel;
   environment?: boolean;
   contained?: boolean;
   children: ReactNode;
@@ -31,6 +36,7 @@ function Frame({
   environment = false,
 }: FrameProps) {
   const t = useTranslations("chat");
+  const keeps = useTranslations("rooms.keeps.tab");
   const ownId = useId();
   const panel = useRef<HTMLElement>(null);
   const workspace = useRequiredChatWorkspace();
@@ -51,15 +57,19 @@ function Frame({
       ref={panel}
       id={id}
       role={workspace.shared ? "tabpanel" : undefined}
-      aria-label={t(
-        kind === "browser"
-          ? "browserHeading"
-          : kind === "desktop"
-            ? "environmentView.desktopTitle"
-            : kind === "apps"
-              ? "workspace.apps"
-              : "files.title",
-      )}
+      aria-label={
+        isRoomPanel(kind)
+          ? keeps(kind)
+          : t(
+              kind === "browser"
+                ? "browserHeading"
+                : kind === "desktop"
+                  ? "environmentView.desktopTitle"
+                  : kind === "apps"
+                    ? "workspace.apps"
+                    : "files.title",
+            )
+      }
       aria-labelledby={workspace.shared ? `${workspace.id}-tab-${kind}` : undefined}
       inert={!visible}
       data-workspace-panel={kind}

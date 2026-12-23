@@ -351,8 +351,8 @@ test("phone member actions stay in view and removal waits for confirmation", asy
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 740 });
       for (const control of controls) {
-        const bounds = await control.boundingBox();
-        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+        // The text is present while the sheet is still sliding into view.
+        await expect(control).toBeInViewport({ ratio: 1 });
         await expectTouchTarget(control);
       }
     }

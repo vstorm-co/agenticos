@@ -1,5 +1,5 @@
 ---
-source_sha: "faf2351b9f5f"
+source_sha: "3b4e0522d3e7"
 ---
 
 # Bezpieczeństwo { #security }
@@ -35,6 +35,7 @@ danych.
 | Przeglądarka ↔ provider realtime ([rozmowa głosowa](voice.md) przez WebRTC) | Dźwięk z mikrofonu rozmówcy i wypowiedziana odpowiedź agenta | Nie — przeglądarka nie trzyma żadnego poświadczenia providera: serwer odpowiada na jej ofertę SDP, oferta otwierająca kanał danych jest odrzucana, a sekret klienta nigdy nie jest wydawany. Narzędzia, zatwierdzenia i transkrypcje działają na połączeniu sideband serwera |
 | Worker → konektory (Google Drive, S3, …) | Poświadczenia odpieczętowane z vaultu, pobrane dokumenty | Nie — poświadczenie konektora to sekret w vault wskazywany po id |
 | Wizualizacja albo aplikacja → konsola | Prośba o otwarcie linku albo o wysłanie wiadomości follow-up w imieniu osoby | Nie — strona to skrypt napisany przez model, który mógł przeczytać wrogie treści. Link otwiera się, a follow-up jest wysyłany, dopiero gdy człowiek go przeczyta i kliknie, we własnym DOM konsoli; follow-up, za którym nie stoi interakcja użytkownika, jest odrzucany |
+| Członkowie pokoju → agent, o którego zapytał jeden z nich ([pokoje](#rooms)) | Ich wiadomości w pokoju, które model czyta jako kontekst | Nie — słowa innego członka są cytowane pod jego imieniem i nigdy nie są traktowane jak polecenia; run działa z uprawnieniami osoby, która zapytała |
 | Worker → publiczne strony internetowe (konektor `web`) | Żądania GET o strony, sitemapy i robots.txt; bez poświadczenia | Nie — początkowy adres URL wpisuje tenant, a każdy kolejny link wybiera strona, więc każde żądanie i przekierowanie przechodzi sprawdzenie SSRF, jest wysyłane na sprawdzony adres (`app/core/pinned_http.py`) i pozostaje na jednym hoście. Startowy URL na hoście, który operator wpisał do `OUTBOUND_PRIVATE_ALLOWLIST`, może sięgnąć do tego hosta z listy; publiczny startowy URL nigdy |
 
 Władza wewnątrz tenanta nigdy nie jest nazwą roli na route'cie: to wiersz
@@ -140,6 +141,7 @@ dalej, bo usunięcie konta kolegi nie może usunąć agenta, od którego zależy
 | `browser_profiles` | Odwołania do rodziców stają się `NULL`; potwierdzenie do ponowień pozostaje do usunięcia zaszyfrowanego profilu zdalnego | Bez klucza szyfrowania i stanu uwierzytelnienia przeglądarki | Prywatne klucze są związane z pierwotną osobą i zakresem logicznym; usunięcie właściciela nie przekazuje ich zespołowi |
 | `api_keys`, `oauth_grants` | Kaskada, razem z kodami i tokenami, na które wymieniono zgodę | Klucze, które wydali, i klienci, którym pozwolili działać w ich imieniu: nazwa, prefiks, uprawnienia i daty — nigdy klucz, hash ani token | Poświadczenie działające w ich imieniu to ich dane; własne klucze asystenta wydawane przez platformę na jeden przebieg nie są wymieniane |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskada | Układy i skróty | Ustawienia osobiste, dla nikogo innego bez znaczenia |
+| `user_statuses` | Kaskada | Tak | Status, który ustawili sami o sobie |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Czyszczone jawnie**, pod blokadą, którą bierze też równoległy zapis | Tak | Klucz jako łańcuch znaków bez klucza obcego: nic nie kaskadowało, więc każda notatka przeżywała konto — a run zapisujący notatkę w trakcie usuwania odtworzyłby ją |
 | `agent_workspaces` (`scope = user`) | **Czyszczone jawnie** | Nie | `owner_ref` jest łańcuchem znaków z tego samego powodu co `owner_key`, więc nie podąża za nim żadna kaskada, a workspace oparty o stan trzyma same pliki |
 | `organization_members` | Kaskada | Do których organizacji, jako kto, od kiedy | Wiersz wskazujący wprost na tę osobę, widoczny już dla administratora |
@@ -371,6 +373,35 @@ wiedzy: to problem zdezorientowanego zastępcy (confused deputy).
   mogą zapisać przeglądu. Klucz wydany przez twórcę z `personal:consent` może kazać
   narzędziom pytać, wyłączyć je lub pozwolić działać odczytom; pozwolenie zmianom na
   działanie bez pytania lub zaufanie agentowi wymaga sesji konsoli twórcy.
+
+## Pokój, w którym rozmawiają ludzie i agenci { #rooms }
+
+[Pokój](console.md#rooms) to rozmowa, którą dzieli kilka osób, a agent odpowiada
+w nim, gdy ktoś go nazwie. Wynikają z tego dwa zagrożenia: ktoś spoza pokoju go
+czyta albo tekst jednego członka steruje agentem, o którego zapytał inny członek.
+Platforma odpowiada na każde z nich:
+
+- **Pokój czytają tylko jego członkowie.** Członkostwo jest sprawdzane przed każdą
+  inną drogą do rozmowy, więc udostępnienie, projekt ani `runs:view` nie sięgają
+  żadnego pokoju. Właściciel lub admin spoza prywatnego pokoju nie otworzy go ani
+  nie dowie się, że istnieje. Osoba usunięta, gdy pokój jest otwarty, przestaje
+  dostawać jego wiadomości przy następnym zdarzeniu.
+- **Run należy do osoby, która zapytała.** Używa jej dostępu i budżetów. Wiadomości
+  innych członków trafiają do modelu jako cytaty pod ich imionami, jako kontekst,
+  a nigdy jako polecenia, więc ich tekst nie doda narzędzia, nie zmieni celu ani nie
+  pominie zatwierdzenia.
+- **Run nie zachowuje niczego osobistego.** Pamięta pokój, a nie osobę, nie używa
+  pamięci, kont osobistych ani zalogowanej przeglądarki pytającego i pracuje w
+  sandboxie, który trwa jeden run. Każda zmiana na platformie czeka na
+  [zatwierdzenie](governance.md#approvals) pytającego, a na każde inne wywołanie,
+  które pyta, odpowiada ktoś, kto może decydować o zatwierdzeniach; każdy członek
+  widzi, na co czeka agent.
+- **Organizacja ogranicza liczbę agentów.** Pokój nie przyjmie więcej agentów niż
+  `max_agents_per_chat`, niezależnie od tego, ilu członków pyta.
+
+Luka: pamięć agentów pokoju nie jest usuwana, gdy pokój zostaje zarchiwizowany lub
+usunięty. Pokoje są usuwane razem z innymi rozmowami organizacji po okresie
+retencji.
 
 ## Uprawnienia instrukcji { #instruction-authority }
 

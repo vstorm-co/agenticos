@@ -198,6 +198,14 @@ describe("the query key factory", () => {
     );
   });
 
+  it("keys rooms per organization, and a room's members under every room", () => {
+    // A room list served from another organization's cache names rooms the reader
+    // cannot open; invalidating `all` must still reach every member list.
+    expect(qk.rooms.list("org-a")).not.toEqual(qk.rooms.list("org-b"));
+    expect(qk.rooms.members("r-1", "org-a").slice(0, 1)).toEqual(qk.rooms.all());
+    expect(qk.rooms.list("org-a").slice(0, 1)).toEqual(qk.rooms.all());
+  });
+
   it("separates one tenant's cache from another's", () => {
     // Sharing a key serves the second tenant the first one's rows out of the cache
     // while its own request is still in flight - a leak that looks like a delay.

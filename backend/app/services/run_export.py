@@ -228,8 +228,8 @@ class RunExportService:
     ) -> ExportResult:
         """The approvals record as CSV, over exactly the rows `GET /approvals` lists.
 
-        Gated on `approvals:decide` at the route, which is organization-wide, so
-        there is no `Scope.OWN` floor to apply - an approver sees the whole queue.
+        The route checks organization-wide approval rights. Room calls also
+        require current membership, just as on the queue.
         The two emails are kept because the queue already resolves them on screen. A
         chat stranger's call leaves them empty and fills the `asked_in_chat_*`
         columns instead: the publisher the run ran as did not ask.
@@ -239,6 +239,7 @@ class RunExportService:
         items, total = await agent_run_repo.list_approvals(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             filters=filters,
             oldest_first=oldest_first,
             skip=0,

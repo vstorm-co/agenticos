@@ -54,6 +54,7 @@ from app.repositories import (
 from app.schemas.dataset import DatasetCreate
 from app.schemas.eval_run import CriterionMoveRead, FamilyMoveRead
 from app.schemas.resource_usage import ProposalDecision
+from app.schemas.room import RoomCreate
 from app.schemas.skill_check import (
     CandidateText,
     SkillCheckApply,
@@ -68,6 +69,7 @@ from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import MIN_HOLDOUT_CASES
+from app.services.room import RoomService
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_check import SkillCheckService
 from app.services.skill_proposal import SkillProposalService
@@ -1382,6 +1384,41 @@ class TestAStageThatCannotMeasure:
 
 
 class TestNothingToRun:
+    @pytest.mark.security
+    async def test_leaving_a_room_hides_its_candidate_and_prevents_applying_it(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        lab = await _lab(db)
+        FakeEvals().install(monkeypatch)
+        rooms = RoomService(db)
+        room = await rooms.create(lab.ctx, RoomCreate(name="Cases", visibility="private"))
+        assert lab.skill.latest_version_id is not None
+        empty = await SkillVersionService(db).create_fork(
+            lab.ctx,
+            lab.skill.id,
+            SkillForkCreate(name="unread", from_version_id=lab.skill.latest_version_id),
+        )
+        service = SkillCheckService(db)
+        candidate = CandidateText(
+            description="Private findings",
+            content=NEW.content,
+            manifest_metadata={"license": "MIT"},
+        )
+        check = await service.start(
+            lab.ctx,
+            lab.skill.id,
+            _start(fork_id=empty.id).model_copy(update={"candidate": candidate}),
+            source_room_ids=[room.id],
+        )
+        assert check.candidate == candidate and not check.text_hidden
+        await rooms.leave(lab.ctx, room.id)
+        hidden = await service.read(lab.ctx, lab.skill.id, check.id)
+        assert hidden.text_hidden and hidden.candidate.content == ""
+        assert hidden.candidate.description == lab.skill.description
+        assert hidden.candidate.manifest_metadata is None
+        with pytest.raises(NotFoundError, match="Check not found"):
+            await service.apply(lab.ctx, lab.skill.id, check.id, SkillCheckApply())
+
     async def test_a_line_nobody_reads_passes_at_once_and_applies(self, db, monkeypatch):
         lab = await _lab(db)
         evals = FakeEvals()

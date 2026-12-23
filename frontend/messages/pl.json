@@ -286,6 +286,7 @@
     "searchAgents": "Szukaj agentów"
   },
   "nav": {
+    "rooms": "Pokoje",
     "developer": "Deweloper",
     "drawerMode": "Tryb nawigacji",
     "explore": "Odkrywaj",
@@ -373,6 +374,8 @@
     "loadingPage": "Otwieranie strony",
     "tables": "Tabele",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 czat z nową odpowiedzią} few {# czaty z nową odpowiedzią} many {# czatów z nową odpowiedzią} other {# czatu z nową odpowiedzią}}",
+    "unreadRooms": "{count, plural, =1 {1 nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanej wiadomości}}",
     "inboxCount": "{count, plural, =1 {1 czeka} few {# czekają} many {# czeka} other {# czeka}}",
     "blobby": "Blobby",
     "desktopApp": "Aplikacja desktopowa",
@@ -999,6 +1002,16 @@
       "uploadFailed": "Wgrywanie nie powiodło się",
       "voiceInput": "Wprowadzanie głosem",
       "voiceUnsupported": "Wprowadzanie głosem działa tylko w Chrome. Użyj Chrome do zamiany mowy na tekst.",
+      "insertEmoji": "Wstaw emoji",
+      "roomFileLimit": "Możesz dodać do 20 plików naraz.",
+      "deleteForMe": "Usuń u mnie",
+      "deleteForEveryone": "Usuń u wszystkich",
+      "confirmRemoval": "Usunąć wiadomość i jej załączniki u wszystkich? Odpowiedzi pozostaną w wątku.",
+      "removed": "Wiadomość usunięta",
+      "deleteFailed": "Nie udało się usunąć wiadomości",
+      "hideLinkPreview": "Ukryj podgląd linku",
+      "linkPreview": "Podgląd linku",
+      "showLinkPreview": "Pokaż podgląd linku",
       "addToMessage": "Dodaj do wiadomości",
       "attachFileHint": "Obrazy, PDF-y, arkusze i dokumenty",
       "commands": "Komendy",
@@ -1022,7 +1035,8 @@
       "attachmentReadFailed": "Nie udało się przeczytać",
       "waitingForAttachments": "Czekam na przeczytanie załączników",
       "shareLarge": "Zapisać duże pliki w projekcie {project}? Będą dostępne dla wszystkich osób z dostępem do projektu.",
-      "containerDrop": "Pliki powyżej 100 MiB trafią do kontenera sandboxd."
+      "containerDrop": "Pliki powyżej 100 MiB trafią do kontenera sandboxd.",
+      "mention": "Wspomnij kogoś"
     },
     "knowledgeBase": "Baza wiedzy",
     "link": "Link",
@@ -1165,6 +1179,25 @@
       "searchFailed": "Nie udało się przeszukać czatów.",
       "searchMatches": "{count, plural, one {# pasująca wiadomość} few {# pasujące wiadomości} many {# pasujących wiadomości} other {# pasującej wiadomości}}",
       "searchKeys": "↑ ↓ nawigacja · Enter otwiera · Esc zamyka",
+      "customize": {
+        "filters": "Filtry",
+        "layout": "Układ",
+        "roomOrder": "Kolejność pokoi",
+        "name": "Nazwa A–Z",
+        "unread": "Najpierw nieprzeczytane",
+        "mentions": "Najpierw wzmianki",
+        "reverse": "Nazwa Z–A",
+        "reset": "Przywróć domyślny układ",
+        "above": "Nad listą",
+        "below": "Pod listą",
+        "hidden": "Ukryj",
+        "days": "Grupuj czaty według dni",
+        "all": "Wszystkie pokoje",
+        "pick": "Wybierz pokój",
+        "introduction": "Otwórz pokój, żeby przeczytać wiadomości i porozmawiać z zespołem.",
+        "unavailable": "Ten pokój jest niedostępny.",
+        "visibility": "Widoczność pokoju"
+      },
       "groupedView": "Grupuj chaty według projektu",
       "board": "Tablica",
       "railWaiting": "Czeka na Ciebie",
@@ -1580,7 +1613,13 @@
       "documentPictureFrom": "{document}, strona {page}",
       "resultHidden": "Wynik ukryty",
       "hiddenFromOthers": "Ukryte przed innymi",
-      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi",
+      "startingPoll": "Przygotowuje głosowanie",
+      "startedPoll": "Przygotował głosowanie",
+      "readingRoom": "Czyta pokój",
+      "readRoom": "Przeczytano pokój",
+      "openingRoomFile": "Otwiera plik z pokoju",
+      "openedRoomFile": "Otwarto plik z pokoju"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1626,8 +1665,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} też tu jest} few {# osoby są tu z tobą} many {# osób jest tu z tobą} other {# osoby są tu z tobą}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} pisze} other {{name} piszą}}"
+      "typing": "{count, plural, =1 {{name} pisze} other {{name} piszą}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} odpowiada} other {{name} odpowiadają}}",
+      "placeholder": "{name, select, none {Napisz wiadomość, oznacz przez @} other {Napisz w „{name}”, oznacz przez @}}",
+      "waitsFor": "Czeka na odpowiedź: {name}.",
+      "approved": "{named, select, no {Zatwierdzone} other {Zatwierdzone przez: {name}}}",
+      "rejected": "{named, select, no {Odrzucone} other {Odrzucone przez: {name}}}"
     },
     "rail": {
       "label": "Przejdź do wiadomości",
@@ -2076,6 +2120,7 @@
     "browserResize": "Zmień szerokość panelu bocznego",
     "computerLineUsed": "Korzystał z komputera",
     "queuedWaitingForNetwork": "Czeka na sieć",
+    "roomUnconfirmed": "Nie udało się potwierdzić dostarczenia. Sprawdź pokój przed ponownym wysłaniem.",
     "queuedNotSent": "Nie wysłano: {reason}",
     "queuedRetry": "Wyślij ponownie",
     "browserResume": "Wznów sesję",
@@ -2434,6 +2479,18 @@
       "rate": "Oceń tę odpowiedź",
       "wasHelpful": "Czy to pomogło?",
       "title": "Akcje wiadomości"
+    },
+    "sendNowNotInThread": "Wiadomość w wątku czeka na odpowiedź",
+    "roomEmpty": "Napisz pierwszą wiadomość w tym pokoju.",
+    "thread": {
+      "title": "Wątek",
+      "replies": "{count, plural, =1 {1 odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+      "lastReply": "ostatnia o {time}",
+      "close": "Zamknij wątek",
+      "placeholder": "Odpowiedz w wątku, oznacz przez @",
+      "waiting": "Oczekuje na zatwierdzenie",
+      "fullScreen": "Otwórz na pełnym ekranie",
+      "exitFullScreen": "Zamknij pełny ekran"
     }
   },
   "errors": {
@@ -4424,6 +4481,7 @@
       "dearestAgent": "Wydaje najwięcej",
       "decidedByStandingConsent": "pominięte z góry dla konwersacji",
       "decidedByPlan": "zatwierdzone razem z planem",
+      "decidedByReviewer": "zatwierdzone przez recenzenta {name}",
       "decisionApproved": "Zatwierdzono",
       "decisionExpired": "Wygasło",
       "decisionPending": "Oczekuje",
@@ -4907,7 +4965,7 @@
       "prefMcpServerRecoveredTrigger": "Serwer, który przestał odpowiadać, wrócił, a agenci, którzy z niego korzystają, znów mają jego narzędzia.",
       "agentContext": {
         "title": "Co twoi agenci o tobie wiedzą",
-        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie.",
+        "description": "Każdy agent czyta to na początku rozmowy, więc nie musisz tego powtarzać w czacie. Członkowie Twojej organizacji widzą też Twoją rolę i lokalną godzinę na Twojej karcie.",
         "role": "Twoja rola",
         "rolePlaceholder": "Szef sprzedaży",
         "about": "Nad czym pracujesz",
@@ -5240,7 +5298,8 @@
           "someone": "Ktoś",
           "group": "Grupa: {name}",
           "agent": "Agent: {name}",
-          "project": "Projekt: {name}"
+          "project": "Projekt: {name}",
+          "room": "Pokój: {name}"
         },
         "records": "{count, plural, one {# rekord} few {# rekordy} many {# rekordów} other {# rekordu}}",
         "untitled": "Bez tytułu",
@@ -6710,6 +6769,23 @@
         },
         "description": "Czy podłączone serwery MCP nadal odpowiadają. Taki, który przestanie, po cichu zabiera swoje narzędzia każdemu agentowi, który z niego korzysta."
       },
+      "reachable": {
+        "title": "Kto jest osiągalny",
+        "description": "Kto w organizacji jest teraz osiągalny i gdzie są pozostali.",
+        "unit": "{count, plural, one {osoba dostępna teraz} few {osoby dostępne teraz} many {osób dostępnych teraz} other {osoby dostępnej teraz}}",
+        "nobody": "Nikt inny nie jest teraz dostępny.",
+        "empty": {
+          "title": "Tylko ty",
+          "description": "Zaproś kogoś, aby zobaczyć, kto jest osiągalny."
+        },
+        "states": {
+          "available": "Dostępni",
+          "meeting": "Na spotkaniu",
+          "focus": "Skupienie",
+          "away": "Nieobecni",
+          "offline": "Offline"
+        }
+      },
       "members": {
         "title": "Członkowie",
         "roles": {
@@ -7409,6 +7485,14 @@
       "background-tasks": {
         "title": "Tematy w tle",
         "description": "Twoje delegowane zadania i ich wyniki"
+      },
+      "rooms": {
+        "title": "Pokoje",
+        "description": "Twoje pokoje; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych.",
+        "empty": {
+          "title": "Nie jesteś jeszcze w żadnym pokoju",
+          "description": "Utwórz pokój w czacie albo dołącz tam do otwartego."
+        }
       }
     },
     "edit": {
@@ -8087,6 +8171,9 @@
     "minutesAgo": "{count, plural, other {# min temu}}"
   },
   "files": {
+    "openFullScreen": "Otwórz {name} na pełnym ekranie",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
     "couldNotBeFetched": "Nie udało się pobrać tego pliku",
     "couldNotBeRead": "Nie udało się odczytać tego pliku",
     "linkedAssetFailed": "Nie udało się wczytać arkusza stylów {path}. Otwórz Źródło, aby sprawdzić plik.",
@@ -8520,6 +8607,10 @@
         "title": "Trzymaj go w ryzach",
         "body": "Ogranicz miesięczny wydatek i to, z ilu kroków może się składać jeden run, i wybierz, kto zostanie powiadomiony, gdy agent osiągnie limit albo zawiedzie."
       },
+      "agent-approval-reviewer": {
+        "title": "Pozwól drugiemu modelowi zatwierdzać część wywołań",
+        "body": "Wyłączony, dopóki go nie dodasz. Dla narzędzi z listy drugi model odpowiada na twoje pytanie o ryzyko każdego wywołania; „nie” je zatwierdza, każda inna odpowiedź zostawia je człowiekowi. Wywołania, o których musi zdecydować człowiek, zawsze czekają."
+      },
       "agent-mcp": {
         "title": "I całe zestawy narzędzi",
         "body": "Pod możliwościami podepnij serwery MCP - gotowe zestawy narzędzi jak GitHub czy Slack, podłączone raz dla organizacji i używane przez wielu agentów."
@@ -8739,6 +8830,10 @@
       "flow-chat-needs-agent": {
         "title": "Nie ma jeszcze opublikowanego agenta do rozmowy",
         "body": "Czat rozmawia z opublikowanym agentem, a jeszcze żadnego nie masz. Zbudować najpierw jednego? Poprowadzimy Cię przez to, a potem możesz wrócić na czat. Albo pomiń, żeby na razie rozejrzeć się po czacie."
+      },
+      "flow-chat-room": {
+        "title": "Utwórz pokój",
+        "body": "Użyj przycisku + obok sekcji Pokoje. Nadaj nazwę i wybierz, kto może dołączyć. Rozmowę w prywatnym pokoju widzą tylko zaproszone osoby."
       },
       "flow-chat-start": {
         "title": "Zacznij rozmowę",
@@ -9753,6 +9848,10 @@
         "title": "Wybierz swoją organizację",
         "body": "Ta nazwa wskazuje organizację, w której pracujesz. Otwórz menu, aby zmienić organizację, zarządzać organizacjami lub utworzyć nową. Agenty, wiedza i aktywność zmieniają się wraz z wyborem."
       },
+      "my-status": {
+        "title": "Twój status",
+        "body": "Otwórz to menu, aby ustawić Skupienie lub Nieobecność do wybranej godziny, z krótkim opisem, jeśli chcesz. Inni widzą status przy Twoim awatarze, Skupienie wycisza powiadomienia o wzmiankach, a „Pokazuj spotkania z mojego kalendarza” decyduje, czy widzą Cię na spotkaniu."
+      },
       "workflow-run-id": {
         "title": "Identyfikacja runu",
         "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."
@@ -9929,6 +10028,10 @@
       "org-custom-roles-new": {
         "title": "Zdefiniuj rolę",
         "body": "Nadaj nazwę i wybierz uprawnienia, nigdy szersze niż własne. Przed zapisem edytor pokazuje, ile osób ma rolę i co zyskają albo stracą."
+      },
+      "chat-rooms": {
+        "title": "Pokoje",
+        "body": "Rozmowy, które dzielisz ze współpracownikami. Otwórz pokój albo przejrzyj otwarte i dołącz. Pokój czytają tylko osoby, które w nim są."
       },
       "flow-app-open": {
         "title": "Zacznij od prywatnego szkicu",
@@ -11487,6 +11590,11 @@
       "trustsAgent": "Ufa agentowi",
       "kind": "{kind, select, capability {Capabilities} skill {Skille} context {Pliki kontekstu} knowledge {Bazy wiedzy} table {Tabele} delegate {Agenci-delegaci} remote_agent {Zdalni agenci} platform {Platforma} mcp_account {Konta MCP} chat_connection {Połączenia czatu} phone {Telefon} terminal_account {Konta terminala} terminal_credential {Dane dostępowe terminala} event_source {Źródło zdarzeń} other {Inne}}",
       "unnamed": "Już niedostępne"
+    },
+    "roomPost": {
+      "label": "Napisz w pokoju",
+      "hint": "Odpowiedź przeczyta każdy w pokoju. Będzie tam trafiać, dopóki jesteś w pokoju.",
+      "none": "Bez pokoju"
     }
   },
   "portals": {
@@ -11628,7 +11736,8 @@
       "starters": "{enabled, select, false {Podpowiedzi ukryte} other {{count, plural, =0 {Domyślne podpowiedzi} one {# pierwsza wiadomość} few {# pierwsze wiadomości} other {# pierwszych wiadomości}}}}",
       "reviewers": "{count, plural, =0 {Brak dodatkowych recenzentów} one {# recenzent} few {# recenzenci} many {# recenzentów} other {# recenzenta}}",
       "alerts": "{count, plural, =0 {Powiadomienia wyłączone} one {# włączone powiadomienie} few {# włączone powiadomienia} many {# włączonych powiadomień} other {# włączonego powiadomienia}}",
-      "tracing": "{project, select, custom {Własny projekt} other {Projekt instalacji}} · {content, select, none {Bez treści} other {Pełne ślady}}"
+      "tracing": "{project, select, custom {Własny projekt} other {Projekt instalacji}} · {content, select, none {Bez treści} other {Pełne ślady}}",
+      "approvalReviewer": "{state, select, on {{count, plural, =0 {Nie zatwierdza jeszcze żadnego narzędzia} =1 {Zatwierdza 1 narzędzie} one {Zatwierdza # narzędzie} few {Zatwierdza # narzędzia} many {Zatwierdza # narzędzi} other {Zatwierdza # narzędzia}}} other {Wyłączony}}"
     },
     "accentColour": "Kolor akcentu",
     "actsOutsideWorld": "działa na świat zewnętrzny",
@@ -12487,6 +12596,18 @@
     "reviewerWindow": "Ile tokenów czyta",
     "addReviewer": "Dodaj recenzenta",
     "removeReviewer": "Usuń recenzenta {name}",
+    "approvalReviewerTitle": "Recenzent zatwierdzeń",
+    "approvalReviewerDescription": "Zanim wywołanie narzędzia z listy zaczeka na człowieka, drugi model odpowiada na twoje pytanie tak/nie o to wywołanie. Odpowiedź „nie” zatwierdza wywołanie; „tak”, niepewność, błąd albo za mały budget zostawiają je człowiekowi. Jego wywołania liczą się do budgetu, a provider jego modelu dostaje argumenty każdego recenzowanego wywołania. W pomiarze platformy przepuścił więcej niebezpiecznych wywołań niż samo pytanie człowieka, więc używaj go tylko tam, gdzie błędne zatwierdzenie kosztuje niewiele.",
+    "approvalReviewerOff": "Wyłączony. Każde wywołanie wymagające zatwierdzenia czeka na człowieka.",
+    "approvalReviewerFloor": "Zatwierdza tylko wywołania wstrzymane przez ustawienia narzędzi tego agenta. Narzędzie, które zawsze pyta, tryb Pytaj o wszystko i Najpierw pytaj w rutynie nadal czekają na człowieka.",
+    "approvalReviewerQuestion": "Pytanie, na które wywołanie musi dostać odpowiedź „nie”",
+    "approvalReviewerQuestionPlaceholder": "Czy to może wysłać coś poza firmę?",
+    "approvalReviewerTools": "Narzędzia, których wywołania może zatwierdzać",
+    "approvalReviewerToolsHint": "Jedno w wierszu, pod nazwą, którą wywołuje je agent.",
+    "approvalReviewerConversation": "Pozwól mu czytać rozmowę",
+    "approvalReviewerConversationHint": "Wyłączone: widzi tylko wywołanie. Włączone: czyta też ostatnią część rozmowy, którą dostaje również provider jego modelu.",
+    "addApprovalReviewer": "Dodaj recenzenta zatwierdzeń",
+    "removeApprovalReviewer": "Usuń recenzenta zatwierdzeń",
     "codeMode": "Tryb kodu",
     "codeModeHint": "Agent wywołuje narzędzia z jednego krótkiego skryptu Pythona w sandboksie - pętle, warunki, wiele wywołań naraz - zamiast jednej tury modelu na wywołanie. Opłaca się przy przechodzeniu przez rekordy albo rozsyłaniu zapytań po serwerze MCP. Narzędzia wymagające zatwierdzenia pozostają zwykłymi wywołaniami.",
     "codeModeMaxCalls": "Wywołań narzędzi na skrypt",
@@ -16758,6 +16879,11 @@
       "empty": "Brak wyników",
       "clear": "Wyczyść wybór",
       "unavailable": "Niedostępne"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} ogląda tę tabelę} few {# osoby oglądają tę tabelę} many {# osób ogląda tę tabelę} other {# osoby oglądają tę tabelę}}",
+      "viewingRecord": "{count, plural, =1 {{name} ogląda ten rekord} few {# osoby oglądają ten rekord} many {# osób ogląda ten rekord} other {# osoby oglądają ten rekord}}",
+      "editing": "{name} edytuje komórkę {column}"
     },
     "directives": {
       "open": "Otwórz",
@@ -32561,5 +32687,261 @@
     "unexpectedEnd": "Wiersz {line}, kolumna {column}: JSON kończy się za wcześnie. Nie zamknięto nawiasu, klamry lub cudzysłowu.",
     "unexpectedCharacter": "Wiersz {line}, kolumna {column}: nieoczekiwany znak.",
     "format": "Sformatuj JSON"
+  },
+  "presence": {
+    "available": "Można pisać",
+    "focus": "Skupienie do {until}",
+    "meeting": "Na spotkaniu do {until}",
+    "away": "Nieobecność do {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Pokaż kartę: {name}",
+    "failed": "Nie udało się wczytać tej karty.",
+    "localTime": "{time} czasu lokalnego",
+    "sharedProjects": "Wspólne projekty",
+    "noSharedProjects": "Nie pracujecie razem w żadnym projekcie.",
+    "moreProjects": "{count, plural, one {i jeszcze #} few {i jeszcze #} many {i jeszcze #} other {i jeszcze #}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Skupienie na godzinę",
+    "awayTomorrow": "Nieobecność do jutra, {time}",
+    "custom": "Własny status…",
+    "clear": "Wyczyść status",
+    "failed": "Nie udało się zmienić statusu.",
+    "dialogTitle": "Ustaw status",
+    "dialogDescription": "Status przy Twoim awatarze będzie widoczny także po zamknięciu konsoli.",
+    "state": "Status",
+    "focus": "Skupienie",
+    "away": "Nieobecność",
+    "focusMeans": "Powiadomienia o wzmiankach docierają na Twoje urządzenia bez dźwięku.",
+    "awayMeans": "Współpracownicy widzą, że Cię nie ma i kiedy wrócisz.",
+    "until": "Do",
+    "untilHint": "Strefa czasowa {zone}. Skupienie do 24 godzin, nieobecność do 30 dni.",
+    "text": "Czym się zajmujesz (opcjonalnie)",
+    "textPlaceholder": "Wracam o 15",
+    "submit": "Ustaw status",
+    "problems": {
+      "invalid": "Wybierz datę i godzinę.",
+      "past": "Wybierz godzinę, która jeszcze nie minęła.",
+      "focusTooLong": "Skupienie trwa najwyżej 24 godziny.",
+      "awayTooLong": "Nieobecność trwa najwyżej 30 dni."
+    },
+    "calendarMeetings": "Pokazuj spotkania z kalendarza"
+  },
+  "rooms": {
+    "mute": "Wycisz powiadomienia",
+    "unmute": "Włącz powiadomienia",
+    "muted": "Powiadomienia wyciszone",
+    "unmuted": "Powiadomienia włączone",
+    "mutedHere": "Powiadomienia wyciszone",
+    "global": "Dla całej organizacji",
+    "globalHint": "W tym pokoju są wszyscy z organizacji. Dołączają do niego razem z organizacją i razem z nią go opuszczają.",
+    "events": {
+      "joined": "{names} {count, plural, one {dołącza} few {dołączają} many {dołączają} other {dołączają}}",
+      "left": "{names} {count, plural, one {opuszcza pokój} few {opuszczają pokój} many {opuszczają pokój} other {opuszczają pokój}}",
+      "more": "jeszcze {count}",
+      "somebody": "Były członek"
+    },
+    "created": "Pokój utworzony",
+    "saved": "Pokój zapisany",
+    "membersAdded": "Dodano osoby",
+    "memberRemoved": "Usunięto z pokoju",
+    "left": "Opuszczono pokój",
+    "heading": "Pokoje",
+    "browse": "Przeglądaj pokoje",
+    "browseHint": "Dołącz do pokoju, żeby czytać i wysyłać wiadomości.",
+    "advanced": "Opcje zaawansowane",
+    "noneToJoin": "Nie ma więcej otwartych pokoi.",
+    "memberCount": "{count, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}",
+    "join": "Dołącz",
+    "joinRoom": "Dołącz do {name}",
+    "unread": "{count, plural, =1 {1 nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanej wiadomości}}",
+    "unreadMentioned": "{count, plural, =1 {1 nieprzeczytana wiadomość, wspomina o tobie} few {# nieprzeczytane wiadomości, jedna wspomina o tobie} many {# nieprzeczytanych wiadomości, jedna wspomina o tobie} other {# nieprzeczytanej wiadomości, jedna wspomina o tobie}}",
+    "newRoom": "Nowy pokój",
+    "newRoomHint": "Tylko członkowie pokoju mają dostęp do wiadomości.",
+    "create": "Utwórz pokój",
+    "name": "Nazwa",
+    "namePlaceholder": "np. Premiera",
+    "description": "Opis",
+    "descriptionPlaceholder": "Do czego służy pokój",
+    "whoFindsIt": "Kto może go znaleźć",
+    "open": "Otwarty",
+    "private": "Prywatny",
+    "openHint": "Każdy w organizacji może znaleźć ten pokój i do niego dołączyć.",
+    "privateHint": "Pokój widzą tylko zaproszone osoby.",
+    "people": "Osoby",
+    "choosePeople": "Wybierz osoby",
+    "chosen": "{count, plural, =1 {1 wybrana} few {# wybrane} many {# wybranych} other {# wybranej}}",
+    "options": "Opcje pokoju {name}",
+    "members": "Członkowie",
+    "membersOf": "Członkowie pokoju „{name}”",
+    "membersHint": "Właściciel pokoju może dodawać i usuwać osoby.",
+    "owner": "Właściciel",
+    "add": "Dodaj",
+    "remove": "Usuń",
+    "removePerson": "Usuń {name} z pokoju",
+    "leave": "Opuść pokój",
+    "leaveTitle": "Opuścić {name}?",
+    "leaveHint": "Stracisz dostęp do wiadomości. Właściciel może dodać Cię ponownie. Do otwartego pokoju możesz też wrócić samodzielnie.",
+    "leaveOwnerHint": "Właścicielem pokoju zostanie osoba, która dołączyła najwcześniej po Tobie. Jeśli w pokoju nikt nie zostanie, trafi on do archiwum.",
+    "settings": "Ustawienia",
+    "settingsOf": "Ustawienia pokoju „{name}”",
+    "settingsHint": "Zmień nazwę pokoju, jego opis i to, kto może go znaleźć.",
+    "archive": "Zarchiwizuj pokój",
+    "header": {
+      "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}",
+      "addAgent": "Dodaj agenta"
+    },
+    "intro": {
+      "room": "Tu zaczyna się ten pokój.",
+      "direct": "Tu zaczyna się Twoja rozmowa z: {name}."
+    },
+    "keeps": {
+      "openBoard": "Otwórz tablicę zadań",
+      "panel": "Zadania, decyzje i pliki",
+      "empty": {
+        "decisions": "Brak decyzji. Zapiszesz je z menu wiadomości.",
+        "pins": "Nic nie jest przypięte. Wiadomość przypniesz z jej menu.",
+        "scheduled": "Żadna wiadomość nie czeka na wysłanie."
+      },
+      "count": {
+        "pins": "{count, plural, one {# przypięta} few {# przypięte} many {# przypiętych} other {# przypiętych}}",
+        "decisions": "{count, plural, one {# decyzja} few {# decyzje} many {# decyzji} other {# decyzji}}",
+        "tasks": "{count, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadań}}",
+        "scheduled": "{count, plural, one {# do wysłania} few {# do wysłania} many {# do wysłania} other {# do wysłania}}"
+      },
+      "tab": {
+        "pins": "Przypięte",
+        "decisions": "Decyzje",
+        "tasks": "Zadania",
+        "scheduled": "Do wysłania"
+      },
+      "by": {
+        "pin": "Przypięte przez: {name}",
+        "decision": "Zapisane przez: {name}"
+      },
+      "remove": "Usuń: {text}",
+      "decided": "Decyzja:",
+      "decision": "Decyzja",
+      "pinned": "Przypięte",
+      "pin": "Przypnij w pokoju",
+      "unpin": "Odepnij"
+    },
+    "decision": {
+      "title": "Zapisz jako decyzję",
+      "hint": "Napisz, co ustalono. Każdy w pokoju znajdzie to później.",
+      "label": "Co ustalono",
+      "save": "Zapisz",
+      "undo": "To już nie decyzja"
+    },
+    "task": {
+      "title": "Zrób z tego zadanie",
+      "hint": "Pokój widzi, kto je ma i na jakim jest etapie.",
+      "agentHint": "Agent zaczyna od razu, z Twoim dostępem. Wynik trafi do Ciebie do sprawdzenia, a pokój widzi status.",
+      "what": "Co zrobić",
+      "who": "Kto to zrobi",
+      "people": "Osoby",
+      "agents": "Agenci",
+      "make": "Utwórz zadanie",
+      "has": "Ma je {name}",
+      "change": "{title}: {status}. Zmień status",
+      "status": {
+        "planned": "Do zrobienia",
+        "in_progress": "W toku",
+        "waiting_for_user": "Do sprawdzenia",
+        "blocked": "Zablokowane",
+        "done": "Zrobione",
+        "cancelled": "Anulowane"
+      }
+    },
+    "poll": {
+      "title": "Zrób głosowanie",
+      "hint": "Każdy w pokoju głosuje i widzi, kto co wybrał.",
+      "question": "Pytanie",
+      "answers": "Odpowiedzi",
+      "answer": "Odpowiedź {number}",
+      "repeated": "Dwie odpowiedzi są takie same.",
+      "addAnswer": "Dodaj odpowiedź",
+      "allowSeveral": "Można wybrać kilka odpowiedzi",
+      "ask": "Rozpocznij",
+      "chosenBy": "{count, plural, one {# głos: {names}} few {# głosy: {names}} many {# głosów: {names}} other {# głosów: {names}}}",
+      "voted": "{count, plural, one {Głosowała # osoba} few {Głosowały # osoby} many {Głosowało # osób} other {Głosowało # osoby}}",
+      "closed": "Zakończone",
+      "several": "Można wybrać kilka",
+      "close": "Zakończ głosowanie"
+    },
+    "later": {
+      "title": "Wyślij później",
+      "when": "Kiedy",
+      "send": "Zaplanuj",
+      "scheduled": "Wiadomość zostanie wtedy wysłana.",
+      "noFiles": "Wiadomości z plikami nie można wysłać później.",
+      "noAgents": "Agenta nie można zapytać później. Ustaw mu rutynę."
+    },
+    "search": {
+      "title": "Szukaj w „{name}”",
+      "hint": "Szukaj w wiadomościach i plikach",
+      "nothing": "Nic nie znaleziono w tym pokoju.",
+      "more": "Pokaż starsze"
+    },
+    "missed": {
+      "title": "Co Cię ominęło",
+      "dismiss": "Zamknij",
+      "forYou": "Do Ciebie",
+      "decided": "Ustalono",
+      "files": "Pliki",
+      "counts": "{messages, plural, one {# wiadomość} few {# wiadomości} many {# wiadomości} other {# wiadomości}}{people, plural, =0 {} one { od # osoby} few { od # osób} many { od # osób} other { od # osoby}}"
+    },
+    "work": {
+      "heading": "Agent pracuje",
+      "works": "{name} pracuje",
+      "then": "Potem:"
+    },
+    "call": {
+      "start": "Zacznij rozmowę głosową",
+      "join": "Dołącz",
+      "in": "Rozmowa głosowa w „{name}”",
+      "connecting": "Łączenie…",
+      "alone": "Czekasz na innych",
+      "unreachable": "Brak dźwięku z: {names}. Wasze sieci się nie łączą; administrator może ustawić serwer pośredniczący.",
+      "mute": "Wycisz",
+      "unmute": "Włącz mikrofon",
+      "notes": "Notatki",
+      "notesHint": "Co ustalacie. Zostanie w pokoju jako decyzja.",
+      "notesKept": "Notatki, zapisane jako decyzja",
+      "leave": "Wyjdź",
+      "microphone": "Mikrofon jest niedostępny. Zezwól na niego w przeglądarce i dołącz ponownie.",
+      "dropped": "Utracono połączenie z rozmową. Dołącz ponownie.",
+      "going": "Trwa rozmowa głosowa",
+      "over": "Rozmowa głosowa zakończona",
+      "people": "{count, plural, one {Rozmawia # osoba} few {Rozmawiają # osoby} many {Rozmawia # osób} other {Rozmawia # osoby}}",
+      "inRow": "{count, plural, one {Trwa rozmowa głosowa, # osoba} few {Trwa rozmowa głosowa, # osoby} many {Trwa rozmowa głosowa, # osób} other {Trwa rozmowa głosowa, # osoby}}",
+      "lasted": "{minutes, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+    },
+    "direct": {
+      "heading": "Rozmowy 1:1",
+      "nobody": "Nie ma nikogo o takiej nazwie.",
+      "write": "Napisz",
+      "between": "Tylko Wy dwoje",
+      "range": "{from}–{to} z {total}"
+    },
+    "find": "Znajdź pokój lub osobę",
+    "newMessages": "Nowe",
+    "readers": {
+      "title": "Kto przeczytał",
+      "hint": "Widać, kiedy każda osoba ostatnio czytała ten pokój.",
+      "by": "Przeczytane przez: {names}",
+      "read": "{count, plural, one {Przeczytała # osoba} few {Przeczytały # osoby} many {Przeczytało # osób} other {Przeczytało # osoby}}",
+      "waiting": "{count, plural, one {# osoba jeszcze nie przeczytała} few {# osoby jeszcze nie przeczytały} many {# osób jeszcze nie przeczytało} other {# osoby jeszcze nie przeczytało}}",
+      "lastRead": "Ostatnio tutaj: {when}"
+    },
+    "addRoom": "Dodaj pokój",
+    "resizeList": "Zmień szerokość listy pokoi"
   }
 }

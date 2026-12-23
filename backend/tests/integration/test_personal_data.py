@@ -342,7 +342,8 @@ class TestTheExport:
 
     async def test_the_profile_carries_what_agents_are_told_about_them(self, db):
         """Codex on #2324: their role, their work, their hours, their language and
-        whether the nightly look may reach them are theirs to take away."""
+        whether the nightly look may reach them are theirs to take away - and, on
+        #3902, whether their calendar may show them as in a meeting."""
         user = await _person(db, "export-context@example.com")
         user_id = user.id
         user.job_title = "Head of sales"
@@ -351,6 +352,7 @@ class TestTheExport:
         user.locale = "pl"
         user.working_hours = {"days": [1, 2, 3, 4, 5], "start": "09:00", "end": "17:00"}
         user.proactive_opt_out = True
+        user.calendar_presence = False
         await db.flush()
 
         export = await PersonalDataService(db).export(user_id, actor_user_id=user_id)
@@ -361,6 +363,7 @@ class TestTheExport:
         assert export.profile["locale"] == "pl"
         assert export.profile["working_hours"]["start"] == "09:00"
         assert export.profile["proactive_opt_out"] is True
+        assert export.profile["calendar_presence"] is False
 
     async def test_it_carries_what_the_platform_proposed_to_them_declined_ones_too(self, db):
         """Codex on #2324: a suggestion is drawn from their requests and kept after a
@@ -800,6 +803,39 @@ class TestTheExport:
         assert [row["content"] for row in mine.messages] == ["Mine?", "Answer to mine."]
         assert [row["title"] for row in theirs.conversations] == ["Plan"]
         assert [row["content"] for row in theirs.messages] == ["Theirs?", "Answer to theirs."]
+
+    @pytest.mark.security
+    async def test_a_room_only_exports_what_this_person_wrote(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.db.models.coding_task_change import CodingTaskChange
+
+        writer = await _person(db, "room-writer@example.com")
+        other = await _person(db, "room-other@example.com")
+        organization, _ = await _org_and_agent(db)
+        room = Conversation(
+            organization_id=organization.id, kind="room", visibility="private", title="Team"
+        )
+        db.add(room)
+        await db.flush()
+        db.add(
+            CodingTaskChange(
+                organization_id=organization.id,
+                conversation_id=room.id,
+                harness="codex",
+                files=[{"path": "hidden.py", "patch": "x" * 80000}],
+            )
+        )
+        monkeypatch.setattr(settings, "PERSONAL_DATA_EXPORT_MAX_CHARS", 40000)
+        for person, content in [(other, "Theirs" * 10000), (writer, "Mine"), (other, "Reply")]:
+            await conversation_repo.create_message(
+                db, conversation_id=room.id, role="user", content=content, author_user_id=person.id
+            )
+        export = await PersonalDataService(db).export(writer.id, actor_user_id=writer.id)
+        assert export.coding_task_changes == []
+        assert await personal_data_repo.export_size(db, [room.id], user_id=writer.id) == len("Mine")
+        assert [row["title"] for row in export.conversations] == ["Team"]
+        assert [row["content"] for row in export.messages] == ["Mine"]
 
     async def test_the_request_is_recorded_even_when_it_is_your_own(self, db):
         """An export is the shape of a breach when the caller is not who they
