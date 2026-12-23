@@ -1,5 +1,5 @@
 ---
-source_sha: "d3fca54a39ce"
+source_sha: "7cbf7ca4bd9c"
 ---
 
 # Governance { #governance }
@@ -2118,8 +2118,10 @@ añade los 4000 tokens más recientes de la conversación. La mayoría de las pr
 lo necesitan, pero también amplía lo que puede alcanzar una inyección de prompt en
 la conversación. El provider del juez recibe cada llamada que evalúa.
 
-No hay juez hasta que la spec nombra uno. La publicación rechaza un juez sin modelo
-o sin pregunta. Las claves de modelo personales y los agents del sistema aún no lo
+No hay juez hasta que lo añades en la tarjeta **Tool-call judge** del Builder,
+junto a los límites, o lo nombras en la spec. La tarjeta solo la ven las personas
+que pueden editar el agente. La publicación rechaza un juez sin modelo o sin
+pregunta. Las claves de modelo personales y los agents del sistema aún no lo
 admiten.
 
 ### Una decisión que nadie toma { #a-decision-nobody-makes }

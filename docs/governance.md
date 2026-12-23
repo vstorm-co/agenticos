@@ -1980,8 +1980,10 @@ tokens of the conversation. Most questions need it, but it also widens what a
 prompt injection in the conversation can reach. The judge's provider receives
 every call it judges.
 
-There is no judge until the spec names one. Publishing refuses a judge without a
-model or a question. Personal model keys and system agents do not support one yet.
+There is no judge until you add one on the **Tool-call judge** card in the
+Builder, beside the limits, or name one in the spec. The card is shown only to
+people who may edit the agent. Publishing refuses a judge without a model or a
+question. Personal model keys and system agents do not support one yet.
 
 ### A decision nobody makes
 

@@ -25,7 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
   (`tool_call_judge` in the spec): a second model that can refuse a tool call
   before it runs or waits for approval. It never approves a call; every other
   answer leaves the call to approval as before. Each refusal appears in the
-  approvals history. Off unless the spec names one. (#4298)
+  approvals history. Off unless you add it on the Tool-call judge card in the
+  Builder or name one in the spec. (#4298)
 
 ### Upgrading
 
