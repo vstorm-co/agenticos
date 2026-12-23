@@ -1,5 +1,5 @@
 ---
-source_sha: "9940773e8881"
+source_sha: "14112dc2550e"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1876,7 +1876,7 @@ co czyta się jako „nic na ten temat", a nie „nie ma takiej jednostki".
 Baza wiedzy często przechowuje wszystkie wydania dokumentu, każde jako osobny plik. To, które pliki należą do siebie i w jakiej kolejności, jest zapisane: nazwa pliku nie może o tym decydować, bo ludzie zapisują `doc_1`, a potem `doc_1_final`. Osoba z prawem zapisu do bazy grupuje pliki, nadaje każdemu etykietę i miejsce oraz nazywa dokument.
 
 - Grupa zawiera pliki jednej bazy, niezależnie od ich nazw, a plik należy najwyżej do jednej grupy. Pliku, który nie jest przypisany do żadnej bazy, nie można zgrupować.
-- Pliki mogą dzielić miejsce, na przykład PDF i DOCX albo dwie wersje językowe.
+- Pliki mogą dzielić miejsce, na przykład PDF i DOCX albo dwie wersje językowe. Przeszukiwane są wszystkie oprócz **duplikatów**: plik oznaczony `is_duplicate` powtarza inny plik z tego miejsca i jest przeszukiwany tylko wtedy, gdy żadnego innego nie można przeszukać. Ten sam plik dodany dwa razy nie wymaga oznaczenia, przeszukiwana jest tylko jego późniejsza kopia.
 - **Bieżące** wydanie to ostatnie w kolejności, które ma tekst do przeszukania. Dopóki nowy plik nie zostanie zindeksowany, bieżące pozostaje poprzednie.
 - Grupa, w której został jeden plik, pozostaje. Rozwiązany dokument uwalnia swoje pliki, a wzorzec nazw nie zgrupuje ich ponownie.
 
@@ -1886,7 +1886,7 @@ Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w któ
 
 **`document` i `edition` przeszukują jeden dokument.** Przyjmują je narzędzie agenta, `POST /rag/search` i krok Knowledge search. `document` to nazwa dokumentu, nazwa pliku albo część jednej z nich; wielkość liter, spacje, `-` i `_` nie mają znaczenia. Samo `document` czyta bieżące wydanie, a `edition` wybiera inne według etykiety. Nazwa pasująca do kilku dokumentów albo do żadnego nigdy nie jest zgadywana: API odpowiada 400, a nazwy, które zadziałają, są w `details.names`. Pola `document` nie można łączyć z `filters.parent_doc_id`.
 
-`older_editions` w odpowiedzi wymienia te dokumenty spośród wyników, których starsze wydania pominięto, najwyżej pięć po dziesięć wydań.
+`older_editions` w odpowiedzi wymienia te dokumenty spośród wyników, których starsze wydania pominięto, najwyżej pięć po dziesięć wydań. Każdy wynik ma też własne `older_editions` z polami `document` i `editions`, o które można zapytać dalej. Wyszukiwanie zwraca do 50 fragmentów (`limit`), tyle, ile można ustawić agentowi.
 
 `GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca token. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
 
@@ -1894,24 +1894,33 @@ Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w któ
 
 Pakiet rozwiązania przenosi grupy razem z dokumentami bazy. Każdy zapis trafia do dziennika audytu.
 
-**W konsoli** nazywają się **wersjami** i są na karcie **Dokumenty** bazy wiedzy. Zaznacz pliki i wybierz, że są wersjami jednego dokumentu, albo otwórz menu pliku i wybierz **Dodaj do dokumentu**. Ustaw najstarszy plik jako pierwszy, sprawdź etykiety, a potem wybierz **Podgląd** i **Zapisz**. **Grupuj według nazwy** robi to dla wielu plików naraz. Tabela pokazuje, wersją którego dokumentu jest plik, czy wyszukiwanie go czyta i czy zgrupowała go osoba, czy wzorzec. **Edytuj wersje** i **To nie jest wersja tego dokumentu** w tym samym menu pozwalają to poprawić. Liczba plików, o których nikt nie zdecydował, jest nad tabelą.
+**W konsoli** nazywają się **wersjami** i są na karcie **Dokumenty** bazy wiedzy. Zaznacz pliki i wybierz, że są wersjami jednego dokumentu, albo otwórz menu pliku i wybierz **Dodaj do dokumentu**. Najnowsza wersja jest na górze. Przesuwaj pliki w górę lub w dół i sprawdź etykiety. Zaznacz co najmniej dwa, aby wybrać **Oznacz jako duplikaty** albo **Ta sama wersja, przeszukuj oba**. Każda zmiana jest sprawdzana sama, a potem włącza się **Zapisz**. Tabela pokazuje wersję każdego pliku, czy jest bieżąca i którego dokumentu dotyczy. Filtr nad tabelą pokazuje tylko bieżące wersje, tylko starsze albo pliki niezgrupowane. **Edytuj wersje** i **To nie jest wersja tego dokumentu** w menu pliku pozwalają poprawić grupowanie. Plik, który nie jest wersją niczego, można później zgrupować ręcznie.
+
+Na karcie **Szukaj** wynik podaje, ile starszych wersji ma jego dokument. Wybierz jedną, aby zadać w niej to samo pytanie: tak szuka agent, gdy używa `document` i `edition`. **Fragmenty** określają, ile wyników wraca, na początku 5, jak u agenta.
+
+**Można to wyłączyć dla danej bazy** przełącznikiem **Wersje dokumentów** w jej ustawieniach albo polem `editions_enabled` w `PATCH /kb/{id}`. Domyślnie jest włączone. Po wyłączeniu wyszukiwanie czyta każdy plik, żaden wzorzec niczego nie grupuje, a elementy sterujące są ukryte. Grupy zostają zachowane i działają znowu po włączeniu. Pliki, które doszły w tym czasie, nie są grupowane same.
 
 #### Grupowanie według wzorca nazw { #group-by-a-name-pattern }
 
-Osoba, która wie, że pliki bazy trzymają się wzorca, może zostawić mu grupowanie. Podgląd i zapis to te same dwa wywołania, z polem `pattern` w treści:
+Osoba, która wie, jak nazywają się pliki bazy, może zostawić grupowanie wzorcom nazw. Podgląd i zapis to te same dwa wywołania, ze wszystkimi wzorcami bazy w polu `patterns`, najwyżej 20. Plik odczytuje pierwszy wzorzec, do którego pasuje:
 
 ```json
-{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
 ```
 
 | Część | Znaczenie |
 |---|---|
 | `{name}`, `{number}` | Który to dokument. Wymagane jest co najmniej jedno; `{number}` to cyfry |
-| `{title}` | Tekst, który może się zmieniać między wydaniami |
-| `{edition}` | Wymagane. `order` określa, czym jest: `letters` (Z przed AA), `numbers` (1.9 przed 1.10) lub `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| `{any}` | Dowolny tekst, który może się różnić między wydaniami |
+| `{version}` | Wymagane. `order` określa, czym jest: `letters` (Z przed AA), `numbers` (1.9 przed 1.10) lub `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
 | Cała reszta | Dopasowywana dosłownie, bez względu na wielkość liter. Rozszerzenie pliku jest pomijane |
 
-Podgląd dodaje każdy zindeksowany plik, który pasuje i o którym nikt nie zdecydował. To, co ktoś tam zmieni lub wyjmie, zapisuje się jako jego decyzja, a **wzorzec nigdy nie zmienia decyzji człowieka**. Zmiana lub usunięcie wzorca zostawia utworzone przez niego dokumenty.
+Dla nazw, których prosty wzorzec nie opisze, ustaw `kind` na `regex` (w konsoli **Wyrażenie regularne**, a prosty wzorzec to **Szablon**). Nazwij grupy `name` lub `number` oraz `version`. Wyrażenie musi pasować do całej nazwy pliku bez rozszerzenia, bez względu na wielkość liter, a `version` musi być tego rodzaju, który podaje `order`. Wyrażenie, które działa zbyt długo albo zbyt wiele razy powtarza swoje części, jest odrzucane.
+
+Podgląd dodaje każdy zindeksowany plik, który pasuje i o którym nikt nie zdecydował. To, co ktoś tam zmieni lub wyjmie, zapisuje się jako jego decyzja, a **wzorzec nigdy nie zmienia decyzji człowieka**. Zmiana lub usunięcie wzorców zostawia utworzone przez nie dokumenty. Dwa wzorce nigdy nie dzielą dokumentu.
 
 Przy włączonym `automatic` każdy nowy pasujący plik jest grupowany po zindeksowaniu. Dołącza do dokumentu, który ma plik o tej samej nazwie lub numerze, albo zaczyna nowy. Starsze wydanie dodane późno trafia na swoje miejsce w kolejności i nie staje się bieżące.
 
@@ -1921,7 +1930,7 @@ Plik **czeka na decyzję**, a do tego czasu jest przeszukiwany, gdy jego nazwa n
 
     Plik o pasującej nazwie staje się bieżącym wydaniem zaraz po zindeksowaniu. Każde automatyczne umieszczenie trafia do dziennika audytu wraz z plikami, które przestały być przeszukiwane, i można je cofnąć jednym krokiem.
 
-Plik umieszczony przez wzorzec jest umieszczany ponownie, gdy zmieni nazwę w źródle ze stałymi identyfikatorami, albo wypuszczany, gdy nowa nazwa już nie pasuje. Pakiet rozwiązania przenosi grupy, ale nie wzorzec.
+Plik umieszczony przez wzorzec jest umieszczany ponownie, gdy zmieni nazwę w źródle ze stałymi identyfikatorami, albo wypuszczany, gdy nowa nazwa już nie pasuje. Pakiet rozwiązania przenosi grupy, ale nie wzorce.
 
 ### Skąd bierze się jednostka organizacyjna { #where-the-organizational-unit-comes-from }
 

@@ -1771,7 +1771,7 @@ which reads as "nothing on this subject" rather than "no such unit".
 A knowledge base often keeps every edition of a document, each as a file of its own. Which files belong together, and in which order, is stored: a file name cannot decide it, because people save `doc_1` and then `doc_1_final`. Someone with write access to the base groups the files, gives each a label and a place, and names the document.
 
 - A group holds files of one base, whatever they are called, and a file is in one group at most. A file filed under no base cannot be grouped.
-- Files may share a place, such as a PDF and a DOCX or two languages.
+- Files may share a place, such as a PDF and a DOCX or two languages. All of them are searched, except **duplicates**: a file marked `is_duplicate` repeats another at its place and is searched only if no other there can be. The same file added twice needs no mark, only its later copy is searched.
 - The **current** edition is the last one in the order that has searchable text. Until a new file is indexed, the one before it stays current.
 - A group with one file left stays. A document that is broken up lets its files go, and a name pattern does not group them again.
 
@@ -1781,7 +1781,7 @@ The current edition is chosen before the other filters: a date range that only a
 
 **`document` and `edition` search one document.** The agent's tool, `POST /rag/search` and the Knowledge search step take both. `document` is a document's name, a file's name or part of either; case, spaces, `-` and `_` do not matter. Alone it reads the current edition, and `edition` picks another by its label. A name that fits several documents or none is never guessed at: the API answers 400 with the names that work in `details.names`. `document` cannot be combined with `filters.parent_doc_id`.
 
-`older_editions` in the response names the documents among the results whose older editions were left out, at most five with ten editions each.
+`older_editions` in the response names the documents among the results whose older editions were left out, at most five with ten editions each. Each result has its own `older_editions` too, with the `document` and `editions` to ask for next. A search returns up to 50 passages (`limit`), as many as an agent can be set up for.
 
 `GET /kb/{id}/editions` lists the documents with their files, and the indexed files nobody has decided about. **Nothing is saved without a preview**: `POST /kb/{id}/editions/preview` shows which files are searched before and after, with notes on what looks odd, and returns a token. `POST /kb/{id}/editions` takes the same change with that token within 30 minutes. If a file or document in the preview has changed since, it answers 409 with the code `GROUPING_CHANGED`. Files that arrived since then do not block the save.
 
@@ -1789,24 +1789,33 @@ The current edition is chosen before the other filters: a date range that only a
 
 A solution bundle carries the groups with the documents of the base. Each save is recorded in the audit log.
 
-**In the console** these are **versions**, on a knowledge base's **Documents** tab. Select files and choose **These are versions of one document**, or open a file's menu and choose **Add to a document**. Put the oldest first, check the labels, then **Preview** and **Save**. **Group by name** does it for many files at once. The table shows which document a file is a version of, whether a search reads it, and whether a person or the pattern grouped it. **Edit versions** and **Not a version of this document** in the same menu correct it. Files nobody has decided about are counted above the table.
+**In the console** these are **versions**, on a knowledge base's **Documents** tab. Select files and choose **These are versions of one document**, or open a file's menu and choose **Add to a document**. The newest version is on top. Move files up or down and check the labels. Tick two or more to choose **Mark as duplicates** or **Same version, search both**. Every edit is checked by itself, and then **Save** is on. The table shows each file's version, whether it is the current one, and of which document. The filter above it shows only current versions, only older ones or files that are not grouped. **Edit versions** and **Not a version of this document** in a file's menu correct a grouping. A file that is a version of nothing can still be grouped by hand later.
+
+On the **Search** tab, a result says how many older versions its document has. Pick one to ask the same question there: this is the search an agent makes with `document` and `edition`. **Passages** sets how many results come back, 5 at first as for an agent.
+
+**Switch it off for a base** with **Document versions** in its settings, or `editions_enabled` on `PATCH /kb/{id}`. It is on by default. Off, a search reads every file, no pattern groups anything, and the controls are hidden. The groups are kept and count again once it is on. Files that arrived meanwhile are not grouped by themselves.
 
 #### Group by a name pattern { #group-by-a-name-pattern }
 
-Someone who knows that a base's files follow a pattern can let it do the grouping. The preview and save are the same two calls, with a `pattern` in the body:
+Someone who knows how a base's files are named can let name patterns do the grouping. The preview and save are the same two calls, with all of the base's `patterns` in the body, at most 20. A file is read by the first pattern it fits:
 
 ```json
-{"pattern": {"template": "{name} rev {edition}", "order": "letters", "automatic": false}}
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
 ```
 
 | Part | Meaning |
 |---|---|
 | `{name}`, `{number}` | Which document it is. At least one is required; `{number}` is digits |
-| `{title}` | Text that may change from one edition to the next |
-| `{edition}` | Required. `order` says what it is: `letters` (Z before AA), `numbers` (1.9 before 1.10) or `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| `{any}` | Any text, which can differ between editions |
+| `{version}` | Required. `order` says what it is: `letters` (Z before AA), `numbers` (1.9 before 1.10) or `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
 | Everything else | Matched as written, in any case. The file's ending is ignored |
 
-The preview adds every indexed file that fits and that nobody has decided about. What a person changes or takes out there is saved as their decision, and **the pattern never changes what a person decided**. Changing or removing the pattern leaves the documents it made.
+For names that a simple pattern cannot describe, set `kind` to `regex` (**Regular expression** in the console, where simple patterns are called **Preset**). Name the groups `name` or `number`, and `version`. The expression has to match the whole file name without its ending, in any case, and `version` has to be of the kind `order` says. An expression that takes too long, or repeats its parts too often, is refused.
+
+The preview adds every indexed file that fits and that nobody has decided about. What a person changes or takes out there is saved as their decision, and **a pattern never changes what a person decided**. Changing or removing patterns leaves the documents they made. Two patterns never share a document.
 
 With `automatic` on, each new file that fits is grouped once it is indexed. It joins the document that has a file of the same name or number, or starts one. An older edition that arrives late goes to its place in the order and does not become current.
 
@@ -1816,7 +1825,7 @@ A file **waits for a decision**, and is searched meanwhile, when its name does n
 
     A file whose name fits becomes the current edition as soon as it is indexed. Each automatic placement is in the audit log with the files that stopped being searched, and can be undone in one step.
 
-A file the pattern placed is placed again when it is renamed in a source with stable ids, or let go when the new name no longer fits. A solution bundle carries the groups but not the pattern.
+A file the pattern placed is placed again when it is renamed in a source with stable ids, or let go when the new name no longer fits. A solution bundle carries the groups but not the patterns.
 
 ### Where the organizational unit comes from { #where-the-organizational-unit-comes-from }
 
