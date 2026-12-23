@@ -194,6 +194,7 @@ export const MessageItem = memo(function MessageItem({
   );
   const updateMessage = useChatStore((state) => state.updateMessage);
   const openPreview = useFilePreviewStore((s) => s.open);
+  const showPicture = useFilePreviewStore((s) => s.showPicture);
   const openSources = useSourcesPanelStore((s) => s.open);
   const toggleSources = useSourcesPanelStore((s) => s.toggle);
   const sourcesExpanded = useSourcesPanelStore((s) => s.isOpen && s.messageId === message.id);
@@ -606,8 +607,9 @@ export const MessageItem = memo(function MessageItem({
                       <button
                         type="button"
                         key={att.file.id}
-                        onClick={() => openPreview(att.file)}
-                        className="hover:ring-foreground/30 block overflow-hidden rounded-xl border ring-2 ring-transparent transition-shadow"
+                        onClick={() => showPicture(att.file)}
+                        // Drawn inside its edge: the message clips what reaches past it.
+                        className="hover:outline-foreground/40 focus-visible:outline-ring block cursor-zoom-in overflow-hidden rounded-xl border outline-2 -outline-offset-2 outline-transparent transition-[outline-color]"
                         title={t("openFile", { name: att.file.filename })}
                       >
                         <KeptImage
@@ -938,8 +940,9 @@ function MessageBody({
   endsTurn: boolean;
   onCiteClick?: (index: number) => void;
 }) {
-  // A room's reply is read in its thread: no quote above it.
+  // A room's reply is read in its thread, so it quotes only another reply there.
   const inRoom = useRoomThreads() !== null;
+  const quote = isUser ? (inRoom ? message.replyTo?.quoted : message.replyTo) : undefined;
   const workingSince = useWorkingStore((state) =>
     message.isStreaming && message.conversationId ? state.since[message.conversationId] : undefined,
   );
@@ -993,10 +996,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || (isUser && message.replyTo && !inRoom)) && (
+          {(message.content || quote) && (
             <TextBubble
               text={message.content}
-              replyTo={isUser && !inRoom ? message.replyTo : undefined}
+              replyTo={quote}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}
               isUser={isUser}

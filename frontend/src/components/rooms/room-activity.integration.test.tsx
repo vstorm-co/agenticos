@@ -7,10 +7,12 @@ import { useComposerTools } from "./composer-tools";
 import { MessageKeeps, MessageWords } from "./message-keeps";
 import { RoomCatchUp } from "./room-catch-up";
 import { RoomIntro } from "./room-intro";
-import { RoomKeeps } from "./room-keeps";
+import { RoomKeepsLine, RoomPanelButton } from "./room-keeps";
+import { RoomKeepsPanel } from "./room-keeps-panel";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomWorkBar } from "./room-work-bar";
 import { useRoomMessageActions } from "./use-room-message-actions";
+import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
 import { ReactionChips } from "@/components/chat/reaction-chips";
 import { RoomThreadsContext } from "@/components/chat/room-threads";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -20,6 +22,7 @@ import { activity, ADA, GRACE, mark, poll, task } from "@/test-utils/room-activi
 import { ME, member, room, wrapper } from "@/test-utils/rooms";
 import type { ChatPerson } from "@/types";
 import type { Agent } from "@/types/agents";
+import type { Room } from "@/types/room";
 import type { RoomActivity } from "@/types/room-activity";
 
 vi.mock("@/lib/api-client", async () => {
@@ -70,14 +73,41 @@ beforeEach(() => {
     vi.mocked(change).mockImplementation(async () => now);
 });
 
+function Beside({ of }: { of: Room }) {
+  return (
+    <ChatWorkspaceProvider room shared conversationId={of.id}>
+      <RoomPanelButton room={of} />
+      <RoomKeepsLine room={of} />
+      <RoomKeepsPanel room={of} />
+    </ChatWorkspaceProvider>
+  );
+}
+const tab = async (name: string) => {
+  await userEvent.click(screen.getByRole("tab", { name }));
+  return screen.getByRole("tabpanel", { name });
+};
+const beside = async (of = room()) => {
+  render(<Beside of={of} />, { wrapper });
+  await userEvent.click(screen.getByRole("button", { name: /^Tasks, decisions and files/ }));
+  return screen.getByRole("tabpanel", { name: "Tasks" });
+};
+
 describe("what a room keeps (#3902)", () => {
-  it("says nothing in a room that keeps nothing", async () => {
-    render(<RoomKeeps room={room()} />, { wrapper });
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
-    expect(screen.queryByRole("navigation")).toBeNull();
+  it("opens beside the messages with one button, which also closes it", async () => {
+    await beside();
+    for (const [name, said] of [
+      ["Decisions", /Nothing decided yet/],
+      ["Pinned", /Nothing pinned yet/],
+      ["To send", /Nothing waits/],
+    ] as const)
+      expect(within(await tab(name)).getByText(said)).toBeVisible();
+    const button = screen.getByRole("button", { name: "Tasks, decisions and files" });
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("counts what there is, and each line leads back to its message", async () => {
+  it("has a tab for each thing it keeps, and each line leads back to its message", async () => {
     now = activity({
       pins: [mark()],
       decisions: [
@@ -96,58 +126,98 @@ describe("what a room keeps (#3902)", () => {
         { id: "s-2", content: "Too late", send_at: "2026-12-24T08:00:00Z", refusal: "Archived" },
       ],
     });
-    render(<RoomKeeps room={room()} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "1 pinned" }));
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByRole("link", { name: /The plan/ })).toHaveAttribute(
+    await beside();
+    let panel = await tab("Pinned");
+    expect(await within(panel).findByRole("link", { name: /The plan/ })).toHaveAttribute(
       "href",
       "/room?id=r-launch&message=m-1",
     );
-    expect(within(dialog).getByText(/Pinned by Grace/)).toBeVisible();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Remove: The plan" }));
+    expect(within(panel).getByText(/Pinned by Grace/)).toBeVisible();
+    await userEvent.click(within(panel).getByRole("button", { name: "Remove: The plan" }));
     expect(apiClient.delete).toHaveBeenCalledWith("/rooms/r-launch/messages/m-1/marks/pin");
 
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Decisions" }));
-    expect(within(dialog).getByRole("link", { name: /Ship Friday/ })).toHaveTextContent("Scout");
+    panel = await tab("Decisions");
+    expect(within(panel).getByRole("link", { name: /Ship Friday/ })).toHaveTextContent("Scout");
 
-    await userEvent.click(within(dialog).getByRole("tab", { name: "To send" }));
-    expect(within(dialog).getByText("Archived")).toBeVisible();
+    panel = await tab("To send");
+    expect(within(panel).getByText("Archived")).toBeVisible();
     vi.mocked(apiClient.delete).mockResolvedValueOnce([]);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Remove: Good morning" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Remove: Good morning" }));
     expect(apiClient.delete).toHaveBeenCalledWith("/rooms/r-launch/scheduled/s-1");
-    expect(await within(dialog).findByText(/no messages waiting/)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /^Tasks.*: 1 task · 1 decision · 1 pinned/ }),
+    ).toBeVisible();
+  });
 
-    await userEvent.click(within(dialog).getByRole("tab", { name: "Tasks" }));
-    await userEvent.click(within(dialog).getByRole("link", { name: "Call the printer" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
+  it("is a quiet line under a phone's room name, and nothing where the room is empty", async () => {
+    now = activity({ tasks: [task()] });
+    render(<Beside of={room()} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "1 task" }));
+    expect(screen.getByRole("tabpanel", { name: "Tasks" })).toBeVisible();
   });
 
   it("only shows an archived room's", async () => {
     now = activity({ pins: [mark()], tasks: [task()] });
-    render(<RoomKeeps room={room({ is_archived: true })} />, { wrapper });
-    await userEvent.click(await screen.findByRole("button", { name: "1 task" }));
-    expect(screen.getByRole("button", { name: /Change status/ })).toBeDisabled();
-    await userEvent.click(screen.getByRole("tab", { name: "Pinned" }));
-    expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+    const panel = await beside(room({ is_archived: true }));
+    expect(await within(panel).findByRole("link", { name: "Call the printer" })).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "Open the task board" })).toBeNull();
+    for (const status of within(panel).queryAllByRole("button", { name: /Change status/ }))
+      expect(status).toBeDisabled();
+    const pinned = await tab("Pinned");
+    expect(within(pinned).getByRole("link", { name: /The plan/ })).toBeVisible();
+    expect(within(pinned).queryByRole("button", { name: /Remove/ })).toBeNull();
   });
 });
 
 describe("a room's task board", () => {
-  const openTasks = async () => {
-    await userEvent.click(await screen.findByRole("button", { name: "0 tasks" }));
-    return screen.getByRole("dialog");
-  };
+  it("stacks its tasks by status, moved by dragging or from a menu", async () => {
+    now = activity({
+      tasks: [
+        task(),
+        task({ task_id: "t-2", status: "blocked", title: "Stuck", due_at: "2020-01-01T00:00:00Z" }),
+      ],
+    });
+    const panel = await beside();
+    const planned = within(panel).getByRole("region", { name: "To do" });
+    const card = await within(planned).findByText("Call the printer");
+    expect(
+      within(within(panel).getByRole("region", { name: "Blocked" })).getByText("Stuck"),
+    ).toBeVisible();
+    // A status nobody is in stays out of the way; the everyday ones are always there.
+    expect(within(panel).queryByRole("region", { name: "Cancelled" })).toBeNull();
+    const done = within(panel).getByRole("region", { name: "Done" });
 
-  it("is reached from the header before the first task, and says a refusal", async () => {
-    render(<RoomKeeps room={room()} inHeader />, { wrapper });
-    const dialog = await openTasks();
+    fireEvent.dragOver(done);
+    fireEvent.drop(done);
+    expect(apiClient.put).not.toHaveBeenCalled();
+    fireEvent.dragStart(card);
+    fireEvent.dragOver(done);
+    fireEvent.dragLeave(done);
+    fireEvent.drop(done);
+    fireEvent.dragEnd(card);
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/tasks/t-1/status", {
+        status: "done",
+      }),
+    );
+    await userEvent.click(
+      within(panel).getByRole("button", { name: "Stuck: Blocked. Change status" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "In progress" }));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/tasks/t-2/status", {
+      status: "in_progress",
+    });
+  });
+
+  it("opens as a table, and says a refusal", async () => {
+    const panel = await beside();
     vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(400, "Table limit reached"));
-    await userEvent.click(within(dialog).getByRole("button", { name: "Open the task board" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Open the task board" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(push).not.toHaveBeenCalled();
 
     vi.mocked(apiClient.post).mockResolvedValueOnce({ table_id: "tb-1" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Open the task board" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Open the task board" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/tb-1"));
     expect(apiClient.post).toHaveBeenLastCalledWith("/tasks/boards", {
       scope: "room",
@@ -155,21 +225,15 @@ describe("a room's task board", () => {
     });
   });
 
-  it("is not offered to somebody who may not create tables", async () => {
+  it("is not opened as a table by somebody who may not create one", async () => {
     mayCreateTables = false;
-    render(<RoomKeeps room={room()} inHeader />, { wrapper });
-    const dialog = await openTasks();
-    expect(within(dialog).queryByRole("button", { name: "Open the task board" })).toBeNull();
+    const panel = await beside();
+    expect(within(panel).queryByRole("button", { name: "Open the task board" })).toBeNull();
   });
 
-  it("has no place in the header of a conversation of two, nor of an archived room", async () => {
-    const { rerender } = render(<RoomKeeps room={room({ direct: GRACE })} inHeader />, {
-      wrapper,
-    });
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
-    expect(screen.queryByRole("navigation")).toBeNull();
-    rerender(<RoomKeeps room={room({ is_archived: true })} inHeader />);
-    expect(screen.queryByRole("navigation")).toBeNull();
+  it("offers no table in a conversation of two before it has a task", async () => {
+    const panel = await beside(room({ direct: GRACE }));
+    expect(within(panel).queryByRole("button", { name: "Open the task board" })).toBeNull();
   });
 });
 

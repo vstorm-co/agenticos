@@ -2065,7 +2065,6 @@
       "voiceUnsupported": "Voice input is only supported in Chrome. Use Chrome for speech-to-text.",
       "insertEmoji": "Insert emoji",
       "roomFileLimit": "Attach up to 20 files at once.",
-      "roomFileAgent": "Mention the agent with @ to share files in this thread.",
       "deleteForMe": "Delete for me",
       "deleteForEveryone": "Delete for everyone",
       "confirmRemoval": "Remove this message and its attachments for everyone? Replies will stay in the thread.",
@@ -2074,7 +2073,6 @@
       "hideLinkPreview": "Hide link preview",
       "linkPreview": "Link preview",
       "showLinkPreview": "Show link preview",
-      "roomFileShare": "Attachments are shared with the room. Mention an agent to send it these files.",
       "addToMessage": "Add to message",
       "attachFileHint": "Images, PDFs, spreadsheets and documents",
       "commands": "Commands",
@@ -2679,7 +2677,11 @@
       "hiddenFromOthers": "Hidden from others",
       "resultHiddenFromOthers": "Result hidden from others",
       "startingPoll": "Preparing a poll",
-      "startedPoll": "Prepared a poll"
+      "startedPoll": "Prepared a poll",
+      "readingRoom": "Reading the room",
+      "readRoom": "Read the room",
+      "openingRoomFile": "Opening a file from the room",
+      "openedRoomFile": "Opened a file from the room"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -3548,7 +3550,9 @@
       "lastReply": "last at {time}",
       "close": "Close thread",
       "placeholder": "Reply in the thread, @ to mention",
-      "waiting": "Waiting for approval"
+      "waiting": "Waiting for approval",
+      "fullScreen": "Open full screen",
+      "exitFullScreen": "Exit full screen"
     }
   },
   "approvalFeedback": {
@@ -4851,6 +4855,9 @@
     "emailConfirmationRequired": "Confirm your email address to continue. Open the sign-in link sent to it."
   },
   "files": {
+    "openFullScreen": "Open {name} full screen",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
     "couldNotBeFetched": "That file could not be fetched",
     "couldNotBeRead": "That file could not be read",
     "linkedAssetFailed": "Could not load the linked stylesheet {path}. Open Source to inspect the file.",
@@ -6118,6 +6125,8 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 chat with a new answer} other {# chats with new answers}}",
+    "unreadRooms": "{count, plural, =1 {1 unread message} other {# unread messages}}",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -32946,6 +32955,11 @@
     "calendarMeetings": "Show meetings from my calendar"
   },
   "rooms": {
+    "mute": "Mute notifications",
+    "unmute": "Turn notifications on",
+    "muted": "Notifications muted",
+    "unmuted": "Notifications on",
+    "mutedHere": "Notifications muted",
     "global": "Everybody in the organization",
     "globalHint": "Everybody in the organization is in this room. People join it with the organization and leave with it.",
     "events": {
@@ -33010,8 +33024,12 @@
     },
     "keeps": {
       "openBoard": "Open the task board",
-      "heading": "Kept in this room",
-      "title": "Kept in {name}",
+      "panel": "Tasks, decisions and files",
+      "empty": {
+        "decisions": "Nothing decided yet. Keep a decision from a message's menu.",
+        "pins": "Nothing pinned yet. Pin a message from its menu.",
+        "scheduled": "Nothing waits to be sent."
+      },
       "count": {
         "pins": "{count, plural, one {# pinned} other {# pinned}}",
         "decisions": "{count, plural, one {# decision} other {# decisions}}",
@@ -33023,12 +33041,6 @@
         "decisions": "Decisions",
         "tasks": "Tasks",
         "scheduled": "To send"
-      },
-      "empty": {
-        "pins": "Nothing is pinned. Pin a message from its menu.",
-        "decisions": "No decisions yet. Keep one from a message's menu.",
-        "tasks": "No tasks yet. Make one from a message's menu.",
-        "scheduled": "You have no messages waiting to be sent."
       },
       "by": {
         "pin": "Pinned by {name}",
@@ -33149,6 +33161,7 @@
       "waiting": "{count, plural, one {# person has not read it yet} other {# people have not read it yet}}",
       "lastRead": "Last here {when}"
     },
-    "addRoom": "Add a room"
+    "addRoom": "Add a room",
+    "resizeList": "Resize the room list"
   }
 }

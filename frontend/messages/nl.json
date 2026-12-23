@@ -2065,7 +2065,6 @@
       "voiceUnsupported": "Spraakinvoer werkt alleen in Chrome. Gebruik Chrome voor spraak-naar-tekst.",
       "insertEmoji": "Emoji invoegen",
       "roomFileLimit": "Voeg maximaal 20 bestanden tegelijk toe.",
-      "roomFileAgent": "Vermeld de agent met @ om bestanden in deze thread te delen.",
       "deleteForMe": "Voor mij verwijderen",
       "deleteForEveryone": "Voor iedereen verwijderen",
       "confirmRemoval": "Bericht en bijlagen voor iedereen verwijderen? Reacties blijven in de thread staan.",
@@ -2074,7 +2073,6 @@
       "hideLinkPreview": "Linkvoorbeeld verbergen",
       "linkPreview": "Linkvoorbeeld",
       "showLinkPreview": "Linkvoorbeeld tonen",
-      "roomFileShare": "Leden van de ruimte zien de bijlagen. Vermeld een agent om de bestanden ook naar die agent te sturen.",
       "addToMessage": "Toevoegen aan bericht",
       "attachFileHint": "Afbeeldingen, pdf's, spreadsheets en documenten",
       "commands": "Commando's",
@@ -2679,7 +2677,11 @@
       "hiddenFromOthers": "Verborgen voor anderen",
       "resultHiddenFromOthers": "Resultaat verborgen voor anderen",
       "startingPoll": "Bereidt een poll voor",
-      "startedPoll": "Poll voorbereid"
+      "startedPoll": "Poll voorbereid",
+      "readingRoom": "Leest de ruimte",
+      "readRoom": "Ruimte gelezen",
+      "openingRoomFile": "Opent een bestand uit de ruimte",
+      "openedRoomFile": "Bestand uit de ruimte geopend"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -3548,7 +3550,9 @@
       "lastReply": "laatste om {time}",
       "close": "Thread sluiten",
       "placeholder": "Reageer in de thread, @ om te vermelden",
-      "waiting": "Wacht op goedkeuring"
+      "waiting": "Wacht op goedkeuring",
+      "fullScreen": "Openen op volledig scherm",
+      "exitFullScreen": "Volledig scherm sluiten"
     }
   },
   "approvalFeedback": {
@@ -4851,6 +4855,9 @@
     "emailConfirmationRequired": "Bevestig je e-mailadres om door te gaan. Open de aanmeldlink die ernaar is gestuurd."
   },
   "files": {
+    "openFullScreen": "{name} op volledig scherm openen",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
     "couldNotBeFetched": "Dat bestand kon niet worden opgehaald",
     "couldNotBeRead": "Dat bestand kon niet worden gelezen",
     "linkedAssetFailed": "Kon de gekoppelde stylesheet {path} niet laden. Open Bron om het bestand te bekijken.",
@@ -6002,6 +6009,8 @@
     "loadingPage": "De pagina openen",
     "tables": "Tabellen",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 chat met een nieuw antwoord} other {# chats met nieuwe antwoorden}}",
+    "unreadRooms": "{count, plural, =1 {1 ongelezen bericht} other {# ongelezen berichten}}",
     "inboxCount": "{count, plural, =1 {1 wachtend} other {# wachtend}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop-app",
@@ -32830,6 +32839,11 @@
     "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
   },
   "rooms": {
+    "mute": "Meldingen dempen",
+    "unmute": "Meldingen inschakelen",
+    "muted": "Meldingen gedempt",
+    "unmuted": "Meldingen ingeschakeld",
+    "mutedHere": "Meldingen gedempt",
     "global": "Voor de hele organisatie",
     "globalHint": "Iedereen in de organisatie zit in deze ruimte. Je komt erbij met de organisatie en verlaat hem ook zo.",
     "events": {
@@ -32894,8 +32908,12 @@
     },
     "keeps": {
       "openBoard": "Takenbord openen",
-      "heading": "Bewaard in deze ruimte",
-      "title": "Bewaard in {name}",
+      "panel": "Taken, besluiten en bestanden",
+      "empty": {
+        "decisions": "Nog geen besluiten. Leg er een vast via het menu van een bericht.",
+        "pins": "Nog niets vastgemaakt. Maak een bericht vast via het menu.",
+        "scheduled": "Er wacht geen bericht op verzending."
+      },
       "count": {
         "pins": "{count, plural, one {# vastgezet} other {# vastgezet}}",
         "decisions": "{count, plural, one {# besluit} other {# besluiten}}",
@@ -32907,12 +32925,6 @@
         "decisions": "Besluiten",
         "tasks": "Taken",
         "scheduled": "Gepland"
-      },
-      "empty": {
-        "pins": "Niets vastgezet. Zet een bericht vast via het menu.",
-        "decisions": "Nog geen besluiten. Leg er een vast via het menu van een bericht.",
-        "tasks": "Nog geen taken. Maak er een via het menu van een bericht.",
-        "scheduled": "Je hebt geen geplande berichten."
       },
       "by": {
         "pin": "Vastgezet door {name}",
@@ -33033,6 +33045,7 @@
       "waiting": "{count, plural, one {# persoon heeft het nog niet gelezen} other {# personen hebben het nog niet gelezen}}",
       "lastRead": "Laatst hier: {when}"
     },
-    "addRoom": "Ruimte toevoegen"
+    "addRoom": "Ruimte toevoegen",
+    "resizeList": "Breedte van de ruimtelijst aanpassen"
   }
 }

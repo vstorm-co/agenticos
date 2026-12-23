@@ -21,12 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Keep what matters in a room. Pin a message, keep it as a decision or
-  make it a task for a person or an agent, and find all of it under the
-  room's name. Ask the room to vote, send a message later, and search the
-  room's messages and files. After a longer absence a room opens with what
-  you missed. The room's task board opens from its header, before the first
-  task too.
+- Keep what matters in a room. Pin a message, keep it as a decision or make it
+  a task for a person or an agent, and find each in its own tab of the panel
+  beside the messages, next to the room's files. Ask the room to vote, send a
+  message later, and search the room's messages and files. After a longer
+  absence a room opens with what you missed.
 - Talk in a room with one press, up to eight people. Everybody in the room
   sees that a call goes on, who talks and for how long, and the room keeps
   who took part. The call follows you across the console, and its notes stay
@@ -43,6 +42,15 @@ Two things are versioned separately from this file and worth knowing about:
 - Come back to a room where you left off: a line marks the first message you
   have not read, and a message that names you stands out. See who has read a
   message. A typed `:)` turns into its emoji.
+- See beside **Chat** and **Rooms** how much you have not read. A new message
+  in a room or a direct message reaches the phones and browsers that have
+  push turned on, unless you have read it, muted the room or blocked its
+  author.
+- Open a photo from a chat or a room over the whole window, zoom in and move
+  between the photos. Files in the side panel say who shared them and when.
+- Reply to a single message inside a room's thread, make a thread wider or
+  open it over the whole window. An agent asked in a room can open the whole
+  conversation, every thread and every file in it.
 - See which agent has a room's work and which answers next. Its answer
   comes as a reply under the question. An agent can put a poll under its
   answer, and a routine can post in a room.

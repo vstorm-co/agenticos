@@ -62,8 +62,8 @@ export function CallFace({
     >
       <PersonFace person={person} className={className} />
       {silent && (
-        <span className="bg-background text-muted-foreground absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full border">
-          <MicOff className="size-2.5" aria-hidden />
+        <span className="bg-background text-muted-foreground absolute -right-1 -bottom-1 grid size-3 place-items-center rounded-full border">
+          <MicOff className="size-2" aria-hidden />
         </span>
       )}
     </span>

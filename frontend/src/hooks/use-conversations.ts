@@ -837,7 +837,9 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           return;
         invalidateSoon(queryClient, qk.projects.all());
         // A room's unread count lives on the rooms list, not this one (#3902).
-        invalidateSoon(queryClient, qk.rooms.list(useOrgStore.getState().activeOrgId));
+        const org = useOrgStore.getState().activeOrgId;
+        invalidateSoon(queryClient, qk.rooms.list(org));
+        invalidateSoon(queryClient, qk.conversations.unreadCount(org));
         await queryClient.cancelQueries({
           predicate: (query) =>
             isConversationList(query.queryKey) && query.state.data !== undefined,

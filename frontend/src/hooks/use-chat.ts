@@ -210,6 +210,9 @@ export function askedAgent(
   return namedAgent(mentions) ?? thread?.agentId;
 }
 
+/** The message a reply names to the server, which finds the thread it is in. */
+const answeredId = (reply: MessageReply): string => reply.quoted?.messageId ?? reply.messageId;
+
 /** An answer's place under the question `messageId` asked in a room. */
 const questionReply = (messageId: string): MessageReply => ({
   messageId,
@@ -2837,7 +2840,7 @@ export function useChat(options: UseChatOptions = {}) {
         conversation_id: conversationId,
         message: content,
         client_message_id: id,
-        ...(replyTo ? { reply_to: replyTo.messageId } : {}),
+        ...(replyTo ? { reply_to: answeredId(replyTo) } : {}),
         // A room is reached by joining it: naming somebody never shares it.
         ...(mentions?.length
           ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
@@ -3000,7 +3003,7 @@ export function useChat(options: UseChatOptions = {}) {
         conversation_id: conversationId || null,
       };
       if (fileIds?.length) payload.file_ids = fileIds;
-      if (replyTo) payload.reply_to = replyTo.messageId;
+      if (replyTo) payload.reply_to = answeredId(replyTo);
       // Only on the turn that starts the conversation: the server files a new
       // chat into the project and ignores the field on every turn after.
       const projectId = conversationApi.getState().pendingProjectId;

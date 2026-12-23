@@ -11,7 +11,7 @@ import { EmptyIllustration } from "@/components/illustrations/empty-illustration
 import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
-import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
+import type { ChatMessageFile, ChatPerson, MessageReply, RoomThread } from "@/types";
 import { roomRelay } from "@/lib/room-relay";
 import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
@@ -74,6 +74,7 @@ import { usePhoneChatBarSlot } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { conversationApps } from "./chat-apps";
 import { ChatAppPanel } from "./chat-app-panel";
+import { AttachmentLightbox } from "./attachment-lightbox";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -97,7 +98,8 @@ import { RoomThreadPanel } from "./room-thread-panel";
 import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
 import { RoomIntro } from "@/components/rooms/room-intro";
-import { RoomKeeps } from "@/components/rooms/room-keeps";
+import { RoomKeepsLine } from "@/components/rooms/room-keeps";
+import { RoomKeepsPanel } from "@/components/rooms/room-keeps-panel";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
 import { RoomWorkBar } from "@/components/rooms/room-work-bar";
 import { useRoomPeople, useRooms } from "@/hooks/use-rooms";
@@ -799,7 +801,12 @@ export function ChatContainer({
   // somebody dragged in without a request for what is already on screen.
   const attachments = useMemo(() => {
     const seen = new Map<string, ChatMessageFile>();
-    for (const message of messages) for (const file of message.files ?? []) seen.set(file.id, file);
+    for (const message of messages)
+      for (const file of message.files ?? [])
+        seen.set(file.id, {
+          ...file,
+          sent: { by: message.sender?.name, at: message.timestamp },
+        });
     return [...seen.values()];
   }, [messages]);
 
@@ -1379,6 +1386,7 @@ function ChatUI(props: ChatUIProps) {
     <ChatWorkspaceProvider
       apps={apps}
       shared
+      room={inRoom}
       conversationId={props.conversationId}
       environmentPanels={props.environmentControls?.panels}
     >
@@ -1601,6 +1609,8 @@ function ChatUIContent({
   const [openThread, setOpenThread] = useState<{
     conversationId: string | null;
     rootId: string;
+    /** The reply in it the next message answers. */
+    quoted?: MessageReply;
   } | null>(null);
   if (threadDrafts.scope !== draftScope) {
     setThreadDrafts({ scope: draftScope, byRoot: {} });
@@ -1732,6 +1742,11 @@ function ChatUIContent({
     inRoom && openThread?.conversationId === conversationId
       ? transcript.find((message) => message.id === openThread.rootId)
       : undefined;
+  const thread = threadRoot && roomThread(threadRoot, openThread?.quoted);
+  const quoteInThread = useCallback(
+    (quoted?: MessageReply) => setOpenThread((open) => open && { ...open, quoted }),
+    [],
+  );
   // Keep old threads reachable without fetching a room's entire history just
   // because a recent reply points outside the current page. Linked replies are
   // already handled by useLinkedMessage. Only an explicit click pages back here.
@@ -2123,7 +2138,7 @@ function ChatUIContent({
           )}
           {room && !compact && (
             <div className="shrink-0 max-md:has-[[data-room-keeps]]:mt-14">
-              {menuInBar && <RoomKeeps room={room} />}
+              {menuInBar && <RoomKeepsLine room={room} />}
               <RoomCallPanel room={room} />
               <RoomCatchUp key={room.id} room={room} />
             </div>
@@ -2892,6 +2907,7 @@ function ChatUIContent({
           </div>
         </div>
         <FilePreviewDialog />
+        <AttachmentLightbox />
         {/* The browser shares the chat's width; a narrow chat opens it full screen. */}
         <BrowserPanel
           browses={browses}
@@ -2921,6 +2937,7 @@ function ChatUIContent({
             buttonSlot={filesSlot}
           />
         )}
+        {room && !compact && <RoomKeepsPanel room={room} />}
         <VisualWorkspaceSlot />
       </div>
       {/* Docked panels must be direct children of the chat row: both the percentage
@@ -2937,14 +2954,17 @@ function ChatUIContent({
             present={presentIds}
             approval={roomApproval}
             onClose={closeThread}
+            onAnswer={quoteInThread}
             composer={{
-              onSend: (content, fileIds, files, mentions) =>
-                sendMessage(content, fileIds, files, mentions, roomThread(threadRoot)),
+              onSend: (content, fileIds, files, mentions) => {
+                sendMessage(content, fileIds, files, mentions, thread);
+                quoteInThread(undefined);
+              },
+              answering: { to: openThread?.quoted ?? null, cancel: () => quoteInThread(undefined) },
               roomId: conversationId ?? undefined,
-              agentThread: !!roomThread(threadRoot).agentId,
               roomMentions: true,
               roomConsentRequired: needsRoomConsent
-                ? (mentions) => askedAgent(mentions, roomThread(threadRoot)) !== undefined
+                ? (mentions) => askedAgent(mentions, thread) !== undefined
                 : undefined,
               undoScope: threadKey,
               threadDraft: threadDrafts.byRoot[threadRoot.id],
@@ -2999,7 +3019,10 @@ function ChatUIContent({
               const agent = participants.find((item) => item.id === origin?.agentId);
               if (!origin || !agent) return undefined;
               const thread = origin.replyTo
-                ? { root: origin.replyTo, agentId: origin.replyTo.agentId }
+                ? {
+                    root: { ...origin.replyTo, quoted: undefined },
+                    agentId: origin.replyTo.agentId,
+                  }
                 : undefined;
               return (text) => sendMessage(text, undefined, undefined, [agent], thread);
             }

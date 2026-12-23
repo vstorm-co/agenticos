@@ -4,8 +4,11 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
+  Bell,
+  BellOff,
   ChevronDown,
   MoreHorizontal,
+  PanelRight,
   Phone,
   Plus,
   Search,
@@ -14,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { useRequiredChatWorkspace } from "@/components/chat/chat-workspace-context";
 import { PersonFace } from "@/components/chat/person-face";
 import {
   Button,
@@ -22,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
-import { useRoomMembers } from "@/hooks/use-rooms";
+import { useRoomMembers, useRoomActions } from "@/hooks/use-rooms";
 import { cn } from "@/lib/utils";
 import { useRoomActivity } from "@/hooks/use-room-activity";
 import { useRoomCallStore } from "@/stores/room-call-store";
@@ -32,7 +36,7 @@ import type { Room } from "@/types/room";
 
 import { RoomCallButton, useJoinRoomCall } from "./room-call-button";
 import { RoomIcon } from "./room-icon";
-import { RoomKeeps } from "./room-keeps";
+import { RoomPanelButton } from "./room-keeps";
 import { RoomMembersDialog } from "./room-members-dialog";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
@@ -64,6 +68,8 @@ export function RoomHeader({
 }) {
   const t = useTranslations("rooms");
   const { members } = useRoomMembers(room.id);
+  const workspace = useRequiredChatWorkspace();
+  const { mute } = useRoomActions();
   const [dialog, setDialog] = useState<"members" | "settings" | "search" | null>(null);
   const close = () => setDialog(null);
   const here = new Set(present.map((person) => person.user_id));
@@ -129,6 +135,12 @@ export function RoomHeader({
               {t("call.start")}
             </DropdownMenuItem>
           )}
+          {phoneBar && (
+            <DropdownMenuItem onSelect={() => workspace.openPanel("tasks")}>
+              <PanelRight aria-hidden />
+              {t("keeps.panel")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => setDialog("search")}>
             <Search aria-hidden />
             {t("search.hint")}
@@ -139,6 +151,10 @@ export function RoomHeader({
               {t("members")}
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onSelect={() => mute.mutate({ roomId: room.id, muted: !room.muted })}>
+            {room.muted ? <Bell aria-hidden /> : <BellOff aria-hidden />}
+            {t(room.muted ? "unmute" : "mute")}
+          </DropdownMenuItem>
           {room.my_role === "owner" && (
             <DropdownMenuItem onSelect={() => setDialog("settings")}>
               <Settings2 aria-hidden />
@@ -172,7 +188,6 @@ export function RoomHeader({
           </p>
         )}
       </div>
-      <RoomKeeps room={room} inHeader />
       {!room.is_archived && <RoomCallButton room={room} />}
       <Button
         variant="ghost"
@@ -230,6 +245,7 @@ export function RoomHeader({
           <span aria-hidden>{room.member_count + agents.length}</span>
         </button>
       )}
+      <RoomPanelButton room={room} />
       {actions}
     </header>
   );

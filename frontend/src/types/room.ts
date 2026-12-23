@@ -27,6 +27,8 @@ export interface Room {
   unread_count: number;
   /** Whether one of those unread messages names the reader. */
   mentioned: boolean;
+  /** Whether the reader's phone and browser stay quiet about it; one naming them is told anyway. */
+  muted?: boolean;
   /** The other person, where this is a conversation between two; null for a room. */
   direct: ChatPerson | null;
   /** When the reader last opened it; null before the first time. */

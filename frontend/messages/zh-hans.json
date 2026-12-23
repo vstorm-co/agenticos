@@ -1881,7 +1881,6 @@
       "voiceUnsupported": "语音输入仅支持 Chrome。请使用 Chrome 进行语音转文字。",
       "insertEmoji": "插入表情",
       "roomFileLimit": "一次最多添加 20 个文件。",
-      "roomFileAgent": "请使用 @ 提及智能体，以在此话题中向其发送文件。",
       "deleteForMe": "仅为我删除",
       "deleteForEveryone": "为所有人删除",
       "confirmRemoval": "为所有人删除此消息和附件？回复将保留在话题中。",
@@ -1890,7 +1889,6 @@
       "hideLinkPreview": "隐藏链接预览",
       "linkPreview": "链接预览",
       "showLinkPreview": "显示链接预览",
-      "roomFileShare": "房间成员可查看附件。提及智能体，即可将这些文件发送给它。",
       "addToMessage": "添加到消息",
       "attachFileHint": "图片、PDF、电子表格和文档",
       "commands": "命令",
@@ -2495,7 +2493,11 @@
       "hiddenFromOthers": "对其他人隐藏",
       "resultHiddenFromOthers": "结果对其他人隐藏",
       "startingPoll": "正在准备投票",
-      "startedPoll": "已准备投票"
+      "startedPoll": "已准备投票",
+      "readingRoom": "正在阅读房间",
+      "readRoom": "已阅读房间",
+      "openingRoomFile": "正在打开房间中的文件",
+      "openedRoomFile": "已打开房间中的文件"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -3350,7 +3352,9 @@
       "lastReply": "最后回复于 {time}",
       "close": "关闭讨论串",
       "placeholder": "在讨论串中回复，输入 @ 可提及",
-      "waiting": "等待审批"
+      "waiting": "等待审批",
+      "fullScreen": "全屏打开",
+      "exitFullScreen": "退出全屏"
     },
     "answerMedia": {
       "code": "代码",
@@ -4667,6 +4671,9 @@
     "emailConfirmationRequired": "请确认你的邮箱地址后继续，打开发送到该邮箱的登录链接即可。"
   },
   "files": {
+    "openFullScreen": "全屏打开 {name}",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
     "couldNotBeFetched": "无法获取该文件",
     "couldNotBeRead": "无法读取该文件",
     "linkedAssetFailed": "无法加载链接的样式表 {path}。请打开“源码”查看该文件。",
@@ -5701,6 +5708,8 @@
     "loadingPage": "正在打开页面",
     "tables": "表",
     "inbox": "收件箱",
+    "unreadChats": "{count, plural, =1 {1 个聊天有新回答} other {# 个聊天有新回答}}",
+    "unreadRooms": "{count, plural, =1 {1 条未读消息} other {# 条未读消息}}",
     "inboxCount": "{count, plural, =1 {1 项待处理} other {# 项待处理}}",
     "blobby": "Blobby",
     "desktopApp": "桌面应用",
@@ -32530,6 +32539,11 @@
     "calendarMeetings": "显示我日历中的会议"
   },
   "rooms": {
+    "mute": "静音通知",
+    "unmute": "开启通知",
+    "muted": "通知已静音",
+    "unmuted": "通知已开启",
+    "mutedHere": "通知已静音",
     "global": "面向整个组织",
     "globalHint": "组织中的每个人都在此房间中。成员随组织加入，也随组织离开。",
     "events": {
@@ -32594,8 +32608,12 @@
     },
     "keeps": {
       "openBoard": "打开任务看板",
-      "heading": "此房间中保留的内容",
-      "title": "{name} 中保留的内容",
+      "panel": "任务、决定和文件",
+      "empty": {
+        "decisions": "还没有决定。可从消息菜单中保存。",
+        "pins": "还没有置顶内容。可从消息菜单中置顶。",
+        "scheduled": "没有等待发送的消息。"
+      },
       "count": {
         "pins": "{count, plural, other {# 条置顶}}",
         "decisions": "{count, plural, other {# 项决定}}",
@@ -32607,12 +32625,6 @@
         "decisions": "决定",
         "tasks": "任务",
         "scheduled": "待发送"
-      },
-      "empty": {
-        "pins": "没有置顶内容。可从消息菜单中置顶。",
-        "decisions": "还没有决定。可从消息菜单中保留。",
-        "tasks": "还没有任务。可从消息菜单中创建。",
-        "scheduled": "您没有待发送的消息。"
       },
       "by": {
         "pin": "由 {name} 置顶",
@@ -32733,7 +32745,8 @@
       "waiting": "{count, plural, other {# 人未读}}",
       "lastRead": "最近在此：{when}"
     },
-    "addRoom": "添加房间"
+    "addRoom": "添加房间",
+    "resizeList": "调整房间列表宽度"
   },
   "appWorkspace": {
     "edit": "编辑草稿",

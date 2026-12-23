@@ -34,6 +34,7 @@ from app.schemas.room import (
     RoomList,
     RoomMemberList,
     RoomMembersAdd,
+    RoomMute,
     RoomRead,
     RoomUpdate,
 )
@@ -132,6 +133,12 @@ async def remove_room_member(room_id: UUID, user_id: UUID, service: RoomSvc, ctx
 async def join_room(room_id: UUID, service: RoomSvc, ctx: Auth) -> Any:
     """Join an open room."""
     return await service.join(ctx, room_id)
+
+
+@router.put("/{room_id}/muted", response_model=RoomRead)
+async def mute_room(room_id: UUID, data: RoomMute, service: RoomSvc, ctx: Auth) -> Any:
+    """Choose whether your phone and browser tell you what is written in the room."""
+    return await service.mute(ctx, room_id, muted=data.muted)
 
 
 @router.post("/{room_id}/leave", status_code=status.HTTP_204_NO_CONTENT, response_model=None)

@@ -280,6 +280,7 @@ function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads })
       message.roomRemoved ||
       previous.runFailed ||
       previous.replyTo?.messageId !== message.replyTo?.messageId ||
+      message.replyTo?.quoted ||
       (room.open && room.replies(previous.id).length > 0)
     )
       return false;

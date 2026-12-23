@@ -1,10 +1,13 @@
+import type { ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomHeader } from "./room-header";
 import { activity } from "@/test-utils/room-activity";
-import { COLLEAGUES, ME, member, room, wrapper } from "@/test-utils/rooms";
+import { COLLEAGUES, ME, member, room, wrapper as Queries } from "@/test-utils/rooms";
+import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
@@ -15,13 +18,23 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const scout = { id: "a-1", slug: "scout", name: "Scout", has_avatar: false } as Agent;
 const grace = { user_id: "u-grace", name: "Grace Hopper", has_avatar: false, avatar_color: null };
+
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <Queries>
+      <ChatWorkspaceProvider room shared>
+        {children}
+      </ChatWorkspaceProvider>
+    </Queries>
+  );
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -81,6 +94,23 @@ describe("a room's header (#3902)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
     expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Add an agent" })).toBeNull();
+  });
+
+  it("mutes the room, and says how to hear it again", async () => {
+    vi.mocked(apiClient.put).mockResolvedValue(room({ muted: true }));
+    const header = (muted: boolean) => (
+      <RoomHeader room={room({ muted })} present={[]} agents={[]} />
+    );
+    const { rerender } = render(header(false), { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mute notifications" }));
+    expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/muted", { muted: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Notifications muted"));
+
+    rerender(header(true));
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Turn notifications on" }));
+    expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/muted", { muted: false });
   });
 
   it("puts the room controls in the phone bar above the transcript", async () => {

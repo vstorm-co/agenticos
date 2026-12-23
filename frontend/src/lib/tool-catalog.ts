@@ -1545,6 +1545,18 @@ export const CHAT_TOOLS: Record<string, ToolEntry> = {
     captionKey: "startingPoll",
     displayNameKey: "startedPoll",
   },
+  read_room: {
+    kind: "read",
+    render: "generic",
+    captionKey: "readingRoom",
+    displayNameKey: "readRoom",
+  },
+  open_room_file: {
+    kind: "read",
+    render: "generic",
+    captionKey: "openingRoomFile",
+    displayNameKey: "openedRoomFile",
+  },
 };
 
 /**

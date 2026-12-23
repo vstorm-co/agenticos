@@ -2027,7 +2027,6 @@
       "voiceUnsupported": "La saisie vocale n’est prise en charge que dans Chrome. Utilisez Chrome pour la reconnaissance vocale.",
       "insertEmoji": "Insérer un emoji",
       "roomFileLimit": "Joignez jusqu’à 20 fichiers à la fois.",
-      "roomFileAgent": "Mentionnez l’agent avec @ pour lui envoyer des fichiers dans ce fil.",
       "deleteForMe": "Supprimer pour moi",
       "deleteForEveryone": "Supprimer pour tout le monde",
       "confirmRemoval": "Supprimer le message et ses pièces jointes pour tout le monde ? Les réponses resteront dans le fil.",
@@ -2036,7 +2035,6 @@
       "hideLinkPreview": "Masquer l’aperçu du lien",
       "linkPreview": "Aperçu du lien",
       "showLinkPreview": "Afficher l’aperçu du lien",
-      "roomFileShare": "Les participants voient les pièces jointes. Mentionnez un agent pour lui envoyer ces fichiers.",
       "addToMessage": "Ajouter au message",
       "attachFileHint": "Images, PDF, tableurs et documents",
       "commands": "Commandes",
@@ -2627,7 +2625,11 @@
       "hiddenFromOthers": "Masqué pour les autres",
       "resultHiddenFromOthers": "Résultat masqué pour les autres",
       "startingPoll": "Prépare un sondage",
-      "startedPoll": "A préparé un sondage"
+      "startedPoll": "A préparé un sondage",
+      "readingRoom": "Lecture du salon",
+      "readRoom": "Salon lu",
+      "openingRoomFile": "Ouverture d’un fichier du salon",
+      "openedRoomFile": "Fichier du salon ouvert"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -3476,7 +3478,9 @@
       "lastReply": "dernière à {time}",
       "close": "Fermer le fil",
       "placeholder": "Répondre dans le fil, @ pour mentionner",
-      "waiting": "En attente d’approbation"
+      "waiting": "En attente d’approbation",
+      "fullScreen": "Ouvrir en plein écran",
+      "exitFullScreen": "Quitter le plein écran"
     }
   },
   "common": {
@@ -4701,6 +4705,9 @@
     "emailConfirmationRequired": "Confirmez votre adresse e-mail pour continuer. Ouvrez le lien de connexion qui lui a été envoyé."
   },
   "files": {
+    "openFullScreen": "Ouvrir {name} en plein écran",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
     "couldNotBeFetched": "Ce fichier n’a pas pu être récupéré",
     "couldNotBeRead": "Ce fichier n’a pas pu être lu",
     "linkedAssetFailed": "Impossible de charger la feuille de style liée {path}. Ouvrez Source pour inspecter le fichier.",
@@ -5811,6 +5818,8 @@
     "loadingPage": "Ouverture de la page",
     "tables": "Tables",
     "inbox": "Boîte de réception",
+    "unreadChats": "{count, plural, =1 {1 discussion avec une nouvelle réponse} other {# discussions avec de nouvelles réponses}}",
+    "unreadRooms": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
     "inboxCount": "{count, plural, =1 {1 en attente} other {# en attente}}",
     "blobby": "Blobby",
     "desktopApp": "App de bureau",
@@ -30985,6 +30994,11 @@
     "calendarMeetings": "Afficher les réunions de mon agenda"
   },
   "rooms": {
+    "mute": "Couper les notifications",
+    "unmute": "Activer les notifications",
+    "muted": "Notifications coupées",
+    "unmuted": "Notifications activées",
+    "mutedHere": "Notifications coupées",
     "global": "Pour toute l’organisation",
     "globalHint": "Tous les membres de l’organisation sont dans ce salon. On le rejoint avec l’organisation et on le quitte avec elle.",
     "events": {
@@ -31049,8 +31063,12 @@
     },
     "keeps": {
       "openBoard": "Ouvrir le tableau des tâches",
-      "heading": "Conservé dans ce salon",
-      "title": "Conservé dans {name}",
+      "panel": "Tâches, décisions et fichiers",
+      "empty": {
+        "decisions": "Aucune décision pour l'instant. Gardez-en une depuis le menu d'un message.",
+        "pins": "Rien d'épinglé pour l'instant. Épinglez un message depuis son menu.",
+        "scheduled": "Aucun message en attente d'envoi."
+      },
       "count": {
         "pins": "{count, plural, one {# épinglé} other {# épinglés}}",
         "decisions": "{count, plural, one {# décision} other {# décisions}}",
@@ -31062,12 +31080,6 @@
         "decisions": "Décisions",
         "tasks": "Tâches",
         "scheduled": "À envoyer"
-      },
-      "empty": {
-        "pins": "Rien n'est épinglé. Épinglez un message depuis son menu.",
-        "decisions": "Aucune décision. Conservez-en une depuis le menu d'un message.",
-        "tasks": "Aucune tâche. Créez-en une depuis le menu d'un message.",
-        "scheduled": "Vous n'avez aucun message en attente d'envoi."
       },
       "by": {
         "pin": "Épinglé par {name}",
@@ -31188,6 +31200,7 @@
       "waiting": "{count, plural, one {# personne ne l’a pas encore lu} other {# personnes ne l’ont pas encore lu}}",
       "lastRead": "Dernière visite : {when}"
     },
-    "addRoom": "Ajouter un salon"
+    "addRoom": "Ajouter un salon",
+    "resizeList": "Redimensionner la liste des salons"
   }
 }

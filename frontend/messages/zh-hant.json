@@ -1881,7 +1881,6 @@
       "voiceUnsupported": "語音輸入僅支援 Chrome。請使用 Chrome 進行語音轉文字。",
       "insertEmoji": "插入表情符號",
       "roomFileLimit": "一次最多附加 20 個檔案。",
-      "roomFileAgent": "請用 @ 提及代理程式，以便在此討論串中傳送檔案給它。",
       "deleteForMe": "僅為我刪除",
       "deleteForEveryone": "為所有人刪除",
       "confirmRemoval": "為所有人刪除此訊息和附件？回覆將保留在討論串中。",
@@ -1890,7 +1889,6 @@
       "hideLinkPreview": "隱藏連結預覽",
       "linkPreview": "連結預覽",
       "showLinkPreview": "顯示連結預覽",
-      "roomFileShare": "聊天室成員可以看到附件。提及代理程式，即可將檔案傳送給它。",
       "addToMessage": "新增到訊息",
       "attachFileHint": "圖片、PDF、電子表格和文件",
       "commands": "命令",
@@ -2495,7 +2493,11 @@
       "hiddenFromOthers": "對其他人隱藏",
       "resultHiddenFromOthers": "結果對其他人隱藏",
       "startingPoll": "正在準備投票",
-      "startedPoll": "已準備投票"
+      "startedPoll": "已準備投票",
+      "readingRoom": "正在閱讀房間",
+      "readRoom": "已閱讀房間",
+      "openingRoomFile": "正在開啟房間中的檔案",
+      "openedRoomFile": "已開啟房間中的檔案"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -3350,7 +3352,9 @@
       "lastReply": "最後回覆於 {time}",
       "close": "關閉討論串",
       "placeholder": "在討論串中回覆，輸入 @ 可提及",
-      "waiting": "等待核准"
+      "waiting": "等待核准",
+      "fullScreen": "全螢幕開啟",
+      "exitFullScreen": "結束全螢幕"
     },
     "answerMedia": {
       "code": "程式碼",
@@ -4667,6 +4671,9 @@
     "emailConfirmationRequired": "請確認你的信箱地址後繼續，開啟傳送到該信箱的登入連結即可。"
   },
   "files": {
+    "openFullScreen": "全螢幕開啟 {name}",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
     "couldNotBeFetched": "無法獲取該檔案",
     "couldNotBeRead": "無法讀取該檔案",
     "linkedAssetFailed": "無法載入連結的樣式表 {path}。請開啟“原始碼”檢視該檔案。",
@@ -5701,6 +5708,8 @@
     "loadingPage": "正在開啟頁面",
     "tables": "表",
     "inbox": "收件匣",
+    "unreadChats": "{count, plural, =1 {1 個聊天有新回答} other {# 個聊天有新回答}}",
+    "unreadRooms": "{count, plural, =1 {1 則未讀訊息} other {# 則未讀訊息}}",
     "inboxCount": "{count, plural, =1 {1 項待處理} other {# 項待處理}}",
     "blobby": "Blobby",
     "desktopApp": "桌面應用程式",
@@ -32530,6 +32539,11 @@
     "calendarMeetings": "顯示我行事曆中的會議"
   },
   "rooms": {
+    "mute": "將通知靜音",
+    "unmute": "開啟通知",
+    "muted": "通知已靜音",
+    "unmuted": "通知已開啟",
+    "mutedHere": "通知已靜音",
     "global": "面向整個組織",
     "globalHint": "組織中的每個人都在此房間中。成員隨組織加入，也隨組織離開。",
     "events": {
@@ -32594,8 +32608,12 @@
     },
     "keeps": {
       "openBoard": "開啟任務看板",
-      "heading": "此聊天室保留的內容",
-      "title": "{name} 中保留的內容",
+      "panel": "任務、決定和檔案",
+      "empty": {
+        "decisions": "還沒有決定。可從訊息選單中儲存。",
+        "pins": "還沒有釘選內容。可從訊息選單中釘選。",
+        "scheduled": "沒有等待傳送的訊息。"
+      },
       "count": {
         "pins": "{count, plural, other {# 則釘選}}",
         "decisions": "{count, plural, other {# 項決定}}",
@@ -32607,12 +32625,6 @@
         "decisions": "決定",
         "tasks": "工作",
         "scheduled": "待傳送"
-      },
-      "empty": {
-        "pins": "沒有釘選內容。可從訊息選單釘選。",
-        "decisions": "尚無決定。可從訊息選單保留。",
-        "tasks": "尚無工作。可從訊息選單建立。",
-        "scheduled": "您沒有待傳送的訊息。"
       },
       "by": {
         "pin": "由 {name} 釘選",
@@ -32733,7 +32745,8 @@
       "waiting": "{count, plural, other {# 人未讀}}",
       "lastRead": "最近在此：{when}"
     },
-    "addRoom": "新增房間"
+    "addRoom": "新增房間",
+    "resizeList": "調整聊天室清單寬度"
   },
   "appWorkspace": {
     "edit": "編輯草稿",

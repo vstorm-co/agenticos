@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type ComponentProps } from "react";
-import { MessagesSquare } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type ComponentProps } from "react";
+import { Maximize2, MessagesSquare, Minimize2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useFollowContent } from "@/hooks/use-follow-content";
 import { useReaderScrolledUp } from "@/hooks/use-reader-scrolled-up";
-import type { ChatMessage, ChatPerson } from "@/types";
+import { cn } from "@/lib/utils";
+import { useRoomLayoutStore } from "@/stores/room-layout-store";
+import type { ChatMessage, ChatPerson, MessageReply } from "@/types";
 import { TypingIndicator } from "./typing-indicator";
 
 import { ChatInput } from "./chat-input";
@@ -15,11 +17,14 @@ import { useChatWorkspace } from "./chat-workspace-context";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 
+/** Lines stay readable across a whole window: one centred column. */
+const FULL_SCREEN_COLUMN = "mx-auto w-full max-w-4xl";
+
 /**
  * A room's thread docked beside it (#3902): its first message, the replies under
- * it, and a composer writing into it. The room stays open and writable beside it;
- * on a narrow screen the thread takes the whole of it. `composer` is the room's
- * own, given the thread.
+ * it, and a composer writing into it. The room stays open and writable
+ * beside it; on a narrow screen, or when the reader asks, the thread takes the
+ * whole of it. `composer` is the room's own, given the thread.
  */
 export function RoomThreadPanel({
   root,
@@ -28,6 +33,7 @@ export function RoomThreadPanel({
   roomAccess,
   contained,
   onClose,
+  onAnswer,
   composer,
   present,
   approval,
@@ -38,6 +44,8 @@ export function RoomThreadPanel({
   roomAccess?: Pick<RoomThreads, "myId" | "roomId" | "canModerate" | "people" | "onReaders">;
   contained: boolean;
   onClose: () => void;
+  /** Answer one of the replies, which the composer then quotes. */
+  onAnswer: (reply: MessageReply) => void;
   composer: ComponentProps<typeof ChatInput>;
   /** Who has the room open now, by user id. */
   present: ReadonlySet<string>;
@@ -47,7 +55,12 @@ export function RoomThreadPanel({
   const t = useTranslations("chat.thread");
   const workspace = useChatWorkspace();
   // Escape returns to the thread before dismissing it. Keep the editor mounted.
-  const dismiss = workspace?.activePanel ? workspace.close : onClose;
+  const [fullScreen, setFullScreen] = useState(false);
+  const leaveFullScreen = useCallback(() => setFullScreen(false), []);
+  const dismiss = workspace?.activePanel ? workspace.close : fullScreen ? leaveFullScreen : onClose;
+  const threadWidth = useRoomLayoutStore((state) => state.threadWidth);
+  const setThreadWidth = useRoomLayoutStore((state) => state.setThreadWidth);
+  const FullScreenIcon = fullScreen ? Minimize2 : Maximize2;
   const dropArea = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -63,7 +76,7 @@ export function RoomThreadPanel({
     if (element) element.scrollTop = element.scrollHeight;
   }
 
-  // Inside the thread nothing opens another one, and no reply heads one.
+  // Inside the thread nothing opens another one: a reply to a reply quotes it here.
   const inThread = useMemo<RoomThreads>(
     () => ({
       roomId: roomAccess?.roomId,
@@ -72,16 +85,25 @@ export function RoomThreadPanel({
       onReaders: roomAccess?.onReaders,
       canModerate: roomAccess?.canModerate,
       replies: () => [],
+      answer: onAnswer,
       present,
       approval,
     }),
-    [present, approval, roomAccess],
+    [present, approval, roomAccess, onAnswer],
   );
   // The message heads the thread here, alone: how its run ended is drawn in the
   // room, under the answer, and alone here it would read as never answered.
   const heading = useMemo(() => [{ ...root, runFailed: undefined }], [root]);
   return (
-    <ChatSidePanel label={t("title")} contained={contained} onClose={dismiss} sizing="sources">
+    <ChatSidePanel
+      label={t("title")}
+      contained={contained}
+      onClose={dismiss}
+      sizing="thread"
+      savedWidth={threadWidth}
+      onWidthChange={setThreadWidth}
+      fullScreen={fullScreen}
+    >
       {/* The sidebar's shade, not the card's: the room stays the brightest, the
           thread reads as the column beside it. */}
       <div ref={dropArea} className="bg-sidebar relative flex min-h-0 flex-1 flex-col">
@@ -90,13 +112,30 @@ export function RoomThreadPanel({
           icon={<MessagesSquare className="size-4" />}
           closeLabel={t("close")}
           onClose={onClose}
+          actions={
+            !contained && (
+              <button
+                type="button"
+                onClick={() => setFullScreen(!fullScreen)}
+                aria-label={t(fullScreen ? "exitFullScreen" : "fullScreen")}
+                title={t(fullScreen ? "exitFullScreen" : "fullScreen")}
+                className={cn(
+                  "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring size-8 shrink-0 items-center justify-center rounded-lg outline-none focus-visible:ring-2",
+                  // A narrow chat already gives the thread the whole screen.
+                  fullScreen ? "flex" : "hidden @min-[680px]/sources-layout:flex",
+                )}
+              >
+                <FullScreenIcon className="size-4" aria-hidden />
+              </button>
+            )
+          }
         />
         <div
           ref={scroller}
           data-thread-scroller
           className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain px-4 py-3"
         >
-          <div ref={content}>
+          <div ref={content} className={cn(fullScreen && FULL_SCREEN_COLUMN)}>
             <RoomThreadsContext value={inThread}>
               <MessageList messages={heading} />
               <div className="text-muted-foreground flex items-center gap-3 py-1 text-xs font-medium">
@@ -108,7 +147,7 @@ export function RoomThreadPanel({
           </div>
         </div>
         {/* The room's own box: a thread is written in the same way the room is. */}
-        <div className="shrink-0 p-3">
+        <div className={cn("shrink-0 p-3", fullScreen && FULL_SCREEN_COLUMN)}>
           <TypingIndicator people={typing} />
           <div className="panel composer-box focus-within:border-foreground/20 rounded-2xl px-2.5 pt-1 pb-0.5 transition-colors">
             <ChatInput {...composer} dropArea={dropArea} onSend={sendReply} />

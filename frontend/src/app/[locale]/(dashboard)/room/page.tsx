@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MessagesSquare } from "lucide-react";
 
 import { ChatContainer } from "@/components/chat/chat-container";
+import { ChatPanelResize, PANEL_GRIP } from "@/components/chat/chat-panel-resize";
 import { ChatLayout } from "@/components/chat/chat-layout";
 import { PhoneChatBar, PhoneChatBarProvider } from "@/components/chat/phone-chat-bar";
 import { useListLayout } from "@/components/chat/chat-layout-settings";
@@ -20,6 +21,10 @@ import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { cn } from "@/lib/utils";
 import { useAuthStore, useOrgStore, useConversationStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
+import { useRoomLayoutStore } from "@/stores/room-layout-store";
+
+const LIST_LIMITS = { min: 200, max: 440, step: 16 };
+const LIST_DEFAULT_WIDTH = 288;
 
 function openRoom(id: string) {
   const url = new URL(window.location.href);
@@ -77,6 +82,9 @@ function RoomWorkspace() {
   const id = params.get("id") || null;
   const valid = id !== null && /^[a-zA-Z0-9_-]+$/.test(id);
   const phone = usePhoneLayout();
+  const list = useRef<HTMLElement>(null);
+  const listWidth = useRoomLayoutStore((state) => state.listWidth);
+  const setListWidth = useRoomLayoutStore((state) => state.setListWidth);
   const preferences = useListLayout("rooms");
   const { rooms, isLoading, error, refetch } = useRooms();
   const joined = rooms.some((room) => room.id === id && room.my_role !== null && !room.is_archived);
@@ -92,9 +100,29 @@ function RoomWorkspace() {
         {phone && <PhoneChatBar room openingThread={!!id} />}
         {showList && (
           <aside
+            ref={list}
+            id="room-list"
             aria-label={title("heading")}
-            className="bg-sidebar-secondary flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
+            // The room keeps most of a small window, whatever was chosen on a large one.
+            style={phone || listWidth === null ? undefined : { width: `min(${listWidth}px, 35vw)` }}
+            className="bg-sidebar-secondary relative flex min-h-0 w-full shrink-0 flex-col max-md:pt-14 md:w-64 xl:w-72"
           >
+            {!phone && (
+              <ChatPanelResize
+                label={title("resizeList")}
+                controls="room-list"
+                width={listWidth ?? LIST_DEFAULT_WIDTH}
+                onWidthChange={setListWidth}
+                onReset={() => setListWidth(null)}
+                limits={LIST_LIMITS}
+                edge="right"
+                getBounds={() => list.current?.getBoundingClientRect()}
+                className={cn(
+                  "hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 right-0 z-30 w-3 translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none",
+                  PANEL_GRIP,
+                )}
+              />
+            )}
             <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-3 pb-3">
               <RoomsSection
                 currentConversationId={id}

@@ -87,6 +87,7 @@ from app.schemas.conversation import (
     ToolCallComplete,
     ToolCallCreate,
     ToolCallRead,
+    UnreadChats,
     WaitingChatQuestion,
     WaitingChatQuestionList,
     WorkStatusFilter,
@@ -110,7 +111,7 @@ from app.services.message_history import (
     without_stored_standing_instructions,
 )
 from app.services.reaction_groups import reactions_by_message
-from app.services.room import thread_root
+from app.services.room import quoted_reply, thread_root
 from app.services.tool_visibility import view_tool_calls
 
 logger = logging.getLogger(__name__)
@@ -585,9 +586,9 @@ class ConversationService:
         than as this agent's own earlier answers - see `_voices`.
 
         `thread_root_id` is the first message of the room's thread the turn is
-        asked in. A room is read one line at a time: its own messages, or a
-        thread and the room before it, never another thread (#3902). Ignored
-        outside a room.
+        asked in. A turn starts from one line: the room's own messages, or a
+        thread and the room before it (#3902); the rest is a `read_room` away.
+        Ignored outside a room.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -961,16 +962,18 @@ class ConversationService:
         quotes it, so "yes, do that" reaches the model with what it says yes to.
         One query for the quoted messages outside the window, one for the names.
 
-        A room's reply is not quoted: it reads in its thread, which is the
-        window the model is given (`get_recent_room_messages`), so the quote
-        would repeat the thread's first message above every reply in it.
+        A room's reply does not quote its thread's first message, which stands
+        above it in the window the model is given (`get_recent_room_messages`);
+        one that answers another reply in the thread quotes that.
         """
         owner = conversation.user_id if conversation is not None else None
-        quotes = getattr(conversation, "kind", "chat") != "room"
+        in_room = getattr(conversation, "kind", "chat") == "room"
         answers = {
-            row.id: row.reply_to_message_id
+            row.id: target
             for row in rows
-            if quotes and row.role == "user" and row.reply_to_message_id is not None
+            if row.role == "user"
+            and (target := row.quoted_message_id if in_room else row.reply_to_message_id)
+            is not None
         }
         label_authors = getattr(conversation, "project_id", None) is not None or any(
             row.role == "user" and row.author_user_id is not None and row.author_user_id != owner
@@ -1749,25 +1752,37 @@ class ConversationService:
 
     async def _apply_room_hides(self, messages: Sequence[Message], user_id: UUID) -> None:
         ids = {message.id for message in messages}
-        ids.update(
-            message.reply_to_message_id for message in messages if message.reply_to_message_id
-        )
+        for message in messages:
+            ids.update(
+                target
+                for target in (message.reply_to_message_id, message.quoted_message_id)
+                if target
+            )
         hidden = await room_repo.hidden_ids(self.db, ids, user_id)
         for message in messages:
             message.room_hidden = message.id in hidden
             quote = getattr(message, "reply_to", None)
-            if isinstance(quote, MessageReplyRef) and quote.message_id in hidden:
-                quote.excerpt = ""
+            while isinstance(quote, MessageReplyRef):
+                if quote.message_id in hidden:
+                    quote.excerpt = ""
+                quote = quote.quoted
 
     async def _attach_replies(self, messages: Sequence[Message]) -> None:
         """Quote, on each turn that replied to one, the message it answers.
+
+        In a room's thread that is the thread's head, with the reply it answers
+        inside the thread, if it is one of those, quoted within.
 
         One query for those outside the page, one for their writers' names.
         """
         replies = [
             (msg, target)
             for msg in messages
-            if (target := getattr(msg, "reply_to_message_id", None)) is not None
+            for target in (
+                getattr(msg, "reply_to_message_id", None),
+                getattr(msg, "quoted_message_id", None),
+            )
+            if target is not None
         ]
         if not replies:
             return
@@ -1788,7 +1803,13 @@ class ConversationService:
             if answered is None:
                 continue
             author = people.get(answered.author_user_id) if answered.author_user_id else None
-            msg.reply_to = _quote(answered, author)  # ty: ignore[missing-attribute]
+            quote = _quote(answered, author)
+            thread = getattr(msg, "reply_to", None)
+            if target == getattr(msg, "quoted_message_id", None):
+                if isinstance(thread, MessageReplyRef):
+                    thread.quoted = quote
+                continue
+            msg.reply_to = quote  # ty: ignore[missing-attribute]
 
     async def list_project_chats(
         self,
@@ -1850,6 +1871,14 @@ class ConversationService:
                 ChatReader(**ChatPerson.of(user).model_dump(), read_at=read_at)
                 for user, read_at in readers.get(conversation.id, [])
             ]
+
+    async def unread_chats(self, ctx: AuthContext) -> UnreadChats:
+        """How many of the caller's own chats hold an answer they have not seen."""
+        return UnreadChats(
+            count=await conversation_repo.count_unread_chats(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
+            )
+        )
 
     async def list_waiting_questions(
         self, ctx: AuthContext, *, skip: int, limit: int
@@ -2985,6 +3014,7 @@ class ConversationService:
             and any(part.file_source is not None for part in data.parts)
         ):
             raise refused_field("parts.file_source", "File origins are recorded by the runner")
+        quoted: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != conversation.id:
@@ -2992,6 +3022,7 @@ class ConversationService:
                     "reply_to_message_id", "Reply to a message in this conversation"
                 )
             if getattr(conversation, "kind", "chat") == "room":
+                quoted = quoted_reply(answered)
                 data = data.model_copy(update={"reply_to_message_id": thread_root(answered)})
         message = await conversation_repo.create_message(
             self.db,
@@ -3033,6 +3064,7 @@ class ConversationService:
             # Whose words these are: in a project's chat, not always the owner's.
             author_user_id=user_id if data.role == "user" else None,
             reply_to_message_id=data.reply_to_message_id,
+            quoted_message_id=quoted,
         )
 
         from app.services.change_feed import announce_conversation

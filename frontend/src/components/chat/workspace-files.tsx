@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icons/product-icons";
 import { ChevronRight, Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
 import { toast } from "sonner";
@@ -99,6 +99,7 @@ function Files({
   const host = useRequiredChatWorkspace();
   const listedApps = useMemo(() => latestApps(host.apps), [host.apps]);
   const panel = useTranslations("chat.workspace");
+  const locale = useLocale();
   const tools = useTranslations("chat.tools");
   // A chat working on this computer keeps its files in the folder there, which
   // only the desktop app can list (#2305); everywhere else it is the server's.
@@ -275,6 +276,20 @@ function Files({
   const unstored = attachments.filter(
     (file) => !stored.has(file.id.replaceAll("-", "").slice(0, 8)),
   );
+  // Newest first, as the workspace's own files are: the last one sent is the one looked for.
+  unstored.reverse();
+  const sentNote = (file: ChatMessageFile) =>
+    [
+      file.sent?.by,
+      file.sent?.at.toLocaleString(locale, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const count = fileCount + unstored.length;
   // A root entry alone has no row. Only the list view needs a sorted tree.
   const drawn = useMemo(
@@ -455,7 +470,11 @@ function Files({
                       : undefined
                 }
                 location={
-                  !output && reading?.kind === "workspace" ? workspace?.owner_label : undefined
+                  output || !reading
+                    ? undefined
+                    : reading.kind === "workspace"
+                      ? workspace?.owner_label
+                      : sentNote(reading.file)
                 }
                 onBack={() => {
                   host.filePanel?.back();
@@ -586,6 +605,7 @@ function Files({
                           // render-safe type: a TIFF is an `image` kind no browser draws, so
                           // it gets its glyph rather than a broken thumbnail (#1591).
                           imageUrl={isRenderSafeImage(file.mime_type) ? getFileUrl(file.id) : null}
+                          note={sentNote(file)}
                           onOpen={() => openAttachment(file)}
                           className="w-full"
                         />
@@ -622,6 +642,7 @@ function WorkspaceTiles({
 }) {
   const t = useTranslations("chat.files");
   const tFiles = useTranslations("files");
+  const locale = useLocale();
   const [folder, setFolder] = useState<string | null>(null);
   const stored = files.filter((file) => !file.is_dir);
   const folders = [...new Set(stored.map((file) => topFolder(file.path)))].filter(Boolean).sort();
@@ -668,6 +689,11 @@ function WorkspaceTiles({
                     {[
                       suffixOf(name).toUpperCase() || tFiles(`kinds.${resolveFileKind(name)}`),
                       file.size == null ? null : formatBytes(file.size),
+                      file.modified_at &&
+                        new Date(file.modified_at).toLocaleDateString(locale, {
+                          day: "numeric",
+                          month: "short",
+                        }),
                     ]
                       .filter(Boolean)
                       .join(" · ")}

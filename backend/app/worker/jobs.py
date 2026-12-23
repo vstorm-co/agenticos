@@ -52,6 +52,13 @@ class Payload(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+class TellRoom(Payload):
+    """A room message its people may hear of on their phones."""
+
+    organization_id: UUID
+    message_id: UUID
+
+
 class WakeTask(Payload):
     organization_id: UUID
     task_id: UUID
@@ -902,6 +909,15 @@ SEND_ROOM_POST = Task(
     timeout=timedelta(seconds=60),
     priority=Priority.INTERACTIVE,
 )
+TELL_ROOM = Task(
+    kind="tell-room",
+    payload_type=TellRoom,
+    pool=Pool.SYSTEM,
+    # Once: a second attempt would ring again for whoever the first one reached.
+    max_attempts=1,
+    timeout=timedelta(minutes=2),
+    priority=Priority.INTERACTIVE,
+)
 DISPATCH_SOURCE_EVENT = Task(
     kind="dispatch-source-event",
     payload_type=DispatchSourceEvent,
@@ -1605,6 +1621,7 @@ TASKS: dict[str, TaskKind] = {
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
         SEND_ROOM_POST,
+        TELL_ROOM,
         DIAL_PHONE,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,

@@ -41,7 +41,7 @@ export function RoomCallCard({ roomId, held }: { roomId: string; held: RoomCallH
             <PersonFace
               key={person.user_id}
               person={person}
-              className="ring-card size-7 text-[9px] ring-2"
+              className="ring-card size-5 text-[8px] ring-2"
             />
           ))}
         </span>

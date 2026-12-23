@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MoreVertical, Phone, Settings2, UsersRound } from "lucide-react";
+import { Bell, BellOff, MoreVertical, Phone, Settings2, UsersRound } from "lucide-react";
 
 import { RoomIcon } from "./room-icon";
 import { RoomMembersDialog } from "./room-members-dialog";
@@ -14,6 +14,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { useRoomActions } from "@/hooks/use-rooms";
 import { cn } from "@/lib/utils";
 import type { Room } from "@/types/room";
 
@@ -67,6 +68,7 @@ export function RoomRow({
 }) {
   const t = useTranslations("rooms");
   const [dialog, setDialog] = useState<"members" | "settings" | null>(null);
+  const { mute } = useRoomActions();
   // The dialogs are controlled and opened from the menu, so they only ever report closing.
   const close = () => setDialog(null);
 
@@ -87,6 +89,12 @@ export function RoomRow({
       >
         <RoomIcon room={room} className="text-muted-foreground size-4" />
         <span className="min-w-0 flex-1 truncate">{room.name}</span>
+        {room.muted && !room.is_global && (
+          <BellOff
+            className="text-muted-foreground size-3.5 shrink-0"
+            aria-label={t("mutedHere")}
+          />
+        )}
         <RowNews room={room} current={current} />
       </button>
       {/* Two people's conversation has nobody to add and nothing to set. */}
@@ -106,6 +114,10 @@ export function RoomRow({
             <DropdownMenuItem onSelect={() => setDialog("members")}>
               <UsersRound aria-hidden />
               {t("members")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => mute.mutate({ roomId: room.id, muted: !room.muted })}>
+              {room.muted ? <Bell aria-hidden /> : <BellOff aria-hidden />}
+              {t(room.muted ? "unmute" : "mute")}
             </DropdownMenuItem>
             {room.my_role === "owner" && (
               <DropdownMenuItem onSelect={() => setDialog("settings")}>

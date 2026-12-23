@@ -929,6 +929,47 @@ async def unread_ids(
     return set(result.scalars().all())
 
 
+async def count_unread_chats(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
+    """How many of this person's own chats hold an answer they have not seen.
+
+    The chats they started in the console and did not archive, by the rule of
+    `unread_ids`. Threads of a channel or the API, and rooms, are not among them.
+    """
+    seen = (
+        select(ConversationLastRead.read_at)
+        .where(
+            ConversationLastRead.conversation_id == Conversation.id,
+            ConversationLastRead.user_id == user_id,
+        )
+        .correlate(Conversation)
+        .scalar_subquery()
+    )
+    new_answer = (
+        select(Message.id)
+        .where(
+            Message.conversation_id == Conversation.id,
+            Message.role == "assistant",
+            Message.created_at > func.coalesce(seen, datetime.min.replace(tzinfo=UTC)),
+        )
+        .correlate(Conversation)
+        .exists()
+    )
+    return (
+        await db.scalar(
+            select(func.count())
+            .select_from(Conversation)
+            .where(
+                Conversation.organization_id == organization_id,
+                Conversation.kind == "chat",
+                _reachable_by(user_id, (), ()),
+                *_list_filters(hide_api=True, hide_channels=True),
+                new_answer,
+            )
+        )
+        or 0
+    )
+
+
 async def read_times(
     db: AsyncSession, *, user_id: UUID, conversation_ids: Collection[UUID]
 ) -> dict[UUID, datetime]:
@@ -2929,6 +2970,7 @@ async def create_message(
     channel_identity_id: UUID | None = None,
     author_user_id: UUID | None = None,
     reply_to_message_id: UUID | None = None,
+    quoted_message_id: UUID | None = None,
     attachment_context: str | None = None,
 ) -> Message:
     """Create a new message."""
@@ -2950,6 +2992,7 @@ async def create_message(
         channel_identity_id=channel_identity_id,
         author_user_id=author_user_id,
         reply_to_message_id=reply_to_message_id,
+        quoted_message_id=quoted_message_id,
         thinking=thinking,
         parts=parts,
         model_name=model_name,

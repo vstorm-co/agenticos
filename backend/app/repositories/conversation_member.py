@@ -8,7 +8,9 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from app.db.models.conversation import Conversation
+from app.db.models.content_report import MemberBlock
+from app.db.models.conversation import Conversation, Message, RoomMessageHide
+from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.user import User
 
@@ -95,7 +97,12 @@ def is_member(user_id: UUID) -> ColumnElement[bool]:
 
 
 async def add(
-    db: AsyncSession, *, organization_id: UUID, conversation_id: UUID, roles: Mapping[UUID, str]
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    conversation_id: UUID,
+    roles: Mapping[UUID, str],
+    muted: bool = False,
 ) -> set[UUID]:
     """Add these people and say who was not in it before. A repeated invite keeps the role."""
     result = await db.execute(
@@ -107,6 +114,7 @@ async def add(
                     "conversation_id": conversation_id,
                     "user_id": user_id,
                     "role": role,
+                    "muted": muted,
                 }
                 for user_id, role in roles.items()
             ]
@@ -225,6 +233,80 @@ async def roles_of(
         )
     )
     return dict(result.all())
+
+
+async def muted_in(
+    db: AsyncSession, *, user_id: UUID, conversation_ids: Collection[UUID]
+) -> set[UUID]:
+    """Which of these rooms this person asked not to be notified about."""
+    if not conversation_ids:
+        return set()
+    return set(
+        await db.scalars(
+            select(ConversationMember.conversation_id).where(
+                ConversationMember.user_id == user_id,
+                ConversationMember.conversation_id.in_(conversation_ids),
+                ConversationMember.muted,
+            )
+        )
+    )
+
+
+async def set_muted(db: AsyncSession, member: ConversationMember, *, muted: bool) -> None:
+    """Whether this person is notified about what is written in the room."""
+    member.muted = muted
+    await db.flush()
+
+
+async def untold(db: AsyncSession, message: Message) -> list[UUID]:
+    """Who in the room still has to hear of this message.
+
+    Not its author, nobody who muted the room, blocked the author or hid the
+    message, nobody who has read it since, and nobody it names: a mention has a
+    notification of its own. A reply inside a thread is for those already in it.
+    """
+    member = ConversationMember.user_id
+    blocked = select(MemberBlock.id).where(
+        MemberBlock.organization_id == ConversationMember.organization_id,
+        MemberBlock.blocker_user_id == member,
+        MemberBlock.blocked_user_id == message.author_user_id,
+    )
+    hidden = select(RoomMessageHide.message_id).where(
+        RoomMessageHide.message_id == message.id, RoomMessageHide.user_id == member
+    )
+    read = select(ConversationLastRead.user_id).where(
+        ConversationLastRead.conversation_id == message.conversation_id,
+        ConversationLastRead.user_id == member,
+        ConversationLastRead.read_at >= message.created_at,
+    )
+    query = (
+        select(member)
+        .join(User, User.id == member)
+        .where(
+            ConversationMember.conversation_id == message.conversation_id,
+            User.is_active,
+            member != message.author_user_id,
+            ~ConversationMember.muted,
+            ~blocked.exists(),
+            ~hidden.exists(),
+            ~read.exists(),
+        )
+    )
+    if message.reply_to_message_id is not None:
+        thread = select(Message.author_user_id).where(
+            or_(
+                Message.id == message.reply_to_message_id,
+                Message.reply_to_message_id == message.reply_to_message_id,
+            ),
+            Message.author_user_id.is_not(None),
+        )
+        query = query.where(member.in_(thread))
+    named = {
+        str(part.get("mention_id"))
+        for part in message.parts or []
+        if part.get("type") == "mention" and part.get("mention_kind") == "member"
+    }
+    return [user_id for user_id in await db.scalars(query) if str(user_id) not in named]
 
 
 async def longest_present(db: AsyncSession, *, conversation_id: UUID) -> ConversationMember | None:

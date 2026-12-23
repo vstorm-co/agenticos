@@ -44,14 +44,14 @@ export function RoomCallPanel({ room }: { room: Room }) {
     <section
       aria-label={t("in", { name: room.name })}
       data-room-keeps
-      className="border-success/40 bg-success/10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2.5 sm:px-5"
+      className="border-success/40 bg-success/10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 sm:px-5"
     >
-      <span className="bg-success text-background relative grid size-9 shrink-0 place-items-center rounded-full">
+      <span className="bg-success text-background relative grid size-7 shrink-0 place-items-center rounded-full">
         <span
           aria-hidden
           className="bg-success/50 absolute inset-0 rounded-full [animation-duration:2.4s] motion-safe:animate-ping"
         />
-        <Phone className="relative size-4" aria-hidden />
+        <Phone className="relative size-3.5" aria-hidden />
       </span>
       <div className="min-w-0">
         <p className="flex items-baseline gap-2 text-sm font-semibold">
@@ -72,12 +72,12 @@ export function RoomCallPanel({ room }: { room: Room }) {
       </div>
       <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
         {people.map((person) => (
-          <li key={person.user_id} className="flex min-w-0 items-center gap-2 text-sm">
+          <li key={person.user_id} className="flex min-w-0 items-center gap-1.5 text-xs">
             <CallFace
               person={person}
               stream={inIt ? soundOf(person.user_id) : null}
               silent={inIt && person.user_id === me && store.muted}
-              className="size-8 text-[11px]"
+              className="size-5 text-[8px]"
             />
             <span className="truncate max-sm:sr-only">{person.name}</span>
           </li>

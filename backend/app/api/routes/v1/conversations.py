@@ -48,6 +48,7 @@ from app.schemas.conversation import (
     MessageCreate,
     MessageList,
     MessageRead,
+    UnreadChats,
     WaitingChatQuestionList,
     WorkStatusFilter,
 )
@@ -108,6 +109,12 @@ async def search_conversation_messages(
             query=query, organization_id=active_org.id, user_id=current_user.id, limit=limit
         )
     }
+
+
+@router.get("/unread-count", response_model=UnreadChats, openapi_extra=INTERNAL)
+async def count_unread_chats(service: ConversationSvc, ctx: Auth) -> Any:
+    """How many of your own chats hold an answer you have not seen."""
+    return await service.unread_chats(ctx)
 
 
 @router.get("/waiting-questions", response_model=WaitingChatQuestionList, openapi_extra=INTERNAL)

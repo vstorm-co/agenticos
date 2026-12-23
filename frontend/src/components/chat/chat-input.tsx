@@ -66,6 +66,7 @@ import {
   stillMentioned,
   type MentionQuery,
 } from "@/lib/mentions";
+import type { MessageReply } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { FileDropOverlay } from "@/components/files";
 import { useChanged } from "@/hooks/use-changed";
@@ -160,6 +161,8 @@ export interface ThreadDraft {
 export type StopBrowserDictation = (mode?: "abort") => void;
 
 interface ChatInputProps {
+  /** The reply a room's thread is answering; elsewhere the chat keeps its own. */
+  answering?: { to: MessageReply | null; cancel: () => void };
   containerProjectId?: string | null;
   containerConversationId?: string | null;
   composerDraft?: ComposerDraft;
@@ -173,7 +176,6 @@ interface ChatInputProps {
   roomMentions?: boolean;
   roomId?: string;
   dropArea?: RefObject<HTMLElement | null>;
-  agentThread?: boolean;
   /** The room's own composer, which can also ask a poll and send later; a thread's cannot. */
   roomTools?: boolean;
   /** A phone can post to people before it may send a question to an agent. */
@@ -349,7 +351,6 @@ export function ChatInput({
   roomMentions = false,
   roomId,
   dropArea,
-  agentThread = false,
   roomTools = false,
   roomConsentRequired,
   missingRecipient = false,
@@ -396,6 +397,7 @@ export function ChatInput({
   participants,
   confirmMentions,
   onPickProject,
+  answering,
 }: ChatInputProps) {
   const mainChat = useMainChat();
   const minimal = useMinimalComposer();
@@ -404,8 +406,10 @@ export function ChatInput({
   const nav = useTranslations("nav");
   const consent = useTranslations("chat.aiConsent");
   // The message this turn will answer, chosen with Reply on it.
-  const replyTo = useChatStore((state) => state.replyTo);
+  const chatReply = useChatStore((state) => state.replyTo);
   const setReplyTo = useChatStore((state) => state.setReplyTo);
+  const replyTo = answering ? answering.to : chatReply;
+  const cancelReply = answering?.cancel ?? (() => setReplyTo(null));
   const tCommands = useTranslations("chat.commands");
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
@@ -824,10 +828,6 @@ export function ChatInput({
         toast.error(t("roomFileLimit"));
         return;
       }
-      if (agentThread && !mentions.some((item) => item.kind === "participant")) {
-        toast.error(t("roomFileAgent"));
-        return;
-      }
     }
 
     stopBrowserDictationForDraft();
@@ -941,8 +941,10 @@ export function ChatInput({
       }
     }
     if (e.key === "Escape" && replyTo) {
+      // One Escape at a time: the panel around it stays open.
+      e.stopPropagation();
       e.preventDefault();
-      setReplyTo(null);
+      cancelReply();
       return;
     }
     // On a touch keyboard Enter is a new line, as in every messaging app: there
@@ -1483,16 +1485,13 @@ export function ChatInput({
           </AttachmentRow>,
         )}
 
-      {roomId && attachedFiles.length > 0 && (
-        <p className="text-muted-foreground px-2 py-1 text-xs">{t("roomFileShare")}</p>
-      )}
       {roomId && <RoomLinks roomId={roomId} text={message} draft />}
       {replyTo && (
         <div className="chat-input-reply">
           <ReplyingTo
             reply={replyTo}
             onCancel={() => {
-              setReplyTo(null);
+              cancelReply();
               if (touchKeyboard()) editorRef.current?.blur();
               else editorRef.current?.focus({ preventScroll: true });
             }}

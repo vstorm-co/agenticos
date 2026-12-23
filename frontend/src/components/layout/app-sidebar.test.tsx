@@ -39,6 +39,10 @@ const questions = vi.fn<() => number>(() => 0);
 vi.mock("@/hooks/use-waiting-chat-questions", () => ({
   useWaitingChatQuestions: () => ({ count: questions() }),
 }));
+vi.mock("@/components/inbox/unread-count", () => ({
+  UnreadChatsCount: () => null,
+  UnreadRoomsCount: () => null,
+}));
 const workflowQuestions = vi.fn<() => number>(() => 0);
 vi.mock("@/hooks/use-waiting-workflow-questions", () => ({
   useWaitingWorkflowQuestions: () => ({ count: workflowQuestions() }),

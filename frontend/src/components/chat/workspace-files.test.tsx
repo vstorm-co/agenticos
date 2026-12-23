@@ -215,8 +215,8 @@ describe("the workspace panel", () => {
     // and the whole path is on the tile's title and in the viewer it opens.
     await waitFor(() => expect(screen.getByText("report.csv")).toBeVisible());
     // Type and size on one line, which is what the shared card shows wherever a file
-    // is shown without being opened.
-    expect(screen.getByText("CSV · 2.0 KB")).toBeVisible();
+    // is shown without being opened, and after them when it was written.
+    expect(screen.getByText(/^CSV · 2\.0 KB · /)).toBeVisible();
   });
 
   it("keeps excerpts out of the narrow listing while retaining the file action", async () => {
@@ -1315,7 +1315,12 @@ describe("the workspace panel", () => {
           buttonSlot={document.body}
           conversationId="c1"
           attachments={[
-            attachment({ id: "p", filename: "shot.png", mime_type: "image/png" }),
+            attachment({
+              id: "p",
+              filename: "shot.png",
+              mime_type: "image/png",
+              sent: { by: "Grace", at: "2026-08-16T11:58:00Z" },
+            }),
             attachment({ id: "t", filename: "scan.tiff", mime_type: "image/tiff" }),
           ]}
           revision={0}
