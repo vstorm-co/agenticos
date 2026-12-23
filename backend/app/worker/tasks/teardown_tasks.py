@@ -68,6 +68,7 @@ async def queue_external_state_cleanup(
     restamps: list[Restamp] | None = None,
     *,
     prefixes: list[str] | None = None,
+    prefixes_before: datetime | None = None,
     required_paths: list[str] | None = None,
     organization_id: UUID | None = None,
     base_purges: list[BasePurge] | None = None,
@@ -113,6 +114,7 @@ async def queue_external_state_cleanup(
                 collections=collections if index == 0 else [],
                 restamps=restamp_chunks[index] if index < len(restamp_chunks) else [],
                 prefixes=prefixes if index == 0 else [],
+                prefixes_before=prefixes_before,
                 required_paths=required_chunks[index] if index < len(required_chunks) else [],
                 base_purges=purge_chunks[index] if index < len(purge_chunks) else [],
             ),
@@ -173,6 +175,7 @@ async def cleanup_external_state(
     prefixes: list[str] | None = None,
     required_paths: list[str] | None = None,
     base_purges: list[BasePurge] | None = None,
+    prefixes_before: datetime | None = None,
 ) -> dict[str, int]:
     """Unlink a committed delete's stored uploads and drop its unreferenced vector tables.
 
@@ -208,7 +211,8 @@ async def cleanup_external_state(
 
     `prefixes` are removed whole - an organization's generated media, whose rows
     went with it (#2310), or the media offloaded from a swept conversation's
-    history, which no row ever named. A prefix the store would not remove is raised below,
+    history, which no row ever named. With `prefixes_before`, only what was stored
+    under them before then: an emptied room is written to again. A prefix the store would not remove is raised below,
     like a re-stamp, so the retries re-run it: those bytes have no row left to
     find them by. `required_paths` are single files in the same position - a
     deleted conversation's or account's generated media - and a refused one is
@@ -252,7 +256,7 @@ async def cleanup_external_state(
     prefix_failures: list[str] = []
     for prefix in prefixes:
         try:
-            await storage.delete_prefix(prefix)
+            await storage.delete_prefix(prefix, before=prefixes_before)
         except Exception as exc:
             logger.warning("Failed to remove stored prefix %s: %s", prefix, exc)
             prefix_failures.append(prefix)
@@ -428,6 +432,7 @@ async def run_external_state_cleanup(job: CleanupExternalState) -> dict[str, int
         job.prefixes,
         job.required_paths,
         job.base_purges,
+        job.prefixes_before,
     )
 
 

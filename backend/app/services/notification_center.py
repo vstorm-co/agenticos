@@ -1365,9 +1365,9 @@ class NotificationCenterService:
         memory_contexts: dict[uuid.UUID, MemoryInboxContext] = {}
         for notification in notifications:
             context = notification.render_context or {}
-            if "approval_room_id" in context:
+            for room_id in context.get("approval_room_ids", ()):
                 with contextlib.suppress(ValueError):
-                    conversation_ids.add(uuid.UUID(str(context["approval_room_id"])))
+                    conversation_ids.add(uuid.UUID(str(room_id)))
             if "project_id" in context:
                 with contextlib.suppress(ValueError):
                     project_ids.add(uuid.UUID(str(context["project_id"])))
@@ -1607,11 +1607,11 @@ class NotificationCenterService:
         if cache is None:
             cache = await self._build_gate_cache(ctx, [notification])
         context = notification.render_context or {}
-        if "approval_room_id" in context:
+        for quoted in context.get("approval_room_ids", ()):
             # Even an app administrator or the original caller may have left
             # since this was queued. Never render a notice from a lost room.
             try:
-                room_id = uuid.UUID(str(context["approval_room_id"]))
+                room_id = uuid.UUID(str(quoted))
             except ValueError:
                 return _Gate(visible=False)
             if not cache.conversation_visible_by_id.get(room_id, False):

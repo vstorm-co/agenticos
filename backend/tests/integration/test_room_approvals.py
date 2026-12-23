@@ -603,3 +603,8 @@ async def test_agent_work_made_from_a_room_message_stays_with_the_room(db: Async
             reader, filters=ApprovalFilters(run_ids=[run.id])
         )
         assert total == int(allowed)
+
+    with pytest.raises(NotFoundError):
+        await ParkedRunService(
+            db, runner=AgentRunnerService(db), approvals=ApprovalService(db)
+        ).resume(outsider, run.id)

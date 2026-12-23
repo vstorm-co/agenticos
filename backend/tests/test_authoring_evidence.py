@@ -291,6 +291,7 @@ def _row(
         id=uuid.uuid4(),
         conversation_id=uuid.uuid4(),
         was_in_room=False,
+        source_room_ids=None,
         status="completed",
         error=error,
         user_id=user_id,

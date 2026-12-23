@@ -1824,6 +1824,11 @@ it("opens transcript attachments in Files, retains the reader across tabs and su
   expect(await screen.findByRole("heading", { name: "second.md" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
   expect(await screen.findByRole("button", { name: /first.md/ })).toBeVisible();
+  // Its message is taken back while it is read; opened again, it is another conversation's end.
+  act(() => useFilePreviewStore.getState().open(first));
+  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
+  act(() => useFilePreviewStore.getState().setAvailable([second]));
+  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
   act(() => useFilePreviewStore.getState().open(first));
   expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
   view.rerender(<Files conversationId="other" />);

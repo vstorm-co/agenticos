@@ -789,6 +789,17 @@ class ConversationReadWithMessages(ConversationRead):
     messages: list[MessageRead] = Field(default_factory=list)
 
 
+class ConversationSeen(BaseSchema):
+    """What a reader was shown when they marked a conversation read."""
+
+    through: list[UUID] = Field(
+        default_factory=list,
+        max_length=100,
+        description="The last messages shown. Any newer than all of them stays unread; "
+        "without any, the whole conversation is read.",
+    )
+
+
 class ConversationList(BaseSchema):
     """Schema for listing conversations."""
 

@@ -24,6 +24,8 @@ export interface RoomThreads {
   roomId?: string;
   myId?: string;
   canModerate?: boolean;
+  /** A message was taken back: read again whatever else quotes the room. */
+  forgetQuotes?: () => unknown;
   /** Open the thread `rootId` heads. Absent inside a thread, which is already open. */
   open?: (rootId: string) => void;
   /** Inside a thread: answer one of its replies, quoting it. */

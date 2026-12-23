@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppException, NotFoundError
 from app.db.models.user import User
 from app.repositories import content_report as content_report_repo
+from app.repositories import conversation_repo, room_repo
 from app.repositories import member as member_repo
 from app.schemas.mention import Mentionable, MentionAccess, MentionRef, MentionRequest
 from app.services.conversation import ConversationService
@@ -162,6 +163,12 @@ class ConversationMentionService:
             )
         except NotFoundError:
             return MentionDelivery(told=[], unreached=[])
+        if conversation.kind == "room":
+            # Taken back before this could tell anybody: the notice would quote it.
+            await room_repo.lock(self.db, conversation_id, organization_id=organization_id)
+            message = await conversation_repo.get_message_by_id(self.db, message_id)
+            if message is None or message.room_removed:
+                return MentionDelivery(told=[], unreached=[])
         readers = await conversations.readers_among(conversation, list(names))
         asked = {
             user_id: ref.share

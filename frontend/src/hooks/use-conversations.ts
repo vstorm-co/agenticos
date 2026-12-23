@@ -815,9 +815,10 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     [queryClient],
   );
 
-  /** Mark the open thread read without letting an older list or failed write revive its badge. */
+  /** Mark the open thread read without letting an older list or failed write revive its badge.
+   * `through` are the last messages shown, so one that lands meanwhile stays unread. */
   const markRead = useCallback(
-    async (id: string) => {
+    async (id: string, through?: string[]) => {
       const ticket = (readTickets.current.get(id) ?? 0) + 1;
       readTickets.current.set(id, ticket);
       const account = useAuthStore.getState().user?.id;
@@ -833,7 +834,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
       });
       patchUnread(id, false);
       try {
-        await apiClient.post(`/conversations/${id}/read`, {});
+        await apiClient.post(`/conversations/${id}/read`, through?.length ? { through } : {});
         // A refresh can start while the write is pending and still see the old
         // read marker. Discard it once the committed marker is acknowledged.
         if (

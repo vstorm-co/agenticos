@@ -40,11 +40,20 @@ export interface FilePreviewState {
   showPicture: (picture: ChatMessageFile | null) => void;
 }
 
+/** Whether a conversation that had the file no longer does. */
+export const left = (file: ChatMessageFile, before: ChatMessageFile[], now: ChatMessageFile[]) =>
+  before.some((one) => one.id === file.id) && !now.some((one) => one.id === file.id);
+
 const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
   available: [],
   openId: null,
   openRequest: 0,
-  setAvailable: (files) => set({ available: files }),
+  setAvailable: (files) =>
+    set(({ available, picture }) => ({
+      available: files,
+      // Taken back with its message while it was open.
+      picture: picture && left(picture, available, files) ? null : picture,
+    })),
   open: (file) =>
     set((state) =>
       state.available.some((one) => one.id === file.id)

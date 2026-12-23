@@ -5016,6 +5016,8 @@ export function useChat(options: UseChatOptions = {}) {
         next.thread,
         next.id,
       );
+      // A room opens the thread of a question asked from its main view, sent now or later.
+      if (inRoomRef.current && !next.thread && !humanRoomPost(next)) setSentTurnId(bubbleId);
       // A room's message is tracked by its own pending entry; a question to an agent is a turn.
       if (!inRoomRef.current || !humanRoomPost(next))
         unconfirmedRef.current = { message: next, bubbleId };

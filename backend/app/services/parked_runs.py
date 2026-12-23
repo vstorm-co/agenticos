@@ -301,7 +301,9 @@ class ParkedRunService:
         from app.services.approval_policy import may_resume_parked
 
         run = await self.runner.get_run(ctx, run_id)
-        if run.was_in_room is True and await room_input_hidden(self.db, ctx, run):
+        if (run.was_in_room is True or run.source_room_ids) and await room_input_hidden(
+            self.db, ctx, run
+        ):
             # What it answers and what its calls returned are the room's to read.
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
         if not may_resume_parked(

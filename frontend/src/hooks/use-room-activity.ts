@@ -25,6 +25,7 @@ import {
 } from "@/lib/room-activity-api";
 import { ensureTaskBoard, type TaskStatus } from "@/lib/tasks-api";
 import { useOrgStore } from "@/stores/org-store";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type {
   RoomActivity,
   RoomMarkKind,
@@ -39,6 +40,7 @@ const NOTHING: RoomActivity = {
   decisions: [],
   polls: [],
   tasks: [],
+  can_edit_tasks: false,
   scheduled: [],
   call: null,
   calls: [],
@@ -187,7 +189,9 @@ export function useOpenRoomBoard(roomId: string) {
     mutationFn: () => ensureTaskBoard("room", roomId),
     onSuccess: (board) => {
       void queryClient.invalidateQueries({ queryKey: qk.tables.all() });
-      router.push(ROUTES.TABLE_DETAIL(board.table_id));
+      useUnsavedChangesStore
+        .getState()
+        .leave(() => router.push(ROUTES.TABLE_DETAIL(board.table_id)));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });

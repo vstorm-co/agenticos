@@ -955,7 +955,7 @@ class TestConversationServiceListConversations:
 
         read.assert_awaited_once()
         mock_repo.mark_read.assert_awaited_once_with(
-            service.db, user_id=reader, conversation_id=conversation.id
+            service.db, user_id=reader, conversation_id=conversation.id, through=()
         )
 
     @pytest.mark.anyio

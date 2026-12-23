@@ -87,10 +87,16 @@ export async function leaveRoom(roomId: string): Promise<void> {
   await apiClient.post(`${room(roomId)}/leave`);
 }
 
-export async function removeRoomMessage(roomId: string, messageId: string, everyone: boolean) {
-  await apiClient.delete(
+/** Every message that went with it: an agent's answer can be several. */
+export async function removeRoomMessage(
+  roomId: string,
+  messageId: string,
+  everyone: boolean,
+): Promise<string[]> {
+  const removed = await apiClient.delete<{ message_ids: string[] }>(
     room(roomId) + "/messages/" + encodeURIComponent(messageId) + "?everyone=" + String(everyone),
   );
+  return removed.message_ids;
 }
 
 export interface RoomLinkDetails {

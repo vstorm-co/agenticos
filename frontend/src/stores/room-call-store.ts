@@ -26,6 +26,14 @@ interface RoomCallStore {
   mine: MediaStream | null;
   /** The room whose page shows the call itself, so it does not also float there. */
   docked: string | null;
+  /** The notes on their way to the server, outliving the page they were written on. */
+  notes: {
+    /** The latest text sent and not yet answered; null once the room itself has it. */
+    latest: string | null;
+    saving: Promise<unknown>;
+  };
+  /** One write after another, so an older text never lands over a newer one. */
+  saveNotes: (text: string, write: () => Promise<unknown>) => Promise<void>;
   /** Counts the room's news heard in the call, for whoever shows its notes. */
   news: number;
   join: (room: { id: string; name: string }, url: string, token: string | null) => Promise<void>;
@@ -49,7 +57,14 @@ type Signal = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCa
 /** How long the notes being saved as the reader leaves may keep them in the call. */
 const LAST_NOTES_MS = 5000;
 
-const NOBODY = { room: null, joined: false, muted: false, peers: [], mine: null };
+const NOBODY = {
+  room: null,
+  joined: false,
+  muted: false,
+  peers: [],
+  mine: null,
+  notes: { latest: null, saving: Promise.resolve() },
+};
 
 /**
  * One voice call in a room, held outside any page so it goes on while its reader
@@ -212,6 +227,16 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
           // A peer that left between its signal and ours; the call goes on without it.
           .catch(() => undefined);
       };
+    },
+    saveNotes: async (latest, write) => {
+      const written = get().notes.saving.then(write);
+      const saving = written.catch(() => undefined);
+      set({ notes: { latest, saving } });
+      try {
+        await written;
+      } finally {
+        if (get().notes.saving === saving) set({ notes: { latest: null, saving } });
+      }
     },
     dock: (docked) => set({ docked }),
     leave: (after) => hangUp(null, after),

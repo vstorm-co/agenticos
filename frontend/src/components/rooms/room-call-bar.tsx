@@ -28,6 +28,14 @@ export function RoomCallBar() {
     toast.error(typeof problem === "string" ? t(problem) : problem.refused);
     useRoomCallStore.setState({ problem: null });
   }, [problem, t]);
+  // A page without this bar - an app opened on its own - could neither mute nor hang up.
+  useEffect(
+    () => () => {
+      const { room: talking, leave, notes } = useRoomCallStore.getState();
+      if (talking) leave(notes.saving);
+    },
+    [],
+  );
   return room && <CallInProgress key={room.id} room={room} />;
 }
 

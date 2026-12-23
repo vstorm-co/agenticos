@@ -753,6 +753,10 @@ class CleanupExternalState(Payload):
     prefixes: list[str] = Field(default_factory=list, exclude_if=lambda prefixes: not prefixes)
     """Storage prefixes removed whole - an organization's generated media (#2310), and
     the media the `media` capability offloaded from an expired conversation's history."""
+    prefixes_before: datetime | None = Field(default=None, exclude_if=lambda before: before is None)
+    """Only what was stored under `prefixes` before then: the room everybody is in is
+    emptied when its messages expire, and written to again. Left out of the dump when
+    `None`, as `prefixes` is when empty."""
     required_paths: list[str] = Field(
         default_factory=list, exclude_if=lambda required_paths: not required_paths
     )

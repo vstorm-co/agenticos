@@ -52,9 +52,12 @@ async def shown_message(
 
 
 async def set_mark(
-    db: AsyncSession, *, message: Message, kind: str, text: str, marked_by: UUID
+    db: AsyncSession, *, message: Message, kind: str, text: str, marked_by: UUID, again: bool = True
 ) -> None:
-    """Mark a message, or say it again: a decision's words change, who made it and when do not."""
+    """Mark a message, or say it again: a decision's words change, who made it and when do not.
+
+    With `again` false, a mark somebody already set keeps its words.
+    """
     stmt = pg_insert(RoomMark).values(
         message_id=message.id,
         kind=kind,
@@ -62,10 +65,11 @@ async def set_mark(
         text=text,
         marked_by=marked_by,
     )
+    key = ["message_id", "kind"]
     await db.execute(
-        stmt.on_conflict_do_update(
-            index_elements=["message_id", "kind"], set_={"text": stmt.excluded.text}
-        )
+        stmt.on_conflict_do_update(index_elements=key, set_={"text": stmt.excluded.text})
+        if again
+        else stmt.on_conflict_do_nothing(index_elements=key)
     )
 
 

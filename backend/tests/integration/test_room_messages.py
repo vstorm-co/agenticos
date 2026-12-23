@@ -675,3 +675,45 @@ async def test_a_message_dated_before_the_reader_came_is_still_unread(db: AsyncS
     message = await conversation_repo.get_message_by_id(db, late.id)
     assert message is not None
     assert await conversation_member_repo.untold(db, message) == [org.id("grace")]
+
+
+async def test_a_message_taken_back_first_tells_nobody_they_were_named(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    said, _ = await service.post_message(
+        org.ctx("ada"), room.id, RoomMessagePost(content="The price is 40 @grace")
+    )
+    assert await service.remove_message(org.ctx("ada"), room.id, said.id, everyone=True) == [
+        said.id
+    ]
+    told = await ConversationMentionService(db).deliver(
+        author=org.people["ada"],
+        organization_id=org.organization.id,
+        conversation_id=room.id,
+        message_id=said.id,
+        text=said.content,
+        refs=[MentionRequest(kind="member", id=str(org.id("grace")))],
+    )
+    assert told.told == []
+    assert await db.scalar(select(Notification.id)) is None
+
+
+async def test_a_message_written_while_the_read_was_on_its_way_stays_unread(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    seen, _ = await service.post_message(org.ctx("ada"), room.id, RoomMessagePost(content="Seen"))
+    await service.post_message(org.ctx("ada"), room.id, RoomMessagePost(content="Just after"))
+    await conversation_repo.mark_read(
+        db, user_id=org.id("grace"), conversation_id=room.id, through=[seen.id]
+    )
+    assert await room_repo.news(db, room_ids=[room.id], user_id=org.id("grace")) == {
+        room.id: (1, False)
+    }

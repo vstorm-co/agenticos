@@ -128,22 +128,30 @@ class RoomCallService:
             )
         self._announce(organization_id, room_id)
 
-    async def end_abandoned(self) -> int:
-        """End the calls whose browsers all went without saying goodbye, and count them."""
-        ended = 0
-        for call_id, room_id, organization_id in await room_call_repo.unfinished(self.db):
-            await room_repo.lock(self.db, room_id, organization_id=organization_id)
-            call = await room_call_repo.live(self.db, room_id)
-            if call is None or call.id != call_id:
-                continue
-            if await chat_room.call_peers(str(room_id)) == {}:
-                await self._finish(organization_id, call, minutes=None)
-                self._announce(organization_id, room_id)
-                ended += 1
-        return ended
+    async def end_abandoned(self, organization_id: UUID, room_id: UUID, call_id: UUID) -> bool:
+        """End a call whose browsers all went without saying goodbye. False if it goes on.
+
+        In a transaction of its own per call: the room stays locked until it commits.
+        """
+        if await chat_room.call_peers(str(room_id)) != {}:
+            return False
+        await room_repo.lock(self.db, room_id, organization_id=organization_id)
+        call = await room_call_repo.live(self.db, room_id)
+        # Somebody may have joined, or the last to leave ended it, before the lock.
+        if call is None or call.id != call_id or await chat_room.call_peers(str(room_id)) != {}:
+            return False
+        await self._finish(organization_id, call, minutes=None)
+        self._announce(organization_id, room_id)
+        return True
 
     async def take_notes(
-        self, ctx: AuthContext, room_id: UUID, notes: str, *, written_over: str | None = None
+        self,
+        ctx: AuthContext,
+        room_id: UUID,
+        notes: str,
+        *,
+        written_over: str | None = None,
+        call_id: UUID | None = None,
     ) -> RoomCallRead:
         """Replace the call's notes. Everybody who took part may.
 
@@ -158,7 +166,7 @@ class RoomCallService:
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
         call = await room_call_repo.live(self.db, room_id)
         shown = await self.live(room_id)
-        if call is None or shown is None:
+        if call is None or shown is None or call_id not in (None, call.id):
             raise NotFoundError(message="No call is going on in this room")
         if ctx.subject_id not in call.participant_ids:
             raise AuthorizationError(message="Only people in the call can write its notes")
@@ -254,6 +262,8 @@ class RoomCallService:
                 kind="decision",
                 text=" ".join(call.notes.split())[:MARK_TEXT_MAX],
                 marked_by=writer,
+                # Somebody may have written down what was agreed while they talked.
+                again=False,
             )
 
     def _announce(self, organization_id: UUID, room_id: UUID) -> None:

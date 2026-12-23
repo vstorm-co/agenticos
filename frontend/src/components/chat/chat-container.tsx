@@ -12,6 +12,7 @@ import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } f
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, MessageReply, RoomThread } from "@/types";
+import { forgetRoomQuotes } from "@/lib/room-removal";
 import { roomRelay } from "@/lib/room-relay";
 import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
@@ -191,6 +192,9 @@ import {
 } from "@/components/voice/voice-call-view";
 import type { VoiceTransport } from "@/types/voice";
 
+/** How many of the last messages say how far a room was read: they may arrive out of order. */
+const READ_THROUGH = 20;
+
 /** A prompt to send for the reader, once - the AI Architect widget's bubbles. */
 export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
@@ -317,14 +321,6 @@ export function ChatContainer({
     markRead,
     forkConversation,
   } = useConversations();
-  // Seen later, perhaps, than it was opened: by then only if it is still open.
-  const readOpen = useCallback(
-    (id: string) => {
-      if (conversationApi.getState().currentConversationId === id) void markRead(id);
-    },
-    [conversationApi, markRead],
-  );
-  const readWhenSeen = useReadWhenSeen(readOpen);
   const linkedMessageId =
     requestedConversationId === currentConversationId ? requestedMessageId : null;
   const linked = currentMessages.find((message) => message.id === linkedMessageId);
@@ -377,6 +373,28 @@ export function ChatContainer({
   // A room's members write to each other, and no agent answers (#3902): its
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
+  // Seen later, perhaps, than it was opened: by then only if it is still open.
+  const readOpen = useCallback(
+    (id: string) => {
+      const open = conversationApi.getState();
+      if (open.currentConversationId !== id) return;
+      if (!inRoom) return void markRead(id);
+      // In a room, only what is on screen: another member's words may be on their way.
+      const drawn = chatApi.getState().messages.slice(-READ_THROUGH);
+      const settled = drawn.every((one) => (one.conversationId ?? id) === id && !one.isTemporaryId);
+      void markRead(
+        id,
+        settled
+          ? [
+              ...open.currentMessages.slice(-READ_THROUGH).map((one) => one.id),
+              ...drawn.map((one) => one.persistedId ?? one.id),
+            ]
+          : undefined,
+      );
+    },
+    [conversationApi, chatApi, inRoom, markRead],
+  );
+  const readWhenSeen = useReadWhenSeen(readOpen);
   const readOnly =
     isArchived ||
     viewOnly ||
@@ -579,8 +597,11 @@ export function ChatContainer({
   // whenever the reader presses the notice, because the turn finishes when it
   // finishes and there is nothing to be told about it.
   const handleTurnInterrupted = useCallback(() => {
-    if (currentConversationId) void rereadConversation(currentConversationId);
-  }, [currentConversationId, rereadConversation]);
+    if (!currentConversationId) return;
+    void rereadConversation(currentConversationId).then((read) => {
+      if (read && inRoom) readWhenSeen(currentConversationId);
+    });
+  }, [currentConversationId, rereadConversation, inRoom, readWhenSeen]);
 
   const {
     messages,
@@ -1046,15 +1067,12 @@ export function ChatContainer({
   // run them locally without going through the agent.
   const slashContext = {
     clearChat: clearMessages,
-    regenerateLast: () => {
-      for (let i = messages.length - 1; i >= 0; i--) {
-        const m = messages[i];
-        if (m && m.role === "assistant") {
-          handleRegenerate(m.id);
-          return;
-        }
-      }
-    },
+    regenerateLast: inRoom
+      ? undefined
+      : () => {
+          const last = messages.findLast((message) => message.role === "assistant");
+          if (last) handleRegenerate(last.id);
+        },
     openSettings: () => {
       [...document.querySelectorAll<HTMLButtonElement>("[data-chat-settings-trigger]")]
         .find((trigger) => trigger.getClientRects().length > 0)
@@ -1690,6 +1708,7 @@ function ChatUIContent({
     // A link names where to read from, and its own scroll wins.
   }, [firstUnread, linkedMessageId, readFrom]);
   const [askedReaders, setAskedReaders] = useState<ChatMessage | null>(null);
+  const quotes = useQueryClient();
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;
     return {
@@ -1700,6 +1719,7 @@ function ChatUIContent({
       roomId: conversationId ?? undefined,
       myId: authUser?.id,
       canModerate: room?.my_role === "owner",
+      forgetQuotes: () => conversationId && forgetRoomQuotes(quotes, conversationId),
       keep: keeps.forMessage,
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
@@ -1720,6 +1740,7 @@ function ChatUIContent({
     people,
     firstUnread,
     readers,
+    quotes,
   ]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.

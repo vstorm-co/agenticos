@@ -215,8 +215,9 @@ export function useMessageActions({
     if (!roomId || removing) return;
     setRemoving(true);
     try {
-      await removeRoomMessage(roomId, message.id, everyone);
-      removeFromRoom(chatApi.getState(), conversationApi.getState(), [message.id]);
+      const removed = await removeRoomMessage(roomId, message.id, everyone);
+      removeFromRoom(chatApi.getState(), conversationApi.getState(), removed);
+      threads?.forgetQuotes?.();
       setConfirmRemoval(false);
     } catch {
       toast.error(t("input.deleteFailed"));

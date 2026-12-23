@@ -988,6 +988,7 @@ def _candidates(
     eligible = (
         AgentRun.organization_id == organization_id,
         AgentRun.was_in_room.is_(False),
+        AgentRun.source_room_ids.is_(None),
         AgentRun.surface != RunSurface.EVAL.value,
         AgentRun.status == RunStatus.COMPLETED.value,
         AgentRun.is_test.is_(False),

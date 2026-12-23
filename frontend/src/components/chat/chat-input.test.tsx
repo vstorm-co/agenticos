@@ -861,6 +861,14 @@ describe("ChatInput attachments", () => {
     }
   });
 
+  it("offers no regenerating in a room, where the last question may be another's", async () => {
+    const context = { clearChat: vi.fn(), openSettings: vi.fn() };
+    render(<ChatInput onSend={vi.fn()} slashContext={context} />);
+    await userEvent.type(screen.getByRole("textbox"), "/");
+    expect(await screen.findByText("/settings")).toBeVisible();
+    expect(screen.queryByText("/regen")).toBeNull();
+  });
+
   it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {
     const context = { clearChat: vi.fn(), regenerateLast: vi.fn(), openSettings: vi.fn() };
     render(<ChatInput onSend={vi.fn()} slashContext={context} />);

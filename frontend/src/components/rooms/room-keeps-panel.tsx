@@ -29,7 +29,13 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
   const t = useTranslations("rooms.keeps");
   const locale = useLocale();
   const workspace = useRequiredChatWorkspace();
-  const { pins, decisions, tasks, scheduled } = useRoomActivity(room.id);
+  const {
+    pins,
+    decisions,
+    tasks,
+    scheduled,
+    can_edit_tasks: canEditTasks,
+  } = useRoomActivity(room.id);
   const { unmark, cancelScheduled } = useRoomActivityActions(room.id);
   const { can } = usePermissions();
   const board = useOpenRoomBoard(room.id);
@@ -87,7 +93,7 @@ export function RoomKeepsPanel({ room }: { room: Room }) {
         <RoomTaskBoard
           roomId={room.id}
           tasks={tasks}
-          readOnly={!writable}
+          readOnly={!writable || !canEditTasks}
           onOpenMessage={uncover}
         />
       </Tab>

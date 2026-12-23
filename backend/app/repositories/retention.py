@@ -86,8 +86,8 @@ async def organizations_with_retention(
 
 async def lock_expiring_conversations(
     db: AsyncSession, *, organization_id: UUID, cutoff: datetime, limit: int
-) -> list[UUID]:
-    """One locked batch for both file collection and deletion.
+) -> dict[UUID, str]:
+    """One locked batch for both file collection and deletion, each with its kind.
 
     Appends update the same conversation row. SKIP LOCKED leaves an in-flight
     append alone; active and parked runs keep their conversations even when a
@@ -112,7 +112,7 @@ async def lock_expiring_conversations(
         .exists()
     )
     rows = await db.execute(
-        select(Conversation.id)
+        select(Conversation.id, Conversation.kind)
         .where(
             Conversation.organization_id == organization_id,
             Conversation.updated_at < cutoff,
@@ -123,7 +123,7 @@ async def lock_expiring_conversations(
         .limit(limit)
         .with_for_update(skip_locked=True)
     )
-    return list(rows.scalars().all())
+    return {row.id: row.kind for row in rows}
 
 
 async def stored_paths_for_expiring_conversations(

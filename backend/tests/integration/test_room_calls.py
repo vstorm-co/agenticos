@@ -27,7 +27,7 @@ from app.core.exceptions import (
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.room_activity import RoomCall, RoomMark
-from app.schemas.room_activity import CALL_NOTES_MAX
+from app.schemas.room_activity import CALL_NOTES_MAX, RoomMarkSet
 from app.services import chat_room
 from app.services import room_call as room_call_module
 from app.services.conversation import ConversationService
@@ -151,15 +151,36 @@ async def test_the_sweep_ends_a_call_nobody_is_left_in(
     client = chat_room._redis
     # Redis away says nothing of who still talks.
     chat_room.configure(None)
-    assert await service.end_abandoned() == 0
+    assert await room_tasks.end_abandoned_calls() == 0
     chat_room.configure(client)
     with monkeypatch.context() as raced:
         # Ended by the last to leave while the sweep waited for the room.
         raced.setattr(room_call_module.room_call_repo, "live", AsyncMock(return_value=None))
-        assert await service.end_abandoned() == 0
-    assert await service.end_abandoned() == 1
+        assert await room_tasks.end_abandoned_calls() == 0
+    call = await room_call_module.room_call_repo.live(db, room)
+    assert call is not None and call.message_id is not None
+    # What somebody already wrote down as agreed is not written over by the notes.
+    await RoomActivityService(db).mark(
+        world.ctx("ada"), room, call.message_id, "decision", RoomMarkSet(text="On Friday")
+    )
+    assert await room_tasks.end_abandoned_calls() == 1
     activity = await RoomActivityService(db).read(world.ctx("ada"), room)
-    assert [one.text for one in activity.decisions] == ["Ship"]
+    assert [one.text for one in activity.decisions] == ["On Friday"]
+
+
+async def test_notes_saved_late_never_land_in_the_next_call(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room = world.room.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    first = await service.live(room)
+    assert first is not None
+    await service.leave(world.organization.id, room, "tab-a")
+    await service.join(world.ctx("ada"), room, "tab-b")
+    with pytest.raises(NotFoundError):
+        await service.take_notes(world.ctx("ada"), room, "About the first", call_id=first.id)
 
 
 async def test_two_people_writing_the_notes_at_once_lose_nothing(

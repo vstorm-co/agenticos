@@ -428,6 +428,25 @@ async def test_chat_evidence_requires_room_membership_and_pins_its_source(db: As
 
 
 @pytest.mark.security
+async def test_a_room_tasks_run_is_evidence_for_the_room_alone(db: AsyncSession) -> None:
+    from app.services.authoring_evidence import EvidenceService
+
+    owner, agent, run = await _setup(db)
+    membership = await _room_source(db, owner, run)
+    room, run.was_in_room, run.conversation_id = run.conversation_id, False, None
+    run.source_room_ids = [room]
+    await db.flush()
+    evidence = EvidenceService(db)
+    assert [
+        one.source_room_ids
+        for one in (await evidence.for_agent(owner, agent.id, window_days=30)).runs
+    ] == [(room,)]
+    await db.delete(membership)
+    await db.flush()
+    assert not (await evidence.for_agent(owner, agent.id, window_days=30)).runs
+
+
+@pytest.mark.security
 async def test_suggestions_require_every_room_even_when_only_one_was_quoted(
     db: AsyncSession,
 ) -> None:

@@ -19,6 +19,9 @@ import type { RoomReader } from "@/types/room-activity";
 
 const FACES = 5;
 
+/** How many readers the room's activity names; past that, who has not read is not known. */
+const LISTED = 200;
+
 /**
  * Under which message each reader's face stands: the last one they have seen.
  *
@@ -93,7 +96,10 @@ export function ReadersDialog({
     (reader) => reader.user_id !== authorId && Date.parse(reader.read_at) >= writtenAt,
   );
   const seen = new Set([...read.map((reader) => reader.user_id), authorId, myId]);
-  const waiting = members.map(({ person }) => person).filter((one) => !seen.has(one.user_id));
+  const waiting =
+    readers.length < LISTED
+      ? members.map(({ person }) => person).filter((one) => !seen.has(one.user_id))
+      : [];
   const when = (at: string) =>
     new Date(at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
   return (

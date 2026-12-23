@@ -209,6 +209,10 @@ class RoomService:
         if room is None:
             room = await room_repo.create_global(self.db, organization_id)
             made = True
+        else:
+            # Before the memberships, which hold the row more weakly: two people joining
+            # at once would each wait for the other to say so in the room.
+            await room_repo.lock(self.db, room.id, organization_id=organization_id)
         people = await member_repo.roles_in(
             self.db, organization_id=organization_id, user_id=None if made else user_id
         )
@@ -529,8 +533,10 @@ class RoomService:
 
     async def remove_message(
         self, ctx: AuthContext, room_id: UUID, message_id: UUID, *, everyone: bool
-    ) -> None:
-        """Hide an entire answer for this reader or withdraw it for the room."""
+    ) -> list[UUID]:
+        """Hide an entire answer for this reader or withdraw it for the room.
+
+        Answers with every message that went: an answer is several rows."""
         from app.services.file_storage import delete_files_best_effort
 
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
@@ -547,7 +553,7 @@ class RoomService:
         if everyone and (message.role != "user" or message.author_user_id != ctx.subject_id):
             _require_owner(member, room)
         if message.room_removed:
-            return
+            return [message.id]
         await rate_limit.require_write_budget(
             surface="room_remove",
             organization_id=ctx.organization_id,
@@ -568,6 +574,7 @@ class RoomService:
             chat_room.removed(str(room_id), ids, None if everyone else ctx.subject_id),
             name="room-removed",
         )
+        return ids
 
     async def preview_link(self, ctx: AuthContext, room_id: UUID, url: str) -> RoomLinkPreview:
         """A recipient must open a preview before any request leaves the room."""

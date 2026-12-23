@@ -748,11 +748,15 @@ export function ChatInput({
     caretAfterPick.current = next.caret;
     setPicked(mentions.includes(item) ? mentions : [...mentions, item]);
   };
+  const canRegenerate = slashContext?.regenerateLast !== undefined;
   // The palette before the user's own commands have loaded: the built-ins, with their
   // copy resolved here because the registry holds keys (#446).
   const allCommands = useMemo(
-    () => commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands)),
-    [commands, tCommands],
+    () =>
+      (commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands))).filter(
+        ({ name, source }) => name !== "regen" || source !== "builtin" || canRegenerate,
+      ),
+    [commands, tCommands, canRegenerate],
   );
   const filteredCommands = useMemo(
     () => (showPalette ? searchCommands(allCommands, message) : []),

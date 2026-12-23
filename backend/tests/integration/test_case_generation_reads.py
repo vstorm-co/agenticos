@@ -18,6 +18,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.db.models.case_generation import CaseProposal
+from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.rag_document import DocumentStatus
 from app.repositories import (
@@ -105,6 +107,32 @@ async def test_questions_never_cross_into_another_organization(db) -> None:
         db, organization_id=theirs.id, agent_id=their_agent.id, limit=10
     )
     assert [q.content for q in found] == ["Their secret question"]
+
+
+@pytest.mark.security
+async def test_a_room_task_is_asked_about_only_by_the_room(db) -> None:
+    person = await world.user(db)
+    outsider = await world.user(db)
+    org = await world.org(db, person)
+    agent = await world.agent(db, org)
+    room = Conversation(organization_id=org.id, kind="room", title="Launch", visibility="private")
+    db.add(room)
+    await db.flush()
+    db.add(ConversationMember(organization_id=org.id, conversation_id=room.id, user_id=person.id))
+    run, _, _ = await world.asked(db, org, agent, person, "Quote it: the price is 40", minutes=1)
+    run.source_room_ids = [room.id]
+    await db.flush()
+
+    async def asked(reader) -> list[tuple]:
+        found = await agent_run_repo.questions_asked(
+            db, organization_id=org.id, agent_id=agent.id, limit=10, reader_id=reader.id
+        )
+        return [question.room_ids for question in found]
+
+    assert await asked(person) == [(room.id,)]
+    assert await asked(outsider) == []
+    # What is asked next in the same chat reads the room's words too.
+    assert await agent_run_repo.rooms_quoted_in(db, run.conversation_id) == (room.id,)
 
 
 async def test_questions_are_capped(db) -> None:

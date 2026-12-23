@@ -418,6 +418,13 @@ function Menu({ roomId }: { roomId?: string }) {
 }
 
 describe("a room message's own actions", () => {
+  it("offer no task to somebody who may not edit the room's board", async () => {
+    now = activity({ can_edit_tasks: false, pins: [mark()] });
+    render(<Menu roomId="r-launch" />, { wrapper });
+    expect(await screen.findByRole("button", { name: "Unpin" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Make a task" })).toBeNull();
+  });
+
   it("are absent outside a room", () => {
     render(<Menu />, { wrapper });
     expect(screen.queryByRole("button")).toBeNull();
@@ -455,7 +462,7 @@ describe("a room message's own actions", () => {
 
   it("hand it to a person or to an agent, and say a refusal", async () => {
     render(<Menu roomId="r-launch" />, { wrapper });
-    await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Make a task" }));
     expect(screen.getByRole("textbox", { name: "What to do" })).toHaveValue("Call the printer");
     await userEvent.type(screen.getByRole("textbox", { name: "What to do" }), " now");
     await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
@@ -482,7 +489,7 @@ describe("a room message's own actions", () => {
 it("a phone that never agreed to AI hands a message to a person, not to an agent", async () => {
   agreed = false;
   render(<Menu roomId="r-launch" />, { wrapper });
-  await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Make a task" }));
   expect(screen.getByRole("button", { name: "Make task" })).toBeEnabled();
   await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
   expect(screen.queryByRole("option", { name: "Not mine to run" })).toBeNull();

@@ -782,7 +782,10 @@ class EvidenceService:
                 PackedRun(
                     run_id=row.run.id,
                     conversation_id=row.run.conversation_id,
-                    source_room_ids=(row.run.conversation_id,) if row.run.was_in_room else (),
+                    source_room_ids=(
+                        *((row.run.conversation_id,) if row.run.was_in_room else ()),
+                        *(row.run.source_room_ids or ()),
+                    ),
                     status=row.run.status,
                     rating=row.rating,
                     comments=[_shown(comment, _TURN_CHARS) for comment in row.comments],

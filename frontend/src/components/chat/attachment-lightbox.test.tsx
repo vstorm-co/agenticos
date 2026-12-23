@@ -25,3 +25,13 @@ it("forgets every file of the organization left behind", () => {
     picture: null,
   });
 });
+
+it("closes a picture taken back with its message, and keeps one the chat never listed", () => {
+  const { setAvailable, showPicture } = useFilePreviewStore.getState();
+  render(<AttachmentLightbox />);
+  act(() => showPicture(PICTURE));
+  act(() => setAvailable([PICTURE]));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  act(() => setAvailable([]));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

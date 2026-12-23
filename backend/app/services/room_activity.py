@@ -39,6 +39,7 @@ from app.schemas.room_activity import (
 )
 from app.services import chat_room
 from app.services.room import OWNER, RoomService
+from app.services.task_access import may_edit_board_table
 from app.services.task_columns import from_cells
 
 EXCERPT_LENGTH = 200
@@ -74,6 +75,7 @@ class RoomActivityService:
             decisions=await self._marks(ctx, room_id, kind="decision"),
             polls=await self._polls(ctx, room_id),
             tasks=await self._tasks(ctx, room_id),
+            can_edit_tasks=await may_edit_board_table(self.db, ctx, "room", room_id),
             scheduled=await RoomScheduleService(self.db).waiting(ctx, room_id),
             call=await calls.live(room_id),
             calls=await calls.held(ctx, room_id),

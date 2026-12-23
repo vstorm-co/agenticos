@@ -9918,6 +9918,29 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.queuedMessages).toEqual([]);
   });
 
+  it("names a queued question once it goes, so the room opens its thread", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      act(() =>
+        result.current.sendMessage("Agent follow-up", undefined, undefined, [
+          { kind: "participant", id: "agent-a", name: "Scout" },
+        ]),
+      );
+      expect(result.current.sentTurnId).toBeNull();
+      receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+      await act(async () => vi.advanceTimersByTimeAsync(150));
+      const asked = useChatStore
+        .getState()
+        .messages.find((one) => one.content === "Agent follow-up");
+      expect(asked).toBeDefined();
+      expect(result.current.sentTurnId).toBe(asked!.id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(["parked", "running"])(
     "delivers offline posts to people while the agent is %s and keeps its question queued",
     async (status) => {

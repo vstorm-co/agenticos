@@ -356,7 +356,7 @@ async def record_delegated_run(
         parent_run_id=parent_run_id,
         subagent_task_id=subagent_task_id,
         was_in_room=was_in_room,
-        source_room_ids=list(source_room_ids),
+        source_room_ids=list(source_room_ids) or None,
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         runs_as_agent=runs_as_agent,
@@ -1102,7 +1102,21 @@ class AskedQuestion:
     """Whose question an erasure counts it as: who typed it, who started the run
     (not a publisher standing in for a visitor), and who owns the thread when it
     is not a project's, which its members continue."""
-    from_room: bool = False
+    room_ids: tuple[UUID, ...] = ()
+    """The rooms its text comes from: the one it was asked in, or whose task it is."""
+
+
+async def rooms_quoted_in(db: AsyncSession, conversation_id: UUID) -> tuple[UUID | None, ...]:
+    """The rooms whose text earlier runs brought into this chat.
+
+    A follow-up reads the chat's history, so what it answers is those rooms' too.
+    """
+    quoted = await db.scalars(
+        select(AgentRun.source_room_ids)
+        .where(AgentRun.conversation_id == conversation_id, AgentRun.source_room_ids.is_not(None))
+        .distinct()
+    )
+    return tuple(dict.fromkeys(room for rooms in quoted for room in rooms or ()))
 
 
 async def questions_asked(
@@ -1153,6 +1167,7 @@ async def questions_asked(
             rated_down.label("rated_down"),
             comment.label("comment"),
             Conversation.kind,
+            AgentRun.source_room_ids,
             Message.author_user_id,
             case((AgentRun.initiated_by_publisher_fallback.is_(False), AgentRun.user_id)),
             case((Conversation.project_id.is_(None), Conversation.user_id)),
@@ -1169,6 +1184,7 @@ async def questions_asked(
             .where(InterceptedToolCall.run_id == AgentRun.id)
             .exists(),
             Conversation.organization_id == organization_id,
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
             or_(
                 Conversation.kind != "room",
                 select(ConversationMember.conversation_id)
@@ -1191,10 +1207,24 @@ async def questions_asked(
             content=content,
             rated_down=bool(down),
             comment=note,
-            from_room=kind == "room",
+            room_ids=tuple(
+                room
+                for room in (conversation_id if kind == "room" else None, *(rooms or ()))
+                if room is not None
+            ),
             askers=tuple(sorted({person for person in people if person is not None})),
         )
-        for message_id, conversation_id, run_id, content, down, note, kind, *people in result.all()
+        for (
+            message_id,
+            conversation_id,
+            run_id,
+            content,
+            down,
+            note,
+            kind,
+            rooms,
+            *people,
+        ) in result.all()
     ]
 
 

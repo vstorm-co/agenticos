@@ -684,10 +684,12 @@ class TestSendAndSettlePreference:
 
 class TestRenderDispatch:
     @pytest.mark.security
+    @pytest.mark.parametrize("quoted", [False, True])
     @pytest.mark.parametrize("own", [False, True])
     async def test_room_approval_is_written_only_for_current_members(
-        self, db: AsyncSession, own: bool
+        self, db: AsyncSession, own: bool, quoted: bool
     ) -> None:
+        """In the room, or in the chat where an agent works on the room's task."""
         owner = await _user(db)
         org = await _org(db, owner)
         person = await _member(db, org, role="builder")
@@ -707,8 +709,11 @@ class TestRenderDispatch:
         run = await db.get(AgentRun, call.run_id)
         agent = await db.get(Agent, call.agent_id)
         assert run is not None and agent is not None
-        run.conversation_id = room.id
-        run.was_in_room = True
+        if quoted:
+            run.source_room_ids = [room.id]
+        else:
+            run.conversation_id = room.id
+            run.was_in_room = True
         await db.flush()
         notifications = NotificationService(db)
         spec = AgentSpec(name=agent.name)
@@ -722,7 +727,7 @@ class TestRenderDispatch:
             )
         )
         assert {n.recipient_user_id for n in rows} == {person.id, inside.id}
-        assert all(n.render_context["approval_room_id"] == str(room.id) for n in rows)
+        assert all(n.render_context["approval_room_ids"] == [str(room.id)] for n in rows)
         mine = next(row for row in rows if row.recipient_user_id == person.id)
         assert (APPROVABLE_BY in mine.render_context) is own
         center = NotificationCenterService(db)
@@ -786,7 +791,7 @@ class TestRenderDispatch:
             organization_id=org.id,
             event_type=NotificationEventType.APPROVAL_REQUESTED,
             render_context={
-                "approval_room_id": "bad-id" if reader == "invalid" else str(room.id),
+                "approval_room_ids": ["bad-id" if reader == "invalid" else str(room.id)],
                 "tools": "send_email",
                 "approvals_url": "https://app.example.com/runs",
                 "calls": [

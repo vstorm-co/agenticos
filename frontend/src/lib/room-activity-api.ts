@@ -109,8 +109,13 @@ export function writeCallNotes(
   roomId: string,
   notes: string,
   writtenOver: string,
+  callId: string | undefined,
 ): Promise<RoomCallState> {
-  return apiClient.put(at(roomId, "call/notes"), { notes, written_over: writtenOver });
+  return apiClient.put(at(roomId, "call/notes"), {
+    notes,
+    written_over: writtenOver,
+    call_id: callId,
+  });
 }
 
 /** The conversation with one colleague, begun if there is none. */

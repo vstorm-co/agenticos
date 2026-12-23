@@ -5571,11 +5571,15 @@ class AgentRunnerService:
             source_rooms = tuple(existing_run.source_room_ids or ())
         elif isolation is not None:
             source_rooms = isolation.source_room_ids
-        elif ctx.routine_kind == "trigger" and ctx.routine_id is not None:
-            task_room = await task_repo.room_of_trigger(
-                self.db, ctx.routine_id, ctx.organization_id
-            )
-            source_rooms = () if task_room is None else (task_room,)
+        else:
+            if conversation_id is not None and not in_room:
+                source_rooms = await agent_run_repo.rooms_quoted_in(self.db, conversation_id)
+            if ctx.routine_kind == "trigger" and ctx.routine_id is not None:
+                task_room = await task_repo.room_of_trigger(
+                    self.db, ctx.routine_id, ctx.organization_id
+                )
+                if task_room is not None and task_room not in source_rooms:
+                    source_rooms = (*source_rooms, task_room)
         speaker: UUID | None = None
         if in_room:
             if local is not None:
@@ -8796,7 +8800,7 @@ class AgentRunnerService:
         log.records.clear()
         run = prepared.run
         # Gap reports are shared with knowledge readers who may not be room members.
-        if run.was_in_room is True:
+        if run.was_in_room is True or run.source_room_ids:
             return
         if run.surface == RunSurface.EVAL.value or run.is_test or prepared.isolation is not None:
             # A gap is a question a person asked; an eval replays or generates them,

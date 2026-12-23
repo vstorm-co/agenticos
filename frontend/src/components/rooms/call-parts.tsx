@@ -74,7 +74,6 @@ export function CallFace({
 export function CallControls({ roomId, compact = false }: { roomId: string; compact?: boolean }) {
   const t = useTranslations("rooms.call");
   const { joined, muted, leave, toggleMute } = useRoomCallStore();
-  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const [noting, setNoting] = useState(false);
   const button = cn("touch:min-h-11 gap-1.5", compact && "size-9 p-0");
   const word = compact ? "sr-only" : "max-sm:sr-only";
@@ -109,46 +108,38 @@ export function CallControls({ roomId, compact = false }: { roomId: string; comp
           size="sm"
           title={t("leave")}
           // The notes go before the last person does: after that the call has ended.
-          onClick={() => leave(saving.current)}
+          onClick={() => leave(useRoomCallStore.getState().notes.saving)}
           className={button}
         >
           <PhoneOff aria-hidden />
           <span className={word}>{t("leave")}</span>
         </Button>
       </div>
-      {noting && <CallNotes roomId={roomId} onSaving={(saved) => (saving.current = saved)} />}
+      {noting && <CallNotes roomId={roomId} />}
     </>
   );
 }
 
 /** One text the whole call writes in; it stays in the room as a decision afterwards. */
-function CallNotes({
-  roomId,
-  onSaving,
-}: {
-  roomId: string;
-  onSaving: (saved: Promise<unknown>) => void;
-}) {
+function CallNotes({ roomId }: { roomId: string }) {
   const queryClient = useQueryClient();
   const t = useTranslations("rooms.call");
   const tErrors = useTranslations("errors");
-  const saved = useRoomActivity(roomId).call?.notes ?? "";
+  const { call } = useRoomActivity(roomId);
+  const { notes, saveNotes } = useRoomCallStore();
+  // What is on its way counts as kept: writing the old text again is a change to it.
+  const saved = notes.latest ?? call?.notes ?? "";
   const [draft, setDraft] = useState<string | null>(null);
   // The text this edit began from: the server adds to what somebody else wrote since.
   const base = useRef("");
-  // One write after another, so an older text never lands over a newer one.
-  const writing = useRef<Promise<unknown>>(Promise.resolve());
   async function save() {
     if (draft === null || draft === saved) return setDraft(null);
-    const written = writing.current.then(async () => {
-      await writeCallNotes(roomId, draft, base.current);
-      base.current = draft;
-    });
-    writing.current = written.catch(() => undefined);
-    onSaving(writing.current);
     try {
-      await written;
-      await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
+      await saveNotes(draft, async () => {
+        await writeCallNotes(roomId, draft, base.current, call?.id);
+        base.current = draft;
+        await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
+      });
       // Unless they went on writing meanwhile.
       setDraft((now) => (now === draft ? null : now));
     } catch (failure) {

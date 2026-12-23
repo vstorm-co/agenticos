@@ -25,8 +25,6 @@ async def unfinished(db: AsyncSession) -> list[tuple[UUID, UUID, UUID]]:
         select(RoomCall.id, RoomCall.conversation_id, Conversation.organization_id)
         .join(Conversation, Conversation.id == RoomCall.conversation_id)
         .where(RoomCall.ended_at.is_(None))
-        # In one order, so that two sweeps never wait for each other.
-        .order_by(RoomCall.conversation_id)
     )
     return [(call_id, room_id, org) for call_id, room_id, org in rows]
 

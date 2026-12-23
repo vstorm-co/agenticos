@@ -613,9 +613,9 @@ async def test_locked_retention_batch_blocks_an_append_until_rollback(
             done, _ = await asyncio.wait({task}, timeout=0.05)
             assert not done
             paths = await retention_repo.stored_paths_for_expiring_conversations(
-                db, organization_id=organization.id, conversation_ids=selected
+                db, organization_id=organization.id, conversation_ids=list(selected)
             )
-            assert selected == [conversation.id] and paths == [path]
+            assert selected == {conversation.id: "chat"} and paths == [path]
             await db.rollback()
             await asyncio.wait_for(task, timeout=5)
             await appending.commit()
@@ -639,7 +639,7 @@ async def test_retention_keeps_a_conversation_with_an_unfinished_run(
     selected = await retention_repo.lock_expiring_conversations(
         db, organization_id=organization.id, cutoff=NOW - timedelta(days=30), limit=10
     )
-    assert selected == []
+    assert selected == {}
 
 
 @pytest.mark.parametrize("fail_conversations", [False, True])
@@ -743,6 +743,11 @@ async def test_the_room_everybody_is_in_expires_empty_not_missing(db: AsyncSessi
     await RetentionService(db).sweep(now=NOW)
     await db.commit()
 
+    jobs = await db.scalars(select(BackgroundJob).order_by(BackgroundJob.id))
+    # Only what it held by then: what is written there next is kept under the same prefix.
+    [emptied] = [job.payload for job in jobs if job.payload.get("prefixes")]
+    assert emptied["prefixes"] == [prefix_for(organization.id, kept)]
+    assert emptied["prefixes_before"] is not None
     after = await room_repo.global_room(db, organization.id)
     assert after is not None and (after.id, after.title) == (kept, "Town square")
     assert await _count(db, Message) == 0

@@ -26,7 +26,7 @@ ROOM, MESSAGE, PERSON = uuid.UUID(int=1), uuid.UUID(int=2), uuid.UUID(int=3)
 NOW = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 # Fixed, because the paths name the tests and every xdist worker must agree on them.
 AT = f"/rooms/{ROOM}"
-EMPTY = RoomActivity(pins=[], decisions=[], polls=[], tasks=[], scheduled=[])
+EMPTY = RoomActivity(pins=[], decisions=[], polls=[], tasks=[], can_edit_tasks=True, scheduled=[])
 MISSED = RoomCatchUp(
     since=NOW,
     message_count=0,

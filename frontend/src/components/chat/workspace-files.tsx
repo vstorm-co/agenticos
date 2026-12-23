@@ -25,6 +25,7 @@ import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useLocalWorkspace } from "@/hooks/use-desktop";
 import { useFilePreviewStore } from "@/stores";
+import { left } from "@/stores/file-preview-store";
 import { attachmentAccess, getFileUrl } from "@/lib/file-api";
 import { cn, formatBytes } from "@/lib/utils";
 import { isRenderSafeImage } from "@/lib/file-kinds";
@@ -159,6 +160,13 @@ function Files({
       setConsumedAttachment(attachmentRequest);
       setReading({ kind: "attachment", file });
     }
+  }
+  const [listed, setListed] = useState(availableAttachments);
+  if (listed !== availableAttachments) {
+    setListed(availableAttachments);
+    // Taken back with its message while it was being read.
+    if (reading?.kind === "attachment" && left(reading.file, listed, availableAttachments))
+      setReading(null);
   }
   const showRequestedAttachment = useEffectEvent(() => {
     host.filePanel?.back();

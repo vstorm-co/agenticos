@@ -6,8 +6,10 @@ import { PersonCard } from "./person-card";
 import type { PersonCard as Card } from "@/lib/people-api";
 import { ApiError } from "@/lib/api-client";
 import { useOrgStore } from "@/stores";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),
   apiClient: http,
@@ -157,7 +159,13 @@ describe("PersonCard", () => {
     );
     http.post.mockResolvedValue({ id: "d-1" });
     draw();
+    // A question waiting in this tab's queue would be lost: it asks first.
+    useUnsavedChangesStore.getState().register("queue", { save: undefined, discard: vi.fn() });
     fireEvent.click(await screen.findByRole("button", { name: "Message" }));
+    await waitFor(() => expect(useUnsavedChangesStore.getState().prompt).not.toBeNull());
+    expect(push).not.toHaveBeenCalled();
+    await useUnsavedChangesStore.getState().answer("discard");
+    useUnsavedChangesStore.getState().unregister("queue");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/room?id=d-1"));
     expect(http.post).toHaveBeenCalledWith("/rooms/direct", { user_id: "anna" });
   });

@@ -2599,16 +2599,21 @@ describe("a message in a room (#3902)", () => {
   ])(
     "restricts withdrawal to the writer and moderators ($reader)",
     async ({ reader, moderator, everyone }) => {
-      const remove = vi.spyOn(apiClient, "delete").mockResolvedValue(undefined);
+      // An answer in two parts goes whole, whichever part was pressed.
+      const remove = vi
+        .spyOn(apiClient, "delete")
+        .mockResolvedValue({ message_ids: ["m-1", "m-2"] });
+      const forgetQuotes = vi.fn();
       try {
         const row = message({ role: "user", content: "Quarterly summary", sender: anna });
-        useChatStore.setState({ messages: [row] });
+        useChatStore.setState({ messages: [row, message({ id: "m-2", content: "Its end" })] });
         render(
           <RoomThreadsContext
             value={{
               roomId: "room-1",
               myId: reader,
               canModerate: moderator,
+              forgetQuotes,
               open: vi.fn(),
               replies: () => [],
             }}
@@ -2635,6 +2640,8 @@ describe("a message in a room (#3902)", () => {
           roomRemoved: true,
           content: "",
         });
+        expect(useChatStore.getState().messages[1]).toMatchObject({ roomRemoved: true });
+        expect(forgetQuotes).toHaveBeenCalled();
       } finally {
         remove.mockRestore();
       }

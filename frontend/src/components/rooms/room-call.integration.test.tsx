@@ -56,6 +56,7 @@ beforeEach(() => {
     docked: null,
     problem: null,
     news: 0,
+    notes: { latest: null, saving: Promise.resolve() },
     join,
     leave,
     toggleMute,
@@ -220,6 +221,7 @@ describe("a room's call (#3902)", () => {
     expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/call/notes", {
       notes: "Ship Friday",
       written_over: "Ship",
+      call_id: "c-1",
     });
     // It stops at once; the store holds the goodbye until what it was handed is done.
     expect(leave).toHaveBeenCalledTimes(1);
@@ -255,6 +257,7 @@ describe("a room's call (#3902)", () => {
         notes: "Ship Friday",
         // Over what this edit saved before it, so nothing of Grace's is lost.
         written_over: "Ship",
+        call_id: "c-1",
       }),
     );
     await new Promise((settled) => setTimeout(settled, 0));
@@ -263,6 +266,32 @@ describe("a room's call (#3902)", () => {
     last();
     // Saved and untouched since: what the room keeps is shown again.
     await waitFor(() => expect(notes).toHaveValue("Ship Friday."));
+  });
+
+  it("saves the first text again when it is put back before the change was kept", async () => {
+    now = activity({ call: { ...LIVE, notes: "Ship" } });
+    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, joined: true });
+    const { unmount } = show(<RoomCallBar />);
+    await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    await waitFor(() => expect(notes).toHaveValue("Ship"));
+    let written!: () => void;
+    vi.mocked(apiClient.put).mockReturnValueOnce(new Promise<void>((done) => (written = done)));
+    fireEvent.change(notes, { target: { value: "Stop" } });
+    fireEvent.blur(notes);
+    await waitFor(() => expect(apiClient.put).toHaveBeenCalledTimes(1));
+    fireEvent.change(notes, { target: { value: "Ship" } });
+    fireEvent.blur(notes);
+    // A page without the bar hangs up, once what is being saved is kept.
+    unmount();
+    const after = vi.fn();
+    void leave.mock.calls[0]![0].then(after);
+    written();
+    await waitFor(() => expect(after).toHaveBeenCalled());
+    expect(apiClient.put).toHaveBeenLastCalledWith(
+      "/rooms/r-launch/call/notes",
+      expect.objectContaining({ notes: "Ship", written_over: "Stop" }),
+    );
   });
 
   it("says why a call ended by itself, once", () => {

@@ -2085,6 +2085,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID,
         ctx: AuthContext | None = None,
+        through: Collection[UUID] = (),
     ) -> None:
         """Record that this reader has the conversation open, so it is not unread.
 
@@ -2099,7 +2100,7 @@ class ConversationService:
             ctx=ctx,
         )
         read_at = await conversation_repo.mark_read(
-            self.db, user_id=user_id, conversation_id=conversation.id
+            self.db, user_id=user_id, conversation_id=conversation.id, through=through
         )
         if conversation.kind != "room":
             return

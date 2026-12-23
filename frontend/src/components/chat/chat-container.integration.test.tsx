@@ -85,6 +85,7 @@ const kept = vi.hoisted(() => ({
   pins: [] as object[],
   decisions: [],
   calls: [],
+  can_edit_tasks: true,
   readers: [] as object[],
   polls: [],
   tasks: [],
@@ -3561,11 +3562,11 @@ describe("the chat container - a conversation shared with the reader", () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     mount();
     const read = "/conversations/c-theirs/read";
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, expect.anything()));
     act(() => useConversationStore.getState().setCurrentConversationId(null));
     vi.mocked(apiClient.post).mockClear();
     act(() => useConversationStore.getState().setCurrentConversationId("c-theirs"));
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, expect.anything()));
   });
 
   it("calls a room opened in a hidden tab read only once it is seen, and still open", async () => {
@@ -3578,9 +3579,9 @@ describe("the chat container - a conversation shared with the reader", () => {
     mount();
     await screen.findByRole("textbox", undefined, SETTLE);
     const read = "/conversations/c-theirs/read";
-    expect(apiClient.post).not.toHaveBeenCalledWith(read, {});
+    expect(apiClient.post).not.toHaveBeenCalledWith(read, expect.anything());
     act(seen);
-    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, expect.anything()));
 
     vi.mocked(apiClient.post).mockClear();
     act(() => useConversationStore.getState().setCurrentConversationId(null));
@@ -3588,7 +3589,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     act(() => useConversationStore.getState().setCurrentConversationId("c-theirs"));
     act(() => useConversationStore.getState().setCurrentConversationId(null));
     act(seen);
-    expect(apiClient.post).not.toHaveBeenCalledWith(read, {});
+    expect(apiClient.post).not.toHaveBeenCalledWith(read, expect.anything());
     visibility.mockRestore();
   });
 
@@ -3597,7 +3598,10 @@ describe("the chat container - a conversation shared with the reader", () => {
     mount();
     await screen.findByRole("textbox", undefined, SETTLE);
     await waitFor(() =>
-      expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/read", {}),
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/conversations/c-theirs/read",
+        expect.anything(),
+      ),
     );
     vi.mocked(apiClient.post).mockClear();
 
@@ -3615,7 +3619,30 @@ describe("the chat container - a conversation shared with the reader", () => {
 
     expect(await screen.findByText("Shipping Friday?")).toBeVisible();
     await waitFor(() =>
-      expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/read", {}),
+      expect(apiClient.post).toHaveBeenLastCalledWith("/conversations/c-theirs/read", {
+        // Up to what is drawn: words still on their way stay unread.
+        through: expect.arrayContaining(["m-2"]),
+      }),
+    );
+  });
+
+  it("reads what was missed while the room's connection was away", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    const connect = (isConnected: boolean) =>
+      act(() => {
+        socket.isConnected = isConnected;
+        useChatStore.setState({ messages: [...useChatStore.getState().messages] });
+      });
+    connect(false);
+    vi.mocked(apiClient.post).mockClear();
+    connect(true);
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/conversations/c-theirs/read",
+        expect.anything(),
+      ),
     );
   });
 

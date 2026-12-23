@@ -25,6 +25,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    true,
     type_coerce,
     union_all,
 )
@@ -876,16 +877,25 @@ async def favourite_ids(
     return set(result.scalars().all())
 
 
-async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -> datetime:
+async def mark_read(
+    db: AsyncSession, *, user_id: UUID, conversation_id: UUID, through: Collection[UUID] = ()
+) -> datetime:
     """Record that this reader has the conversation open now, and say how far they have read.
 
     An upsert that only ever moves forward, so a retried or late request cannot
     make an answer the reader has seen look new again; the database's clock, the
     one an answer's `created_at` was stamped by, so the two compare.
+
+    `through` are the last messages they were shown, in no order: the newest of them
+    counts. One written while this was on its way is still unread, and still told to
+    their phone. With none, everything the conversation holds by now is read.
     """
     newest = (
         select(func.max(Message.ordinal))
-        .where(Message.conversation_id == conversation_id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.id.in_(list(through)) if through else true(),
+        )
         .scalar_subquery()
     )
     stmt = pg_insert(ConversationLastRead).values(

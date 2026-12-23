@@ -842,20 +842,25 @@ class NotificationService:
             )
             else None
         )
-        room_context: dict[str, str] = {}
-        if run.was_in_room is True:
-            if run.conversation_id is None:
+        room_context: dict[str, list[str]] = {}
+        # The room it runs in, and those a task or a follow-up quotes.
+        rooms = [
+            *([run.conversation_id] if run.was_in_room is True else []),
+            *(run.source_room_ids or ()),
+        ]
+        for room_id in rooms:
+            if room_id is None:
                 return
             eligible = await conversation_member_repo.room_recipients(
                 self.db,
                 organization_id=run.organization_id,
-                room_id=run.conversation_id,
+                room_id=room_id,
                 recipients=recipients | ({person} if person is not None else set()),
             )
             recipients.intersection_update(eligible)
             if person not in eligible:
                 person = None
-            room_context["approval_room_id"] = str(run.conversation_id)
+            room_context.setdefault("approval_room_ids", []).append(str(room_id))
         if person is not None:
             recipients.discard(person)
         elif not recipients:

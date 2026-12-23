@@ -9,6 +9,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useDirectRoom } from "@/hooks/use-room-activity";
 import { roomHref } from "@/lib/room-links";
 import { useAuthStore } from "@/stores/auth-store";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { Perm } from "@/types/permissions";
 
 /** Opens the reader's own conversation with somebody, from their card. */
@@ -25,7 +26,12 @@ export function MessagePerson({ userId }: { userId: string }) {
       variant="outline"
       disabled={direct.isPending}
       className="touch:min-h-11 w-full"
-      onClick={() => direct.mutate(userId, { onSuccess: (room) => router.push(roomHref(room.id)) })}
+      onClick={() =>
+        direct.mutate(userId, {
+          onSuccess: (room) =>
+            useUnsavedChangesStore.getState().leave(() => router.push(roomHref(room.id))),
+        })
+      }
     >
       <MessageCircle aria-hidden />
       {t("write")}

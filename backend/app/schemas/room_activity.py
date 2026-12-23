@@ -157,6 +157,12 @@ class RoomCallHeld(BaseSchema):
     notes: str = ""
 
 
+class RoomMessagesRemoved(BaseSchema):
+    """Every message that went with the one removed: an agent's answer can be several."""
+
+    message_ids: list[UUID]
+
+
 class RoomCallNotes(BaseSchema):
     notes: str = Field(max_length=CALL_NOTES_MAX)
     written_over: str | None = Field(
@@ -164,6 +170,11 @@ class RoomCallNotes(BaseSchema):
         max_length=CALL_NOTES_MAX,
         description="The notes as they were when this edit began. If somebody else has "
         "changed them since, this edit's new lines are added to theirs.",
+    )
+    call_id: UUID | None = Field(
+        default=None,
+        description="The call they are about. Refused once that call has ended, so a late "
+        "save never lands in the next one.",
     )
 
 
@@ -182,6 +193,7 @@ class RoomActivity(BaseSchema):
     decisions: list[RoomMarkRead]
     polls: list[RoomPollRead]
     tasks: list[RoomTaskRead]
+    can_edit_tasks: bool = Field(description="Whether this reader may hand out and move tasks")
     scheduled: list[RoomScheduledPostRead] = Field(description="The reader's own, soonest first")
     call: RoomCallRead | None = None
     calls: list[RoomCallHeld] = Field(
