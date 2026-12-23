@@ -70,6 +70,7 @@ from app.schemas.credential_revocation import RevocationReason
 from app.schemas.user import (
     AdminUserDetail,
     AdminUserMembership,
+    DeploymentAdminChange,
     UserCreate,
     UserUpdate,
 )
@@ -92,6 +93,7 @@ from app.services.signup_policy import check_may_register
 from app.worker import jobs
 
 if TYPE_CHECKING:
+    from app.services.mfa import MfaService
     from app.services.rag.vectorstore import BaseVectorStore
 
 logger = logging.getLogger(__name__)
@@ -1490,6 +1492,37 @@ class UserService:
         for kb in ordered:
             await KnowledgeBaseService(self.db).purge(kb)
 
+    async def set_deployment_admin(
+        self,
+        user_id: UUID,
+        change: DeploymentAdminChange,
+        *,
+        admin: User,
+        session_id: UUID | None,
+        mfa: MfaService,
+    ) -> None:
+        """Serialize with other revocations and account deletion before rechecking the actor."""
+        if user_id == admin.id:
+            raise AuthorizationError(message="You cannot change your own deployment admin access.")
+        if admin.id not in await user_repo.app_admin_ids_for_no_key_update(self.db):
+            raise AuthorizationError(message="App admin privileges required")
+        await DeploymentSettingsService(self.db).require_password_sign_in()
+        await mfa.confirm_admin_change(
+            admin,
+            session_id,
+            change.password.get_secret_value(),
+            change.code.get_secret_value() if change.code else None,
+        )
+        target = await self.get_by_id(user_id, for_update=True)
+        if change.enabled and not target.is_active:
+            raise BadRequestError(message="Reactivate the account before granting admin access.")
+        if target.is_app_admin == change.enabled:
+            raise ConflictError(message="Admin access already changed. Refresh the user list.")
+        await user_repo.update(
+            self.db, db_user=target, update_data={"is_app_admin": change.enabled}
+        )
+        await session_repo.deactivate_all_user_sessions(self.db, user_id)
+
     async def admin_update(
         self, user_id: UUID, user_in: UserUpdate, *, acting_admin_id: UUID
     ) -> User:
@@ -1502,9 +1535,7 @@ class UserService:
         which is also what keeps the audit trail readable.
 
         Only `is_active` is guarded because it is the only privilege this schema
-        carries: `is_app_admin` is not a `UserUpdate` field - the one global
-        privilege is granted by CLI, never over a surface a request can reach - so
-        there is no self-demotion here to refuse.
+        carries. Deployment access has its own confirmation endpoint.
         """
         if user_id == acting_admin_id and user_in.is_active is False:
             raise AuthorizationError(
@@ -1553,10 +1584,7 @@ class UserService:
 
         Deleting your own row takes the account and its conversations with it, and
         on a single-admin install leaves the deployment with no administrator (#941).
-        Because `is_app_admin` cannot be cleared over the API, the set of app admins
-        only ever shrinks by deletion - so refusing self-deletion is what keeps the
-        last admin from being the one removed: any other admin deleting the *last*
-        one would have to be deleting themselves.
+        Revocation and deletion both lock the administrator set before changing it.
 
         **That held for one request at a time and not for two.** A and B deleting
         each other both passed the not-self check, locked different target rows,

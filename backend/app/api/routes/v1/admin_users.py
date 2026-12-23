@@ -6,12 +6,15 @@ from pydantic import StringConstraints
 
 from app.api.deps import (
     CurrentAppAdmin,
+    CurrentSessionId,
     DBSession,
     ImpersonationSvc,
+    MfaSvc,
     PersonalDataSvc,
     UserSvc,
     enforce_auth_limit,
     limit_personal_data_export,
+    require_deployment_mcp_scope,
 )
 from app.core.audit import record_audit
 from app.schemas.password_reset import AdminPasswordResetRead, AdminPasswordResetRequest
@@ -20,6 +23,7 @@ from app.schemas.user import (
     AdminAddressConfirmationUpdate,
     AdminUserDetail,
     AdminUserList,
+    DeploymentAdminChange,
     ImpersonateResponse,
     UserRead,
     UserUpdate,
@@ -91,6 +95,39 @@ async def issue_user_password_reset(
     )
     response.headers["Cache-Control"] = "no-store"
     return AdminPasswordResetRead(reset_url=url)
+
+
+@router.put(
+    "/{user_id}/deployment-admin",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(require_deployment_mcp_scope)],
+)
+async def set_deployment_admin(
+    user_id: UUID,
+    body: DeploymentAdminChange,
+    request: Request,
+    admin: CurrentAppAdmin,
+    session_id: CurrentSessionId,
+    db: DBSession,
+    service: UserSvc,
+    mfa: MfaSvc,
+) -> None:
+    """Grant or revoke deployment access after verifying the acting administrator."""
+    await enforce_auth_limit(request, surface="auth_step_up", identifier=str(admin.id))
+    await service.set_deployment_admin(user_id, body, admin=admin, session_id=session_id, mfa=mfa)
+    notifications = NotificationService(db)
+    audience = await notifications.hold_security_audience(None)
+    entry = await record_audit(
+        db,
+        actor_user_id=admin.id,
+        action="admin.user.deployment_admin",
+        target_type="user",
+        target_id=str(user_id),
+        details={"enabled": body.enabled},
+        ip_address=request.client.host if request.client else None,
+    )
+    await notifications.security_event(entry, recipients=audience)
 
 
 @router.patch("/{user_id}", response_model=UserRead)

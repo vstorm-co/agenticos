@@ -309,6 +309,7 @@ export default function AdminUsersPage() {
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         onUpdate={updateUser}
+        onAccessChanged={() => load(page, search, sort.by, sort.dir)}
         onDelete={deleteUser}
         onImpersonate={impersonateUser}
         onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}

@@ -1,5 +1,5 @@
 ---
-source_sha: "6fe7c27ccc4c"
+source_sha: "bd1a0be5e3c3"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -666,22 +666,20 @@ In Ihrer eigenen Zeile unter `/admin/users` sind die Aktionen zum Sperren
 und zum Annehmen der Identität ausgeblendet. Die API lehnt beide Aktionen ab
 und erklärt, warum Sie Ihr eigenes Konto nicht löschen können.
 
-Bei einem anderen Konto finden Sie unter den Kontoaktionen den passenden
-CLI-Befehl für den aktuellen Status. Führen Sie auf dem Server
-`agenticos cmd create-app-admin EMAIL` aus, um Deployment-Adminrechte zu
-vergeben. Mit `--revoke` entziehen Sie diese Rechte. Ersetzen Sie `EMAIL`
-durch die E-Mail-Adresse des Kontos. Prüfen Sie vor dem Entzug, ob sich ein
-anderer aktiver Deployment-Admin anmelden kann.
+Öffnen Sie die **Kontoaktionen** eines anderen Kontos und wählen Sie
+**Deployment-Adminrechte vergeben** oder **Deployment-Adminrechte entziehen**.
+Prüfen Sie die E-Mail-Adresse. Bestätigen Sie jede Änderung mit Ihrem eigenen
+Passwort und bei aktivierter Zwei-Faktor-Anmeldung mit einem neuen Authenticator-
+oder Wiederherstellungscode. Die Änderung beendet die Sitzungen des Zielkontos
+und wird protokolliert. Eigene Rechte lassen sich nicht ändern und gesperrte
+Konten können keine neuen Adminrechte erhalten.
 
-Das Deployment kann über die API überhaupt nicht ohne App-Admin zurückbleiben:
-das eine globale Privileg wird nur per CLI vergeben
-(`agenticos cmd create-app-admin`) und es gibt keinen Request, der es entfernt,
-die Menge der App-Admins schrumpft also nur durch Löschung — und den *letzten* zu
-löschen heißt, sich selbst zu löschen, was abgelehnt wird. Einen Admin zu
-entfernen, der tatsächlich geht, ist die Handlung eines anderen Admins, was
-zugleich den Audit-Trail lesbar hält. Die Wiederherstellung, falls sie je
-gebraucht wird, ist weiterhin `create-app-admin` aus einer Shell auf dem
-Deployment.
+Die Konsole verlangt eine persönliche Sitzung und lokale Passwortanmeldung.
+Bei verpflichtender MFA reicht die Anmeldung beim Identitätsanbieter allein nicht aus.
+Falls Sie die Änderung nicht lokal bestätigen können, verwenden Sie auf dem Server
+`agenticos cmd create-app-admin EMAIL` und zum Entziehen zusätzlich `--revoke`.
+Stellen Sie vorher sicher, dass ein anderer aktiver Administrator sich anmelden kann.
+Die Konsole sperrt die Admin-Gruppe und prüft die Berechtigung erneut.
 
 Dieses Argument handelt von der *Menge*, und eine Zeit lang handelte der Code von
 einer Zeile.

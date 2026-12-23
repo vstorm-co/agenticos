@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Grant or revoke deployment admin access from another user's account actions.
+  Each change requires the acting administrator's password and any enrolled
+  second factor, signs the affected account out and records the change.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
