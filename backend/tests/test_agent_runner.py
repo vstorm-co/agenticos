@@ -8244,6 +8244,21 @@ class TestTheBrowsersStepModel:
         assert profile in [call.kwargs.get("profile_id") for call in resolve.await_args_list]
 
     @pytest.mark.anyio
+    async def test_the_tool_call_judges_model_is_resolved_beside_the_run_reviewers(self):
+        run_reviewer, judge = uuid.uuid4(), uuid.uuid4()
+        spec = AgentSpec(
+            name="Researcher",
+            reviewers=[
+                {"name": "sources", "model_profile_id": str(run_reviewer), "instructions": "x"}
+            ],
+            tool_call_judge={"name": "injection", "model_profile_id": str(judge)},
+        )
+
+        built, _ = await self._built_call(spec)
+
+        assert set(built.kwargs["reviewer_models"]) == {run_reviewer, judge}
+
+    @pytest.mark.anyio
     async def test_a_reviewer_whose_model_no_longer_resolves_is_left_out(self):
         """An optional reviewer must not take a healthy agent offline."""
         gone = uuid.uuid4()

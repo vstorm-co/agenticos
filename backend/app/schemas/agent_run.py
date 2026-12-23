@@ -538,8 +538,15 @@ class ApprovalRead(BaseSchema):
             "button; `standing` is a conversation that had waived approvals in "
             "advance, by the account `decided_by_user_id` names; `plan` is that "
             "person's click on a plan listing this exact call. All are "
-            "`approved`, and the record is only a record if it says which"
+            "`approved`, and the record is only a record if it says which. "
+            "`judge` is the agent's tool-call judge, a second model named by "
+            "`decided_by_judge`, refusing the call before anybody was asked; "
+            "it is always `rejected`"
         ),
+    )
+    decided_by_judge: str | None = Field(
+        default=None,
+        description="The tool-call judge that refused the call, when `decided_via` is `judge`.",
     )
     plan_approval_id: UUID | None = Field(
         default=None,

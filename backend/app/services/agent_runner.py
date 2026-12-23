@@ -294,9 +294,11 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
     PlatformMcpServerRef,
+    RunReviewerSpec,
     SkillBindingSpec,
     SpecialistSpec,
     SubagentRef,
+    ToolCallJudgeSpec,
     TraceContent,
     trace_content_block,
 )
@@ -1502,6 +1504,12 @@ class ParkedApproval:
     written `approved` rather than `pending`, and nothing about it is resumable -
     the run never stopped."""
 
+    judged_by: str | None = None
+    """The tool-call judge that refused this call, by its spec name, or `None`.
+
+    Like `standing`, nothing waits on it, so its row is written `rejected` from the
+    terminal write and survives a run that fails later; unlike it, no person decided."""
+
     subagent_agent_id: UUID | None = None
     """That delegate's own agent, or `None` for the run's own agent or an inline
     specialist, which has no agent of its own. Read from the delegation in flight
@@ -1747,6 +1755,34 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def decided_by_a_person(self, request: ApprovalRequest) -> bool:
+        """Whether this resume carries a person's decision on `request`'s call."""
+        return request.tool_call_id in self.decided or self._continues(request)
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record the call as refused by the tool-call judge `judge`, to be written `rejected`.
+
+        Synchronous for the reason `__call__` is: concurrent calls of one model step
+        reach here together, and nothing may await the run's shared session.
+        """
+        delegate = acting_delegate()
+        self.requested.append(
+            ParkedApproval(
+                approval_id=uuid4(),
+                tool_call_id=request.tool_call_id,
+                tool_name=request.tool_name,
+                tool_args=request.tool_args,
+                capability_tool_id=request.capability_tool_id,
+                account=request.account,
+                always_asks=request.always_asks,
+                platform_call=request.platform_call,
+                judged_by=judge,
+                subagent=None if delegate is None else delegate.name,
+                subagent_agent_id=None if delegate is None else delegate.agent_id,
+                task_id=None if delegate is None else delegate.task_id,
+            )
+        )
 
     def hold_back(self) -> None:
         """Count one gated call refused because nobody follows the run."""
@@ -5184,14 +5220,17 @@ class AgentRunnerService:
     async def _reviewer_models(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
-        """Each run reviewer's model, by profile id - those that still resolve (#2106).
+        """Each run reviewer's and the tool-call judge's model, by profile id - those that still resolve.
 
         A reviewer is optional to the run it watches: one whose profile was deleted
         since publish, or whose key no longer unseals, is left out with a warning
         rather than taking the agent offline.
         """
         models: dict[UUID, ModelRequestSpec] = {}
-        for reviewer in spec.reviewers:
+        reviewers: list[RunReviewerSpec | ToolCallJudgeSpec] = list(spec.reviewers)
+        if spec.tool_call_judge is not None:
+            reviewers.append(spec.tool_call_judge)
+        for reviewer in reviewers:
             profile_id = reviewer.model_profile_id
             if profile_id is None or profile_id in models:
                 continue
@@ -5511,6 +5550,7 @@ class AgentRunnerService:
                 or public_origin
                 or spec.output_schema is not None
                 or spec.reviewers
+                or spec.tool_call_judge is not None
                 or spec.code_mode.enabled
                 or bool(spec.model_settings.model_dump())
                 or any(
@@ -8737,8 +8777,8 @@ class AgentRunnerService:
         """
         channel = prepared.approvals
         # A workspace failure can turn a parked run into a terminal failure.
-        # Keep standing-consent audit records, but never enqueue an impossible decision.
-        requested = [p for p in channel.requested if include_pending or p.standing]
+        # Keep standing-consent and judge audit records, but never enqueue an impossible decision.
+        requested = [p for p in channel.requested if include_pending or p.standing or p.judged_by]
         named = {p.subagent_agent_id for p in requested if p.subagent_agent_id is not None}
         present = await agent_repo.existing_ids_locked(
             self.db, named, organization_id=channel.organization_id
@@ -8778,6 +8818,7 @@ class AgentRunnerService:
                     else None
                 ),
                 plan_approval_id=parked.plan_approval_id,
+                judged_by=parked.judged_by,
             )
 
     @staticmethod

@@ -162,6 +162,24 @@ class PlanSteps(Protocol):
         ...
 
 
+@runtime_checkable
+class JudgedCalls(Protocol):
+    """A channel that records a tool-call judge's refusals and knows a person's decisions.
+
+    The judge asks before the gate, so it has to know which calls are not its to
+    judge any more, and its refusal has to land in the approvals queue beside a
+    person's, decided by the judge rather than by anybody's click.
+    """
+
+    def decided_by_a_person(self, request: ApprovalRequest) -> bool:
+        """Whether a person already decided `request`'s call, for a resume that replays it."""
+        ...
+
+    def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
+        """Record `request`'s call as refused by the tool-call judge `judge`."""
+        ...
+
+
 NOBODY_WAITS = (
     "nobody is following this run to approve it. Do not wait for a decision: finish the "
     "rest of the work, and put what this call would have sent, written or saved in your "
