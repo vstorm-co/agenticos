@@ -1,5 +1,5 @@
 ---
-source_sha: "6bd3a80cd21a"
+source_sha: "de335be72656"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -389,7 +389,7 @@ des Bots unter einer gemeinsamen `key_version`: das Bot-Token, das Signing Secre
 und das App-Token einer Slack-App sowie das gemeinsame Secret, gegen das ein
 eingehender Webhook authentifiziert wird — Telegrams
 `X-Telegram-Bot-Api-Secret-Token`, das Token eines ausgehenden
-Mattermost-Webhooks, sowie das App Secret und das Verify Token eines WhatsApp-Bots. Siehe [Channels](channels.md).
+Mattermost-Webhooks, das App Secret und das Verify Token eines WhatsApp-Bots sowie das App Secret eines Feishu- oder Lark-Bots und nur bei Webhooks das mitversiegelte Verification Token und den separaten Encrypt Key. Siehe [Channels](channels.md).
 
 **Event-Trigger.** Das Secret, gegen das der eingehende Webhook eines
 Event-Triggers verifiziert wird - GitHubs HMAC-Key oder das Signing Secret, das

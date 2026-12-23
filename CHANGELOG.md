@@ -19,6 +19,29 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Feishu and Lark are a channel: one `feishu` platform, with the edition (`cn` for
+  Feishu, `intl` for Lark) chosen when the bot is registered. A self-built app
+  receives messages and card actions over an outbound WebSocket by default, with
+  no public callback address. Existing encrypted HTTPS webhooks keep working at
+  `/api/v1/feishu/{bot_id}/events`. In direct chats and group threads the bot
+  answers with cards that stream in place and carry
+  approvals and questions as buttons. Images and files are read and sent.
+  Linked members run as themselves. Direct chats require linking. In groups,
+  unlinked senders run under the binding creator's role unless the bot requires
+  linking (`require_link` or `jwt_linked`). Register it in **Channels** or with
+  `channel-add-bot --platform feishu`. See
+  [Feishu and Lark](docs/channels.md#feishu).
+
+### Upgrading
+
+- Run `alembic upgrade head` through `0500_merge_feishu.py` to join the Apps
+  and Feishu histories. `0498_feishu_channel.py` adds the required
+  `feishu_region`, `feishu_app_id` and `feishu_tenant_key` for Feishu only, the
+  exposure surface and the card receipt and event tables. Remove Feishu bindings
+  and bots before downgrading; the migration refuses to discard them.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

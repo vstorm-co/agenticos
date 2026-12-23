@@ -54,6 +54,8 @@ const PLATFORM_LABEL: Record<ChannelPlatform, string> = {
   whatsapp: "WhatsApp",
   // i18n-exempt: a product's own name, written the same in every language
   google_chat: "Google Chat",
+  // i18n-exempt: a product's own name, written the same in every language
+  feishu: "Feishu / Lark",
 };
 
 interface ChannelBotsTableProps {
@@ -183,9 +185,11 @@ export function ChannelBotsTable({
                 {/* The server, where a platform has one of its own.
                     Mattermost is self-hosted, so "Mattermost" alone does
                     not say which of them this row is about. */}
-                {bot.api_base_url
-                  ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
-                  : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
+                {bot.platform === "feishu" && bot.feishu_region
+                  ? t(bot.feishu_region === "cn" ? "feishuRegionCn" : "feishuRegionIntl")
+                  : bot.api_base_url
+                    ? `${PLATFORM_LABEL[bot.platform] ?? bot.platform} · ${bot.api_base_url}`
+                    : (PLATFORM_LABEL[bot.platform] ?? bot.platform)}
               </p>
             </div>
           </div>
@@ -204,7 +208,11 @@ export function ChannelBotsTable({
                 paused(bot),
               )}
             >
-              <Badge variant="outline">{bot.webhook_mode ? t("webhook") : t("polling")}</Badge>
+              <Badge variant="outline">
+                {bot.webhook_mode
+                  ? t("webhook")
+                  : t(bot.platform === "feishu" ? "feishuSocket" : "polling")}
+              </Badge>
               {missing && <Badge variant="secondary">{t(missing)}</Badge>}
               {/* A live WhatsApp bot with no template holds any answer that
                   is ready after the customer's 24-hour window (#2076). */}

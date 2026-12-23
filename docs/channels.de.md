@@ -1,5 +1,5 @@
 ---
-source_sha: "10977944fe0e"
+source_sha: "55f69db6d369"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -20,6 +20,7 @@ dieselben Mandantenprüfungen — die Oberfläche wechselt, der Agent nicht.
 | **Telegram** | ein Bot-Token | ein Telegram-Konto, optional verknüpft |
 | **Mattermost** | ein Bot-Token und die URL Ihres Servers | ein Mattermost-Konto, optional verknüpft |
 | **WhatsApp** | eine Meta-App, eine Geschäftsnummer und ein Zugriffs-Token | ein WhatsApp-Konto, per Code aus dem Chat verknüpft |
+| **Feishu / Lark** | eine selbst erstellte App mit ausgehendem WebSocket oder öffentlichem HTTPS-Webhook | ein Feishu- oder Lark-Konto, per Link aus dem Chat verknüpft |
 
 Das Dashboard öffnet sich auch als [Desktop-App](desktop.md): ein Fenster um
 dieselbe Konsole, geladen vom selben Server, ohne irgendetwas Mitgeliefertes.
@@ -2612,10 +2613,100 @@ steht unter [Datenschutz](data-protection.md#whatsapp-customers).
     wartet, bleibt geparkt, und der Kunde erhält dazu keine Nachricht. Entscheiden
     oder brechen Sie ihn in der Konsole ab.
 
+## Feishu und Lark { #feishu }
+
+Ein Feishu- oder Lark-Bot ist eine **selbst erstellte App** (Self-built App) in einer
+**Edition**: **Feishu** (`cn`, `open.feishu.cn`) oder **Lark** (`intl`,
+`open.larksuite.com`). Beide laufen mit derselben API auf verschiedenen Hosts und
+teilen nie eine App. Die Edition wird deshalb bei der Registrierung des Bots gewählt
+und lässt sich danach nicht ändern: Ein Bot für die andere Edition ist ein neuer Bot.
+Jeder Aufruf geht an den Host der eigenen Edition des Bots und wird nie bei der
+anderen wiederholt. Antworten gehen immer über die Open API. Neue Bots nutzen
+standardmäßig **WebSocket**. Bestehende Webhook-Bots bleiben unverändert.
+
+1. Legen Sie in der Entwicklerkonsole Ihrer Edition ([Feishu](https://open.feishu.cn/app)
+   oder [Lark](https://open.larksuite.com/app)) eine **Custom App** an und aktivieren
+   Sie deren **Bot**-Funktion. Kopieren Sie **App ID** und **App Secret** aus
+   *Credentials & Basic Info*.
+2. Wählen Sie unter **Channels → Add channel** `feishu`, Edition und Verbindungsart.
+   Geben Sie App ID, App Secret und **Mandantenschlüssel** ein. Eine andere App, Edition
+   oder ein anderer Mandant braucht einen neuen Bot mit neuer Bindung. Die
+   [CLI](commands.md) fragt die Geheimnisse verdeckt ab.
+3. **WebSocket:** Speichern Sie den Bot und erlauben Sie ausgehendes HTTPS und WSS auf
+   Port 443. Wählen Sie nach dem Verbindungsaufbau unter *Events & Callbacks* für
+   Ereignisse und Rückrufe jeweils die dauerhafte Verbindung. Eine öffentliche URL entfällt.
+   **Webhook:** Geben Sie vor dem Speichern zusätzlich **Encrypt Key** und
+   **Verification Token** aus *Encryption Strategy* ein. Verwenden Sie dieselbe öffentliche
+   HTTPS-URL (`/api/v1/feishu/{bot_id}/events`) für beide Abonnements.
+4. Abonnieren Sie **Receive message** (`im.message.receive_v1`) unter Ereignissen und
+   **Card interaction** (`card.action.trigger`) unter Rückrufen.
+5. Erteilen Sie die folgenden Scopes und **veröffentlichen** Sie dann eine Version der
+   App. Eine Änderung wirkt erst nach der Veröffentlichung.
+
+| Scope | Wozu |
+|---|---|
+| `im:message.p2p_msg:readonly` | Nachrichten empfangen, die im Privatchat an den Bot gehen |
+| `im:message.group_at_msg:readonly` | Gruppennachrichten empfangen, die den Bot erwähnen |
+| `im:message:send_as_bot` | Nachrichten senden und beantworten sowie die Antwortkarte aktualisieren |
+| `im:message:readonly` | Ein Bild oder eine Datei herunterladen, die jemand gesendet hat |
+| `im:resource` | Ein Bild oder eine Datei hochladen, die der Agent sendet |
+
+Für Text sind die letzten beiden Rechte optional. Beim Wechsel zu WebSocket werden
+die Webhook-Geheimnisse gelöscht. Bei der Rückkehr müssen Sie beide erneut eingeben.
+Aktualisieren Sie beide Abonnements und veröffentlichen Sie die Änderungen. Alte
+Freigabeschaltflächen und ausstehende Aufträge werden ungültig. WebSocket authentifiziert
+die Verbindung und prüft Bot, App und Mandant. Nur bei Webhooks prüft bei beiden Abonnements die
+verschlüsselte Adressprüfung das Token und gibt nur die Challenge zurück. Für Ereignisse
+prüft der Dienst zuerst die Signatur der Originaldaten und ein Zeitfenster von fünf
+Minuten. Nach dem Entschlüsseln prüft er Token, App ID und Mandant. Klartext und
+unsignierte Ereignisse lösen keine Arbeit aus.
+
+**Verbindung prüfen.** Binden Sie einen veröffentlichten Agenten. `channel-feishu-check
+--bot-id UUID` prüft nur die lokale Konfiguration, ohne etwas zu senden oder die
+Verbindung zu bestätigen. Kontrollieren Sie beide Abonnements in der Entwicklerkonsole.
+Senden Sie privat `/link` und schließen Sie die Kontoverknüpfung ab. Testen Sie je
+Edition eine private Nachricht, eine direkte Erwähnung in der Gruppe, eine Antwort im
+selben Thread, eine Freigabe und eine Datei.
+
+Ein aktiver Socket bestätigt die Verbindung, nicht die Zustellung. Wenn Nachrichten
+ausbleiben, suchen Sie in den API-Protokollen nach `feishu_socket_event_refused`.
+Prüfen Sie bei einem abweichenden Abonnement Edition, App-ID und Mandant des Bots,
+bei ungültigen Daten das Ereignisformat. Ein mit einer anderen App verknüpftes Konto
+zählt für diesen Bot nicht.
+
+**Wessen Berechtigungen gelten?** Mitglieder mit verknüpftem Konto handeln in
+ihrem eigenen Namen. Im privaten Chat ist die Verknüpfung Pflicht. Mit der
+Standardrichtlinie `open` können auch Personen ohne verknüpftes Konto den Bot
+in einer Gruppe erwähnen. Der Lauf verwendet die Rolle der Person, die den
+Agenten mit dem Bot verbunden hat, und erfasst das Chatkonto des Absenders
+separat. Soll die Verknüpfung auch in Gruppen Pflicht sein, aktivieren Sie
+`require_link` oder wählen Sie `jwt_linked` in der Zugriffsrichtlinie des Bots.
+
+Nur Menschen können Nachrichten auslösen. Die Identität besteht aus Organisation,
+Edition, App, Mandant und `open_id`, nie aus dem Anzeigenamen. Private Chats und
+Gruppen-Threads sind getrennt. Eine Erwähnung aller reicht nicht aus. Antworten, Anhänge
+und Fortsetzungen gehen an die ursprüngliche Thread-Wurzel. Fehlt diese oder scheitert
+die Zustellung, geht nichts an den Hauptchat.
+
+**Karten und Dateien.** Der Bot liest Text, formatierten Text, Bilder, Dateien, Videos
+und Sprachnachrichten. Er aktualisiert die Antwortkarte und setzt lange Antworten im
+selben Gespräch fort. Bilder über 10 MB gehen als Dateien, Dateien über 30 MB werden nur
+genannt. Verlauf, Mitgliederlisten und Reaktionen sind nicht verfügbar.
+
+Die Nachrichten-ID verhindert doppelte Nachrichten, die Ereignis-ID doppelte Klicks. Ein
+Klick erfordert den aktuellen Kartenbeleg und die Rechte des verknüpften Mitglieds.
+Ersetzte Karten oder Karten ohne bestätigten Beleg erlauben keine Entscheidung. Bei
+unklarer Zustellung hilft die Konsole.
+
+**Wechsel oder Stopp.** Ändern Sie nur das betroffene App Secret, den Encrypt Key oder
+das Verification Token und passen Sie die App an. Alte Aufträge und Karten verlieren
+ihre Berechtigung. Bitten Sie um erneutes Senden und prüfen Sie offene Freigaben in der
+Konsole. Zum Stoppen pausieren Sie den Bot und entfernen beide Abonnements.
+
 ## Ein Bot, der nicht starten kann, hört auf, statt es erneut zu versuchen { #a-bot-that-cannot-start-stops-rather-than-retrying }
 
 Telegram-Polling, Slack Socket Mode, der Mattermost-Event-Stream, das
-Discord-Gateway und der Matrix-Sync laufen alle unter einem Supervisor, der eine abgerissene Session neu verbindet. Ein fehlender
+Discord-Gateway, der Feishu-/Lark-WebSocket und der Matrix-Sync laufen alle unter einem Supervisor, der eine abgerissene Session neu verbindet. Ein fehlender
 oder zurückgewiesener Konfigurationswert ist keine abgerissene Session, und der
 Supervisor behandelt ihn anders: er vermerkt den Bot mit dem Grund als
 ausgefallen, protokolliert einmal und hört auf. Nichts, was er tut, würde die
@@ -3917,7 +4008,7 @@ Nachricht. Siehe [Über eine Kanalnachricht](workflows.md#from-a-channel-message
 flowchart TD
     A{a site of your own?} -->|no| L{a link will do?}
     L -->|yes| H[a hosted page]
-    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord or WhatsApp]
+    L -->|no| T[Slack, Teams, Telegram, Mattermost, Discord, WhatsApp or Feishu]
     A -->|yes| U{your own interface?}
     U -->|yes| WS[the raw WebSocket]
     U -->|no| P{visitors signed in to your product?}
@@ -3930,7 +4021,7 @@ flowchart TD
 - Innerhalb Ihres Produkts, pro Nutzer → **Widget, `jwt`-Modus**.
 - Ganz eigene Oberfläche → **WebSocket**.
 - Keine eigene Website, und ein Link genügt → **eine gehostete Seite**.
-- Wo das Team ohnehin spricht → **Slack, Teams, Telegram, Mattermost, Discord oder WhatsApp**.
+- Wo das Team ohnehin spricht → **Slack, Teams, Telegram, Mattermost, Discord, WhatsApp oder Feishu / Lark**.
 - Ein ganz anderes System → die REST-API (`POST /api/v1/agents/{id}/run`).
 
 !!! success "Die ersten vier sind ein Objekt"
@@ -3943,10 +4034,11 @@ flowchart TD
 ## Zusammenfassung { #recap }
 
 - **Ein Runner hinter jeder Oberfläche.** Der Web-Chat, eine gehostete Seite, ein
-  Widget, die API, Slack, Teams, Telegram, Mattermost, Discord und WhatsApp erreichen alle denselben Code,
+  Widget, die API, Slack, Teams, Telegram, Mattermost, Discord, WhatsApp und Feishu / Lark erreichen alle denselben Code,
   sodass Governance nichts ist, woran ein Aufrufer vorbeirouten kann.
-- Ein Bot antwortet als **ein Agent**, und eine Erwähnung läuft als **der
-  Absender** — nie als der Bot.
+- Ein Bot antwortet als **ein Agent**. Bei einer Erwähnung in einer Gruppe
+  gilt die Rolle des verknüpften Mitglieds. Ist der Absender ohne verknüpftes
+  Konto zugelassen, gilt die Rolle der Person, die die Bindung erstellt hat.
 - Was ein **Fremder** darf, darf er in einem bestimmten Takt: die öffentlichen
   Oberflächen tragen Limits pro Aufrufer und pro Adresse, gezählt in Redis.
 - Aufgezeichnet wird, **was die Person geschrieben hat**, und nicht der Prompt, der

@@ -23,4 +23,4 @@ do not render suggestion cards and skip this paid work. Channel continuations
 recheck the recorded sender, current bot policy and room membership instead of
 treating an unlinked sender’s accounting publisher as the room participant.
 
-On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
+On Teams, Slack, WhatsApp, Telegram and Feishu / Lark, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.

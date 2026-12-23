@@ -747,6 +747,8 @@ class TestMigrations:
         "0330_linear_trigger",
         "0400_embedding_endpoint_price",
         "0401_google_chat_channel",
+        "0498_feishu_channel",
+        "0499_artifact_files",
     ],
 )
 def test_improvement_merge_upgrades_either_existing_history(starting_revision: str) -> None:
@@ -5005,6 +5007,113 @@ def test_picture_warnings_and_cache_round_trip_keeps_documents_and_matches_model
             assert "ingestion_warnings" not in {
                 column["name"] for column in inspector.get_columns("rag_documents")
             }
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+    finally:
+        engine.dispose()
+
+
+def test_feishu_migration_ties_region_and_app_to_the_platform_and_guards_downgrade() -> None:
+    """The preview accepts a Feishu bot and surface, refuses a half-described one, and will not
+    downgrade over a customer's Feishu channel."""
+    result = _alembic("downgrade", "base")
+    assert result.returncode == 0, result.stderr
+    result = _alembic("upgrade", "0498_feishu_channel")
+    assert result.returncode == 0, result.stderr
+    engine = create_engine(_url(MIGRATION_DATABASE))
+    org_id, bot_id, plain_id, exposure_id = (uuid4() for _ in range(4))
+    bot = (
+        "INSERT INTO channel_bots (id, organization_id, platform, name, token_encrypted, "
+        "secret_key_version, is_active, webhook_mode, access_policy, feishu_region, "
+        "feishu_app_id, feishu_tenant_key) VALUES (:id, :org, :platform, 'bot', 'sealed', 1, true, true, '{}', "
+        ":region, :app, CASE WHEN :platform = 'feishu' THEN 't_cn' END)"
+    )
+    try:
+        with engine.begin() as connection:
+            connection.execute(text("SET LOCAL session_replication_role = replica"))
+            connection.execute(
+                text(bot),
+                {
+                    "id": plain_id,
+                    "org": org_id,
+                    "platform": "telegram",
+                    "region": None,
+                    "app": None,
+                },
+            )
+            connection.execute(
+                text(bot),
+                {
+                    "id": bot_id,
+                    "org": org_id,
+                    "platform": "feishu",
+                    "region": "intl",
+                    "app": "cli_a1b2c3d4e5",
+                },
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO agent_exposures (id, organization_id, agent_id, surface, "
+                    "channel_bot_id, is_active) VALUES (:id, :org, :agent, 'feishu', :bot, true)"
+                ),
+                {"id": exposure_id, "org": org_id, "agent": uuid4(), "bot": bot_id},
+            )
+        result = _alembic("upgrade", "head")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            assert inspect(connection).has_table("artifact_files")
+            assert (
+                connection.scalar(
+                    text("SELECT channel_bot_id FROM agent_exposures WHERE id = :id"),
+                    {"id": exposure_id},
+                )
+                == bot_id
+            )
+        for platform, region, app in (
+            ("feishu", None, "cli_a1b2c3d4e5"),
+            ("feishu", "eu", "cli_a1b2c3d4e5"),
+            ("feishu", "cn", None),
+            ("telegram", "cn", "cli_a1b2c3d4e5"),
+        ):
+            with pytest.raises(IntegrityError), engine.begin() as connection:
+                connection.execute(text("SET LOCAL session_replication_role = replica"))
+                connection.execute(
+                    text(bot),
+                    {
+                        "id": uuid4(),
+                        "org": org_id,
+                        "platform": platform,
+                        "region": region,
+                        "app": app,
+                    },
+                )
+        refused = _alembic("downgrade", "0497_interactions_model_api")
+        assert refused.returncode != 0
+        assert "delete the Feishu bots" in refused.stderr
+        with engine.begin() as connection:
+            connection.execute(
+                text("DELETE FROM agent_exposures WHERE id = :id"), {"id": exposure_id}
+            )
+            connection.execute(text("DELETE FROM channel_bots WHERE id = :id"), {"id": bot_id})
+        result = _alembic("downgrade", "0497_interactions_model_api")
+        assert result.returncode == 0, result.stderr
+        with engine.connect() as connection:
+            columns = set(
+                connection.scalars(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = 'channel_bots'"
+                    )
+                )
+            )
+            assert not columns & {"feishu_region", "feishu_app_id", "feishu_tenant_key"}
+            for table in ("feishu_card_receipts", "feishu_card_events"):
+                assert (
+                    connection.scalar(text("SELECT to_regclass(:table)"), {"table": table}) is None
+                )
+            assert connection.scalar(
+                text("SELECT 1 FROM channel_bots WHERE id = :id"), {"id": plain_id}
+            )
         result = _alembic("upgrade", "head")
         assert result.returncode == 0, result.stderr
     finally:

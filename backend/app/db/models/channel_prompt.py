@@ -22,10 +22,12 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
     Text,
+    UniqueConstraint,
     false,
     text,
 )
@@ -43,6 +45,7 @@ FOLLOW_UP = "follow_up"
 class ChannelPrompt(Base, TimestampMixin):
     __tablename__ = "channel_prompts"
     __table_args__ = (
+        UniqueConstraint("id", "organization_id", "bot_id", name="uq_prompt_owner"),
         # A retention delete of the parent finds these rows through it.
         Index(
             "ix_channel_prompts_approval_id",
@@ -97,3 +100,53 @@ class ChannelPrompt(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<ChannelPrompt(id={self.id}, run={self.run_id}, kind={self.kind})>"
+
+
+class FeishuCardReceipt(Base, TimestampMixin):
+    """Only the last successfully submitted card can answer this prompt."""
+
+    __tablename__ = "feishu_card_receipts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["prompt_id", "organization_id", "bot_id"],
+            ["channel_prompts.id", "channel_prompts.organization_id", "channel_prompts.bot_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["bot_id", "organization_id"],
+            ["channel_bots.id", "channel_bots.organization_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("bot_id", "message_id", name="uq_feishu_card_message"),
+    )
+    prompt_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[uuid.UUID]
+    bot_id: Mapped[uuid.UUID]
+    authorization_generation: Mapped[uuid.UUID]
+    platform_chat_id: Mapped[str] = mapped_column(Text)
+    message_id: Mapped[str] = mapped_column(String(64))
+
+    def __repr__(self) -> str:
+        return f"<FeishuCardReceipt(prompt_id={self.prompt_id})>"
+
+
+class FeishuCardEvent(Base, TimestampMixin):
+    """A click survives job retention; a worker consumes it with the decision."""
+
+    __tablename__ = "feishu_card_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["prompt_id", "organization_id", "bot_id"],
+            ["channel_prompts.id", "channel_prompts.organization_id", "channel_prompts.bot_id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_feishu_events_prompt", "prompt_id"),
+    )
+    bot_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    organization_id: Mapped[uuid.UUID]
+    prompt_id: Mapped[uuid.UUID]
+    consumed: Mapped[bool] = mapped_column(server_default=false())
+
+    def __repr__(self) -> str:
+        return f"<FeishuCardEvent(prompt_id={self.prompt_id})>"

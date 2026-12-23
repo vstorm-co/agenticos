@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, computed_field, field_validator, model_validator
+from pydantic import Field, SecretStr, computed_field, field_validator, model_validator
 
 from app.schemas.base import BaseSchema
 from app.schemas.urls import ServiceAddress
@@ -105,6 +105,8 @@ WHATSAPP_ID_PATTERN = r"^\d{5,32}$"
 """A Cloud API phone number or account id: digits only."""
 TEAMS_ID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 """An Entra app id or tenant id: a GUID."""
+FEISHU_APP_ID_PATTERN = r"^[A-Za-z0-9_-]{6,64}$"
+"""A Feishu or Lark app's App ID (`cli_...`)."""
 
 
 TOKEN_MAX_LENGTH = 8000
@@ -121,6 +123,7 @@ class ChannelBotCreate(BaseSchema):
     name: str = Field(..., max_length=255)
     token: str = Field(
         ...,
+        repr=False,
         min_length=10,
         max_length=TOKEN_MAX_LENGTH,
         description=(
@@ -140,6 +143,7 @@ class ChannelBotCreate(BaseSchema):
         ),
     )
     webhook_secret: str | None = Field(
+        repr=False,
         default=None,
         min_length=8,
         max_length=255,
@@ -210,6 +214,36 @@ class ChannelBotCreate(BaseSchema):
             "The verify token entered in Meta's webhook setup, which Meta echoes "
             "back once to subscribe. WhatsApp bots only; sealed, never returned. "
             "The Meta app secret goes in `webhook_secret`."
+        ),
+    )
+    feishu_region: Literal["cn", "intl"] | None = Field(
+        default=None,
+        description=(
+            "Where the Feishu or Lark app was created: `cn` is Feishu (open.feishu.cn), "
+            "`intl` is Lark (open.larksuite.com). An app exists in one of them and "
+            "this cannot be changed later. Feishu bots only."
+        ),
+    )
+    feishu_app_id: str | None = Field(
+        default=None,
+        pattern=FEISHU_APP_ID_PATTERN,
+        description=(
+            "The app's App ID. Feishu bots only; the token is its App Secret and the "
+            "webhook secret is its Encrypt Key."
+        ),
+    )
+    feishu_tenant_key: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z0-9_.-]{1,64}$",
+        description="The enterprise tenant that owns this self-built app. Immutable.",
+    )
+    feishu_verification_token: SecretStr | None = Field(
+        default=None,
+        min_length=8,
+        max_length=255,
+        description=(
+            "The app's Verification Token for HTTPS webhooks. Feishu bots "
+            "only; sealed in the vault, never returned."
         ),
     )
     stream_answers: bool = Field(
@@ -367,6 +401,34 @@ class ChannelBotCreate(BaseSchema):
         return self
 
     @model_validator(mode="after")
+    def _a_feishu_bot_carries_its_app(self) -> ChannelBotCreate:
+        """Legacy submissions with both webhook credentials remain webhook registrations."""
+        identity = (self.feishu_region, self.feishu_app_id, self.feishu_tenant_key)
+        verification = self.feishu_verification_token
+        if self.platform != "feishu":
+            if any(value is not None for value in (*identity, verification)):
+                raise ValueError(
+                    "Region, App ID, tenant key and Verification Token are for a Feishu bot only"
+                )
+            return self
+        if self.webhook_url is not None:
+            raise ValueError("Use the Feishu endpoint displayed in the bot settings")
+        has_hook_fields = self.webhook_secret is not None or verification is not None
+        if "webhook_mode" not in self.model_fields_set and has_hook_fields:
+            self.webhook_mode = True
+        if None in identity or (
+            self.webhook_mode and (verification is None or not self.webhook_secret)
+        ):
+            raise ValueError(
+                "A Feishu bot needs its region, App ID and tenant key; webhooks also need an Encrypt Key and Verification Token"
+            )
+        if not self.webhook_mode and has_hook_fields:
+            raise ValueError("A Feishu WebSocket bot takes no webhook credentials")
+        if verification is not None and len(verification.get_secret_value().strip()) < 8:
+            raise ValueError("A Feishu Verification Token must contain at least eight characters")
+        return self
+
+    @model_validator(mode="after")
     def _a_gateway_bot_has_no_webhook(self) -> ChannelBotCreate:
         """A Discord or Matrix bot is reached over its own connection, never a webhook (#2079, #2081)."""
         if self.platform in STREAM_ONLY and (self.webhook_mode or self.webhook_secret is not None):
@@ -446,11 +508,11 @@ class ChannelBotUpdate(BaseSchema):
     """
 
     name: str | None = Field(default=None, max_length=255)
-    token: str | None = Field(default=None, min_length=10, max_length=TOKEN_MAX_LENGTH)
+    token: str | None = Field(default=None, min_length=10, max_length=TOKEN_MAX_LENGTH, repr=False)
     webhook_mode: bool | None = None
     webhook_url: str | None = None
     api_base_url: ServiceAddress | None = Field(default=None, max_length=500)
-    webhook_secret: str | None = Field(default=None, min_length=8, max_length=255)
+    webhook_secret: str | None = Field(default=None, min_length=8, max_length=255, repr=False)
     access_policy: AccessPolicy | None = None
     is_active: bool | None = None
     slack_signing_secret: str | None = Field(default=None, min_length=8, max_length=255)
@@ -460,6 +522,7 @@ class ChannelBotUpdate(BaseSchema):
     whatsapp_phone_number_id: str | None = Field(default=None, pattern=WHATSAPP_ID_PATTERN)
     whatsapp_account_id: str | None = Field(default=None, pattern=WHATSAPP_ID_PATTERN)
     whatsapp_verify_token: str | None = Field(default=None, min_length=8, max_length=255)
+    feishu_verification_token: SecretStr | None = Field(default=None, min_length=8, max_length=255)
     ack_reaction: str | None = Field(default=None, pattern=ACK_REACTION_PATTERN)
     stream_answers: bool | None = None
     step_display: StepDisplay | None = None
@@ -566,6 +629,10 @@ class ChannelBotRead(BaseSchema):
     whatsapp_phone_number_id: str | None = None
     whatsapp_account_id: str | None = None
     has_whatsapp_verify_token: bool = False
+    # The edition and the App ID are identifiers; the app's secrets are sealed.
+    feishu_region: str | None = None
+    feishu_app_id: str | None = None
+    feishu_tenant_key: str | None = None
     whatsapp_late_template: WhatsAppTemplateRead | None = None
     """The template a late answer goes out in - not a secret; the operator's own template."""
     ack_reaction: str | None = None
@@ -592,13 +659,15 @@ class ChannelBotRead(BaseSchema):
         """The address a bot receives on, for the platforms that are told it by hand.
 
         A Teams bot's messaging endpoint goes into its Azure Bot resource (#1985), a Google
-        Chat bot's into its Chat app's HTTP endpoint URL and authentication audience; an SMS
+        Chat bot's into its Chat app's HTTP endpoint URL and authentication audience, a Feishu
+        or Lark bot's into its app's event subscription and card callback; an SMS
         bot's is pasted into the Twilio number's incoming-message setting, an e-mail bot's into
         the mail relay (#2082).
         """
         return (
             inbound_webhook_url(self.platform, self.id)
             if self.platform in ("teams", "google_chat", "sms", "email")
+            or (self.platform == "feishu" and self.webhook_mode)
             else None
         )
 

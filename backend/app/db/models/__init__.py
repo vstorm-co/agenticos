@@ -180,7 +180,7 @@ from app.db.models.apns_device import ApnsDevice
 from app.db.models.announcement import Announcement
 from app.db.models.api_key import ApiKey
 from app.db.models.organization_assistant import OrganizationAssistant
-from app.db.models.channel_prompt import ChannelPrompt
+from app.db.models.channel_prompt import ChannelPrompt, FeishuCardEvent, FeishuCardReceipt
 from app.db.models.external_agent import ExternalAgent
 from app.db.models.project import Project
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
@@ -297,6 +297,8 @@ __all__ = [
     "PersonalModelGeneration",
     "OrganizationAssistant",
     "ChannelPrompt",
+    "FeishuCardEvent",
+    "FeishuCardReceipt",
     "ExternalAgent",
     "RoutineFindingRevision",
     "Suggestion",

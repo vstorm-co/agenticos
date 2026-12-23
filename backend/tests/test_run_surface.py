@@ -52,6 +52,7 @@ class TestEveryMemberIsAssignedBySomething:
             "email",
             "imessage",
             "whatsapp",
+            "feishu",
             "discord",
             "matrix",
             "google_chat",
@@ -93,6 +94,7 @@ class TestEveryMemberIsAssignedBySomething:
             "email",
             "imessage",
             "whatsapp",
+            "feishu",
         }
         assert _SURFACES["mattermost"] is RunSurface.MATTERMOST
 

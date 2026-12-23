@@ -27,6 +27,7 @@ from app.repositories import channel_bot as channel_bot_repo
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter, register_adapter
 from app.services.channels.base import OutgoingMessage
+from app.services.channels.feishu import feishu_adapter
 
 logger = logging.getLogger(__name__)
 
@@ -188,3 +189,4 @@ def ensure_channel_adapters() -> None:
     teams_adapter()
     whatsapp_adapter()
     google_chat_adapter()
+    feishu_adapter()
