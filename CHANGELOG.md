@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A deployment with no Telegram bot no longer holds the Telegram SDK in memory, about 125 MB in each API worker and in the background worker. It loads when the first Telegram bot is registered, or at startup where one is active.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

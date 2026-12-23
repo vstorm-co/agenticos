@@ -78,3 +78,12 @@ async def test_the_full_rows_are_read_only_for_the_bots_asked_for(db: AsyncSessi
     )
 
     assert [row.id for row in rows] == [claimed.id]
+
+
+async def test_any_active_counts_webhook_bots_and_ignores_paused_ones(db: AsyncSession) -> None:
+    org = await _organization(db)
+    await _bot(db, org, "sms", is_active=False)
+    assert await channel_bot_repo.any_active(db, "sms") is False
+
+    await _bot(db, org, "sms", webhook_mode=True)
+    assert await channel_bot_repo.any_active(db, "sms") is True

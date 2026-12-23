@@ -96,10 +96,12 @@ def _stub_startup(monkeypatch: pytest.MonkeyPatch) -> None:
         "instrument_httpx",
         "instrument_pydantic_ai",
         "register_adapter",
+        "register_lazy_adapter",
     ):
         monkeypatch.setattr(main, name, MagicMock())
     monkeypatch.setattr(main, "RedisClient", lambda *a, **k: _FakeRedis())
     monkeypatch.setattr(main, "_start_channel_polling", AsyncMock())
+    monkeypatch.setattr(main.channel_bot_repo, "any_active", AsyncMock(return_value=False))
     monkeypatch.setattr(main, "close_db", AsyncMock())
     # Shutdown collaborators like `close_db`: each closes a module-global httpx
     # client that another test may have opened on its own event loop, so closing

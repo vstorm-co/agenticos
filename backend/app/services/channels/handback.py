@@ -25,7 +25,12 @@ from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import channel_bot as channel_bot_repo
 from app.services.channel_bot import unseal_bot_token
-from app.services.channels import get_adapter, register_adapter
+from app.services.channels import (
+    get_adapter,
+    is_registered,
+    register_adapter,
+    register_lazy_adapter,
+)
 from app.services.channels.base import OutgoingMessage
 
 logger = logging.getLogger(__name__)
@@ -168,12 +173,11 @@ def ensure_channel_adapters() -> None:
     from app.services.channels.slack import SlackAdapter
     from app.services.channels.sms import SmsAdapter
     from app.services.channels.teams import teams_adapter
-    from app.services.channels.telegram import TelegramAdapter
+    from app.services.channels.telegram_lazy import build_telegram_adapter
     from app.services.channels.whatsapp import whatsapp_adapter
 
     for adapter_class in (
         SlackAdapter,
-        TelegramAdapter,
         MattermostAdapter,
         DiscordAdapter,
         MatrixAdapter,
@@ -185,6 +189,8 @@ def ensure_channel_adapters() -> None:
             get_adapter(adapter_class.platform)
         except KeyError:
             register_adapter(adapter_class())
+    if not is_registered("telegram"):
+        register_lazy_adapter("telegram", build_telegram_adapter)
     teams_adapter()
     whatsapp_adapter()
     google_chat_adapter()
