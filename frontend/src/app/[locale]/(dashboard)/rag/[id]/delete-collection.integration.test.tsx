@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KBDocument, KnowledgeBase } from "@/types";
 import type { Permission } from "@/types/permissions";
@@ -103,6 +104,7 @@ const DOCUMENT: KBDocument = {
  */
 function serve({ documentsTotal = 57, sources = [] as unknown[], isDefault = false } = {}) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path.includes("/documents")) return { items: [DOCUMENT], total: documentsTotal };
     if (path.endsWith("/connectors")) return { items: [] };
     if (path.endsWith("/sync-sources")) return { items: sources, total: sources.length };

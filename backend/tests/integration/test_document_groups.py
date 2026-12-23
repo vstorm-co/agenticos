@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import select, text
@@ -133,7 +134,7 @@ def confirmed(preview: GroupingPreview, asked: GroupingChange) -> GroupingSave:
             "groups": [group.model_dump() for group in preview.groups],
             "delete": asked.delete,
             "not_editions": asked.not_editions,
-            "token": preview.token,
+            "preview_token": preview.preview_token,
         }
     )
 
@@ -324,9 +325,9 @@ async def test_reading_needs_read_access_and_the_rest_write_access(db: AsyncSess
     asked = change("Rules", [only])
     with pytest.raises(AuthorizationError):
         await service.preview(viewer, kb.id, asked)
-    token = (await service.preview(ctx, kb.id, asked)).token
+    token = (await service.preview(ctx, kb.id, asked)).preview_token
     with pytest.raises(AuthorizationError):
-        await service.save(viewer, kb.id, GroupingSave(token=token))
+        await service.save(viewer, kb.id, GroupingSave(preview_token=token))
     with pytest.raises(NotFoundError):
         await service.overview(stranger, kb.id, EditionQuery())
 
@@ -346,10 +347,12 @@ async def test_a_token_is_good_for_its_caller_and_change_only(db: AsyncSession) 
     with pytest.raises(BadRequestError):
         await service.save(colleague, kb.id, save)
     with pytest.raises(BadRequestError):
-        await service.save(ctx, kb.id, save.model_copy(update={"token": "nonsense"}))
+        await service.save(ctx, kb.id, save.model_copy(update={"preview_token": "nonsense"}))
     swapped = change("Rules", [second, first])
     with pytest.raises(ConflictError):
-        await service.save(ctx, kb.id, GroupingSave(groups=swapped.groups, token=save.token))
+        await service.save(
+            ctx, kb.id, GroupingSave(groups=swapped.groups, preview_token=save.preview_token)
+        )
     assert await place_of(db, first) == (None, None, None)
 
 
@@ -777,6 +780,61 @@ async def test_editions_travel_with_the_documents_of_a_base(
         "plan.txt": (None, None, None),
     }
     assert group_id not in {row.document_group_id for row in imported}
+
+
+async def test_a_file_grouped_during_an_export_travels_or_stops_it(
+    db: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    storage = LocalFileStorage(tmp_path / "stored")
+    row = await file(db, kb, "r 1.txt")
+    row.storage_path = "source/r"
+    await storage.save_at(row.storage_path, b"x")
+    await grouped(db, ctx, kb, "House rules", [row])
+    await db.refresh(row)
+    resource = BundleResource(
+        key=f"knowledge_base/{kb.id}",
+        kind=BundleResourceKind.KNOWLEDGE_BASE,
+        name=kb.name,
+        included=frozenset({BundleContentLayer.DEFINITION}),
+        source_id=kb.id,
+        definition=KnowledgeBaseContent(
+            name=kb.name,
+            embedding_model=kb.embedding_model,
+            embedding_provider=kb.embedding_provider,
+            embedding_dim=kb.embedding_dim,
+        ).model_dump(mode="json"),
+    )
+    (tmp_path / "staged").mkdir()
+    layers = frozenset({BundleContentLayer.KB_DOCUMENTS})
+    names = await rag_document_group_repo.names_of(db, kb.id)
+    # Read before the file was grouped; the second time, the document is gone again.
+    for answers, exports in (([{}, names], True), ([{}, {}], False)):
+        monkeypatch.setattr(rag_document_group_repo, "names_of", AsyncMock(side_effect=answers))
+        export = KnowledgeTransfer(db, storage=storage).export(
+            ctx, resource, layers, tmp_path / "staged"
+        )
+        if exports:
+            [document] = (await export)[0].definition["documents"]
+            assert document["edition"]["document"] == "House rules"
+        else:
+            with pytest.raises(ConflictError):
+                await export
+
+
+async def test_names_can_be_swapped_across_the_batches_they_are_written_in(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    monkeypatch.setattr(rag_document_group_repo, "_BATCH", 1)
+    first, second = [
+        (await rag_document_group_repo.create(db, knowledge_base_id=kb.id, name=name)).id
+        for name in ("Rules", "Menu")
+    ]
+    await rag_document_group_repo.rename(db, {first: "Menu", second: "Rules"})
+    assert await rag_document_group_repo.names_of(db, kb.id) == {first: "Menu", second: "Rules"}
 
 
 async def test_a_duplicate_is_kept_beside_its_file_and_not_searched(db: AsyncSession) -> None:

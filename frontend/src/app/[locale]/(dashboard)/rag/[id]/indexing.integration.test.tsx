@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KBDocument, KBIngestion, KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -99,6 +100,7 @@ function serve(...answers: (KBIngestion | null)[]) {
       if (answer === null) throw new Error("unavailable");
       return answer;
     }
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path.includes("/documents")) return { items: [SETTLED], total: 1 };
     if (path.endsWith("/connectors")) return { items: [] };
     if (path.includes("/sync-sources")) return { items: [], total: 0 };

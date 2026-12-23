@@ -105,7 +105,7 @@ function answer(change: GroupingChange): GroupingPreview {
   });
   const files = groups.flatMap((group) => group.files);
   return {
-    token: "preview-token",
+    preview_token: "preview-token",
     groups,
     unmatched: [file("poster")],
     totals: {
@@ -271,7 +271,7 @@ describe("grouping by hand", () => {
       [
         "/kb/kb-1/editions",
         {
-          token: "preview-token",
+          preview_token: "preview-token",
           not_editions: [],
           groups: [
             {

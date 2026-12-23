@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.db.models.rag_document_group import RAGDocumentGroup
-from app.schemas.document_group import GroupChange
+from app.schemas.document_group import GroupChange, GroupingChange
 from app.services.portability.content import PortableEdition
 from app.services.rag.editions import (
     GroupedFile,
@@ -97,6 +97,16 @@ def test_a_document_needs_a_name_somebody_can_see():
         GroupChange.model_validate(
             {"name": "\u200b", "files": [{"document_id": uuid4(), "position": 1}]}
         )
+
+
+def test_a_change_names_a_bounded_number_of_files_over_all_its_documents():
+    files = [{"document_id": "never read", "position": 1}] * 4001
+    with pytest.raises(ValidationError, match="20,000 files at most") as refused:
+        GroupingChange.model_validate({"groups": [{"name": "x", "files": files}] * 5})
+    assert refused.value.error_count() == 1, "it is refused before the files are read"
+    for shape in ("text", {"groups": "text"}, {"groups": ["text", {"files": "text"}]}):
+        with pytest.raises(ValidationError):
+            GroupingChange.model_validate(shape)
 
 
 def test_a_portable_edition_of_a_document_needs_its_place():

@@ -24791,6 +24791,14 @@
         "input": {
           "query": {
             "title": "查詢"
+          },
+          "document": {
+            "title": "文件",
+            "description": "僅搜尋一份文件，依其名稱或名稱的一部分。留空則搜尋全部。"
+          },
+          "edition": {
+            "title": "版本",
+            "description": "要搜尋的該文件版本的標籤。留空為目前版本。"
           }
         }
       },

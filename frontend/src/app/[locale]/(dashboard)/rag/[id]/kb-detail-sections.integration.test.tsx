@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { useOrgStore } from "@/stores";
 import type { KBDocument, KnowledgeBase } from "@/types";
@@ -117,6 +118,7 @@ function mockApi({
   connectors?: Record<string, unknown>[];
 } = {}) {
   vi.mocked(apiClient.get).mockImplementation((endpoint: string) => {
+    if (endpoint.includes("/editions")) return Promise.resolve(NO_EDITIONS);
     if (endpoint === `/kb/${KB_ID}`) return Promise.resolve({ ...KB, can_edit: canEdit });
     if (endpoint.startsWith(`/kb/${KB_ID}/documents`)) {
       return failing === "documents"

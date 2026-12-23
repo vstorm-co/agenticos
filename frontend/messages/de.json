@@ -24525,6 +24525,14 @@
         "input": {
           "query": {
             "title": "Suchanfrage"
+          },
+          "document": {
+            "title": "Dokument",
+            "description": "Nur ein Dokument durchsuchen, nach seinem Namen oder einem Teil davon. Leer durchsucht alle."
+          },
+          "edition": {
+            "title": "Version",
+            "description": "Die Bezeichnung der Version dieses Dokuments, die durchsucht wird. Leer ist die aktuelle."
           }
         }
       },

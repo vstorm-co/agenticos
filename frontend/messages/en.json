@@ -25207,6 +25207,14 @@
         "input": {
           "query": {
             "title": "Query"
+          },
+          "document": {
+            "title": "Document",
+            "description": "Search one document only, by its name or part of it. Blank searches all."
+          },
+          "edition": {
+            "title": "Edition",
+            "description": "The label of the edition of that document to search. Blank is the current one."
           }
         }
       },

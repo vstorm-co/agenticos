@@ -249,6 +249,13 @@ class KnowledgeTransfer:
                             )
                         }
                     )
+                    if document.document_group_id not in (None, *groups):
+                        # Grouped after the names were read.
+                        groups = await rag_document_group_repo.names_of(self.db, kb.id)
+                        if document.document_group_id not in groups:
+                            raise ConflictError(
+                                message="A knowledge document changed; review this export again"
+                            )
                     documents.append(
                         KnowledgeDocumentContent(
                             id=document.id.hex,

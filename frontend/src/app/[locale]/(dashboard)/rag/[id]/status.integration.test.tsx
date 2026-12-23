@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
 import type { KBDocument, KBIngestion, KnowledgeBase } from "@/types";
@@ -122,6 +123,7 @@ const SOURCES = [source("working", "done", null), source("broken", "error", "Tok
 
 function serve() {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+    if (path.includes("/editions")) return NO_EDITIONS;
     if (path.includes("/documents")) return { items: DOCUMENTS, total: DOCUMENTS.length };
     if (path.endsWith("/connectors")) return { items: [] };
     if (path.includes("/sync-sources")) return { items: SOURCES, total: SOURCES.length };
@@ -214,6 +216,7 @@ describe("a status badge on a knowledge base", () => {
 
   it("keeps the server's own token for a status this build does not know", async () => {
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.includes("/editions")) return NO_EDITIONS;
       if (path.includes("/documents")) {
         return { items: [document_("odd", "quarantined", null)], total: 1 };
       }

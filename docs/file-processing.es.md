@@ -1,5 +1,5 @@
 ---
-source_sha: "14112dc2550e"
+source_sha: "396d35797f23"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1941,7 +1941,7 @@ La edición actual se elige antes que los demás filtros: un intervalo de fechas
 
 `older_editions` en la respuesta nombra los documentos de los resultados cuyas ediciones anteriores se dejaron fuera, como mucho cinco con diez ediciones cada uno. Cada resultado tiene también su propio `older_editions`, con el `document` y las `editions` que se pueden pedir después. Una búsqueda devuelve hasta 50 pasajes (`limit`), tantos como se pueden configurar para un agente.
 
-`GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un token. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
+`GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un `preview_token`. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
 
 **Una copia nueva conserva el lugar de la que reemplaza.** Es un archivo sincronizado de nuevo desde la misma dirección, o una subida con `replace` y el mismo nombre de archivo. Un archivo renombrado en su origen conserva su lugar cuando el origen tiene identificadores estables, como Google Drive y Dropbox. En S3 y en una carpeta local, un archivo renombrado es un archivo nuevo, sin grupo hasta que alguien lo añade. Lo mismo ocurre con una subida sin `replace`.
 

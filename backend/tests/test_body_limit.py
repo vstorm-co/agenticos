@@ -147,6 +147,19 @@ class TestWhatAnOverLargeRequestGets:
         assert response.status_code == 413
         assert "access-control-allow-origin" not in response.headers
 
+    @pytest.mark.parametrize("path", ["editions", "editions/preview"])
+    async def test_a_grouping_of_files_gets_no_room_for_a_file(self, path: str) -> None:
+        async def post(megabytes: int) -> int:
+            headers = {"content-length": str(megabytes * 1024 * 1024)}
+            transport = ASGITransport(app=app)
+            async with AsyncClient(transport=transport, base_url="http://test") as client:
+                response = await client.post(f"/api/v1/kb/some-id/{path}", headers=headers)
+            return response.status_code
+
+        assert max_body_bytes() > 11 * 1024 * 1024
+        assert await post(11) == 413
+        assert await post(9) != 413
+
     async def test_the_refusal_is_the_envelope_the_rest_of_the_api_answers(self, monkeypatch):
         """A middleware sits above the exception handlers, so this envelope is built
         by hand - which is exactly why it is worth asserting. A client parsing our

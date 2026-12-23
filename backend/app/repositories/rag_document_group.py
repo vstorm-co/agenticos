@@ -21,6 +21,7 @@ from sqlalchemy import (
     func,
     or_,
     select,
+    text,
     values,
 )
 from sqlalchemy import delete as sql_delete
@@ -34,6 +35,7 @@ from app.db.models.rag_document_group import RAGDocumentGroup
 from app.db.vector_tables import VectorScope, VectorWriterKind
 from app.services.rag.editions import GroupedFile, KnownDocument
 
+_NAME_KEY = "rag_document_groups_knowledge_base_id_name_key"
 _BATCH = 1000
 """Rows per `VALUES` list, well under the driver's 32,767 bind parameters."""
 
@@ -261,8 +263,11 @@ async def create(
 
 
 async def rename(db: AsyncSession, names: Mapping[UUID, str]) -> None:
-    """Rename groups, one statement per batch so that two of them can swap names."""
+    """Rename groups, which may swap names whichever batch each of them is in."""
     pairs = list(names.items())
+    if len(pairs) > _BATCH:
+        # Checked once all batches are written rather than after each of them.
+        await db.execute(text(f"SET CONSTRAINTS {_NAME_KEY} DEFERRED"))
     for start in range(0, len(pairs), _BATCH):
         renamed = values(
             column("id", PG_UUID(as_uuid=True)), column("name", String), name="renamed"
@@ -273,6 +278,8 @@ async def rename(db: AsyncSession, names: Mapping[UUID, str]) -> None:
             .values(name=renamed.c.name)
             .execution_options(synchronize_session=False)
         )
+    if len(pairs) > _BATCH:
+        await db.execute(text(f"SET CONSTRAINTS {_NAME_KEY} IMMEDIATE"))
 
 
 async def delete(db: AsyncSession, group_ids: Sequence[UUID]) -> None:

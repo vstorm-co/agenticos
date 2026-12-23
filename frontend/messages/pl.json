@@ -24974,6 +24974,14 @@
         "input": {
           "query": {
             "title": "Zapytanie"
+          },
+          "document": {
+            "title": "Dokument",
+            "description": "Przeszukaj tylko jeden dokument, według jego nazwy lub jej części. Puste przeszukuje wszystkie."
+          },
+          "edition": {
+            "title": "Wersja",
+            "description": "Etykieta wersji tego dokumentu, którą przeszukać. Puste oznacza bieżącą."
           }
         }
       },

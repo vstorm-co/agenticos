@@ -168,6 +168,13 @@ describe("a grouping on screen", () => {
     expect(putBack(draft(), "a")).toEqual(draft());
   });
 
+  it("does not keep a file out that is added again", () => {
+    const again = addFiles(takeOut(draft(), "g", "a"), "g", [addedFile(file("a", 1))]);
+    expect(again.takenOut).toEqual([]);
+    expect(draftChange(again).not_editions).toEqual([]);
+    expect(order(again)?.[0]).toEqual(["a", 2]);
+  });
+
   it("forgets a file that was only added here, and adds none twice", () => {
     const more = addFiles(draft(), "g", [added, addedFile(file("a", 1))]);
     expect(order(more)?.[0]).toEqual(["n", 3]);
@@ -210,7 +217,7 @@ describe("the requests", () => {
     await saveGrouping("kb", change, "signed");
     expect(apiClient.post).toHaveBeenLastCalledWith("/kb/kb/editions", {
       ...change,
-      token: "signed",
+      preview_token: "signed",
     });
   });
 });

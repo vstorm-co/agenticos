@@ -189,9 +189,11 @@ class _Shelf:
         places = {file_id: self.grouping.places[file_id] for file_id in self._members[group_id]}
         ranked: dict[int, set[tuple[int, ...]]] = defaultdict(set)
         unranked: list[int] = []
+        # A duplicate repeats another file, whatever edition its own name says. Where
+        # the files it repeated are gone, it is what is left to go by.
+        only_duplicates = all(place.is_duplicate for place in places.values())
         for file_id, place in places.items():
-            if place.is_duplicate:
-                # It repeats another file here, whatever edition its own name says.
+            if place.is_duplicate and not only_duplicates:
                 continue
             parsed = self.names.parse(self.grouping.files[file_id].filename)
             at = place.position or 0
@@ -292,7 +294,7 @@ class DocumentGroupService:
         )
         unmatched = sorted(planned.after.undecided(), key=lambda file: file.filename.casefold())
         return GroupingPreview(
-            token=create_grouping_token(
+            preview_token=create_grouping_token(
                 subject=ctx.subject_id,
                 organization_id=ctx.organization_id,
                 purpose=_TOKEN_PURPOSE,
@@ -324,7 +326,7 @@ class DocumentGroupService:
             ConflictError: If something the preview showed has changed since.
         """
         kb = await self._writable(ctx, kb_id)
-        fingerprint = _read_token(data.token, ctx)
+        fingerprint = _read_token(data.preview_token, ctx)
         if kb.organization_id is not None:
             # What the audit entry and an eval suite's job take anyway, only
             # earlier: an organization's purge holds it before the base.
@@ -814,7 +816,8 @@ def _read_token(token: str, ctx: AuthContext) -> str:
         or payload.get("org") != organization
     ):
         raise refused_field(
-            "token", "This preview has expired or belongs to someone else. Preview it again."
+            "preview_token",
+            "This preview has expired or belongs to someone else. Preview it again.",
         )
     return str(payload["fp"])
 

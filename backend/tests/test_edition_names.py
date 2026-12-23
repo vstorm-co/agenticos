@@ -154,6 +154,14 @@ def test_a_regular_expression_says_it_with_named_groups() -> None:
     assert pattern.parse("House rules.pdf") is None
 
 
+def test_a_number_alone_says_which_document_it_is_where_the_name_is_optional() -> None:
+    pattern = _regex(r"(?:(?P<name>[A-Z]+)-)?(?P<number>\d+)-(?P<version>[A-Z])")
+    bare, named = pattern.parse("123-A.pdf"), pattern.parse("HR-123-A.pdf")
+    assert bare is not None and named is not None
+    assert (bare.name, named.name) == ("123", "HR 123")
+    assert bare.key != named.key
+
+
 def test_counts_as_file_names_need_them_are_no_problem() -> None:
     pattern = _regex(r"(?P<name>.{1,120}) (?P<version>\d{4}-\d{2}-\d{2})", "dates")
     found = pattern.parse("House rules 2026-03-31.pdf")

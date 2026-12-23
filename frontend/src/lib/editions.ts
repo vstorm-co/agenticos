@@ -35,9 +35,12 @@ export function previewGrouping(kbId: string, change: GroupingChange): Promise<G
 export function saveGrouping(
   kbId: string,
   change: GroupingChange,
-  token: string,
+  previewToken: string,
 ): Promise<EditionOverview> {
-  return apiClient.post<EditionOverview>(`/kb/${kbId}/editions`, { ...change, token });
+  return apiClient.post<EditionOverview>(`/kb/${kbId}/editions`, {
+    ...change,
+    preview_token: previewToken,
+  });
 }
 
 /** A file on screen: its place is where it stands in the list, the newest version first. */
@@ -333,7 +336,13 @@ export function addFiles(
   key: string,
   files: readonly DraftFile[],
 ): GroupingDraft {
-  return withGroup(draft, key, (group) => ({
+  // A file that is added again is not one to be kept out any more.
+  const back = new Set(files.map((file) => file.document_id));
+  const wanted = {
+    ...draft,
+    takenOut: draft.takenOut.filter(({ file }) => !back.has(file.document_id)),
+  };
+  return withGroup(wanted, key, (group) => ({
     ...group,
     files: [
       ...files.filter((file) => !group.files.some((held) => held.document_id === file.document_id)),

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, model_validator
 
 from app.schemas.base import BaseSchema
 from app.services.rag.edition_names import EditionPattern
@@ -13,6 +13,8 @@ from app.services.rag.editions import MAX_LABEL_LENGTH, one_line
 MAX_GROUPS = 5000
 MAX_FILES = 5000
 MAX_PATTERNS = 20
+MAX_ENTRIES = 20_000
+"""Files one change may name over all of its documents. The limits above are each list's."""
 
 
 def _named(value: str) -> str:
@@ -67,6 +69,18 @@ class GroupChange(BaseSchema):
     files: list[EditionChange] = Field(min_length=1, max_length=MAX_FILES)
 
 
+def _entries(change: object) -> int:
+    """How many files a request names, counted before a model is made of each."""
+    if not isinstance(change, dict):
+        return 0
+    groups = change.get("groups")
+    listed = [
+        group.get("files") if isinstance(group, dict) else None
+        for group in (groups if isinstance(groups, list) else [])
+    ]
+    return sum(len(files) for files in listed if isinstance(files, list))
+
+
 class GroupingChange(BaseSchema):
     """What to change about which files are editions of one document.
 
@@ -96,11 +110,18 @@ class GroupingChange(BaseSchema):
         ),
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def _not_too_many_files(cls, data: object) -> object:
+        if _entries(data) > MAX_ENTRIES:
+            raise ValueError(f"A change can name {MAX_ENTRIES:,} files at most.")
+        return data
+
 
 class GroupingSave(GroupingChange):
     """A previewed change, with the proof that it was previewed."""
 
-    token: str = Field(
+    preview_token: str = Field(
         max_length=4096,
         description=(
             "What `POST /kb/{id}/editions/preview` returned for exactly this change, "
@@ -149,7 +170,7 @@ class GroupingTotals(BaseSchema):
 class GroupingPreview(BaseSchema):
     """What saving a change would do. Previewing changes nothing."""
 
-    token: str
+    preview_token: str
     groups: list[GroupPreview] = Field(description="Those with notes first.")
     unmatched: list[FilePreview] = Field(
         description="The first 200 indexed files in no document that nobody decided about."

@@ -52,7 +52,7 @@ export interface EditionOverview {
 
 export interface GroupingPreview {
   /** What lets exactly this change be saved, for 30 minutes. */
-  token: string;
+  preview_token: string;
   groups: EditionGroup[];
   unmatched: EditionFile[];
   totals: {

@@ -25068,6 +25068,14 @@
         "input": {
           "query": {
             "title": "Zoekopdracht"
+          },
+          "document": {
+            "title": "Document",
+            "description": "Alleen één document doorzoeken, op zijn naam of een deel ervan. Leeg doorzoekt alles."
+          },
+          "edition": {
+            "title": "Versie",
+            "description": "Het label van de versie van dat document die wordt doorzocht. Leeg is de huidige."
           }
         }
       },

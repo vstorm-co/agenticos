@@ -30,7 +30,12 @@ describe("an answer that comes after another edit", () => {
     groups: [{ key: "g", id: "g", name: "Rules", files: [] }],
     takenOut: [],
   };
-  const answer = (token: string) => ({ token, groups: [], unmatched: [], totals: {} });
+  const answer = (token: string) => ({
+    preview_token: token,
+    groups: [],
+    unmatched: [],
+    totals: {},
+  });
 
   it.each(["answered", "refused"])("is not taken for one about it when %s", async (how) => {
     let settle: () => void = () => {};
@@ -50,6 +55,6 @@ describe("an answer that comes after another edit", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(300));
     expect(result.current).toMatchObject({ checking: false, current: true });
-    expect(result.current.preview?.token).toBe("new");
+    expect(result.current.preview?.preview_token).toBe("new");
   });
 });

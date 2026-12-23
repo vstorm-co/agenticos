@@ -51,7 +51,7 @@ def _with_pattern(preview: GroupingPreview, pattern: Any, **more: Any) -> Groupi
         {
             "groups": [group.model_dump() for group in preview.groups],
             "patterns": [] if pattern is None else [pattern],
-            "token": preview.token,
+            "preview_token": preview.preview_token,
             **more,
         }
     )
@@ -457,6 +457,17 @@ async def test_a_file_marked_as_a_duplicate_does_not_stop_the_pattern(db: AsyncS
     assert await place_of(db, d) == ("Rules", "pattern", 3)
 
 
+async def test_a_document_only_a_duplicate_is_left_of_goes_on_by_its_name(
+    db: AsyncSession,
+) -> None:
+    _, kb = await _automatic(db)
+    a = await _arrives(db, kb, "Rules rev A.pdf")
+    a.edition_is_duplicate = True
+    await db.flush()
+    b = await _arrives(db, kb, "Rules rev B.pdf")
+    assert await place_of(db, b) == ("Rules", "pattern", 2)
+
+
 async def test_nothing_is_placed_while_editions_are_switched_off(db: AsyncSession) -> None:
     _, kb = await _automatic(db)
     kb.editions_enabled = False
@@ -485,7 +496,7 @@ async def test_several_patterns_group_what_each_fits_and_only_the_automatic_ones
         GroupingSave.model_validate(
             {
                 "groups": [group.model_dump() for group in preview.groups],
-                "token": preview.token,
+                "preview_token": preview.preview_token,
                 **asked,
             }
         ),

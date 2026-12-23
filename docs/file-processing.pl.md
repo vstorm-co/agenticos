@@ -1,5 +1,5 @@
 ---
-source_sha: "14112dc2550e"
+source_sha: "396d35797f23"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1888,7 +1888,7 @@ Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w któ
 
 `older_editions` w odpowiedzi wymienia te dokumenty spośród wyników, których starsze wydania pominięto, najwyżej pięć po dziesięć wydań. Każdy wynik ma też własne `older_editions` z polami `document` i `editions`, o które można zapytać dalej. Wyszukiwanie zwraca do 50 fragmentów (`limit`), tyle, ile można ustawić agentowi.
 
-`GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca token. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
+`GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca `preview_token`. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
 
 **Nowa kopia zachowuje miejsce tej, którą zastępuje.** Chodzi o plik zsynchronizowany ponownie spod tego samego adresu albo przesłany z `replace` pod tą samą nazwą. Plik, którego nazwę zmieniono w źródle, zachowuje miejsce tam, gdzie źródło ma stałe identyfikatory, jak Google Drive i Dropbox. W S3 i w folderze lokalnym plik o zmienionej nazwie jest nowym plikiem i nie należy do żadnej grupy, dopóki ktoś go nie doda. Tak samo jest z plikiem przesłanym bez `replace`.
 

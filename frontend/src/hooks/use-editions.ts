@@ -49,8 +49,8 @@ export function useSaveChange(kbId: string) {
   const queryClient = useQueryClient();
   return useCallback(
     async (change: GroupingChange) => {
-      const { token } = await previewGrouping(kbId, change);
-      await saveGrouping(kbId, change, token);
+      const { preview_token } = await previewGrouping(kbId, change);
+      await saveGrouping(kbId, change, preview_token);
       await queryClient.invalidateQueries({ queryKey: qk.kb.detail(kbId) });
     },
     [kbId, queryClient],
@@ -162,7 +162,7 @@ export function useGroupingDraft(
     if (!preview || !current) return false;
     setSaving(true);
     try {
-      await saveGrouping(kbId, draftChange(draft, patterns), preview.token);
+      await saveGrouping(kbId, draftChange(draft, patterns), preview.preview_token);
       await queryClient.invalidateQueries({ queryKey: qk.kb.detail(kbId) });
       return true;
     } catch (reason) {

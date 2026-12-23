@@ -45,7 +45,7 @@ async def test_the_overview_takes_its_page_from_the_query(
 
 async def test_a_preview_answers_its_token(client: AsyncClient, service: AsyncMock) -> None:
     service.preview.return_value = GroupingPreview(
-        token="signed",
+        preview_token="signed",
         groups=[],
         unmatched=[],
         totals=GroupingTotals(
@@ -54,7 +54,7 @@ async def test_a_preview_answers_its_token(client: AsyncClient, service: AsyncMo
     )
     response = await client.post(f"{_PATH}/preview", json={"delete": [str(uuid.uuid4())]})
     assert response.status_code == 200
-    assert response.json()["token"] == "signed"
+    assert response.json()["preview_token"] == "signed"
 
 
 async def test_a_save_without_a_preview_is_no_save(client: AsyncClient, service: AsyncMock) -> None:
@@ -72,5 +72,5 @@ async def test_the_services_refusal_reaches_the_caller(
     client: AsyncClient, service: AsyncMock, refusal: Exception, status: int
 ) -> None:
     service.save.side_effect = refusal
-    response = await client.post(_PATH, json={"token": "signed"})
+    response = await client.post(_PATH, json={"preview_token": "signed"})
     assert response.status_code == status

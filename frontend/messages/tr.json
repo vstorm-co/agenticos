@@ -19980,6 +19980,14 @@
         "input": {
           "query": {
             "title": "Sorgu"
+          },
+          "document": {
+            "title": "Belge",
+            "description": "Adına veya adının bir bölümüne göre yalnızca tek bir belgede ara. Boş bırakılırsa hepsinde arar."
+          },
+          "edition": {
+            "title": "Sürüm",
+            "description": "O belgenin aranacak sürümünün etiketi. Boş bırakılırsa güncel sürüm."
           }
         }
       },

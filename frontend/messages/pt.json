@@ -25068,6 +25068,14 @@
         "input": {
           "query": {
             "title": "Consulta"
+          },
+          "document": {
+            "title": "Documento",
+            "description": "Pesquisar apenas um documento, pelo nome ou parte dele. Em branco pesquisa todos."
+          },
+          "edition": {
+            "title": "Versão",
+            "description": "A etiqueta da versão desse documento a pesquisar. Em branco é a atual."
           }
         }
       },

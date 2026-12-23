@@ -6,26 +6,12 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
 MAX_LABEL_LENGTH = 64
 
 _SEPARATORS = re.compile(r"[\s_-]+")
 _ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,9}$")
-
-
-class StoredFile(Protocol):
-    """What tells a file from an earlier copy of it."""
-
-    @property
-    def vector_document_id(self) -> str: ...
-    @property
-    def filename(self) -> str: ...
-    @property
-    def source_path(self) -> str | None: ...
-    @property
-    def added_at(self) -> datetime: ...
 
 
 @dataclass(frozen=True)
@@ -74,7 +60,7 @@ class OlderEdition:
     is_copy: bool = False
 
 
-def without_copies[File: StoredFile](files: Iterable[File]) -> list[File]:
+def without_copies[File: (GroupedFile, KnownDocument)](files: Iterable[File]) -> list[File]:
     """These files of one edition, without those a later copy of the same file replaces.
 
     The same file is one of the same name, unless both come from a source and from

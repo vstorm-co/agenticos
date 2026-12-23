@@ -24791,6 +24791,14 @@
         "input": {
           "query": {
             "title": "查询"
+          },
+          "document": {
+            "title": "文档",
+            "description": "仅搜索一个文档，按其名称或名称的一部分。留空则搜索全部。"
+          },
+          "edition": {
+            "title": "版本",
+            "description": "要搜索的该文档版本的标签。留空为当前版本。"
           }
         }
       },

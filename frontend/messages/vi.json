@@ -25104,6 +25104,14 @@
         "input": {
           "query": {
             "title": "Truy vấn"
+          },
+          "document": {
+            "title": "Tài liệu",
+            "description": "Chỉ tìm trong một tài liệu, theo tên hoặc một phần tên. Để trống để tìm trong tất cả."
+          },
+          "edition": {
+            "title": "Phiên bản",
+            "description": "Nhãn phiên bản của tài liệu đó cần tìm. Để trống là phiên bản hiện tại."
           }
         }
       },

@@ -201,7 +201,10 @@ class EditionPattern(BaseModel):
             values = found.groupdict()
         rank = _rank(values["version"], self.order)
         key = (name_key(values.get("name", "")), name_key(values.get("number", "")))
-        if rank is None or ("name" in values and not key[0]) or not any(key):
+        # A simple pattern's `{name}` is always there, so an empty one is no name. An
+        # expression may leave its name out where the number says which document it is.
+        nameless = self.kind == "simple" and "name" in values and not key[0]
+        if rank is None or nameless or not any(key):
             return None
         return ParsedName(
             key=key,
