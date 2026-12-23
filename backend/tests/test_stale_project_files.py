@@ -482,6 +482,19 @@ async def test_stored_probe_compares_digests_reads_no_file_and_never_flushes(
     setup.service.close.assert_not_awaited()
 
 
+async def test_a_workspace_older_than_its_digests_is_read_instead(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    await setup.selector.write_file("a", "initial")
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", AsyncMock(return_value=None))
+    await setup.project.write_text("a", "edited!")
+    stale, opens, _ = await _check(setup)
+    assert opens == 1
+    assert stale is not None and stale.changed == ("a",)
+
+
 async def test_stored_probe_reports_changed_and_deleted_and_retries_an_undecodable_file(
     setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

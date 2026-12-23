@@ -26,7 +26,7 @@ from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.user import User
-from app.repositories.conversation_member import is_member
+from app.repositories.conversation_member import is_member, sources_visible
 from app.repositories.room_activity import shown_in_room
 
 SEARCH_CONFIG = "simple"
@@ -86,7 +86,12 @@ def readable_by(
     is_room = Conversation.kind == "room"
     return or_(
         and_(is_room, is_member(user_id)),
-        and_(~is_room, Conversation.origin.is_distinct_from("workflow"), or_(*ways_in)),
+        and_(
+            ~is_room,
+            Conversation.origin.is_distinct_from("workflow"),
+            sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
+            or_(*ways_in),
+        ),
     )
 
 

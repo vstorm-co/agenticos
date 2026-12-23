@@ -232,6 +232,13 @@ async def test_a_full_call_and_a_missing_redis_are_refused(db: AsyncSession, sto
     assert await service.live(room) is None
     with pytest.raises(BadRequestError, match="full"):
         await service.join(world.ctx("ada"), room, "tab-a")
+    # Redis goes between the roster being read and the browser being added to it.
+    with (
+        patch.object(chat_room, "call_peers", AsyncMock(return_value={})),
+        patch.object(chat_room, "call_join", AsyncMock(return_value=False)),
+        pytest.raises(ExternalServiceError),
+    ):
+        await service.join(world.ctx("ada"), room, "tab-a")
     chat_room.configure(None)
     with pytest.raises(ExternalServiceError):
         await service.join(world.ctx("ada"), room, "tab-a")

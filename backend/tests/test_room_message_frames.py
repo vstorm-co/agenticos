@@ -415,3 +415,18 @@ async def test_who_could_not_be_told_is_said_to_this_socket_and_not_into_its_tur
 
     assert ("mentions_unreached", {"names": ["Tom"]}) in _sent_events(session)
     published.assert_not_awaited()
+
+
+async def test_a_quote_of_a_message_its_reader_hid_loses_its_words() -> None:
+    parent, quoted = uuid4(), uuid4()
+    inner = {"message_id": str(quoted), "excerpt": "The price is 40"}
+    payload: dict[str, object] = {
+        "reply_to": {"message_id": str(parent), "excerpt": "Plan?", "quoted": inner}
+    }
+    with patch.object(agent_session.room_repo, "hidden_ids", AsyncMock(return_value={quoted})):
+        shown = await _session()._room_content(payload)
+    assert shown["reply_to"] == {
+        "message_id": str(parent),
+        "excerpt": "Plan?",
+        "quoted": {**inner, "excerpt": ""},
+    }

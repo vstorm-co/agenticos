@@ -6,13 +6,18 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sqlalchemy import delete, select
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import DatasetCase
-from app.repositories import agent_run_repo, conversation_repo
+from app.db.models.organization import OrganizationMember
+from app.repositories import agent_run_repo, conversation_repo, member_repo
+from app.repositories.conversation_search import readable_by
 from app.schemas.dataset import DatasetCaseFromMessage, DatasetCreate
+from app.services.conversation import ConversationService
+from app.services.conversation_share import ConversationShareService
 from app.services.dataset import DatasetService
 from tests.integration import case_generation_world as world
 from tests.integration.test_datasets import _rated_down_turn
@@ -114,3 +119,81 @@ async def test_an_example_taken_from_the_chat_names_its_rooms(db) -> None:
     with pytest.raises(NotFoundError):
         await service.add_from_message(owner, dataset.id, case)
     assert await service.masked_case_ids(owner, [kept]) == {kept.id}
+
+
+async def test_nobody_outside_the_room_opens_lists_finds_or_is_given_the_chat(db) -> None:
+    quoting = await _Quoting(db).made()
+    member, outsider = quoting.member, quoting.outsider
+    org, chat, room = quoting.org.id, quoting.chat, quoting.rooms[0]
+    if await member_repo.get(db, organization_id=org, user_id=outsider.id) is None:
+        db.add(OrganizationMember(organization_id=org, user_id=outsider.id, role="viewer"))
+        await db.flush()
+    shares, chats = ConversationShareService(db), ConversationService(db)
+    await shares.share_conversation(
+        chat.id, member.id, shared_with=outsider.id, permission="edit", announce=False
+    )
+    linked = await shares.share_conversation(chat.id, member.id, generate_link=True)
+    token = linked["share"].share_token
+    ctx = AuthContext(user_id=outsider.id, organization_id=org, role="viewer")
+
+    async def ways_in() -> list[bool]:
+        opened = []
+        for writes in (False, True):
+            try:
+                await chats.get_conversation(
+                    chat.id, organization_id=org, user_id=outsider.id, for_write=writes
+                )
+                opened.append(True)
+            except NotFoundError:
+                opened.append(False)
+        listed, count = await shares.list_shared_with_me(outsider.id, organization_id=org)
+        found = await db.scalar(
+            select(Conversation.id).where(
+                Conversation.id == chat.id, readable_by(outsider.id, frozenset())
+            )
+        )
+        visible = await chats.visible_conversation_ids(ctx, {chat.id})
+        return [*opened, bool(listed), bool(count), found is not None, bool(visible)]
+
+    assert all(await ways_in())
+    assert (await shares.get_by_token(token)).conversation.id == chat.id
+
+    await quoting.quote(room)
+    await db.refresh(chat)
+    assert not any(await ways_in())
+    with pytest.raises(NotFoundError):
+        await shares.get_by_token(token)
+    with pytest.raises(BadRequestError, match="room"):
+        await shares.share_conversation(chat.id, member.id, generate_link=True)
+    third = await world.user(db)
+    db.add(OrganizationMember(organization_id=org, user_id=third.id, role="viewer"))
+    await db.flush()
+    with pytest.raises(BadRequestError, match="room"):
+        await shares.share_conversation(chat.id, member.id, shared_with=third.id)
+
+    db.add(ConversationMember(organization_id=org, conversation_id=room, user_id=outsider.id))
+    await db.flush()
+    assert all(await ways_in())
+
+
+async def test_the_chats_own_reader_loses_it_with_the_room(db) -> None:
+    quoting = await _Quoting(db).made()
+    room, org, member = quoting.rooms[0], quoting.org.id, quoting.member.id
+    await quoting.quote(room)
+    await db.refresh(quoting.chat)
+    chats = ConversationService(db)
+
+    async def listed() -> bool:
+        rows, _ = await chats.list_conversations(member, organization_id=org)
+        return quoting.chat.id in {row.id for row in rows}
+
+    await chats.get_conversation(quoting.chat.id, organization_id=org, user_id=member)
+    assert await listed()
+    await db.execute(
+        delete(ConversationMember).where(
+            ConversationMember.conversation_id == room, ConversationMember.user_id == member
+        )
+    )
+    with pytest.raises(NotFoundError):
+        await chats.get_conversation(quoting.chat.id, organization_id=org, user_id=member)
+    assert not await listed()

@@ -53,6 +53,16 @@ async def missing_source_room(
     return memberships != len(required)
 
 
+async def outside_quoted_rooms(db: AsyncSession, chat: Conversation, user_id: UUID) -> bool:
+    """Whether a chat holds the text of a room this person is not in, or that is gone."""
+    return bool(chat.source_room_ids) and await missing_source_room(
+        db,
+        organization_id=chat.organization_id,
+        user_id=user_id,
+        room_ids=chat.source_room_ids or (),
+    )
+
+
 async def get(
     db: AsyncSession, *, conversation_id: UUID, user_id: UUID
 ) -> ConversationMember | None:

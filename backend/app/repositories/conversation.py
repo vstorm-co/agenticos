@@ -533,7 +533,10 @@ def _reachable_by(
         ways_in.append(Conversation.project_id.in_(project_ids))
     if routine_access is not None:
         ways_in.append(_own_routine_log(user_id, routine_access))
-    return or_(*ways_in)
+    return and_(
+        or_(*ways_in),
+        sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
+    )
 
 
 async def waiting_chat_questions(
@@ -593,6 +596,7 @@ async def waiting_chat_questions(
                 _reachable_by(user_id, participant_ids, usable_project_ids),
                 and_(Conversation.project_id.is_(None), edit_share.exists()),
             ),
+            sources_visible(Conversation.source_room_ids, organization_id, user_id),
         )
     )
     rows = await db.execute(
@@ -1462,7 +1466,7 @@ async def read_candidates(
         (
             await db.scalars(
                 select(Conversation)
-                .options(load_only(*LISTED_COLUMNS, raiseload=True))
+                .options(load_only(*LISTED_COLUMNS, Conversation.source_room_ids, raiseload=True))
                 .where(Conversation.organization_id == organization_id, Conversation.id.in_(ids))
             )
         ).all()

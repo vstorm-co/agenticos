@@ -38,6 +38,14 @@ MISSED = RoomCatchUp(
     polls=[],
     tasks=[],
 )
+ROOM_READ = RoomRead(
+    id=ROOM,
+    name="Ada",
+    visibility="private",
+    is_archived=False,
+    member_count=2,
+    created_at=NOW,
+)
 
 
 @pytest.fixture
@@ -59,16 +67,8 @@ def service() -> MagicMock:
         take_notes=AsyncMock(
             return_value=RoomCallRead(id=uuid.uuid4(), started_at=NOW, people=[], notes="x")
         ),
-        direct=AsyncMock(
-            return_value=RoomRead(
-                id=ROOM,
-                name="Ada",
-                visibility="private",
-                is_archived=False,
-                member_count=2,
-                created_at=NOW,
-            )
-        ),
+        direct=AsyncMock(return_value=ROOM_READ),
+        mute=AsyncMock(return_value=ROOM_READ),
     )
 
 
@@ -128,6 +128,7 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             "take_notes",
             200,
         ),
+        ("PUT", f"{AT}/muted", {"muted": True}, "mute", 200),
         ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "direct", 200),
     ],
 )

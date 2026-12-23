@@ -75,6 +75,7 @@ class MockConversation:
         self.is_archived = is_archived
         self.origin = None
         self.project_id = None
+        self.source_room_ids = None
         self.forked_from_conversation_id = None
         self.forked_from_message_id = None
         # A row always has these; a stand-in without them passes tests that the
