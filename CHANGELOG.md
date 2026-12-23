@@ -39,6 +39,7 @@ Two things are versioned separately from this file and worth knowing about:
   anybody's. Other keys are refused, and an agent's run credential key may
   not erase anybody's memory. No key reaches the memory routes today, so
   this closes a gap before any could. (#3892)
+- A document uploaded to a knowledge base is copied to storage in chunks. An API worker held the whole file in memory for the length of the request, up to `MAX_UPLOAD_SIZE_MB` each.
 
 ## [1.132.0] - 2026-12-23
 

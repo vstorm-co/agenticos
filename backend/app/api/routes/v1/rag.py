@@ -454,11 +454,10 @@ async def ingest_file(
     on this collection already allows changing its configuration outright.
     """
     collection = await access.writable(ctx, name)
-    data = await file.read()
     return await rag_doc_svc.dispatch_upload(
         ctx=ctx,
         collection=collection,
-        file_data=data,
+        file_data=file.file,
         filename=file.filename or "unknown",
         replace=replace,
         vector_store=vector_store,
