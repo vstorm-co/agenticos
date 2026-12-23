@@ -1654,6 +1654,11 @@ ihren Assistenten nur zum Lesen, mit der Entscheidung im letzten Schritt; siehe
 
 **Organisationseinstellungen** zeigen Mitglieder, KI und Dienste, Gruppen, Verzeichnis, Budget und Freigaben, Sicherheit, Datenaufbewahrung, Meldungen, Kontoaktivität sowie Rollen in einer Zeile. Die sichtbaren Registerkarten richten sich nach Ihren Berechtigungen. Suchen Sie Mitglieder nach Namen oder E-Mail, filtern Sie nach Rolle und sehen Sie die letzte protokollierte Aktion. In den Mitgliederdetails stehen das Beitrittsdatum und die verfügbaren Aktionen. **Arbeitsbereich bearbeiten** öffnet den Dialog für Name und Avatar. Entwürfe bleiben beim Wechsel zwischen Mitglieder, Budget und Freigaben, Sicherheit sowie KI und Dienste erhalten. Bestehende Links mit `?tab=profile`, `?tab=voice` und `?tab=proactivity` öffnen weiterhin die entsprechenden Einstellungen.
 
+Um einen gemeinsamen Arbeitsbereich dauerhaft zu löschen, dessen Eigentümer Sie sind,
+öffnen Sie **Organisationseinstellungen → Sicherheit** und wählen Sie **Organisation löschen**.
+Geben Sie zur Bestätigung den Slug der Organisation ein. Persönliche Arbeitsbereiche
+sind von der Löschfunktion ausgenommen.
+
 **Rollen** zeigt zunächst Ihre zugewiesene Organisationsrolle, sofern sie verfügbar ist. Wählen Sie **Alle Rollen**, um die Spalten zu vergleichen. Im **Verzeichnis** suchen Sie nach Verzeichnisgruppe, Organisationsgruppe oder zugewiesener Rolle. **Datenaufbewahrung** unterscheidet geerbte Fristen von ausdrücklich beantragter unbegrenzter Aufbewahrung und zeigt daneben die tatsächlich geltende Richtlinie.
 
 Tägliches Briefing und Vorschläge sind ein Dienst mit gemeinsamen Einstellungen. Seine Karte zeigt auch Ausgaben und letzte Ausführungen. Die Speicherpflege hat ein eigenes Modell und Budget. In einer neuen Organisation sind beide Dienste, zusammen mit der Überwachung, eingeschaltet und warten auf ein Modell: Nichts, was eines aufruft, läuft, bis es gewählt ist, und das Morgenbriefing erinnert einmal täglich alle, die es wählen dürfen, mit einem Link zu **AI & services**. AI Architect behält den Verfügbarkeitsschalter, ohne zusätzliche Builder-Aktion, Begrüßungseditor oder Aufklappen. Andere Dienste verwenden denselben Kartenkopf, ohne Symbolkachel; sie lassen sich nur aufklappen, wenn sie bearbeitbare Einstellungen enthalten.

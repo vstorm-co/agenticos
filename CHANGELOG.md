@@ -29,6 +29,8 @@ Two things are versioned separately from this file and worth knowing about:
   Each change requires the acting administrator's password and any enrolled
   second factor, signs the affected account out and records the change.
 - `WORKER_INGEST_IDLE_SECONDS` stops an ingest child process that has had nothing to parse for that many seconds, which gives back about 450 MB. The next file waits for a new child to start. The default, 0, keeps the children running. See [Background work](docs/configuration.md#background-work).
+- Organization owners can permanently delete a shared workspace from
+  **Organization settings → Security** by confirming its slug. (#4291)
 
 ### Fixed
 

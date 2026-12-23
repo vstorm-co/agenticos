@@ -1617,6 +1617,11 @@ abre su asistente solo para leer, con lo decidido en su último paso; consulte e
 
 **Ajustes de la organización** reúne en una fila Miembros, IA y servicios, Grupos, Directorio, Presupuesto y aprobaciones, Seguridad, Retención de datos, Informes, Actividad de cuentas y Roles. Las pestañas visibles dependen de tus permisos. Busca miembros por nombre o correo, filtra por rol y consulta su última acción auditada. Abre los detalles de un miembro para ver su fecha de incorporación y las acciones disponibles. **Editar espacio de trabajo** abre el diálogo de nombre y avatar. Los borradores se conservan al alternar entre Miembros, Presupuesto y aprobaciones, Seguridad e IA y servicios. Los enlaces existentes con `?tab=profile`, `?tab=voice` y `?tab=proactivity` siguen abriendo sus ajustes.
 
+Para eliminar de forma permanente un espacio de trabajo compartido del que eres propietario,
+abre **Ajustes de la organización → Seguridad** y elige **Eliminar organización**. Escribe
+el slug de la organización para confirmar. Los espacios de trabajo personales quedan excluidos
+de esta opción.
+
 **Roles** muestra inicialmente tu rol asignado en la organización, si está disponible. Elige **Todos los roles** para comparar las columnas. En **Directorio**, busca por grupo del directorio, grupo de la organización o rol asignado. **Retención de datos** distingue los plazos heredados de una solicitud explícita de conservación indefinida y muestra al lado la política efectiva.
 
 El informe diario y las sugerencias son un servicio con una sola configuración. Su tarjeta también muestra gasto y ejecuciones recientes. El mantenimiento de memoria tiene modelo y presupuesto propios. En una organización nueva ambos servicios, junto con la supervisión, empiezan activados y esperan un modelo: nada que lo llame se ejecuta hasta elegirlo, y el informe de la mañana lo recuerda una vez al día a quien pueda elegirlo, con un enlace a **AI & services**. AI Architect conserva el interruptor de disponibilidad, sin otra acción del Builder, editor de saludo ni despliegue. Los demás servicios comparten el mismo encabezado de tarjeta, sin mosaico de icono; solo se despliegan cuando contienen ajustes editables.
