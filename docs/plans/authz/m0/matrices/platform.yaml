@@ -1299,7 +1299,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1560
+      - ref: backend/app/services/memory/facade.py:1566
         shows: A signed-in person may erase themselves.
   - id: M-PLT-075
     principal: P-KEY-FULL
@@ -1335,7 +1335,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1560
+      - ref: backend/app/services/memory/facade.py:1566
         shows: Erasing oneself needs in_person_for, which refuses a key not issued for personal:consent.
   - id: M-PLT-077
     principal: P-KEY-NARROW
@@ -1352,7 +1352,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1560
+      - ref: backend/app/services/memory/facade.py:1566
         shows: Erasing someone else goes through PrincipalService.holds(members:manage), which the key scopes narrow.
   - id: M-PLT-078
     principal: P-KEY-NARROW

@@ -23,9 +23,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Erasing your own memory needs you signed in, or a key issued for
   `personal:consent`, unless the key holds `members:manage`, which erases
-  anybody's. Other keys and an agent's run credential are refused. No key
-  reaches the memory routes today, so this closes a gap before any could.
-  (#3892)
+  anybody's. Other keys are refused, and an agent's run credential key may
+  not erase anybody's memory. No key reaches the memory routes today, so
+  this closes a gap before any could. (#3892)
 
 ## [1.131.0] - 2026-12-21
 

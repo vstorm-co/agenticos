@@ -202,9 +202,35 @@ class TestForgettingAPerson:
             patch(f"{REPO}.delete_for_person", new=AsyncMock()) as deleted,
             patch(f"{CLAIMS}.delete_for_scope", new=AsyncMock()),
             patch(f"{FACADE}.record_audit", new=AsyncMock()),
-            pytest.raises(AuthorizationError, match="issued for personal consent"),
+            pytest.raises(AuthorizationError, match="run credential"),
         ):
             await service.forget_person(ctx, PERSON)
+
+        assert not deleted.await_count
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("target", [ADMIN, PERSON], ids=["its issuer", "a colleague"])
+    async def test_an_admins_run_credential_may_not_erase_despite_members_manage(self, target):
+        """A run credential inherits every scope its issuer may grant, so an
+        admin's holds `members:manage`; the manager's alternative is still closed
+        to it, because the agent holding it may be following text nobody vetted."""
+        service = _service()
+        ctx = AuthContext(
+            user_id=ADMIN,
+            organization_id=ORG,
+            role=OrgRoleName.ADMIN,
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.AGENTS_RUN}),
+            key_internal=True,
+        )
+        assert PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE), "the fixture must actually hold it"
+        with (
+            patch(f"{REPO}.delete_for_person", new=AsyncMock()) as deleted,
+            patch(f"{CLAIMS}.delete_for_scope", new=AsyncMock()),
+            patch(f"{FACADE}.record_audit", new=AsyncMock()),
+            pytest.raises(AuthorizationError, match="run credential"),
+        ):
+            await service.forget_person(ctx, target)
 
         assert not deleted.await_count
 
