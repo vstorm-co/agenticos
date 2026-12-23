@@ -1,5 +1,6 @@
 """Sandbox sessions and durable dispatches for workflow script steps."""
 
+import os
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -322,7 +323,7 @@ def script(request):
 
 
 @pytest.fixture
-def open_job(monkeypatch):
+def open_job(monkeypatch, tmp_path):
     tenant, host = uuid4(), uuid4()
     auth = AuthContext(user_id=uuid4(), organization_id=tenant, role="owner")
     current = DispatchContext(
@@ -375,6 +376,9 @@ def open_job(monkeypatch):
 
     async def shell(command: list[str], **_options: object) -> CommandResult:
         line: str = command[-1]
+        if line == job._COMPLETED_AT:
+            stat = await anyio.run_process(["sh", "-c", line.replace(job.ROOT, ".")], cwd=tmp_path)
+            return CommandResult(exit_code=0, stdout=stat.stdout.decode(), stderr="")
         if "nohup" in line:
             launches.append(line)
             if "mkdir launch" in line:
@@ -440,7 +444,9 @@ def open_job(monkeypatch):
     )
 
 
-async def _dispatch(open_job, script, attempt, *, resuming_wait=False):
+async def _dispatch(
+    open_job, script, attempt, *, resuming_wait=False, previous_effect_not_started=False
+):
     module, config_model, input_model, _ = script
     config = config_model(
         code="script",
@@ -448,7 +454,14 @@ async def _dispatch(open_job, script, attempt, *, resuming_wait=False):
         timeout_seconds=301.25,
         runtime="bare-image" if module is javascript else None,
     )
-    with dispatching_as(replace(open_job.current, attempt_no=attempt, resuming_wait=resuming_wait)):
+    with dispatching_as(
+        replace(
+            open_job.current,
+            attempt_no=attempt,
+            resuming_wait=resuming_wait,
+            previous_effect_not_started=previous_effect_not_started,
+        )
+    ):
         return await module.handle(config, input_model(args={"a": 1}, files=(open_job.input_ref,)))
 
 
@@ -464,7 +477,10 @@ async def test_opensandbox_scripts_publish_with_an_org_connection(open_job, scri
     )
 
 
-async def test_opensandbox_script_reattaches_across_dispatches(open_job, script) -> None:
+@pytest.mark.parametrize("lose_delete_response", [False, True])
+async def test_opensandbox_script_reattaches_across_dispatches(
+    open_job, script, lose_delete_response: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     module, _, _, language = script
     assert isinstance(await _dispatch(open_job, script, 1), Waiting)
     first = open_job.handles[0]
@@ -502,8 +518,22 @@ async def test_opensandbox_script_reattaches_across_dispatches(open_job, script)
             f"{job.ROOT}/outputs/out.txt": b"artifact",
         }
     )
+    discard = AsyncMock()
+    monkeypatch.setattr(job.files.SavedFileBatch, "discard", discard)
+    if lose_delete_response:
+
+        async def delete_without_reply(_sandbox_id: str) -> None:
+            open_job.records.clear()
+            open_job.remote_files.clear()
+            raise httpx.ReadTimeout("delete response lost")
+
+        open_job.manager.kill_sandbox.side_effect = delete_without_reply
+
     result = await _dispatch(open_job, script, 3, resuming_wait=True)
     assert isinstance(result, Completed)
+    discard.assert_not_awaited()
+    if lose_delete_response:
+        assert not open_job.records
     assert result.output.result == {"answer": 42}
     assert result.output.stdout_tail == "script log"
     assert result.output.log_file.byte_size == 10
@@ -564,12 +594,12 @@ async def test_opensandbox_marker_without_pid_waits_until_timeout(open_job, scri
     assert isinstance(await _dispatch(open_job, script, 1), Waiting)
     del open_job.remote_files[f"{job.ROOT}/job.pid"]
     assert f"{job.ROOT}/launch" in open_job.remote_files
-    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    assert isinstance(await _dispatch(open_job, script, 2, resuming_wait=True), Waiting)
 
     open_job.remote_files[f"{job.ROOT}/started_at"] = (
         (datetime.now(UTC) - timedelta(minutes=10)).isoformat().encode()
     )
-    failed = await _dispatch(open_job, script, 3)
+    failed = await _dispatch(open_job, script, 3, resuming_wait=True)
     assert isinstance(failed, Failed)
     assert failed.error.code == f"{script[3].code_prefix}_SANDBOX_TIMEOUT"
     assert len(open_job.launches) == 1
@@ -577,43 +607,90 @@ async def test_opensandbox_marker_without_pid_waits_until_timeout(open_job, scri
     open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
 
 
+@pytest.mark.parametrize("initially_visible", [False, True])
 async def test_opensandbox_recovers_a_created_session_after_losing_the_create_response(
-    open_job, script
+    open_job, script, initially_visible: bool
 ) -> None:
     create = open_job.create.side_effect
 
     async def lose_response(image: str, **kwargs: object) -> None:
         await create(image, **kwargs)
-        raise SandboxException("response lost after creation")
+        raise httpx.ReadTimeout("response lost after creation")
 
     open_job.create.side_effect = lose_response
     failed = await _dispatch(open_job, script, 1)
     assert isinstance(failed, Failed)
     assert failed.error.code == "SANDBOX_UNREACHABLE"
     assert failed.error.retryable
+    assert not failed.effect_not_started
     assert not open_job.handles
 
-    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    attempt = 2
+    if not initially_visible:
+        record = open_job.records.pop()
+        failed = await _dispatch(open_job, script, attempt)
+        assert isinstance(failed, Failed)
+        assert failed.error.retryable
+        assert not failed.effect_not_started
+        open_job.create.assert_awaited_once()
+        open_job.records.append(record)
+        attempt += 1
+
+    assert isinstance(await _dispatch(open_job, script, attempt), Waiting)
     assert open_job.handles[0].ref.id == "remote-id"
     assert len(open_job.launches) == 1
     open_job.create.assert_awaited_once()
 
 
-@pytest.mark.parametrize("first_dispatch_reached_host", [False, True])
-async def test_opensandbox_retry_creates_when_no_session_was_created(
-    open_job, script, first_dispatch_reached_host
+async def test_opensandbox_retry_creates_after_a_failed_lookup_before_creation(
+    open_job, script
 ) -> None:
-    if first_dispatch_reached_host:
-        create = open_job.create.side_effect
-        open_job.create.side_effect = SandboxException("rejected before creation")
-        failed = await _dispatch(open_job, script, 1)
-        assert isinstance(failed, Failed)
-        assert failed.error.retryable
-        open_job.create.side_effect = create
+    lookup = open_job.manager.list_sandbox_infos
+    page = lookup.side_effect
+    lookup.side_effect = SandboxException("list response lost")
+    failed = await _dispatch(open_job, script, 1)
+    assert isinstance(failed, Failed)
+    assert failed.error.retryable
+    assert failed.effect_not_started
+    open_job.create.assert_not_awaited()
 
-    assert not open_job.records
-    assert isinstance(await _dispatch(open_job, script, 2), Waiting)
+    lookup.side_effect = page
+    assert isinstance(
+        await _dispatch(open_job, script, 2, previous_effect_not_started=failed.effect_not_started),
+        Waiting,
+    )
     assert len(open_job.records) == len(open_job.launches) == 1
+
+
+@pytest.mark.parametrize("late", [False, True])
+async def test_opensandbox_checks_the_completion_time_when_polled_after_the_deadline(
+    open_job, script, late: bool, tmp_path: Path
+) -> None:
+    assert isinstance(await _dispatch(open_job, script, 1), Waiting)
+    started = datetime.now(UTC) - timedelta(minutes=10)
+    deadline = started + timedelta(seconds=301.25)
+    finished = deadline + timedelta(milliseconds=1 if late else -1)
+    marker = tmp_path / "done"
+    marker.write_text("done")
+    # Run the actual stat command against the same marker as the remote job.
+    os.utime(marker, (finished.timestamp(), finished.timestamp()))
+    open_job.remote_files.update(
+        {
+            f"{job.ROOT}/started_at": started.isoformat().encode(),
+            f"{job.ROOT}/done": b"done",
+            f"{job.ROOT}/result.json": b'{"ok":true,"result":42}',
+            f"{job.ROOT}/outputs/out.txt": b"artifact",
+        }
+    )
+    result = await _dispatch(open_job, script, 2, resuming_wait=True)
+    if late:
+        assert isinstance(result, Failed)
+        assert result.error.code == f"{script[3].code_prefix}_SANDBOX_TIMEOUT"
+        open_job.save.assert_not_awaited()
+    else:
+        assert isinstance(result, Completed)
+        assert result.output.result == 42
+    open_job.manager.kill_sandbox.assert_awaited_once_with("remote-id")
 
 
 async def test_opensandbox_script_failure_saves_the_log_and_destroys_the_session(

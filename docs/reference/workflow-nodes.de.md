@@ -1,5 +1,5 @@
 ---
-source_sha: "c9ae70bceb21"
+source_sha: "8332148095ff"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1722,12 +1722,13 @@ vertrauenswürdige Arbeit eine Runtime ohne Netzwerk.
 
 Lass bei OpenSandbox **Runtime** leer, um das Standard-Image der Verbindung
 zu verwenden, oder gib einen Image-Namen ein. Das Image braucht `python3`,
-eine POSIX-Shell und Standardwerkzeuge wie `tail`, `nohup`, `find`, `wc` und
-`awk`. Der Sandbox-Benutzer benötigt Schreibzugriff auf `/workspace`.
-OpenSandbox hat bis zu 120 Sekunden Zeit, um betriebsbereit zu werden. Wird
-der Start unterbrochen, bevor der Schritt auf das Skript wartet, sucht der
-nächste Versuch nach der Sitzung und erstellt bei Bedarf eine. Sobald der
-Schritt wartet, suchen weitere Versuche nur nach der ursprünglichen Sitzung.
+eine POSIX-Shell und Standardwerkzeuge wie `tail`, `nohup`, `find`, `wc`,
+`awk` und `stat`. Der Sandbox-Benutzer benötigt Schreibzugriff auf `/workspace`.
+OpenSandbox hat bis zu 120 Sekunden Zeit, um betriebsbereit zu werden. Ein
+erneuter Versuch kann nur dann eine Sitzung erstellen, wenn der vorige Versuch
+festgehalten hat, dass er keine Anfrage zur Erstellung gesendet hat. Falls
+eine solche Anfrage gesendet worden sein könnte, suchen weitere Versuche nur
+nach der ursprünglichen Sitzung.
 
 | Was passiert ist | Ergebnis |
 |---|---|

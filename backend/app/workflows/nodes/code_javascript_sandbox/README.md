@@ -10,7 +10,7 @@ and use `await`. Its return value becomes the step's `result`.
 
 For OpenSandbox, leave **Runtime** empty to use the connection's default image,
 or set it to an image name. The image needs `node`, a POSIX shell and
-standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
+standard tools such as `tail`, `nohup`, `find`, `wc`, `awk` and `stat`. The sandbox
 user needs write access to `/workspace`. For Docker, **Runtime** selects a
 sandboxd runtime and defaults to the connection's choice.
 

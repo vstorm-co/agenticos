@@ -5,9 +5,9 @@ organization's Docker (sandboxd) or OpenSandbox connection. Only the script,
 bound arguments and input files are staged.
 
 Dispatches use the step's stable operation key to find the same session. An
-OpenSandbox retry can create a missing session until the node has parked to
-poll its background script. An atomic launch marker covers a lost response
-before the PID is written.
+OpenSandbox retry can create a missing session only when the previous attempt
+proved it never submitted creation. An atomic launch marker covers a lost
+response before the PID is written.
 
 `timeout_seconds` bounds the job's whole wall clock, measured from the launch
 time the job keeps beside itself. Past it the session is purged and the step
@@ -86,6 +86,7 @@ _MEASURE = (
     " && { wc -c < result.json 2>/dev/null || echo 0; }"
     " && { wc -c < log.txt 2>/dev/null || echo 0; }"
 )
+_COMPLETED_AT = f"LC_ALL=C stat -c %y {ROOT}/done"
 
 
 @dataclass(frozen=True)
@@ -346,8 +347,8 @@ async def _find_open_sandbox(
     return match
 
 
-class _OpenSandboxCleanupError(Exception):
-    """A provider failure while removing the job's recorded sandbox."""
+class _OpenSandboxLookupError(Exception):
+    """A lookup failed before an eligible attempt submitted a create request."""
 
 
 async def _open_opensandbox(
@@ -377,9 +378,17 @@ async def _open_opensandbox(
         transport = _CappedTransport(httpx.AsyncHTTPTransport(), redact_errors=True)
         stack.push_async_callback(transport.aclose)
         config = workspace.connection(transport=transport)
-        sandbox_id = await _find_open_sandbox(config, metadata, required=current.resuming_wait)
+        can_create = not current.resuming_wait and (
+            current.attempt_no == 1 or current.previous_effect_not_started
+        )
+        try:
+            sandbox_id = await _find_open_sandbox(config, metadata, required=not can_create)
+        except OSError, httpx.HTTPError, SandboxException:
+            if can_create:
+                raise _OpenSandboxLookupError from None
+            raise
         if sandbox_id is None:
-            # A retry reconciles a lost response before attempting another create.
+            # An empty list cannot rule out a create that is still becoming visible.
             create_config = config.model_copy(
                 update={"request_timeout": _OPEN_SANDBOX_READY_TIMEOUT}
             )
@@ -405,7 +414,9 @@ async def _open_opensandbox(
         try:
             await workspace.destroy(ref, transport=transport)
         except OSError, WorkspaceError, SandboxException, httpx.HTTPError:
-            raise _OpenSandboxCleanupError from None
+            # The delete may have landed. Preserve the job outcome and let any
+            # remaining sandbox expire under its provider TTL.
+            logger.warning("Could not confirm removal of the OpenSandbox session")
 
     return _Sandbox(backend, transport, close=stack.aclose, purge=purge)
 
@@ -500,6 +511,18 @@ async def _started(sandbox: _Sandbox) -> datetime:
     )
 
 
+async def _finished(sandbox: _Sandbox) -> datetime:
+    # The marker's modification time also works for jobs launched by older workers.
+    exit_code, output = await sandbox.shell(_COMPLETED_AT)
+    if exit_code == 0:
+        try:
+            timestamp, offset = output.strip().rsplit(" ", 1)
+            return datetime.fromisoformat(timestamp + offset)
+        except ValueError:
+            pass
+    raise RuntimeError("Could not read the script's completion time")
+
+
 async def _inputs(refs: tuple[FileRef, ...]) -> list[tuple[str, bytes]] | Failed:
     staged: list[tuple[str, bytes]] = []
     total = 0
@@ -538,10 +561,11 @@ def _start_refusal(exc: httpx.HTTPStatusError) -> str | None:
     return "Check the sandbox host's logs for the startup failure."
 
 
-def _unreachable() -> Failed:
-    return files.failed(
+def _unreachable(*, effect_not_started: bool = False) -> Failed:
+    failure = files.failed(
         "SANDBOX_UNREACHABLE", "The sandbox host could not be reached", retryable=True
     )
+    return Failed(error=failure.error, effect_not_started=effect_not_started)
 
 
 async def run_job(
@@ -583,16 +607,24 @@ async def run_job(
                     return inputs
                 await _launch(sandbox, language, code, args, inputs, atomic_marker=opensandbox)
                 return waiting
-            if not await sandbox.exists(f"{ROOT}/done"):
-                started = await _started(sandbox)
-                if datetime.now(UTC) - started > timedelta(seconds=timeout_seconds):
-                    await sandbox.purge()
-                    return files.failed(
-                        f"{language.code_prefix}_SANDBOX_TIMEOUT",
-                        f"The script ran longer than {timeout_seconds:g} seconds and was stopped",
-                    )
+            deadline = await _started(sandbox) + timedelta(seconds=timeout_seconds)
+            checked_at = datetime.now(UTC)
+            done = await sandbox.exists(f"{ROOT}/done")
+            if done:
+                expired = datetime.now(UTC) > deadline and await _finished(sandbox) > deadline
+            else:
+                expired = checked_at > deadline
+            if expired:
+                await sandbox.purge()
+                return files.failed(
+                    f"{language.code_prefix}_SANDBOX_TIMEOUT",
+                    f"The script ran longer than {timeout_seconds:g} seconds and was stopped",
+                )
+            if not done:
                 return waiting
             answer, log, produced = await _collect(sandbox)
+        except _OpenSandboxLookupError:
+            return _unreachable(effect_not_started=True)
         except _TooLarge:
             assert sandbox is not None
             await sandbox.purge()
@@ -633,13 +665,7 @@ async def run_job(
                 )
             except WorkflowFileQuotaError:
                 if opensandbox:
-                    # Free provider capacity while preserving the terminal quota failure.
-                    try:
-                        await sandbox.purge()
-                    except _OpenSandboxCleanupError:
-                        logger.warning(
-                            "Could not remove the OpenSandbox session after a workflow file quota failure"
-                        )
+                    await sandbox.purge()
                 raise
             await sandbox.purge()
         if not ok:
@@ -657,8 +683,6 @@ async def run_job(
             log_file=log_file,
             output_files=tuple(outputs),
         )
-    except _OpenSandboxCleanupError:
-        return _unreachable()
     finally:
         if sandbox is not None:
             with anyio.CancelScope(shield=True):

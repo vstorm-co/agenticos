@@ -1124,8 +1124,9 @@ class TestBeginAttemptHappyPath:
         assert run.status == WorkflowRunStatus.RUNNING.value
         repo.update_run.assert_not_called()
 
-    async def test_a_second_attempt_numbers_itself_after_the_first(
-        self, repo, event_log, test_node
+    @pytest.mark.parametrize("effect_not_started", [False, True])
+    async def test_a_second_attempt_receives_the_previous_attempts_effect_proof(
+        self, repo, event_log, test_node, effect_not_started: bool
     ):
         run, node = _test_mode_run(test_node)
         node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
@@ -1134,7 +1135,13 @@ class TestBeginAttemptHappyPath:
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
         repo.get_latest_attempt.return_value = _attempt(
-            node_run_id=node_run.id, attempt_no=1, status=NodeAttemptStatus.FAILED.value
+            node_run_id=node_run.id,
+            attempt_no=1,
+            status=NodeAttemptStatus.FAILED.value,
+            result=Failed(
+                error=WorkflowError(code="UNREACHABLE", message="Unreachable", retryable=True),
+                effect_not_started=effect_not_started,
+            ).model_dump(mode="json"),
         )
         repo.create_attempt.return_value = _attempt(node_run_id=node_run.id, attempt_no=2)
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
@@ -1148,6 +1155,7 @@ class TestBeginAttemptHappyPath:
         assert begun is not None
         assert begun.attempt_no == 2
         assert repo.create_attempt.await_args.kwargs["attempt_no"] == 2
+        assert begun.dispatch_context.previous_effect_not_started is effect_not_started
 
     async def test_resolves_a_node_output_ref_from_a_completed_predecessor(
         self, repo, event_log, test_node

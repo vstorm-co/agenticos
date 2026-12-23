@@ -1,5 +1,5 @@
 ---
-source_sha: "c9ae70bceb21"
+source_sha: "8332148095ff"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1671,12 +1671,12 @@ de confianza.
 
 Para OpenSandbox, deja **Runtime** vacío para usar la imagen predeterminada
 de la conexión o escribe un nombre de imagen. La imagen necesita `python3`,
-un shell POSIX y herramientas estándar como `tail`, `nohup`, `find`, `wc` y
-`awk`. El usuario del sandbox necesita permiso de escritura en `/workspace`.
-OpenSandbox dispone de hasta 120 segundos para estar listo. Si el arranque
-se interrumpe antes de que el paso empiece a esperar al script, el siguiente
-intento busca la sesión y crea una si no existe. Una vez que el paso está en
-espera, los reintentos solo buscan la sesión original.
+un shell POSIX y herramientas estándar como `tail`, `nohup`, `find`, `wc`,
+`awk` y `stat`. El usuario del sandbox necesita permiso de escritura en `/workspace`.
+OpenSandbox dispone de hasta 120 segundos para estar listo. Un reintento solo
+puede crear una sesión si el intento anterior registró que no envió ninguna
+solicitud de creación. Si se pudo haber enviado una solicitud de creación,
+los reintentos solo buscan la sesión original.
 
 | Qué pasó | Resultado |
 |---|---|

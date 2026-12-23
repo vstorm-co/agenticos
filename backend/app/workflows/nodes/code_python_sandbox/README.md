@@ -9,7 +9,7 @@ the bound values as `args`, finds its input files in the folder named by `inputs
 
 For OpenSandbox, leave **Runtime** empty to use the connection's default image,
 or set it to an image name. The image needs `python3`, a POSIX shell and
-standard tools such as `tail`, `nohup`, `find`, `wc` and `awk`. The sandbox
+standard tools such as `tail`, `nohup`, `find`, `wc`, `awk` and `stat`. The sandbox
 user needs write access to `/workspace`. For Docker, **Runtime** selects a
 sandboxd runtime and defaults to the connection's choice.
 
@@ -23,10 +23,11 @@ sandboxd runtime and defaults to the connection's choice.
 ## Job lifecycle
 
 The step stages the inputs and starts the script in the background. Dispatches
-look up the session using the step's stable operation key. Before the step
-has started waiting for the script, a retry can create a sandbox if the
-OpenSandbox lookup finds no session. Once the step is waiting, a missing
-session returns `SANDBOX_UNREACHABLE`. OpenSandbox gets up to 120 seconds to
+look up the session using the step's stable operation key. A retry can create
+an OpenSandbox session only if the previous attempt recorded that it never
+submitted a create request. If creation may have been submitted, retries look
+up the original session and report `SANDBOX_UNREACHABLE` while it is missing.
+OpenSandbox gets up to 120 seconds to
 become ready. An atomic launch marker prevents relaunch if the worker loses
 the response before the PID is recorded.
 
