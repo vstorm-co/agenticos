@@ -19,6 +19,25 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Import skills from a public GitHub repository with **Skills → Import from
+  GitHub** and keep them linked to it. Each new change waits on the skill's page
+  with its differences until somebody approves that exact commit. An owner or
+  administrator can let updates that change only visible `.md` and `.txt` files
+  publish by themselves. A linked skill is read-only here until you unlink it;
+  its forks stay editable.
+  See [Skills](docs/skills.md#following-github).
+
+### Upgrading
+
+- Migration `0500` adds a table for linked skills and an `origin` column to skill
+  versions. Existing skills are not changed. A downgrade drops the links and
+  the recorded commits and keeps the skills and their versions.
+- Linked skills need outbound HTTPS from the backend and the worker to
+  `api.github.com` and `raw.githubusercontent.com`. Nothing contacts GitHub until
+  somebody imports a skill from it.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

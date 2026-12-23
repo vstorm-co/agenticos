@@ -157,6 +157,7 @@ from app.db.models.table_import import TableImport
 from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
+from app.db.models.skill_github import SkillGitHubSource
 from app.db.models.skill_usage import RunSkillUse
 from app.db.models.skill_improvement import SkillImprovementIteration, SkillImprovementRun
 from app.db.models.skill_check import SkillCheck, SkillCheckAgent
@@ -495,6 +496,7 @@ __all__ = [
     "SkillCheck",
     "SkillCheckAgent",
     "SkillMerge",
+    "SkillGitHubSource",
     "SkillVersion",
     "SkillVersionSource",
     "SkillFork",

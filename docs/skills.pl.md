@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "b4601284598c"
 ---
 
 # Skille { #skills }
@@ -67,6 +67,89 @@ Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wy�
 Zasoby binarne zachowują dokładne bajty i ich hashe w wersjach, pinach, przywracaniu i pakietach przenośnych. Otwórz zasób, aby pobrać plik; base64 nigdy nie jest edytorem tekstowym. Pobieranie wersji odczytuje wskazaną, autoryzowaną wersję. Workspace otrzymuje bajty zasobów wybranej wersji obok `SKILL.md`; brak wymaganego zasobu przerywa przygotowanie. Późniejsze uruchomienie skryptu wymaga osobno włączonego wykonywania i zwykłych uprawnień. Propozycje tekstowe zachowują zasoby binarne; zmienia się je jawnym uploadem.
 
 Forki i Check zachowują frontmatter. Catch-up łączy rozłączne zmiany metadanych, ale odmawia zgadywania przy konflikcie tego samego klucza. Rozwiąż taki konflikt jawnie przed ponowieniem. Downgrade odmawia usunięcia danych binarnych lub frontmatter.
+
+## Podążanie za publicznym repozytorium GitHuba { #following-github }
+
+**Skills → Importuj z GitHuba** przyjmuje adres publicznego repozytorium na github.com
+i, jeśli ją podasz, gałąź; w przeciwnym razie czyta gałąź domyślną. Wypisuje znalezione
+skille z nazwą, opisem i plikami oraz commit, z którego je odczytano. Wybierz te, które
+chcesz: nic nie jest zaznaczone z góry, a skill dodany do repozytorium później nie
+importuje się sam.
+
+- Każdy widoczny folder z plikiem `SKILL.md` to jeden skill, z katalogiem głównym
+  włącznie. Plik należy do najbliższego takiego folderu nad nim, więc skill zagnieżdżony
+  w innym jest osobny.
+- Foldery zaczynające się od kropki, takie jak `.claude`, nie są proponowane. Wtyczki
+  i ich hooki nie są czytane.
+- Każdy wybrany folder staje się **prywatnym** skillem z własnymi plikami, dokładnie
+  z pokazanego commita. Jeśli gałąź się od tego czasu przesunęła, najpierw spójrz
+  ponownie.
+- Nazwa, której organizacja już używa, powoduje odmowę, nigdy nadpisanie. Odmawiamy też
+  folderu z dowiązaniem symbolicznym lub submodułem oraz takiego, który przekracza
+  [limity pakietu](#importing-a-package) albo ma `SKILL.md` większy niż 256 KiB.
+
+Import wymaga `skills:create`. Pliki są zapisywane, nigdy uruchamiane, i nie jest
+instalowane nic, o co prosi repozytorium.
+
+### Dopóki podąża { #while-it-follows }
+
+GitHub jest jedynym autorem głównej linii połączonego skilla. Edycja, dodanie pliku,
+przywrócenie wersji, zastosowanie zmiany od agenta lub asystenta i przeniesienie forka
+do main są odrzucane. Aby zmienić go tutaj, utwórz [fork](#forks), który pozostaje
+edytowalny i nadrabia main jak zwykle, albo odłącz skill. Jego kategoria, udostępnianie
+i agenci pozostają twoje.
+
+Każda gałąź jest czytana raz dziennie, dla wszystkich skilli, które za nią podążają,
+a **Sprawdź teraz** czyta ją od razu. Aktualizację tworzy tylko zmiana instrukcji lub
+plików samego skilla; inny commit w repozytorium nie.
+
+Aktualizacja czeka na stronie skilla z każdym plikiem, który dodaje, zmienia lub usuwa,
+a tekst każdego jest porównany linia po linii. **Zatwierdź i opublikuj** czyni ją
+najnowszą wersją main, dokładnie dla przeczytanego commita. Gdy w trakcie czytania
+nowszy commit zmieni skill, zatwierdzenie jest odrzucane i widać nowszą aktualizację.
+Agenci na main dostają wersję od razu; przypięci agenci i forki zachowują swoją.
+
+Każda taka wersja zapisuje repozytorium, gałąź, folder i pełny commit, a **History**
+do niego linkuje. Zapis zostaje po odłączeniu skilla.
+
+### Samodzielne publikowanie aktualizacji tekstu { #publishing-text-updates-by-themselves }
+
+Domyślnie jest to wyłączone. Właściciel lub administrator, który może edytować skill,
+może włączyć **Publikuj aktualizacje tekstu automatycznie**. Wtedy aktualizacja trafia
+na żywo bez zatwierdzania, gdy wszystko, co dodaje, zmienia lub usuwa względem
+opublikowanej wersji, to widoczne pliki `.md` lub `.txt`. Skrypt, plik binarny, plik
+ukryty albo ukryte znaki w tekście sprawiają, że czeka cała aktualizacja.
+
+Każda taka publikacja ponownie sprawdza, czy osoba, która to włączyła, nadal jest
+właścicielem lub administratorem i nadal może edytować skill. Jeśli nie, publikowanie
+zostaje wstrzymane, a strona o tym mówi, dopóki ktoś uprawniony nie włączy go ponownie.
+
+### Gdy nie da się odczytać GitHuba { #when-github-cannot-be-read }
+
+Strona i lista podają powód: repozytorium zniknęło lub jest prywatne, zmieniło nazwę
+lub zostało zastąpione, brakuje gałęzi albo `SKILL.md` w folderze, skill zmienił nazwę
+albo jego pliki łamią regułę. Opublikowana wersja pozostaje bez zmian. Komunikat znika
+po następnym udanym sprawdzeniu. Sprawdzenie, na które GitHub nie odpowiedział, jest
+ponawiane w ciągu mniej więcej godziny.
+
+GitHub odpowiada na 60 żądań na godzinę z jednego adresu serwera bez konta, więc
+instalacja sprawdza do 15 gałęzi na godzinę, 360 dziennie. Na liście jest pierwszych
+200 skilli repozytorium. Prywatne repozytoria, inne hosty i łączenie istniejącego już
+skilla nie są obsługiwane.
+
+**Odłącz** zatrzymuje aktualizacje i oddaje ci main. Skill, jego wersje i używający go
+agenci pozostają.
+
+| Trasa | Co robi |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Wypisuje skille repozytorium; niczego nie tworzy |
+| `POST /api/v1/skills/github/import` | Importuje wybrane foldery (`paths`) z pokazanego `commit_sha`, wszystkie albo żaden |
+| `GET /api/v1/skills/{id}/github` | Za czym skill podąża, jak poszło ostatnie sprawdzenie i jaka aktualizacja czeka |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Jeden plik tej aktualizacji obok opublikowanego |
+| `POST /api/v1/skills/{id}/github/check` | Czyta GitHuba teraz |
+| `POST /api/v1/skills/{id}/github/publish` | Zatwierdza i publikuje aktualizację z `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Włącza lub wyłącza samodzielne publikowanie; klucz API może je tylko wyłączyć |
+| `DELETE /api/v1/skills/{id}/github` | Odłącza skill |
 
 ## Jak znaleźć skill w bibliotece { #finding-a-skill }
 
@@ -476,13 +559,14 @@ agent, bo nie zmierzyło żadnego z nich.
 
 Każda zapisana zmiana skilla tworzy nową wersję, a wersji nie zmienia się już
 potem. Tworzy ją edycja treści albo opisu, a także dodanie, zmiana lub usunięcie
-pliku, odświeżenie z biblioteki oraz zastosowana zmiana z workspace agenta albo od
-[asystenta authoringu](authoring.md#skills). Sama nowa kategoria jej nie tworzy, bo
+pliku, odświeżenie z biblioteki, zastosowana zmiana z workspace agenta albo od
+[asystenta authoringu](authoring.md#skills) oraz aktualizacja z
+[GitHuba](#following-github). Sama nowa kategoria jej nie tworzy, bo
 żaden agent jej nie czyta.
 
 **History** na stronie skilla pokazuje wersje od najnowszej. Przy każdej widać, co
 ją utworzyło (`backfill`, `created`, `edit`, `resources`, `library`, `workspace`,
-`improve`, `restore`, `catch_up` albo `from_fork`) i kiedy, a temu, kto może widzieć członków organizacji,
+`improve`, `restore`, `catch_up`, `from_fork` albo `github`) i kiedy, a temu, kto może widzieć członków organizacji,
 także kto ją zapisał. Wersja zachowuje swoje pliki takie, jakie były, więc
 późniejsza zmiana pliku nie zmienia wcześniejszej wersji.
 
@@ -821,11 +905,11 @@ agent — przestało jednak być jedynym sposobem na pozbycie się built-ina.
 
 Dodanie skilla do dostarczanej biblioteki albo do galerii to deploy.
 
-Alternatywa — import z URL-a gita — kosztuje ruch wychodzący z backendu, parser
-wycelowany w czyjeś repozytorium i obietnicę dotyczącą treści, której nikt tutaj
-nie przeczytał. Każdy katalog w `app/core/catalog/skills/` i
-`app/core/catalog/skill_gallery/` jest tą samą małą obietnicą, którą składa
-[katalog MCP](mcp.md#the-catalog): ktoś na to spojrzał.
+Organizacja, która chce cudzych skilli,
+[podąża za ich repozytorium](#following-github), a to, co przychodzi, czyta ktoś z niej
+samej. Te dwa zbiory trafiają do organizacji, w których nikt ich jeszcze nie czytał, więc
+każdy katalog w `app/core/catalog/skills/` i `app/core/catalog/skill_gallery/` jest tą
+samą małą obietnicą, którą składa [katalog MCP](mcp.md#the-catalog): ktoś na to spojrzał.
 
 ## Strona skilla { #a-skills-page }
 
@@ -1142,6 +1226,8 @@ aby usunąć przypisanie, albo przypisz inną wersję.
   czasie runa nic nie jest sprawdzane ponownie.
 - **Galeria** to siedemdziesiąt gotowych skilli według branż, instalowanych na
   życzenie — w odróżnieniu od wbudowanej biblioteki, która przychodzi sama.
+- Skill może **podążać** za folderem publicznego repozytorium na GitHubie. Jego
+  aktualizacje czekają, aż człowiek zatwierdzi dokładny commit.
 
 ### Propozycja nowego skilla { #proposing-a-new-skill }
 

@@ -7281,6 +7281,14 @@
       "flow-app-submit": {
         "title": "Ouvrez l’éditeur",
         "body": "Choisissez Nouvelle application. Le brouillon reste privé tant que vous ne le partagez pas."
+      },
+      "skills-github": {
+        "title": "Importer depuis GitHub",
+        "body": "Choisissez des skills dans un dépôt public. Elles continuent de le suivre : chaque changement y attend ici, avec ce qu’il modifie, jusqu’à ce que quelqu’un l’approuve."
+      },
+      "skill-github": {
+        "title": "Ce qu’elle suit sur GitHub",
+        "body": "Une skill liée tire son texte d’un dépôt public. Vérifiez maintenant, lisez ce qu’une mise à jour change et approuvez-la - ou dissociez la skill pour la modifier ici."
       }
     },
     "chooseLanguage": "Langue",
@@ -11060,7 +11068,8 @@
           "improve": "Améliorer",
           "restore": "Restaurée",
           "catch_up": "Rattrapée avec main",
-          "from_fork": "Reprise d’un fork"
+          "from_fork": "Reprise d’un fork",
+          "github": "Depuis GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · utilisée par 1 agent} other { · utilisée par # agents}}",
         "unknownAuthor": "Inconnu",
@@ -11340,6 +11349,73 @@
       "text": "Texte",
       "download": "Télécharger le fichier",
       "binaryHelp": "Les fichiers binaires restent intacts. Téléchargez ce fichier ou remplacez-le par un téléversement."
+    },
+    "github": {
+      "title": "GitHub",
+      "import": "Importer depuis GitHub",
+      "importHint": "Choisissez des skills dans un dépôt public. Chacune continue de suivre son dossier sur GitHub : un changement là-bas attend ici d’être approuvé. Rien du dépôt n’est exécuté.",
+      "repository": "Dépôt",
+      "branch": "Branche",
+      "defaultBranch": "Branche par défaut",
+      "find": "Chercher les skills",
+      "found": "{count, plural, =0 {Aucun dossier avec un SKILL.md} =1 {1 skill trouvée} other {# skills trouvées}}",
+      "foundMore": "Seules les {count} premières sont affichées.",
+      "root": "Racine du dépôt",
+      "files": "{count, plural, =1 {1 fichier} other {# fichiers}}, {size}",
+      "importedPrivate": "Les skills importées sont d’abord privées. Les skills existantes ne sont jamais écrasées.",
+      "importChosen": "{count, plural, =0 {Importer} =1 {Importer 1 skill} other {Importer # skills}}",
+      "imported": "{count, plural, =1 {Skill importée} other {# skills importées}}",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "check": "Vérifier maintenant",
+      "checked": "Dernière lecture le {when}",
+      "noUpdate": "Aucune mise à jour en attente.",
+      "keptAsIs": "La version publiée reste telle quelle.",
+      "locked": "Les instructions et les fichiers suivent {repository} sur GitHub : ils sont donc en lecture seule ici. Créez un fork pour les modifier, ou dissociez la skill sur sa page.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Mise à jour à relire",
+        "paused": "Publication automatique en pause",
+        "problem": "Échec de la vérification GitHub"
+      },
+      "problem": {
+        "not_found": "Le dépôt n’existe pas, ou il est privé.",
+        "moved": "Le dépôt a été renommé, déplacé ou remplacé.",
+        "branch_missing": "La branche n’existe plus.",
+        "skill_missing": "Le dossier n’a plus de SKILL.md.",
+        "skill_renamed": "SKILL.md donne un autre nom à la skill, et une skill ne peut pas être renommée.",
+        "invalid_skill": "SKILL.md ou un autre fichier ne respecte pas les règles d’une skill.",
+        "unsupported_files": "Le dossier contient un lien symbolique ou un sous-module.",
+        "too_large": "C’est plus grand que ce qu’une skill peut être.",
+        "rate_limited": "GitHub n’accepte plus de requêtes de ce serveur pour l’instant. La vérification sera répétée dans l’heure environ.",
+        "unavailable": "GitHub n’a pas donné de réponse exploitable. La vérification sera répétée dans l’heure environ.",
+        "name_taken": "L’organisation a déjà une skill de ce nom."
+      },
+      "update": {
+        "title": "Une mise à jour attend une approbation",
+        "publish": "Approuver et publier",
+        "reach": "Cela n’approuve que ce commit. Les agents qui suivent main le reçoivent aussitôt ; les agents épinglés et les forks gardent leur version.",
+        "waits": "Elle n’a pas été publiée automatiquement, car elle change plus que des fichiers .md et .txt visibles.",
+        "change": {
+          "added": "ajouté",
+          "changed": "modifié",
+          "removed": "supprimé"
+        },
+        "notComparable": "Trop volumineux ou pas du texte : impossible à comparer ici.",
+        "onGitHub": "L’ouvrir sur GitHub",
+        "emptyFile": "Le fichier est vide."
+      },
+      "auto": {
+        "label": "Publier automatiquement les mises à jour de texte",
+        "description": "Seulement une mise à jour dont chaque fichier modifié est un .md ou un .txt visible. Tout le reste attend une approbation.",
+        "paused": "En pause : la personne qui l’a activé ne peut plus publier la skill. Un propriétaire ou un administrateur peut le réactiver."
+      },
+      "unlink": {
+        "button": "Dissocier",
+        "title": "Dissocier de GitHub ?",
+        "description": "Les mises à jour depuis GitHub s’arrêtent et la skill devient modifiable ici. Ses versions, leurs commits et les agents qui l’utilisent restent. Elle ne peut pas être liée à nouveau ; importez-la à neuf pour cela.",
+        "done": "Dissociée de GitHub"
+      }
     }
   },
   "states": {

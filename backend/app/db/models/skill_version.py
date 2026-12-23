@@ -68,6 +68,8 @@ class SkillVersionSource(StrEnum):
     """A fork took main's changes in, and is based on main's newest version since."""
     FROM_FORK = "from_fork"
     """Main took a fork's changes in."""
+    GITHUB = "github"
+    """Imported from the public GitHub folder the skill follows; `origin` says which commit."""
 
 
 class ManifestEntry(TypedDict):
@@ -77,6 +79,15 @@ class ManifestEntry(TypedDict):
     description: str | None
     size_bytes: int
     encoding: NotRequired[ResourceEncoding]
+
+
+class VersionOrigin(TypedDict):
+    """The exact public commit and folder a version was imported from."""
+
+    repository: str
+    branch: str
+    path: str
+    commit_sha: str
 
 
 def _values(enum: type[StrEnum]) -> str:
@@ -201,6 +212,8 @@ class SkillVersion(Base):
         index=True,
     )
     library_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    origin: Mapped[VersionOrigin | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    """Where a `github` version came from, kept after the skill is unlinked."""
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -243,6 +256,9 @@ class SkillVersion(Base):
         CheckConstraint("number >= 1", name="ck_skill_version_number"),
         CheckConstraint(
             f"source IN ({_values(SkillVersionSource)})", name="ck_skill_version_source"
+        ),
+        CheckConstraint(
+            "(source = 'github') = (origin IS NOT NULL)", name="ck_skill_version_origin"
         ),
     )
 

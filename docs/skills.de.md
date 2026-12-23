@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "b4601284598c"
 ---
 
 # Skills { #skills }
@@ -68,6 +68,91 @@ Skripte, Dokumente, Bilder und binäre Vorlagen werden nur gespeichert. Der Impo
 Binärressourcen behalten exakte Bytes und Hashes durch Versionen, Pins, Wiederherstellung und portable Pakete. Öffne eine Binärressource zum Herunterladen; Base64 wird nie als bearbeitbarer Text angezeigt. Versionsdownloads prüfen den Zugriff auf die ausgewählte unveränderliche Version. Ein Workspace erhält deren Dateien als Bytes neben `SKILL.md`; fehlende erforderliche Ressourcen lassen die Vorbereitung scheitern. Spätere Skriptausführung benötigt separat konfigurierte Werkzeuge und Berechtigungen. Textvorschläge behalten Binärdateien; Änderungen erfolgen durch expliziten Upload.
 
 Forks und Checks behalten Frontmatter. Catch-up verbindet getrennte Änderungen, lehnt aber widersprüchliche Änderungen desselben Metadatenschlüssels ab. Löse sie vor einem erneuten Versuch ausdrücklich auf. Ein Downgrade verweigert das Verwerfen binärer Dateien oder erhaltener Metadaten.
+
+## Einem öffentlichen GitHub-Repository folgen { #following-github }
+
+**Skills → Von GitHub importieren** nimmt die Adresse eines öffentlichen Repositorys auf
+github.com und, wenn du einen nennst, einen Branch; sonst wird der Standard-Branch
+gelesen. Die Liste zeigt die gefundenen Skills mit Name, Beschreibung und Dateien und
+den Commit, bei dem sie gelesen wurden. Wähle die gewünschten aus: Nichts ist
+vorausgewählt, und ein später hinzugefügter Skill wird nicht von selbst importiert.
+
+- Jeder sichtbare Ordner mit einer `SKILL.md` ist ein Skill, das Wurzelverzeichnis
+  eingeschlossen. Eine Datei gehört zum nächsten solchen Ordner über ihr, ein in einem
+  anderen verschachtelter Skill ist also eigenständig.
+- Ordner mit führendem Punkt wie `.claude` werden nicht angeboten. Plugins und ihre
+  Hooks werden nicht gelesen.
+- Jeder gewählte Ordner wird ein **privater** Skill mit seinen eigenen Dateien, genau
+  beim gezeigten Commit. Hat sich der Branch seitdem bewegt, sieh zuerst erneut nach.
+- Ein Name, den die Organisation schon verwendet, wird abgelehnt, nie überschrieben.
+  Abgelehnt werden auch ein Ordner mit Symlink oder Submodul und einer über den
+  [Grenzen eines Pakets](#importing-a-package) oder mit einer `SKILL.md` über 256 KiB.
+
+Der Import braucht `skills:create`. Dateien werden gespeichert, nie ausgeführt, und
+nichts, was das Repository verlangt, wird installiert.
+
+### Solange er folgt { #while-it-follows }
+
+Nur GitHub schreibt die Hauptlinie eines verknüpften Skills. Ihn zu bearbeiten, eine
+Datei hinzuzufügen, eine Version wiederherzustellen, eine Änderung eines Agents oder des
+Assistenten anzuwenden und einen Fork zu main zu verschieben wird abgelehnt. Um ihn hier
+zu ändern, erstelle einen [Fork](#forks), der bearbeitbar bleibt und wie gewohnt
+aufholt, oder trenne den Skill. Kategorie, Freigabe und Agents bleiben deine Sache.
+
+Jeder Branch wird einmal am Tag gelesen, für alle Skills zusammen, die ihm folgen, und
+**Jetzt prüfen** liest ihn sofort. Nur eine Änderung an den Anweisungen oder Dateien des
+Skills selbst ergibt ein Update, ein anderer Commit im Repository nicht.
+
+Ein Update wartet auf der Seite des Skills mit jeder Datei, die es hinzufügt, ändert
+oder entfernt, und der Text jeder Datei wird Zeile für Zeile verglichen. **Freigeben und
+veröffentlichen** macht es zur neuesten Version von main, für genau den gelesenen
+Commit. Ändert ein neuerer Commit den Skill, während du liest, wird die Freigabe
+abgelehnt und das neuere Update gezeigt. Agents auf main bekommen die Version sofort;
+festgesetzte Agents und Forks behalten ihre.
+
+Jede so entstandene Version hält Repository, Branch, Ordner und vollständigen Commit
+fest, und **History** verlinkt darauf. Der Eintrag bleibt, nachdem der Skill getrennt
+wurde.
+
+### Text-Updates von selbst veröffentlichen { #publishing-text-updates-by-themselves }
+
+Das ist standardmäßig aus. Ein Owner oder Administrator, der den Skill bearbeiten darf,
+kann **Text-Updates automatisch veröffentlichen** einschalten. Dann geht ein Update ohne
+Freigabe live, wenn alles, was es seit der veröffentlichten Version hinzufügt, ändert
+oder entfernt, eine sichtbare `.md`- oder `.txt`-Datei ist. Ein Skript, eine
+Binärdatei, eine versteckte Datei oder versteckte Zeichen in einem Text lassen das ganze
+Update warten.
+
+Jede solche Veröffentlichung prüft erneut, ob die Person, die das eingeschaltet hat,
+noch Owner oder Administrator ist und den Skill noch bearbeiten darf. Wenn nicht,
+pausiert es und die Seite sagt das, bis jemand Berechtigtes es wieder einschaltet.
+
+### Wenn GitHub nicht gelesen werden kann { #when-github-cannot-be-read }
+
+Die Seite und die Liste nennen den Grund: Das Repository ist weg oder privat, wurde
+umbenannt oder ersetzt, der Branch oder die `SKILL.md` des Ordners fehlt, der Skill
+wurde umbenannt, oder seine Dateien verletzen eine Regel. Die veröffentlichte Version
+bleibt, wie sie ist. Die nächste gelungene Prüfung löscht die Meldung. Eine Prüfung, auf
+die GitHub nicht geantwortet hat, wird in etwa einer Stunde wiederholt.
+
+GitHub beantwortet ohne Konto 60 Anfragen pro Stunde für eine Serveradresse, eine
+Installation prüft deshalb bis zu 15 Branches pro Stunde, 360 am Tag. Aufgeführt werden
+die ersten 200 Skills eines Repositorys. Private Repositories, andere Hosts und das
+Verknüpfen eines schon vorhandenen Skills werden nicht unterstützt.
+
+**Trennen** beendet die Updates und gibt dir main zurück. Der Skill, seine Versionen und
+die Agents, die ihn verwenden, bleiben.
+
+| Route | Was sie tut |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Listet die Skills eines Repositorys; erstellt nichts |
+| `POST /api/v1/skills/github/import` | Importiert die gewählten Ordner (`paths`) beim gezeigten `commit_sha`, alle oder keinen |
+| `GET /api/v1/skills/{id}/github` | Wem der Skill folgt, wie die letzte Prüfung lief und welches Update wartet |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Eine Datei dieses Updates neben der veröffentlichten |
+| `POST /api/v1/skills/{id}/github/check` | Liest GitHub jetzt |
+| `POST /api/v1/skills/{id}/github/publish` | Gibt das Update bei `commit_sha` frei und veröffentlicht es |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Schaltet das Veröffentlichen von selbst ein oder aus; ein API-Schlüssel darf es nur ausschalten |
+| `DELETE /api/v1/skills/{id}/github` | Trennt den Skill |
 
 ## Einen Skill in der Bibliothek finden { #finding-a-skill }
 
@@ -515,12 +600,13 @@ Jede gespeicherte Änderung an einem Skill erzeugt eine neue Version, und eine
 Version wird danach nie mehr geändert. Eine Version entsteht beim Bearbeiten des
 Textes oder der Beschreibung, beim Hinzufügen, Ändern oder Entfernen einer Datei,
 bei einer Aktualisierung aus der Bibliothek und bei einer angewendeten Änderung aus
-dem Workspace eines Agents oder vom [Authoring-Assistenten](authoring.md#skills).
+dem Workspace eines Agents oder vom [Authoring-Assistenten](authoring.md#skills),
+ebenso bei einem Update von [GitHub](#following-github).
 Eine neue Kategorie allein erzeugt keine, weil kein Agent sie liest.
 
 **History** auf der Skill-Seite listet die Versionen, die neueste zuerst. Jede sagt,
 was sie erzeugt hat (`backfill`, `created`, `edit`, `resources`, `library`,
-`workspace`, `improve`, `restore`, `catch_up` oder `from_fork`) und wann, und wer sie gespeichert hat, für
+`workspace`, `improve`, `restore`, `catch_up`, `from_fork` oder `github`) und wann, und wer sie gespeichert hat, für
 alle, die die Mitglieder der Organisation sehen dürfen. Eine Version behält ihre
 Dateien, wie sie waren; eine spätere Änderung an einer Datei ändert keine frühere
 Version.
@@ -889,12 +975,11 @@ Weg, einen Built-in loszuwerden.
 Einen Skill zur mitgelieferten Bibliothek oder zur Gallery hinzuzufügen ist ein
 Deploy.
 
-Die Alternative — der Import von einer Git-URL — kostet ausgehenden
-Netzwerkverkehr vom Backend, einen Parser, der auf fremde Repositories gerichtet
-ist, und ein Versprechen über Inhalte, die hier niemand gelesen hat. Jeder Ordner
-in `app/core/catalog/skills/` und `app/core/catalog/skill_gallery/` ist dasselbe
-kleine Versprechen, das auch der [MCP-Katalog](mcp.md#the-catalog) gibt: jemand
-hat es sich angesehen.
+Eine Organisation, die fremde Skills will, [folgt deren Repository](#following-github),
+und jemand von ihr liest, was ankommt. Diese beiden erreichen Organisationen, in denen
+sie noch niemand gelesen hat, deshalb ist jeder Ordner in `app/core/catalog/skills/` und
+`app/core/catalog/skill_gallery/` dasselbe kleine Versprechen, das auch der
+[MCP-Katalog](mcp.md#the-catalog) gibt: jemand hat es sich angesehen.
 
 ## Die Seite eines Skills { #a-skills-page }
 
@@ -1238,6 +1323,8 @@ die Bindung zu entfernen, oder binden Sie eine andere Version.
   muss ihn also sehen können — und zur Laufzeit wird nichts erneut geprüft.
 - Die **Gallery** sind siebzig fertige Skills nach Branche, auf Anfrage
   installiert — anders als die mitgelieferte Bibliothek, die von allein ankommt.
+- Ein Skill kann einem Ordner eines öffentlichen GitHub-Repositorys **folgen**. Seine
+  Updates warten, bis ein Mensch genau diesen Commit freigibt.
 
 ### Einen neuen Skill vorschlagen { #proposing-a-new-skill }
 

@@ -9941,6 +9941,14 @@
       "flow-app-submit": {
         "title": "Otwórz edytor",
         "body": "Wybierz Nowa aplikacja. Szkic pozostanie prywatny, dopóki go nie udostępnisz."
+      },
+      "skills-github": {
+        "title": "Importuj z GitHuba",
+        "body": "Wybierz skille z publicznego repozytorium. Nadal za nim podążają: każda zmiana tam czeka tutaj, razem z tym, co zmienia, aż ktoś ją zatwierdzi."
+      },
+      "skill-github": {
+        "title": "Za czym podąża na GitHubie",
+        "body": "Połączony skill bierze treść z publicznego repozytorium. Sprawdź teraz, przeczytaj, co zmienia aktualizacja, i ją zatwierdź - albo odłącz skill, aby edytować go tutaj."
       }
     },
     "chooseLanguage": "Język",
@@ -10445,7 +10453,8 @@
           "improve": "Poprawianie",
           "restore": "Przywrócona",
           "catch_up": "Nadrobiono main",
-          "from_fork": "Przeniesiono z forka"
+          "from_fork": "Przeniesiono z forka",
+          "github": "Z GitHuba"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} one { · używa # agent} few { · używa # agentów} many { · używa # agentów} other { · używa # agenta}}",
         "unknownAuthor": "Nieznany",
@@ -10726,7 +10735,74 @@
       "download": "Pobierz plik",
       "binaryHelp": "Pliki binarne zachowujemy bez zmian. Pobierz plik lub zastąp go przesłanym plikiem."
     },
-    "savingReachesEveryAgent": "Zapis dosięga każdego związanego z tym skillem agenta przy jego następnym runie. Nie ma wersji roboczej ani kroku publikacji."
+    "savingReachesEveryAgent": "Zapis dosięga każdego związanego z tym skillem agenta przy jego następnym runie. Nie ma wersji roboczej ani kroku publikacji.",
+    "github": {
+      "title": "GitHub",
+      "import": "Importuj z GitHuba",
+      "importHint": "Wybierz skille z publicznego repozytorium. Każdy nadal podąża za swoim folderem na GitHubie: zmiana tam czeka tutaj na zatwierdzenie. Nic z repozytorium nie jest uruchamiane.",
+      "repository": "Repozytorium",
+      "branch": "Gałąź",
+      "defaultBranch": "Gałąź domyślna",
+      "find": "Znajdź skille",
+      "found": "{count, plural, =0 {Brak folderu z plikiem SKILL.md} =1 {Znaleziono 1 skill} one {Znaleziono # skill} few {Znaleziono # skille} many {Znaleziono # skilli} other {Znaleziono # skilla}}",
+      "foundMore": "Na liście są tylko pierwsze {count}.",
+      "root": "Katalog główny repozytorium",
+      "files": "{count, plural, =1 {1 plik} one {# plik} few {# pliki} many {# plików} other {# pliku}}, {size}",
+      "importedPrivate": "Zaimportowane skille są na początku prywatne. Istniejące skille nigdy nie są nadpisywane.",
+      "importChosen": "{count, plural, =0 {Importuj} =1 {Importuj 1 skill} one {Importuj # skill} few {Importuj # skille} many {Importuj # skilli} other {Importuj # skilla}}",
+      "imported": "{count, plural, =1 {Zaimportowano skill} one {Zaimportowano # skill} few {Zaimportowano # skille} many {Zaimportowano # skilli} other {Zaimportowano # skilla}}",
+      "cancel": "Anuluj",
+      "retry": "Ponów",
+      "check": "Sprawdź teraz",
+      "checked": "Ostatni odczyt: {when}",
+      "noUpdate": "Żadna aktualizacja nie czeka.",
+      "keptAsIs": "Opublikowana wersja pozostaje bez zmian.",
+      "locked": "Instrukcje i pliki podążają za {repository} na GitHubie, więc tutaj są tylko do odczytu. Utwórz fork, aby je zmienić, albo odłącz skill na jego stronie.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Aktualizacja do przejrzenia",
+        "paused": "Automatyczna publikacja wstrzymana",
+        "problem": "Sprawdzanie GitHuba nie powiodło się"
+      },
+      "problem": {
+        "not_found": "Repozytorium nie istnieje albo jest prywatne.",
+        "moved": "Repozytorium zmieniło nazwę, zostało przeniesione albo zastąpione.",
+        "branch_missing": "Gałąź już nie istnieje.",
+        "skill_missing": "W folderze nie ma już pliku SKILL.md.",
+        "skill_renamed": "SKILL.md nadaje skillowi inną nazwę, a nazwy skilla nie można zmienić.",
+        "invalid_skill": "SKILL.md lub inny plik łamie reguły obowiązujące skille.",
+        "unsupported_files": "Folder zawiera dowiązanie symboliczne albo submoduł.",
+        "too_large": "To więcej, niż może mieć skill.",
+        "rate_limited": "GitHub na razie nie przyjmuje więcej żądań z tego serwera. Sprawdzenie zostanie powtórzone w ciągu mniej więcej godziny.",
+        "unavailable": "GitHub nie dał użytecznej odpowiedzi. Sprawdzenie zostanie powtórzone w ciągu mniej więcej godziny.",
+        "name_taken": "Organizacja ma już skill o tej nazwie."
+      },
+      "update": {
+        "title": "Aktualizacja czeka na zatwierdzenie",
+        "publish": "Zatwierdź i opublikuj",
+        "reach": "Zatwierdza to tylko ten commit. Agenci podążający za main dostają go od razu; przypięci agenci i forki zachowują swoją wersję.",
+        "waits": "Nie opublikowano jej automatycznie, bo zmienia coś więcej niż widoczne pliki .md i .txt.",
+        "change": {
+          "added": "dodany",
+          "changed": "zmieniony",
+          "removed": "usunięty"
+        },
+        "notComparable": "Za duży albo nie jest tekstem, więc nie da się go tu porównać.",
+        "onGitHub": "Otwórz na GitHubie",
+        "emptyFile": "Plik jest pusty."
+      },
+      "auto": {
+        "label": "Publikuj aktualizacje tekstu automatycznie",
+        "description": "Tylko aktualizację, w której każdy zmieniony plik to widoczny .md lub .txt. Wszystko inne czeka na zatwierdzenie.",
+        "paused": "Wstrzymano: osoba, która to włączyła, nie może już publikować skilla. Właściciel lub administrator może to włączyć ponownie."
+      },
+      "unlink": {
+        "button": "Odłącz",
+        "title": "Odłączyć od GitHuba?",
+        "description": "Aktualizacje z GitHuba ustają, a skill można edytować tutaj. Jego wersje, ich commity i używający go agenci pozostają. Nie można go połączyć ponownie; w tym celu zaimportuj go od nowa.",
+        "done": "Odłączono od GitHuba"
+      }
+    }
   },
   "settingsSaveBar": {
     "unsaved": "Niezapisane zmiany",

@@ -463,6 +463,23 @@ CALLS: tuple[Call, ...] = (
         upload=True,
         upload_field="files",
     ),
+    Call(
+        "POST",
+        "/skills/github/preview",
+        Perm.SKILLS_CREATE,
+        body={"repository": "octo/skills"},
+    ),
+    Call(
+        "POST",
+        "/skills/github/import",
+        Perm.SKILLS_CREATE,
+        body={
+            "repository": "octo/skills",
+            "branch": "main",
+            "commit_sha": "a" * 40,
+            "paths": ["review"],
+        },
+    ),
     Call("GET", "/skills", Perm.SKILLS_VIEW),
     Call("GET", "/skills/sections", Perm.SKILLS_VIEW, query="?arrange=agent"),
     Call("GET", "/skills/gallery", Perm.SKILLS_VIEW),

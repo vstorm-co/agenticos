@@ -1,5 +1,5 @@
 ---
-source_sha: "052875c86abc"
+source_sha: "05db94f4941f"
 ---
 
 # Protección de datos { #data-protection }
@@ -265,6 +265,7 @@ miembros.
 | Un servidor de OCR | Páginas renderizadas de un documento | Una colección cuyo `pdf_parser` sea `liteparse` **y** cuyo `ocr_endpoint_id` nombre una conexión de servicio; sin ella, el OCR se ejecuta en el worker | El host que registró la organización — normalmente el suyo; la plataforma no limita las conexiones a direcciones privadas, así que verifica cada una |
 | Un modelo de descripción de imágenes | Las imágenes dentro de los documentos | El `image_description_model` de una colección | La de ese provider de modelos |
 | Investigación web | La consulta del agente y, para Keenable, el objetivo opcional de la búsqueda | `web_research.method` en el spec: `duckduckgo` (sin clave), `tavily`, `brave`, `exa` o `keenable` (un secreto `search` cada uno), o `native`, donde busca el provider del modelo de chat | La del proveedor de búsqueda, o la del provider del modelo |
+| GitHub, para los skills que [siguen un repositorio público](skills.md#following-github) | Los nombres del repositorio, la rama y los archivos, pedidos desde la dirección del servidor; nada sobre la organización ni su gente | Una persona con `skills:create` que importa un skill de GitHub, y luego una vez al día hasta que se desvincula | `api.github.com` y `raw.githubusercontent.com`, los de GitHub |
 | Web fetch y el navegador web | La URL; para el navegador, lo que escribe en los sitios que abre | La capability en el spec; el navegador necesita además un endpoint CDP en `BROWSER_CDP_ALLOWED_HOSTS`, vacía por defecto | El sitio consultado; el host del navegador y los sitios que abre |
 | Proxy del navegador o navegador alojado de un agent | Todo lo que el navegador carga y envía, como lo haría el navegador del despliegue - páginas, contenido de formularios, cookies, inicios de sesión - más el registro propio del proxy o del servicio | `browser_use.connection` en el spec (#2130); `built_in` por defecto | El proxy o el servicio de navegador alojado (Browserbase, Steel u otro), bajo el contrato propio de la organización |
 | Los pasos del navegador web | Cada paso de un recorrido va al propio modelo del agente: la URL de la página, su título, las etiquetas de los elementos visibles y hasta 4.000 caracteres de su texto visible, más una captura con `vision` activado — que puede ser el contenido de un sistema interno. Lo que contiene un campo no se repite: la tabla de elementos solo dice que el campo está relleno | La capability `browser_use` en el spec | El proveedor del modelo del agente, como en la conversación |

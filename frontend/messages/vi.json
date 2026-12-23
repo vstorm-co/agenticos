@@ -7586,6 +7586,14 @@
       "flow-app-submit": {
         "title": "Mở trình chỉnh sửa",
         "body": "Chọn Ứng dụng mới. Bản nháp vẫn riêng tư cho đến khi bạn chia sẻ."
+      },
+      "skills-github": {
+        "title": "Nhập từ GitHub",
+        "body": "Chọn skill từ một repository công khai. Chúng tiếp tục theo repository đó: mỗi thay đổi ở đó chờ ở đây, kèm những gì nó thay đổi, cho đến khi có người phê duyệt."
+      },
+      "skill-github": {
+        "title": "Skill theo gì trên GitHub",
+        "body": "Skill đã liên kết lấy nội dung từ một repository công khai. Hãy kiểm tra ngay, đọc xem bản cập nhật thay đổi gì rồi phê duyệt - hoặc huỷ liên kết skill để chỉnh sửa tại đây."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -11602,7 +11610,8 @@
           "improve": "Cải thiện",
           "restore": "Đã khôi phục",
           "catch_up": "Đã đồng bộ với main",
-          "from_fork": "Chuyển từ fork sang"
+          "from_fork": "Chuyển từ fork sang",
+          "github": "Từ GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · được 1 agent dùng} other { · được # agent dùng}}",
         "unknownAuthor": "Không rõ",
@@ -11883,7 +11892,74 @@
       "download": "Tải tệp xuống",
       "binaryHelp": "Tệp nhị phân được giữ nguyên từng byte. Tải tệp này xuống hoặc tải lên tệp thay thế."
     },
-    "savingReachesEveryAgent": "Tiết kiệm đến từng đặc vụ gắn liền với kỹ năng này trong lần chạy tiếp theo. không có bản nháp và không có bước xuất bản."
+    "savingReachesEveryAgent": "Tiết kiệm đến từng đặc vụ gắn liền với kỹ năng này trong lần chạy tiếp theo. không có bản nháp và không có bước xuất bản.",
+    "github": {
+      "title": "GitHub",
+      "import": "Nhập từ GitHub",
+      "importHint": "Chọn skill từ một repository công khai. Mỗi skill tiếp tục theo thư mục của nó trên GitHub: thay đổi ở đó sẽ chờ phê duyệt ở đây. Không có gì trong repository được chạy.",
+      "repository": "Repository",
+      "branch": "Nhánh",
+      "defaultBranch": "Nhánh mặc định",
+      "find": "Tìm skill",
+      "found": "{count, plural, =0 {Không có thư mục nào chứa SKILL.md} =1 {Tìm thấy 1 skill} other {Tìm thấy # skill}}",
+      "foundMore": "Chỉ liệt kê {count} mục đầu tiên.",
+      "root": "Thư mục gốc của repository",
+      "files": "{count, plural, =1 {1 tệp} other {# tệp}}, {size}",
+      "importedPrivate": "Skill được nhập ban đầu ở chế độ riêng tư. Skill hiện có không bao giờ bị ghi đè.",
+      "importChosen": "{count, plural, =0 {Nhập} =1 {Nhập 1 skill} other {Nhập # skill}}",
+      "imported": "{count, plural, =1 {Đã nhập skill} other {Đã nhập # skill}}",
+      "cancel": "Huỷ",
+      "retry": "Thử lại",
+      "check": "Kiểm tra ngay",
+      "checked": "Đọc lần cuối vào {when}",
+      "noUpdate": "Không có bản cập nhật nào đang chờ.",
+      "keptAsIs": "Phiên bản đã xuất bản vẫn giữ nguyên.",
+      "locked": "Hướng dẫn và tệp theo {repository} trên GitHub, nên ở đây chỉ đọc được. Hãy tạo fork để thay đổi chúng, hoặc huỷ liên kết skill trên trang của nó.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Có bản cập nhật cần xem xét",
+        "paused": "Đã tạm dừng tự động xuất bản",
+        "problem": "Kiểm tra GitHub thất bại"
+      },
+      "problem": {
+        "not_found": "Repository không tồn tại hoặc ở chế độ riêng tư.",
+        "moved": "Repository đã được đổi tên, di chuyển hoặc thay thế.",
+        "branch_missing": "Nhánh không còn tồn tại.",
+        "skill_missing": "Thư mục không còn SKILL.md.",
+        "skill_renamed": "SKILL.md đặt tên khác cho skill, mà skill thì không thể đổi tên.",
+        "invalid_skill": "SKILL.md hoặc một tệp khác vi phạm quy tắc của skill.",
+        "unsupported_files": "Thư mục chứa liên kết tượng trưng hoặc submodule.",
+        "too_large": "Mục này lớn hơn mức cho phép của một skill.",
+        "rate_limited": "GitHub tạm thời không nhận thêm yêu cầu từ máy chủ này. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "unavailable": "GitHub không trả về câu trả lời dùng được. Việc kiểm tra sẽ được lặp lại trong khoảng một giờ.",
+        "name_taken": "Tổ chức đã có một skill mang tên này."
+      },
+      "update": {
+        "title": "Một bản cập nhật đang chờ phê duyệt",
+        "publish": "Phê duyệt và xuất bản",
+        "reach": "Thao tác này chỉ phê duyệt commit này. Các agent theo main nhận ngay; các agent đã ghim và fork giữ nguyên phiên bản của mình.",
+        "waits": "Bản này không được tự động xuất bản vì nó thay đổi nhiều hơn các tệp .md và .txt hiển thị.",
+        "change": {
+          "added": "đã thêm",
+          "changed": "đã thay đổi",
+          "removed": "đã xoá"
+        },
+        "notComparable": "Quá lớn hoặc không phải văn bản nên không so sánh được ở đây.",
+        "onGitHub": "Mở trên GitHub",
+        "emptyFile": "Tệp trống."
+      },
+      "auto": {
+        "label": "Tự động xuất bản các bản cập nhật văn bản",
+        "description": "Chỉ bản cập nhật mà mọi tệp thay đổi đều là .md hoặc .txt hiển thị. Mọi thứ khác chờ phê duyệt.",
+        "paused": "Đã tạm dừng: người bật tính năng này không còn quyền xuất bản skill. Chủ sở hữu hoặc quản trị viên có thể bật lại."
+      },
+      "unlink": {
+        "button": "Huỷ liên kết",
+        "title": "Huỷ liên kết khỏi GitHub?",
+        "description": "Các bản cập nhật từ GitHub sẽ dừng và skill có thể chỉnh sửa tại đây. Các phiên bản, commit của chúng và các agent dùng skill vẫn giữ nguyên. Không thể liên kết lại; muốn vậy hãy nhập lại từ đầu.",
+        "done": "Đã huỷ liên kết khỏi GitHub"
+      }
+    }
   },
   "states": {
     "loading": "Đang tải"

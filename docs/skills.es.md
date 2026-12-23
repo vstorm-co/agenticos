@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "b4601284598c"
 ---
 
 # Skills { #skills }
@@ -68,6 +68,90 @@ Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Impo
 Los recursos binarios conservan bytes y hashes exactos en versiones, pins, restauraciones y paquetes portables. Ábrelos para descargarlos; base64 nunca aparece como texto editable. Cada descarga comprueba acceso a la versión inmutable seleccionada. El workspace recibe sus recursos como bytes junto a `SKILL.md`; la ausencia de un recurso obligatorio hace fallar la preparación. Ejecutar un script después requiere herramientas y permisos configurados por separado. Las propuestas de texto conservan binarios; se modifican mediante una carga explícita.
 
 Forks y Checks conservan frontmatter. Catch-up combina cambios separados, pero rechaza conflictos sobre la misma clave en lugar de adivinar. Resuélvelos explícitamente antes de reintentar. El downgrade rechaza descartar archivos binarios o metadatos conservados.
+
+## Seguir un repositorio público de GitHub { #following-github }
+
+**Skills → Import from GitHub** recibe la dirección de un repositorio público de
+github.com y, si la indicas, una rama; si no, lee la rama por defecto. Lista los skills
+que encuentra con su nombre, descripción y archivos, y el commit en el que los leyó.
+Elige los que quieras: nada viene elegido, y un skill añadido más tarde al repositorio no
+se importa solo.
+
+- Cada carpeta visible con un `SKILL.md` es un skill, incluida la raíz. Un archivo
+  pertenece a la carpeta de ese tipo más cercana por encima, así que un skill anidado en
+  otro es independiente.
+- Las carpetas que empiezan por punto, como `.claude`, no se ofrecen. Los plugins y sus
+  hooks no se leen.
+- Cada carpeta elegida se convierte en un skill **privado** con sus propios archivos, en
+  el commit exacto que se mostró. Si la rama se ha movido desde entonces, vuelve a
+  mirar primero.
+- Un nombre que la organización ya usa se rechaza, nunca se sobrescribe. También se
+  rechaza una carpeta con un enlace simbólico o un submódulo, y una que supere los
+  [límites de un paquete](#importing-a-package) o tenga un `SKILL.md` de más de 256 KiB.
+
+Importar requiere `skills:create`. Los archivos se guardan, nunca se ejecutan, y no se
+instala nada de lo que pida el repositorio.
+
+### Mientras lo sigue { #while-it-follows }
+
+GitHub es el único que escribe la línea main de un skill vinculado. Se rechaza editarlo,
+añadir un archivo, restaurar una versión, aplicar un cambio de un agent o del asistente y
+llevar un fork a main. Para cambiarlo aquí, crea un [fork](#forks), que sigue siendo
+editable y se pone al día como siempre, o desvincula el skill. Su categoría, con quién se
+comparte y sus agents siguen siendo cosa tuya.
+
+Cada rama se lee una vez al día, para todos los skills que la siguen a la vez, y **Check
+now** la lee en el momento. Solo un cambio en las instrucciones o los archivos del propio
+skill produce una actualización; otro commit del repositorio, no.
+
+Una actualización espera en la página del skill con cada archivo que añade, cambia o
+elimina, y el texto de cada uno comparado línea a línea. **Approve and publish** la
+convierte en la versión más nueva de main, para el commit exacto que leíste. Si un commit
+más nuevo cambia el skill mientras lees, la aprobación se rechaza y se muestra la
+actualización más nueva. Los agents en main reciben la versión al momento; los agents
+fijados y los forks conservan la suya.
+
+Cada versión hecha así guarda el repositorio, la rama, la carpeta y el commit completo, y
+**History** enlaza a él. El registro se conserva tras desvincular el skill.
+
+### Publicar solas las actualizaciones de texto { #publishing-text-updates-by-themselves }
+
+Está desactivado por defecto. Un propietario o administrador que pueda editar el skill
+puede activar **Publish text updates automatically**. Entonces una actualización se
+publica sin aprobación cuando todo lo que añade, cambia o elimina respecto a la versión
+publicada es un archivo `.md` o `.txt` visible. Un script, un binario, un archivo oculto
+o caracteres ocultos en un texto hacen esperar a la actualización entera.
+
+Cada publicación de este tipo vuelve a comprobar que quien lo activó sigue siendo
+propietario o administrador y aún puede editar el skill. Si no, se pausa y la página lo
+dice, hasta que alguien que pueda lo active de nuevo.
+
+### Cuando no se puede leer GitHub { #when-github-cannot-be-read }
+
+La página y la lista dicen por qué: el repositorio ya no está o es privado, cambió de
+nombre o fue sustituido, falta la rama o el `SKILL.md` de la carpeta, el skill cambió de
+nombre o sus archivos incumplen una regla. La versión publicada se queda como está. La
+siguiente comprobación con éxito borra el mensaje. Una comprobación a la que GitHub no
+respondió se repite en una hora aproximadamente.
+
+GitHub responde a 60 solicitudes por hora para una dirección de servidor sin cuenta, así
+que una instalación comprueba hasta 15 ramas por hora, 360 al día. Se listan los primeros
+200 skills de un repositorio. No se admiten repositorios privados, otros hosts ni
+vincular un skill que ya existe.
+
+**Unlink** detiene las actualizaciones y te devuelve main. El skill, sus versiones y los
+agents que lo usan se quedan.
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /api/v1/skills/github/preview` | Lista los skills de un repositorio; no crea nada |
+| `POST /api/v1/skills/github/import` | Importa las carpetas elegidas (`paths`) en el `commit_sha` mostrado, todas o ninguna |
+| `GET /api/v1/skills/{id}/github` | Qué sigue el skill, cómo fue la última comprobación y la actualización que espera |
+| `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Un archivo de esa actualización junto al publicado |
+| `POST /api/v1/skills/{id}/github/check` | Lee GitHub ahora |
+| `POST /api/v1/skills/{id}/github/publish` | Aprueba y publica la actualización en `commit_sha` |
+| `PUT /api/v1/skills/{id}/github/auto-publish` | Activa o desactiva la publicación automática; una clave de API solo puede desactivarla |
+| `DELETE /api/v1/skills/{id}/github` | Desvincula el skill |
 
 ## Encontrar un skill en la biblioteca { #finding-a-skill }
 
@@ -491,14 +575,15 @@ midió ninguna de las dos cosas.
 
 Cada cambio guardado en un skill crea una versión nueva, y una versión no se
 modifica nunca después. La crea editar el texto o la descripción, y también añadir,
-cambiar o quitar un archivo, una actualización desde la biblioteca y un cambio
+cambiar o quitar un archivo, una actualización desde la biblioteca, un cambio
 aplicado desde el workspace de un agent o desde el
-[asistente de authoring](authoring.md#skills). Una categoría nueva por sí sola no
+[asistente de authoring](authoring.md#skills) y una actualización de
+[GitHub](#following-github). Una categoría nueva por sí sola no
 la crea, porque ningún agent la lee.
 
 **History**, en la página del skill, lista las versiones de la más nueva a la más
 antigua. Cada una dice qué la creó (`backfill`, `created`, `edit`, `resources`,
-`library`, `workspace`, `improve`, `restore`, `catch_up` o `from_fork`) y cuándo, y quién la guardó a quien
+`library`, `workspace`, `improve`, `restore`, `catch_up`, `from_fork` o `github`) y cuándo, y quién la guardó a quien
 puede ver a los miembros de la organización. Una versión conserva sus archivos tal
 como estaban, así que cambiar un archivo después no cambia una versión anterior.
 
@@ -841,11 +926,11 @@ built-in.
 
 Añadir un skill a la biblioteca distribuida o a la galería es un deploy.
 
-La alternativa — importar desde una URL de git — cuesta red saliente desde el
-backend, un parser apuntando al repositorio de otra persona y una promesa sobre
-un contenido que nadie aquí ha leído. Cada carpeta de
-`app/core/catalog/skills/` y `app/core/catalog/skill_gallery/` es la misma
-pequeña promesa que hace el [catálogo MCP](mcp.md#the-catalog): alguien lo miró.
+Una organización que quiere skills ajenos [sigue su repositorio](#following-github), y
+alguien de ella lee lo que llega. Estos dos conjuntos llegan a organizaciones donde nadie
+los ha leído todavía, así que cada carpeta de `app/core/catalog/skills/` y
+`app/core/catalog/skill_gallery/` es la misma pequeña promesa que hace el
+[catálogo MCP](mcp.md#the-catalog): alguien lo miró.
 
 ## La página de un skill { #a-skills-page }
 
@@ -1171,6 +1256,8 @@ nuevo para quitar el vínculo, o vincula otra versión.
   no se vuelve a comprobar nada en tiempo de ejecución.
 - La **galería** son setenta skills listos para usar por sector, instalados a
   petición — a diferencia de la biblioteca incluida, que llega sola.
+- Un skill puede **seguir** una carpeta de un repositorio público de GitHub. Sus
+  actualizaciones esperan a que una persona apruebe el commit exacto.
 
 ### Proponer un skill nuevo { #proposing-a-new-skill }
 

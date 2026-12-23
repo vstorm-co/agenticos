@@ -94,6 +94,9 @@ export function SkillPageHeader({
   const { can } = usePermissions();
   // Improving and merging read the line's runs, so they are an editor's who may read them.
   const merger = skill.can_edit === true && can(Perm.runsView);
+  // GitHub is the only writer of a main that follows it; a fork is edited as any other.
+  const followed = Boolean(skill.github);
+  const locked = followed && line === null;
   return (
     <PageHeader
       title={<span className="md:font-mono">{skill.name}</span>}
@@ -114,6 +117,7 @@ export function SkillPageHeader({
       }
       menu={[
         merger &&
+          !followed &&
           merges?.toMain && {
             kind: "link",
             label: t("toMain", { name: merges.fork }),
@@ -121,6 +125,7 @@ export function SkillPageHeader({
             href: merges.toMain,
           },
         merger &&
+          !followed &&
           merges?.empty && {
             kind: "item",
             label: t("toMain", { name: merges.fork }),
@@ -157,7 +162,7 @@ export function SkillPageHeader({
                 </Link>
               </Button>
             )}
-            {merger && (
+            {merger && !locked && (
               <Button variant="outline" asChild data-tour="skill-improve">
                 <Link href={improveHref}>
                   <Sparkles className="h-4 w-4" aria-hidden />
@@ -187,7 +192,7 @@ export function SkillPageHeader({
         <Button data-tour="skill-edit" loading={opening} onClick={onEdit}>
           <Pencil className="h-4 w-4" aria-hidden />
           <span className="max-md:sr-only">
-            {skill.can_edit
+            {skill.can_edit && !locked
               ? line === null
                 ? t("editSkill")
                 : t("editFork", { name: line })

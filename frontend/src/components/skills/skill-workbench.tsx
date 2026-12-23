@@ -54,6 +54,11 @@ interface SkillWorkbenchProps {
    * category - shared with main - stay read-only.
    */
   fork?: boolean;
+  /**
+   * The GitHub repository main follows: its text and files are read-only here, while
+   * the category, who may see it and deleting it stay the organization's.
+   */
+  followed?: string;
   onSave: (edit: SkillEdit) => Promise<boolean | void>;
   /** A file was written: each such write is a new version the next save builds on. */
   onFilesWritten: () => void;
@@ -86,6 +91,7 @@ export function SkillWorkbench({
   categorySuggestions = [],
   saveWarning,
   fork = false,
+  followed,
   onSave,
   onFilesWritten,
   onCancel,
@@ -95,6 +101,7 @@ export function SkillWorkbench({
   const t = useTranslations("skills");
   const phone = usePhoneLayout();
   const common = useTranslations("common");
+  const writes = canEdit && followed === undefined;
   const { addResource, saveResource, removeResource, uploadResources } = useSkill(skill.id);
 
   const [description, setDescription] = useState(skill.description);
@@ -209,7 +216,7 @@ export function SkillWorkbench({
             id="skill-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            readOnly={!canEdit}
+            readOnly={!writes}
           />
         </div>
         <div className="w-full shrink-0 space-y-1.5 md:w-56">
@@ -236,7 +243,7 @@ export function SkillWorkbench({
             !filesOpen && "max-md:hidden",
           )}
         >
-          {canEdit && !fork && (
+          {writes && !fork && (
             // One row of three, above the tree: stacked below it they wrapped
             // onto two lines and read as an afterthought under a tall empty box.
             <div className="grid grid-cols-3 gap-1">
@@ -315,7 +322,7 @@ export function SkillWorkbench({
               key={selected.id}
               skillId={skill.id}
               resource={selected}
-              canEdit={canEdit && !fork}
+              canEdit={writes && !fork}
               busy={saveResource.isPending}
               onSave={async (body) => {
                 await saveResource.mutateAsync({ id: selected.id, content: body });
@@ -336,14 +343,19 @@ export function SkillWorkbench({
               name={BODY}
               label={t("instructions")}
               content={content}
-              canEdit={canEdit}
+              canEdit={writes}
               onChange={setContent}
             />
           )}
         </div>
       </div>
 
-      {changed && (
+      {followed !== undefined && (
+        <p role="note" className="text-muted-foreground text-sm">
+          {t("github.locked", { repository: followed })}
+        </p>
+      )}
+      {changed && followed === undefined && (
         <Alert variant="warning">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>{saveWarning}</AlertDescription>

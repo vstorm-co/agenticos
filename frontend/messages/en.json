@@ -7625,6 +7625,14 @@
       "flow-app-submit": {
         "title": "Open the editor",
         "body": "Choose New app. Your draft stays private until you share it."
+      },
+      "skills-github": {
+        "title": "Import from GitHub",
+        "body": "Choose skills from a public repository. They keep following it: each change there waits here, with what it changes, until somebody approves it."
+      },
+      "skill-github": {
+        "title": "What it follows on GitHub",
+        "body": "A linked skill takes its text from a public repository. Check now, read what an update changes, and approve it - or unlink the skill to edit it here."
       }
     },
     "chooseLanguage": "Language",
@@ -11641,7 +11649,8 @@
           "improve": "Improve",
           "restore": "Restored",
           "catch_up": "Caught up with main",
-          "from_fork": "Moved in from a fork"
+          "from_fork": "Moved in from a fork",
+          "github": "From GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · used by 1 agent} other { · used by # agents}}",
         "unknownAuthor": "Unknown",
@@ -11922,7 +11931,74 @@
       "download": "Download file",
       "binaryHelp": "Binary files are preserved exactly. Download this file or replace it with an upload."
     },
-    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step."
+    "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step.",
+    "github": {
+      "title": "GitHub",
+      "import": "Import from GitHub",
+      "importHint": "Choose skills from a public repository. Each one keeps following its folder on GitHub: a change there waits for approval here. Nothing in the repository is run.",
+      "repository": "Repository",
+      "branch": "Branch",
+      "defaultBranch": "Default branch",
+      "find": "Find skills",
+      "found": "{count, plural, =0 {No folder with a SKILL.md} =1 {1 skill found} other {# skills found}}",
+      "foundMore": "Only the first {count} are listed.",
+      "root": "Repository root",
+      "files": "{count, plural, =1 {1 file} other {# files}}, {size}",
+      "importedPrivate": "Imported skills start private. Existing skills are never overwritten.",
+      "importChosen": "{count, plural, =0 {Import} =1 {Import 1 skill} other {Import # skills}}",
+      "imported": "{count, plural, =1 {Skill imported} other {# skills imported}}",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "check": "Check now",
+      "checked": "Last read on {when}",
+      "noUpdate": "No update is waiting.",
+      "keptAsIs": "The published version stays as it is.",
+      "locked": "The instructions and files follow {repository} on GitHub, so they are read-only here. Make a fork to change them, or unlink the skill on its page.",
+      "state": {
+        "linked": "GitHub",
+        "update": "Update to review",
+        "paused": "Automatic publishing paused",
+        "problem": "GitHub check failed"
+      },
+      "problem": {
+        "not_found": "The repository is not there, or it is private.",
+        "moved": "The repository was renamed, moved or replaced.",
+        "branch_missing": "The branch does not exist any more.",
+        "skill_missing": "The folder has no SKILL.md any more.",
+        "skill_renamed": "SKILL.md gives the skill another name, and a skill cannot be renamed.",
+        "invalid_skill": "SKILL.md or another file breaks the rules for a skill.",
+        "unsupported_files": "The folder holds a symlink or a submodule.",
+        "too_large": "This is larger than a skill may be.",
+        "rate_limited": "GitHub accepts no more requests from this server for now. The check is repeated within an hour or so.",
+        "unavailable": "GitHub did not give a usable answer. The check is repeated within an hour or so.",
+        "name_taken": "The organization already has a skill by this name."
+      },
+      "update": {
+        "title": "An update waits for approval",
+        "publish": "Approve and publish",
+        "reach": "This approves only this commit. Agents that follow main get it at once; pinned agents and forks keep their version.",
+        "waits": "It was not published automatically because it changes more than visible .md and .txt files.",
+        "change": {
+          "added": "added",
+          "changed": "changed",
+          "removed": "removed"
+        },
+        "notComparable": "Too large or not text, so it cannot be compared here.",
+        "onGitHub": "Open it on GitHub",
+        "emptyFile": "The file is empty."
+      },
+      "auto": {
+        "label": "Publish text updates automatically",
+        "description": "Only an update in which every changed file is a visible .md or .txt. Anything else waits for approval.",
+        "paused": "Paused: whoever turned this on may no longer publish the skill. An owner or administrator can turn it on again."
+      },
+      "unlink": {
+        "button": "Unlink",
+        "title": "Unlink from GitHub?",
+        "description": "Updates from GitHub stop and the skill becomes editable here. Its versions, their commits and the agents using it stay. It cannot be linked again; import it anew for that.",
+        "done": "Unlinked from GitHub"
+      }
+    }
   },
   "states": {
     "loading": "Loading"

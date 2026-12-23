@@ -7210,6 +7210,14 @@
       "flow-app-submit": {
         "title": "打开编辑器",
         "body": "选择“新建应用”。在你分享之前，只有你能看到草稿。"
+      },
+      "skills-github": {
+        "title": "从 GitHub 导入",
+        "body": "从公开仓库中选择 skill。它们会继续跟随该仓库：那里的每次更改都会连同改动内容在此等待，直到有人批准。"
+      },
+      "skill-github": {
+        "title": "它在 GitHub 上跟随什么",
+        "body": "已关联的 skill 从公开仓库获取内容。可以立即检查，查看更新改了什么并批准，也可以取消关联，然后在此编辑。"
       }
     },
     "chooseLanguage": "语言",
@@ -11226,7 +11234,8 @@
           "improve": "改进",
           "restore": "已恢复",
           "catch_up": "已与 main 同步",
-          "from_fork": "从分支并入"
+          "from_fork": "从分支并入",
+          "github": "来自 GitHub"
         },
         "madeBy": "{who} · {when}{agents, plural, =0 {} =1 { · 1 个 agent 在使用} other { · # 个 agent 在使用}}",
         "unknownAuthor": "未知",
@@ -11507,7 +11516,74 @@
       "download": "下载文件",
       "binaryHelp": "二进制文件会原样保留。请下载此文件，或通过上传替换它。"
     },
-    "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。"
+    "savingReachesEveryAgent": "保存后，所有绑定此 skill 的 agent 在下次 run 时都会生效。没有草稿，也没有发布步骤。",
+    "github": {
+      "title": "GitHub",
+      "import": "从 GitHub 导入",
+      "importHint": "从公开仓库中选择 skill。每个 skill 都会继续跟随它在 GitHub 上的文件夹：那里的更改会在此等待批准。仓库中的任何内容都不会被运行。",
+      "repository": "仓库",
+      "branch": "Git 分支",
+      "defaultBranch": "默认分支",
+      "find": "查找 skill",
+      "found": "{count, plural, =0 {没有包含 SKILL.md 的文件夹} =1 {找到 1 个 skill} other {找到 # 个 skill}}",
+      "foundMore": "仅列出前 {count} 个。",
+      "root": "仓库根目录",
+      "files": "{count, plural, =1 {1 个文件} other {# 个文件}}，{size}",
+      "importedPrivate": "导入的 skill 最初为私有。现有 skill 绝不会被覆盖。",
+      "importChosen": "{count, plural, =0 {导入} =1 {导入 1 个 skill} other {导入 # 个 skill}}",
+      "imported": "{count, plural, =1 {已导入 skill} other {已导入 # 个 skill}}",
+      "cancel": "取消",
+      "retry": "重试",
+      "check": "立即检查",
+      "checked": "上次读取时间：{when}",
+      "noUpdate": "没有等待中的更新。",
+      "keptAsIs": "已发布的版本保持不变。",
+      "locked": "指令和文件跟随 GitHub 上的 {repository}，因此在此为只读。如需更改，请创建分支，或在 skill 的页面上取消关联。",
+      "state": {
+        "linked": "GitHub",
+        "update": "有更新待审核",
+        "paused": "自动发布已暂停",
+        "problem": "GitHub 检查失败"
+      },
+      "problem": {
+        "not_found": "仓库不存在，或者是私有仓库。",
+        "moved": "仓库已被重命名、移动或替换。",
+        "branch_missing": "该 Git 分支已不存在。",
+        "skill_missing": "该文件夹中已没有 SKILL.md。",
+        "skill_renamed": "SKILL.md 给 skill 换了名称，而 skill 无法重命名。",
+        "invalid_skill": "SKILL.md 或其他文件不符合 skill 的规则。",
+        "unsupported_files": "该文件夹包含符号链接或子模块。",
+        "too_large": "这超出了 skill 允许的大小。",
+        "rate_limited": "GitHub 暂时不再接受来自此服务器的请求。检查会在大约一小时内重试。",
+        "unavailable": "GitHub 没有给出可用的响应。检查会在大约一小时内重试。",
+        "name_taken": "组织中已有同名的 skill。"
+      },
+      "update": {
+        "title": "有更新等待批准",
+        "publish": "批准并发布",
+        "reach": "这只批准此次提交。跟随 main 的 agent 会立即获得；已固定的 agent 和分支保持其版本不变。",
+        "waits": "它没有自动发布，因为改动不限于可见的 .md 和 .txt 文件。",
+        "change": {
+          "added": "已添加",
+          "changed": "已更改",
+          "removed": "已移除"
+        },
+        "notComparable": "文件过大或不是文本，无法在此比较。",
+        "onGitHub": "在 GitHub 上打开",
+        "emptyFile": "文件为空。"
+      },
+      "auto": {
+        "label": "自动发布文本更新",
+        "description": "仅限所有改动的文件都是可见的 .md 或 .txt 的更新。其他更新都等待批准。",
+        "paused": "已暂停：启用此功能的人已无权发布该 skill。所有者或管理员可以重新启用。"
+      },
+      "unlink": {
+        "button": "取消关联",
+        "title": "取消与 GitHub 的关联？",
+        "description": "来自 GitHub 的更新会停止，skill 将可在此编辑。它的版本、对应的提交以及使用它的 agent 都会保留。之后无法重新关联；如有需要，请重新导入。",
+        "done": "已取消与 GitHub 的关联"
+      }
+    }
   },
   "states": {
     "loading": "加载中"

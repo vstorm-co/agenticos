@@ -1224,6 +1224,7 @@ from app.services.skill_catch_up import SkillCatchUpService
 from app.services.skill_versions import SkillVersionService
 from app.services.skills import SkillService
 from app.services.skill_package import SkillPackageService
+from app.services.skill_github import SkillGitHubService
 
 
 def get_skill_service(db: DBSession) -> SkillService:
@@ -1239,6 +1240,14 @@ def get_skill_package_service(db: DBSession) -> SkillPackageService:
 
 
 SkillPackageSvc = Annotated[SkillPackageService, Depends(get_skill_package_service)]
+
+
+def get_skill_github_service(db: DBSession) -> SkillGitHubService:
+    """Create SkillGitHubService instance with database session."""
+    return SkillGitHubService(db)
+
+
+SkillGitHubSvc = Annotated[SkillGitHubService, Depends(get_skill_github_service)]
 
 
 def get_skill_version_service(db: DBSession) -> SkillVersionService:
