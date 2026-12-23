@@ -705,6 +705,8 @@ dentro de su propia base. Una que comparte el nombre con otra de distinto
 buscarse así, de modo que publicar rechaza el paso y un run lo hace fallar con
 `COLLECTIONS_SHARE_STORAGE`; búscalas en pasos separados.
 
+Un documento guardado en varias [ediciones](../file-processing.md#editions-of-one-document) se busca en la actual, y `older_editions` en la salida nombra las demás. Vincula el `document` opcional para buscar en un documento por su nombre o parte de él, y `edition` para otra de sus ediciones; un valor en blanco cuenta como ausente. Un nombre que encaja con varios documentos hace fallar el paso con `DOCUMENT_AMBIGUOUS`, y uno que no encaja con ninguno, o una edición inexistente, con `DOCUMENT_NOT_FOUND`. Ninguno se reintenta, y `details.names` enumera los nombres que funcionan.
+
 ::: app.workflows.nodes.knowledge_search._handler.KnowledgeSearchConfig
 
 ::: app.workflows.contracts.io.SourceRef

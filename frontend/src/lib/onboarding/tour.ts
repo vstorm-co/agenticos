@@ -1415,6 +1415,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   {
+    id: "kb-versions",
+    page: KB_DETAIL,
+    target: "kb-versions",
+    activate: "kb-tab-documents",
+    permission: Perm.collectionsView,
+    // A reader of a base nobody grouped has no bar to be shown.
+    optional: true,
+  },
+  {
     id: "kb-search",
     page: KB_DETAIL,
     target: "kb-search",

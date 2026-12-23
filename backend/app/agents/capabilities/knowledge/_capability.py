@@ -86,6 +86,16 @@ class KnowledgeConfig(BaseModel):
             }
         },
     )
+    read_documents: bool = Field(
+        title="Read on in a document",
+        default=False,
+        description=(
+            "Gives the agent a tool that reads a document in order from a page a search "
+            "found, for an answer that goes on over several pages. It reads only the "
+            "knowledge bases the agent searches. If searching needs approval, set the same "
+            "for this tool."
+        ),
+    )
 
 
 @dataclass
@@ -113,6 +123,7 @@ class Knowledge(AbstractCapability[AgentDepsT]):
     query_analysis_mode: QueryAnalysisMode = "off"
     query_analysis_max_variants: int = 3
     parent_context: ParentContextMode = ParentContextMode.OFF
+    read_documents: bool = False
     search_log: KnowledgeSearchLog | None = field(default=None, repr=False, compare=False)
 
     _toolset: AbstractToolset[Any] | None = field(
@@ -129,5 +140,6 @@ class Knowledge(AbstractCapability[AgentDepsT]):
                 query_analysis_max_variants=self.query_analysis_max_variants,
                 parent_context=self.parent_context,
                 search_log=self.search_log,
+                read_documents=self.read_documents,
             )
         return self._toolset

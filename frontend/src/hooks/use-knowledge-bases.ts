@@ -378,6 +378,7 @@ export function useKBDetail(id: string | null) {
       void queryClient.invalidateQueries({ queryKey: qk.kb.detail(id), exact: true });
       void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
       void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
+      void queryClient.invalidateQueries({ queryKey: qk.kb.editions(id) });
     }
     wasSyncing.current = syncing;
   }, [syncing, id, queryClient]);
@@ -439,6 +440,8 @@ export function useKBDetail(id: string | null) {
       queryClient.invalidateQueries({ predicate: isDocumentsPage(id) }),
       queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) }),
       queryClient.invalidateQueries({ queryKey: qk.kb.syncSources(id) }),
+      // A name pattern places a file as it is indexed, and the rest wait.
+      queryClient.invalidateQueries({ queryKey: qk.kb.editions(id) }),
     ]);
   }, [id, queryClient]);
 

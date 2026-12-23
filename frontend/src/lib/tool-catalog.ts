@@ -68,6 +68,7 @@ export type ToolRenderer =
   | "document-picture"
   | "web-search"
   | "rag"
+  | "document-text"
   | "run-python"
   | "coding-agent"
   | "loaded-skill"
@@ -1172,6 +1173,12 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     render: "rag",
     captionKey: "searchingDocuments",
     displayNameKey: "knowledgeBaseSearch",
+  },
+  read_document: {
+    kind: "knowledge",
+    render: "document-text",
+    captionKey: "readingDocument",
+    displayNameKey: "documentText",
   },
   // A picture from a document, opened to look at and to show: the picture is the answer.
   view_picture: {

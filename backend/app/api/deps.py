@@ -447,6 +447,15 @@ def get_knowledge_base_service(db: DBSession) -> KnowledgeBaseService:
 
 
 KnowledgeBaseSvc = Annotated[KnowledgeBaseService, Depends(get_knowledge_base_service)]
+from app.services.document_group import DocumentGroupService
+
+
+def get_document_group_service(db: DBSession) -> DocumentGroupService:
+    """Create DocumentGroupService instance with database session."""
+    return DocumentGroupService(db)
+
+
+DocumentGroupSvc = Annotated[DocumentGroupService, Depends(get_document_group_service)]
 from app.services.collection_access import CollectionAccessService
 
 

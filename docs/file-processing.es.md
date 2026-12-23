@@ -1,5 +1,5 @@
 ---
-source_sha: "e331e3e6e586"
+source_sha: "396d35797f23"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1427,6 +1427,8 @@ que aquí nada puede llamar.
 
 Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Mistral o Amazon Bedrock en el Vault de la organización. Los modelos de embeddings de Gemini están disponibles a través de OpenRouter. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
 
+Una llamada a Bedrock rechazada antes de hacer ningún trabajo - por limitación de peticiones, un 503 o falta de conexión - se repite hasta tres veces en unos ocho segundos y no cuesta nada hasta que recibe respuesta. Si sigue limitada, falla como `rate_limited` y el agente sabe que la base de conocimiento está ocupada, no vacía. Un tiempo de espera de lectura agotado u otro error del servidor no se repite, porque puede haberse facturado.
+
 Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
@@ -1921,6 +1923,67 @@ sincronización hacia ella se detiene sin clave.
 Existe porque esa dimensión es lo que escribieron los autores: adivinar un valor
 devuelve vacío en silencio, y eso se lee como «no hay nada sobre el tema» en lugar de
 «no existe esa unidad».
+
+### Ediciones de un mismo documento { #editions-of-one-document }
+
+Una base de conocimiento suele conservar todas las ediciones de un documento, cada una como un archivo propio. Qué archivos van juntos, y en qué orden, se guarda: el nombre del archivo no puede decidirlo, porque la gente guarda `doc_1` y después `doc_1_final`. Alguien con acceso de escritura a la base agrupa los archivos, da a cada uno una etiqueta y un lugar, y pone nombre al documento.
+
+- Un grupo contiene archivos de una sola base, se llamen como se llamen, y un archivo está como mucho en un grupo. Un archivo que no pertenece a ninguna base no se puede agrupar.
+- Los archivos pueden compartir lugar, por ejemplo un PDF y un DOCX o dos idiomas. Se busca en todos, salvo en los **duplicados**: un archivo marcado con `is_duplicate` repite otro de su mismo lugar y solo se busca en él si no se puede en ningún otro. El mismo archivo añadido dos veces no necesita marca, solo se busca en su copia más reciente.
+- La edición **actual** es la última del orden que tiene texto en el que buscar. Hasta que un archivo nuevo se indexa, la anterior sigue siendo la actual.
+- Un grupo en el que queda un solo archivo se mantiene. Un documento deshecho suelta sus archivos, y un patrón de nombres no vuelve a agruparlos.
+
+**Una búsqueda lee solo la edición actual.** Las ediciones anteriores de un documento agrupado se dejan fuera en la propia consulta, antes de elegir los mejores pasajes, así que no ocupan lugar en los resultados. Esto vale igual para la herramienta del agente, `POST /rag/search` y el paso Knowledge search de un workflow. Un archivo sin grupo siempre se busca, por lo que una base sin grupos responde como antes.
+
+La edición actual se elige antes que los demás filtros: un intervalo de fechas en el que solo cae una edición anterior no encuentra nada, en lugar de texto obsoleto. `filters.parent_doc_id` nombra un documento almacenado y lo lee, sea la edición que sea. El comando `rag-search` del operador lee todas las ediciones.
+
+**`document` y `edition` buscan en un solo documento.** Los aceptan la herramienta del agente, `POST /rag/search` y el paso Knowledge search. `document` es el nombre de un documento, el de un archivo o parte de uno de ellos; no importan las mayúsculas, los espacios, `-` ni `_`. Solo, lee la edición actual, y `edition` elige otra por su etiqueta. Un nombre que encaja con varios documentos o con ninguno nunca se adivina: la API responde 400 con los nombres que funcionan en `details.names`. `document` no se puede combinar con `filters.parent_doc_id`.
+
+`older_editions` en la respuesta nombra los documentos de los resultados cuyas ediciones anteriores se dejaron fuera, como mucho cinco con diez ediciones cada uno. Cada resultado tiene también su propio `older_editions`, con el `document` y las `editions` que se pueden pedir después. Una búsqueda devuelve hasta 50 pasajes (`limit`), tantos como se pueden configurar para un agente.
+
+`GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un `preview_token`. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
+
+**Una copia nueva conserva el lugar de la que reemplaza.** Es un archivo sincronizado de nuevo desde la misma dirección, o una subida con `replace` y el mismo nombre de archivo. Un archivo renombrado en su origen conserva su lugar cuando el origen tiene identificadores estables, como Google Drive y Dropbox. En S3 y en una carpeta local, un archivo renombrado es un archivo nuevo, sin grupo hasta que alguien lo añade. Lo mismo ocurre con una subida sin `replace`.
+
+Un paquete de solución lleva los grupos junto con los documentos de la base. Cada guardado queda en el registro de auditoría.
+
+**En la consola** se llaman **versiones** (*versions*) y están en la pestaña **Documents** de una base de conocimiento. Selecciona archivos y elige **These are versions of one document**, o abre el menú de un archivo y elige **Add to a document**. La versión más reciente está arriba. Sube o baja los archivos y revisa las etiquetas. Marca dos o más para elegir **Mark as duplicates** o **Same version, search both**. Cada cambio se comprueba solo, y después se activa **Save**. La tabla muestra la versión de cada archivo, si es la actual y de qué documento. El filtro que hay encima muestra solo las versiones actuales, solo las anteriores o los archivos sin agrupar. **Edit versions** y **Not a version of this document**, en el menú de un archivo, corrigen una agrupación. Un archivo que no es versión de nada se puede agrupar a mano más adelante.
+
+En la pestaña **Search**, un resultado dice cuántas versiones anteriores tiene su documento. Elige una para hacer allí la misma pregunta: es la búsqueda que hace un agente con `document` y `edition`. **Passages** fija cuántos resultados se devuelven, al principio 5, como para un agente.
+
+**Se puede desactivar en una base** con **Document versions** en sus ajustes, o con `editions_enabled` en `PATCH /kb/{id}`. Está activado por defecto. Desactivado, una búsqueda lee todos los archivos, ningún patrón agrupa nada y los controles se ocultan. Los grupos se conservan y vuelven a contar al activarlo. Los archivos llegados entretanto no se agrupan solos.
+
+#### Agrupar por un patrón de nombres { #group-by-a-name-pattern }
+
+Quien sabe cómo se llaman los archivos de una base puede dejar que los agrupen unos patrones de nombres. La vista previa y el guardado son las mismas dos llamadas, con todos los patrones de la base en `patterns`, como mucho 20. A un archivo lo lee el primer patrón con el que encaja:
+
+```json
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
+```
+
+| Parte | Significado |
+|---|---|
+| `{name}`, `{number}` | Qué documento es. Se necesita al menos uno; `{number}` son dígitos |
+| `{any}` | Cualquier texto, que puede ser distinto entre ediciones |
+| `{version}` | Obligatorio. `order` dice qué es: `letters` (Z antes de AA), `numbers` (1.9 antes de 1.10) o `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Todo lo demás | Se compara tal como está escrito, sin distinguir mayúsculas. La extensión del archivo se ignora |
+
+Para nombres que un patrón simple no puede describir, pon `kind` en `regex` (en la consola, **Regular expression**; un patrón simple se llama **Preset**). Nombra los grupos `name` o `number`, y `version`. La expresión tiene que encajar con todo el nombre del archivo sin su extensión, sin distinguir mayúsculas, y `version` tiene que ser del tipo que indica `order`. Una expresión que tarda demasiado, o que repite sus partes demasiadas veces, se rechaza.
+
+La vista previa añade cada archivo indexado que encaja y sobre el que nadie ha decidido. Lo que alguien cambia o saca allí se guarda como decisión suya, y **un patrón nunca cambia lo que decidió una persona**. Cambiar o quitar patrones deja los documentos que crearon. Dos patrones nunca comparten un documento.
+
+Con `automatic` activado, cada archivo nuevo que encaja se agrupa en cuanto se indexa. Se une al documento que tiene un archivo con el mismo nombre o número, o empieza uno. Una edición anterior que llega tarde va a su lugar en el orden y no pasa a ser la actual.
+
+Un archivo **espera una decisión**, y entretanto se busca en él, cuando su nombre no encaja, cuando encajan dos documentos, cuando el nombre de su documento está ocupado o cuando su lugar no está claro. Es lo que ocurre tras un archivo como «B final» o en un orden que alguien cambió.
+
+!!! warning "Déjalo desactivado en carpetas donde pueda escribir gente externa"
+
+    Un archivo cuyo nombre encaja pasa a ser la edición actual en cuanto se indexa. Cada colocación automática queda en el registro de auditoría con los archivos que dejaron de buscarse, y se puede deshacer en un paso.
+
+Un archivo colocado por el patrón se vuelve a colocar cuando cambia de nombre en un origen con identificadores estables, o se suelta cuando el nombre nuevo ya no encaja. Un paquete de solución lleva los grupos, pero no los patrones.
 
 ### De dónde sale la unidad organizativa { #where-the-organizational-unit-comes-from }
 

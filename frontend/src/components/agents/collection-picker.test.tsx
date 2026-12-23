@@ -17,6 +17,7 @@ function collection(overrides: Partial<KnowledgeBase> = {}): KnowledgeBase {
     scope: "org",
     collection_name: "handbook_a1b2c3",
     is_default: false,
+    editions_enabled: true,
     ingestion_config: DEFAULT_INGESTION_CONFIG,
     embedding_model: "text-embedding-3-large",
     embedding_provider: "openrouter",

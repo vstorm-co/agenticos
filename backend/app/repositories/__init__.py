@@ -8,6 +8,7 @@ from app.repositories import session as session_repo
 from app.repositories import conversation as conversation_repo
 
 from app.repositories import rag_document as rag_document_repo
+from app.repositories import rag_document_group as rag_document_group_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 
@@ -129,6 +130,7 @@ __all__ = [
     "session_repo",
     "conversation_repo",
     "rag_document_repo",
+    "rag_document_group_repo",
     "sync_log_repo",
     "sync_source_repo",
     "chat_file_repo",

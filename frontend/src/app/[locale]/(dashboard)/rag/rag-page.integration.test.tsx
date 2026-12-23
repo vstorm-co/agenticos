@@ -38,6 +38,7 @@ function kb(id: string, name: string, collection: string, isDefault = false): Kn
     organization_id: ORG_ID,
     owner_user_id: null,
     is_default: isDefault,
+    editions_enabled: true,
     ingestion_config: DEFAULT_INGESTION_CONFIG,
     embedding_model: "text-embedding-3-large",
     embedding_provider: "openrouter",

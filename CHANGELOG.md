@@ -53,6 +53,38 @@ Two things are versioned separately from this file and worth knowing about:
   publish by themselves. A linked skill is read-only here until you unlink it;
   its forks stay editable.
   See [Skills](docs/skills.md#following-github).
+- Say which files of a knowledge base are editions of one document, in which
+  order, whatever they are called: on its Documents tab, where they are called
+  versions, or through the API. A preview shows what each change does to
+  searches, and nothing is saved without one. A new copy keeps the place of the
+  file it replaces, and files can be marked as duplicates, of which only one is
+  searched. **Document versions** in a knowledge base's settings switches all of
+  it off; it is on by default. See
+  [Editions of one document](docs/file-processing.md#editions-of-one-document).
+  (#4304)
+- Group a knowledge base's files by name patterns such as
+  `{name} rev {version}`, or by regular expressions, after a preview. A pattern
+  can also group new files as they arrive, which is off by default. A file that doesn't fit stays searched and
+  waits for a decision, and what a person decided is never changed. See
+  [Group by a name pattern](docs/file-processing.md#group-by-a-name-pattern).
+  (#4304)
+- Agents, workflows and the search API read the current edition of each grouped
+  document. Older editions take no place in the results. A file in no group is
+  always searched, so a knowledge base without groups answers as before. (#4304)
+- Search inside one document, by its name or part of it, and in an older edition
+  of it: `document` and `edition` on the agent's search tool, on
+  `POST /rag/search` and on the Knowledge search step. A name that fits several
+  documents or none is answered with the names that work, never with a guess.
+  Results name the older editions that were left out, and a knowledge base's
+  Search tab asks the same question in one of them. (#4304)
+- Choose how many passages a knowledge base's Search tab returns, from 1 to 50.
+  It starts at 5, as an agent does, instead of 10. `POST /rag/search` takes a
+  `limit` of up to 50, up from 20. (#4304)
+- Let an agent read on in a document from a page a search found, for answers
+  that run over several pages. Turn on **Read on in a document** in the agent's
+  Knowledge search settings. It is off by default, so published agents gain no
+  tool. If searching needs approval, require it for `read_document` too. See
+  [Capabilities](docs/reference/capabilities.md). (#4304)
 
 ### Fixed
 
@@ -69,6 +101,12 @@ Two things are versioned separately from this file and worth knowing about:
 - A deployment with no Telegram bot no longer holds the Telegram SDK in memory, about 125 MB in each API worker and in the background worker. It loads when the first Telegram bot is registered, or at startup where one is active.
 - Use the workspace’s organization when purging sandboxd files after
   conversation deletion and on retry. (#4302)
+- A search no longer returns the same passage twice when one file was uploaded
+  twice. (#4304)
+- A knowledge base search no longer fails when Amazon Bedrock throttles one
+  embedding call. A call that Bedrock refuses before doing any work is repeated
+  for a few seconds. One that stays throttled is reported as a rate limit, and
+  the agent is told that the knowledge base is busy, not empty. (#4304)
 
 ### Upgrading
 

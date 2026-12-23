@@ -33,6 +33,7 @@ tal como se ven en pantalla.
 | Ponerse al día | Llevar un agent fijado o un fork a la versión más nueva de main; solo a petición y tras comprobarlo | `/skills/behind-main` |
 | Context file | Conocimiento fijo que un agent siempre tiene, como un glosario o una política | `context` |
 | Knowledge base | Documentos que un agent busca y cita | `collection` |
+| Version (de un documento) | Uno de varios archivos que son el mismo documento en momentos distintos. Una búsqueda lee la actual | `edition`, `document_group` |
 | Knowledge gap | Un tema de preguntas que una knowledge base no pudo responder, agrupadas por significado; Improve las cuenta como **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | Una página que publica un agent, como un informe o un pequeño panel | `artifact` |
 | Architect | El asistente opcional en la esquina de cada página, desactivado por defecto, que puede construir agents contigo | `platform-assistant` |

@@ -1,5 +1,5 @@
 ---
-source_sha: "e331e3e6e586"
+source_sha: "396d35797f23"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1474,6 +1474,8 @@ kann.
 
 Wähle für gehostete Embeddings Zugangsdaten für OpenRouter, OpenAI, Mistral oder Amazon Bedrock im Vault der Organisation. Gemini-Embeddingmodelle sind über OpenRouter verfügbar. Bedrock verwendet den dort gespeicherten AWS-Zugriffsschlüssel, das optionale Sitzungstoken und die Region. Das gewählte Modell oder Inferenzprofil muss in dieser Region verfügbar sein und die Zugangsdaten benötigen die Berechtigung `bedrock:InvokeModel`.
 
+Ein Bedrock-Aufruf, der vor jeder Verarbeitung abgelehnt wird - durch Drosselung, einen 503 oder eine fehlende Verbindung -, wird innerhalb von etwa acht Sekunden bis zu dreimal wiederholt und kostet nichts, bis er beantwortet wird. Bleibt er gedrosselt, schlägt er mit `rate_limited` fehl, und der Agent erfährt, dass die Wissensdatenbank ausgelastet und nicht leer ist. Eine Zeitüberschreitung beim Lesen oder ein anderer Serverfehler wird nicht wiederholt, weil der Aufruf bereits berechnet worden sein kann.
+
 Wissensdatenbanken senden extrahierten Text an Titan, Cohere Embed, Nova Multimodal und TwelveLabs Marengo. Wähle bei regionsübergreifender Inferenz ausdrücklich ein geografisches Profil. Zum Beispiel leitet `eu.cohere.embed-v4:0` Anfragen aus einer unterstützten Region innerhalb der EU weiter. Marengo 2.7 benötigt ein geografisches Profil für synchrone Anfragen. Passe die Abschnittsgröße an kurze Eingabelimits an. Cohere Embed v3 akzeptiert bis zu 512 Tokens, Marengo 2.7 und 3.0 jeweils 77 und 500 Tokens.
 
 Eine OpenRouter-Collection kann einen eigenen **Endpoint** (`embedding_base_url`)
@@ -1995,6 +1997,67 @@ eine Synchronisierung in sie hält ohne Schlüssel an.
 demselben Scope. Es existiert, weil diese Dimension das ist, was die Autoren
 geschrieben haben: ein geratener Wert liefert still nichts, und das liest sich als
 „dazu gibt es nichts" statt als „diese Einheit gibt es nicht".
+
+### Ausgaben eines Dokuments { #editions-of-one-document }
+
+Eine Wissensdatenbank bewahrt oft jede Ausgabe eines Dokuments auf, jede als eigene Datei. Welche Dateien zusammengehören und in welcher Reihenfolge, wird gespeichert: Ein Dateiname kann das nicht entscheiden, denn Leute speichern `doc_1` und danach `doc_1_final`. Wer Schreibzugriff auf die Wissensdatenbank hat, gruppiert die Dateien, gibt jeder eine Bezeichnung und einen Platz und benennt das Dokument.
+
+- Eine Gruppe enthält Dateien einer Wissensdatenbank, wie auch immer sie heißen, und eine Datei gehört höchstens zu einer Gruppe. Eine Datei, die keiner Wissensdatenbank zugeordnet ist, lässt sich nicht gruppieren.
+- Dateien können sich einen Platz teilen, etwa ein PDF und ein DOCX oder zwei Sprachfassungen. Alle werden durchsucht, außer **Duplikaten**: Eine mit `is_duplicate` markierte Datei wiederholt eine andere an ihrem Platz und wird nur durchsucht, wenn es dort keine andere sein kann. Dieselbe Datei, zweimal hinzugefügt, braucht keine Markierung, nur ihre spätere Kopie wird durchsucht.
+- Die **aktuelle** Ausgabe ist die letzte in der Reihenfolge, die durchsuchbaren Text hat. Bis eine neue Datei indexiert ist, bleibt die vorherige aktuell.
+- Eine Gruppe, in der nur eine Datei übrig ist, bleibt bestehen. Ein aufgelöstes Dokument gibt seine Dateien frei, und ein Namensmuster gruppiert sie nicht erneut.
+
+**Eine Suche liest nur die aktuelle Ausgabe.** Die älteren Ausgaben eines gruppierten Dokuments bleiben schon in der Abfrage außen vor, bevor die besten Passagen ausgewählt werden, und nehmen daher keinen Platz in den Ergebnissen ein. Das gilt gleichermaßen für das Werkzeug des Agents, `POST /rag/search` und den Schritt Knowledge search eines Workflows. Eine Datei in keiner Gruppe wird immer durchsucht, eine Wissensdatenbank ohne Gruppen antwortet also wie bisher.
+
+Die aktuelle Ausgabe wird vor den übrigen Filtern bestimmt: Ein Zeitraum, in den nur eine ältere Ausgabe fällt, findet nichts statt veralteten Text. `filters.parent_doc_id` benennt ein gespeichertes Dokument und liest es, egal welche Ausgabe es ist. Der Operator-Befehl `rag-search` liest alle Ausgaben.
+
+**`document` und `edition` durchsuchen ein Dokument.** Das Werkzeug des Agents, `POST /rag/search` und der Schritt Knowledge search nehmen beide an. `document` ist der Name eines Dokuments, einer Datei oder ein Teil davon; Groß- und Kleinschreibung, Leerzeichen, `-` und `_` spielen keine Rolle. Allein liest es die aktuelle Ausgabe, `edition` wählt eine andere über ihre Bezeichnung. Ein Name, der auf mehrere Dokumente oder auf keines passt, wird nie geraten: Die API antwortet mit 400 und den passenden Namen in `details.names`. `document` lässt sich nicht mit `filters.parent_doc_id` kombinieren.
+
+`older_editions` in der Antwort nennt die Dokumente unter den Ergebnissen, deren ältere Ausgaben ausgelassen wurden, höchstens fünf mit je zehn Ausgaben. Auch jedes Ergebnis hat eigene `older_editions` mit `document` und `editions`, nach denen man als Nächstes fragen kann. Eine Suche liefert bis zu 50 Passagen (`limit`), so viele, wie sich für einen Agent einstellen lassen.
+
+`GET /kb/{id}/editions` listet die Dokumente mit ihren Dateien und die indexierten Dateien, über die noch niemand entschieden hat. **Nichts wird ohne Vorschau gespeichert**: `POST /kb/{id}/editions/preview` zeigt, welche Dateien vorher und nachher durchsucht werden, mit Hinweisen auf Auffälliges, und liefert ein `preview_token`. `POST /kb/{id}/editions` nimmt dieselbe Änderung mit diesem Token innerhalb von 30 Minuten an. Hat sich eine Datei oder ein Dokument aus der Vorschau inzwischen geändert, lautet die Antwort 409 mit dem Code `GROUPING_CHANGED`. Seither hinzugekommene Dateien verhindern das Speichern nicht.
+
+**Eine neue Kopie behält den Platz der Datei, die sie ersetzt.** Das ist eine Datei, die von derselben Adresse erneut synchronisiert wird, oder ein Upload mit `replace` unter demselben Dateinamen. Eine an der Quelle umbenannte Datei behält ihren Platz, wenn die Quelle stabile IDs hat, wie Google Drive und Dropbox. In S3 und in einem lokalen Ordner ist eine umbenannte Datei eine neue Datei und gehört zu keiner Gruppe, bis jemand sie hinzufügt. Das gilt auch für einen Upload ohne `replace`.
+
+Ein Lösungspaket nimmt die Gruppen zusammen mit den Dokumenten der Wissensdatenbank mit. Jedes Speichern wird im Audit-Log festgehalten.
+
+**In der Konsole** heißen sie **Versionen** und stehen im Tab **Dokumente** einer Wissensdatenbank. Wähle Dateien aus und gib an, dass sie Versionen eines Dokuments sind, oder öffne das Menü einer Datei und wähle **Zu einem Dokument hinzufügen**. Die neueste Version steht oben. Verschiebe Dateien nach oben oder unten und prüfe die Bezeichnungen. Hake mindestens zwei an, um **Als Duplikate markieren** oder **Gleiche Version, beide durchsuchen** zu wählen. Jede Änderung wird von selbst geprüft, danach ist **Speichern** aktiv. Die Tabelle zeigt zu jeder Datei die Version, ob sie die aktuelle ist und zu welchem Dokument sie gehört. Der Filter darüber zeigt nur aktuelle Versionen, nur ältere oder nicht gruppierte Dateien. **Versionen bearbeiten** und **Keine Version dieses Dokuments** im Menü einer Datei korrigieren eine Gruppierung. Eine Datei, die keine Version von etwas ist, lässt sich später noch von Hand gruppieren.
+
+Im Tab **Suche** steht bei einem Ergebnis, wie viele ältere Versionen sein Dokument hat. Wähle eine aus, um dieselbe Frage dort zu stellen: So sucht ein Agent mit `document` und `edition`. **Textstellen** legt fest, wie viele Ergebnisse zurückkommen, anfangs 5 wie bei einem Agent.
+
+**Für eine Wissensdatenbank ausschalten** lässt es sich mit **Dokumentversionen** in ihren Einstellungen oder mit `editions_enabled` bei `PATCH /kb/{id}`. Standardmäßig ist es eingeschaltet. Ausgeschaltet liest eine Suche jede Datei, kein Muster gruppiert etwas, und die Bedienelemente sind ausgeblendet. Die Gruppen bleiben erhalten und gelten nach dem Einschalten wieder. Inzwischen hinzugekommene Dateien werden nicht von selbst gruppiert.
+
+#### Nach einem Namensmuster gruppieren { #group-by-a-name-pattern }
+
+Wer weiß, wie die Dateien einer Wissensdatenbank heißen, kann Namensmustern das Gruppieren überlassen. Vorschau und Speichern sind dieselben zwei Aufrufe, mit allen Mustern der Wissensdatenbank in `patterns`, höchstens 20. Eine Datei wird vom ersten Muster gelesen, das auf sie passt:
+
+```json
+{"patterns": [
+  {"template": "{name} rev {version}", "order": "letters", "automatic": true},
+  {"kind": "regex", "template": "(?P<name>.+) v(?P<version>[\\d.]+).*", "order": "numbers"}
+]}
+```
+
+| Teil | Bedeutung |
+|---|---|
+| `{name}`, `{number}` | Welches Dokument es ist. Mindestens eines ist nötig; `{number}` sind Ziffern |
+| `{any}` | Beliebiger Text, der sich zwischen Ausgaben unterscheiden darf |
+| `{version}` | Erforderlich. `order` sagt, was es ist: `letters` (Z vor AA), `numbers` (1.9 vor 1.10) oder `dates` (2026, 2026-03, 2026-03-31, 31.03.2026) |
+| Alles andere | Muss wörtlich passen, Groß- und Kleinschreibung ist egal. Die Dateiendung wird ignoriert |
+
+Für Namen, die ein einfaches Muster nicht beschreiben kann, setze `kind` auf `regex` (in der Konsole **Regulärer Ausdruck**, ein einfaches Muster heißt dort **Vorlage**). Benenne die Gruppen `name` oder `number` sowie `version`. Der Ausdruck muss auf den ganzen Dateinamen ohne Endung passen, Groß- und Kleinschreibung ist egal, und `version` muss von der Art sein, die `order` angibt. Ein Ausdruck, der zu lange braucht oder seine Teile zu oft wiederholt, wird abgelehnt.
+
+Die Vorschau nimmt jede indexierte Datei auf, die passt und über die noch niemand entschieden hat. Was jemand dort ändert oder herausnimmt, wird als dessen Entscheidung gespeichert, und **ein Muster ändert nie, was ein Mensch entschieden hat**. Werden Muster geändert oder entfernt, bleiben die damit angelegten Dokumente. Zwei Muster teilen sich nie ein Dokument.
+
+Mit eingeschaltetem `automatic` wird jede neue passende Datei gruppiert, sobald sie indexiert ist. Sie kommt zu dem Dokument, das eine Datei mit demselben Namen oder derselben Nummer hat, oder beginnt ein neues. Eine spät hinzugefügte ältere Ausgabe kommt an ihren Platz in der Reihenfolge und wird nicht aktuell.
+
+Eine Datei **wartet auf eine Entscheidung** und wird bis dahin durchsucht, wenn ihr Name nicht passt, wenn zwei Dokumente passen, wenn der Name des Dokuments vergeben ist oder wenn ihr Platz unklar ist. Das ist nach einer Datei wie „B final“ der Fall oder in einer Reihenfolge, die jemand geändert hat.
+
+!!! warning "Für Ordner, in die Außenstehende schreiben können, ausgeschaltet lassen"
+
+    Eine Datei mit passendem Namen wird zur aktuellen Ausgabe, sobald sie indexiert ist. Jede automatische Einordnung steht im Audit-Log, mit den Dateien, die nicht mehr durchsucht werden, und lässt sich in einem Schritt rückgängig machen.
+
+Eine vom Muster eingeordnete Datei wird neu eingeordnet, wenn sie in einer Quelle mit stabilen IDs umbenannt wird, oder freigegeben, wenn der neue Name nicht mehr passt. Ein Lösungspaket nimmt die Gruppen mit, nicht aber die Muster.
 
 ### Woher die Organisationseinheit kommt { #where-the-organizational-unit-comes-from }
 

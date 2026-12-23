@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import type { KnowledgeBaseDetail } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -38,6 +39,7 @@ const COLLECTION: KnowledgeBaseDetail = {
   collection_name: "org handbook",
   scope: "org",
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
   embedding_provider: "openrouter",
@@ -91,6 +93,7 @@ describe("adding files to a knowledge base", () => {
     vi.stubGlobal("XMLHttpRequest", FakeXhr);
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
       if (path === "/kb/kb-1/documents/doc-9") return { id: "doc-9", parse_state: null };
+      if (path.includes("/editions")) return NO_EDITIONS;
       if (path.endsWith("/pages")) return { pages: [] };
       if (path.endsWith("/ingestion")) return { indexing_status: "complete" };
       if (path.includes("/documents")) return { items: [], total: 0 };

@@ -120,7 +120,7 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
@@ -343,6 +343,9 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | on / off |
+
+**One document, one edition.** The model can name a `document`, in whole or in part, to search that one alone: its current edition, or the `edition` it asks for by label. A name that fits several documents or none searches nothing and answers with up to ten names that do work, only from the collections the agent is bound to. A note above the results says, for each document with [older editions](../file-processing.md#editions-of-one-document), which file is the current edition and which older ones were left out. No filters are inferred for such a search, and it is not counted as a knowledge gap.
 
 `view_picture` — *Open a picture from a document, to look at it and show it to the
 user.*
@@ -361,6 +364,12 @@ model writes `![caption](picture:<id>)` with the same id, without opening it. Th
 console draws it for a reader who can read the knowledge base. Written into a
 table's rich text column, the picture is copied into the table, so the table's
 readers see it under the table's grants.
+
+`read_document` — *Read on in one document, from a place in it.*
+
+Offered only with `read_documents` on, which is off by default: an agent published earlier may need approval to search, and must not gain a way to read without it. Turn it on for answers that run over several pages. If `search_documents` needs approval for an agent, require it for `read_document` too.
+
+The model names a `document`, an optional `edition` and the `page` and `chunk` to start at. It gets the text in order, up to about 12,000 characters in whole chunks, as one numbered block per page it can cite. The answer ends with "Continues at page 14, chunk 2." or "End of document." A format without real pages, such as Markdown or `.docx`, counts in chunks only. A document kept in several files at one place is answered with their names. The same scope as the search applies.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 

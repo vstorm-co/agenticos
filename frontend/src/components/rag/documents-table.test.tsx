@@ -391,3 +391,84 @@ describe("document column menus", () => {
     expect(onQuery).toHaveBeenCalledWith({});
   });
 });
+
+describe("files that are versions of one document", () => {
+  const indexed: KBDocument = { ...stored, status: "done", vector_document_id: "v-1" };
+  const edition = {
+    group_id: "g",
+    document: "House rules",
+    label: "2025",
+    number: 1,
+    count: 2,
+    searched: false,
+    duplicate: false,
+    decided_by: "pattern" as const,
+  };
+  const old: KBDocument = { ...indexed, id: "old", filename: "rules 2025.pdf", edition };
+  const current: KBDocument = {
+    ...indexed,
+    id: "new",
+    filename: "rules 2026.pdf",
+    edition: { ...edition, label: "rules 2026", number: 2, searched: true, decided_by: "person" },
+  };
+  const menu = async (at: number) => {
+    const [, ...rows] = screen.getAllByRole("row");
+    const row = rows[at];
+    if (!row) throw new Error("no such row");
+    await userEvent.click(within(row).getAllByRole("button").at(-1) ?? row);
+  };
+
+  it("marks which version a file is, of which document, and whether it is searched", () => {
+    const twin = { ...old, id: "twin", edition: { ...edition, duplicate: true } };
+    const late = { ...old, id: "late", vector_document_id: null };
+    show({ documents: [old, current, twin, late] });
+    const [, first, second, third, fourth] = screen.getAllByRole("row");
+    if (!first || !second || !third || !fourth) throw new Error("four rows expected");
+    expect(within(first).getByText("2025")).toBeInTheDocument();
+    expect(first).not.toHaveTextContent("v1");
+    expect(first).toHaveTextContent("Older version");
+    expect(first).toHaveTextContent("House rules");
+    expect(within(first).getByTitle("Grouped by a name pattern")).toBeInTheDocument();
+    // A label that is only the file's own name says nothing the row does not.
+    expect(within(second).getByText("v2")).toBeInTheDocument();
+    expect(second).toHaveTextContent("Current");
+    expect(within(second).getByTitle("Grouped by a person")).toBeInTheDocument();
+    expect(third).toHaveTextContent("Duplicate");
+    expect(fourth).toHaveTextContent("Not indexed yet");
+  });
+
+  it("groups the selected files, whether or not they are indexed", async () => {
+    const onGroup = vi.fn();
+    show({ onGroup, documents: [stored, indexed, old].map((d, at) => ({ ...d, id: `${at}` })) });
+    const boxes = screen.getAllByRole("checkbox", { name: /^Select (handbook|rules)/ });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes.slice(1)) await userEvent.click(box);
+    await userEvent.click(
+      screen.getByRole("button", { name: "These 2 are versions of one document" }),
+    );
+    expect(onGroup.mock.calls[0]?.[0].map((doc: KBDocument) => doc.id)).toEqual(["1", "2"]);
+  });
+
+  it("changes a wrong placement from the file's own menu", async () => {
+    const asked = { onGroup: vi.fn(), onEditVersions: vi.fn(), onNotAVersion: vi.fn() };
+    show({ ...asked, documents: [old, indexed] });
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Add to a document" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit versions" }));
+    expect(asked.onEditVersions).toHaveBeenCalledWith(old);
+    await menu(0);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Not a version of this document" }));
+    expect(asked.onNotAVersion).toHaveBeenCalledWith(old);
+    await menu(1);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Add to a document" }));
+    expect(asked.onGroup).toHaveBeenCalledWith([indexed]);
+  });
+
+  it("only shows the versions to somebody without write access", async () => {
+    show({ mayEdit: false, onGroup: vi.fn(), onEditVersions: vi.fn(), documents: [old] });
+    expect(screen.getByText("2025")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Edit versions" })).not.toBeInTheDocument();
+  });
+});

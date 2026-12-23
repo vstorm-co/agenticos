@@ -27,6 +27,7 @@ from app.db.models.room_activity import (
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
+from app.db.models.rag_document_group import RAGDocumentGroup
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.rag_image_description import RAGImageDescription
 from app.db.models.rag_model_call import RagModelCall
@@ -360,6 +361,7 @@ __all__ = [
     "RunOutcomeReport",
     "RAGDocument",
     "RAGDocumentClaim",
+    "RAGDocumentGroup",
     "RAGDocumentPicture",
     "RAGImageDescription",
     "RagModelCall",

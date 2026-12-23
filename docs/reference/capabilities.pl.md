@@ -127,7 +127,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 
 | id | Nazwa | Kategoria | Narzędzia | Zakres | Klucz | Głos |
 | --- | --- | --- | --- | --- | --- | --- |
-| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture` | `knowledge:read` | — | bez zmian |
+| `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture`, `read_document` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
@@ -356,6 +356,9 @@ wcześniej nie wymaga ponownej ingestii.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+| `read_documents` | `false` | wł. / wył. |
+
+**Jeden dokument, jedno wydanie.** Model może podać `document`, w całości lub w części, aby przeszukać tylko ten dokument: jego bieżące wydanie albo `edition` wskazane etykietą. Nazwa, która pasuje do kilku dokumentów albo do żadnego, niczego nie przeszukuje i zwraca najwyżej dziesięć nazw, które zadziałają, wyłącznie z kolekcji podłączonych do agenta. Uwaga nad wynikami podaje dla każdego dokumentu, który ma [starsze wydania](../file-processing.md#editions-of-one-document), który plik jest bieżącym wydaniem i które starsze pominięto. Dla takiego wyszukiwania nie są wnioskowane filtry i nie liczy się ono jako luka w wiedzy.
 
 `view_picture` — _Open a picture from a document, to look at it and show it to the
 user._
@@ -375,6 +378,12 @@ model pisze `![podpis](picture:<id>)` z tym samym id, bez otwierania obrazu.
 Konsola rysuje go czytelnikowi, który może czytać bazę wiedzy. Zapisany w kolumnie
 rich text tabeli obraz jest kopiowany do tabeli, więc jej czytelnicy widzą go na
 podstawie uprawnień tabeli.
+
+`read_document` — _Read on in one document, from a place in it._
+
+Dostępne tylko przy włączonym `read_documents`, które domyślnie jest wyłączone: agent opublikowany wcześniej może wymagać zatwierdzenia wyszukiwania i nie może zyskać sposobu czytania bez niego. Włącz je dla odpowiedzi ciągnących się przez kilka stron. Jeśli `search_documents` wymaga u agenta zatwierdzenia, wymagaj go także dla `read_document`.
+
+Model podaje `document`, opcjonalne `edition` oraz `page` i `chunk`, od których zacząć. Dostaje tekst po kolei, do około 12 000 znaków w całych chunkach, jako jeden numerowany blok na stronę, który może zacytować. Odpowiedź kończy się zdaniem „Continues at page 14, chunk 2.” albo „End of document.” Format bez prawdziwych stron, jak Markdown lub `.docx`, liczy się tylko w chunkach. Dla dokumentu trzymanego w kilku plikach w jednym miejscu odpowiedzią są ich nazwy. Obowiązuje ten sam zakres co przy wyszukiwaniu.
 
 `default_top_k` obowiązuje tylko wtedy, gdy model sam nie poda liczby.
 

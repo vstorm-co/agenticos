@@ -67,6 +67,7 @@ def _resource() -> BundleResource:
 
 def _kb(resource: BundleResource, ctx: AuthContext) -> KnowledgeBase:
     return KnowledgeBase(
+        editions_enabled=True,
         id=resource.source_id,
         name="Research",
         scope="personal",

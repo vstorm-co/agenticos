@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import KBDetailPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { NO_EDITIONS } from "@/test-utils/editions";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { useOrgStore } from "@/stores";
 import type { KnowledgeBase } from "@/types";
@@ -32,6 +33,7 @@ const KB: KnowledgeBase = {
   organization_id: "org-1",
   owner_user_id: null,
   is_default: false,
+  editions_enabled: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-large",
   embedding_provider: "openrouter",
@@ -69,6 +71,7 @@ function mockApi({ canEdit = false } = {}) {
   const topic = { ...TOPIC, can_edit: canEdit };
   vi.mocked(apiClient.get).mockImplementation((endpoint: string) => {
     if (endpoint === `/kb/${KB_ID}`) return Promise.resolve(KB);
+    if (endpoint.includes("/editions")) return Promise.resolve(NO_EDITIONS);
     if (endpoint.startsWith(`/knowledge-gaps/collections/${KB_ID}`)) {
       return Promise.resolve({ items: [topic], total: 1, ungrouped: 0, can_regroup: canEdit });
     }

@@ -31,6 +31,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Nadganianie | Przeniesienie przypiętego agenta albo forka na najnowszą wersję main; tylko na prośbę i po sprawdzeniu | `/skills/behind-main` |
 | Kontekst | Stała wiedza, którą agent zawsze ma, np. słownik albo polityka | `context` |
 | Baza wiedzy | Dokumenty, które agent przeszukuje i cytuje | `collection` |
+| Wersja (dokumentu) | Jeden z kilku plików, które są tym samym dokumentem z różnych okresów. Wyszukiwanie czyta bieżącą | `edition`, `document_group` |
 | Luka w wiedzy | Temat pytań, na które baza wiedzy nie znała odpowiedzi, pogrupowanych według znaczenia; Popraw liczy je jako **Braki w bazie wiedzy** | `knowledge_gap_topic` |
 | Aplikacja | Strona, którą publikuje agent, np. raport albo mały dashboard | `artifact` |
 | Architekt | Opcjonalny asystent w rogu każdej strony, domyślnie wyłączony, który może budować z tobą agentów | `platform-assistant` |

@@ -2772,7 +2772,7 @@ class TestRenamingAToolOnAPublishedAgent:
 
         assert published.capabilities[0].tool_approval == {}
         assert approval_required_tools(published) == frozenset(
-            {"search_refund_policy", "view_picture"}
+            {"search_refund_policy", "read_document", "view_picture"}
         )
 
 
