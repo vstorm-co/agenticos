@@ -44,7 +44,7 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Jako rytm wybierz **Co tydzień** (Weekly) w **Jak często** (How often), zaznacz **Pn** (Mon) i ustaw **Time (UTC)** na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
+Jako rytm wybierz **Co tydzień** (Weekly) w **Jak często** (How often), zaznacz **Pn** (Mon) i ustaw **Godzina** (Time, UTC) na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
 
 Harmonogram wykonuje się jako członek organizacji, który go utworzył, z jego dostępem, a jego runy obciążają budżet agenta jak każde inne. Dlaczego tak jest, wyjaśniają [Koncepcje](../concepts.md#trigger).
 

@@ -44,7 +44,7 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Wählen Sie für den Rhythmus unter **Wie oft** (How often) die Option **Wöchentlich** (Weekly), haken Sie **Mo** (Mon) an und setzen Sie **Time (UTC)** auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
+Wählen Sie für den Rhythmus unter **Wie oft** (How often) die Option **Wöchentlich** (Weekly), haken Sie **Mo** (Mon) an und setzen Sie **Uhrzeit** (Time, UTC) auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
 
 Der Zeitplan läuft als das Mitglied, das ihn erstellt hat, mit dessen Zugriff, und seine Runs werden wie alle anderen dem Budget des Agents belastet. [Konzepte](../concepts.md#trigger) erklärt, warum.
 
