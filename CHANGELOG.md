@@ -34,6 +34,11 @@ Two things are versioned separately from this file and worth knowing about:
 - **Admin → Users** now shows the CLI command to grant or revoke deployment
   admin access. The previous buttons reported success even though the
   account's access stayed the same.
+- Erasing your own memory needs you signed in, or a key issued for
+  `personal:consent`, unless the key holds `members:manage`, which erases
+  anybody's. Other keys are refused, and an agent's run credential key may
+  not erase anybody's memory. No key reaches the memory routes today, so
+  this closes a gap before any could. (#3892)
 
 ## [1.132.0] - 2026-12-23
 
