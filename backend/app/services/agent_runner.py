@@ -2809,11 +2809,8 @@ class _NewRunRow:
     row: AgentRun | None = None
 
 
-def _history_provenance(
-    agent_id: UUID, spec: AgentSpec, model: ModelRequestSpec, user_id: UUID | None
-) -> HistoryProvenance:
-    """Bind replay to resolved configuration without reading or retaining credential values."""
-    destinations = [
+def _destinations(model: ModelRequestSpec) -> list[dict[str, object]]:
+    return [
         {
             "provider": credential.provider,
             "endpoint": credential.base_url,
@@ -2831,16 +2828,43 @@ def _history_provenance(
             *((entry.credential, entry.model) for entry in model.fallbacks),
         ]
     ]
-    configuration = {
+
+
+def _conversation_judge(
+    spec: AgentSpec, models: Mapping[UUID, ModelRequestSpec]
+) -> ModelRequestSpec | None:
+    """The tool-call judge's resolved model, when the judge is shown the conversation."""
+    judge = spec.tool_call_judge
+    if judge is None or not judge.include_conversation or judge.model_profile_id is None:
+        return None
+    return models.get(judge.model_profile_id)
+
+
+def _history_provenance(
+    agent_id: UUID,
+    spec: AgentSpec,
+    model: ModelRequestSpec,
+    user_id: UUID | None,
+    *,
+    judge: ModelRequestSpec | None = None,
+) -> HistoryProvenance:
+    """Bind replay to resolved configuration without reading or retaining credential values.
+
+    `judge` is a second recipient of the conversation - the tool-call judge's model,
+    when it reads the conversation - so its destinations bind replay as the agent's do.
+    """
+    configuration: dict[str, object] = {
         "spec": spec.model_dump(mode="json"),
         "profile_id": str(model.profile_id),
         "secret_id": str(model.secret_id) if model.secret_id is not None else None,
         "user_id": str(user_id) if user_id is not None else None,
         "params": model.params,
-        "destinations": destinations,
+        "destinations": _destinations(model),
     }
     if model.fallbacks:
         configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
+    if judge is not None:
+        configuration["judge_destinations"] = _destinations(judge)
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -5614,10 +5638,19 @@ class AgentRunnerService:
         # A key's audience can be empty and account deletion clears the run's
         # owner. Keep the original caller for the fingerprint across every pause.
         provenance_user_id = ctx.user_id if existing_run is None else restored_provenance_user_id
+        # Resolved here, where the vault and the session are, and handed to the factory
+        # apart from `resources`: a resolved model holds its unsealed credential.
+        reviewer_models = await self._reviewer_models(models_ctx, spec)
         history_provenance = (
             None
             if model_spec is None
-            else _history_provenance(agent.id, spec, model_spec, provenance_user_id)
+            else _history_provenance(
+                agent.id,
+                spec,
+                model_spec,
+                provenance_user_id,
+                judge=_conversation_judge(spec, reviewer_models),
+            )
         )
         if model_spec is not None and expected_history_provenance is not None:
             assert history_provenance is not None
@@ -5793,11 +5826,6 @@ class AgentRunnerService:
             spec = with_actions(spec, granted_actions, ask_before_sending=routine is None)
             if granted_actions:
                 resources["channel_actions"] = channel_actions
-        # Resolved here for the reason the browser's step model is: the vault and
-        # the session are here, and the factory has neither. Handed to it apart
-        # from `resources`, which every capability reads and a log line may carry:
-        # a resolved model holds its unsealed credential.
-        reviewer_models = await self._reviewer_models(models_ctx, spec)
         completion_judge = await self._completion_judge(models_ctx, spec, surface=surface)
         step_profile = _browser_step_profile(spec)
         if step_profile is not None:
@@ -6482,7 +6510,13 @@ class AgentRunnerService:
                 service = await describe_service(session_id, service_id, "model")
                 model_spec = local_model_spec(profile_id, session_id, service)
                 history_provenance = _bind_mcp_provenance(
-                    _history_provenance(agent.id, spec, model_spec, provenance_user_id),
+                    _history_provenance(
+                        agent.id,
+                        spec,
+                        model_spec,
+                        provenance_user_id,
+                        judge=_conversation_judge(spec, reviewer_models),
+                    ),
                     resolved.sources,
                 )
                 _require_history_provenance(expected_history_provenance, history_provenance)

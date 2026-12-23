@@ -25,10 +25,11 @@ from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.profiles import ModelProfile
-from pydantic_ai.tools import DeferredToolRequests
+from pydantic_ai.tools import DeferredToolRequests, ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai_harness import CodeMode
+from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities import all_capabilities, load_builtins
@@ -1187,6 +1188,21 @@ class TestToolCallJudge:
         assert self._built(AgentSpec(name="Clerk", tool_call_judge=draft), {profile: model}) == []
         assert "no call is judged" in caplog.text
 
+    @pytest.mark.parametrize("name", [None, "clarify"])
+    def test_a_question_to_the_person_is_never_judged_under_any_name(self, name):
+        profile = uuid.uuid4()
+        overrides = {} if name is None else {ASK_USER_TOOL: {"name": name}}
+        spec = AgentSpec(
+            name="Clerk",
+            capabilities=[{"id": "ask_user", "tool_overrides": overrides}],
+            tool_call_judge={**self.JUDGE, "model_profile_id": str(profile)},
+        )
+
+        (judge,) = self._built(spec, {profile: MagicMock(params={})})
+
+        assert not judge.judges(ToolDefinition(name=name or ASK_USER_TOOL))
+        assert judge.judges(ToolDefinition(name="send_email"))
+
 
 class TestRunReviewers:
     """A second model that reviews the run while it goes (#2106)."""
@@ -2111,7 +2127,6 @@ def test_the_factory_hands_guardrails_the_tools_whose_arguments_are_the_answer()
 
 @pytest.mark.anyio
 async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spec() -> None:
-    from pydantic_ai.tools import ToolDefinition
 
     from app.agents.routine_actions import RoutineToolDecision
     from app.core.exceptions import BadRequestError
