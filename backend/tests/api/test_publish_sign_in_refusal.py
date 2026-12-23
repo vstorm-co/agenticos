@@ -18,11 +18,13 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.main import app
 from app.services import agent_registry
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -40,7 +42,17 @@ def client(
 ) -> Iterator[Any]:
     user = MagicMock()
     user.id = uuid.uuid4()
-    context = AuthContext(user_id=user.id, organization_id=_ORG, role=OrgRoleName.BUILDER)
+    context = Principal(
+        user_id=user.id,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     sign_in = MagicMock(id=uuid.uuid4(), organization_id=_ORG, kind=SecretKind.OPENAI_CODEX.value)
     profile = MagicMock(id=uuid.uuid4(), secret_id=sign_in.id, fallback_profile_ids=[])

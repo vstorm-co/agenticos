@@ -24,7 +24,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent_run import AgentRun
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation
@@ -73,6 +73,8 @@ from app.schemas.skill_version import SkillVersionCreate
 from app.services import skill_check as skill_check_module
 from app.services.api_key import ApiKeyService
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.notifications import NotificationService
@@ -1879,11 +1881,18 @@ async def test_a_caller_who_may_not_create_datasets_gets_no_test_questions(db):
     assert test_set is not None
     test_set.skill_id = None
     await db.flush()
-    key = AuthContext(
+    key = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.SKILLS_EDIT}),
+        deployment_admin_granted=False,
         user_id=lab.ctx.user_id,
         organization_id=lab.ctx.organization_id,
-        role=OrgRoleName.OWNER,
-        key_scopes=frozenset({Perm.SKILLS_VIEW, Perm.SKILLS_EDIT}),
     )
 
     with pytest.raises(AuthorizationError):

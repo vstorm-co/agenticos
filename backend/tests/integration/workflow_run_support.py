@@ -28,7 +28,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.factory import BuiltAgent, build_agent
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.background_job import BackgroundJob
@@ -49,6 +48,7 @@ from app.db.models.workflow_run import (
 from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_execution import dispatcher
 from app.worker import handlers
 from app.workflows.graph.model import WorkflowGraph
@@ -63,8 +63,18 @@ class SeededRun:
     factory: async_sessionmaker[AsyncSession]
 
     @property
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=self.principal.id, organization_id=self.org.id, role="owner")
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=self.principal.id,
+            organization_id=self.org.id,
+            active_member_role="owner",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
 
 
 async def seed_member(db: AsyncSession, *, role: str = "owner") -> tuple[User, Organization]:
@@ -89,7 +99,7 @@ async def seed_member(db: AsyncSession, *, role: str = "owner") -> tuple[User, O
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=principal.id, role=role)
     )
     await db.flush()
-    return principal, org
+    return (principal, org)
 
 
 async def seed_run(
@@ -129,7 +139,6 @@ async def seed_run(
             draft_graph_snapshot=graph.model_dump(mode="json"),
             mode=WorkflowRunMode.TEST.value,
             triggered_by=triggered_by,
-            # As `WorkflowExecutionService._admit` stores it for a root.
             public_origin=triggered_by in dispatcher.PUBLIC_TRIGGERS,
             execution_principal_user_id=principal.id,
             budget_limit=None,
@@ -225,7 +234,7 @@ async def begin(
     For a test that needs two steps of one run in flight at once.
     """
     begun = await start_attempt(seeded, node_run_id)
-    return begun, await dispatcher.call_handler(begun)
+    return (begun, await dispatcher.call_handler(begun))
 
 
 async def settle(
@@ -301,7 +310,17 @@ async def seed_agent(
     """A published agent of `org`, on a model profile with a stand-in key, as an
     `agent.run` step's config pins it. Pair it with `run_people`, whose model
     answers in-process."""
-    ctx = AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=principal.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     sealed = seal_secret(
         ApiKeySecret(api_key="sk-test-key-0000"), scope=VaultScope.organization(org.id)
     )
@@ -410,7 +429,6 @@ async def worker_running(factory: async_sessionmaker[AsyncSession]) -> AsyncIter
             try:
                 ran = await run_next_job(factory)
             except Exception:
-                # The job is settled failed; the test sees it in the run's status.
                 ran = True
             if not ran:
                 await asyncio.sleep(0.05)

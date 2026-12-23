@@ -10,7 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_exposure import WorkflowExposure
@@ -20,6 +19,8 @@ from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish, WorkflowUpdate
 from app.schemas.workflow_run import WorkflowRunFilters, WorkflowStepTest
 from app.services.access import WORKFLOW
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowArchivedError
 from app.services.workflow_registry import WorkflowInUseError, WorkflowRegistryService
@@ -57,7 +58,19 @@ async def tenant(db):
     )
     db.add(workflow)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
     return ctx, workflow
 
 
@@ -98,7 +111,19 @@ async def _unfinished_run(db, ctx, workflow) -> WorkflowRun:
 
 async def test_an_organization_with_no_workflows_lists_none(db):
     owner, org = await seed_member(db)
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
 
     assert (await WorkflowRegistryService(db).list(ctx)).items == []
 
@@ -131,7 +156,20 @@ class TestWhatTheListSays:
 
     async def test_a_draft_nobody_has_edited_starts_from_nothing(self, db):
         owner, org = await seed_member(db)
-        ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=org.id,
+        )
         db.add(
             Workflow(
                 id=uuid.uuid4(),
@@ -233,7 +271,20 @@ class TestTheSwitch:
     async def test_another_organization_cannot_switch_it(self, db, tenant):
         _ctx, workflow = tenant
         stranger, org = await seed_member(db)
-        other = AuthContext(user_id=stranger.id, organization_id=org.id, role="owner")
+        other = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=stranger.id,
+            organization_id=org.id,
+        )
 
         with pytest.raises(NotFoundError):
             await WorkflowRegistryService(db).set_active(other, workflow.id, False)

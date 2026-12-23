@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import Organization
 from app.db.models.virtual_table import VirtualTableOutbox, VirtualTableRecord
 from app.main import app
@@ -20,6 +20,7 @@ from app.schemas.api_key import ApiKeyCreate
 from app.schemas.table_view import TableViewCreate
 from app.schemas.virtual_table import ColumnInput, RecordList, TableCreate, TableRead
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from tests.integration.virtual_table_support import ctx_for, make_org, make_user
 
@@ -29,7 +30,7 @@ pytestmark = pytest.mark.anyio
 @dataclass
 class _Client:
     http: AsyncClient
-    ctx: AuthContext
+    ctx: Principal
     table: TableRead
     key: str
 

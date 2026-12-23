@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A project's chats are its members': read by whoever sees it, continued by whoever works in it.
 
 Unit tests of the service's side - who is let in and what the way in carries.
@@ -14,7 +17,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.schemas.conversation import MessageCreate, ProjectChatRead
 from app.services.conversation import ConversationService
 
@@ -155,7 +158,17 @@ class TestReadingATeammatesChat:
 
     async def test_a_callers_own_context_is_used_as_it_is(self):
         chat = _chat(project_id=uuid4())
-        ctx = AuthContext(user_id=TEAMMATE, organization_id=ORG, role=OrgRoleName.VIEWER)
+        ctx = Principal(
+            user_id=TEAMMATE,
+            organization_id=ORG,
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with _Access(member=False, allows={Perm.PROJECTS_VIEW}) as access:
             await _get(_service(chat), chat, user_id=TEAMMATE, ctx=ctx)
 
@@ -462,7 +475,17 @@ async def test_only_project_editors_manage_ownerless_automation_logs(owner, may_
 async def test_deletion_preserves_the_callers_project_grant_context():
     chat = _chat(project_id=uuid4())
     chat.user_id = None
-    ctx = AuthContext(user_id=TEAMMATE, organization_id=ORG, role=OrgRoleName.VIEWER)
+    ctx = Principal(
+        user_id=TEAMMATE,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = _service(chat)
     with (
         patch.object(service, "get_conversation", AsyncMock(return_value=chat)) as get,

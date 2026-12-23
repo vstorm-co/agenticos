@@ -24,8 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
+from app.services.authz import Principal
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import EmailKey, get_email_service
 from app.services.organization_secret import OrganizationSecretService
@@ -81,7 +81,7 @@ class EmailSendOutput(BaseModel):
     delivered: bool = Field(description="False when the deployment's email provider only logs mail")
 
 
-async def _reserve_deliveries(ctx: AuthContext, count: int) -> WorkflowError | None:
+async def _reserve_deliveries(ctx: Principal, count: int) -> WorkflowError | None:
     """Reserve the whole batch before SMTP; unused/ambiguous attempts are not refunded.
 
     Atomic shared counters prevent concurrent runs exceeding each allowance.
@@ -123,7 +123,7 @@ async def _reserve_deliveries(ctx: AuthContext, count: int) -> WorkflowError | N
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Check the chosen SMTP account before publication without opening it."""
     if not isinstance(config, EmailSendConfig) or config.smtp_secret_id is None:

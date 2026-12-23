@@ -20,15 +20,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.deps import AgentDeps
 from app.agents.mcp import PLATFORM_MCP_NAME
 from app.core.exceptions import AppException, AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.session import get_db_context
 from app.schemas.base import BaseSchema
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 
 type PlatformDescriber = Callable[
     [AgentDeps, Mapping[str, object]], Awaitable[dict[str, str] | None]
 ]
-type _Read = Callable[[AsyncSession, AuthContext, Mapping[str, object]], Awaitable[dict[str, str]]]
+type _Read = Callable[[AsyncSession, Principal, Mapping[str, object]], Awaitable[dict[str, str]]]
 
 
 _ID = TypeAdapter(UUID)
@@ -46,7 +46,7 @@ class _EvalReference(BaseSchema):
 
 
 async def _accept_improvement(
-    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+    db: AsyncSession, ctx: Principal, args: Mapping[str, object]
 ) -> dict[str, str]:
     from app.services.agent_registry import AgentRegistryService
     from app.services.improvement_pipeline import ImprovementPipelineService
@@ -71,7 +71,7 @@ async def _accept_improvement(
 
 
 async def _publish_agent(
-    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+    db: AsyncSession, ctx: Principal, args: Mapping[str, object]
 ) -> dict[str, str]:
     from app.services.agent_registry import AgentRegistryService
 
@@ -81,7 +81,7 @@ async def _publish_agent(
 
 
 async def _change_skill_version(
-    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+    db: AsyncSession, ctx: Principal, args: Mapping[str, object]
 ) -> dict[str, str]:
     from app.repositories import skill_version as skill_version_repo
     from app.services.agent_registry import AgentRegistryService
@@ -104,7 +104,7 @@ async def _change_skill_version(
 
 
 async def _accept_skill_improvement(
-    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+    db: AsyncSession, ctx: Principal, args: Mapping[str, object]
 ) -> dict[str, str]:
     from app.services.agent_registry import AgentRegistryService
     from app.services.skills import SkillService
@@ -121,7 +121,7 @@ async def _accept_skill_improvement(
 
 
 async def _start_eval_run(
-    db: AsyncSession, ctx: AuthContext, args: Mapping[str, object]
+    db: AsyncSession, ctx: Principal, args: Mapping[str, object]
 ) -> dict[str, str]:
     from app.services.agent_registry import AgentRegistryService
     from app.services.dataset import DatasetService
@@ -155,7 +155,8 @@ def platform_describer(tool_name: str) -> PlatformDescriber | None:
     async def describe(deps: AgentDeps, args: Mapping[str, object]) -> dict[str, str] | None:
         person = None if deps.run_person is None else str(deps.run_person)
         async with get_db_context() as db:
-            ctx = await PrincipalService(db).for_agent_tool(deps.organization_id, person)
+            principal = await PrincipalService(db).for_agent_tool(deps.organization_id, person)
+            ctx = principal
             if ctx is None:
                 return None
             try:

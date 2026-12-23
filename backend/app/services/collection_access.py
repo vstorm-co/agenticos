@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.db.models  # noqa: F401
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.base import Base
 from app.db.locks import LockScope, hold_name, hold_name_within
 from app.db.models.knowledge_base import KnowledgeBase
@@ -52,6 +52,7 @@ from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
 from app.services.authz import Action, PrincipalService
 from app.services.authz.engine import AuthorizationService
+from app.services.authz.types import Principal
 from app.services.collection_policy import personal_owner_is_member as personal_owner_is_member
 
 # How long a claim waits for its name, holding a pooled connection (#2747). An unfiled
@@ -63,17 +64,17 @@ from app.services.collection_policy import personal_owner_is_member as personal_
 _CLAIM_WAIT_MS = 1000
 
 
-async def readable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> bool:
+async def readable_kb(db: AsyncSession, ctx: Principal, kb: KnowledgeBase) -> bool:
     """Whether this caller may read the collection behind a knowledge base.
 
     Thin adapter over :meth:`AuthorizationService.allows_kb` (`collections:view`).
-    The query form is :func:`app.repositories.knowledge_base.get_accessible`;
+    The list form is product `accessible_select` + `filter_query(COLLECTIONS_VIEW)`;
     the two must keep agreeing.
     """
     return await AuthorizationService(db).allows_kb(ctx, kb, edit=False)
 
 
-async def writable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> bool:
+async def writable_kb(db: AsyncSession, ctx: Principal, kb: KnowledgeBase) -> bool:
     """Whether this caller may ingest into, or destroy, that collection.
 
     Thin adapter over :meth:`AuthorizationService.allows_kb` (`collections:edit`).
@@ -106,7 +107,7 @@ def _feeds(source: SyncSource, kb: KnowledgeBase) -> bool:
     return source.knowledge_base_id is not None and source.knowledge_base_id == kb.id
 
 
-def _reaches_source(ctx: AuthContext, source: SyncSource) -> bool:
+def _reaches_source(ctx: Principal, source: SyncSource) -> bool:
     """Whether this caller may see a sync source that feeds a base they read.
 
     Feeding a readable base is not enough on its own: every member of every
@@ -146,7 +147,7 @@ class CollectionAccessService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _first_readable(self, ctx: AuthContext, name: str) -> KnowledgeBase | None:
+    async def _first_readable(self, ctx: Principal, name: str) -> KnowledgeBase | None:
         """The first knowledge base claiming this name that the caller may read.
 
         Plural candidates because `collection_name` is not unique: two
@@ -159,27 +160,27 @@ class CollectionAccessService:
                 return kb
         return None
 
-    async def _first_writable(self, ctx: AuthContext, name: str) -> KnowledgeBase | None:
+    async def _first_writable(self, ctx: Principal, name: str) -> KnowledgeBase | None:
         for kb in await knowledge_base_repo.list_by_collection_name(self.db, name):
             if await writable_kb(self.db, ctx, kb):
                 return kb
         return None
 
-    async def readable(self, ctx: AuthContext, name: str) -> KnowledgeBase:
+    async def readable(self, ctx: Principal, name: str) -> KnowledgeBase:
         """The collection this caller may read under that name, or 404."""
         kb = await self._first_readable(ctx, name)
         if kb is None:
             raise _no_collection(name)
         return kb
 
-    async def writable(self, ctx: AuthContext, name: str) -> KnowledgeBase:
+    async def writable(self, ctx: Principal, name: str) -> KnowledgeBase:
         """The collection this caller may ingest into or destroy, or 404."""
         kb = await self._first_writable(ctx, name)
         if kb is None:
             raise _no_collection(name)
         return kb
 
-    async def readable_all(self, ctx: AuthContext, names: list[str]) -> list[KnowledgeBase]:
+    async def readable_all(self, ctx: Principal, names: list[str]) -> list[KnowledgeBase]:
         """All of them, or none - one unreachable name refuses the request.
 
         A multi-collection search that quietly dropped the name it could not
@@ -189,7 +190,7 @@ class CollectionAccessService:
         """
         return [await self.readable(ctx, name) for name in names]
 
-    async def readable_names(self, ctx: AuthContext) -> list[str]:
+    async def readable_names(self, ctx: Principal) -> list[str]:
         """Every collection name this caller may read, in creation order.
 
         Deduplicated because several knowledge bases may point at one
@@ -197,11 +198,11 @@ class CollectionAccessService:
         """
         return list(dict.fromkeys(kb.collection_name for kb in await self._readable_kbs(ctx)))
 
-    async def _readable_kbs(self, ctx: AuthContext) -> list[KnowledgeBase]:
-        # Anonymous has no subject_id; legacy get_accessible could not list either.
+    async def _readable_kbs(self, ctx: Principal) -> list[KnowledgeBase]:
+        # Anonymous has no subject_id; product select needs one for ownership filters.
         if ctx.is_anonymous:
             return []
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         q = knowledge_base_repo.accessible_select(
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
@@ -212,9 +213,7 @@ class CollectionAccessService:
         result = await self.db.execute(q)
         return list(result.scalars().all())
 
-    async def readable_scopes_for(
-        self, ctx: AuthContext, name: str | None
-    ) -> list[CollectionScope]:
+    async def readable_scopes_for(self, ctx: Principal, name: str | None) -> list[CollectionScope]:
         """The knowledge bases whose documents a listing may include.
 
         A base rather than a collection name, because the name is not unique: a
@@ -226,7 +225,7 @@ class CollectionAccessService:
         kbs = await self._readable_kbs_for(ctx, name)
         return list(dict.fromkeys(CollectionScope.of(kb) for kb in kbs))
 
-    async def readable_sync_log_scope(self, ctx: AuthContext, name: str | None) -> SyncLogScope:
+    async def readable_sync_log_scope(self, ctx: Principal, name: str | None) -> SyncLogScope:
         """The sync runs a listing may include: the collection asked for, or all of theirs.
 
         Recorded runs are constrained by their immutable base and organization,
@@ -238,13 +237,13 @@ class CollectionAccessService:
         """
         return await self._sync_log_scope(ctx, await self._readable_kbs_for(ctx, name))
 
-    async def kb_sync_log_scope(self, ctx: AuthContext, kb: KnowledgeBase) -> SyncLogScope:
+    async def kb_sync_log_scope(self, ctx: Principal, kb: KnowledgeBase) -> SyncLogScope:
         """Run history for one already resolved base, including moved-source history."""
         if not await readable_kb(self.db, ctx, kb):
             raise _no_collection(kb.collection_name)
         return await self._sync_log_scope(ctx, [kb])
 
-    async def _sync_log_scope(self, ctx: AuthContext, kbs: list[KnowledgeBase]) -> SyncLogScope:
+    async def _sync_log_scope(self, ctx: Principal, kbs: list[KnowledgeBase]) -> SyncLogScope:
         visible = [kb for kb in kbs if await readable_kb(self.db, ctx, kb)]
         sources = await sync_source_repo.list_for_knowledge_bases(
             self.db, [kb.id for kb in visible]
@@ -257,7 +256,7 @@ class CollectionAccessService:
             all_organizations=PrincipalService.app_admin_bypass_for(ctx),
         )
 
-    async def readable_sync_sources(self, ctx: AuthContext, name: str | None) -> list[SyncSource]:
+    async def readable_sync_sources(self, ctx: Principal, name: str | None) -> list[SyncSource]:
         """The caller organization's sync sources this caller may list, newest first.
 
         The whole list - every base's sources, with their config, credential id
@@ -277,7 +276,7 @@ class CollectionAccessService:
         kbs = await self._readable_kbs_for(ctx, name)
         return [source for source in sources if any(_feeds(source, kb) for kb in kbs)]
 
-    async def _readable_kbs_for(self, ctx: AuthContext, name: str | None) -> list[KnowledgeBase]:
+    async def _readable_kbs_for(self, ctx: Principal, name: str | None) -> list[KnowledgeBase]:
         """Every base claiming `name` that this caller reads, or all of theirs; 404 for none."""
         if name is None:
             return await self._readable_kbs(ctx)
@@ -290,7 +289,7 @@ class CollectionAccessService:
             raise _no_collection(name)
         return kbs
 
-    async def claim(self, ctx: AuthContext, name: str) -> None:
+    async def claim(self, ctx: Principal, name: str) -> None:
         """Refuse a collection name this caller may not have.
 
         Everything that writes a `collection_name` a caller chose comes through
@@ -394,7 +393,7 @@ class CollectionAccessService:
             raise _no_document(doc_id)
         return doc
 
-    async def readable_document(self, ctx: AuthContext, doc_id: str) -> RAGDocument:
+    async def readable_document(self, ctx: Principal, doc_id: str) -> RAGDocument:
         """A tracked document whose collection this caller may read.
 
         The refusal is the document's own "not found", not the collection's:
@@ -409,7 +408,7 @@ class CollectionAccessService:
                 return doc
         raise _no_document(doc_id)
 
-    async def writable_document(self, ctx: AuthContext, doc_id: str) -> RAGDocument:
+    async def writable_document(self, ctx: Principal, doc_id: str) -> RAGDocument:
         """A tracked document this caller may delete or re-ingest."""
         doc = await self._document(doc_id)
         for kb in await knowledge_base_repo.list_by_collection_name(self.db, doc.collection_name):
@@ -433,7 +432,7 @@ class CollectionAccessService:
             )
         return doc
 
-    async def _hold_source(self, ctx: AuthContext, source: SyncSource) -> SyncSource | None:
+    async def _hold_source(self, ctx: Principal, source: SyncSource) -> SyncSource | None:
         """The source as committed, locked until this transaction ends, or `None` if gone.
 
         A source records its target in `knowledge_base_id`, so an answer about
@@ -455,7 +454,7 @@ class CollectionAccessService:
         return await sync_source_repo.lock(self.db, source.id)
 
     async def kb_sync_source(
-        self, ctx: AuthContext, kb: KnowledgeBase, source_id: str, *, for_update: bool = False
+        self, ctx: Principal, kb: KnowledgeBase, source_id: str, *, for_update: bool = False
     ) -> SyncSource:
         """A sync source loaded by id, if it feeds this knowledge base, or 404.
 
@@ -522,7 +521,7 @@ class CollectionAccessService:
         """
         await hold_name(self.db, LockScope.COLLECTION_TEARDOWN, kb.collection_name)
 
-    async def source_target(self, ctx: AuthContext, name: str) -> KnowledgeBase:
+    async def source_target(self, ctx: Principal, name: str) -> KnowledgeBase:
         """The base a source pointed at this collection by name syncs into, if writable, or 404.
 
         For the routes that point a source at a collection by name rather than
@@ -556,7 +555,7 @@ class CollectionAccessService:
         return target
 
     async def repoint_target(
-        self, ctx: AuthContext, source: SyncSource, name: str | None
+        self, ctx: Principal, source: SyncSource, name: str | None
     ) -> KnowledgeBase | None:
         """The base a source patched by name moves to, or `None` when it does not move.
 
@@ -575,7 +574,7 @@ class CollectionAccessService:
             return None
         return await self.source_target(ctx, name)
 
-    async def kb_sync_sources(self, ctx: AuthContext, kb: KnowledgeBase) -> list[SyncSource]:
+    async def kb_sync_sources(self, ctx: Principal, kb: KnowledgeBase) -> list[SyncSource]:
         """The caller organization's sync sources feeding this knowledge base, newest first.
 
         For a route that has already authorized the base. The sources recording
@@ -600,7 +599,7 @@ class CollectionAccessService:
             self.db, doc.id, scope=CollectionScope.of(kb)
         )
 
-    async def sync_source(self, ctx: AuthContext, source_id: str) -> SyncSource:
+    async def sync_source(self, ctx: Principal, source_id: str) -> SyncSource:
         """The integration with this id inside the caller's organization.
 
         The organization column is the whole rule here: a sync source has no
@@ -616,7 +615,7 @@ class CollectionAccessService:
         return source
 
     async def writable_sync_source(
-        self, ctx: AuthContext, source_id: str, *, for_update: bool = True
+        self, ctx: Principal, source_id: str, *, for_update: bool = True
     ) -> SyncSource:
         """A sync source of the caller's organization they may change, run or delete.
 
@@ -656,7 +655,7 @@ class CollectionAccessService:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
         return source
 
-    async def sync_log(self, ctx: AuthContext, sync_id: str) -> SyncLog:
+    async def sync_log(self, ctx: Principal, sync_id: str) -> SyncLog:
         """A sync run in a collection this caller may write.
 
         A run carries no organization of its own. One a sync source started is
@@ -677,7 +676,7 @@ class CollectionAccessService:
             raise NotFoundError(message="Sync log not found", details={"sync_id": sync_id})
         return log
 
-    async def _writes_run(self, ctx: AuthContext, log: SyncLog) -> bool:
+    async def _writes_run(self, ctx: Principal, log: SyncLog) -> bool:
         source = (
             None
             if log.sync_source_id is None

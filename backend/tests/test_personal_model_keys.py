@@ -9,7 +9,6 @@ from pydantic import SecretStr
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent, AgentVersion
@@ -17,6 +16,8 @@ from app.db.models.agent_run import RunSurface
 from app.db.models.credential import ModelProfile
 from app.db.models.personal_model_key import PersonalModelKey
 from app.schemas.personal_model_key import PersonalModelDestination, PersonalModelKeyCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.personal_model_key import PersonalModelKeyService, personal_profile_problem
 from app.services.personal_model_policy import (
     personal_model_problems,
@@ -28,8 +29,18 @@ from app.services.personal_model_surfaces import require_organization_agent
 pytestmark = pytest.mark.anyio
 
 
-def context() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+def context() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def profile() -> ModelProfile:

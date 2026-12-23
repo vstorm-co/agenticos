@@ -56,7 +56,6 @@ from app.agents.capabilities.channel_tools import ChannelDirectory
 from app.agents.capabilities.charts._spec import parse_chart_spec
 from app.agents.capabilities.image_generation._toolset import parse_generated_image
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -64,7 +63,7 @@ from app.db.models.organization import Organization
 from app.repositories import agent_exposure_repo, agent_repo
 from app.services import generated_media, visual_render
 from app.services.agent_runner import AgentRunnerService, RunSegment, RunStream
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.authz.types import Execution
 from app.services.channels.attachments import MAX_OUTBOUND_BYTES
 from app.services.channels.base import (
@@ -737,7 +736,7 @@ class ChannelAgentRouter:
 
     async def _render_segment(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         segment: RunSegment,
         *,
         usage_reporting: dict[str, JsonValue] | None,
@@ -749,7 +748,7 @@ class ChannelAgentRouter:
 
     async def _with_usage(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         answer: str,
         run: Any,
         *,
@@ -791,7 +790,7 @@ class ChannelAgentRouter:
             return answer
         return f"{answer}\n\n_{line}_"
 
-    async def _budget(self, ctx: AuthContext) -> Decimal | None:
+    async def _budget(self, ctx: Principal) -> Decimal | None:
         """This organization's monthly cap, or `None` if it set none.
 
         The organization's rather than the agent's: an agent's cap is its author's
@@ -809,7 +808,7 @@ class ChannelAgentRouter:
         slug: str,
         channel_identity_id: UUID | None,
         admit_unlinked: bool,
-    ) -> AuthContext | None:
+    ) -> Principal | None:
         """The sender's own context, `None` if the turn runs under the binding.
 
         Split from :meth:`_binding_context` so that *whether this sender may be
@@ -838,14 +837,15 @@ class ChannelAgentRouter:
         """
         if user_id is not None:
             # No deployment credential at the keyboard: channel execution (F-646).
-            member = await PrincipalService(self.db).for_member(
+            principal = await PrincipalService(self.db).for_member(
                 organization_id=organization_id, user_id=user_id
             )
+            member = principal
             if member is not None:
                 return replace(
                     member,
                     channel_identity_id=channel_identity_id,
-                    execution=Execution.CHANNEL.value,
+                    execution=Execution.CHANNEL,
                 )
 
         if not admit_unlinked:
@@ -855,7 +855,7 @@ class ChannelAgentRouter:
 
     async def _binding_context(
         self, exposure: AgentExposure, *, channel_identity_id: UUID | None, as_agent: bool
-    ) -> AuthContext:
+    ) -> Principal:
         """The context a turn nobody can name runs under.
 
         A stranger on a line that answers them (`as_agent`) runs as the agent

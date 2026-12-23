@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 """Binding an agent to this platform's own MCP server (#2063)."""
 
 import uuid
@@ -8,15 +10,43 @@ import pytest
 
 from app.agents.audience import RunAudience
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PlatformMcpServerRef
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, _routine_source
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
+
+
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
 
 pytestmark = pytest.mark.anyio
 
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 class TestTheCredential:
@@ -73,19 +103,19 @@ class TestTheCredential:
         membership = MagicMock(role="member")
 
         with patch(
-            "app.services.agent_runner.member_repo.get_active",
+            "app.services.authz.principals.member_repo.get_active",
             new=AsyncMock(return_value=membership),
         ):
             rebuilt = await runner._run_owner_context(CTX, run)
         assert rebuilt is not None
-        assert (rebuilt.user_id, rebuilt.role) == (owner, "member")
+        assert (rebuilt.user_id, rebuilt.active_member_role) == (owner, "member")
 
         bound = AgentSpec(
             name="AI Architect", mcp_servers=[PlatformMcpServerRef(account="platform")]
         )
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=None),
             ),
             patch("app.services.agent_runner.mint_for_run", new=AsyncMock()) as mint,
@@ -109,7 +139,7 @@ class TestTheCredential:
         )
 
         with patch(
-            "app.services.agent_runner.member_repo.get_active",
+            "app.services.authz.principals.member_repo.get_active",
             new=AsyncMock(return_value=MagicMock(role="owner")),
         ):
             rebuilt = await runner._run_owner_context(CTX, run)
@@ -123,11 +153,16 @@ class TestTheCredential:
         resumed = await runner._run_owner_context(CTX, mine)
         assert resumed is not None
         assert resumed.key_scopes == frozenset({Perm.AGENTS_RUN, Perm.AGENTS_VIEW})
-        keyed = AuthContext(
+        keyed = Principal(
             user_id=CTX.user_id,
             organization_id=CTX.organization_id,
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_VIEW}),
+            deployment_admin_granted=False,
         )
         narrowed = await runner._run_owner_context(keyed, mine)
         assert narrowed is not None

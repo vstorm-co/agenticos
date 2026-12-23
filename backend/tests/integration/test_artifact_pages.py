@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -29,6 +29,7 @@ from app.db.models.user import User
 from app.repositories import artifact_repo
 from app.services import artifact as artifacts
 from app.services.agent_environment import AgentEnvironmentService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 
 pytestmark = pytest.mark.anyio
@@ -272,7 +273,17 @@ class TestDeletingAnEnvironment:
         staging_page = await _publish(
             db, organization, user, agent, body="<p>try</p>", run=await _run(db, agent, staging)
         )
-        ctx = AuthContext(user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         await AgentEnvironmentService(db).delete(ctx, agent.id, staging.id)
 

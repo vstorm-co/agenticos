@@ -163,13 +163,13 @@ class FollowUpService:
         if stored is None or (profile := model_profile(AgentSpec.model_validate(stored))) is None:
             return []
         user = await user_repo.get_by_id(self.db, parent.user_id)
-        deferred = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization_id, user_id=parent.user_id
         )
-        if deferred is None or user is None or not user.is_active:
+        if principal is None or user is None or not user.is_active:
             return []
         ctx = replace(
-            deferred,
+            principal,
             subject_is_publisher_fallback=parent.initiated_by_publisher_fallback,
             key_scopes=None
             if parent.key_scopes is None

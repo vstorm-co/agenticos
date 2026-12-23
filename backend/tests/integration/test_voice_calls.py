@@ -17,6 +17,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceEndReason
 from app.repositories import voice_call_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -287,12 +289,22 @@ async def test_an_agent_in_another_organization_cannot_be_called(
 ):
     """The starter maps this refusal to `forbidden`: no call reaches another tenant's agent."""
     from app.core.exceptions import NotFoundError
-    from app.core.permissions import AuthContext, OrgRoleName, Perm
+    from app.core.permissions import OrgRoleName, Perm
     from app.services.agent_registry import AgentRegistryService
 
     _, agent, _, user, _ = voice_rows
-    ctx = AuthContext(
-        user_id=user.id, organization_id=other_organization.id, role=OrgRoleName.OWNER
+    ctx = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=other_organization.id,
     )
     with pytest.raises(NotFoundError):
         await AgentRegistryService(db).get(ctx, agent.id, perm=Perm.AGENTS_RUN)

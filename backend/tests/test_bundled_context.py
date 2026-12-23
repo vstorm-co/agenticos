@@ -8,16 +8,26 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.context import ContextFile
 from app.db.models.context_proposal import ContextProposal
 from app.services import context_proposal as module
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
 
-def _context() -> tuple[AuthContext, ContextFile]:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def _context() -> tuple[Principal, ContextFile]:
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     file = ContextFile(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -27,7 +37,7 @@ def _context() -> tuple[AuthContext, ContextFile]:
         library_revision="old",
         updated_at=datetime.now(UTC),
     )
-    return ctx, file
+    return (ctx, file)
 
 
 @pytest.mark.parametrize("allowed", [True, False])
@@ -112,8 +122,5 @@ async def test_a_pending_library_proposal_is_rewritten_or_replaced_after_a_decis
         create.assert_not_awaited()
     else:
         create.assert_awaited_once_with(
-            service.db,
-            organization_id=ctx.organization_id,
-            context_id=file.id,
-            values=values,
+            service.db, organization_id=ctx.organization_id, context_id=file.id, values=values
         )

@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """What a bootstrapped organization opens with: the Architect and AgenticOS."""
 
 import uuid
@@ -8,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.commands.bootstrap import _resolve_starter_agents
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization, OrganizationMember
@@ -28,7 +31,7 @@ def _no_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -39,10 +42,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _agents(db: AsyncSession, ctx: AuthContext) -> dict[str, Agent]:
+async def _agents(db: AsyncSession, ctx: Principal) -> dict[str, Agent]:
     rows = await db.execute(select(Agent).where(Agent.organization_id == ctx.organization_id))
     return {agent.name: agent for agent in rows.scalars()}
 

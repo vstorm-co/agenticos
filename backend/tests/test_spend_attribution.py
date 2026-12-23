@@ -1,9 +1,7 @@
 """Where the money went: which provider, and through which key.
-
 A run recorded `model_label` - a display name somebody chose, like "GPT-4.1
 (prod)". Two questions an invoice raises could not be answered from it at all:
 what did we spend at OpenAI versus Anthropic, and which key is costing the most.
-
 The property worth pinning is not the sum, it is the *attribution*: it is taken
 from what the run actually used and frozen there, so repointing a model profile
 or rotating a key never rewrites what last month appears to have cost.
@@ -17,15 +15,27 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 RUNNER = "app.services.agent_runner"
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _model_spec(secret_id: uuid.UUID | None) -> ModelRequestSpec:
@@ -63,10 +73,7 @@ class TestAggregation:
             result = await AgentRunnerService(MagicMock()).spend_by_provider(
                 _ctx(), since=datetime.now(UTC) - timedelta(days=7)
             )
-
         assert result == rows
-        # The window is a window, not "everything": a monthly bill is not
-        # answered by a total since the beginning of time.
         assert isinstance(query.call_args.kwargs["since"], datetime)
         assert query.call_args.kwargs["since"].tzinfo is UTC
 
@@ -90,7 +97,6 @@ class TestAggregation:
             result = await AgentRunnerService(MagicMock()).spend_by_day(
                 _ctx(), since=datetime.now(UTC) - timedelta(days=7)
             )
-
         assert result == rows
 
     @pytest.mark.anyio
@@ -101,7 +107,6 @@ class TestAggregation:
             result = await AgentRunnerService(MagicMock()).spend_by_key(
                 _ctx(), since=datetime.now(UTC) - timedelta(days=30)
             )
-
         assert result[0][0] == secret_id
         assert result[0][1] == "OpenAI production"
 
@@ -114,5 +119,4 @@ class TestAggregation:
             result = await AgentRunnerService(MagicMock()).spend_by_key(
                 _ctx(), since=datetime.now(UTC) - timedelta(days=30)
             )
-
         assert result[0][2] == Decimal("4.20")

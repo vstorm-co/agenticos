@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember, OrganizationOnboardingStep
@@ -39,6 +39,7 @@ from app.schemas.onboarding import (
 from app.services.agent_defaults import STARTER
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.model_profile import ModelProfileService, choosable_for_others
 from app.services.shipped_agents import ShippedAgentService
 
@@ -48,7 +49,7 @@ class OnboardingService:
         self.db = db
         self.registry = AgentRegistryService(db)
 
-    async def _member(self, ctx: AuthContext, *, for_update: bool = False) -> OrganizationMember:
+    async def _member(self, ctx: Principal, *, for_update: bool = False) -> OrganizationMember:
         if ctx.is_anonymous:
             raise AuthorizationError(
                 message="Start preferences require a personal account", details={}
@@ -70,7 +71,7 @@ class OnboardingService:
             return locked
         return member
 
-    async def state(self, ctx: AuthContext) -> OnboardingRead:
+    async def state(self, ctx: Principal) -> OnboardingRead:
         member = await self._member(ctx)
         org = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if org is None:
@@ -215,15 +216,17 @@ class OnboardingService:
 
     @staticmethod
     def _scope_context(
-        ctx: AuthContext, member: OrganizationMember, person: User | None
-    ) -> AuthContext:
-        # AuthContext is request-scoped; shared progress rechecks live identity and membership.
+        ctx: Principal, member: OrganizationMember, person: User | None
+    ) -> Principal:
+        # Principal is request-scoped; shared progress rechecks live identity and membership.
         return replace(
-            ctx, role=member.role, is_app_admin=person is not None and person.is_app_admin is True
+            ctx,
+            active_member_role=member.role,
+            account_is_app_admin=person is not None and person.is_app_admin is True,
         )
 
     @staticmethod
-    def _session_scope(ctx: AuthContext) -> bool:
+    def _session_scope(ctx: Principal) -> bool:
         return (
             ctx.api_key_id is None
             and ctx.key_scopes is None
@@ -232,7 +235,7 @@ class OnboardingService:
 
     def _scopes(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         member: OrganizationMember,
         person: User | None,
         organization: Organization,
@@ -243,7 +246,7 @@ class OnboardingService:
         session = self._session_scope(ctx)
         scopes: list[OnboardingScopeRead] = []
         for scope, applicable, row in (
-            ("deployment", session and fresh.is_app_admin, deployment),
+            ("deployment", session and fresh.account_is_app_admin, deployment),
             (
                 "organization",
                 session and PrincipalService.holds(fresh, Perm.ORG_SETTINGS),
@@ -283,7 +286,7 @@ class OnboardingService:
         return scopes
 
     async def update_scope(
-        self, ctx: AuthContext, scope: OnboardingScope, data: OnboardingScopeUpdate
+        self, ctx: Principal, scope: OnboardingScope, data: OnboardingScopeUpdate
     ) -> OnboardingRead:
         """Finish or visit an authorized scope; no configuration or provider call is implied.
 
@@ -303,7 +306,7 @@ class OnboardingService:
                 message="Shared setup progress requires a personal signed-in account", details={}
             )
         if scope == "deployment":
-            if not fresh.is_app_admin:
+            if not fresh.account_is_app_admin:
                 raise AuthorizationError(
                     message="Deployment setup requires app administrator access", details={}
                 )
@@ -339,7 +342,7 @@ class OnboardingService:
         current_member, current_person = identity
         current = self._scope_context(ctx, current_member, current_person)
         if not current_person.is_active or (
-            not current.is_app_admin
+            not current.account_is_app_admin
             if scope == "deployment"
             else not PrincipalService.holds(current, Perm.ORG_SETTINGS)
         ):
@@ -349,14 +352,14 @@ class OnboardingService:
         await onboarding_repo.save_shared(self.db, row=row, data=data)
         return await self.state(ctx)
 
-    async def _setup_agent(self, ctx: AuthContext) -> Agent | None:
+    async def _setup_agent(self, ctx: Principal) -> Agent | None:
         try:
             return await ShippedAgentService(self.db).setup_candidate(ctx, None)
         except AuthorizationError, NotFoundError:
             # An inaccessible draft must not become an invitation to bypass its grants.
             return None
 
-    async def member_chat_model(self, ctx: AuthContext, agent: Agent) -> UUID | None:
+    async def member_chat_model(self, ctx: Principal, agent: Agent) -> UUID | None:
         """A centrally chosen model for the model-independent starter in member chat."""
         if (
             PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
@@ -370,9 +373,7 @@ class OnboardingService:
             ctx, MemberSetupPolicy.model_validate(org.member_setup)
         )
 
-    async def _default_member_model(
-        self, ctx: AuthContext, policy: MemberSetupPolicy
-    ) -> UUID | None:
+    async def _default_member_model(self, ctx: Principal, policy: MemberSetupPolicy) -> UUID | None:
         if not policy.hide_models or policy.default_model_profile_id is None:
             return None
         profiles = {
@@ -386,7 +387,7 @@ class OnboardingService:
             profile.id if profile is not None and choosable_for_others(profile, profiles) else None
         )
 
-    async def _agents(self, ctx: AuthContext) -> list[OnboardingAgent]:
+    async def _agents(self, ctx: Principal) -> list[OnboardingAgent]:
         agents: list[AgentRead] = []
         skip = 0
         # The registry applies effective resource grants, not just role names.
@@ -407,28 +408,29 @@ class OnboardingService:
         agents.sort(key=lambda agent: (agent.setup_required, not agent.is_starter))
         return [OnboardingAgent(id=agent.id, name=agent.name) for agent in agents]
 
-    async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:
+    async def preview_member(self, ctx: Principal, user_id: UUID) -> MemberStartRead:
         """Check a current teammate without impersonation or disclosing their private resources."""
         await self._member(ctx)
         if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message="Only a member manager can preview team readiness", details={}
             )
-        member_ctx = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=ctx.organization_id, user_id=user_id
         )
+        member_ctx = None if principal is None else principal
         if member_ctx is None:
             raise NotFoundError(message="Member not found", details={})
         mine = {agent.id for agent in await self._agents(ctx)}
         theirs = {agent.id for agent in await self._agents(member_ctx)}
         return MemberStartRead(has_common_agent=bool(mine & theirs))
 
-    async def update(self, ctx: AuthContext, data: OnboardingUpdate) -> OnboardingRead:
+    async def update(self, ctx: Principal, data: OnboardingUpdate) -> OnboardingRead:
         member = await self._member(ctx, for_update=True)
         await onboarding_repo.save(self.db, member=member, data=data)
         return await self.state(ctx)
 
-    async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:
+    async def prepare(self, ctx: Principal, model_profile_id: UUID) -> OnboardingAgent:
         """Publish the organization's AgenticOS agent on a shared model, for the first task.
 
         Every organization has it as a draft until a model arrives; this is the

@@ -28,7 +28,7 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.authoring import AuthoringRequest, AuthoringStatus, HunkKind, SpecProposalHunk
@@ -83,6 +83,8 @@ from app.schemas.skill_version import SkillForkRead, VersionNumberRef, VersionRe
 from app.services import authoring_hunks
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack, EvidenceService, PackedRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_skills import SkillSeed
@@ -158,7 +160,7 @@ def fixed_evidence(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 async def reviewed_check(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     skill_id: uuid.UUID,
     run_id: uuid.UUID,
     *,
@@ -173,7 +175,7 @@ async def reviewed_check(
     return {"check_id": check.id, "result_hash": check.result_hash}
 
 
-async def _skill_on_main(db: AsyncSession, ctx: AuthContext) -> Skill:
+async def _skill_on_main(db: AsyncSession, ctx: Principal) -> Skill:
     skill = await _skill(db, ctx, f"refunds-{uuid.uuid4().hex[:6]}")
     await SkillService(db).update(ctx, skill.id, SkillUpdate(content=_BODY))
     await _serving(db, ctx, "Clerk", _spec(skill))
@@ -202,7 +204,7 @@ async def _finish(db: AsyncSession, request_id: uuid.UUID, report: dict[str, Any
 
 
 async def _at_understand(
-    db: AsyncSession, ctx: AuthContext, skill: Skill, run_ids: list[str] | None = None
+    db: AsyncSession, ctx: Principal, skill: Skill, run_ids: list[str] | None = None
 ) -> SkillImprovementRun:
     service = SkillImprovementService(db)
     read = await service.start(ctx, skill.id, _start())
@@ -231,7 +233,7 @@ async def _at_understand(
 
 
 async def _propose(
-    db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun, changes: list[dict[str, Any]]
+    db: AsyncSession, ctx: Principal, run: SkillImprovementRun, changes: list[dict[str, Any]]
 ) -> None:
     """Take the next step, and answer its proposal with these edits."""
     service = SkillImprovementService(db)
@@ -443,7 +445,7 @@ class TestWhoMay:
             await service.read(_narrowed(ctx, Perm.SKILLS_VIEW), skill.id, run.id)
 
 
-def _narrowed(ctx: AuthContext, *perms: Perm) -> AuthContext:
+def _narrowed(ctx: Principal, *perms: Perm) -> Principal:
     """The owner acting through a key issued for these permissions only."""
     return replace(ctx, key_scopes=frozenset(perms))
 
@@ -949,7 +951,7 @@ class TestListing:
         assert await service.awaiting(_narrowed(ctx, Perm.RUNS_VIEW)) == []
 
 
-async def _agent_run(db: AsyncSession, ctx: AuthContext, skill: Skill) -> AgentRun:
+async def _agent_run(db: AsyncSession, ctx: Principal, skill: Skill) -> AgentRun:
     agents = await SkillImprovementService(db).skill_agents.line_agents(skill, None)
     run = AgentRun(
         id=uuid.uuid4(),
@@ -1172,7 +1174,7 @@ class TestTheLinesEvidence:
             )
 
 
-async def _continue(db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun) -> None:
+async def _continue(db: AsyncSession, ctx: Principal, run: SkillImprovementRun) -> None:
     service = SkillImprovementService(db)
     quote = await service.estimate_continuation(ctx, run.skill_id, run.id, SkillContinue())
     await service.continue_run(
@@ -1366,7 +1368,7 @@ _TEXT = CandidateText(description="How refunds work.", content="x")
 
 
 async def _at_changes(
-    db: AsyncSession, ctx: AuthContext, changes: list[dict[str, Any]] | None = None
+    db: AsyncSession, ctx: Principal, changes: list[dict[str, Any]] | None = None
 ) -> SkillImprovementRun:
     run = await _at_understand(db, ctx, await _skill_on_main(db, ctx))
     await _propose(
@@ -1389,7 +1391,7 @@ def _checked(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> FakeChecks:
 
 
 async def _check_now(
-    db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun, **consent: Any
+    db: AsyncSession, ctx: Principal, run: SkillImprovementRun, **consent: Any
 ) -> SkillImprovementRead:
     service = SkillImprovementService(db)
     quote = await service.estimate_continuation(
@@ -2254,7 +2256,7 @@ class TestErasingAPerson:
 
 
 async def _recheck(
-    db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun, **consent: Any
+    db: AsyncSession, ctx: Principal, run: SkillImprovementRun, **consent: Any
 ) -> SkillImprovementRead:
     service = SkillImprovementService(db)
     quote = await service.estimate_recheck(ctx, run.skill_id, run.id, SkillContinue())
@@ -2275,7 +2277,7 @@ async def _recheck(
 
 
 async def _with_result(
-    db: AsyncSession, ctx: AuthContext, monkeypatch: pytest.MonkeyPatch
+    db: AsyncSession, ctx: Principal, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[FakeChecks, SkillImprovementRun]:
     fake = _checked(db, monkeypatch)
     run = await _at_changes(db, ctx)
@@ -2843,9 +2845,19 @@ class TestReviewFixes:
         assert woken == [run.id]
 
 
-async def _owner_of(db: AsyncSession, run: SkillImprovementRun) -> AuthContext:
-    return AuthContext(
-        user_id=run.created_by_user_id, organization_id=run.organization_id, role="owner"
+async def _owner_of(db: AsyncSession, run: SkillImprovementRun) -> Principal:
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=run.created_by_user_id,
+        organization_id=run.organization_id,
     )
 
 

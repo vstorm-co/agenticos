@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -21,6 +21,7 @@ from app.db.models.outcome import Outcome
 from app.db.models.user import User
 from app.db.models.watch import Watch
 from app.repositories import agent_run_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 
@@ -38,9 +39,17 @@ class World:
     chat: Conversation
 
     @property
-    def ctx(self) -> AuthContext:
-        return AuthContext(
-            user_id=self.user.id, organization_id=self.org.id, role=OrgRoleName.OWNER
+    def ctx(self) -> Principal:
+        return Principal(
+            user_id=self.user.id,
+            organization_id=self.org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
 

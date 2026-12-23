@@ -13,10 +13,11 @@ from uuid import UUID
 import pytest
 
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.schemas.context import ContextFileUpdate
 from app.services.authz import SeeAll
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.context import ContextService, _summary
 
 pytestmark = pytest.mark.anyio
@@ -37,11 +38,17 @@ CONTEXT_PATH = "app.services.context"
 SUITE_PATH = "app.services.eval_suite.EvalSuiteService"
 
 
-def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=role,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
 
 
@@ -71,7 +78,7 @@ def _service() -> ContextService:
 class TestSummary:
     def test_the_summary_reports_the_body_as_a_byte_count(self):
         file = _file()
-        file.content = "abcd€"  # € is three UTF-8 bytes
+        file.content = "abcd€"
         summary = _summary(file)
         assert summary.size_bytes == 7
         assert summary.mode == "inject"
@@ -80,9 +87,7 @@ class TestSummary:
     def test_the_summary_carries_an_excerpt_rather_than_the_body(self):
         file = _file()
         file.content = "# Glossary\n\n" + "\n".join(f"term {n}" for n in range(50))
-
         summary = _summary(file)
-
         assert summary.excerpt.startswith("# Glossary\n\nterm 0")
         assert "term 49" not in summary.excerpt
 
@@ -148,17 +153,16 @@ class TestResolveForAgent:
         """A widget, an API key and a channel message run without a subject; the
         binding was checked at publish, so resolution here does not re-check."""
         service = _service()
-        ctx = AuthContext.anonymous(uuid.uuid4())
+        ctx = Principal.anonymous(uuid.uuid4())
         file = _file("glossary")
         with patch(
-            f"{CONTEXT_PATH}.context_repo.get_many",
-            new=AsyncMock(return_value={file.id: file}),
+            f"{CONTEXT_PATH}.context_repo.get_many", new=AsyncMock(return_value={file.id: file})
         ):
             assert await service.resolve_for_agent(ctx, [file.id]) == [file]
 
     async def test_binding_order_is_preserved(self):
         service = _service()
-        first, second = _file("first"), _file("second")
+        first, second = (_file("first"), _file("second"))
         with patch(
             f"{CONTEXT_PATH}.context_repo.get_many",
             new=AsyncMock(return_value={first.id: first, second.id: second}),
@@ -181,18 +185,11 @@ class TestListing:
                 new=MagicMock(return_value=MagicMock()),
             ),
             patch(
-                f"{CONTEXT_PATH}.context_repo.page_listing",
-                new=AsyncMock(return_value=([mine], 1)),
+                f"{CONTEXT_PATH}.context_repo.page_listing", new=AsyncMock(return_value=([mine], 1))
             ),
             patch(f"{CONTEXT_PATH}.resource_grant_repo.list_shared_ids", new=AsyncMock()) as grants,
-            patch(
-                f"{CONTEXT_PATH}.agents_using",
-                new=AsyncMock(return_value={mine.id: []}),
-            ),
-            patch(
-                f"{CONTEXT_PATH}.groups_sharing",
-                new=AsyncMock(return_value={mine.id: []}),
-            ),
+            patch(f"{CONTEXT_PATH}.agents_using", new=AsyncMock(return_value={mine.id: []})),
+            patch(f"{CONTEXT_PATH}.groups_sharing", new=AsyncMock(return_value={mine.id: []})),
             patch(
                 f"{CONTEXT_PATH}.AuthorizationService.accessible_ids",
                 new=AsyncMock(return_value={mine.id}),
@@ -215,10 +212,7 @@ class TestListing:
                 f"{CONTEXT_PATH}.context_repo.listing_select",
                 new=MagicMock(return_value=MagicMock()),
             ),
-            patch(
-                f"{CONTEXT_PATH}.context_repo.page_listing",
-                new=AsyncMock(return_value=([], 0)),
-            ),
+            patch(f"{CONTEXT_PATH}.context_repo.page_listing", new=AsyncMock(return_value=([], 0))),
             patch(f"{CONTEXT_PATH}.agents_using", new=AsyncMock(return_value={})),
             patch(f"{CONTEXT_PATH}.groups_sharing", new=AsyncMock(return_value={})),
             patch(
@@ -244,10 +238,7 @@ class TestListing:
                 f"{CONTEXT_PATH}.context_repo.listing_select",
                 new=MagicMock(return_value=MagicMock()),
             ) as select,
-            patch(
-                f"{CONTEXT_PATH}.context_repo.page_listing",
-                new=AsyncMock(return_value=([], 0)),
-            ),
+            patch(f"{CONTEXT_PATH}.context_repo.page_listing", new=AsyncMock(return_value=([], 0))),
             patch(f"{CONTEXT_PATH}.agents_using", new=AsyncMock(return_value={})),
             patch(f"{CONTEXT_PATH}.groups_sharing", new=AsyncMock(return_value={})),
             patch(
@@ -306,7 +297,6 @@ class TestUpdate:
             await service.update(ctx, file.id, ContextFileUpdate(content="new", mode="link"))
         details = audit.call_args.kwargs["details"]
         assert details["fields"] == ["content", "mode"]
-        # The submitted body is never audit data.
         assert "new" not in str(details)
         changed.assert_awaited_once_with(
             organization_id=file.organization_id, kind="context", resource_id=file.id

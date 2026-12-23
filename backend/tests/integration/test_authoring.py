@@ -40,7 +40,7 @@ from app.core.exceptions import (
     PaymentRequiredError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.api_key import ApiKey
@@ -77,6 +77,7 @@ from app.services.api_key import KEY_GONE, ApiKeyService
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_run_worker import EvalRunWorker
@@ -100,7 +101,7 @@ async def _user(db: AsyncSession) -> User:
     return user
 
 
-async def _owner(db: AsyncSession, *, ai: bool = True) -> AuthContext:
+async def _owner(db: AsyncSession, *, ai: bool = True) -> Principal:
     user = await _user(db)
     org = Organization(
         id=uuid.uuid4(),
@@ -113,20 +114,40 @@ async def _owner(db: AsyncSession, *, ai: bool = True) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _member(db: AsyncSession, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, ctx: Principal, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(organization_id=ctx.organization_id, user_id=user.id, role=role.value)
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=ctx.organization_id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=ctx.organization_id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _published(
-    db: AsyncSession, ctx: AuthContext, *, name: str, spec: dict[str, Any], **values: Any
+    db: AsyncSession, ctx: Principal, *, name: str, spec: dict[str, Any], **values: Any
 ) -> Agent:
     agent = Agent(
         id=uuid.uuid4(),
@@ -151,7 +172,7 @@ async def _published(
     return agent
 
 
-async def _improver(db: AsyncSession, ctx: AuthContext, *, monthly_usd: float = 5.0) -> Agent:
+async def _improver(db: AsyncSession, ctx: Principal, *, monthly_usd: float = 5.0) -> Agent:
     return await _published(
         db,
         ctx,
@@ -162,7 +183,7 @@ async def _improver(db: AsyncSession, ctx: AuthContext, *, monthly_usd: float = 
     )
 
 
-async def _clerk(db: AsyncSession, ctx: AuthContext) -> Agent:
+async def _clerk(db: AsyncSession, ctx: Principal) -> Agent:
     spec = {
         "name": "Clerk",
         "instructions": INSTRUCTIONS,
@@ -173,7 +194,7 @@ async def _clerk(db: AsyncSession, ctx: AuthContext) -> Agent:
 
 async def _rated(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     *,
     rating: int = -1,
@@ -219,7 +240,7 @@ async def _rated(
 
 @dataclass(frozen=True)
 class AuthoringContext:
-    ctx: AuthContext
+    ctx: Principal
     agent: Agent
     dataset_id: uuid.UUID
 
@@ -300,7 +321,7 @@ class Improver:
             ],
         }
 
-    async def execute(self, runner: Any, ctx: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+    async def execute(self, runner: Any, ctx: Principal, agent_id: Any, prompt: str, **kw: Any):
         self.prompts.append(prompt)
         run = AgentRun(
             improvement_run_id=kw["isolation"].improvement_run_id if kw.get("isolation") else None,
@@ -379,7 +400,7 @@ def _environment():
 
 
 async def _improve(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, model: Improver, *, kind: str = "improve"
+    db: AsyncSession, ctx: Principal, agent: Agent, model: Improver, *, kind: str = "improve"
 ) -> AuthoringRequest:
     started = await AuthoringService(db).start_agent(ctx, agent.id, AuthoringStart(kind=kind))
     with _answering(model):
@@ -389,7 +410,7 @@ async def _improve(
     return request
 
 
-async def _setup(db: AsyncSession, **owner: Any) -> tuple[AuthContext, Agent, AgentRun]:
+async def _setup(db: AsyncSession, **owner: Any) -> tuple[Principal, Agent, AgentRun]:
     ctx = await _owner(db, **owner)
     await _improver(db, ctx)
     agent = await _clerk(db, ctx)
@@ -931,7 +952,7 @@ def _without_runs_view():
     """The caller's role, less `runs:view` - so only the check on it can refuse."""
     held = PrincipalService.holds
 
-    def holds(ctx: AuthContext, perm: Perm, **kwargs: object) -> bool:
+    def holds(ctx: Principal, perm: Perm, **kwargs: object) -> bool:
         return perm != Perm.RUNS_VIEW and held(ctx, perm, **kwargs)
 
     return patch.object(PrincipalService, "holds", holds)
@@ -1842,7 +1863,7 @@ async def test_an_agent_never_published_has_nothing_to_verify_against(db):
 
 async def _finished_suite_check(
     db: AsyncSession,
-) -> tuple[AuthContext, Agent, DatasetRead, EvalRunRead]:
+) -> tuple[Principal, Agent, DatasetRead, EvalRunRead]:
     """A check of an agent's suggestions on a one-question suite, finished and failed."""
     ctx, agent, _ = await _setup(db)
     await _improve(db, ctx, agent, Improver(db))
@@ -1875,7 +1896,7 @@ async def _finished_suite_check(
 
 
 @asynccontextmanager
-async def _another_request_comparing(ctx: AuthContext) -> AsyncIterator[None]:
+async def _another_request_comparing(ctx: Principal) -> AsyncIterator[None]:
     """Hold the organization's comparison claim as another request would, in its own context."""
     holding, release = asyncio.Event(), asyncio.Event()
 
@@ -1893,10 +1914,10 @@ async def _another_request_comparing(ctx: AuthContext) -> AsyncIterator[None]:
         await held
 
 
-async def _finish_eval(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID, *, answer: str):
+async def _finish_eval(db: AsyncSession, ctx: Principal, run_id: uuid.UUID, *, answer: str):
     """Carry an eval run to its end, as the worker would, every case answered alike."""
 
-    async def execute(runner: Any, caller: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+    async def execute(runner: Any, caller: Principal, agent_id: Any, prompt: str, **kw: Any):
         run = AgentRun(
             organization_id=caller.organization_id,
             agent_id=agent_id,
@@ -2148,7 +2169,7 @@ EVAL_SECRETS = (
 )
 
 
-async def _eval_secrets(db: AsyncSession, ctx: AuthContext, agent: Agent) -> None:
+async def _eval_secrets(db: AsyncSession, ctx: Principal, agent: Agent) -> None:
     """A dataset, a score and an eval run of `agent`, each holding one of `EVAL_SECRETS`."""
     from app.db.models.case_score import CaseScore
     from app.schemas.eval_run import EvalRunRequest
@@ -2185,7 +2206,7 @@ async def _eval_secrets(db: AsyncSession, ctx: AuthContext, agent: Agent) -> Non
 
 
 async def _read_while_working(
-    db: AsyncSession, ctx: AuthContext, request_id: Any, model: Improver
+    db: AsyncSession, ctx: Principal, request_id: Any, model: Improver
 ) -> tuple[AuthoringRequest, str]:
     """Work a request, and every statement it sent to the database meanwhile."""
     from sqlalchemy import event

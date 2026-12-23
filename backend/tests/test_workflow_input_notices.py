@@ -1,5 +1,4 @@
 """A workflow waiting on a person tells them, on the channels they chose (#3938).
-
 A step's approval and an agent step's question are both `workflow_input_requested`
 notices: written for each recipient's own preferences rather than the console
 alone, and worded so a chat or an email says which workflow waits.
@@ -14,14 +13,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.db.models.notification import Notification, NotificationChannel, NotificationEventType
 from app.schemas.notification import NotificationRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.nodes import _approvals as approvals
 
 pytestmark = pytest.mark.anyio
-
 ORG = uuid.uuid4()
 PERSON = uuid.uuid4()
 WORKFLOW = uuid.uuid4()
@@ -34,7 +33,17 @@ def _dispatch(**changes: Any) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=PERSON, organization_id=ORG, role="member"),
+        auth=Principal(
+            user_id=PERSON,
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         workflow_id=WORKFLOW,
         idempotency_key="node-key",
@@ -74,7 +83,6 @@ class TestAStepsApproval:
     async def test_is_its_own_kind_on_every_channel_the_approver_keeps_on(self, written):
         with context.dispatching_as(_dispatch()):
             await approvals.notify_approvers(MagicMock(), title="Send it?", approvers=[PERSON])
-
         (notice,) = written
         assert notice["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
         assert notice["channels"] is None
@@ -87,7 +95,6 @@ class TestAStepsApproval:
         """Anyone with the link could otherwise mail and push approvers at the form's rate."""
         with context.dispatching_as(_dispatch(public_origin=True)):
             await approvals.notify_approvers(MagicMock(), title="Send it?", approvers=[PERSON])
-
         (notice,) = written
         assert notice["channels"] == {NotificationChannel.IN_APP}
 
@@ -98,13 +105,13 @@ class TestAnAgentStepsQuestion:
         run = _parked("ask-1")
         with context.dispatching_as(current):
             await approvals.notify_question(MagicMock(), run)
-
         (notice,) = written
         assert notice["recipients"] == [PERSON]
         assert notice["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
         assert notice["summary"] == "Lead scorer asks you a question in Inbound leads"
-        assert notice["context_url"] == (
-            f"/workflows/{WORKFLOW}/runs/{current.workflow_run_id}?org={ORG}"
+        assert (
+            notice["context_url"]
+            == f"/workflows/{WORKFLOW}/runs/{current.workflow_run_id}?org={ORG}"
         )
         assert notice["render_context"] == {
             "wording": "workflow_question",
@@ -121,7 +128,6 @@ class TestAnAgentStepsQuestion:
             await approvals.notify_question(MagicMock(), run)
             run.paused_state = {"questions": ["ask-2"]}
             await approvals.notify_question(MagicMock(), run)
-
         first, again, new = (notice["occurrence_id"] for notice in written)
         assert first == again
         assert new != first
@@ -131,7 +137,6 @@ class TestAnAgentStepsQuestion:
         monkeypatch.setattr(approvals.workflow_repo, "get", AsyncMock(return_value=None))
         with context.dispatching_as(_dispatch()):
             await approvals.notify_question(MagicMock(), _parked("ask-1"))
-
         assert written[0]["summary"] == "An agent asks you a question in a workflow"
         assert written[0]["render_context"] == {}
 
@@ -140,20 +145,30 @@ class TestAnAgentStepsQuestion:
         "changes",
         [
             {"public_origin": True},
-            {"auth": AuthContext(user_id=None, organization_id=ORG, role="member")},
+            {
+                "auth": Principal(
+                    user_id=None,
+                    organization_id=ORG,
+                    active_member_role="member",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                )
+            },
             {"workflow_id": None},
         ],
     )
     async def test_nobody_is_told_where_nobody_may_answer(self, written, changes):
         with context.dispatching_as(_dispatch(**changes)):
             await approvals.notify_question(MagicMock(), _parked("ask-1"))
-
         assert written == []
 
     async def test_a_run_parked_on_no_question_tells_nobody(self, written):
         with context.dispatching_as(_dispatch()):
             await approvals.notify_question(MagicMock(), _parked())
-
         assert written == []
 
 
@@ -179,7 +194,6 @@ def test_the_console_words_both_in_the_readers_language():
         NotificationEventType.WORKFLOW_INPUT_REQUESTED,
         {"wording": "workflow_question", "agent_name": "Scorer", "workflow_name": "Leads"},
     )
-
     assert approval.params == {"approval_title": "Send it?"}
     assert question.wording_params == {
         "wording": "workflow_question",

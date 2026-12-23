@@ -25,10 +25,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.skill_usage import SkillUsageRead
 from app.services import skill_library
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.resource_usage import SkillBindings
 from app.services.skills import SkillService
 
@@ -101,8 +102,16 @@ def repo() -> MagicMock:
 def client(repo: MagicMock, mock_redis: MagicMock) -> Iterator[OpenClient]:
     # An Owner reaches every skill in the organization, so the listing resolves
     # no grants and the repository is the only thing left to stand in for.
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis

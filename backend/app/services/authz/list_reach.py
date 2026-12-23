@@ -102,6 +102,8 @@ async def collections_view_reach(db: AsyncSession, principal: Principal) -> _Rea
     # Scope.ALL first so live app-admin bypass SeeAlls without a membership row.
     if current_scope(principal, perm) is Scope.ALL:
         return SeeAll
+    if principal.user_id is None:
+        return Empty
     if principal.active_member_role is None and not app_admin_bypass(principal):
         return Empty
     if not key_allows(principal.key_scopes, perm):
@@ -161,6 +163,8 @@ async def shareable_list_reach(
     # Scope.ALL first so live app-admin bypass SeeAlls without a membership row.
     if current_scope(principal, perm) is Scope.ALL:
         return SeeAll
+    if principal.user_id is None:
+        return Empty
     if principal.active_member_role is None and not app_admin_bypass(principal):
         return Empty
     if not key_allows(principal.key_scopes, perm):

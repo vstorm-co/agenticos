@@ -1,9 +1,7 @@
 """What a secret is for, whose it is, and who can see it.
-
 The vault stored a name, a shape and a value - enough to hand a key to a
 capability that already knew which one it wanted, and nothing else. Three things
 are now true of every secret, and each closes a specific failure:
-
 - it names a **purpose**, so a model picker can offer the providers this
   organization holds keys for, and a capability can ask for a Tavily key rather
   than for "an API key";
@@ -20,21 +18,32 @@ import pytest
 
 from app.core import secret_purposes
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, AwsCredentialsSecret, SecretKind
 from app.db.models.resource_grant import Visibility
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.organization_secret import OrganizationSecretService
 
 pytestmark = pytest.mark.security
-
 MODULE = "app.services.organization_secret"
 
 
-def _ctx(role: str = OrgRoleName.OWNER, user_id=None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.OWNER, user_id=None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _secret(ctx: AuthContext, **overrides):
+def _secret(ctx: Principal, **overrides):
     secret = MagicMock()
     secret.id = uuid.uuid4()
     secret.organization_id = ctx.organization_id
@@ -157,9 +166,6 @@ class TestStoring:
                 new=AsyncMock(return_value=_secret(ctx)),
             ) as create,
             patch(f"{MODULE}.record_audit", new=AsyncMock()),
-            # This class is about ownership and visibility (#1598), not the
-            # `security_event` notification `create`/`update`/`delete` now
-            # also send - covered separately in `tests/test_notifications.py`.
             patch(f"{MODULE}.NotificationService", new=MagicMock(return_value=AsyncMock())),
         ):
             await OrganizationSecretService(MagicMock()).create(
@@ -169,7 +175,6 @@ class TestStoring:
                 purpose="openai",
                 visibility=Visibility.PRIVATE,
             )
-
         assert create.call_args.kwargs["owner_user_id"] == ctx.user_id
         assert create.call_args.kwargs["visibility"] == "private"
 
@@ -198,7 +203,6 @@ class TestStoring:
                 purpose="bedrock",
                 visibility=Visibility.ORG,
             )
-
         assert create.call_args.kwargs["owner_user_id"] is None
 
 
@@ -232,5 +236,4 @@ class TestWhoCanReachOne:
             patch(f"{MODULE}.NotificationService", new=MagicMock(return_value=AsyncMock())),
         ):
             await OrganizationSecretService(MagicMock()).delete(ctx, secret.id)
-
         assert resolve.call_args.args[3] is Perm.SECRETS_EDIT

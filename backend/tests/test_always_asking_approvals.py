@@ -27,11 +27,12 @@ from app.agents.capabilities.memory_files._approval import describe_share
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus, ToolApproval
 from app.repositories.agent_run import ApprovalRow
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel, ParkedApproval
 from app.services.approvals import ApprovalService, withhold
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.memory._runtime import ClaimView
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -62,21 +63,17 @@ def _channel(**kwargs: Any) -> ApprovalChannel:
 class TestChannel:
     async def test_approve_everything_does_not_answer_an_always_asking_call(self) -> None:
         channel = _channel(standing_consent_by=uuid.uuid4())
-
         decision = await channel(_request(always_asks=True))
-
         assert isinstance(decision, ApprovalPending)
         [parked] = channel.requested
-        assert parked.always_asks and not parked.standing
+        assert parked.always_asks and (not parked.standing)
         assert parked.tool_consented_by is None
         assert list(channel.parked.values()) == ["call-1"]
 
     async def test_a_remembered_consent_does_not_answer_an_always_asking_call(self) -> None:
         consent = AsyncMock(return_value=uuid.uuid4())
         channel = _channel(tool_consent=consent)
-
         decision = await channel(_request(always_asks=True))
-
         assert isinstance(decision, ApprovalPending)
         consent.assert_not_awaited()
         assert not channel.requested[0].standing
@@ -85,7 +82,6 @@ class TestChannel:
         consenter = uuid.uuid4()
         waived = _channel(standing_consent_by=consenter)
         remembered = _channel(tool_consent=AsyncMock(return_value=consenter))
-
         for channel in (waived, remembered):
             decision = await channel(_request(always_asks=False, tool_name="send_email"))
             assert isinstance(decision, ApprovalGranted)
@@ -104,7 +100,6 @@ class TestChannel:
             )
         )
         service = AgentRunnerService(MagicMock())
-
         with (
             patch(
                 "app.services.agent_runner.agent_repo.existing_ids_locked",
@@ -113,7 +108,6 @@ class TestChannel:
             patch.object(service.approvals, "request", new=AsyncMock()) as written,
         ):
             await service._write_approvals(MagicMock(approvals=channel), include_pending=True)
-
         assert written.await_args.kwargs["always_asks"] is True
 
 
@@ -146,7 +140,6 @@ class TestGate:
             required_tool_names=frozenset({"share_memory", "correct_memory"}),
             always_asking_tool_names=frozenset({"share_memory"}),
         )
-
         assert (await self._asked(gate, "share_memory")).always_asks
         assert not (await self._asked(gate, "correct_memory")).always_asks
 
@@ -161,7 +154,6 @@ class TestGate:
                 }
             ],
         )
-
         assert always_asking_tools(spec) == frozenset({"publish_fact"})
 
 
@@ -199,17 +191,24 @@ def _approval(*, always_asks: bool, capability_tool_id: str = "share_memory") ->
     )
 
 
-def _member(
-    role: str = OrgRoleName.OWNER.value, *, user_id: uuid.UUID | None = None
-) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _member(role: str = OrgRoleName.OWNER.value, *, user_id: uuid.UUID | None = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 class TestRemembering:
     async def test_an_always_asking_approval_cannot_be_remembered(self, mock_db_session) -> None:
         approval = _approval(always_asks=True)
         service = ApprovalService(mock_db_session)
-
         with (
             patch(
                 "app.services.approvals.agent_run_repo.get_approval",
@@ -227,7 +226,6 @@ class TestRemembering:
             pytest.raises(BadRequestError, match="asks every time"),
         ):
             await service.decide(_member(), approval.id, approved=True, remember_scope="agent")
-
         decided.assert_not_called()
         assert approval.remember_scope is None
 
@@ -240,7 +238,6 @@ class TestRemembering:
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())
-
         with (
             patch(
                 "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -255,9 +252,8 @@ class TestRemembering:
             ),
         ):
             [call] = await service.parked_calls(ctx, run)
-
         assert call.can_remember is False
-        assert call.always_asks and not call.content_hidden
+        assert call.always_asks and (not call.content_hidden)
         assert call.context is not None and call.context["claim"] == "Anna owns invoices"
 
     async def test_a_parked_call_leaves_out_what_its_reader_may_not_see(self) -> None:
@@ -268,7 +264,6 @@ class TestRemembering:
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())
-
         with (
             patch(
                 "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
@@ -280,7 +275,6 @@ class TestRemembering:
             ),
         ):
             [call] = await service.parked_calls(ctx, run)
-
         assert call.content_hidden
         assert call.context == {"audience": "organization"}
 
@@ -317,29 +311,25 @@ class TestQueueReaders:
         self, mock_db_session
     ) -> None:
         row = _row(triggered_by=uuid.uuid4())
-
         [read] = await ApprovalService(mock_db_session).as_read_by(
             _member(OrgRoleName.MEMBER.value), [row]
         )
-
         assert read.content_hidden
         assert read.context == {"audience": "organization"}
         assert read.tool_args == row.tool_args
 
     async def test_the_person_whose_run_it_is_reads_the_fact(self, mock_db_session) -> None:
         ctx = _member(OrgRoleName.MEMBER.value)
-
         [read] = await ApprovalService(mock_db_session).as_read_by(
             ctx, [_row(triggered_by=ctx.user_id)]
         )
-
         assert not read.content_hidden
         assert read.context is not None and read.context["claim"] == "Anna owns invoices"
 
     async def test_a_reader_of_every_run_reads_it_only_for_an_agent_they_may_view(
         self, mock_db_session
     ) -> None:
-        visible, hidden = _row(triggered_by=None), _row(triggered_by=None)
+        visible, hidden = (_row(triggered_by=None), _row(triggered_by=None))
         agents = {visible.agent_id: MagicMock(), hidden.agent_id: MagicMock()}
 
         async def may_view(_principal: Any, _action: Any, target: Any) -> Any:
@@ -357,12 +347,10 @@ class TestQueueReaders:
             reads = await ApprovalService(mock_db_session).as_read_by(
                 _member(OrgRoleName.OPERATOR.value), [visible, hidden]
             )
-
         assert [read.content_hidden for read in reads] == [False, True]
 
     async def test_a_call_with_nothing_private_is_read_as_it_is(self, mock_db_session) -> None:
         row = _row(triggered_by=uuid.uuid4(), capability_tool_id="send_email")
-
         assert await ApprovalService(mock_db_session).as_read_by(
             _member(OrgRoleName.MEMBER.value), [row]
         ) == [row]
@@ -371,19 +359,16 @@ class TestQueueReaders:
         approval = _approval(always_asks=True)
         service = ApprovalService(mock_db_session)
         stranger = _member(OrgRoleName.MEMBER.value)
-
         with patch(
             "app.services.approvals.agent_run_repo.get_run",
             new=AsyncMock(return_value=MagicMock(user_id=uuid.uuid4())),
         ):
             assert await service.hidden_fields(stranger, approval) == frozenset({"claim"})
-
         with patch(
             "app.services.approvals.agent_run_repo.get_run",
             new=AsyncMock(return_value=MagicMock(user_id=stranger.user_id)),
         ):
             assert await service.hidden_fields(stranger, approval) == frozenset()
-
         assert (
             await service.hidden_fields(
                 stranger, _approval(always_asks=False, capability_tool_id="send_email")
@@ -405,28 +390,24 @@ class TestDescriber:
         with (
             patch("app.services.memory._runtime.project_of", new=AsyncMock(return_value=None)),
             patch(
-                "app.services.memory._runtime.claim_for_approval",
-                new=AsyncMock(return_value=claim),
+                "app.services.memory._runtime.claim_for_approval", new=AsyncMock(return_value=claim)
             ),
         ):
             described = await describe_share(
                 self._deps(), {"claim_id": str(uuid.uuid4()), "to": "organization"}, None
             )
-
         assert described == {"claim": "Anna owns invoices", "audience": "organization"}
 
     async def test_a_claim_the_run_cannot_read_is_not_described(self) -> None:
         with (
             patch("app.services.memory._runtime.project_of", new=AsyncMock(return_value=None)),
             patch(
-                "app.services.memory._runtime.claim_for_approval",
-                new=AsyncMock(return_value=None),
+                "app.services.memory._runtime.claim_for_approval", new=AsyncMock(return_value=None)
             ),
         ):
             described = await describe_share(
                 self._deps(), {"claim_id": str(uuid.uuid4()), "to": "project"}, None
             )
-
         assert described is None
 
     async def test_nothing_is_described_without_an_agent_or_an_id(self) -> None:
@@ -448,8 +429,7 @@ class TestTheDescriberReadsWhatTheToolReads:
             ),
             patch("app.services.memory._runtime.project_of", new=AsyncMock(return_value=None)),
             patch(
-                "app.services.memory._runtime.claim_for_approval",
-                new=AsyncMock(return_value=None),
+                "app.services.memory._runtime.claim_for_approval", new=AsyncMock(return_value=None)
             ),
         ):
             await describe_share(
@@ -457,7 +437,6 @@ class TestTheDescriberReadsWhatTheToolReads:
                 {"claim_id": str(uuid.uuid4())},
                 MemoryFilesConfig(allow_personal=allow_personal),
             )
-
         assert scopes.call_args.kwargs["allow_personal"] is allow_personal
 
     async def test_a_spec_hands_each_describer_its_bindings_config(self) -> None:
@@ -482,5 +461,4 @@ class TestTheDescriberReadsWhatTheToolReads:
                 AgentDeps(organization_id=uuid.uuid4(), agent_id=uuid.uuid4()),
                 {"claim_id": str(uuid.uuid4())},
             )
-
         assert scopes.call_args.kwargs["allow_personal"] is False

@@ -50,7 +50,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.skill_files import ResourceEncoding
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
@@ -118,6 +118,7 @@ from app.schemas.skill_version import (
 )
 from app.services import skill_check_rules as rules
 from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.criterion_access import readable_criterion_skill_ids
 from app.services.dataset import DatasetService
@@ -286,7 +287,7 @@ class SkillCheckService:
         self.datasets = DatasetService(db)
 
     async def _line(
-        self, ctx: AuthContext, skill: Skill, fork_id: UUID | None
+        self, ctx: Principal, skill: Skill, fork_id: UUID | None
     ) -> tuple[SkillFork | None, SkillVersion]:
         fork = None
         if fork_id is not None:
@@ -305,7 +306,7 @@ class SkillCheckService:
         return fork, base
 
     async def _candidate(
-        self, ctx: AuthContext, skill: Skill, data: SkillCheckStart
+        self, ctx: Principal, skill: Skill, data: SkillCheckStart
     ) -> tuple[Candidate, SkillProposal | None, UUID | None]:
         """The text to check, the proposal it is, and the fork that proposal is for."""
         if data.candidate is not None:
@@ -373,7 +374,7 @@ class SkillCheckService:
 
     async def _held_out(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         test_set: Dataset | None,
         holdout: Mapping[UUID, Collection[UUID]],
     ) -> int:
@@ -389,12 +390,12 @@ class SkillCheckService:
         )
         return stats[test_set.id].holdout_cases if test_set.id in stats else 0
 
-    async def _test_set(self, ctx: AuthContext, skill: Skill) -> Dataset | None:
+    async def _test_set(self, ctx: Principal, skill: Skill) -> Dataset | None:
         return await dataset_repo.for_skill(self.db, skill.id, organization_id=ctx.organization_id)
 
     async def _plan(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         data: SkillCheckStart,
         *,
@@ -468,7 +469,7 @@ class SkillCheckService:
         changed = candidate.description != base.description
         mode = CheckMode.THOROUGH if changed else data.mode
         runnable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_RUN,
             [user.agent for user in users],
         )
@@ -612,7 +613,7 @@ class SkillCheckService:
         )
 
     async def _pinned(
-        self, ctx: AuthContext, skill: Skill, agent_id: UUID
+        self, ctx: Principal, skill: Skill, agent_id: UUID
     ) -> tuple[LineAgent, SkillVersion, SkillVersion]:
         """The pinned agent as it runs, the version it stays on, and main's newest.
 
@@ -679,7 +680,7 @@ class SkillCheckService:
 
     async def _stages(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         user: LineAgent,
         test_set: Dataset | None,
@@ -732,7 +733,7 @@ class SkillCheckService:
             row.sample = SampleKind.SKILL_SET_ONLY
         return stages
 
-    async def own_dataset(self, ctx: AuthContext, agent_id: UUID) -> Dataset | None:
+    async def own_dataset(self, ctx: Principal, agent_id: UUID) -> Dataset | None:
         """The dataset a skill check asks an agent's own questions from, among those testing
         it that the caller may read: the one its newest Improve session measures on, else
         the first. A skill's own test set is never one.
@@ -748,7 +749,7 @@ class SkillCheckService:
             if item.case_count and item.skill_id is None
         ]
         readable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.DATASETS_VIEW,
             own,
         )
@@ -763,7 +764,7 @@ class SkillCheckService:
 
     async def _sample(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         agent_id: UUID,
         dataset: Dataset,
@@ -813,7 +814,7 @@ class SkillCheckService:
             size=size,
         )
 
-    async def _estimate(self, ctx: AuthContext, plan: Plan) -> SkillCheckEstimate:
+    async def _estimate(self, ctx: Principal, plan: Plan) -> SkillCheckEstimate:
         rows = [
             SkillCheckAgent(
                 agent_id=item.agent.id,
@@ -852,7 +853,7 @@ class SkillCheckService:
 
     async def estimate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         data: SkillCheckStart,
         *,
@@ -878,14 +879,14 @@ class SkillCheckService:
         return await self._estimate(ctx, plan)
 
     async def estimate_update(
-        self, ctx: AuthContext, skill_id: UUID, agent_id: UUID, data: SkillUpdateCheck
+        self, ctx: Principal, skill_id: UUID, agent_id: UUID, data: SkillUpdateCheck
     ) -> SkillCheckEstimate:
         """What checking main's newest version on one pinned agent would run and cost."""
         plan = await self._plan(ctx, skill_id, _update_start(data), pinned=agent_id)
         return await self._estimate(ctx, plan)
 
     async def start_update(
-        self, ctx: AuthContext, skill_id: UUID, agent_id: UUID, data: SkillUpdateCheck
+        self, ctx: Principal, skill_id: UUID, agent_id: UUID, data: SkillUpdateCheck
     ) -> SkillCheckRead:
         """Check main's newest version on one agent pinned to an older one.
 
@@ -910,7 +911,7 @@ class SkillCheckService:
 
     async def start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         data: SkillCheckStart,
         *,
@@ -963,7 +964,7 @@ class SkillCheckService:
 
     async def _start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         plan: Plan,
         *,
@@ -1109,7 +1110,7 @@ class SkillCheckService:
         return candidate.body(check.fork_id, over_pin=check.agent_id is not None)
 
     async def _run_stage(
-        self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, stage: Stage
+        self, ctx: Principal, check: SkillCheck, row: SkillCheckAgent, stage: Stage
     ) -> None:
         """Start one stage of one agent; an agent whose run cannot start is unknown.
 
@@ -1177,11 +1178,12 @@ class SkillCheckService:
         if check is None or check.status != CheckStatus.RUNNING.value:
             return
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=check.created_by_user_id,
                 api_key_id=check.created_by_api_key_id,
             )
+            ctx = principal
         except AuthenticationError:
             # Started with a key revoked or expired since: no further stage runs on it.
             ctx = None
@@ -1202,9 +1204,7 @@ class SkillCheckService:
             await self._advance_agent(ctx, check, row)
         await self._settle(check)
 
-    async def _advance_agent(
-        self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent
-    ) -> None:
+    async def _advance_agent(self, ctx: Principal, check: SkillCheck, row: SkillCheckAgent) -> None:
         if row.dataset_version is not None and row.dataset_id is None:
             # The agent's own dataset was deleted: only a regression the skill's
             # questions already confirmed is a verdict for the check that was planned.
@@ -1233,7 +1233,7 @@ class SkillCheckService:
             await self._unknown(row, UnknownReason.NO_ACCESS)
 
     async def _carry_on(
-        self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, current: UUID
+        self, ctx: Principal, check: SkillCheck, row: SkillCheckAgent, current: UUID
     ) -> None:
         if row.dataset_run_id is None:
             stage = _next_stage(row, CheckMode(check.mode))
@@ -1258,7 +1258,7 @@ class SkillCheckService:
                 )
         await self._judge(ctx, check, row)
 
-    async def _worse_already(self, ctx: AuthContext, run_id: UUID) -> bool:
+    async def _worse_already(self, ctx: Principal, run_id: UUID) -> bool:
         """Whether a first stage alone makes the agent worse, by the rule it is judged by."""
         comparison = await self.evals.compare(ctx, run_id, holdout_minimum=False)
         stage = _stage_comparison(comparison)
@@ -1269,7 +1269,7 @@ class SkillCheckService:
 
     async def _judge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         check: SkillCheck,
         row: SkillCheckAgent,
         *,
@@ -1345,7 +1345,7 @@ class SkillCheckService:
         )
 
     async def _stage_counts(
-        self, ctx: AuthContext, kind: StageKind, run_id: UUID, comparison: EvalComparisonRead
+        self, ctx: Principal, kind: StageKind, run_id: UUID, comparison: EvalComparisonRead
     ) -> dict[str, str | int]:
         """One stage's counts as `skill_check_agents.stages` keeps them."""
         run = await eval_run_repo.get(self.db, run_id, organization_id=ctx.organization_id)
@@ -1365,12 +1365,12 @@ class SkillCheckService:
             **counts.model_dump(),
         }
 
-    async def _completed(self, ctx: AuthContext, run_id: UUID) -> bool:
+    async def _completed(self, ctx: Principal, run_id: UUID) -> bool:
         run = await eval_run_repo.get(self.db, run_id, organization_id=ctx.organization_id)
         return run is not None and run.status == EvalRunStatus.COMPLETED.value
 
     async def _end_unjudged(
-        self, ctx: AuthContext, check: SkillCheck, row: SkillCheckAgent, reason: UnknownReason
+        self, ctx: Principal, check: SkillCheck, row: SkillCheckAgent, reason: UnknownReason
     ) -> None:
         """End an agent whose stage did not finish on the stages that did, as `_judge`
         does, or unknown when the check's starter may not read them."""
@@ -1440,7 +1440,7 @@ class SkillCheckService:
             )
         return len(found)
 
-    async def _expire(self, check: SkillCheck, ctx: AuthContext | None) -> None:
+    async def _expire(self, check: SkillCheck, ctx: Principal | None) -> None:
         """End a check whose agents never settled: their runs are stopped, each agent is
         judged on the stages it finished, and the check is decided on.
 
@@ -1558,11 +1558,12 @@ class SkillCheckService:
                 result.skipped += len(affected)
                 continue
             try:
-                ctx = await PrincipalService(self.db).for_job(
+                principal = await PrincipalService(self.db).for_job(
                     organization_id=organization_id,
                     user_id=check.created_by_user_id,
                     api_key_id=check.created_by_api_key_id,
                 )
+                ctx = principal
             except AuthenticationError:
                 ctx = None
             if ctx is None:
@@ -1594,7 +1595,7 @@ class SkillCheckService:
         return result
 
     async def _check(
-        self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, lock: bool = False
+        self, ctx: Principal, skill_id: UUID, check_id: UUID, *, lock: bool = False
     ) -> SkillCheck:
         check = await skill_check_repo.get(
             self.db, check_id, organization_id=ctx.organization_id, skill_id=skill_id, lock=lock
@@ -1603,7 +1604,7 @@ class SkillCheckService:
             raise NotFoundError(message="Check not found", details={"check_id": check_id})
         return check
 
-    async def read(self, ctx: AuthContext, skill_id: UUID, check_id: UUID) -> SkillCheckRead:
+    async def read(self, ctx: Principal, skill_id: UUID, check_id: UUID) -> SkillCheckRead:
         """One check as the caller may see it. Needs `runs:view` and `skills:view`."""
         await self._readable_skill(ctx, skill_id)
         check = await self._check(ctx, skill_id, check_id)
@@ -1611,7 +1612,7 @@ class SkillCheckService:
         return read
 
     async def list_checks(
-        self, ctx: AuthContext, skill_id: UUID, *, fork_id: UUID | None, skip: int, limit: int
+        self, ctx: Principal, skill_id: UUID, *, fork_id: UUID | None, skip: int, limit: int
     ) -> SkillCheckList:
         """A line's checks, newest first."""
         await self._readable_skill(ctx, skill_id)
@@ -1625,7 +1626,7 @@ class SkillCheckService:
         )
         return SkillCheckList(items=await self._reads(ctx, checks), total=total)
 
-    async def awaiting(self, ctx: AuthContext) -> list[SkillCheckAwaiting]:
+    async def awaiting(self, ctx: Principal) -> list[SkillCheckAwaiting]:
         """Checks a person started that are still running or wait for a decision, on skills
         the caller may edit - the ones they could decide - newest first."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
@@ -1639,7 +1640,7 @@ class SkillCheckService:
             organization_id=ctx.organization_id,
         )
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.SKILLS_EDIT,
             skills.values(),
         )
@@ -1673,7 +1674,7 @@ class SkillCheckService:
             for check in checks
         ]
 
-    async def _readable_skill(self, ctx: AuthContext, skill_id: UUID) -> Skill:
+    async def _readable_skill(self, ctx: Principal, skill_id: UUID) -> Skill:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading a skill check needs runs:view",
@@ -1695,7 +1696,7 @@ class SkillCheckService:
             details={"check_id": check.id, "session_id": sessions.get(check.id)},
         )
 
-    async def _reads(self, ctx: AuthContext, checks: Sequence[SkillCheck]) -> list[SkillCheckRead]:
+    async def _reads(self, ctx: Principal, checks: Sequence[SkillCheck]) -> list[SkillCheckRead]:
         rows = await skill_check_repo.list_agents(
             self.db, [check.id for check in checks], organization_id=ctx.organization_id
         )
@@ -1716,7 +1717,7 @@ class SkillCheckService:
             organization_id=ctx.organization_id,
         )
         shown_agents = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             list(moved.values()),
         )
@@ -1796,7 +1797,7 @@ class SkillCheckService:
         return reads
 
     async def _stored_stages(
-        self, ctx: AuthContext, check: SkillCheck, rows: Sequence[SkillCheckAgent]
+        self, ctx: Principal, check: SkillCheck, rows: Sequence[SkillCheckAgent]
     ) -> dict[UUID, list[Stage]]:
         """Each agent's stages as the check ran them, read back from its rows."""
         skill = await skill_repo.get(self.db, check.skill_id, organization_id=ctx.organization_id)
@@ -1850,7 +1851,7 @@ class SkillCheckService:
 
     async def _agent_reads(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         rows: Sequence[SkillCheckAgent],
         stages: dict[UUID, list[Stage]],
     ) -> tuple[list[SkillCheckAgentRead], int, int]:
@@ -1858,13 +1859,13 @@ class SkillCheckService:
             self.db, sorted({row.agent_id for row in rows}), organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             list(agents.values()),
         )
         datasets = {stage.dataset.id: stage.dataset for found in stages.values() for stage in found}
         readable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.DATASETS_VIEW,
             list(datasets.values()),
         )
@@ -1964,7 +1965,7 @@ class SkillCheckService:
         return reads, hidden, hidden_unknown
 
     async def cancel(
-        self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, from_session: bool = False
+        self, ctx: Principal, skill_id: UUID, check_id: UUID, *, from_session: bool = False
     ) -> SkillCheckRead:
         """Stop a running check; the runs it started are cancelled with it.
 
@@ -1983,7 +1984,7 @@ class SkillCheckService:
         await self._stop(check)
         return await self.read(ctx, skill_id, check.id)
 
-    async def stop_for_proposal(self, ctx: AuthContext, skill_id: UUID, proposal_id: UUID) -> None:
+    async def stop_for_proposal(self, ctx: Principal, skill_id: UUID, proposal_id: UUID) -> None:
         """Stop the running checks of a proposal discarded or withdrawn: nothing they find
         can be applied any more.
 
@@ -2006,7 +2007,7 @@ class SkillCheckService:
             await self._stop(check)
 
     async def decidable_for_session(
-        self, ctx: AuthContext, skill_id: UUID, check_id: UUID
+        self, ctx: Principal, skill_id: UUID, check_id: UUID
     ) -> SkillCheck:
         """A session's finished, undecided check, locked, on a line nobody joined, left or
         republished since it ran - what a session decides through its own outcomes.
@@ -2020,7 +2021,7 @@ class SkillCheckService:
 
     async def _decidable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         check_id: UUID,
         outcome: CheckOutcome | None,
@@ -2081,7 +2082,7 @@ class SkillCheckService:
         return skill, check, rows
 
     async def _drift(
-        self, ctx: AuthContext, skill: Skill, check: SkillCheck
+        self, ctx: Principal, skill: Skill, check: SkillCheck
     ) -> ConcurrentChangeError | None:
         """Why the line is no longer the one a check measured, or `None` when it still is:
         a newer version, or agents that started or stopped following it or were published
@@ -2119,7 +2120,7 @@ class SkillCheckService:
         if not changed:
             return None
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_CONFIGURATION,
             changed,
         )
@@ -2135,7 +2136,7 @@ class SkillCheckService:
         )
 
     async def _update_drift(
-        self, ctx: AuthContext, skill: Skill, check: SkillCheck
+        self, ctx: Principal, skill: Skill, check: SkillCheck
     ) -> ConcurrentChangeError | None:
         """Why a pinned agent's update no longer measures what it would do, or `None`.
 
@@ -2185,7 +2186,7 @@ class SkillCheckService:
 
     async def checked_update(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         agent_id: UUID,
         check_id: UUID,
@@ -2214,7 +2215,7 @@ class SkillCheckService:
         self._refuse_unacknowledged(check, rows, acknowledged)
         return check
 
-    async def _refuse_rewritten(self, ctx: AuthContext, check: SkillCheck) -> None:
+    async def _refuse_rewritten(self, ctx: Principal, check: SkillCheck) -> None:
         """Refuse a check whose proposal says something else now than what it measured."""
         if check.proposal_id is None:
             return
@@ -2244,7 +2245,7 @@ class SkillCheckService:
 
     async def apply(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         check_id: UUID,
         data: SkillCheckApply,
@@ -2325,7 +2326,7 @@ class SkillCheckService:
         )
 
     async def _take_in(
-        self, ctx: AuthContext, skill: Skill, check: SkillCheck, merged_from_id: UUID
+        self, ctx: Principal, skill: Skill, check: SkillCheck, merged_from_id: UUID
     ) -> SkillVersion:
         """Write a merge of a fork onto main as main's newest version, files and all."""
         from app.services.skills import SkillService
@@ -2347,7 +2348,7 @@ class SkillCheckService:
 
     async def _pin_worse(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         check: SkillCheck,
         rows: Sequence[SkillCheckAgent],
@@ -2359,14 +2360,14 @@ class SkillCheckService:
             self.db, [row.agent_id for row in worse], organization_id=ctx.organization_id
         )
         publishable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_PUBLISH,
             list(agents.values()),
         )
         refused = [agents[row.agent_id] for row in worse if row.agent_id not in publishable]
         if refused:
             visible = await AuthorizationService(self.db).accessible_ids(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_VIEW,
                 refused,
             )
@@ -2420,7 +2421,7 @@ class SkillCheckService:
 
     async def fork(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         check_id: UUID,
         data: SkillCheckFork,
@@ -2450,7 +2451,7 @@ class SkillCheckService:
             self.db, [row.agent_id for row in chosen], organization_id=ctx.organization_id
         )
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_EDIT,
             list(agents.values()),
         )
@@ -2528,22 +2529,20 @@ class SkillCheckService:
         read = next(item for item in forks.items if item.id == fork.id)
         return SkillCheckForked(fork=read, moved=moved, draft_only=draft_only)
 
-    async def _seen(
-        self, ctx: AuthContext, rows: Sequence[SkillCheckAgent]
-    ) -> list[SkillCheckAgent]:
+    async def _seen(self, ctx: Principal, rows: Sequence[SkillCheckAgent]) -> list[SkillCheckAgent]:
         """The check's rows of agents the caller may see; a hidden one is never confirmed."""
         agents = await agent_repo.get_many(
             self.db, [row.agent_id for row in rows], organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             list(agents.values()),
         )
         return [row for row in rows if row.agent_id in visible]
 
     async def discard(
-        self, ctx: AuthContext, skill_id: UUID, check_id: UUID, *, from_session: bool = False
+        self, ctx: Principal, skill_id: UUID, check_id: UUID, *, from_session: bool = False
     ) -> SkillCheckRead:
         """Refuse the change; a pending proposal it checked is discarded with it."""
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
@@ -2576,7 +2575,7 @@ class SkillCheckService:
         )
         return await self.read(ctx, skill_id, check.id)
 
-    async def _close_proposal(self, ctx: AuthContext, proposal_id: UUID, *, applied: bool) -> None:
+    async def _close_proposal(self, ctx: Principal, proposal_id: UUID, *, applied: bool) -> None:
         from app.services.skill_proposal import SkillProposalService
 
         proposal = await skill_proposal_repo.get(
@@ -2593,7 +2592,7 @@ class SkillCheckService:
 
     async def record_decision(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         check: SkillCheck,
         outcome: CheckOutcome,
         version_id: UUID,
@@ -2617,7 +2616,7 @@ class SkillCheckService:
         )
 
     async def passed_for(
-        self, ctx: AuthContext, proposal: SkillProposal, check_id: UUID
+        self, ctx: Principal, proposal: SkillProposal, check_id: UUID
     ) -> SkillCheck:
         """The finished check of exactly this proposal on the line's newest version.
 
@@ -2641,7 +2640,7 @@ class SkillCheckService:
             raise refused_field("check_id", "This change's check does not allow applying it")
         return check
 
-    async def test_set(self, ctx: AuthContext, skill_id: UUID) -> DatasetRead:
+    async def test_set(self, ctx: Principal, skill_id: UUID) -> DatasetRead:
         """The skill's own test questions.
 
         Raises:
@@ -2656,7 +2655,7 @@ class SkillCheckService:
                 message="This skill has no test questions yet", details={"skill_id": skill.id}
             )
         if not await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.DATASETS_VIEW,
             [dataset],
         ):
@@ -2667,7 +2666,7 @@ class SkillCheckService:
         return await self.datasets.read(ctx, dataset.id)
 
     async def _add_evidence(
-        self, ctx: AuthContext, skill: Skill, dataset_id: UUID, *, window_days: int
+        self, ctx: Principal, skill: Skill, dataset_id: UUID, *, window_days: int
     ) -> None:
         """Add the questions of recent answers that loaded the skill, as test questions.
 
@@ -2702,7 +2701,7 @@ class SkillCheckService:
             )
 
     async def create_test_set(
-        self, ctx: AuthContext, skill_id: UUID, data: SkillTestSetStart
+        self, ctx: Principal, skill_id: UUID, data: SkillTestSetStart
     ) -> DatasetRead:
         """Give the skill its test questions, empty or from recent answers that loaded it.
 
@@ -2743,7 +2742,7 @@ class SkillCheckService:
             return await self.datasets.read(ctx, created.id)
         return created
 
-    async def _test_set_name(self, ctx: AuthContext, skill: Skill) -> str:
+    async def _test_set_name(self, ctx: Principal, skill: Skill) -> str:
         base = f"{skill.name} · test questions"
         for attempt in range(1, _NAME_TRIES + 1):
             name = base if attempt == 1 else f"{base} ({attempt})"

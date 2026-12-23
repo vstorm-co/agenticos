@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A browse's live view over Redis (#2128): what it keeps, who hears it, what it takes.
 
 Redis is replaced by an in-memory store with the same verbs - the keys, the lists
@@ -524,7 +527,7 @@ class TestAKeyOnTheLiveView:
     def key(self, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
         from contextlib import asynccontextmanager
 
-        from app.core.permissions import AuthContext, Perm
+        from app.core.permissions import Perm
 
         held: dict[str, Any] = {"scopes": frozenset({Perm.RUNS_VIEW}), "org": self.ORG}
 
@@ -533,12 +536,17 @@ class TestAKeyOnTheLiveView:
             yield MagicMock()
 
         async def authenticate(_db: Any, _token: str) -> Any:
-            context = AuthContext(
+            context = Principal(
                 user_id=uuid.uuid4(),
                 organization_id=held["org"],
-                role="owner",
-                api_key_id=uuid.uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.API_KEY,
+                impersonator_id=None,
                 key_scopes=held["scopes"],
+                deployment_admin_granted=False,
+                api_key_id=uuid.uuid4(),
             )
             user = MagicMock(id=context.user_id, full_name="Ops bot", email="ops@example.com")
             return MagicMock(context=context, user=user)
@@ -1020,9 +1028,18 @@ async def test_a_latest_view_lookup_failure_reads_as_none(
 async def test_owned_pointer_is_ephemeral_and_fenced_by_actor_environment_driver_and_tab(
     monkeypatch,
 ):
-    from app.core.permissions import AuthContext
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     environment, token = uuid.uuid4(), uuid.uuid4()
     values = {}
     client = MagicMock(spec=RedisClient)
@@ -1045,9 +1062,29 @@ async def test_owned_pointer_is_ephemeral_and_fenced_by_actor_environment_driver
     assert await live_browse.environment_pointer(ctx, environment, uuid.uuid4(), "main") is None
     assert await live_browse.environment_pointer(ctx, uuid.uuid4(), token, "main") is None
     assert await live_browse.environment_pointer(ctx, environment, token, "other") is None
-    other = AuthContext(user_id=uuid.uuid4(), organization_id=ctx.organization_id, role="member")
+    other = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ctx.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await live_browse.environment_pointer(other, environment, token, "main") is None
-    other = AuthContext(user_id=ctx.user_id, organization_id=uuid.uuid4(), role="member")
+    other = Principal(
+        user_id=ctx.user_id,
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await live_browse.environment_pointer(other, environment, token, "main") is None
     values.clear()
     assert await live_browse.environment_pointer(ctx, environment, token, "main") is None
@@ -1057,9 +1094,17 @@ async def test_owned_pointer_is_ephemeral_and_fenced_by_actor_environment_driver
 async def test_owned_pointer_ignores_non_coordinates_and_handles_redis_loss(monkeypatch):
     from redis.exceptions import RedisError
 
-    from app.core.permissions import AuthContext
-
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identity, token = uuid.uuid4(), uuid.uuid4()
     event = BrowserEvent(kind="browser_pointer", call_id="call", step=1, x=0.2, y=0.4)
     monkeypatch.setattr(live_browse, "_redis", None)
@@ -1082,9 +1127,18 @@ async def test_owned_pointer_ignores_non_coordinates_and_handles_redis_loss(monk
 
 
 async def test_finished_browse_clears_only_its_own_ephemeral_pointer(monkeypatch):
-    from app.core.permissions import AuthContext
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identity, token = uuid.uuid4(), uuid.uuid4()
     client = MagicMock(spec=RedisClient)
     pointer = BrowserEvent(kind="browser_pointer", call_id="first-call", step=1, x=0.2, y=0.4)
@@ -1111,9 +1165,17 @@ async def test_finished_pointer_cleanup_failure_keeps_other_views_usable(
 ) -> None:
     from redis.exceptions import RedisError
 
-    from app.core.permissions import AuthContext
-
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     client = MagicMock(spec=RedisClient)
     client.get = AsyncMock(
         side_effect=RedisError("private-redis-detail") if failure == "redis" else None,

@@ -83,6 +83,7 @@ from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, SecretKind
 from app.schemas.coding_task_change import ChangeSet
 from app.services.agent_registry import _coding_agent_problems
+from app.services.authz.types import Credential, Execution, Principal
 from tests.workspaces import ShellFailing, document_workspace
 
 pytestmark = pytest.mark.anyio
@@ -277,7 +278,6 @@ class TestTheCommand:
         assert "--dangerously-bypass-approvals-and-sandbox" in fresh.argv
         assert fresh.argv[-4:] == ["-m", "gpt-5.5-codex", "--", "Do it"]
         assert fresh.env == {"CODEX_API_KEY": "sk-o"}
-
         resumed = invocation(
             "codex", "edit", "Do it", api_key="sk-o", model=None, session_id="th-1", base_url=None
         )
@@ -286,7 +286,7 @@ class TestTheCommand:
     @pytest.mark.parametrize("harness", ["claude_code", "codex"])
     def test_a_task_or_a_session_that_looks_like_a_flag_is_never_one(self, harness: str) -> None:
         command = invocation(
-            harness,  # type: ignore[arg-type]
+            harness,
             "edit",
             "--help",
             api_key="sk-o",
@@ -318,7 +318,6 @@ class TestTheCommand:
         line = command.detached_line(files)
         words = shlex.split(line)
         assert words[:4] == ["setsid", "nohup", "sh", "-c"]
-        # The group's id goes to the platform, never to a file the harness can edit.
         assert words[-3:] == ["&", "echo", "$!"]
         inner = shlex.split(words[4])
         assert "it's; rm -rf /" in inner
@@ -330,7 +329,6 @@ class TestReadingClaudeCode:
         report, usage = claude_report(
             _claude_stream(result=_CLAUDE_DONE), access="edit", base_url=None
         )
-
         assert report.outcome == "completed"
         assert report.answer == "Fixed the off-by-one in app.py."
         assert report.session_id == "s-1"
@@ -381,7 +379,6 @@ class TestReadingClaudeCode:
             [{"type": "result", "subtype": "success"}], access="read_only", base_url=None
         )
         assert silent.answer == "(Claude Code sent no answer.)"
-
         long = "x" * (MAX_ANSWER_CHARS + 5)
         cut, _ = claude_report(
             [{"type": "result", "subtype": "success", "result": long}],
@@ -421,7 +418,6 @@ class TestReadingClaudeCode:
 class TestReadingCodex:
     def test_a_finished_turn_is_its_last_message_steps_files_and_spend(self) -> None:
         report, usage = codex_report(_codex_stream(end=None), access="edit", model="gpt-5.5-codex")
-
         assert report.outcome == "completed"
         assert report.answer == "Done: app.py fixed."
         assert report.session_id == "th-1"
@@ -453,7 +449,6 @@ class TestReadingCodex:
             model=None,
         )
         assert (report.outcome, report.answer) == ("failed", "quota exceeded")
-
         bare, _ = codex_report([{"type": "error"}], access="read_only", model=None)
         assert bare.answer == "Codex stopped with an error."
 
@@ -485,7 +480,6 @@ class TestReadingCodex:
         output = "x" * 1000
         line = json.dumps({"type": "user", "content": output, "usage": {"input_tokens": 7}})
         first, second = reader.take(f"{line}\n{line}\n".encode())
-
         assert first["content"] == second["content"] == output
         kept_whole, outlined = reader.events
         assert kept_whole["content"] == output
@@ -501,7 +495,7 @@ class TestReadingCodex:
         assert not reader.skipping
 
 
-_TASK_FILE = re.compile(r"\.agenticos/coding-agent/[0-9a-f]+\.(?:jsonl|err|exit)")
+_TASK_FILE = re.compile("\\.agenticos/coding-agent/[0-9a-f]+\\.(?:jsonl|err|exit)")
 GROUP = 4242
 
 
@@ -528,9 +522,9 @@ class _Shell(WrapperWorkspace):
         fails_resumed: bool = False,
     ) -> None:
         super().__init__(document_workspace())
-        self.events, self.stderr, self.exit_code, self.raises = events, stderr, exit_code, raises
-        self.hangs, self.fails_resumed = hangs, fails_resumed
-        self.auth_after, self.auth_raises = auth_after, auth_raises
+        self.events, self.stderr, self.exit_code, self.raises = (events, stderr, exit_code, raises)
+        self.hangs, self.fails_resumed = (hangs, fails_resumed)
+        self.auth_after, self.auth_raises = (auth_after, auth_raises)
         self.commands: list[tuple[str, Mapping[str, str] | None, float | None]] = []
         self.stopped = 0
 
@@ -605,7 +599,6 @@ def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(_task, "POLL_SECONDS", 0)
 
 
-# The conversation a test's run answers in, and the person it runs for.
 THREAD = uuid4()
 RUNNER = uuid4()
 
@@ -617,6 +610,7 @@ def _ctx(
     frames: list[SubagentEvent] | None = None,
     audience: RunAudience | None = None,
 ) -> RunContext[AgentDeps]:
+
     async def sink(frame: SubagentEvent) -> None:
         if frames is not None:
             frames.append(frame)
@@ -627,7 +621,6 @@ def _ctx(
             user_id=str(RUNNER),
             conversation_id=THREAD,
             subagent_events=sink,
-            # The person asking - not merely who the run is billed to.
             audience=audience or RunAudience(user_id=RUNNER),
         ),
         model=TestModel(),
@@ -679,7 +672,6 @@ _SPENDING = [
             "content": [{"type": "text", "text": "Looking."}],
         },
     },
-    # The same message again, for its next block: counted once.
     {
         "type": "assistant",
         "message": {
@@ -735,8 +727,6 @@ class TestSpendOfATaskThatDidNotFinish:
         assert [entry.model_name for entry in ledger.entries] == ["claude-sonnet-5-5"]
         assert ledger.input_tokens == 105
         assert shell.stopped == 1
-
-        # Codex's finished turns, the same way.
         codex = _StoppedAfterAStep(events=_lines(_codex_stream(end=None)), hangs=True)
         ledger = SpendLedger()
         with metered_by(ledger), pytest.raises(anyio.get_cancelled_exc_class()):
@@ -744,6 +734,7 @@ class TestSpendOfATaskThatDidNotFinish:
         assert ledger.input_tokens > 0
 
     async def test_a_sandbox_lost_mid_task_still_books_what_it_spent(self) -> None:
+
         class _LostAfterAStep(_Shell):
             polls = 0
 
@@ -769,9 +760,7 @@ class TestRunningATask:
         ledger = SpendLedger()
         with metered_by(ledger):
             raw = await _call(shell, access="read_only")
-
         report = CodingReport.model_validate_json(raw)
-        # The console tells a report from a sentence by its kind, a default.
         assert json.loads(raw)["kind"] == "coding_agent"
         assert report.answer == "Fixed the off-by-one in app.py."
         assert report.access == "read_only"
@@ -836,7 +825,6 @@ class TestRunningATask:
         frames: list[SubagentEvent] = []
         shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
         await _call(shell, "Fix it", frames=frames)
-
         kinds = [frame.kind for frame in frames]
         assert kinds[0] == "subagent_start" and kinds[-1] == "subagent_complete"
         start = frames[0]
@@ -855,7 +843,6 @@ class TestRunningATask:
             ("other", "dig"),
         ]
         results = {f.tool_call_id: f.ok for f in frames if f.kind == "subagent_tool_result"}
-        # t3 and t5 were never answered: they close with the panel, as failed.
         assert results == {"t1": True, "t2": False, "t3": False, "t5": False}
         assert any(f.kind == "subagent_text_delta" and f.delta == "Looking.\n\n" for f in frames)
         assert frames[-1].kind == "subagent_complete" and frames[-1].status == "completed"
@@ -865,7 +852,6 @@ class TestRunningATask:
     ) -> None:
         monkeypatch.setattr(_task, "CHUNK_BYTES", 7)
         frames: list[SubagentEvent] = []
-        # No newline after the last event: it is read once the harness has exited.
         shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
         report = CodingReport.model_validate_json(await _call(shell, frames=frames))
         assert report.outcome == "completed" and len(report.steps) == 4
@@ -902,6 +888,7 @@ class TestRunningATask:
         assert shell.stopped == 1
 
     async def test_a_task_gone_without_an_exit_code_is_over(self) -> None:
+
         class _Killed(_Shell):
             async def _start(self, command: str) -> CommandResult:
                 started = await super()._start(command)
@@ -917,6 +904,7 @@ class TestRunningATask:
         assert shell.stopped == 0
 
     async def test_a_start_that_names_no_process_is_not_watched(self) -> None:
+
         class _Silent(_Shell):
             async def _start(self, command: str) -> CommandResult:
                 await super()._start(command)
@@ -925,7 +913,7 @@ class TestRunningATask:
         shell = _Silent(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
         report = CodingReport.model_validate_json(await _call(shell))
         assert report.answer == "The sandbox did not say which process the task runs as."
-        assert not any("tail -c +" in command for command, _, _ in shell.commands)
+        assert not any(("tail -c +" in command for command, _, _ in shell.commands))
 
     async def test_a_cancelled_run_stops_the_harness_and_closes_its_panel(self) -> None:
         frames: list[SubagentEvent] = []
@@ -946,6 +934,7 @@ class TestRunningATask:
         assert (report.outcome, report.answer) == ("failed", "Invalid API key")
 
     async def test_files_already_gone_are_no_failure(self) -> None:
+
         class _Tidied(_Shell):
             async def run(self, command: Any, **kwargs: Any) -> CommandResult:
                 if command.startswith("rm -f "):
@@ -978,6 +967,7 @@ class TestRunningATask:
         assert answer == "Claude Code could not run in this sandbox (HTTPStatusError)."
 
     async def test_a_poll_that_comes_back_garbled_reads_as_nothing_yet(self) -> None:
+
         class _Garbled(_Shell):
             polls = 0
 
@@ -997,10 +987,7 @@ class TestRunningATask:
             raw = await _tools()["run_coding_agent"].function(
                 _ctx(ShellFailing(shell)), task="Look"
             )
-        # The session file cannot be read or written; the task still runs and reports.
         assert CodingReport.model_validate_json(raw).outcome == "failed"
-        # It ran, so it may have spent: one unpriced call makes the run's cost
-        # a floor rather than a total that reads as complete.
         assert [(entry.model_name, entry.priced) for entry in ledger.entries] == [
             (UNREPORTED, False)
         ]
@@ -1019,20 +1006,12 @@ class TestRunningATask:
 TREE = "a" * 40
 _SHA = "0" * 40
 _RAW = (
-    f":100644 100644 {_SHA} {_SHA} M\0src/app.py\0".encode()
-    + f":000000 100644 {_SHA} {_SHA} A\0README.md\0".encode()
+    f":100644 100644 {_SHA} {_SHA} M\x00src/app.py\x00".encode()
+    + f":000000 100644 {_SHA} {_SHA} A\x00README.md\x00".encode()
 )
-_COUNTS = b"1\t1\tsrc/app.py\0" + b"2\t0\tREADME.md\0"
-_PATCH = (
-    "diff --git a/src/app.py b/src/app.py\n@@ -1 +1 @@\n-a - b\n+a + b\n"
-    "diff --git a/README.md b/README.md\nnew file mode 100644\n@@ -0,0 +1,2 @@\n+# Demo\n+\n"
-)
-# What `FINISH` prints: the sizes, the file count, both lists, the patch.
-_TWO_FILES = (
-    f"{len(_RAW)}\n{len(_COUNTS)}\n{len(_PATCH.encode())}\n2\n"
-    f"{base64.b64encode(_RAW).decode()}\n{base64.b64encode(_COUNTS).decode()}\n"
-    f"{base64.b64encode(_PATCH.encode()).decode()}"
-)
+_COUNTS = b"1\t1\tsrc/app.py\x00" + b"2\t0\tREADME.md\x00"
+_PATCH = "diff --git a/src/app.py b/src/app.py\n@@ -1 +1 @@\n-a - b\n+a + b\ndiff --git a/README.md b/README.md\nnew file mode 100644\n@@ -0,0 +1,2 @@\n+# Demo\n+\n"
+_TWO_FILES = f"{len(_RAW)}\n{len(_COUNTS)}\n{len(_PATCH.encode())}\n2\n{base64.b64encode(_RAW).decode()}\n{base64.b64encode(_COUNTS).decode()}\n{base64.b64encode(_PATCH.encode()).decode()}"
 
 
 class _Snapshotting(_Shell):
@@ -1126,21 +1105,18 @@ class TestWhatATaskChanged:
         self, recorder: _Recorder
     ) -> None:
         shell = _Snapshotting(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
-
         report = CodingReport.model_validate_json(await _call(shell))
-
         assert report.changes_id == str(recorder.id)
         assert report.files_changed == ["src/app.py", "README.md"]
         ((changes, where),) = recorder.recorded
         assert [entry.path for entry in changes.files] == ["src/app.py", "README.md"]
         assert where["conversation_id"] == THREAD and where["tool_call_id"] == "call-1"
         assert where["harness"] == "claude_code"
-        # Before the harness starts, after it ends, and the store removed.
         assert shell.snapshots == ["begin", "finish", "discard"]
         order = [command for command, _, _ in shell.commands]
         assert order.index(_changes.BEGIN) < order.index(shell.started[0])
-        begin_env = next(env for command, env, _ in shell.commands if command == _changes.BEGIN)
-        finish_env = next(env for command, env, _ in shell.commands if command == _changes.FINISH)
+        begin_env = next((env for command, env, _ in shell.commands if command == _changes.BEGIN))
+        finish_env = next((env for command, env, _ in shell.commands if command == _changes.FINISH))
         assert begin_env is not None and finish_env is not None
         assert finish_env[_changes.BASE_ENV] == TREE
         assert finish_env[_changes.STORE_ENV] == begin_env[_changes.STORE_ENV]
@@ -1169,6 +1145,7 @@ class TestWhatATaskChanged:
         assert shell.snapshots == ["begin", "discard"] and recorder.recorded == []
 
     async def test_a_stopped_task_drops_its_snapshot(self, recorder: _Recorder) -> None:
+
         class _Cancelled(_Snapshotting):
             async def _poll(self, command: str) -> CommandResult:
                 raise anyio.get_cancelled_exc_class()
@@ -1205,9 +1182,7 @@ class TestWhatATaskChanged:
 
         monkeypatch.setattr(_toolset, "get_db_context", lost_at_commit)
         shell = _Snapshotting(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
-
         report = CodingReport.model_validate_json(await _call(shell))
-
         assert report.outcome == "completed" and report.changes_id is None
 
     async def test_a_change_set_that_cannot_be_recorded_costs_only_the_diff(
@@ -1218,7 +1193,6 @@ class TestWhatATaskChanged:
         report = CodingReport.model_validate_json(await _call(shell))
         assert report.outcome == "completed" and report.changes_id is None
         assert f"in conversation {THREAD} could not be recorded: SQLAlchemyError" in caplog.text
-        # The error's own text carries the INSERT's parameters - the workspace's code.
         assert "conversation gone" not in caplog.text
 
 
@@ -1311,10 +1285,8 @@ class TestWatchingItWork:
 
     async def test_a_task_handed_on_by_a_delegate_streams_inside_its_panel(self) -> None:
         frames: list[SubagentEvent] = []
-        # Only the four fields `acting_delegate` reads; a whole `Delegation` is a
-        # running delegation's bookkeeping, none of which this is about.
         enclosing = SimpleNamespace(name="tech-lead", public_id="task-9", agent_id=None, depth=0)
-        token = _journal._CURRENT.set(enclosing)  # ty: ignore[invalid-argument-type]
+        token = _journal._CURRENT.set(enclosing)
         try:
             await _call(_Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE))), frames=frames)
         finally:
@@ -1441,6 +1413,7 @@ class TestPublishing:
 
 
 def _jwt(claims: dict[str, Any]) -> str:
+
     def part(value: object) -> str:
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
@@ -1449,7 +1422,7 @@ def _jwt(claims: dict[str, Any]) -> str:
 
 ACCESS = _jwt(
     {
-        "iat": 1_760_000_000,
+        "iat": 1760000000,
         "https://api.openai.com/auth": {"chatgpt_plan_type": "plus"},
         "https://api.openai.com/profile": {"email": "kacper@example.com"},
     }
@@ -1564,9 +1537,7 @@ class TestCodexOnASignIn:
         rotated["tokens"]["refresh_token"] = "rt-2"
         shell = _Shell(events=_lines(_codex_stream(end=None)), auth_after=json.dumps(rotated))
         store = _Store()
-
         report = CodingReport.model_validate_json(await self._run(shell, store))
-
         assert report.outcome == "completed"
         written, started, read = (
             shell.commands[0],
@@ -1577,9 +1548,6 @@ class TestCodexOnASignIn:
         assert json.loads(written[1][AUTH_ENV])["tokens"]["refresh_token"] == "rt-1"
         assert "CODEX_API_KEY" not in (started[1] or {})
         assert read[0] == READ_AUTH
-        # One Codex home per task: the sign-in, the run and the read-back all in
-        # it, never the sandbox user's shared ~/.codex - and the sessions it
-        # resumes in one the conversation keeps.
         home = written[1][HOME_ENV]
         assert (
             home.startswith(f"{CODEX_HOMES}/{THREAD}/")
@@ -1639,7 +1607,6 @@ class TestCodexOnASignIn:
         ].function(ctx, task="Look")
         home = shell.commands[0][1][HOME_ENV]
         assert home.startswith(f"{CODEX_HOMES}/") and str(THREAD) not in home
-        # Nothing will resume its sessions, so they go with the home.
         read = shell.commands[-1]
         assert read[0] == READ_AUTH
         assert read[1] == {HOME_ENV: home, DISCARD_ENV: home.rsplit("/", 1)[0]}
@@ -1681,11 +1648,10 @@ class TestCodexOnASignIn:
         shell = _Shell(auth_raises=WorkspaceUnavailableError("gone"))
         answer = await self._run(shell, _Store())
         assert answer == "Codex could not run in this sandbox (WorkspaceUnavailableError)."
-        # The write may have landed before the failure came back, so its home is
-        # still taken back out.
         assert [command for command, _, _ in shell.commands] == [WRITE_AUTH, READ_AUTH]
 
     async def test_a_sign_in_that_cannot_be_read_back_is_logged_not_fatal(self) -> None:
+
         class _Unreadable(_Shell):
             async def run(self, command: Any, **kwargs: Any) -> CommandResult:
                 if command == READ_AUTH:
@@ -1817,9 +1783,7 @@ def test_personal_model_preferences_only_override_a_local_binding(runs_on: str) 
 def test_local_coding_does_not_require_a_server_side_sandbox() -> None:
     spec = AgentSpec(
         name="Local coder",
-        capabilities=[
-            {"id": "coding_agent", "config": {"runs_on": "this_computer"}},
-        ],
+        capabilities=[{"id": "coding_agent", "config": {"runs_on": "this_computer"}}],
     )
     assert _coding_agent_problems(spec) == []
 
@@ -1827,9 +1791,7 @@ def test_local_coding_does_not_require_a_server_side_sandbox() -> None:
 def test_invalid_coding_config_is_left_to_capability_field_validation() -> None:
     spec = AgentSpec(
         name="Invalid coder",
-        capabilities=[
-            {"id": "coding_agent", "config": {"runs_on": "invalid"}},
-        ],
+        capabilities=[{"id": "coding_agent", "config": {"runs_on": "invalid"}}],
     )
     assert _coding_agent_problems(spec) == []
 
@@ -1970,14 +1932,23 @@ async def test_run_selected_project_never_receives_personal_coding_credentials(p
     from dataclasses import replace
     from unittest.mock import MagicMock
 
-    from app.core.permissions import AuthContext
     from app.services.run_project_workspace import RunProjectWorkspace
 
     shell = _Shell()
     ctx = _ctx(shell)
     selector = RunProjectWorkspace(
         ctx.workspace,
-        AuthContext(user_id=RUNNER, organization_id=uuid4(), role="member"),
+        Principal(
+            user_id=RUNNER,
+            organization_id=uuid4(),
+            active_member_role="member",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
         audience=RunAudience(user_id=RUNNER),
         granted_scopes=frozenset({"projects:read", "projects:write"}),
     )
@@ -2011,7 +1982,6 @@ async def test_coding_harness_uses_agent_files_and_commands_with_selected_projec
     from dataclasses import replace
     from unittest.mock import AsyncMock
 
-    from app.core.permissions import AuthContext
     from app.services import run_project_workspace as project_module
     from app.services.run_project_workspace import RunProjectWorkspace
 
@@ -2030,7 +2000,17 @@ async def test_coding_harness_uses_agent_files_and_commands_with_selected_projec
 
     shell = CodingShell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
     ctx = _ctx(shell)
-    actor = AuthContext(user_id=RUNNER, organization_id=uuid4(), role="member")
+    actor = Principal(
+        user_id=RUNNER,
+        organization_id=uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     selector = RunProjectWorkspace(
         ctx.workspace,
         actor,

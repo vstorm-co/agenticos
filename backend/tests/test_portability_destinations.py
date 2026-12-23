@@ -7,17 +7,27 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleDestinationQuery, BundleResourceKind
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.portability.destinations import BundleDestinations
 from app.services.portability.facade import PortabilityService
 
 pytestmark = pytest.mark.anyio
 
 
-def actor() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def actor() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.parametrize(

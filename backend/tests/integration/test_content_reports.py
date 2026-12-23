@@ -26,7 +26,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -38,6 +38,8 @@ from app.db.models.credential import ModelProfile
 from app.db.models.notification import Notification
 from app.db.models.user import User
 from app.schemas.content_report import ContentReportCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.content_reports import ContentReportService
 from tests.integration.test_platform_flows import (
     Tenant,
@@ -56,9 +58,9 @@ class World:
 
     db: AsyncSession
     tenant: Tenant
-    admin: AuthContext
-    writer: AuthContext
-    reader: AuthContext
+    admin: Principal
+    writer: Principal
+    reader: Principal
     conversation: Conversation
 
     @property
@@ -79,7 +81,7 @@ class World:
         return message
 
     async def report(
-        self, message: Message, who: AuthContext | None = None, **fields: object
+        self, message: Message, who: Principal | None = None, **fields: object
     ) -> ContentReport:
         filed = await self.service.report_message(
             who or self.reader,
@@ -326,13 +328,17 @@ class TestReporting:
     ) -> None:
         world = await _world(db)
         answer = await world.turn("assistant", "Hi")
-        who = AuthContext(
-            **{
-                "user_id": world.reader.user_id,
-                "organization_id": world.org_id,
-                "role": "member",
-                **standing,
-            }
+        who = Principal(
+            user_id=world.reader.user_id,
+            organization_id=world.org_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            **standing,
         )
 
         with pytest.raises(AuthorizationError):
@@ -573,8 +579,16 @@ class TestBlocks:
         message = await world.turn("user", "Rude", author_user_id=world.writer.user_id)
         await world.report(message, block_author=True)
         other = await _tenant(db, name="Globex")
-        elsewhere = AuthContext(
-            user_id=world.reader.user_id, organization_id=other.organization.id, role="member"
+        elsewhere = Principal(
+            user_id=world.reader.user_id,
+            organization_id=other.organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         assert await world.service.list_blocks(elsewhere) == []
@@ -632,11 +646,17 @@ class TestAiProcessing:
     @pytest.mark.security
     async def test_a_key_cannot_agree_for_the_person(self, db: AsyncSession) -> None:
         world = await _world(db)
-        keyed = AuthContext(
+        keyed = Principal(
             user_id=world.reader.user_id,
             organization_id=world.org_id,
-            role="member",
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
             api_key_id=uuid.uuid4(),
+            credential=Credential.API_KEY,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         with pytest.raises(AuthorizationError):

@@ -22,9 +22,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import StorableSecret
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
     BaseSyncConnector,
@@ -85,7 +86,17 @@ class _PickyConnector(BaseSyncConnector):
 def client(mock_db_session: Any, mock_redis: MagicMock) -> Iterator[Any]:
     user = MagicMock()
     user.id = uuid.uuid4()
-    context = AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=user.id,
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     kb_service = MagicMock()
     kb_service.get_for_write = AsyncMock(return_value=MagicMock(collection_name="handbook"))
 

@@ -53,7 +53,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.security import (
     create_artifact_view_token,
     get_password_hash,
@@ -204,6 +204,7 @@ from app.services.authz import (
     ArtifactTarget,
     AuthorizationService,
     Empty,
+    Principal,
     PrincipalService,
     SeeAll,
 )
@@ -219,12 +220,12 @@ from app.services.virtual_tables.exceptions import DeadlineReached, InvalidQuery
 logger = logging.getLogger(__name__)
 
 
-async def _authorized(db: AsyncSession, ctx: AuthContext, artifact: Artifact, perm: Perm) -> bool:
+async def _authorized(db: AsyncSession, ctx: Principal, artifact: Artifact, perm: Perm) -> bool:
     """Whether `ctx` may exercise `perm` on `artifact` (engine row check)."""
     action = action_for(ARTIFACT.key, perm)
     if action is None:
         raise ValueError(f"No authz action mapped for artifact {perm}")
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal, action, ArtifactTarget(artifact_id=artifact.id, row=artifact)
     )
@@ -232,13 +233,13 @@ async def _authorized(db: AsyncSession, ctx: AuthContext, artifact: Artifact, pe
 
 
 async def _accessible_ids(
-    db: AsyncSession, ctx: AuthContext, artifacts: Sequence[Artifact], perm: Perm
+    db: AsyncSession, ctx: Principal, artifacts: Sequence[Artifact], perm: Perm
 ) -> set[UUID]:
     """Which of `artifacts` `ctx` may exercise `perm` on (engine batch check)."""
     action = action_for(ARTIFACT.key, perm)
     if action is None:
         raise ValueError(f"No authz action mapped for artifact {perm}")
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     return await AuthorizationService(db).accessible_ids(principal, action, artifacts)
 
 
@@ -1049,11 +1050,12 @@ async def publish_with(
             ),
             details={"name": name, "version": latest.number if latest is not None else None},
         )
-    person = (
+    principal = (
         await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
         if run_person is not None
         else None
     )
+    person = principal
     previous = _bindings_of(latest)
     same_bytes = latest is not None and latest.sha256 == sha256 and latest.media_type == media_type
     # Before anything is checked: a run with nobody behind it hears this one text for
@@ -1188,7 +1190,7 @@ async def _checked_actions(
     name: str,
     requested: Sequence[ActionRequest] | None,
     latest: ArtifactVersion | None,
-    person: AuthContext | None,
+    person: Principal | None,
     organization_id: UUID,
     allowed: Collection[UUID],
     same_bytes: bool,
@@ -1236,7 +1238,7 @@ def _binding_reads(
     ]
 
 
-async def _owner(db: AsyncSession, artifact: Artifact, person: AuthContext) -> AuthContext | None:
+async def _owner(db: AsyncSession, artifact: Artifact, person: Principal) -> Principal | None:
     """The page's owner as the member they are now: `person` when it is theirs, `None`
     when nobody active owns it."""
     if artifact.owner_user_id == person.user_id:
@@ -1469,9 +1471,10 @@ async def _served_to(
     """
     if room or user_id is None:
         return await served(db, None, artifact, can_edit=False)
-    reader = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=artifact.organization_id, user_id=user_id
     )
+    reader = principal
     if reader is None:
         return await served(db, None, artifact, can_edit=False)
     if user_id == artifact.owner_user_id:
@@ -1662,9 +1665,10 @@ async def _preview_data(
         return {}, _PREVIEW_IN_A_ROOM
     if not has_person:
         return {}, _PREVIEW_NOBODY
-    person = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=artifact.organization_id, user_id=reader_user_id
     )
+    person = principal
     if person is None:
         return {}, _PREVIEW_NOBODY
     decision = await rate_limit.consume_with_local_floor(
@@ -1766,43 +1770,34 @@ async def list_for_run_with(
     environment_id = await _environment_of_run(
         db, run_id=run_id, organization_id=organization_id, agent_id=agent_id
     )
-    reader = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=organization_id, user_id=reader_user_id
     )
+    reader = principal
     if reader is None:
         return ArtifactListing(items=[], total=0)
-    see_all, shared_ids = False, []
-    if not room:
-        principal = PrincipalService.context_facts(reader)
-        reach = await shareable_list_reach(
-            db, principal, resource_type_key=ARTIFACT.key, perm=Perm.ARTIFACTS_VIEW
-        )
-        if reach is SeeAll:
-            see_all, shared_ids = True, []
-        elif reach is Empty:
-            see_all, shared_ids = False, []
-        else:
-            see_all, shared_ids = False, list(reach)
-    items, total = await artifact_repo.list_for_agent(
-        db,
+    q = artifact_repo.for_agent_select(
         organization_id=organization_id,
         agent_id=agent_id,
         environment_id=environment_id,
-        reader_id=reader_user_id,
         room=room,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        limit=limit,
     )
+    # Room: org-wide product filter only — skip filter_query so role/ownership/
+    # personal grants never widen a group-chat listing (see room_may_see).
+    if not room:
+        principal = reader
+        q = await AuthorizationService(db).filter_query(principal, Action.ARTIFACTS_VIEW, q)
+    items, total = await artifact_repo.list_for_agent(db, q, limit=limit)
     # A room is read by everyone in it, so it is served what the audience is.
     current = await served_many(db, None if room else reader, items)
-    editor = (
+    editor_principal = (
         await PrincipalService(db).for_member(
             organization_id=organization_id, user_id=editor_user_id
         )
         if editor_user_id is not None
         else None
     )
+    editor = editor_principal
     editable = (
         await _accessible_ids(db, editor, items, Perm.ARTIFACTS_EDIT)
         if editor is not None
@@ -1966,7 +1961,10 @@ async def request_share_with(
         environment_id=environment_id,
         name=name,
     )
-    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=run_person)
+    principal = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=run_person
+    )
+    ctx = principal
     if (
         artifact is None
         or ctx is None
@@ -2079,9 +2077,10 @@ async def _may(db: AsyncSession, artifact: Artifact, user_id: UUID | None, perm:
     """
     if user_id is None:
         return artifact.owner_user_id is None
-    ctx = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=artifact.organization_id, user_id=user_id
     )
+    ctx = principal
     if ctx is None:
         return False
     if artifact.owner_user_id == user_id:
@@ -2210,7 +2209,7 @@ def _view(
     version: ArtifactVersion,
     *,
     live: bool,
-    viewer: AuthContext | None = None,
+    viewer: Principal | None = None,
     inject: bool = False,
     actions: bool = False,
     public_key: str | None = None,
@@ -2373,7 +2372,7 @@ iframe {{ border: 0; width: 100%; height: 100%; display: block; }}
 """.encode()
 
 
-def _refuse_key(ctx: AuthContext) -> None:
+def _refuse_key(ctx: Principal) -> None:
     """Following a page is a person's preference; a key changes none of them."""
     if ctx.api_key_id is not None:
         raise AuthorizationError(
@@ -2390,7 +2389,7 @@ class ArtifactService:
 
     async def get(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact_id: UUID,
         *,
         perm: Perm = Perm.ARTIFACTS_VIEW,
@@ -2420,7 +2419,7 @@ class ArtifactService:
             raise NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
         return artifact
 
-    async def read(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def read(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """One artifact, and whether the caller may manage it - decided here, grants included.
 
         An archived artifact is read only by a caller who may edit it, the one who
@@ -2436,7 +2435,7 @@ class ArtifactService:
             raise NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
         return await self._detail(ctx, artifact, can_edit=can_edit)
 
-    async def load(self, ctx: AuthContext, artifact_id: UUID) -> Artifact:
+    async def load(self, ctx: Principal, artifact_id: UUID) -> Artifact:
         """The artifact in the caller's organization, for the sharing routes to check further.
 
         Asks nothing of the caller's access to a live page - sharing decides who may
@@ -2459,7 +2458,7 @@ class ArtifactService:
                 return artifact
         raise NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
 
-    async def _offer_access_request(self, ctx: AuthContext, artifact_id: UUID) -> None:
+    async def _offer_access_request(self, ctx: Principal, artifact_id: UUID) -> None:
         """Answer a member who cannot open a page that they may ask for access, in place of
         "not found" - and nothing else about it: no title, owner or agent.
 
@@ -2489,7 +2488,7 @@ class ArtifactService:
             details={"artifact_id": artifact.id, "requested": asked is not None}
         )
 
-    async def follow(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def follow(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Be told in the inbox when this page gets a new version (#1977).
 
         Anybody who may open the page may follow it; following twice is
@@ -2505,7 +2504,7 @@ class ArtifactService:
         await artifact_repo.follow(self.db, artifact_id=artifact.id, user_id=ctx.subject_id)
         return await self.read(ctx, artifact.id)
 
-    async def unfollow(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def unfollow(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Stop being told about new versions. Not following already is not an error.
 
         Raises:
@@ -2517,7 +2516,7 @@ class ArtifactService:
         return await self.read(ctx, artifact.id)
 
     async def _detail(
-        self, ctx: AuthContext, artifact: Artifact, *, can_edit: bool
+        self, ctx: Principal, artifact: Artifact, *, can_edit: bool
     ) -> ArtifactDetail:
         """The artifact at the version `ctx` is served, with its consent for one served the latest."""
         view = await served(self.db, ctx, artifact, can_edit=can_edit)
@@ -2563,12 +2562,12 @@ class ArtifactService:
             ),
         )
 
-    async def detail(self, ctx: AuthContext, artifact: Artifact) -> ArtifactDetail:
+    async def detail(self, ctx: Principal, artifact: Artifact) -> ArtifactDetail:
         """`artifact` as `ctx` reads it, whether they may edit it decided here."""
         return await self._detail(ctx, artifact, can_edit=await self._can_edit(ctx, artifact))
 
     async def _consent(
-        self, ctx: AuthContext, artifact: Artifact, latest: ArtifactVersion, *, can_edit: bool
+        self, ctx: Principal, artifact: Artifact, latest: ArtifactVersion, *, can_edit: bool
     ) -> ArtifactConsentRead:
         """Where the latest version's data stands, for a caller served it."""
         membership = await owner_membership_id(self.db, artifact)
@@ -2629,21 +2628,9 @@ class ArtifactService:
             updated_at=artifact.updated_at,
         )
 
-    async def _visibility(self, ctx: AuthContext) -> tuple[bool, list[UUID]]:
-        """Whether the caller's role reaches every artifact, and which ones are shared with it."""
-        principal = PrincipalService.context_facts(ctx)
-        reach = await shareable_list_reach(
-            self.db, principal, resource_type_key=ARTIFACT.key, perm=Perm.ARTIFACTS_VIEW
-        )
-        if reach is SeeAll:
-            return True, []
-        if reach is Empty:
-            return False, []
-        return False, list(reach)
-
     async def _listing_query(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool,
         include_archived: bool,
@@ -2655,7 +2642,7 @@ class ArtifactService:
         """Authorized product select for listing, or `None` when the caller lists nothing."""
         if ctx.is_anonymous:
             return None
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         edit_scope = PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT)
         edit_ids: list[UUID] = []
@@ -2671,40 +2658,20 @@ class ArtifactService:
         archived_reach = artifact_repo._editable(
             user_id=ctx.subject_id, scope=edit_scope, grant_ids=edit_ids
         )
-        grant_ids: list[UUID]
+        grant_ids: list[UUID] = []
         if shared_with_me:
-            reach = await shareable_list_reach(
+            # Product narrowing: org-visible or granted, never the caller's own.
+            grant_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
-                principal,
-                resource_type_key=ARTIFACT.key,
-                perm=Perm.ARTIFACTS_VIEW,
-            )
-            if reach is Empty:
-                return None
-            if reach is SeeAll:
-                grant_ids = await resource_grant_repo.list_shared_ids(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=ctx.subject_id,
-                    resource_type=ARTIFACT.key,
-                )
-            else:
-                grant_ids = list(reach)
-            return artifact_repo.listing_select(
                 organization_id=ctx.organization_id,
-                user_id=ctx.subject_id,
-                shared_with_me=True,
-                shared_ids=grant_ids,
-                include_archived=include_archived,
-                archived_reach=archived_reach,
-                search=search,
-                agent_id=agent_id,
-                only_ids=only_ids,
-                project_id=project_id,
+                subject_user_id=ctx.subject_id,
+                resource_type=ARTIFACT.key,
             )
         q = artifact_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
+            shared_with_me=shared_with_me,
+            shared_ids=grant_ids,
             include_archived=include_archived,
             archived_reach=archived_reach,
             search=search,
@@ -2716,7 +2683,7 @@ class ArtifactService:
 
     async def list_readable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         include_archived: bool = False,
@@ -2774,16 +2741,14 @@ class ArtifactService:
             total=total,
         )
 
-    async def publishing_agents(self, ctx: AuthContext) -> ArtifactAgentList:
+    async def publishing_agents(self, ctx: Principal) -> ArtifactAgentList:
         """The agents behind the artifacts this caller may open - the list's agent filter."""
-        see_all, grant_ids = await self._visibility(ctx)
-        agents = await artifact_repo.publishing_agents(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=grant_ids,
-        )
+        if ctx.is_anonymous:
+            return ArtifactAgentList(items=[])
+        principal = ctx
+        q = artifact_repo.publishing_agents_select(organization_id=ctx.organization_id)
+        q = await AuthorizationService(self.db).filter_query(principal, Action.ARTIFACTS_VIEW, q)
+        agents = await artifact_repo.publishing_agents(self.db, q)
         return ArtifactAgentList(
             items=[
                 ArtifactAgent(
@@ -2797,7 +2762,7 @@ class ArtifactService:
             ]
         )
 
-    async def versions(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactVersionList:
+    async def versions(self, ctx: Principal, artifact_id: UUID) -> ArtifactVersionList:
         """The kept versions the caller may open, newest first.
 
         All of them for a caller served the latest version; for the page's audience,
@@ -2822,13 +2787,13 @@ class ArtifactService:
             total=len(versions),
         )
 
-    async def _served(self, ctx: AuthContext, artifact: Artifact) -> Served:
+    async def _served(self, ctx: Principal, artifact: Artifact) -> Served:
         """The version `ctx` is served of `artifact`, with whether they may edit it decided here."""
         can_edit = await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
         return await served(self.db, ctx, artifact, can_edit=can_edit)
 
     async def update(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactUpdate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactUpdate
     ) -> ArtifactDetail:
         """Retitle an artifact. Its content is the agent's to change, by republishing."""
         artifact = await self.get(ctx, artifact_id, perm=Perm.ARTIFACTS_EDIT)
@@ -2839,7 +2804,7 @@ class ArtifactService:
         return await self._detail(ctx, artifact, can_edit=True)
 
     async def restore_version(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID
     ) -> ArtifactDetail:
         """Make a kept version the current one again, as a new version with its bytes.
 
@@ -2924,7 +2889,7 @@ class ArtifactService:
         return await self._detail(ctx, locked, can_edit=True)
 
     async def _recheck_actions(
-        self, ctx: AuthContext, artifact: Artifact, stored: list[ArtifactAction]
+        self, ctx: Principal, artifact: Artifact, stored: list[ArtifactAction]
     ) -> None:
         """Refuse a restore whose actions the agent's spec or the caller no longer allows.
 
@@ -2986,7 +2951,7 @@ class ArtifactService:
         return frozenset(workflow_ids_of(AgentSpec.model_validate(version.spec)))
 
     async def _reresolved(
-        self, ctx: AuthContext, artifact: Artifact, stored: list[StoredBinding]
+        self, ctx: Principal, artifact: Artifact, stored: list[StoredBinding]
     ) -> list[StoredBinding]:
         """A restored version's page queries, each with its reach read again as `ctx`."""
         if not stored:
@@ -3028,7 +2993,7 @@ class ArtifactService:
             raise BadRequestError(message=message, details=details)
         return resolved
 
-    async def set_public_link(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def set_public_link(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Turn on the "anyone with the link" address, or rotate it when it is on.
 
         Rotating is the same call on purpose: a link that leaked is replaced by
@@ -3068,7 +3033,7 @@ class ArtifactService:
         return await self._detail(ctx, artifact, can_edit=True)
 
     async def update_public_link(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactPublicLinkUpdate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactPublicLinkUpdate
     ) -> ArtifactDetail:
         """Change the public link's expiry, pinned version, password or embedding sites.
 
@@ -3150,7 +3115,7 @@ class ArtifactService:
             raise refused_field("pinned_version_id", "That version's content is gone from storage.")
         return version.number
 
-    async def clear_public_link(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def clear_public_link(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Turn the public address off. A frame already open keeps the page it has, but a
         reload of it is a 404 at once: its signed address is checked against the link."""
         artifact = await self.get(ctx, artifact_id, perm=Perm.ARTIFACTS_EDIT)
@@ -3159,7 +3124,7 @@ class ArtifactService:
 
     async def _turn_off_public_link(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         reason: PublicDataVoid = PublicDataVoid.LINK_OFF,
     ) -> Artifact:
@@ -3184,7 +3149,7 @@ class ArtifactService:
         )
         return artifact
 
-    async def archive(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def archive(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Archive a page: it keeps its versions, grants and name, and serves nothing.
 
         Its public link is turned off, as `clear_public_link` turns it off, and a
@@ -3215,7 +3180,7 @@ class ArtifactService:
         )
         return await self._detail(ctx, artifact, can_edit=True)
 
-    async def unarchive(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def unarchive(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Restore an archived page, so it is served again, as archiving left it.
 
         Asks for the same edit right archiving does. The public link stays off.
@@ -3264,7 +3229,7 @@ class ArtifactService:
             else:
                 return
 
-    async def delete(self, ctx: AuthContext, artifact_id: UUID) -> None:
+    async def delete(self, ctx: Principal, artifact_id: UUID) -> None:
         """Delete an artifact, every version, its grants and its link - archived or not.
 
         The bytes go after the commit, so a rollback leaves rows that still point
@@ -3301,7 +3266,7 @@ class ArtifactService:
         spawn_after_commit(self.db, _remove_prefix_best_effort(prefix), name="artifact-delete")
 
     async def disclosure(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID
     ) -> ArtifactDisclosure:
         """What confirming a version would share, and with whom, in words.
 
@@ -3348,18 +3313,19 @@ class ArtifactService:
         )
 
     async def log_words(
-        self, ctx: AuthContext, artifact: Artifact, bindings: Sequence[StoredBinding]
+        self, ctx: Principal, artifact: Artifact, bindings: Sequence[StoredBinding]
     ) -> dict[str, WorkflowLogParts]:
         """The workflow-log bindings as structured parts, each workflow named as the page's
         owner may view it - or, for what the owner no longer may, as `ctx` does. One neither
         may view is left out: its name is not for them."""
-        owner = (
+        owner_principal = (
             await PrincipalService(self.db).for_member(
                 organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
         )
+        owner = owner_principal
         parts: dict[str, WorkflowLogParts] = {}
         for binding in bindings:
             if not isinstance(binding, WorkflowLogBinding):
@@ -3373,20 +3339,21 @@ class ArtifactService:
         return parts
 
     async def tables_for_words(
-        self, ctx: AuthContext, artifact: Artifact, bindings: Sequence[StoredBinding]
+        self, ctx: Principal, artifact: Artifact, bindings: Sequence[StoredBinding]
     ) -> tuple[str | None, dict[UUID, TableSource]]:
         """The tables `bindings` reach, as the page's owner reads them - and, for what the
         owner no longer can, as `ctx` does - to put a page query into words.
 
         The first part is why it cannot be confirmed: the owner is gone or can't read a table.
         """
-        owner = (
+        owner_principal = (
             await PrincipalService(self.db).for_member(
                 organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
         )
+        owner = owner_principal
         problem, sources = await self._owner_reads(owner, bindings)
         if owner is not None and owner.user_id != ctx.user_id:
             # An admin confirming for the owner may read a table the owner no longer
@@ -3420,7 +3387,7 @@ class ArtifactService:
 
     async def confirm_data(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact_id: UUID,
         version_id: UUID,
         data: ArtifactConsentCreate,
@@ -3466,13 +3433,14 @@ class ArtifactService:
                 message="This version reads no data, so there is nothing to confirm.",
                 details={"artifact_id": artifact.id, "version_id": version.id},
             )
-        owner = (
+        owner_principal = (
             await PrincipalService(self.db).for_member(
                 organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if artifact.owner_user_id is not None
             else None
         )
+        owner = owner_principal
         problem, _ = await self._owner_reads(owner, _bindings_of(version))
         membership = await owner_membership_id(self.db, artifact)
         if problem is not None or owner is None or membership is None:
@@ -3518,7 +3486,7 @@ class ArtifactService:
         )
         return await self._detail(ctx, artifact, can_edit=await self._can_edit(ctx, artifact))
 
-    async def withdraw_consent(self, ctx: AuthContext, artifact_id: UUID) -> ArtifactDetail:
+    async def withdraw_consent(self, ctx: Principal, artifact_id: UUID) -> ArtifactDetail:
         """Stop the page's audience reading its data: void every consent given so far.
 
         Withdrawing narrows who reads the data, so anyone who may edit the page may,
@@ -3564,7 +3532,7 @@ class ArtifactService:
         return await self._detail(ctx, artifact, can_edit=True)
 
     async def set_auto_consent(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactAutoConsentUpdate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactAutoConsentUpdate
     ) -> ArtifactDetail:
         """Turn "don't ask for consent on republish" on or off.
 
@@ -3620,7 +3588,7 @@ class ArtifactService:
         return await self._detail(ctx, artifact, can_edit=await self._can_edit(ctx, artifact))
 
     async def change_owner(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactOwnerUpdate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactOwnerUpdate
     ) -> ArtifactDetail:
         """Hand the page to another active member of its organization.
 
@@ -3641,7 +3609,7 @@ class ArtifactService:
         return await self._detail(ctx, artifact, can_edit=await self._can_edit(ctx, artifact))
 
     @staticmethod
-    def held_to_confirming(ctx: AuthContext, artifact: Artifact) -> None:
+    def held_to_confirming(ctx: Principal, artifact: Artifact) -> None:
         if not may_confirm(ctx, artifact):
             raise AuthorizationError(
                 message=(
@@ -3651,7 +3619,7 @@ class ArtifactService:
                 details={"artifact_id": artifact.id},
             )
 
-    async def _can_edit(self, ctx: AuthContext, artifact: Artifact) -> bool:
+    async def _can_edit(self, ctx: Principal, artifact: Artifact) -> bool:
         return await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
 
     async def kept(self, artifact: Artifact, version_id: UUID) -> ArtifactVersion:
@@ -3664,7 +3632,7 @@ class ArtifactService:
         return version
 
     async def _owner_reads(
-        self, reader: AuthContext | None, bindings: Sequence[StoredBinding]
+        self, reader: Principal | None, bindings: Sequence[StoredBinding]
     ) -> tuple[str | None, dict[UUID, TableSource]]:
         """Every table the page queries reach, as `reader` reads them, and what they can't.
 
@@ -3704,7 +3672,7 @@ class ArtifactService:
 
     async def view(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact_id: UUID,
         *,
         version_id: UUID | None = None,
@@ -3779,7 +3747,7 @@ class ArtifactService:
         return shown
 
     async def thumbnail(
-        self, ctx: AuthContext, artifact_id: UUID, *, version_id: UUID | None = None
+        self, ctx: Principal, artifact_id: UUID, *, version_id: UUID | None = None
     ) -> ArtifactThumbnailRead:
         """A cached static preview of a version this caller may open, without live data.
 
@@ -3806,7 +3774,7 @@ class ArtifactService:
 
     async def start_action(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact_id: UUID,
         version_id: UUID,
         workflow_id: UUID,
@@ -3850,7 +3818,7 @@ class ArtifactService:
         )
 
     async def action_run(
-        self, ctx: AuthContext, artifact_id: UUID, run_id: UUID
+        self, ctx: Principal, artifact_id: UUID, run_id: UUID
     ) -> ArtifactActionRun:
         """How a run this page started for the caller stands, for the page to show.
 
@@ -3862,7 +3830,7 @@ class ArtifactService:
         return await artifact_actions.run_state(self.db, ctx, artifact, run_id)
 
     async def data(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID, *, rows: bool = True
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID, *, rows: bool = True
     ) -> ArtifactData:
         """A page version's live data: every binding's page query, read as the page's owner.
 
@@ -3914,7 +3882,7 @@ class ArtifactService:
                 return await self._data(ctx, artifact_id, version_id, rows=rows)
 
     async def _data(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID, *, rows: bool = True
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID, *, rows: bool = True
     ) -> ArtifactData:
         artifact = await self.get(ctx, artifact_id)
         can_edit = await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
@@ -3959,13 +3927,14 @@ class ArtifactService:
             settings.ARTIFACT_DATA_STATEMENT_TIMEOUT_MS,
         )
         bindings = sorted(_bindings_of(version), key=lambda item: item.name)
-        owner = (
+        owner_principal = (
             await PrincipalService(self.db).for_member(
                 organization_id=artifact.organization_id, user_id=artifact.owner_user_id
             )
             if bindings and artifact.owner_user_id is not None
             else None
         )
+        owner = owner_principal
         reads: dict[str, BindingRows | LogRead | Unavailable] = {}
         for binding in bindings:
             if not current:
@@ -4020,7 +3989,7 @@ class ArtifactService:
     async def _read_shared(
         self,
         shared: PublicReads,
-        owner: AuthContext,
+        owner: Principal,
         binding: ArtifactBinding,
         deadline: ReadDeadline,
     ) -> BindingRows | Unavailable:
@@ -4047,7 +4016,7 @@ class ArtifactService:
         return read
 
     async def _read_reasons(
-        self, owner: AuthContext, binding: ArtifactBinding, deadline: ReadDeadline
+        self, owner: Principal, binding: ArtifactBinding, deadline: ReadDeadline
     ) -> BindingRows | Unavailable:
         """A binding as the page's own read finds it, with no records loaded.
 
@@ -4062,7 +4031,7 @@ class ArtifactService:
         return await self._read_rows(owner, binding, source, deadline, max_records=0)
 
     async def _read_binding(
-        self, owner: AuthContext, binding: ArtifactBinding, deadline: ReadDeadline
+        self, owner: Principal, binding: ArtifactBinding, deadline: ReadDeadline
     ) -> BindingRows | Unavailable:
         """One binding's page query read as the page's `owner`, or why it reads nothing."""
         source = await self._binding_source(owner, binding, deadline)
@@ -4071,7 +4040,7 @@ class ArtifactService:
         return await self._read_rows(owner, binding, source, deadline)
 
     async def _binding_source(
-        self, owner: AuthContext, binding: ArtifactBinding, deadline: ReadDeadline
+        self, owner: Principal, binding: ArtifactBinding, deadline: ReadDeadline
     ) -> TableSource | Unavailable:
         """The binding's table as its owner reads it now, or why the binding reads nothing."""
         if deadline.remaining_ms() <= 0:
@@ -4094,7 +4063,7 @@ class ArtifactService:
 
     async def _read_rows(
         self,
-        owner: AuthContext,
+        owner: Principal,
         binding: ArtifactBinding,
         source: TableSource,
         deadline: ReadDeadline,
@@ -4141,7 +4110,7 @@ class ArtifactService:
 
     async def _read_log(
         self,
-        owner: AuthContext,
+        owner: Principal,
         binding: WorkflowLogBinding,
         deadline: ReadDeadline,
         *,
@@ -4470,13 +4439,14 @@ class ArtifactService:
         names = sorted(binding.name for binding in _bindings_of(version))
         user_id = read_uuid_claim(claims, "uid")
         organization_id = read_uuid_claim(claims, "org")
-        reader = (
+        reader_principal = (
             await PrincipalService(self.db).for_member(
                 organization_id=artifact.organization_id, user_id=user_id
             )
             if user_id is not None and organization_id == artifact.organization_id
             else None
         )
+        reader = reader_principal
         nothing = _nothing(_bindings_of(version))
         if reader is None:
             return nothing

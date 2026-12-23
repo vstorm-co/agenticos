@@ -466,9 +466,10 @@ class NightlyLook:
             ],
         }
         # Scheduled look with nobody signed in: deferred member (F-646).
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization_id, user_id=user_id
         )
+        ctx = principal
         if ctx is None:
             return 0
         reading = await self.thinker.think(

@@ -1,5 +1,4 @@
 """One collection name is one vector table, so it is one embedding space.
-
 `knowledge_bases.collection_name` is not unique: several knowledge bases can
 index into the same physical table. Nothing used to make them agree on *how* to
 index, and the day per-collection resolution started answering per organization
@@ -8,7 +7,6 @@ make pgvector refuse the comparison, and two with the same width and different
 models rank one embedding space against another and answer with plausible
 nonsense. The credential has the same shape of problem: whichever sibling the
 resolver happened to read is the vault key that gets billed.
-
 So a row joining an occupied name adopts that name's configuration, and an
 explicit disagreement is refused rather than silently overridden.
 """
@@ -19,26 +17,32 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import SecretKind
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag import embedding_providers
 
 pytestmark = pytest.mark.anyio
-
 ORG = uuid.uuid4()
 SECRET = uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(
+def _ctx() -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=ORG,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -61,13 +65,11 @@ def _held(**overrides) -> KnowledgeBase:
 @pytest.fixture
 def service(monkeypatch: pytest.MonkeyPatch) -> KnowledgeBaseService:
     """A service whose only live collaborator is `knowledge_base_repo.create`.
-
     Everything the claim reads is mocked at the repository boundary; each test
     sets `list_by_collection_name` to say who holds the name, which is the one
     input the behaviour turns on.
     """
     monkeypatch.setattr(collection_teardown_repo, "is_reserved", AsyncMock(return_value=False))
-    # A name holding no unowned content (#2747); the claim reads it from the database.
     monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", AsyncMock(return_value=False))
     monkeypatch.setattr(
         rag_document_repo, "table_holds_chunks_outside", AsyncMock(return_value=False)
@@ -77,7 +79,6 @@ def service(monkeypatch: pytest.MonkeyPatch) -> KnowledgeBaseService:
     monkeypatch.setattr(
         "app.services.collection_access.hold_name_within", AsyncMock(return_value=True)
     )
-    # No endpoint is asked what it serves here; the tests that care read this mock.
     monkeypatch.setattr(embedding_providers, "require_served_at", AsyncMock())
     return KnowledgeBaseService(MagicMock())
 
@@ -122,11 +123,9 @@ class TestARowJoiningAnOccupiedName:
         self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _holders(monkeypatch, [_held()])
-
         written = await service.create(
             KnowledgeBaseCreate(name="Second", collection_name="shared"), ctx=_ctx()
         )
-
         assert written["embedding_model"] == "text-embedding-3-large"
         assert written["embedding_dim"] == 3072
         assert written["embedding_provider"] == "openai"
@@ -135,11 +134,9 @@ class TestARowJoiningAnOccupiedName:
         self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _holders(monkeypatch, [_held()])
-
         written = await service.create(
             KnowledgeBaseCreate(name="Second", collection_name="shared"), ctx=_ctx()
         )
-
         assert written["embedding_secret_id"] == SECRET
 
     async def test_takes_the_oldest_holder_when_several_already_share_the_name(
@@ -151,11 +148,9 @@ class TestARowJoiningAnOccupiedName:
             monkeypatch,
             [_held(), _held(embedding_model="text-embedding-3-small", embedding_dim=1536)],
         )
-
         written = await service.create(
             KnowledgeBaseCreate(name="Third", collection_name="shared"), ctx=_ctx()
         )
-
         assert written["embedding_dim"] == 3072
 
     @pytest.mark.parametrize(
@@ -177,20 +172,16 @@ class TestARowJoiningAnOccupiedName:
         embedding space and would have been given another with nothing on screen
         to say so."""
         _holders(monkeypatch, [_held()])
-
         with pytest.raises(BadRequestError) as refused:
             await service.create(
-                KnowledgeBaseCreate(name="Second", collection_name="shared", **payload),
-                ctx=_ctx(),
+                KnowledgeBaseCreate(name="Second", collection_name="shared", **payload), ctx=_ctx()
             )
-
         assert refused.value.details["fields"][0]["field"] == field
 
     async def test_accepts_a_choice_that_restates_what_the_collection_already_uses(
         self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _holders(monkeypatch, [_held()])
-
         written = await service.create(
             KnowledgeBaseCreate(
                 name="Second",
@@ -201,7 +192,6 @@ class TestARowJoiningAnOccupiedName:
             ),
             ctx=_ctx(),
         )
-
         assert written["embedding_model"] == "text-embedding-3-large"
 
 
@@ -210,10 +200,7 @@ class TestAFirstRowOnAFreeName:
         self, service: KnowledgeBaseService, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _holders(monkeypatch, [])
-        # A first row names its own provider and key - there is no deployment
-        # default to adopt. The key check is the vault's concern, not this test's.
         monkeypatch.setattr(KnowledgeBaseService, "_check_embedding_secret", AsyncMock())
-
         written = await service.create(
             KnowledgeBaseCreate(
                 name="First",
@@ -224,7 +211,6 @@ class TestAFirstRowOnAFreeName:
             ),
             ctx=_ctx(),
         )
-
         assert written["embedding_model"] == "text-embedding-3-small"
         assert written["embedding_dim"] == 1536
 
@@ -279,8 +265,16 @@ async def test_a_resource_grant_does_not_authorize_rerouting_an_existing_embeddi
         embedding_provider="openrouter", embedding_base_url="https://eu.openrouter.ai/api/v1"
     )
     monkeypatch.setattr(service, "get_for_write", AsyncMock(return_value=held))
-    caller = AuthContext(
-        user_id=uuid.uuid4(), organization_id=ORG, role="member", is_app_admin=False
+    caller = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError):
         await service.update(held.id, KnowledgeBaseUpdate(embedding_base_url=None), ctx=caller)

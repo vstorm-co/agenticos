@@ -280,7 +280,7 @@ class AgentRun(Base, TimestampMixin):
         index=True,
     )
     # Whether `user_id` above is a real initiator or the publisher standing in
-    # for one (`AuthContext.subject_is_publisher_fallback`, #788) - a widget,
+    # for one (`Principal.subject_is_publisher_fallback`, #788) - a widget,
     # a hosted page or an unlinked channel message runs as whoever published
     # the surface, not as the anonymous visitor in front of it. A consumer
     # reading `user_id` back without this flag cannot tell the two apart,

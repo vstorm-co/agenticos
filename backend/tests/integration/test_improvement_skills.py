@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun, RunSurface
@@ -18,6 +18,7 @@ from app.db.models.improvement import ImprovementRun
 from app.db.models.skill import Skill
 from app.repositories import authoring_repo, improvement_repo, personal_data_repo
 from app.schemas.skill import SkillUpdate
+from app.services.authz.types import Principal
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.skills import SkillService
 from tests.integration.test_authoring import _member, _owner
@@ -32,7 +33,7 @@ from tests.integration.test_skill_bindings import (
 pytestmark = pytest.mark.anyio
 
 
-async def _session(db: AsyncSession, ctx: AuthContext, agent: Agent) -> ImprovementRun:
+async def _session(db: AsyncSession, ctx: Principal, agent: Agent) -> ImprovementRun:
     dataset = Dataset(
         id=uuid.uuid4(), organization_id=ctx.organization_id, name=f"d-{uuid.uuid4().hex[:6]}"
     )
@@ -61,7 +62,7 @@ async def _session(db: AsyncSession, ctx: AuthContext, agent: Agent) -> Improvem
 
 async def _found(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     run: ImprovementRun,
     skill: Skill,
     *problems: str,
@@ -104,7 +105,7 @@ async def _found(
     return cited
 
 
-async def _moved_on(db: AsyncSession, ctx: AuthContext, skill: Skill) -> None:
+async def _moved_on(db: AsyncSession, ctx: Principal, skill: Skill) -> None:
     """Main gets a version past the one the fork started from."""
     await SkillService(db).update(ctx, skill.id, SkillUpdate(content="v4 text"))
 

@@ -20,10 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.odoo_credential import OdooCredential
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import mcp_connection_repo, member_repo
+from app.services.authz.types import Principal
 from app.services.integrations import client
 from app.services.integrations.catalog import PRODUCTS, Operation, Product, application_scopes
 
@@ -250,7 +250,7 @@ class IntegrationService:
         return rows
 
     async def binding_accounts(
-        self, product: Product, selection: AccountSelection, ctx: AuthContext
+        self, product: Product, selection: AccountSelection, ctx: Principal
     ) -> list[McpConnection]:
         """Validate every account admitted by a published binding or routine review."""
         if selection.account == "organization":
@@ -276,7 +276,7 @@ class IntegrationService:
         return [await self.binding_account(product, selected, ctx) for selected in selections]
 
     async def binding_account(
-        self, product: Product, selection: AccountSelection, ctx: AuthContext
+        self, product: Product, selection: AccountSelection, ctx: Principal
     ) -> McpConnection:
         from app.services.integrations.authority import authorize
         from app.services.mcp_connection import McpConnectionService
@@ -364,9 +364,10 @@ class IntegrationService:
             person_id=None,
         )
         if person_id is not None:
-            ctx = await PrincipalService(self.db).for_deferred_member(
+            principal = await PrincipalService(self.db).for_deferred_member(
                 organization_id=organization_id, user_id=person_id
             )
+            ctx = principal
             if ctx is None:
                 raise AuthorizationError(
                     message="The knowledge source's creator is no longer authorized in this organization"

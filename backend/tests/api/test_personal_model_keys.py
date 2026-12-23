@@ -8,13 +8,24 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.personal_model_key import AgentModelConnectionRead, PersonalModelKeyRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.personal_model_key import PersonalModelKeyService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture
@@ -112,7 +123,7 @@ async def test_impersonated_requests_cannot_manage_the_subjects_personal_model_k
     service = PersonalModelKeyService(db)
     previous = current_impersonator()
 
-    async def impersonated_auth() -> AuthContext:
+    async def impersonated_auth() -> Principal:
         # Authentication records request impersonation before an agent run exists.
         set_impersonator(admin_id)
         assert not run_impersonated()

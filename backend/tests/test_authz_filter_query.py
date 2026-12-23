@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import select
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.dataset import Dataset
@@ -20,11 +20,10 @@ from app.services.authz import (
     AuthorizationService,
     Empty,
     Principal,
-    PrincipalService,
     SeeAll,
 )
+from app.services.authz.list_reach import collections_view_reach
 from app.services.authz.types import Credential, Execution
-from app.services.collection_policy import listing_view_reach as policy_listing_view_reach
 
 pytestmark = pytest.mark.anyio
 
@@ -36,13 +35,17 @@ def _ctx(
     key_scopes: frozenset[Perm] | None = None,
     user_id=None,
     organization_id=None,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=user_id or uuid4(),
         organization_id=organization_id or uuid4(),
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY if key_scopes is not None else Credential.SESSION,
+        impersonator_id=None,
         key_scopes=key_scopes,
+        deployment_admin_granted=False,
     )
 
 
@@ -63,7 +66,7 @@ def _principal(
     subject = subject_id or uuid4()
     member_role = role if active_member_role is _UNSET else active_member_role
     return Principal(
-        subject_id=subject,
+        user_id=subject,
         organization_id=org,
         active_member_role=member_role,
         account_is_app_admin=app_admin,
@@ -219,8 +222,7 @@ async def test_agents_view_app_admin_without_membership_gets_org_tenant() -> Non
     assert not _sql_is_false(sql)
     assert _sql_has_org_tenant_filter(sql)
     assert _sql_references_org_id(sql, org_id)
-    see_all, grants = await engine.collections_view_list_reach(principal)
-    assert see_all and list(grants) == []
+    assert await collections_view_reach(MagicMock(), principal) is SeeAll
 
 
 async def test_agents_view_deferred_app_admin_without_membership_stays_empty() -> None:
@@ -396,56 +398,15 @@ async def test_accessible_select_plus_filter_query_characterization() -> None:
     assert not _sql_is_false(anon_sql)
 
 
-async def test_collections_view_list_reach_maps_sentinels_to_legacy_tuple() -> None:
-    engine = AuthorizationService(MagicMock())
-    principal = _principal()
+async def test_collections_view_reach_returns_sentinels_and_grant_ids() -> None:
     grant_id = uuid4()
-    with patch(
-        "app.services.authz.engine.collections_view_reach",
-        new=AsyncMock(side_effect=[SeeAll, Empty, [grant_id]]),
-    ):
-        assert await engine.collections_view_list_reach(principal) == (True, [])
-        assert await engine.collections_view_list_reach(principal) == (False, [])
-        see_all, grants = await engine.collections_view_list_reach(principal)
-    assert not see_all and list(grants) == [grant_id]
-
-
-async def test_engine_listing_view_reach_matches_collections_view_list_reach() -> None:
-    ctx = _ctx(role=OrgRoleName.MEMBER.value)
-    engine = AuthorizationService(MagicMock())
-    grant_id = uuid4()
-    with patch.object(
-        AuthorizationService,
-        "collections_view_list_reach",
-        new=AsyncMock(side_effect=[(True, []), (False, [grant_id])]),
-    ) as reach:
-        assert await engine.listing_view_reach(ctx) == (True, [])
-        assert await engine.listing_view_reach(ctx) == (False, [grant_id])
-    assert reach.await_count == 2
-    principal = reach.await_args_list[0].args[0]
-    assert principal.subject_id == ctx.user_id
-
-
-async def test_listing_view_reach_see_all_matches_policy_and_engine() -> None:
-    """`SeeAll` / grant-id reach maps to the same `(see_all, ids)` tuple on both paths."""
-    ctx = _ctx()
     db = MagicMock()
-    grant_id = uuid4()
-    principal = PrincipalService.context_facts(ctx)
-    engine = AuthorizationService(db)
-    cases: list[tuple[object, tuple[bool, list[UUID]]]] = [
-        (SeeAll, (True, [])),
-        (Empty, (False, [])),
-        ([grant_id], (False, [grant_id])),
-    ]
-    for reach_value, expected in cases:
-        with patch(
-            "app.services.collection_policy.collections_view_reach",
-            new=AsyncMock(return_value=reach_value),
-        ):
-            assert await policy_listing_view_reach(db, ctx) == expected
-        with patch(
-            "app.services.authz.engine.collections_view_reach",
-            new=AsyncMock(return_value=reach_value),
-        ):
-            assert await engine.collections_view_list_reach(principal) == expected
+    assert await collections_view_reach(db, _principal(role=OrgRoleName.OWNER.value)) is SeeAll
+    assert await collections_view_reach(db, _principal(active_member_role=None)) is Empty
+    with patch(
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        new=AsyncMock(return_value=[grant_id]),
+    ):
+        assert await collections_view_reach(db, _principal(role=OrgRoleName.MEMBER.value)) == [
+            grant_id
+        ]

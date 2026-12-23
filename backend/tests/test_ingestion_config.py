@@ -14,11 +14,13 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.credential import ModelProfile
 from app.db.models.organization_secret import OrganizationSecret
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.ingestion_config import (
     ChunkingStrategy,
     ImageDescription,
@@ -43,7 +45,17 @@ from app.services.rag.image_describer import DeferredDescriber, PydanticAIImageD
 pytestmark = pytest.mark.anyio
 
 ORG = uuid.uuid4()
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER)
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role=OrgRoleName.OWNER,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _db() -> MagicMock:
@@ -1352,7 +1364,17 @@ async def test_a_collection_is_checked_as_its_own_scope(
     a connection every sync then failed to find. The image model stays the
     caller's: those syncs skip image description.
     """
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     seen: dict[str, uuid.UUID | None] = {}
 
     def record(name: str) -> AsyncMock:
@@ -1391,7 +1413,17 @@ async def test_only_new_keyed_docling_binding_requires_connection_permission(
 
     connection = uuid.uuid4()
     config = IngestionConfig(pdf_parser="docling", docling_connection_id=connection)
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=role)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     visible = AsyncMock(return_value=MagicMock(secret_id=uuid.uuid4() if keyed else None))
     with (
         patch.object(IngestionConfigService, "resolved_image_model", AsyncMock()),

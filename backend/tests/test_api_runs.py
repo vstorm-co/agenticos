@@ -25,10 +25,10 @@ from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.steering import Steering, SteeringInbox
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.agent import AgentRunRequest
 from app.services import api_runs
 from app.services.api_runs import ApiRunService, digest
+from app.services.authz.types import Credential, Execution, Principal
 from app.worker.jobs import RUN_AGENT, RunAgent
 
 pytestmark = pytest.mark.anyio
@@ -52,7 +52,17 @@ async def test_only_a_screened_and_authorized_correction_is_consumed(
     monkeypatch, case: str
 ) -> None:
     db = MagicMock()
-    started = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="admin")
+    started = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="admin",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     parent = RunAgent(
         agent_id=uuid.uuid4(),
         organization_id=started.organization_id,
@@ -85,7 +95,9 @@ async def test_only_a_screened_and_authorized_correction_is_consumed(
     monkeypatch.setattr(api_runs.background_job_repo, "finish_run_addition", finish)
     context = AsyncMock(
         side_effect=AuthenticationError(message="revoked") if case == "revoked_key" else None,
-        return_value=replace(started, role="viewer") if case == "changed_role" else started,
+        return_value=replace(started, active_member_role="viewer")
+        if case == "changed_role"
+        else started,
     )
     monkeypatch.setattr(ApiRunService, "_context", context)
     version_id = uuid.uuid4()
@@ -143,7 +155,17 @@ async def test_only_a_screened_and_authorized_correction_is_consumed(
 
 
 async def test_an_insert_that_lost_the_race_answers_the_winners_request() -> None:
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     agent_id = uuid.uuid4()
     request = AgentRunRequest(prompt="summarise the week")
     conversation_id = uuid.uuid4()
@@ -195,7 +217,6 @@ async def test_an_insert_that_lost_the_race_answers_the_winners_request() -> Non
         ),
     ):
         answer = await ApiRunService(db).queue(ctx, agent_id, request, idempotency_key="order-7")
-
     assert (answer.id, answer.status, answer.conversation_id) == (
         winner.id,
         "queued",
@@ -209,7 +230,17 @@ async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_
     redacts: bool, cleared: bool
 ) -> None:
     key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     spec = AgentSpec(
         name="Ops",
         capabilities=[
@@ -237,12 +268,8 @@ async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_
         patch.object(ApiRunService, "_read"),
     ):
         await ApiRunService(db).queue(
-            ctx,
-            uuid.uuid4(),
-            AgentRunRequest(prompt=f"deploy with {key}"),
-            idempotency_key=None,
+            ctx, uuid.uuid4(), AgentRunRequest(prompt=f"deploy with {key}"), idempotency_key=None
         )
-
     kept = (queued.await_args.args[2].prompt, opened.await_args.kwargs["prompt"])
     assert all((key not in prompt) is cleared for prompt in kept)
 
@@ -250,7 +277,6 @@ async def test_the_queued_prompt_and_its_conversation_are_kept_as_the_guardrail_
 def test_ordinary_requests_keep_the_pre_steering_fingerprint() -> None:
     agent_id = uuid.UUID(int=1)
     request = AgentRunRequest(prompt="summarise the week")
-    # Recorded from the original request schema and digest, before the opt-in existed.
     assert (
         digest(agent_id, request)
         == "a955d9dd2225745844a1103825300592fc123ddb9bfe235540943fdac4ab77d2"

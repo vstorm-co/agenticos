@@ -7,7 +7,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables import record_sources as sources
 from app.services.workflow_execution import context
 
@@ -16,14 +17,24 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def auth():
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_a_person_uses_their_name_and_id(monkeypatch, auth):
     person = AsyncMock(return_value=SimpleNamespace(full_name="Jordan", email="j@example.com"))
     monkeypatch.setattr(sources.user_repo, "get_by_id", person)
     source = await sources.source_for(AsyncMock(), auth)
-    assert source.kind == "user" and source.id == auth.user_id and source.name == "Jordan"
+    assert source.kind == "user" and source.id == auth.user_id and (source.name == "Jordan")
     assert source.stored() == {
         "kind": "user",
         "id": str(auth.user_id),
@@ -56,7 +67,7 @@ async def test_a_public_api_key_is_an_api_source_not_its_owner(monkeypatch, auth
         AsyncMock(return_value=SimpleNamespace(id=key_id, internal=False, name="CRM sync")),
     )
     source = await sources.source_for(AsyncMock(), replace(auth, api_key_id=key_id))
-    assert source.kind == "api" and source.id == key_id and source.name == "CRM sync"
+    assert source.kind == "api" and source.id == key_id and (source.name == "CRM sync")
 
 
 async def test_a_key_deleted_during_the_request_stays_an_api_source(monkeypatch, auth):
@@ -80,7 +91,7 @@ async def test_internal_mcp_keys_identify_the_agent_in_the_same_tenant(monkeypat
     monkeypatch.setattr(sources.agent_repo, "get", lookup)
     db = AsyncMock()
     source = await sources.source_for(db, replace(auth, api_key_id=uuid4()))
-    assert source.kind == "agent" and source.id == agent_id and source.name == "Researcher"
+    assert source.kind == "agent" and source.id == agent_id and (source.name == "Researcher")
     lookup.assert_awaited_once_with(db, agent_id, organization_id=auth.organization_id)
 
 
@@ -116,7 +127,7 @@ async def test_a_workflow_step_is_not_attributed_to_its_publisher(monkeypatch, a
     )
     with context.dispatching_as(dispatch):
         source = await sources.source_for(AsyncMock(), auth)
-    assert source.kind == "workflow" and source.id == workflow_id and source.name == "Lead intake"
+    assert source.kind == "workflow" and source.id == workflow_id and (source.name == "Lead intake")
 
 
 async def test_an_unregistered_workflow_and_a_system_write_have_fallbacks(monkeypatch, auth):

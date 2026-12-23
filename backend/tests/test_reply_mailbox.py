@@ -5,8 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 
 pytestmark = pytest.mark.anyio
@@ -20,7 +21,17 @@ async def test_mailbox_token_is_bound_to_account_and_generation(variant: str):
     grant = McpConnection(
         id=uuid4(), authorization_generation=generation, is_enabled=variant != "disabled"
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = McpConnectionService(AsyncMock())
     with (
         patch.object(

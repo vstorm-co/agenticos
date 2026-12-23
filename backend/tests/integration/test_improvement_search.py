@@ -27,7 +27,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
@@ -45,6 +45,7 @@ from app.schemas.improvement import (
 )
 from app.services import improvement_search as search_module
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_pipeline import ImprovementPipelineService
@@ -103,7 +104,7 @@ class Searcher:
         self.asked: list[str] = []
         self.proposals: list[str] = []
 
-    async def execute(self, runner: Any, ctx: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+    async def execute(self, runner: Any, ctx: Principal, agent_id: Any, prompt: str, **kw: Any):
         proposing = kw.get("output_schema") is not None
         if not proposing and self.before is not None:
             await self.before(prompt)
@@ -141,9 +142,7 @@ class Searcher:
         return f"You have {window}.", run
 
 
-async def _dataset(
-    db: AsyncSession, ctx: AuthContext, *, train: int = 12, held: int = 5
-) -> Dataset:
+async def _dataset(db: AsyncSession, ctx: Principal, *, train: int = 12, held: int = 5) -> Dataset:
     service = DatasetService(db)
     dataset = await service.create(
         ctx,
@@ -193,7 +192,7 @@ async def _start(db: AsyncSession, *, search: SearchOptions | None = None, **dat
     return ctx, agent, data, read
 
 
-async def _to_search(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID) -> None:
+async def _to_search(db: AsyncSession, ctx: Principal, run_id: uuid.UUID) -> None:
     """Through Understand, then the person's next step, then the search's first advance."""
     service = ImprovementPipelineService(db)
     for _ in range(2):
@@ -215,7 +214,7 @@ async def _iteration(db: AsyncSession, run_id: uuid.UUID, number: int = 1) -> Im
     return iteration
 
 
-async def _units(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID, model: Searcher) -> None:
+async def _units(db: AsyncSession, ctx: Principal, run_id: uuid.UUID, model: Searcher) -> None:
     """Run the search's units until it says it ended, as its jobs would one after another."""
     # One session stands in for each unit's own, so answers are asked one at a time.
     with _answering(model), patch("app.services.improvement_search.CASE_PARALLELISM", 1):
@@ -226,7 +225,7 @@ async def _units(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID, model: S
     raise AssertionError("the search never ended")
 
 
-async def _finish(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID) -> ImprovementRun:
+async def _finish(db: AsyncSession, ctx: Principal, run_id: uuid.UUID) -> ImprovementRun:
     service = ImprovementPipelineService(db)
     for _ in range(2):
         await service.advance(run_id, ctx.organization_id)

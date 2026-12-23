@@ -7,11 +7,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.repositories import dataset_repo
 from app.schemas.authoring import ProposalCheck
 from app.schemas.improvement import ImprovementTarget
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.improvement_pipeline import ImprovementPipelineService
 
 pytestmark = pytest.mark.anyio
@@ -23,7 +25,17 @@ async def test_missing_dataset_is_refused_before_measurement_inputs_are_pinned(
 ) -> None:
     gone = uuid.uuid4()
     monkeypatch.setattr(dataset_repo, "get", AsyncMock(return_value=None))
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(id=uuid.uuid4(), name="Agent", kind="agent", status="draft")
     service = ImprovementPipelineService(mock_db_session)
     monkeypatch.setattr(service.registry, "get", AsyncMock(return_value=agent))

@@ -15,8 +15,9 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName, Perm
-from app.services.authz import PrincipalService
+from app.core.permissions import OrgRoleName, Perm
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.memory import MemoryService
 
 pytestmark = pytest.mark.anyio
@@ -37,8 +38,18 @@ def _erasure_marks():
         yield
 
 
-def _ctx(user_id: uuid.UUID, *, role: OrgRoleName = OrgRoleName.MEMBER) -> AuthContext:
-    return AuthContext(user_id=user_id, organization_id=ORG, role=role)
+def _ctx(user_id: uuid.UUID, *, role: OrgRoleName = OrgRoleName.MEMBER) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _agent():

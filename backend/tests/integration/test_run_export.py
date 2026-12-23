@@ -17,12 +17,13 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import OrgRoleName, Scope
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services import run_export as run_export_mod
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_export import RunExportService
 
 pytestmark = pytest.mark.anyio
@@ -91,13 +92,23 @@ async def _run(db, org: Organization, agent: Agent, user: User | None, **overrid
     return run
 
 
-def _owner_ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+def _owner_ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _own_ctx(org: Organization, user: User) -> MagicMock:
     """A caller whose `runs:view` reaches only their own rows."""
-    ctx = MagicMock(spec=AuthContext)
+    ctx = MagicMock(spec=Principal)
     ctx.subject_id = user.id
     ctx.organization_id = org.id
     ctx._test_runs_view_scope = Scope.OWN

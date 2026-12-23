@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.resource_grant import Visibility
@@ -25,6 +25,7 @@ from app.schemas.skill_version import SkillVersionCreate
 from app.services.authoring import AuthoringService
 from app.services.authoring_evidence import EvidencePack
 from app.services.authoring_worker import AuthoringWorker
+from app.services.authz import Principal
 from app.services.skill_catch_up import SkillCatchUpService
 from app.services.skill_improvement import SkillImprovementService
 from app.services.skill_versions import SkillVersionService
@@ -111,7 +112,7 @@ class SkillImprover(Improver):
         return super()._answer(prompt)
 
 
-async def _session(db: AsyncSession, evidence: dict[str, Any]) -> tuple[AuthContext, Any]:
+async def _session(db: AsyncSession, evidence: dict[str, Any]) -> tuple[Principal, Any]:
     ctx = await _owner(db)
     await _improver(db, ctx)
     evidence["runs"] = [_packed(_RUN_ID)]
@@ -125,7 +126,7 @@ async def _session(db: AsyncSession, evidence: dict[str, Any]) -> tuple[AuthCont
 
 
 async def _work(
-    db: AsyncSession, ctx: AuthContext, request_id: uuid.UUID, *, describes: bool = True
+    db: AsyncSession, ctx: Principal, request_id: uuid.UUID, *, describes: bool = True
 ) -> AuthoringRequest:
     model = SkillImprover(db)
     model.describes = describes
@@ -356,7 +357,7 @@ async def test_a_fork_sessions_analysis_reads_the_forks_own_text(db, evidence):
     assert "(returns)" in analysis
 
 
-async def _fork_latest(db: AsyncSession, ctx: AuthContext, skill: Skill, fork_id: uuid.UUID):
+async def _fork_latest(db: AsyncSession, ctx: Principal, skill: Skill, fork_id: uuid.UUID):
     fork = await skill_version_repo.get_fork(
         db, fork_id, organization_id=ctx.organization_id, skill_id=skill.id
     )
@@ -364,7 +365,7 @@ async def _fork_latest(db: AsyncSession, ctx: AuthContext, skill: Skill, fork_id
     return fork.latest_version_id
 
 
-async def _merging(db: AsyncSession) -> tuple[AuthContext, SkillImprovementRun]:
+async def _merging(db: AsyncSession) -> tuple[Principal, SkillImprovementRun]:
     """A catch-up whose one conflict waits for the model's text."""
     ctx = await _owner(db)
     await _improver(db, ctx)

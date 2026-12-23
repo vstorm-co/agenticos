@@ -107,9 +107,10 @@ async def _attempt(
         # batch last continues it as them, or the replay would refuse it.
         set_impersonator(None)
         decider_user_id = run.user_id
-    decider = await PrincipalService(db).for_continuation(
+    principal = await PrincipalService(db).for_continuation(
         organization_id=organization_id, user_id=decider_user_id
     )
+    decider = principal
     if decider is None or (
         not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE)
         and not await past_own_platform_call(db, decider, run)

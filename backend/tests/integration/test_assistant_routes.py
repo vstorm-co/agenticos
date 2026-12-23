@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.oauth import OAuthClient, OAuthGrant
@@ -29,6 +29,7 @@ from app.db.models.user import User
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration.test_authoring import _environment as _environment
 from tests.integration.test_improvement_pipeline import _ready_proposal, reviewed
 from tests.integration.test_platform_mcp import _owner_key, _run_context
@@ -56,7 +57,7 @@ def client(db: AsyncSession) -> AsyncIterator[Client]:
     app.dependency_overrides.clear()
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -67,16 +68,26 @@ async def _owner(db: AsyncSession) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _run_key(db: AsyncSession, ctx: AuthContext) -> str:
+async def _run_key(db: AsyncSession, ctx: Principal) -> str:
     key = await ApiKeyService(db).issue_for_run(ctx)
     assert key is not None
     return key
 
 
-async def _organization_key(db: AsyncSession, ctx: AuthContext) -> str:
+async def _organization_key(db: AsyncSession, ctx: Principal) -> str:
     created = await ApiKeyService(db).create(
         ctx,
         ApiKeyCreate(

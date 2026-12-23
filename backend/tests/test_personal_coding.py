@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A profile credential never falls back to a tool key or shares an execution workspace."""
 
 from collections.abc import AsyncGenerator
@@ -449,12 +452,21 @@ async def test_invalid_session_names_are_refused_before_account_or_workspace_acc
     from app.agents.capabilities.sandbox import SandboxConfig
     from app.agents.spec import AgentSpec
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.personal_coding import PersonalCodingSessionFactory
 
     owner, organization = uuid4(), uuid4()
     factory = PersonalCodingSessionFactory(
-        AuthContext(user_id=owner, organization_id=organization, role="owner"),
+        Principal(
+            user_id=owner,
+            organization_id=organization,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         AgentSpec(name="Test"),
         SandboxConfig(backend="service"),
         uuid4(),

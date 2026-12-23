@@ -15,17 +15,29 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.agent_presence import AgentPresence, AgentPresenceList, PresenceRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
 AGENT = uuid.uuid4()
 
 
-def _context(role: str) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _context(role: str) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -102,6 +114,6 @@ async def test_presence_requires_agents_view_but_pinning_uses_resource_access(
     assert (listed.status_code, pinned.status_code) == (403, 204)
     service.for_person.assert_not_awaited()
     ctx, agent_id = service.set_pin.await_args.args
-    assert ctx.role == "nobody"
+    assert ctx.active_member_role == "nobody"
     assert agent_id == AGENT
     assert service.set_pin.await_args.kwargs == {"pinned": True}

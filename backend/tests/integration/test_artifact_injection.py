@@ -21,13 +21,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.core.security import create_artifact_view_token
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import virtual_table_repo
 from app.schemas.artifact import ArtifactView
 from app.schemas.virtual_table import TableCreate
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration.test_artifact_data import _orders, _Page, _page, _unavailable
 from tests.integration.virtual_table_support import cid, column, insert_rows
 
@@ -205,11 +205,16 @@ class TestTheMintedSummary:
     @pytest.mark.security
     async def test_an_app_admin_who_is_not_a_member_is_not_served_data(self, db):
         page, _ann = await _open_page(db)
-        outsider = AuthContext(
+        outsider = Principal(
             user_id=uuid.uuid4(),
             organization_id=page.org.id,
-            role="owner",
-            is_app_admin=True,
+            active_member_role="owner",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         view = await ArtifactService(db).view(outsider, page.artifact.id, data=True)

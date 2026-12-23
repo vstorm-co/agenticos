@@ -34,7 +34,7 @@ from app.core.exceptions import (
     ConsentRequiredError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -83,7 +83,8 @@ from app.services.artifact_requests import (
     names_of,
     widens,
 )
-from app.services.authz import Action, ArtifactTarget, AuthorizationService, PrincipalService
+from app.services.authz import Action, ArtifactTarget, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.sharing import Deferred, ShareChange, SharingService
 from app.services.virtual_tables.tables import TableSource
 
@@ -92,10 +93,10 @@ def _bindings(version: ArtifactVersion | None) -> list[StoredBinding]:
     return [] if version is None else [stored_binding(b) for b in version.bindings]
 
 
-async def _authorized(db: AsyncSession, ctx: AuthContext, artifact: Artifact, perm: Perm) -> bool:
+async def _authorized(db: AsyncSession, ctx: Principal, artifact: Artifact, perm: Perm) -> bool:
     """Whether `ctx` may exercise `perm` on `artifact`."""
     action = Action.ARTIFACTS_EDIT if perm is Perm.ARTIFACTS_EDIT else Action.ARTIFACTS_VIEW
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal, action, ArtifactTarget(artifact_id=artifact.id, row=artifact)
     )
@@ -110,7 +111,7 @@ class ArtifactRequestService:
         self._pages = ArtifactService(db)
 
     async def widen(
-        self, ctx: AuthContext, artifact: Artifact, change: ShareChange
+        self, ctx: Principal, artifact: Artifact, change: ShareChange
     ) -> Deferred | None:
         """What the sharing layer asks before it widens who opens a page.
 
@@ -165,7 +166,7 @@ class ArtifactRequestService:
 
     async def list_requests(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact_id: UUID,
         *,
         pending_only: bool = True,
@@ -212,7 +213,7 @@ class ArtifactRequestService:
         return ArtifactShareRequestList(items=await self._reads(ctx, artifact, shown), total=total)
 
     async def request_access(
-        self, ctx: AuthContext, artifact_id: UUID, data: ArtifactAccessRequestCreate
+        self, ctx: Principal, artifact_id: UUID, data: ArtifactAccessRequestCreate
     ) -> ArtifactAccessRequested:
         """Ask for access to a page the caller cannot open. Replaces their earlier request
         for it; counted against the per-person limit on requests. The answer says nothing
@@ -253,7 +254,7 @@ class ArtifactRequestService:
         )
 
     async def approve(
-        self, ctx: AuthContext, artifact_id: UUID, request_id: UUID
+        self, ctx: Principal, artifact_id: UUID, request_id: UUID
     ) -> ArtifactShareRequestRead:
         """Approve a pending request.
 
@@ -301,7 +302,7 @@ class ArtifactRequestService:
         return read
 
     async def decline(
-        self, ctx: AuthContext, artifact_id: UUID, request_id: UUID
+        self, ctx: Principal, artifact_id: UUID, request_id: UUID
     ) -> ArtifactShareRequestRead:
         """Decline a pending request. Nothing is shared.
 
@@ -335,7 +336,7 @@ class ArtifactRequestService:
         return read
 
     async def review(
-        self, ctx: AuthContext, artifact_id: UUID, version_id: UUID
+        self, ctx: Principal, artifact_id: UUID, version_id: UUID
     ) -> ArtifactVersionReview:
         """What a version's page queries read that the version the audience was served
         before it did not, binding by binding, each difference marked as widening or
@@ -378,7 +379,7 @@ class ArtifactRequestService:
 
     async def _views(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         bindings: Sequence[StoredBinding],
         sources: Mapping[UUID, TableSource],
@@ -399,7 +400,7 @@ class ArtifactRequestService:
         return views
 
     async def _pending(
-        self, ctx: AuthContext, artifact_id: UUID, request_id: UUID
+        self, ctx: Principal, artifact_id: UUID, request_id: UUID
     ) -> tuple[Artifact, ArtifactShareRequest]:
         """The page and one of its requests, still pending, locked, for a caller who may
         decide it."""
@@ -441,7 +442,7 @@ class ArtifactRequestService:
             )
 
     async def _apply(
-        self, ctx: AuthContext, artifact: Artifact, request: ArtifactShareRequest
+        self, ctx: Principal, artifact: Artifact, request: ArtifactShareRequest
     ) -> None:
         """Do what an `audience` or `access` request asks, as the approver, each part only
         while it still widens - the owner may have shared more since."""
@@ -475,12 +476,12 @@ class ArtifactRequestService:
                 )
                 assert not isinstance(granted, Deferred)
 
-    async def _can_edit(self, ctx: AuthContext, artifact: Artifact) -> bool:
+    async def _can_edit(self, ctx: Principal, artifact: Artifact) -> bool:
         return await _authorized(self.db, ctx, artifact, Perm.ARTIFACTS_EDIT)
 
     @staticmethod
     def _may_decide(
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         request: ArtifactShareRequest,
         *,
@@ -497,7 +498,7 @@ class ArtifactRequestService:
 
     async def _reads(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         requests: Sequence[ArtifactShareRequest],
     ) -> list[ArtifactShareRequestRead]:

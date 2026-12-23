@@ -9,14 +9,15 @@ from pydantic import SecretStr, ValidationError
 
 from app.agents import mcp_oauth
 from app.core.exceptions import AlreadyExistsError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import McpOAuthClientSecret, SecretKind, normalized_mcp_server
 from app.core.vault import VaultScope, unseal
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import organization_secret_repo
 from app.services import mcp_connection as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService, resolve_auth_headers
 from app.services.organization_secret import OrganizationSecretService, SecretSharingGuard
 from tests.test_mcp_connections import (
@@ -32,7 +33,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def ctx():
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture

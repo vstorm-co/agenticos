@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import current_impersonator, record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.notification import Notification
 from app.db.models.notification_delivery import NotificationDelivery
 from app.repositories import member_repo
@@ -28,6 +27,7 @@ from app.schemas.notification_route import (
     NotificationRouteRead,
     NotificationRouteUpdate,
 )
+from app.services.authz.types import Principal
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels.base import ChannelAdapter, OutgoingMessage, channel_key
 from app.services.notification_center import absolute_context_url
@@ -62,7 +62,7 @@ class NotificationRouteService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _human(self, ctx: AuthContext) -> UUID:
+    async def _human(self, ctx: Principal) -> UUID:
         if (
             ctx.user_id is None
             or ctx.api_key_id is not None
@@ -80,7 +80,7 @@ class NotificationRouteService:
             )
         return ctx.user_id
 
-    async def list(self, ctx: AuthContext) -> NotificationRouteList:
+    async def list(self, ctx: Principal) -> NotificationRouteList:
         user_id = await self._human(ctx)
         destinations = [
             item
@@ -140,9 +140,7 @@ class NotificationRouteService:
             ],
         )
 
-    async def replace(
-        self, ctx: AuthContext, data: NotificationRouteUpdate
-    ) -> NotificationRouteList:
+    async def replace(self, ctx: Principal, data: NotificationRouteUpdate) -> NotificationRouteList:
         user_id = await self._human(ctx)
         destination: route_repo.Destination | None = None
         if data.session_id is not None:

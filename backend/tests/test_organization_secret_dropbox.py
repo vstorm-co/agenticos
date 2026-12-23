@@ -11,7 +11,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import (
     ApiKeySecret,
     DropboxAppSecret,
@@ -20,6 +20,8 @@ from app.core.secret_kinds import (
     unseal_kind,
 )
 from app.core.vault import VaultScope
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization
 from app.services.organization_secret import OrganizationSecretService
 from app.worker.jobs import RETIRE_DROPBOX_GRANT, RetireDropboxGrant
@@ -41,7 +43,7 @@ def queued() -> Iterator[AsyncMock]:
         yield enqueue
 
 
-def _queued_payload(queued: AsyncMock, ctx: AuthContext) -> RetireDropboxGrant:
+def _queued_payload(queued: AsyncMock, ctx: Principal) -> RetireDropboxGrant:
     assert queued.await_count == 1
     task, payload = queued.call_args.args[1:3]
     assert task is RETIRE_DROPBOX_GRANT
@@ -50,7 +52,7 @@ def _queued_payload(queued: AsyncMock, ctx: AuthContext) -> RetireDropboxGrant:
     return payload
 
 
-def _opened(payload: RetireDropboxGrant, ctx: AuthContext) -> DropboxAppSecret:
+def _opened(payload: RetireDropboxGrant, ctx: Principal) -> DropboxAppSecret:
     return unseal_kind(
         payload.sealed,
         model=DropboxAppSecret,
@@ -59,8 +61,18 @@ def _opened(payload: RetireDropboxGrant, ctx: AuthContext) -> DropboxAppSecret:
     )
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _db() -> MagicMock:
@@ -76,7 +88,7 @@ def _value(token: str = REFRESH_TOKEN) -> DropboxAppSecret:
     )
 
 
-def _row(ctx: AuthContext, value: DropboxAppSecret | ApiKeySecret) -> MagicMock:
+def _row(ctx: Principal, value: DropboxAppSecret | ApiKeySecret) -> MagicMock:
     sealed = seal_secret(value, scope=VaultScope.organization(ctx.organization_id))
     row = MagicMock()
     row.id = uuid.uuid4()
@@ -313,8 +325,16 @@ async def test_the_authorization_reader_reads_another_organizations_secret_as_mi
 async def test_the_authorization_reader_reads_a_secret_the_caller_may_not_edit_as_missing() -> None:
     ctx = _ctx()
     row = _row(ctx, _value())
-    viewer = AuthContext(
-        user_id=ctx.user_id, organization_id=ctx.organization_id, role=OrgRoleName.VIEWER
+    viewer = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with _store(row), pytest.raises(NotFoundError):
         await OrganizationSecretService(_db()).dropbox_app_for_authorization(viewer, row.id)
@@ -331,7 +351,7 @@ async def test_a_taken_name_is_refused_as_create_would() -> None:
         await OrganizationSecretService(_db()).refuse_taken_name(ctx, "Free")
 
 
-def _broken(ctx: AuthContext) -> MagicMock:
+def _broken(ctx: Principal) -> MagicMock:
     row = _row(ctx, _value())
     row.sealed_secret = "not-a-sealed-value"
     return row

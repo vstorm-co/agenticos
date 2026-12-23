@@ -5,18 +5,35 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.services.authz import Action, AuthorizationService, PrincipalService, TableTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    TableTarget,
+)
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(role: str) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _table(ctx: AuthContext, *, owner: uuid.UUID | None = None):
+def _table(ctx: Principal, *, owner: uuid.UUID | None = None):
     table = MagicMock()
     table.id = uuid.uuid4()
     table.organization_id = ctx.organization_id
@@ -32,11 +49,9 @@ def _grant(level: GrantLevel | None):
     )
 
 
-async def _allows(ctx: AuthContext, table, action: Action) -> bool:
+async def _allows(ctx: Principal, table, action: Action) -> bool:
     decision = await AuthorizationService(MagicMock()).authorize(
-        PrincipalService.context_facts(ctx),
-        action,
-        TableTarget(table_id=table.id, row=table),
+        ctx, action, TableTarget(table_id=table.id, row=table)
     )
     return decision.allowed
 
@@ -45,7 +60,20 @@ def test_creating_a_table_is_a_global_permission_and_not_every_role_holds_it():
     creators = {
         role
         for role in OrgRoleName
-        if PrincipalService.holds(AuthContext(uuid.uuid4(), uuid.uuid4(), role), Perm.TABLES_CREATE)
+        if PrincipalService.holds(
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role=role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            Perm.TABLES_CREATE,
+        )
     }
     assert creators == {
         OrgRoleName.OWNER,
@@ -89,5 +117,4 @@ async def test_another_organizations_table_is_refused_even_to_an_owner():
 def ordinary_tables_only(monkeypatch):
     from unittest.mock import AsyncMock
 
-    # Managed-table short-circuit in shareable: None means ordinary shareable rules.
     monkeypatch.setattr("app.repositories.task.for_table", AsyncMock(return_value=None))

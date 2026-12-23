@@ -11,12 +11,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.dataset import Dataset
 from app.db.models.improvement import ImprovementRun
 from app.db.models.skill import Skill
 from app.services import criterion_access, improvement_pipeline
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_states import (
     NOISE_EXAMPLES,
@@ -29,7 +30,17 @@ pytestmark = pytest.mark.anyio
 
 SOURCE_ID = uuid.uuid4()
 ORG = uuid.uuid4()
-OWNER = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER.value)
+OWNER = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role=OrgRoleName.OWNER.value,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _case(n: int, baseline=(True,), candidate=(True,)) -> CheckedCase:
@@ -284,11 +295,16 @@ async def test_a_working_session_has_no_signal_and_a_reader_without_runs_view_is
     pipeline, compare, _ = service
     working = await pipeline._read(OWNER, _session("running"))  # type: ignore[arg-type]
     assert working.measurement_noise is None
-    narrowed = AuthContext(
+    narrowed = Principal(
         user_id=OWNER.user_id,
         organization_id=ORG,
-        role=OrgRoleName.OWNER.value,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError, match="runs:view"):
         await pipeline._read(narrowed, _session("stopped"))  # type: ignore[arg-type]

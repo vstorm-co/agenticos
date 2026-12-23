@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import DocumentStatus, RAGDocument
@@ -44,6 +44,8 @@ from app.repositories import knowledge_base_repo, rag_document_repo, sync_log_re
 from app.repositories import sync_source as sync_source_repo
 from app.repositories.rag_document import CollectionScope
 from app.schemas.sync_source import SyncSourceCreate, SyncSourceUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag_document import RAGDocumentService
@@ -120,8 +122,20 @@ def _source(
     )
 
 
-def _owner(user: User, organization: Organization) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+def _owner(user: User, organization: Organization) -> Principal:
+    return Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=organization.id,
+    )
 
 
 def _same_session(db: AsyncSession) -> Callable[[], AbstractAsyncContextManager[AsyncSession]]:
@@ -171,7 +185,7 @@ class TestAnOrgBaseNewerThanAPersonalBaseOfTheName:
         access = CollectionAccessService(db)
         source, ctx = seeded["source"], seeded["ctx"]
         org_base, personal = seeded["org_base"], seeded["personal"]
-        assert isinstance(source, SyncSource) and isinstance(ctx, AuthContext)
+        assert isinstance(source, SyncSource) and isinstance(ctx, Principal)
         assert isinstance(org_base, KnowledgeBase) and isinstance(personal, KnowledgeBase)
 
         assert source.knowledge_base_id == org_base.id
@@ -190,7 +204,7 @@ class TestAnOrgBaseNewerThanAPersonalBaseOfTheName:
         seeded = await self._seed(db)
         source, ctx = seeded["source"], seeded["ctx"]
         org_base = seeded["org_base"]
-        assert isinstance(source, SyncSource) and isinstance(ctx, AuthContext)
+        assert isinstance(source, SyncSource) and isinstance(ctx, Principal)
         assert isinstance(org_base, KnowledgeBase)
         service = SyncSourceService(db)
 
@@ -235,8 +249,19 @@ class TestASourceOnlyGoesWhereItsCallerMayWrite:
         private.visibility = "private"
         db.add(private)
         await db.flush()
-        ctx = AuthContext(
-            user_id=member.id, organization_id=organization.id, role=OrgRoleName.MEMBER
+        ctx = Principal(
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member.id,
+            organization_id=organization.id,
         )
 
         with pytest.raises(NotFoundError):
@@ -364,7 +389,7 @@ class TestADeletedBasesSourcesStop:
         seeded = await self._seed(db, neighbour)
         kb_a, ctx = seeded["kb_a"], seeded["ctx"]
         mine, theirs = seeded["mine"], seeded["theirs"]
-        assert isinstance(kb_a, KnowledgeBase) and isinstance(ctx, AuthContext)
+        assert isinstance(kb_a, KnowledgeBase) and isinstance(ctx, Principal)
         assert isinstance(mine, SyncSource) and isinstance(theirs, SyncSource)
         kept_id = theirs.knowledge_base_id
         before = await _documents(db)
@@ -679,8 +704,8 @@ class _HistoryTargets:
     source: SyncSource
     private: KnowledgeBase
     shared: KnowledgeBase
-    owner: AuthContext
-    reader: AuthContext
+    owner: Principal
+    reader: Principal
     private_log: SyncLog
     shared_log: SyncLog
     legacy_log: SyncLog
@@ -746,7 +771,20 @@ async def history_targets(db: AsyncSession) -> _HistoryTargets:
         private,
         shared,
         owner_ctx,
-        AuthContext(user_id=reader.id, organization_id=org.id, role=OrgRoleName.BUILDER),
+        Principal(
+            active_member_role=OrgRoleName.BUILDER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=reader.id,
+            organization_id=org.id,
+        ),
         private_log,
         shared_log,
         legacy_log,
@@ -945,7 +983,7 @@ async def test_legacy_null_tenant_runs_need_source_provenance_or_deployment_auth
     await db.flush()
     ctx = replace(
         estate.reader,
-        is_app_admin=admin,
+        account_is_app_admin=admin,
         organization_id=uuid.uuid4()
         if source == "foreign_tenant"
         else estate.reader.organization_id,
@@ -970,7 +1008,7 @@ async def test_operator_can_act_on_a_legacy_app_run_without_source_provenance(
     )
     access = CollectionAccessService(db)
     assert (
-        await access.sync_log(replace(estate.reader, is_app_admin=True), str(log.id))
+        await access.sync_log(replace(estate.reader, account_is_app_admin=True), str(log.id))
     ).id == log.id
     with pytest.raises(NotFoundError):
         await access.sync_log(estate.reader, str(log.id))

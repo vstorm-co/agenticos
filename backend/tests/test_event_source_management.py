@@ -10,7 +10,7 @@ from pydantic import SecretStr
 from sqlalchemy import select
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -19,7 +19,8 @@ from app.db.models.resource_grant import GrantLevel
 from app.schemas.event_source import EventSourceUpdate, SourceAuth, SourceCredentials
 from app.services import access
 from app.services import event_sources as module
-from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz import Action, AuthorizationService, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.event_sources import EventSourceService, credential_json
 
 pytestmark = pytest.mark.anyio
@@ -27,7 +28,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def ctx():
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER.value)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -169,7 +180,7 @@ async def test_explicit_source_grants_widen_use_without_promoting_a_viewer(
     ctx, source, setup, grant, allowed
 ):
     service, _, _ = setup
-    viewer = replace(ctx, role=OrgRoleName.VIEWER.value, user_id=uuid4())
+    viewer = replace(ctx, active_member_role=OrgRoleName.VIEWER.value, user_id=uuid4())
     access.resource_grant_repo.get_level.return_value = grant
     if allowed:
         assert await service.require_use(viewer, source.id) is source
@@ -190,16 +201,16 @@ async def test_source_listing_reports_an_owned_source_as_usable_and_editable(ctx
 @pytest.mark.security
 @pytest.mark.parametrize("scope", [Scope.OWN, Scope.ALL, Scope.NONE])
 async def test_source_view_predicate_uses_at_most_one_grant_query(
-    ctx: AuthContext, scope: Scope
+    ctx: Principal, scope: Scope
 ) -> None:
     if scope is Scope.NONE:
         ctx = replace(ctx, key_scopes=frozenset())
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     query = select(EventSource)
     granted_id = uuid4()
     lookup = AsyncMock(return_value=[granted_id])
     with (
-        patch.dict(ROLE_PERMS[ctx.role], {Perm.EVENT_SOURCES_VIEW: scope}),
+        patch.dict(ROLE_PERMS[ctx.active_member_role], {Perm.EVENT_SOURCES_VIEW: scope}),
         patch("app.repositories.resource_grant_repo.list_shared_ids", lookup),
     ):
         filtered = await AuthorizationService(AsyncMock()).filter_query(
@@ -221,7 +232,7 @@ async def test_source_view_predicate_uses_at_most_one_grant_query(
 
 @pytest.mark.security
 async def test_source_listing_and_detail_agree_on_capabilities(
-    ctx: AuthContext,
+    ctx: Principal,
     source: EventSource,
     setup: tuple[EventSourceService, EventSourceCredential, list],
 ) -> None:

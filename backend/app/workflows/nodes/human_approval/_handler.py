@@ -43,7 +43,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import Perm, role_has
 from app.db.models.workflow_approval import (
     ProposalFormat,
     WorkflowApproval,
@@ -55,6 +55,7 @@ from app.repositories import member as member_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_approval as approval_repo
 from app.schemas.workflow_approval import MAX_PROPOSAL_CHARS
+from app.services.authz import Principal
 from app.services.workflow_execution import context
 from app.services.workflow_execution.approval_audience import check_groups
 from app.workflows.contracts.definition import Port
@@ -234,7 +235,7 @@ def routes(output: dict[str, Any] | None) -> frozenset[str]:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse an approver who is not a member of the organization."""
     if not isinstance(config, HumanApprovalConfig):

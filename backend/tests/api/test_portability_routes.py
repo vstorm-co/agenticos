@@ -9,9 +9,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.agents.spec import AgentSpec
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.resource_bundle import BundleImportRead, BundlePreview
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability import PortabilityService
 from app.services.portability.snapshots import agent_snapshot
 
@@ -19,9 +20,19 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-async def wired() -> AsyncIterator[tuple[AsyncClient, MagicMock, AuthContext]]:
+async def wired() -> AsyncIterator[tuple[AsyncClient, MagicMock, Principal]]:
     service = MagicMock(spec=PortabilityService)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_portability_service] = lambda: service
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     try:
@@ -33,7 +44,7 @@ async def wired() -> AsyncIterator[tuple[AsyncClient, MagicMock, AuthContext]]:
 
 @pytest.mark.parametrize("file_format", ["yaml", "json"])
 async def test_preview_download_and_import_are_one_typed_contract(
-    wired: tuple[AsyncClient, MagicMock, AuthContext], file_format: str
+    wired: tuple[AsyncClient, MagicMock, Principal], file_format: str
 ) -> None:
     client, service, ctx = wired
     source, created = uuid4(), uuid4()
@@ -82,10 +93,20 @@ async def test_preview_download_and_import_are_one_typed_contract(
 @pytest.mark.security
 @pytest.mark.security
 async def test_collection_import_permission_is_checked_before_the_service(
-    wired: tuple[AsyncClient, MagicMock, AuthContext],
+    wired: tuple[AsyncClient, MagicMock, Principal],
 ) -> None:
     client, service, _ = wired
-    viewer = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    viewer = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
     response = await client.post("/api/v1/agents/import-preview", json={"text": "name: Agent"})
     assert response.status_code == 403
@@ -93,7 +114,7 @@ async def test_collection_import_permission_is_checked_before_the_service(
 
 
 async def test_invalid_file_format_is_refused_at_the_http_boundary(
-    wired: tuple[AsyncClient, MagicMock, AuthContext],
+    wired: tuple[AsyncClient, MagicMock, Principal],
 ) -> None:
     client, service, _ = wired
     response = await client.post(
@@ -105,7 +126,7 @@ async def test_invalid_file_format_is_refused_at_the_http_boundary(
 
 @pytest.mark.security
 async def test_destination_picker_is_typed_and_scoped_to_import_permission(
-    wired: tuple[AsyncClient, MagicMock, AuthContext],
+    wired: tuple[AsyncClient, MagicMock, Principal],
 ) -> None:
     from app.schemas.resource_bundle import BundleDestinationList, BundleDestinationOption
 
@@ -127,7 +148,17 @@ async def test_destination_picker_is_typed_and_scoped_to_import_permission(
     assert (
         await client.get("/api/v1/agents/import-destinations?kind=context&limit=101")
     ).status_code == 422
-    viewer = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    viewer = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
     assert (await client.get("/api/v1/agents/import-destinations?kind=context")).status_code == 403
     service.destinations.assert_awaited_once()

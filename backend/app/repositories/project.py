@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, and_, false, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,88 +100,6 @@ async def page_listing(
     total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
     result = await db.execute(query.offset(skip).limit(limit))
     return list(result.scalars().all()), total
-
-
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    search: str | None = None,
-    only_ids: Sequence[UUID] | None = None,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Project], int]:
-    """The projects one member may see, most recently changed first, with the total.
-
-    The rule `resolve_access` applies one row at a time: everything for a role
-    that reaches the organization, otherwise their own, the organization's and
-    those shared with them.
-    """
-    where = [Project.organization_id == organization_id]
-    if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
-    if search:
-        where.append(
-            or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
-        )
-    if only_ids is not None:
-        where.append(Project.id.in_(only_ids))
-    latest_chat = (
-        select(func.max(func.coalesce(Conversation.updated_at, Conversation.created_at)))
-        .where(
-            Conversation.project_id == Project.id,
-            Conversation.organization_id == organization_id,
-            Conversation.is_archived.is_(False),
-        )
-        .correlate(Project)
-        .scalar_subquery()
-    )
-    items = await db.execute(
-        select(Project)
-        .where(*where)
-        .order_by(
-            func.greatest(
-                func.coalesce(Project.updated_at, Project.created_at), latest_chat
-            ).desc(),
-            Project.name,
-            Project.id,
-        )
-        .offset(skip)
-        .limit(limit)
-    )
-    total = await db.scalar(select(func.count(Project.id)).where(*where))
-    return list(items.scalars().all()), total or 0
-
-
-async def visible_ids(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-) -> list[UUID]:
-    """Every project one member may see, by id - `list_visible`'s rule, unpaged."""
-    where = [Project.organization_id == organization_id]
-    if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
-    result = await db.execute(select(Project.id).where(*where))
-    return list(result.scalars().all())
 
 
 async def chat_activity(

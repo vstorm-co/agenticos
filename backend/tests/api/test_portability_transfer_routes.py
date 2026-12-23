@@ -9,10 +9,11 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.main import app
 from app.schemas.portability_operation import PortabilityOperationRead
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.portability import PortableTransferService
 
 pytestmark = pytest.mark.anyio
@@ -23,7 +24,17 @@ async def _bytes() -> AsyncIterator[bytes]:
 
 
 async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identity, request_id = uuid4(), uuid4()
     row = PortabilityOperationRead(
         id=identity,
@@ -85,12 +96,17 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
                 },
             )
             assert invalid.status_code == 422
-            workflow_key = AuthContext(
+            workflow_key = Principal(
                 user_id=ctx.user_id,
                 organization_id=ctx.organization_id,
-                role="owner",
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
                 api_key_id=uuid4(),
+                credential=Credential.API_KEY,
+                impersonator_id=None,
                 key_scopes=frozenset({Perm.WORKFLOWS_CREATE}),
+                deployment_admin_granted=False,
             )
             assert PrincipalService.holds(workflow_key, Perm.WORKFLOWS_CREATE)
             assert not PrincipalService.holds(workflow_key, Perm.AGENTS_EDIT)
@@ -110,8 +126,16 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
             )
             assert workflow_export.status_code == 202
             assert workflow_upload.status_code == 201
-            viewer = AuthContext(
-                user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer"
+            viewer = Principal(
+                user_id=ctx.user_id,
+                organization_id=ctx.organization_id,
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             )
             app.dependency_overrides[deps.get_auth_context] = lambda: viewer
             assert (

@@ -1,4 +1,4 @@
-"""Named engine helpers shared by AuthorizationService and thin AuthContext adapters.
+"""Named engine helpers shared by AuthorizationService and permission lookups.
 
 `app_admin_bypass` is the single rule for whether an account admin gets every
 permission at this check. Call sites must not re-derive it from `is_app_admin`

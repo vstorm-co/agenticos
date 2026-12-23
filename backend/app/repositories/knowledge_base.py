@@ -8,7 +8,7 @@ from sqlalchemy import Select, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.repositories._visibility import shared_with_caller, visible_to_caller
+from app.repositories._visibility import shared_with_caller
 
 
 async def get_by_id(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
@@ -122,81 +122,6 @@ def accessible_select(
             & (KnowledgeBase.organization_id == organization_id)
         )
     return select(KnowledgeBase).where(or_(*conditions)).order_by(KnowledgeBase.created_at)
-
-
-async def get_accessible(
-    db: AsyncSession,
-    *,
-    user_id: UUID,
-    organization_id: UUID | None = None,
-    see_all_org: bool,
-    shared_org_ids: Sequence[UUID],
-    shared_with_me: bool = False,
-    include_personal: bool = True,
-) -> list[KnowledgeBase]:
-    """All KBs visible to this user: personal + reachable org rows + app.
-
-    Args:
-        see_all_org: True when the caller's `collections:view` reaches the
-            whole organization; the ownership/visibility predicate on org rows
-            is then skipped entirely.
-        shared_org_ids: Org knowledge bases explicitly granted to this caller.
-        shared_with_me: Narrow to org rows deliberately shared with the
-            caller - org-visible or explicitly granted, and not their own -
-            whatever the role's scope. Personal rows are the caller's by
-            construction and app rows are the deployment's, so both are
-            excluded: neither was shared *with* anybody.
-        include_personal: False when an API key lacks `collections:view` —
-            personal ownership alone must not list names `allows_kb` would
-            refuse (same ceiling as the row check).
-
-    The predicate form of :func:`app.services.collection_access.readable_kb`;
-    the two must keep agreeing, or a listing hides a base its detail route
-    serves - or the reverse, which is worse.
-    """
-    if shared_with_me:
-        if organization_id is None:
-            return []
-        shared_cond = (
-            (KnowledgeBase.scope == KBScope.ORG.value)
-            & (KnowledgeBase.organization_id == organization_id)
-            & shared_with_caller(
-                KnowledgeBase.owner_user_id,
-                KnowledgeBase.visibility,
-                KnowledgeBase.id,
-                user_id=user_id,
-                shared_ids=shared_org_ids,
-            )
-        )
-        result = await db.execute(
-            select(KnowledgeBase).where(shared_cond).order_by(KnowledgeBase.created_at)
-        )
-        return list(result.scalars().all())
-
-    conditions = [KnowledgeBase.scope == KBScope.APP.value]
-    if include_personal:
-        conditions.insert(
-            0,
-            (KnowledgeBase.scope == KBScope.PERSONAL.value)
-            & (KnowledgeBase.owner_user_id == user_id),
-        )
-    if organization_id is not None:
-        org_cond = (KnowledgeBase.scope == KBScope.ORG.value) & (
-            KnowledgeBase.organization_id == organization_id
-        )
-        if not see_all_org:
-            org_cond = org_cond & visible_to_caller(
-                KnowledgeBase.owner_user_id,
-                KnowledgeBase.visibility,
-                KnowledgeBase.id,
-                user_id=user_id,
-                shared_ids=shared_org_ids,
-            )
-        conditions.append(org_cond)
-    result = await db.execute(
-        select(KnowledgeBase).where(or_(*conditions)).order_by(KnowledgeBase.created_at)
-    )
-    return list(result.scalars().all())
 
 
 async def create(

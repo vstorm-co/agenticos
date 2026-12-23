@@ -33,7 +33,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_environment import (
     AgentEnvironment,
@@ -60,7 +60,8 @@ from app.schemas.agent_environment import (
     EnvironmentUpdate,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import Action, AuthorizationService, SecretTarget
+from app.services.authz.types import Principal
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.promotion_gate import PromotionGateService
 
@@ -69,13 +70,13 @@ logger = logging.getLogger(__name__)
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -110,7 +111,7 @@ class AgentEnvironmentService:
         self.db = db
         self.agents = AgentRegistryService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[EnvironmentRead]:
+    async def list_for_agent(self, ctx: Principal, agent_id: UUID) -> list[EnvironmentRead]:
         """Every environment of this agent, with the version number a person
         would look for in the history.
 
@@ -166,7 +167,7 @@ class AgentEnvironmentService:
         ]
 
     async def create(
-        self, ctx: AuthContext, agent_id: UUID, data: EnvironmentCreate
+        self, ctx: Principal, agent_id: UUID, data: EnvironmentCreate
     ) -> AgentEnvironment:
         """Add a named environment, pinned to a version from birth.
 
@@ -234,7 +235,7 @@ class AgentEnvironmentService:
         return environment
 
     async def update(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID, data: EnvironmentUpdate
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID, data: EnvironmentUpdate
     ) -> AgentEnvironment:
         """Repoint an environment at another version, or rename it.
 
@@ -409,7 +410,7 @@ class AgentEnvironmentService:
         return environment
 
     async def _check_guarding_connections(
-        self, ctx: AuthContext, agent: Agent, environment: AgentEnvironment
+        self, ctx: Principal, agent: Agent, environment: AgentEnvironment
     ) -> None:
         """Refuse new test connections under a guard, unless the caller may override.
 
@@ -446,7 +447,7 @@ class AgentEnvironmentService:
             },
         )
 
-    async def delete(self, ctx: AuthContext, agent_id: UUID, environment_id: UUID) -> None:
+    async def delete(self, ctx: Principal, agent_id: UUID, environment_id: UUID) -> None:
         """Remove a named environment.
 
         Exposures pointing at it fall back to the default (`environment_id`
@@ -540,7 +541,7 @@ class AgentEnvironmentService:
         )
 
     async def get_environment(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID
     ) -> tuple[Agent, AgentEnvironment]:
         """The agent and one of its environments, or "not found".
 
@@ -560,7 +561,7 @@ class AgentEnvironmentService:
         return agent, environment
 
     async def _checked_connections(
-        self, ctx: AuthContext, entries: Sequence[EnvironmentConnectionWrite]
+        self, ctx: Principal, entries: Sequence[EnvironmentConnectionWrite]
     ) -> list[AgentEnvironmentConnection]:
         """The overrides as rows, once each one names things this caller may lend.
 
@@ -630,7 +631,7 @@ class AgentEnvironmentService:
         ]
 
     async def _check_secret_pair(
-        self, ctx: AuthContext, entry: EnvironmentConnectionWrite, test_id: UUID
+        self, ctx: Principal, entry: EnvironmentConnectionWrite, test_id: UUID
     ) -> None:
         """Refuse a test secret that could not stand in for the production one."""
         production = await organization_secret_repo.get(
@@ -653,7 +654,7 @@ class AgentEnvironmentService:
                 details={"production_id": entry.production_id, "test_id": entry.test_id},
             )
 
-    async def _check_logfire_secret(self, ctx: AuthContext, secret_id: UUID) -> None:
+    async def _check_logfire_secret(self, ctx: Principal, secret_id: UUID) -> None:
         """Refuse a token the organization does not hold, or one for something else.
 
         Checked here, where the person choosing can fix it: the runner treats a
@@ -674,7 +675,7 @@ class AgentEnvironmentService:
                 details={"purpose": row.purpose},
             )
 
-    async def version_of(self, ctx: AuthContext, agent: Agent, version_id: UUID) -> AgentVersion:
+    async def version_of(self, ctx: Principal, agent: Agent, version_id: UUID) -> AgentVersion:
         """One of *this agent's* versions, or "not found"."""
         version = await agent_repo.get_version(
             self.db, version_id, organization_id=ctx.organization_id
@@ -686,7 +687,7 @@ class AgentEnvironmentService:
         return version
 
     async def _version_numbers(
-        self, ctx: AuthContext, environments: list[AgentEnvironment]
+        self, ctx: Principal, environments: list[AgentEnvironment]
     ) -> dict[UUID, int]:
         """The version number behind each pinned id, for the listing.
 

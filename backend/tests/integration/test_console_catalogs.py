@@ -6,19 +6,20 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.repositories import member_repo, organization_repo
 from app.services import mcp_listing, skill_library
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skills import SkillService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def _caller(db: AsyncSession) -> tuple[Organization, AuthContext, User]:
+async def _caller(db: AsyncSession) -> tuple[Organization, User]:
     person = User(id=uuid4(), email="gallery-member@example.com", is_active=True)
     peer = User(id=uuid4(), email="gallery-peer@example.com", is_active=True)
     db.add_all([person, peer])
@@ -32,7 +33,17 @@ async def _caller(db: AsyncSession) -> tuple[Organization, AuthContext, User]:
     await db.flush()
     return (
         organization,
-        AuthContext(user_id=person.id, organization_id=organization.id, role="member"),
+        Principal(
+            user_id=person.id,
+            organization_id=organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         peer,
     )
 

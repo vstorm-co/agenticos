@@ -1,5 +1,4 @@
 """The three decision steps: a typed question to Jev, answered with a confidence.
-
 The model is a `FunctionModel` standing in for `TypeSafeModel`: it answers the
 one output field the way Jev's adapter does, with the per-field confidence,
 distribution and rubric position in `provider_details`. What is under test is
@@ -20,8 +19,9 @@ from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, SecretKind
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.nodes import _decide
@@ -36,7 +36,6 @@ from app.workflows.nodes.decide_yes_no._handler import handle as yes_no
 from app.workflows.nodes.decide_yes_no._handler import routes as yes_no_routes
 
 pytestmark = pytest.mark.anyio
-
 KEY = uuid.uuid4()
 BASE = {"question": "Is this urgent?", "secret_id": str(KEY)}
 TEXT = DecisionInput(text="The site is down for every customer.")
@@ -53,7 +52,7 @@ class _Jev:
         self.settings: list[dict[str, Any] | None] = []
 
     def model(self, name: str, api_key: str) -> FunctionModel:
-        self.name, self.key = name, api_key
+        self.name, self.key = (name, api_key)
 
         def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
             self.settings.append(info.model_settings)
@@ -82,7 +81,17 @@ def _dispatch() -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
 
@@ -121,7 +130,7 @@ def jev(monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(_decide, "model_factory", model.model)
         return model
 
-    install.key = key  # type: ignore[attr-defined]
+    install.key = key
     return install
 
 
@@ -134,11 +143,9 @@ class TestYesOrNo:
     async def test_a_confident_yes_leaves_by_yes(self, jev):
         model = jev(True, confidence=0.92)
         result = await _ask(yes_no, DecisionConfig.model_validate(BASE))
-
         assert isinstance(result, Completed)
         assert result.output.model_dump() == {"answer": True, "confidence": 0.92, "unsure": False}
         assert yes_no_routes(result.output.model_dump()) == {"yes"}
-        # The question is the field's description, the text is the prompt, the key is the vault's.
         assert model.asked[0]["properties"]["answer"] == {
             "type": "boolean",
             "description": "Is this urgent?",
@@ -149,7 +156,6 @@ class TestYesOrNo:
     async def test_a_no_below_the_floor_is_unsure(self, jev):
         jev(False, confidence=0.3)
         result = await _ask(yes_no, DecisionConfig.model_validate(BASE))
-
         assert result.output.unsure is True
         assert yes_no_routes(result.output.model_dump()) == {"unsure"}
         assert yes_no_routes({"answer": False, "unsure": False}) == {"no"}
@@ -168,7 +174,6 @@ class TestChooseOne:
             "billing", confidence=0.8, probabilities={"answer": {"billing": 0.9, "tech": 0.1}}
         )
         result = await _ask(choose, ChooseConfig.model_validate(self.CONFIG))
-
         assert result.output.model_dump() == {
             "choice": "billing",
             "confidence": 0.8,
@@ -176,7 +181,6 @@ class TestChooseOne:
             "unsure": False,
         }
         assert choose_routes(result.output.model_dump()) == {"out"}
-        # Each option is a `const` with its meaning, which is how Jev reads a pick-one.
         assert model.asked[0]["properties"]["answer"]["anyOf"] == [
             {"const": "billing", "description": "Invoices and refunds"},
             {"const": "tech"},
@@ -200,7 +204,6 @@ class TestScore:
     async def test_the_score_is_the_nearest_level_and_says_where_between(self, jev):
         model = jev(2, confidence=0.7, scores={"answer": 1.8})
         result = await _ask(score, ScoreConfig.model_validate(self.CONFIG))
-
         assert result.output.model_dump() == {
             "score": 2,
             "position": 1.8,
@@ -299,10 +302,18 @@ class TestTheKey:
             _decide.organization_secret_repo, "get", AsyncMock(return_value=rows[row])
         )
         monkeypatch.setattr(_decide, "_authorized", AsyncMock(return_value=readable))
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
-
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         problems = await check_key(MagicMock(), ctx, DecisionConfig.model_validate(BASE))
-
         assert (problems == []) is usable
         if not usable:
             assert problems[0][0] == "secret_id"
@@ -362,7 +373,7 @@ async def test_decisions_report_provider_spend_and_honor_remaining_workflow_fund
     with context.dispatching_as(replace(_dispatch(), budget_remaining=Decimal(0))) as blocked:
         result = await yes_no(DecisionConfig.model_validate(BASE), TEXT)
     assert isinstance(result, Failed)
-    assert result.error.code == "BUDGET_EXCEEDED" and not result.error.bypassable
+    assert result.error.code == "BUDGET_EXCEEDED" and (not result.error.bypassable)
     assert blocked.cost == 0 and len(model.asked) == 1
 
 
@@ -380,15 +391,13 @@ async def test_an_exhausted_organization_budget_refuses_a_decision_before_the_pr
         "assert_organization_within_budget",
         AsyncMock(
             side_effect=BudgetExceeded(
-                limit_usd=Decimal("1"),
-                spent_usd=Decimal("1"),
-                scope=BudgetScope.ORGANIZATION,
+                limit_usd=Decimal("1"), spent_usd=Decimal("1"), scope=BudgetScope.ORGANIZATION
             )
         ),
     )
     result = await _ask(yes_no, DecisionConfig.model_validate(BASE))
     assert isinstance(result, Failed) and result.error.code == "BUDGET_EXCEEDED"
-    assert not result.error.bypassable and not model.asked
+    assert not result.error.bypassable and (not model.asked)
 
 
 async def test_cancelling_a_decision_preserves_cancellation_and_marks_unknown_fees_partial(

@@ -7,11 +7,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.dataset import Dataset
 from app.db.models.skill_check import SkillCheckAgent
 from app.services import skill_check
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skill_check import SkillCheckService, Stage
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -36,7 +38,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 async def test_criterion_metadata_requires_all_sources(monkeypatch, denied):
     source_id = uuid4()
     org = uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=org, role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=org,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(id=uuid4(), organization_id=org, name="Agent")
     dataset = Dataset(id=uuid4(), organization_id=org, name="Private", case_count=5)
     row = SkillCheckAgent(
@@ -85,7 +97,6 @@ async def test_criterion_metadata_requires_all_sources(monkeypatch, denied):
     monkeypatch.setattr(
         skill_check.agent_repo, "get_many", AsyncMock(return_value={agent.id: agent})
     )
-
     from app.services.authz import Action
 
     async def accessible(_self, _principal, action, _rows):

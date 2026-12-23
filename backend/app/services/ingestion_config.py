@@ -61,7 +61,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
     ApiKeySecret,
@@ -73,7 +73,8 @@ from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.repositories import organization_secret_repo, service_connection_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import Action, AuthorizationService, SecretTarget
+from app.services.authz.types import Principal
 from app.services.model_profile import ModelProfileService
 from app.services.rag import embedding_providers
 from app.services.rag._pictures import PictureStore
@@ -96,13 +97,13 @@ from app.services.service_connection import DOCLING_PROVIDER
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -848,7 +849,7 @@ class IngestionConfigService:
         )
 
     async def check_llamaparse_secret(
-        self, organization_id: UUID | None, config: IngestionConfig, *, ctx: AuthContext
+        self, organization_id: UUID | None, config: IngestionConfig, *, ctx: Principal
     ) -> None:
         """Refuse a LlamaParse collection with no key, or with one it may not use.
 

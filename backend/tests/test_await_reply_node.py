@@ -11,10 +11,10 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ExternalServiceError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_run import NodeRun, WorkflowRun
 from app.schemas.reply_expectation import ReplyExpectation, ReplyExpectationInput
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.reply_expectation import store_expectation
 from app.services.workflow_execution.context import DispatchContext, dispatching_as
 from app.services.workflow_execution.exceptions import WorkflowInlineStorageLimitError
@@ -53,7 +53,17 @@ async def test_publish_checks_the_selected_mailbox(variant: str):
     grant = McpConnection(
         id=uuid4() if variant == "other" else config.connection_id, is_enabled=variant != "disabled"
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     with (
         patch(
             "app.services.mcp_connection.McpConnectionService.get_org_portal_grant",
@@ -96,7 +106,17 @@ async def test_handler_refusals_are_failures(variant: str, code: str):
         node_run_id=uuid4(),
         node_instance_id=uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        auth=Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
         resumed_agent_run_id=None,
     )
     run = WorkflowRun(

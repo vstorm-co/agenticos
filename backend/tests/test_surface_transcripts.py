@@ -1,5 +1,4 @@
 """Every non-streaming surface records the transcript its run produced.
-
 A run reaches :class:`~app.services.agent_runner.AgentRunnerService` from six
 places, and for most of the platform's life only web chat recorded what was
 said. The embedded widget left its conversation empty, a channel `@mention` and
@@ -7,7 +6,6 @@ a channel bot's default agent wrote nothing - or two lines of text with no tool
 calls, no model and no version - and the HTTP API and every resumed run recorded
 nothing at all. An organization was billed for an answer given to a visitor on a
 client's site, with no row saying what was asked or what was said back (#205).
-
 The fix moved the write into :meth:`AgentRunnerService._run`, the one place a
 non-streaming run executes, so a surface cannot forget it. These tests drive each
 surface's *real* entry point - the widget session, an `@slug` mention, a bot's
@@ -16,7 +14,6 @@ question, the answer attributed to the model and version that produced it, and
 the tool calls with their arguments and their results. Asserting that
 `transcript.record` was called would prove the wiring and nothing about the
 rows; asserting the rows is the point, because the rows are what was missing.
-
 The transcript only ever carries the prompt, the answer, the tool arguments and
 results, and the model label, so no persisted row can leak a credential - the
 secrets a run unseals never reach it. The two surfaces not here are tested where
@@ -24,7 +21,6 @@ their own machinery is: `tests/test_agent_session.py` keeps a failed web-chat
 turn's partial answer, and `tests/test_agent_runner.py` with
 `tests/test_transcript.py` cover a run resumed after an approval, whose
 continuation records over HTTP rather than the socket a conversation streams.
-
 The same harness answers the other half of #39, and it is here rather than in a
 file of its own because the surface's real entry point has to be driven either
 way: **a run that failed is still in history, with what it spent.** Audit
@@ -49,14 +45,33 @@ from app.agents.capabilities.budget import SpendLedger, record_ambient_usage
 from app.agents.capabilities.compaction import ContextGauge
 from app.agents.capabilities.system_reminders import ReminderState
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.repositories.conversation import Attributed
 from app.services.agent_runner import AgentRunnerService, PreparedRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channels.mentions import ChannelAgentRouter
 from app.services.conversation import ConversationService
 from app.services.embed_session import EmbedSession
 from app.services.message_history import ModelHistory
+
+
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
 
 pytestmark = pytest.mark.anyio
 
@@ -68,7 +83,6 @@ async def _noop_savepoint() -> AsyncIterator[None]:
 
 def _db() -> MagicMock:
     """A session whose SAVEPOINT is a no-op and whose commit is awaitable.
-
     `_run` commits its own terminal write, and `TranscriptService.record`
     wraps the transcript in `begin_nested()`; both have to be satisfiable for
     the assertions to sit on the repository boundary that
@@ -86,7 +100,6 @@ def _db() -> MagicMock:
 
 def _searched_then_answered(output: str) -> MagicMock:
     """A finished run that searched the knowledge base before answering.
-
     The tool call and its return are both present, which is what an ordinary
     (non-resumed) turn produces - so the transcript writes one closed step.
     """
@@ -103,7 +116,6 @@ def _searched_then_answered(output: str) -> MagicMock:
 
 class _Iteration:
     """A run to iterate, standing in for the library's own.
-
     It yields no nodes. Which frames a surface sends is pinned in
     `tests/test_agent_session.py` and `tests/test_embed_frames.py`; what these
     tests are about is the rows a turn leaves behind. The outcome is awaited on
@@ -115,7 +127,6 @@ class _Iteration:
         self._outcome = outcome
         self._started = False
         self.result: Any = None
-        # The run's own deps, which a hosted page reads its stored files from.
         self.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=AgentDeps()))
 
     def __aiter__(self) -> _Iteration:
@@ -137,13 +148,11 @@ async def _iterating(outcome: AsyncMock) -> AsyncIterator[_Iteration]:
 @contextmanager
 def _run_yielding(agent_run: AsyncMock) -> Iterator[tuple[dict[str, PreparedRun], MagicMock]]:
     """Stub the build, the terminal write and the transcript's repository.
-
     `prepare` is replaced with one that opens a real :class:`PreparedRun` around
     the `conversation_id` the surface passed - so the transcript lands in the
     conversation the surface chose, not one this harness invented - and drives
     `agent_run` as the model call. Everything else in `_run` and `finish` is
     real, including `TranscriptService.record`.
-
     Yields the captured prepared run and the mocked conversation repository, so a
     test can read back the exact turns the surface caused to be written.
     """
@@ -159,8 +168,6 @@ def _run_yielding(agent_run: AsyncMock) -> Iterator[tuple[dict[str, PreparedRun]
         built.context = ContextGauge()
         built.reminder_state = ReminderState()
         built.agent.run = agent_run
-        # The streaming half, for a surface that shows an answer arriving. The
-        # widget is one since #634, so its turns reach `iterate` rather than `run`.
         built.agent.iter = MagicMock(side_effect=lambda *_a, **_k: _iterating(agent_run))
         prepared = PreparedRun(
             run=MagicMock(
@@ -184,13 +191,11 @@ def _run_yielding(agent_run: AsyncMock) -> Iterator[tuple[dict[str, PreparedRun]
         patch("app.services.transcript.conversation_repo") as conversations,
     ):
         conversations.create_message = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
-        # What this run's earlier turns already claim of its cost, subtracted so a
-        # resumed run does not count its parked half twice.
         conversations.attributed_to_run = AsyncMock(return_value=Attributed())
         conversations.create_tool_call = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
         conversations.complete_tool_call = AsyncMock()
         conversations.get_open_tool_call_in_run = AsyncMock(return_value=None)
-        yield captured, conversations
+        yield (captured, conversations)
 
 
 def _assert_full_turn(
@@ -205,8 +210,6 @@ def _assert_full_turn(
         answer,
         run.id,
     )
-    # Attributed to the model and version that ran, not to whatever the agent
-    # says today - a bot that recorded "role and content only" was the #205 case.
     assert assistant["model_name"] == "gpt-4.1"
     assert (assistant["agent_id"], assistant["agent_version_id"]) == (
         run.agent_id,
@@ -219,7 +222,6 @@ def _assert_full_turn(
 
 def _widget_session(db: MagicMock, *, embed: MagicMock | None = None) -> EmbedSession:
     """A widget session whose turn opens `db`.
-
     The factory rather than the session itself: `EmbedSession` opens one per turn
     so an idle socket holds no pooled connection (#39).
     """
@@ -252,8 +254,6 @@ def _the_widgets_rows() -> Iterator[MagicMock]:
             "app.services.embed_session.conversation_repo.get_messages_by_conversation",
             new=AsyncMock(return_value=[]),
         ),
-        # The thread the model is told. Read through the service since #49,
-        # because where a summary has run that is where the history starts.
         patch("app.services.embed_session.ConversationService") as reader,
         patch(
             "app.repositories.member.get_active",
@@ -283,13 +283,8 @@ class TestAWidgetRunRecordsItsTranscript:
     async def test_a_widget_run_records_the_question_the_answer_and_the_tool_call(self) -> None:
         session = _widget_session(_db())
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
-        with (
-            _run_yielding(run) as (captured, conversations),
-            _the_widgets_rows(),
-        ):
+        with _run_yielding(run) as (captured, conversations), _the_widgets_rows():
             answer, _run = await session._answer("What's your refund window?")
-
         assert answer == "The refund window is 30 days."
         _assert_full_turn(
             conversations,
@@ -304,45 +299,38 @@ class TestAWidgetRunRecordsItsTranscript:
         it paid for."""
         session = _widget_session(_db())
         run = AsyncMock(side_effect=RuntimeError("provider down"))
-
         with (
             _run_yielding(run) as (captured, conversations),
             _the_widgets_rows(),
             pytest.raises(RuntimeError),
         ):
             await session._answer("What's your refund window?")
-
         recorded = conversations.create_message.await_args_list
         assert [call.kwargs["role"] for call in recorded] == ["user"]
         assert recorded[0].kwargs["content"] == "What's your refund window?"
 
     async def test_the_transcript_holds_the_visitors_words_not_the_prompt_around_them(self) -> None:
         """The operator's placement note is addressed to the model, not to a reader.
-
         The widget prepends it to the first message, so recording what was *sent*
         made the opening turn of every conversation read as the visitor reciting a
         briefing about the page they were on.
         """
         session = _widget_session(_db(), embed=_embed(context="the pricing page"))
         run = AsyncMock(return_value=_searched_then_answered("Thirty days."))
-
         with _run_yielding(run) as (_captured, conversations), _the_widgets_rows():
             await session._answer("What's your refund window?")
-
         asked = conversations.create_message.await_args_list[0].kwargs
         assert asked["content"] == "What's your refund window?"
 
 
 class TestAFailedRunIsStillInHistoryWithItsCost:
     """The other half of #39, per surface, because the fix is central.
-
     Audit finding 3: only web chat committed, so a failed run on any other
     surface flushed its cost and rolled it back. No row, no budget impact, and an
     organization billed by a provider for a request nothing recorded. The fix is
     one `commit` inside `AgentRunnerService._run` - which is exactly the kind of
     fix that regresses quietly, because it is one line and no test named a
     surface.
-
     Each case is the real failure rather than an immediate one: the model is
     called, tokens are spent, and *then* something breaks. Recording the spend
     through `record_ambient_usage` means these also prove the metering wrapper is
@@ -365,7 +353,6 @@ class TestAFailedRunIsStillInHistoryWithItsCost:
     async def test_a_broken_widget_run_keeps_its_row_its_status_and_its_cost(self) -> None:
         db = _db()
         session = _widget_session(db)
-
         with (
             _run_yielding(self._spent_then_broke()),
             _the_widgets_rows(),
@@ -375,22 +362,26 @@ class TestAFailedRunIsStillInHistoryWithItsCost:
             pytest.raises(RuntimeError),
         ):
             await session._answer("What's your refund window?")
-
         recorded = finish_run.await_args.kwargs
         assert recorded["status"] == RunStatus.FAILED.value
         assert recorded["cost_usd"] == Decimal("0.00002")
-        # The commit is what makes the row outlive the turn: the session context
-        # rolls back on the exception this test is asserting through.
         db.commit.assert_awaited()
 
     async def test_a_broken_api_run_keeps_its_row_its_status_and_its_cost(self) -> None:
         """Through `execute`, which is what the route calls and all the route
         does - the HTTP layer adds a response model and nothing else."""
         db = _db()
-        context = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.BUILDER.value
+        context = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.BUILDER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
-
         with (
             _run_yielding(self._spent_then_broke()),
             patch(
@@ -399,12 +390,8 @@ class TestAFailedRunIsStillInHistoryWithItsCost:
             pytest.raises(RuntimeError),
         ):
             await AgentRunnerService(db).execute(
-                context,
-                uuid.uuid4(),
-                "What's your refund window?",
-                surface=RunSurface.API,
+                context, uuid.uuid4(), "What's your refund window?", surface=RunSurface.API
             )
-
         recorded = finish_run.await_args.kwargs
         assert recorded["status"] == RunStatus.FAILED.value
         assert recorded["cost_usd"] == Decimal("0.00002")
@@ -419,11 +406,10 @@ class TestAMentionRecordsItsTranscript:
     async def test_a_mention_records_the_full_turn(self) -> None:
         conversation_id = uuid.uuid4()
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (captured, conversations),
             patch(
-                "app.services.channels.mentions.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="builder")),
             ),
             patch(
@@ -449,7 +435,6 @@ class TestAMentionRecordsItsTranscript:
                 conversation_id=conversation_id,
                 platform_chat_id="C123",
             )
-
         assert answered.text == "The refund window is 30 days."
         assert captured["prepared"].run.conversation_id == conversation_id
         _assert_full_turn(
@@ -467,9 +452,8 @@ class TestTheDefaultAgentRecordsItsTranscript:
 
     async def test_the_default_agent_records_its_tool_calls_model_and_version(self) -> None:
         conversation_id = uuid.uuid4()
-        exposure, agent = MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support")
+        exposure, agent = (MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support"))
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (captured, conversations),
             patch(
@@ -477,7 +461,7 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 new=AsyncMock(return_value=[(exposure, agent)]),
             ),
             patch(
-                "app.services.channels.mentions.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="builder")),
             ),
             patch.object(
@@ -495,7 +479,6 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 conversation_id=conversation_id,
                 platform_chat_id="123",
             )
-
         assert answered.text == "The refund window is 30 days."
         assert captured["prepared"].run.conversation_id == conversation_id
         _assert_full_turn(
@@ -512,11 +495,10 @@ class TestTheDefaultAgentRecordsItsTranscript:
         organization, so an unlinked row is scoped by `user_id` alone and the
         conversation holding the question does not know the file exists (#690).
         """
-        exposure, agent = MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support")
+        exposure, agent = (MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support"))
         run = AsyncMock(return_value=_searched_then_answered("Row 12 is the outlier."))
         attachment = MagicMock(id=uuid.uuid4(), filename="q3.csv", parsed_content="a,b\n1,2")
-        user_message, assistant_message = MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4())
-
+        user_message, assistant_message = (MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4()))
         with (
             _run_yielding(run) as (_captured, conversations),
             patch("app.services.transcript.chat_file_repo") as chat_files,
@@ -525,7 +507,7 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 new=AsyncMock(return_value=[(exposure, agent)]),
             ),
             patch(
-                "app.services.channels.mentions.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="builder")),
             ),
             patch.object(
@@ -547,7 +529,6 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 platform_chat_id="C123",
                 attachments=[attachment],
             )
-
         linked = chat_files.link_to_message.await_args.kwargs
         assert linked["file_ids"] == [attachment.id]
         assert linked["message_id"] == user_message.id
@@ -561,7 +542,7 @@ class TestTheDefaultAgentRecordsItsTranscript:
         holds a user message naming what arrived - not a blank one - and the
         file hangs off it (#704).
         """
-        exposure, agent = MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support")
+        exposure, agent = (MagicMock(is_active=True), MagicMock(id=uuid.uuid4(), slug="support"))
         run = AsyncMock(return_value=_searched_then_answered("A dashboard."))
         attachment = MagicMock(
             id=uuid.uuid4(),
@@ -571,8 +552,7 @@ class TestTheDefaultAgentRecordsItsTranscript:
             mime_type="image/jpeg",
             storage_path=f"uploads/{uuid.uuid4().hex}.jpg",
         )
-        user_message, assistant_message = MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4())
-
+        user_message, assistant_message = (MagicMock(id=uuid.uuid4()), MagicMock(id=uuid.uuid4()))
         with (
             _run_yielding(run) as (_captured, conversations),
             patch("app.services.transcript.chat_file_repo") as chat_files,
@@ -582,7 +562,7 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 new=AsyncMock(return_value=[(exposure, agent)]),
             ),
             patch(
-                "app.services.channels.mentions.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="builder")),
             ),
             patch.object(
@@ -605,7 +585,6 @@ class TestTheDefaultAgentRecordsItsTranscript:
                 platform_chat_id="123",
                 attachments=[attachment],
             )
-
         asked = conversations.create_message.await_args_list[0].kwargs
         assert (asked["role"], asked["content"]) == ("user", "Attached image: photo.jpg")
         assert chat_files.link_to_message.await_args.kwargs["message_id"] == user_message.id
@@ -621,7 +600,6 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
         db.scalar = AsyncMock(return_value=7)
         session = _widget_session(db)
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (captured, _conversations),
             _the_widgets_rows() as reader,
@@ -641,16 +619,13 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
             reader.return_value.model_history.return_value = ModelHistory([], revision=7)
             run.side_effect = summarise
             await session._answer("What's your refund window?")
-
         kept = service.return_value.keep_summary
         assert kept.await_args.args[0] == captured["prepared"].run.conversation_id
-
         assert kept.await_args.kwargs["expected_revision"] == 7
 
     async def test_an_ordinary_turn_also_checkpoints_its_model_history(self) -> None:
         session = _widget_session(_db())
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (_captured, _conversations),
             _the_widgets_rows(),
@@ -663,7 +638,6 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
             service.return_value.keep_overhead = AsyncMock()
             service.return_value.keep_plan = AsyncMock()
             await session._answer("What's your refund window?")
-
         service.return_value.keep_summary.assert_awaited_once()
 
     async def test_what_a_request_carries_is_recorded_on_every_turn(self) -> None:
@@ -671,7 +645,6 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
         has a response of its own to measure (#49)."""
         session = _widget_session(_db())
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (captured, _conversations),
             _the_widgets_rows(),
@@ -685,19 +658,17 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
             service.return_value.keep_plan = AsyncMock()
 
             def measure(*_args: Any, **_kwargs: Any) -> Any:
-                captured["prepared"].built.context.overhead = 3_865
+                captured["prepared"].built.context.overhead = 3865
                 return _searched_then_answered("The refund window is 30 days.")
 
             run.side_effect = measure
             await session._answer("What's your refund window?")
-
-        assert service.return_value.keep_overhead.await_args.args[1] == 3_865
+        assert service.return_value.keep_overhead.await_args.args[1] == 3865
 
     async def test_the_reminder_cadence_is_written_back_when_it_advanced(self) -> None:
         """So a reminder set to fire every N requests resumes next turn (#787)."""
         session = _widget_session(_db())
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (captured, _conversations),
             _the_widgets_rows(),
@@ -718,7 +689,6 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
 
             run.side_effect = advance
             await session._answer("What's your refund window?")
-
         kept = service.return_value.keep_reminder_state
         assert kept.await_args.args[1] == {"request_count": 2, "fire_counts": {"0": 1}}
 
@@ -726,7 +696,6 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
         """An agent with no reminders never writes an empty cadence blob."""
         session = _widget_session(_db())
         run = AsyncMock(return_value=_searched_then_answered("The refund window is 30 days."))
-
         with (
             _run_yielding(run) as (_captured, _conversations),
             _the_widgets_rows(),
@@ -740,5 +709,4 @@ class TestKeepingASummaryOnASurfaceThatIsNotTheChat:
             service.return_value.keep_plan = AsyncMock()
             service.return_value.keep_reminder_state = AsyncMock()
             await session._answer("What's your refund window?")
-
         service.return_value.keep_reminder_state.assert_not_awaited()

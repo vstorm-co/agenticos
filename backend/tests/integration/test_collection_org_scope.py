@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Per-collection resolution stays inside the caller's organization (#913).
 
 `knowledge_bases.collection_name` is indexed but not unique: two organizations
@@ -19,7 +22,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
@@ -36,6 +39,25 @@ from app.services.organization_secret import OrganizationSecretService
 from app.services.rag_sync import RAGSyncService
 
 pytestmark = pytest.mark.anyio
+
+
+def _member_principal(
+    *,
+    user_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    active_member_role: str,
+) -> Principal:
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=active_member_role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _org(db, *, name: str) -> tuple[Organization, User]:
@@ -165,7 +187,17 @@ class TestTheEmbeddingResolverUnsealsOnlyTheCallersKey:
         org_a, owner_a = await _org(db, name="Alpha")
         org_b, _ = await _org(db, name="Beta")
         secret = await OrganizationSecretService(db).create(
-            AuthContext(user_id=owner_a.id, organization_id=org_a.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner_a.id,
+                organization_id=org_a.id,
+                active_member_role=OrgRoleName.OWNER.value,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             name="Alpha key",
             value=ApiKeySecret(api_key=SecretStr("sk-alpha-only")),
             purpose="openrouter",
@@ -195,7 +227,17 @@ class TestTheEmbeddingResolverUnsealsOnlyTheCallersKey:
         db.add(membership)
         await db.flush()
         secret = await OrganizationSecretService(db).create(
-            AuthContext(user_id=owner.id, organization_id=org_a.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org_a.id,
+                active_member_role=OrgRoleName.OWNER.value,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             name="Alpha key",
             value=ApiKeySecret(api_key=SecretStr("sk-alpha-only")),
             purpose="openrouter",
@@ -303,11 +345,15 @@ class TestAnAppCollectionKeepsApartFromASameNamedTenantBase:
             "kb_a": kb_a,
             "kb_app": kb_app,
             "org_a": org_a,
-            "ctx_a": AuthContext(
-                user_id=owner_a.id, organization_id=org_a.id, role=OrgRoleName.OWNER
+            "ctx_a": _member_principal(
+                user_id=owner_a.id,
+                organization_id=org_a.id,
+                active_member_role=OrgRoleName.OWNER.value,
             ),
-            "ctx_b": AuthContext(
-                user_id=member_b.id, organization_id=org_b.id, role=OrgRoleName.MEMBER
+            "ctx_b": _member_principal(
+                user_id=member_b.id,
+                organization_id=org_b.id,
+                active_member_role=OrgRoleName.MEMBER.value,
             ),
             "tenant": await _document(db, "tenant.pdf", organization_id=org_a.id, kb=kb_a),
             # An app admin who is an org A member uploads into the app base.
@@ -426,11 +472,15 @@ class TestAnAppCollectionKeepsApartFromASameNamedPersonalBase:
         return {
             "kb_app": kb_app,
             "kb_mine": kb_mine,
-            "ctx_b": AuthContext(
-                user_id=member_b.id, organization_id=org_b.id, role=OrgRoleName.MEMBER
+            "ctx_b": _member_principal(
+                user_id=member_b.id,
+                organization_id=org_b.id,
+                active_member_role=OrgRoleName.MEMBER.value,
             ),
-            "ctx_owner": AuthContext(
-                user_id=owner.id, organization_id=org_c.id, role=OrgRoleName.MEMBER
+            "ctx_owner": _member_principal(
+                user_id=owner.id,
+                organization_id=org_c.id,
+                active_member_role=OrgRoleName.MEMBER.value,
             ),
             "personal": await _document(db, "personal.pdf", organization_id=None, kb=kb_mine),
             "app": await _document(db, "app.pdf", organization_id=org_b.id, kb=kb_app),
@@ -574,14 +624,20 @@ class TestWhatABaseReportsStaysItsOwn:
             "apps": apps,
             "tenant_run": tenant_run,
             "app_run": app_run,
-            "ctx_owner_a": AuthContext(
-                user_id=owner_a.id, organization_id=org_a.id, role=OrgRoleName.OWNER
+            "ctx_owner_a": _member_principal(
+                user_id=owner_a.id,
+                organization_id=org_a.id,
+                active_member_role=OrgRoleName.OWNER.value,
             ),
-            "ctx_member_a": AuthContext(
-                user_id=member_a.id, organization_id=org_a.id, role=OrgRoleName.MEMBER
+            "ctx_member_a": _member_principal(
+                user_id=member_a.id,
+                organization_id=org_a.id,
+                active_member_role=OrgRoleName.MEMBER.value,
             ),
-            "ctx_b": AuthContext(
-                user_id=member_b.id, organization_id=org_b.id, role=OrgRoleName.MEMBER
+            "ctx_b": _member_principal(
+                user_id=member_b.id,
+                organization_id=org_b.id,
+                active_member_role=OrgRoleName.MEMBER.value,
             ),
         }
 

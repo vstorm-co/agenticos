@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.audit_log import AppAdminAuditLog
@@ -40,6 +40,8 @@ from app.repositories import (
     whatsapp_customer_repo,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channels.whatsapp_erasure import WhatsAppErasureService
 from app.services.channels.whatsapp_payload import platform_user_id_for
 from app.services.notifications import approval_occurrence_id
@@ -311,7 +313,17 @@ async def test_a_parked_run_is_ended_and_cannot_be_resumed(db: AsyncSession) -> 
         await db.refresh(approval)
         assert approval.status == ApprovalStatus.EXPIRED.value
         assert approval.decided_by_user_id is None
-    ctx = AuthContext(user_id=world.owner.id, organization_id=world.org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=world.owner.id,
+        organization_id=world.org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError):
         await AgentRunnerService(db).resume(ctx, world.parked.id)
 

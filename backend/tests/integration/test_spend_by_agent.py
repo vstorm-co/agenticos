@@ -17,12 +17,14 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -97,8 +99,20 @@ async def _run(db, org: Organization, agent: Agent, *, cost: str, **overrides) -
     return run
 
 
-def _ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+def _ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
 async def _rows(db, org: Organization, user: User, **kwargs) -> dict[str, object]:

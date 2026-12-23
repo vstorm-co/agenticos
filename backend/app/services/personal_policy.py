@@ -8,9 +8,9 @@ for themselves - a session, an explicit key scope, or neither.
 from typing import Literal
 from uuid import UUID
 
-from app.core.audit import current_impersonator
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Principal
 
 
 def in_person(
@@ -137,8 +137,8 @@ def may_confirm_page_data(
     return user_id == owner_user_id or artifacts_edit_scope is Scope.ALL
 
 
-def in_person_for(ctx: AuthContext) -> bool:
-    """AuthContext adapter for :func:`in_person`."""
+def in_person_for(ctx: Principal) -> bool:
+    """Whether `ctx` is the person themselves, deciding for themselves."""
     return in_person(
         user_id=ctx.user_id,
         subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
@@ -152,10 +152,10 @@ def in_person_for(ctx: AuthContext) -> bool:
     )
 
 
-def as_themselves(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:
-    """AuthContext adapter for :func:`session_as_themselves`."""
+def as_themselves(ctx: Principal, *, impersonator_id: UUID | None = None) -> bool:
+    """Whether `ctx` is a session the named person themselves may act in."""
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return session_as_themselves(
         user_id=ctx.user_id,
         api_key_id=ctx.api_key_id,
@@ -163,8 +163,8 @@ def as_themselves(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> b
     )
 
 
-def delegates_personal_mcp_for(ctx: AuthContext) -> bool:
-    """AuthContext adapter for :func:`delegates_personal_mcp`."""
+def delegates_personal_mcp_for(ctx: Principal) -> bool:
+    """Whether `ctx` may use delegated personal MCP."""
     return delegates_personal_mcp(
         user_id=ctx.user_id,
         api_key_id=ctx.api_key_id,
@@ -179,22 +179,22 @@ def delegates_personal_mcp_for(ctx: AuthContext) -> bool:
     )
 
 
-def consenting_for(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:
-    """AuthContext adapter for :func:`consenting`."""
+def consenting_for(ctx: Principal, *, impersonator_id: UUID | None = None) -> bool:
+    """Whether `ctx` may give standing personal consent."""
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return consenting(acts_in_person=in_person_for(ctx), impersonator_id=impersonator_id)
 
 
 def is_person_for(
-    ctx: AuthContext,
+    ctx: Principal,
     person_id: UUID | None,
     *,
     impersonator_id: UUID | None = None,
 ) -> bool:
-    """AuthContext adapter for :func:`is_person`."""
+    """Whether `ctx` is `person_id` acting in person."""
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return is_person(
         user_id=ctx.user_id,
         person_id=person_id,
@@ -203,8 +203,8 @@ def is_person_for(
     )
 
 
-def may_confirm_page_data_for(ctx: AuthContext, *, owner_user_id: UUID | None) -> bool:
-    """AuthContext adapter for :func:`may_confirm_page_data`."""
+def may_confirm_page_data_for(ctx: Principal, *, owner_user_id: UUID | None) -> bool:
+    """Whether `ctx` may confirm page data sharing for `owner_user_id`."""
     return may_confirm_page_data(
         as_themselves=as_themselves(ctx),
         user_id=ctx.user_id,

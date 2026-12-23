@@ -72,7 +72,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.compaction_events import CompactionEvent
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -80,6 +79,7 @@ from app.repositories import chat_file_repo, conversation_repo, embed_visitor_re
 from app.schemas.agent_embed import EmbedVariable, PageConfig, WidgetConfig
 from app.services.agent_runner import AgentIteration, AgentRunnerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.embed_generated_media import signed_media_result
 from app.services.run_stream import RunFrames
@@ -731,7 +731,7 @@ class EmbedSession:
             self.conversation_id, limit=HISTORY_MESSAGES
         )
 
-    async def _context(self, db: AsyncSession) -> AuthContext:
+    async def _context(self, db: AsyncSession) -> Principal:
         """The role this run carries: the member who published the widget.
 
         One line, because the rule and its `viewer` fallback are the same ones a

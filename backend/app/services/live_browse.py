@@ -42,12 +42,12 @@ from app.clients.redis import RedisClient
 from app.core.audit import current_impersonator
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
 from app.repositories import member as member_repo
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
-from app.services.authz.types import Execution
+from app.services.authz.types import Execution, Principal
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
@@ -213,16 +213,14 @@ async def latest_view(run_id: str) -> str | None:
     return calls[-1] if calls else None
 
 
-def _environment_pointer_key(
-    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str
-) -> str:
+def _environment_pointer_key(ctx: Principal, environment_id: UUID, token: UUID, tab_id: str) -> str:
     return (
         f"environment-pointer:{ctx.organization_id}:{ctx.user_id}:{environment_id}:{token}:{tab_id}"
     )
 
 
 async def publish_environment_pointer(
-    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str, event: BrowserEvent
+    ctx: Principal, environment_id: UUID, token: UUID, tab_id: str, event: BrowserEvent
 ) -> None:
     """Keep only a fresh real coordinate under its producer's physical lease."""
     if _redis is None:
@@ -263,7 +261,7 @@ async def publish_environment_pointer(
 
 
 async def environment_pointer(
-    ctx: AuthContext, environment_id: UUID, token: UUID, tab_id: str
+    ctx: Principal, environment_id: UUID, token: UUID, tab_id: str
 ) -> BrowserEvent | None:
     """Read live telemetry only; never replay the browse transcript's pointers."""
     if _redis is None:
@@ -417,7 +415,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
             PrincipalService(db).from_request(
                 user=user, membership=membership, organization_id=meta.organization_id
             ),
-            execution=Execution.SOCKET.value,
+            execution=Execution.SOCKET,
         )
         # In person: an administrator impersonating the browse's person is not
         # them, and must not keep a sign-in for them or watch their own accounts.
@@ -434,7 +432,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
         edits = False
         if agent is not None:
             decision = await AuthorizationService(db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_EDIT,
                 AgentTarget(agent_id=agent.id, row=agent),
             )

@@ -1,5 +1,4 @@
 """The trigger nodes a workflow starts from, and the rule that it has one (unit by unit).
-
 `tests/integration/test_workflow_exposures.py` and `test_table_triggers.py`
 publish and fire them against a real database; what is left here is each
 handler handing on the run's input, the one refusal only a test run can reach,
@@ -15,8 +14,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext
 from app.schemas.agent_trigger import OutlookTriggerConfig as MatcherOutlookConfig
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows import _registry
 from app.workflows.contracts.results import Completed, Failed
@@ -61,15 +61,24 @@ def _dispatch(run_input: dict[str, Any]) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         run_input=run_input,
     )
 
 
-_TABLE, _RECORD, _MEMBER = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+_TABLE, _RECORD, _MEMBER = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
 _FIRED = datetime(2026, 9, 29, 9, 0, tzinfo=UTC)
-
 HANDED_ON = [
     (
         chat,
@@ -175,7 +184,6 @@ HANDED_ON = [
             "fields": {"Email": "ada@example.com"},
             "author_id": None,
         },
-        # A run started before triggers knew of changes reads as an addition.
         {
             "table_id": _TABLE,
             "record_id": _RECORD,
@@ -225,7 +233,7 @@ async def test_a_run_stored_before_the_thread_fields_still_validates():
         "labels": ["INBOX"],
     }
     message = EmailTriggerOutput.model_validate(stored)
-    assert message.thread_id == "" and message.received_at is None and message.attachments == []
+    assert message.thread_id == "" and message.received_at is None and (message.attachments == [])
     with context.dispatching_as(_dispatch(stored)):
         result = await gmail(None, None)
     assert isinstance(result, Completed)
@@ -315,10 +323,9 @@ async def test_a_table_trigger_with_no_filters_checks_only_its_table(monkeypatch
 
 
 async def test_a_table_trigger_watches_only_columns_a_record_stores(monkeypatch):
-    stored, worked_out, archived = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    stored, worked_out, archived = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
     monkeypatch.setattr(
-        "app.workflows.nodes.trigger_table_record._handler.check_table",
-        AsyncMock(return_value=[]),
+        "app.workflows.nodes.trigger_table_record._handler.check_table", AsyncMock(return_value=[])
     )
     monkeypatch.setattr(
         "app.workflows.nodes.trigger_table_record._handler.virtual_table_repo.get_schema_version",
@@ -342,15 +349,12 @@ async def test_a_table_trigger_watches_only_columns_a_record_stores(monkeypatch)
             "events": ["updated"],
         }
     )
-
     problems = await check_resources(MagicMock(), MagicMock(), config)
-
     assert [field for field, _ in problems] == ["table.column_ids.1", "table.column_ids.2"]
 
 
 def test_a_table_trigger_starts_on_added_records_unless_told_more_and_names_each_once():
     table = {"table_id": str(_TABLE), "schema_version": 1}
-
     assert TableRecordTriggerConfig.model_validate({"table": table}).events == ("created",)
     assert TableRecordTriggerConfig.model_validate(
         {"table": table, "events": ["updated", "deleted"]}
@@ -364,7 +368,6 @@ def test_every_trigger_is_in_the_catalog_under_one_category():
     by_id = {definition.id: definition for definition in _registry.all_node_definitions()}
     triggers = {MANUAL, CHAT, WEBHOOK, SCHEDULE, TABLE_RECORD}
     assert {by_id[trigger].category for trigger in triggers} == {"triggers"}
-    # None takes an input: a trigger is where a graph begins.
     assert all(by_id[trigger].input_schema is None for trigger in triggers)
 
 
@@ -390,7 +393,7 @@ def _edge(source: NodeInstance, target: NodeInstance) -> Edge:
 
 class TestWorkflowEntries:
     def test_a_trigger_at_the_entry_is_the_one_way_in(self):
-        entry, step = _node(WEBHOOK), _node("debug.echo", 300)
+        entry, step = (_node(WEBHOOK), _node("debug.echo", 300))
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry, step))
         assert _rule_1_single_entry(graph) == []
         assert live_trigger(graph) == WEBHOOK
@@ -402,22 +405,22 @@ class TestWorkflowEntries:
         assert live_trigger(graph) is None
 
     def test_an_independent_second_trigger_is_a_valid_start(self):
-        entry, other = _node(MANUAL), _node(SCHEDULE, 300)
+        entry, other = (_node(MANUAL), _node(SCHEDULE, 300))
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry, other))
         assert _rule_1_single_entry(graph) == []
 
     def test_a_trigger_can_start_a_branch_beside_a_legacy_entry(self):
-        entry, trigger = _node("debug.echo"), _node(CHAT, 300)
+        entry, trigger = (_node("debug.echo"), _node(CHAT, 300))
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry, trigger))
         assert _rule_1_single_entry(graph) == []
 
     def test_a_node_whose_definition_is_gone_is_not_counted_as_a_trigger(self):
-        entry, gone = _node(MANUAL), _node("gone.node", 300)
+        entry, gone = (_node(MANUAL), _node("gone.node", 300))
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry, gone), edges=())
         assert _rule_1_single_entry(graph) == []
 
     def test_the_entry_rules_before_it_still_apply(self):
-        entry, step = _node(MANUAL), _node("debug.echo", 300)
+        entry, step = (_node(MANUAL), _node("debug.echo", 300))
         looped = WorkflowGraph(
             entry_node_id=entry.id, nodes=(entry, step), edges=(_edge(step, entry),)
         )

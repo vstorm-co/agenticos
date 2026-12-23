@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.agent_workspace import AgentWorkspace
@@ -55,6 +55,7 @@ from app.repositories import (
     user_repo,
 )
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.dataset import DatasetService
 from app.services.file_storage import LocalFileStorage, delete_files_best_effort
@@ -108,10 +109,16 @@ async def _scored_answer(
 ):
     """A score of a run `run_by` started - or a visitor did, in `run_by`'s name -
     keeping the answer it graded."""
-    owner = AuthContext(
+    owner = Principal(
         user_id=organization.created_by_user_id,
         organization_id=organization.id,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     datasets = DatasetService(db)
     dataset = await datasets.create(owner, DatasetCreate(name=f"refunds-{uuid4().hex[:8]}"))
@@ -470,10 +477,16 @@ class TestTheExport:
         """A pass or fail given by hand, and its note, are that person's opinion."""
         user = await _person(db, "export-verdicts@example.com")
         organization, _ = await _org_and_agent(db)
-        owner = AuthContext(
+        owner = Principal(
             user_id=organization.created_by_user_id,
             organization_id=organization.id,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         datasets = DatasetService(db)
         dataset = await datasets.create(owner, DatasetCreate(name="refunds"))

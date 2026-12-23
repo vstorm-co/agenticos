@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import BadRequestError
 from app.db.models.discord_role_mapping import DiscordRoleMapping
 from app.services import channels, rate_limit
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels import router as router_module
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord import DiscordAdapter
@@ -27,7 +28,6 @@ from app.services.channels.router import ChannelMessageRouter
 from app.worker.tasks import channel_tasks
 
 pytestmark = pytest.mark.anyio
-
 SYNC = "app.services.channels.discord_roles"
 
 
@@ -82,17 +82,15 @@ class TestWhereItRunsInATurn:
             patch.object(ChannelMessageRouter, "_send_reply", new=AsyncMock()),
         ):
             await ChannelMessageRouter()._route_inner(_incoming(platform), MagicMock())
-        return on_turn, order
+        return (on_turn, order)
 
     async def test_a_discord_turn_reconciles_roles_before_anything_is_answered(self):
         on_turn, order = await self._route("discord")
-
         assert order == ["roles", "command"]
         assert on_turn.await_args.args[2] == {"guild_id": "1100", "member": {"roles": ["7"]}}
 
     async def test_another_platform_never_asks_discord(self):
         on_turn, order = await self._route("mattermost")
-
         on_turn.assert_not_awaited()
         assert order == ["command"]
 
@@ -108,7 +106,7 @@ class TestTheRoleSyncsAllowance:
         return MagicMock(id=uuid.uuid4(), is_active=True, access_policy={"rate_limit_rpm": 1})
 
     async def test_a_command_spends_it_and_the_next_asks_discord_nothing(self):
-        bot, identity = self._bot(), MagicMock(user_id=uuid.uuid4())
+        bot, identity = (self._bot(), MagicMock(user_id=uuid.uuid4()))
         on_turn, command, refuse = (
             AsyncMock(),
             AsyncMock(return_value="Available commands"),
@@ -133,13 +131,12 @@ class TestTheRoleSyncsAllowance:
         ):
             for _ in range(2):
                 await ChannelMessageRouter()._route_inner(_incoming("discord"), MagicMock())
-
         on_turn.assert_awaited_once()
         command.assert_awaited_once()
         assert refuse.await_args.args[2] == "Rate limit exceeded. Please slow down."
 
     async def test_an_ask_past_it_is_refused_before_discord_is_asked(self):
-        bot, identity = self._bot(), MagicMock(user_id=uuid.uuid4())
+        bot, identity = (self._bot(), MagicMock(user_id=uuid.uuid4()))
         on_turn = AsyncMock()
         with (
             patch(
@@ -156,18 +153,16 @@ class TestTheRoleSyncsAllowance:
             router = ChannelMessageRouter()
             assert await router.refusal_before_publishing(_incoming("discord"), MagicMock()) is None
             refusal = await router.refusal_before_publishing(_incoming("discord"), MagicMock())
-
         assert refusal == "Rate limit exceeded. Please slow down."
         on_turn.assert_awaited_once()
 
     async def test_an_unlinked_sender_is_asked_about_nothing_and_not_counted(self):
-        bot, identity = self._bot(), MagicMock(user_id=None)
+        bot, identity = (self._bot(), MagicMock(user_id=None))
         with patch.object(DiscordRoleSync, "on_turn", new=AsyncMock()) as on_turn:
             for _ in range(3):
                 await ChannelMessageRouter()._sync_discord_roles(
                     bot, identity, _incoming("discord"), MagicMock()
                 )
-
         on_turn.assert_not_awaited()
 
 
@@ -204,17 +199,15 @@ class TestThePreflightBeforeAsk:
             refusal = await ChannelMessageRouter().refusal_before_publishing(
                 _incoming(platform), MagicMock()
             )
-        return refusal, order
+        return (refusal, order)
 
     async def test_roles_are_reconciled_before_the_membership_is_checked(self):
         refusal, order = await self._preflight("discord", member=True)
-
         assert refusal is None
         assert order == ["roles", "membership"]
 
     async def test_another_platform_is_checked_without_asking_discord(self):
         _, order = await self._preflight("mattermost", member=True)
-
         assert order == ["membership"]
 
 
@@ -228,7 +221,6 @@ class TestABotTokenThatDoesNotUnseal:
             side_effect=BadRequestError(message="Stored secret is malformed"),
         ):
             roles = await DiscordRoleSync(_db())._ask(adapter, bot, "1100", "1234")
-
         assert roles is None
         adapter.member_roles.assert_not_awaited()
 
@@ -237,7 +229,6 @@ class TestTheAdapter:
     def test_a_worker_with_none_registered_registers_one(self):
         with patch.dict(channels._adapters, clear=True):
             adapter = discord_adapter()
-
             assert isinstance(adapter, DiscordAdapter)
             assert channels.get_adapter("discord") is adapter
 
@@ -251,7 +242,7 @@ class TestTheSyncRacingItself:
     """A turn and the sweep reconciling one person at once: the loser keeps what the winner wrote."""
 
     def _patched(self, *, membership: MagicMock | None) -> tuple[MagicMock, MagicMock, AsyncMock]:
-        org_id, bot_id = uuid.uuid4(), uuid.uuid4()
+        org_id, bot_id = (uuid.uuid4(), uuid.uuid4())
         mapping = MagicMock(
             organization_id=org_id,
             channel_bot_id=bot_id,
@@ -293,7 +284,7 @@ class TestTheSyncRacingItself:
             patch(f"{SYNC}.group_repo", new=groups),
             patch(f"{SYNC}.record_audit", new=audit),
         ]
-        return members, groups, audit
+        return (members, groups, audit)
 
     async def _sync(self) -> bool:
         for active in self.patches:
@@ -307,17 +298,13 @@ class TestTheSyncRacingItself:
     async def test_a_membership_created_concurrently_is_not_an_error(self):
         _, groups, audit = self._patched(membership=None)
         groups.add_member = AsyncMock()
-
         assert await self._sync()
-
-        audit.assert_awaited_once()  # the group joined; nobody admitted twice
+        audit.assert_awaited_once()
         assert audit.await_args.kwargs["action"] == "discord.group_joined"
 
     async def test_a_group_membership_created_concurrently_is_not_an_error(self):
         _, _, audit = self._patched(membership=MagicMock(source="manual", role="member"))
-
         assert await self._sync()
-
         audit.assert_not_awaited()
 
 
@@ -325,7 +312,7 @@ class TestABotDeletedUnderTheSync:
     async def test_its_mappings_match_nobody(self):
         """The mapping and its bot are read one after the other: a bot deleted in
         between takes its mappings with it, and they match nothing this time."""
-        org_id, user_id = uuid.uuid4(), uuid.uuid4()
+        org_id, user_id = (uuid.uuid4(), uuid.uuid4())
         mapping = MagicMock(channel_bot_id=uuid.uuid4(), guild_id="1100", discord_role_id="7")
         with (
             patch(
@@ -347,7 +334,6 @@ class TestABotDeletedUnderTheSync:
             patch.object(DiscordRoleSync, "_sync_groups", new=AsyncMock()) as groups,
         ):
             assert await DiscordRoleSync(_db()).sync(org_id, user_id)
-
         ask.assert_not_awaited()
         assert place.await_args.args == (user_id, org_id, None)
         assert place.await_args.kwargs == {"unread_roles": frozenset()}
@@ -362,7 +348,6 @@ class TestTheSweepTask:
             new=AsyncMock(return_value={"synced": 3, "unreadable": 2, "failed": 1}),
         ):
             counts = await channel_tasks.sync_discord_roles()
-
         assert counts == {"synced": 3, "unreadable": 2, "failed": 1}
         assert "2 person(s) could not be checked" in caplog.text
         assert "1 person(s) failed" in caplog.text
@@ -374,7 +359,6 @@ class TestTheSweepTask:
             new=AsyncMock(return_value={"synced": 3, "unreadable": 0, "failed": 0}),
         ):
             await channel_tasks.sync_discord_roles()
-
         assert "could not be checked" not in caplog.text
         assert "failed" not in caplog.text
 
@@ -407,7 +391,6 @@ class TestTheSweepOrder:
                 counts = await sweep_discord_roles(sessions)
                 assert sorted(visited) == sorted(people)
                 firsts.append(visited[0])
-
         assert counts == {"synced": 8, "unreadable": 0, "failed": 0}
         assert len(set(firsts)) > 1
 
@@ -429,7 +412,7 @@ class TestDirectoryMembershipGrant:
     async def test_grant_distinguishes_a_known_role_from_an_incomplete_answer(
         self, roles, unknown, expected
     ):
-        org, user, bot = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        org, user, bot = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         mapping = MagicMock(channel_bot_id=bot, guild_id="g", discord_role_id="7", role="member")
         service = DiscordRoleSync(_db())
         mappings = [mapping]
@@ -590,7 +573,7 @@ async def test_rest_allowance_is_shared_by_all_linked_accounts(metered, monkeypa
 
 @pytest.mark.security
 async def test_expired_budget_still_uses_confirmed_payload_without_an_rpc():
-    bot, user = uuid.uuid4(), uuid.uuid4()
+    bot, user = (uuid.uuid4(), uuid.uuid4())
     mapping = MagicMock(channel_bot_id=bot, guild_id="g")
     service = DiscordRoleSync(_db())
     with (
@@ -599,11 +582,7 @@ async def test_expired_budget_still_uses_confirmed_payload_without_an_rpc():
         patch(f"{SYNC}._lookup_allowed", AsyncMock()) as meter,
     ):
         held, unknown = await service._held(
-            [mapping],
-            ["a", "b"],
-            {(bot, "g", "a"): frozenset({"7"})},
-            user_id=user,
-            deadline=0,
+            [mapping], ["a", "b"], {(bot, "g", "a"): frozenset({"7"})}, user_id=user, deadline=0
         )
     assert held == {(bot, "g"): frozenset({"7"})}
     assert unknown == {(bot, "g")}
@@ -661,11 +640,20 @@ async def test_concurrent_server_discovery_is_refused_across_bots_in_one_org():
     import asyncio
 
     from app.core.exceptions import RateLimitError
-    from app.core.permissions import AuthContext
     from app.services.discord_role_mapping import DiscordRoleMappingService
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
-    started, finish = asyncio.Event(), asyncio.Event()
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
+    started, finish = (asyncio.Event(), asyncio.Event())
     service = DiscordRoleMappingService(_db())
 
     async def blocked(bot: object) -> list[object]:

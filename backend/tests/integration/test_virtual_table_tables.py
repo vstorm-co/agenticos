@@ -17,7 +17,6 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import resource_grant_repo
@@ -32,6 +31,7 @@ from app.schemas.virtual_table import (
     TableUpdate,
 )
 from app.services.access import TABLE
+from app.services.authz import Principal
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables import dependencies as dependency_hook
 from app.services.virtual_tables.dependencies import Dependent
@@ -84,7 +84,7 @@ async def test_creating_a_table_needs_the_create_permission(db):
     with pytest.raises(AuthorizationError):
         await service.create_table(ctx_for(owner, org, "viewer"), TableCreate(name="Nope"))
     with pytest.raises(AuthorizationError):
-        await service.create_table(AuthContext.anonymous(org.id), TableCreate(name="Nope"))
+        await service.create_table(Principal.anonymous(org.id), TableCreate(name="Nope"))
 
 
 async def test_a_live_name_is_taken_but_an_archived_one_is_free(db):

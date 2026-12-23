@@ -23,7 +23,6 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import ResourceGrant, Visibility
 from app.db.models.user import User
@@ -33,6 +32,8 @@ from app.db.models.workflow_run import WorkflowRun, WorkflowRunMode, WorkflowRun
 from app.repositories import workflow_log_entry as workflow_log_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_log_entry import LogFilters
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 from app.workflows._registry import REGISTRY, register
@@ -846,7 +847,7 @@ class TestRecentAcrossWorkflows:
             )
             await db.commit()
 
-    async def _colleague(self, seeded: SeededRun) -> AuthContext:
+    async def _colleague(self, seeded: SeededRun) -> Principal:
         """A second `member` of the same organization, who owns none of its workflows."""
         async with seeded.factory() as db:
             user = User(
@@ -863,7 +864,20 @@ class TestRecentAcrossWorkflows:
                 )
             )
             await db.commit()
-        return AuthContext(user_id=user.id, organization_id=seeded.org.id, role="member")
+        return Principal(
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=seeded.org.id,
+        )
 
     async def test_the_newest_real_lines_come_with_the_workflow_name_and_counts_by_outcome(
         self, engine: AsyncEngine, kinds: dict[str, str]
@@ -948,7 +962,20 @@ class TestRecentAcrossWorkflows:
             )
             outsider, other_org = await seed_member(db)
             await db.commit()
-        ctx = AuthContext(user_id=outsider.id, organization_id=other_org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=outsider.id,
+            organization_id=other_org.id,
+        )
         recent = await self._recent(seeded, ctx)
         assert recent.items == [] and recent.counts == {}
 

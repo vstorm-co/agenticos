@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob, JobStatus
@@ -37,6 +37,7 @@ from app.schemas.api_key import ApiKeyCreate
 from app.services import rate_limit
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.platform_mcp import PlatformApi, platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -94,7 +95,17 @@ async def _issue(
     role: str = OrgRoleName.OWNER,
     expires_at: datetime | None = None,
 ) -> str:
-    ctx = AuthContext(user_id=user.id, organization_id=organization.id, role=role)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     created = await ApiKeyService(db).create(
         ctx, ApiKeyCreate(name="script", scopes=list(scopes), expires_at=expires_at)
     )
@@ -115,7 +126,17 @@ class TestIssuing:
     ) -> None:
         owner = await _person(db)
         organization = await _organization(db, owner)
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         created = await ApiKeyService(db).create(
             ctx, ApiKeyCreate(name="ci", scopes=[Perm.AGENTS_VIEW])
@@ -135,7 +156,17 @@ class TestIssuing:
         owner = await _person(db)
         organization = await _organization(db, owner)
         member = await _join(db, organization, OrgRoleName.MEMBER)
-        ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         with pytest.raises(BadRequestError) as refused:
             await ApiKeyService(db).create(
@@ -189,7 +220,17 @@ class TestUsing:
         organization = await _organization(db, owner)
         revoked = await _issue(db, organization, owner, Perm.AGENTS_VIEW)
         row = (await db.execute(select(ApiKey))).scalar_one()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         await ApiKeyService(db).revoke(ctx, row.id)
         expired = await _issue(
             db,
@@ -282,7 +323,17 @@ class TestMembershipEnds:
         await MemberService(db).remove(
             organization.id,
             member.id,
-            AuthContext(user_id=owner.id, organization_id=organization.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=organization.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
         db.add(
             OrganizationMember(
@@ -397,7 +448,17 @@ class TestTheServiceDirectly:
         member = await _join(db, organization, OrgRoleName.MEMBER)
         await _issue(db, organization, owner, Perm.AGENTS_VIEW)
         await _issue(db, organization, member, Perm.AGENTS_VIEW, role="member")
-        ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         listed = await ApiKeyService(db).list_keys(ctx)
 
@@ -570,7 +631,17 @@ class TestSockets:
         assert await authenticate_socket_key(db, "eyJhbGciOiJIUzI1NiJ9.e30.x") is None
 
         row = (await db.execute(select(ApiKey))).scalar_one()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         await ApiKeyService(db).revoke(ctx, row.id)
 
         with pytest.raises(AuthenticationError):
@@ -791,7 +862,17 @@ class TestTheAssistantsCredential:
         owner = await _person(db)
         organization = await _organization(db, owner)
         member = await _join(db, organization, OrgRoleName.MEMBER)
-        ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         service = ApiKeyService(db)
         lapsed = await service.issue_for_run(ctx)
         assert lapsed is not None
@@ -823,7 +904,17 @@ class TestTheAssistantsCredential:
         owner = await _person(db)
         organization = await _organization(db, owner)
         member = await _join(db, organization, OrgRoleName.MEMBER)
-        ctx = AuthContext(user_id=member.id, organization_id=organization.id, role="member")
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=organization.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         agent_id = uuid.uuid4()
         conversation = Conversation(
             organization_id=organization.id, user_id=member.id, title="Chat"
@@ -864,7 +955,17 @@ class TestTheAssistantsCredential:
         ]
         db.add_all(agents)
         await db.flush()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         service = ApiKeyService(db)
         run_key = await service.issue_for_run(ctx, agent_id=agents[0].id)
         foreign_key = await service.issue_for_run(ctx, agent_id=agents[1].id)
@@ -885,7 +986,7 @@ class TestTheAssistantsCredential:
         owner = await _person(db)
         organization = await _organization(db, owner)
 
-        assert await ApiKeyService(db).issue_for_run(AuthContext.anonymous(organization.id)) is None
+        assert await ApiKeyService(db).issue_for_run(Principal.anonymous(organization.id)) is None
 
     @pytest.mark.security
     async def test_a_publisher_standing_in_for_a_stranger_lends_nothing(
@@ -895,11 +996,17 @@ class TestTheAssistantsCredential:
         so the run has a subject; the stranger typing must not get their authority."""
         owner = await _person(db)
         organization = await _organization(db, owner)
-        stand_in = AuthContext(
+        stand_in = Principal(
             user_id=owner.id,
             organization_id=organization.id,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             subject_is_publisher_fallback=True,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         assert await ApiKeyService(db).issue_for_run(stand_in) is None
@@ -916,7 +1023,17 @@ class TestTheAssistantsCredential:
         owner = await _person(db)
         organization = await _organization(db, owner)
         await db.commit()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         minted = await mint_for_run(ctx)
 
@@ -941,7 +1058,17 @@ class TestThePlatformServerAsAnAgentsBinding:
         organization = await _organization(db, owner)
         viewer = await _join(db, organization, OrgRoleName.VIEWER)
         credential = await ApiKeyService(db).issue_for_run(
-            AuthContext(user_id=viewer.id, organization_id=organization.id, role="viewer")
+            Principal(
+                user_id=viewer.id,
+                organization_id=organization.id,
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
         )
         refusals: list[str] = []
 
@@ -982,7 +1109,7 @@ class TestWorkAKeyAskedForEarlier:
 
         ctx = await ApiKeyService(db).context_for_key(row.id, organization_id=organization.id)
 
-        assert (ctx.user_id, ctx.role, ctx.api_key_id) == (owner.id, "owner", row.id)
+        assert (ctx.user_id, ctx.active_member_role, ctx.api_key_id) == (owner.id, "owner", row.id)
         assert ctx.key_scopes == frozenset({Perm.AGENTS_RUN})
 
     @pytest.mark.security
@@ -1004,7 +1131,17 @@ class TestWorkAKeyAskedForEarlier:
 
         db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
         await db.flush()
-        ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+        ctx = Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         await service.revoke(ctx, row.id)
         with pytest.raises(AuthenticationError):
             await service.context_for_key(row.id, organization_id=organization.id)
@@ -1035,7 +1172,18 @@ async def test_a_key_that_expired_since_stands_for_work_it_started_and_nothing_n
     with pytest.raises(AuthenticationError):
         await service.authenticate(raw)
     await service.revoke(
-        AuthContext(user_id=owner.id, organization_id=organization.id, role="owner"), row.id
+        Principal(
+            user_id=owner.id,
+            organization_id=organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        row.id,
     )
     with pytest.raises(AuthenticationError):
         await service.context_for_key(row.id, organization_id=organization.id)
@@ -1048,7 +1196,17 @@ async def test_a_key_started_run_cannot_mint_private_chat_provenance(db: AsyncSe
     conversation = Conversation(organization_id=organization.id, user_id=owner.id, title="Chat")
     db.add(conversation)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     for keyed in (
         replace(ctx, api_key_id=uuid.uuid4()),
         replace(ctx, key_scopes=frozenset({Perm.AGENTS_RUN})),
@@ -1072,7 +1230,17 @@ async def test_an_external_key_never_supplies_private_chat_provenance(db: AsyncS
     conversation = Conversation(organization_id=organization.id, user_id=owner.id, title="Chat")
     db.add(conversation)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     raw = await ApiKeyService(db).issue_for_run(ctx, conversation_id=conversation.id)
     assert raw is not None
     row = (await db.execute(select(ApiKey).where(ApiKey.prefix == raw[:12]))).scalar_one()
@@ -1088,7 +1256,17 @@ async def test_impersonation_never_mints_private_routine_authority(db: AsyncSess
     conversation = Conversation(organization_id=organization.id, user_id=owner.id, title="Chat")
     db.add(conversation)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with patch("app.services.api_key.current_impersonator", return_value=uuid.uuid4()):
         raw = await ApiKeyService(db).issue_for_run(ctx, conversation_id=conversation.id)
     assert raw is not None
@@ -1150,7 +1328,17 @@ async def test_expiry_sweep_retains_credentials_stored_on_unfinished_domain_rows
 
     owner = await _person(db)
     organization = await _organization(db, owner)
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     skill = await SkillService(db).create(
         ctx, name="refunds", description="Refunds", content="Refund policy"
     )
@@ -1325,7 +1513,17 @@ async def test_personal_mcp_delegation_resolves_only_the_key_issuers_credentials
                 authenticated.api_key_id, organization_id=org.id, user_id=owner.id
             )
         await keys.revoke(
-            AuthContext(user_id=person.id, organization_id=org.id, role="member"),
+            Principal(
+                user_id=person.id,
+                organization_id=org.id,
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             authenticated.api_key_id,
         )
         with pytest.raises(AuthenticationError):

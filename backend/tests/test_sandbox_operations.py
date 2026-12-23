@@ -1,15 +1,12 @@
 """What an agent did in a sandbox, recorded here rather than in the service.
-
 The service's own log is a 200-entry ring buffer in its process memory, so what it
 dropped cannot be asked for and a restart loses every log on the host
 (agenticos#1061). These are the two halves of the answer: the wrapper that records
 an operation, and the read that pages through it.
-
 The property that matters most is what is *not* written. These rows are readable by
 everyone who can see the sandbox, so a file's contents or a command's output in one
 would turn an audit into a way to read somebody's work - and the service draws that
 line deliberately, so the product has to as well.
-
 The recorder wraps a real local workspace in a temporary directory: what it records
 is what a real backend answered, including the way a real one fails.
 """
@@ -33,6 +30,8 @@ from pydantic_ai.workspaces import (
 
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
 from app.db.models.sandbox_operation import SandboxOperation
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -58,7 +57,7 @@ def _wrap(
     return (
         RecordingWorkspace(
             Workspace(LocalWorkspaceBackend(root)),
-            db=session,  # type: ignore[arg-type]  - only `add` is used
+            db=session,
             organization_id=uuid.uuid4(),
             session_key="xc-1",
             agent_id=uuid.uuid4(),
@@ -73,9 +72,7 @@ class TestWhatIsRecorded:
     async def test_a_write_records_its_path_and_never_its_content(self, tmp_path: Path):
         """The single most important assertion in this file."""
         recorder, session = _wrap(tmp_path)
-
         await recorder.write_text("report.csv", "month,total\njan,10")
-
         (row,) = session.rows
         assert row.op == "write"
         assert row.target == "report.csv"
@@ -85,9 +82,7 @@ class TestWhatIsRecorded:
 
     async def test_a_command_records_itself_and_never_its_output(self, tmp_path: Path):
         recorder, session = _wrap(tmp_path)
-
         result = await recorder.run(["echo", "a secret the command printed"])
-
         assert "secret" in result.stdout
         (row,) = session.rows
         assert row.op == "execute"
@@ -98,9 +93,7 @@ class TestWhatIsRecorded:
         folder = tmp_path / "reports"
         folder.mkdir()
         recorder, session = _wrap(tmp_path)
-
         result = await recorder.run(["pwd"], cwd=str(folder))
-
         assert Path(result.stdout.strip()).resolve() == folder.resolve()
         assert len(session.rows) == 1
         assert session.rows[0].op == "execute"
@@ -110,17 +103,13 @@ class TestWhatIsRecorded:
         """The console's `execute` hands the model's command to a shell as one
         string, so that string is the operation."""
         recorder, session = _wrap(tmp_path)
-
         await recorder.run("ls | wc -l", shell=True)  # noqa: S604 - the shell form is the case under test
-
         assert session.rows[0].target == "ls | wc -l"
 
     async def test_a_read_records_a_size_rather_than_the_bytes(self, tmp_path: Path):
         (tmp_path / "notes.txt").write_text("a secret the model asked for")
         recorder, session = _wrap(tmp_path)
-
         assert await recorder.read_text("notes.txt") == "a secret the model asked for"
-
         (row,) = session.rows
         assert (row.op, row.target, row.detail) == ("read", "notes.txt", "28 bytes")
 
@@ -128,18 +117,14 @@ class TestWhatIsRecorded:
         (tmp_path / "a").write_text("")
         (tmp_path / "b").write_text("")
         recorder, session = _wrap(tmp_path)
-
         await recorder.list_dir(".")
-
         assert (session.rows[0].op, session.rows[0].detail) == ("ls_info", "2 results")
 
     async def test_a_directory_made_and_a_path_removed_are_operations(self, tmp_path: Path):
         """Both change the workspace, which is what the log is for."""
         recorder, session = _wrap(tmp_path)
-
         await recorder.make_dir("out")
         await recorder.remove("out")
-
         assert [(row.op, row.target, row.ok) for row in session.rows] == [
             ("mkdir", "out", True),
             ("remove", "out", True),
@@ -152,9 +137,7 @@ class TestWhatIsRecorded:
         execution that performed it."""
         run_id = uuid.uuid4()
         recorder, session = _wrap(tmp_path, run_id=run_id)
-
         await recorder.write_text("a.txt", "x")
-
         (row,) = session.rows
         assert row.run_id == run_id
         assert row.agent_id is not None
@@ -164,9 +147,7 @@ class TestWhatIsRecorded:
         """A log that dropped an operation because its command was long would be
         missing exactly the entry somebody is looking for."""
         recorder, session = _wrap(tmp_path)
-
         await recorder.run(["true", "x" * 2000])
-
         assert len(session.rows[0].target) == 512
 
 
@@ -176,23 +157,16 @@ class TestWhatIsNotRecorded:
         it, and a log full of them would bury the writes somebody came to read."""
         (tmp_path / "a.txt").write_text("x")
         recorder, session = _wrap(tmp_path)
-
         assert await recorder.exists("a.txt") is True
         assert (await recorder.stat("a.txt")).size == 1
-
         assert session.rows == []
 
     async def test_the_wrapped_workspace_is_still_what_is_attached(self, tmp_path: Path):
         """Recording changes what is logged, not which workspace the run is in."""
         inner = Workspace(LocalWorkspaceBackend(tmp_path))
         recorder = RecordingWorkspace(
-            inner,
-            db=_Recorded(),  # type: ignore[arg-type]
-            organization_id=uuid.uuid4(),
-            session_key="xc-1",
-            agent_id=None,
+            inner, db=_Recorded(), organization_id=uuid.uuid4(), session_key="xc-1", agent_id=None
         )
-
         assert recorder.ref == inner.ref
         assert recorder.backend is inner.backend
 
@@ -202,10 +176,8 @@ class TestFailures:
         """By its class: the message of a filesystem error names the path, and the
         message of a client's error can carry the failing request (#423)."""
         recorder, session = _wrap(tmp_path)
-
         with pytest.raises(FileNotFoundError):
             await recorder.read_bytes("missing.txt")
-
         (row,) = session.rows
         assert (row.op, row.ok, row.detail) == ("read", False, "FileNotFoundError")
 
@@ -214,10 +186,8 @@ class TestFailures:
     ):
         """A timeout carries what the command had printed so far; the row must not."""
         recorder, session = _wrap(tmp_path)
-
         with pytest.raises(WorkspaceTimeoutError):
             await recorder.run(["sh", "-c", "echo partial secret; sleep 5"], timeout=0.5)
-
         (row,) = session.rows
         assert (row.ok, row.detail) == (False, "WorkspaceTimeoutError")
 
@@ -227,9 +197,7 @@ class TestFailures:
         those green would say the sandbox did what it visibly did not. The numeric
         status is the one safe detail (#423)."""
         recorder, session = _wrap(tmp_path)
-
         result = await recorder.run(["sh", "-c", "echo boom; exit 2"])
-
         assert result.exit_code == 2
         (row,) = session.rows
         assert (row.ok, row.detail) == (False, "exit 2")
@@ -243,9 +211,7 @@ class TestFailures:
                 raise RuntimeError("no session")
 
         recorder, _ = _wrap(tmp_path, db=_Broken())
-
         await recorder.write_text("a.txt", "x")
-
         assert (tmp_path / "a.txt").read_text() == "x"
 
 
@@ -267,13 +233,11 @@ class TestALostSession:
         missed it would keep the session for the next turn to fail on again."""
         recorder, session = _wrap(tmp_path)
         gone = AsyncMock(side_effect=WorkspaceUnavailableError("purged"))
-
         with (
             patch.object(recorder.wrapped, question, gone),
             pytest.raises(WorkspaceUnavailableError),
         ):
             await getattr(recorder, question)(*args)
-
         assert recorder.lost
         assert session.rows == []
 
@@ -290,19 +254,17 @@ class TestASessionExplainedAsSomethingElse:
     ) -> tuple[RecordingWorkspace, _Recorded, AsyncMock]:
         explain = AsyncMock(return_value=answer)
         recorder, session = _wrap(tmp_path, explain_unavailable=explain)
-        return recorder, session, explain
+        return (recorder, session, explain)
 
     async def test_an_explained_operation_is_recorded_as_the_explanation(self, tmp_path: Path):
         mismatch = self._Mismatch("sandboxd does not serve /run")
         recorder, session, explain = self._explaining(tmp_path, mismatch)
         gone = WorkspaceUnavailableError("gone: Not Found")
-
         with (
             patch.object(recorder.wrapped, "run", AsyncMock(side_effect=gone)),
             pytest.raises(self._Mismatch) as raised,
         ):
             await recorder.run(["ls"])
-
         assert raised.value.__cause__ is gone
         explain.assert_awaited_once_with(gone)
         assert not recorder.lost
@@ -314,7 +276,6 @@ class TestASessionExplainedAsSomethingElse:
     async def test_an_explained_question_does_not_lose_the_session(self, tmp_path: Path):
         mismatch = self._Mismatch("sandboxd does not serve /run")
         recorder, _, _ = self._explaining(tmp_path, mismatch)
-
         with (
             patch.object(
                 recorder.wrapped, "working_dir", AsyncMock(side_effect=WorkspaceUnavailableError())
@@ -322,7 +283,6 @@ class TestASessionExplainedAsSomethingElse:
             pytest.raises(self._Mismatch),
         ):
             await recorder.working_dir()
-
         assert not recorder.lost
 
     @pytest.mark.parametrize("operation", ["run", "working_dir"])
@@ -344,20 +304,18 @@ class TestASessionExplainedAsSomethingElse:
             else:
                 await recorder.working_dir()
         explain.assert_awaited_once_with(conflict)
-        assert recorder.mismatched and not recorder.lost
+        assert recorder.mismatched and (not recorder.lost)
         if operation == "run":
             assert session.rows[0].detail == "_Mismatch"
 
     async def test_an_unexplained_loss_is_still_a_loss(self, tmp_path: Path):
         recorder, session, _ = self._explaining(tmp_path, None)
         gone = WorkspaceUnavailableError("No such session")
-
         with (
             patch.object(recorder.wrapped, "run", AsyncMock(side_effect=gone)),
             pytest.raises(WorkspaceUnavailableError) as raised,
         ):
             await recorder.run(["ls"])
-
         assert raised.value is gone
         assert recorder.lost
         assert not recorder.mismatched
@@ -369,13 +327,11 @@ class TestASessionExplainedAsSomethingElse:
         recorder, session, explain = self._explaining(tmp_path, None)
         explain.side_effect = asyncio.CancelledError
         gone = WorkspaceUnavailableError("gone: Not Found")
-
         with (
             patch.object(recorder.wrapped, "run", AsyncMock(side_effect=gone)),
             pytest.raises(asyncio.CancelledError),
         ):
             await recorder.run(["ls"])
-
         assert recorder.lost
         [row] = session.rows
         assert row.ok is False
@@ -386,15 +342,23 @@ class TestReadingTheLog:
     def _service(self, rows: list[object], *, total: int = 0):
         from app.services.sandbox_connection import SandboxConnectionService
 
-        return SandboxConnectionService(MagicMock()), rows, total
+        return (SandboxConnectionService(MagicMock()), rows, total)
 
     async def _read(self, rows, total, names=None, **kwargs):
-        from app.core.permissions import AuthContext, OrgRoleName
+        from app.core.permissions import OrgRoleName
         from app.services.sandbox_connection import SandboxConnectionService
 
         service = SandboxConnectionService(MagicMock())
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         with (
             patch("app.services.sandbox_connection.sandbox_operation_repo") as repo,
@@ -403,7 +367,7 @@ class TestReadingTheLog:
             repo.list_for_session = AsyncMock(return_value=(rows, total))
             repo.operations_seen = AsyncMock(return_value=["execute", "write"])
             agents.get_many = AsyncMock(return_value=names or {})
-            return await service.operations(ctx, **kwargs), repo
+            return (await service.operations(ctx, **kwargs), repo)
 
     def _row(self, **overrides):
         fields: dict[str, object] = {
@@ -425,13 +389,11 @@ class TestReadingTheLog:
         """The total is what makes the pager honest - the service's own log could
         only say how much of its buffer was left."""
         read, _ = await self._read([self._row()], 137)
-
         assert len(read.items) == 1
         assert read.total == 137
 
     async def test_the_filter_offers_only_the_operations_the_log_holds(self):
         read, _ = await self._read([], 0)
-
         assert read.operations == ["execute", "write"]
 
     async def test_the_agents_name_is_resolved_for_the_page(self):
@@ -439,14 +401,12 @@ class TestReadingTheLog:
         read, _ = await self._read(
             [self._row(agent_id=agent_id)], 1, names={agent_id: SimpleNamespace(name="jarvis")}
         )
-
         assert read.items[0].agent_name == "jarvis"
 
     async def test_an_agent_deleted_since_still_leaves_its_operations_readable(self):
         """`SET NULL` on the FK, and the read must survive it: the record of what
         happened is the point of recording it."""
         read, _ = await self._read([self._row(agent_id=uuid.uuid4())], 1, names={})
-
         assert read.items[0].agent_name is None
 
     async def test_the_filters_reach_the_query_rather_than_the_page(self):
@@ -455,7 +415,6 @@ class TestReadingTheLog:
         _, repo = await self._read(
             [], 0, session_key="xc-9", op="execute", failed_only=True, query="rm", skip=50
         )
-
         asked = repo.list_for_session.await_args.kwargs
         assert asked["session_key"] == "xc-9"
         assert asked["op"] == "execute"
@@ -484,7 +443,6 @@ class TestRetention:
         ):
             sweep.return_value = 4
             await trigger_tasks.sweep_sandbox_operations()
-
         cutoff = sweep.await_args.kwargs["cutoff"]
         expected = datetime.now(UTC) - timedelta(days=OPERATION_RETENTION_DAYS)
         assert abs((cutoff - expected).total_seconds()) < 60
@@ -497,14 +455,12 @@ class TestSayingAnOperationIsOver:
         settled = AsyncMock()
         recorder = RecordingWorkspace(
             Workspace(LocalWorkspaceBackend(tmp_path)),
-            db=_Recorded(),  # type: ignore[arg-type]  - only `add` is used
+            db=_Recorded(),
             organization_id=uuid.uuid4(),
             session_key="xc-1",
             agent_id=None,
             on_settled=settled,
         )
-
-        # One public call can be several through the wrapper; each one settles.
         await recorder.write_text("a.txt", "a")
         assert settled.await_count >= 1
         settled.reset_mock()
@@ -518,21 +474,18 @@ class TestSayingAnOperationIsOver:
     async def test_a_notice_that_fails_does_not_fail_the_operation(self, tmp_path: Path):
         recorder = RecordingWorkspace(
             Workspace(LocalWorkspaceBackend(tmp_path)),
-            db=_Recorded(),  # type: ignore[arg-type]  - only `add` is used
+            db=_Recorded(),
             organization_id=uuid.uuid4(),
             session_key="xc-1",
             agent_id=None,
             on_settled=AsyncMock(side_effect=RuntimeError("socket closed")),
         )
-
         await recorder.write_text("a.txt", "kept")
-
         assert (tmp_path / "a.txt").read_text() == "kept"
 
 
 class TestSetUpOnFirstUse:
     """A turn's set-up waits for the sandbox to be used (#2248).
-
     Writing the run's skills and listing the workspace were what opened its session
     on every turn - a container start on a new conversation - before the model saw
     a token, whether or not the turn ever used the sandbox.
@@ -542,14 +495,10 @@ class TestSetUpOnFirstUse:
         recorder, _ = _wrap(tmp_path)
         set_up = AsyncMock()
         recorder.prepare_on_first_use(set_up)
-
-        # Asking which session it is, as the close does, is not using it.
         _ = recorder.ref
         assert not recorder.touched
         set_up.assert_not_awaited()
-
         await recorder.exists("a.txt")
-
         assert recorder.touched
         set_up.assert_awaited_once()
 
@@ -563,7 +512,6 @@ class TestSetUpOnFirstUse:
         recorder.prepare_on_first_use(set_up)
         await recorder.write_text("a.txt", "a")
         await recorder.write_text("b.txt", "b")
-
         assert seen == ["set up"]
         assert (tmp_path / "a.txt").read_text() == "a"
 
@@ -577,7 +525,6 @@ class TestSetUpOnFirstUse:
         recorder.prepare_on_first_use(set_up)
         with anyio.fail_after(5):
             listing = await recorder.list_dir(".")
-
         assert {entry.name for entry in listing} == {"skills"}
         assert [row.target for row in session.rows] == ["skills/s/SKILL.md", "."]
 
@@ -609,7 +556,6 @@ class TestSetUpOnFirstUse:
                 await anyio.sleep(0.05)
                 assert order == []
                 release.set()
-
         assert order[0] == "set up"
         assert sorted(order[1:]) == ["first.txt", "second.txt"]
 
@@ -629,7 +575,6 @@ class TestSetUpOnFirstUse:
                 await started.wait()
                 tasks.cancel_scope.cancel()
             await recorder.write_text("later.txt", "y")
-
         assert not (tmp_path / "never.txt").exists()
         assert (tmp_path / "later.txt").read_text() == "y"
 
@@ -637,7 +582,5 @@ class TestSetUpOnFirstUse:
         self, tmp_path: Path
     ):
         recorder, _ = _wrap(tmp_path)
-
         await recorder.write_text("a.txt", "a")
-
         assert recorder.touched

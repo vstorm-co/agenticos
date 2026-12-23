@@ -11,12 +11,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import event
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import Organization
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.rag_sync import SYNC_RUN_CEILING
 from app.services.sync_source import SyncSourceService
@@ -26,7 +28,7 @@ pytestmark = pytest.mark.anyio
 NOW = datetime.now(UTC)
 
 
-async def _org(db, name: str) -> tuple[Organization, AuthContext, KnowledgeBase]:
+async def _org(db, name: str) -> tuple[Organization, Principal, KnowledgeBase]:
     owner = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -56,7 +58,19 @@ async def _org(db, name: str) -> tuple[Organization, AuthContext, KnowledgeBase]
     )
     db.add(kb)
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
     return org, ctx, kb
 
 
@@ -94,7 +108,7 @@ def _run(
 
 
 async def _listing(
-    db, ctx: AuthContext, kb: KnowledgeBase
+    db, ctx: Principal, kb: KnowledgeBase
 ) -> dict[str, tuple[str | None, str | None, str | None]]:
     access = CollectionAccessService(db)
     listing = await SyncSourceService(db).as_kb_list(

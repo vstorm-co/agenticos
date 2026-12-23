@@ -15,12 +15,13 @@ from datetime import UTC, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus
 from app.db.models.agent_trigger import AgentTrigger, TriggerOverlap
 from app.repositories import agent_run_repo
 from app.schemas.routine_readiness import RoutineBlocker
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
@@ -38,7 +39,7 @@ async def blockers(
     db: AsyncSession,
     trigger: AgentTrigger,
     *,
-    creator: AuthContext | None,
+    creator: Principal | None,
     paused_for_budget: bool,
 ) -> list[RoutineBlocker]:
     """What stops `trigger`'s next activation, evaluated as `creator` would run it.
@@ -106,7 +107,7 @@ async def blockers(
     return found
 
 
-async def _waiting(db: AsyncSession, creator: AuthContext, trigger: AgentTrigger) -> int:
+async def _waiting(db: AsyncSession, creator: Principal, trigger: AgentTrigger) -> int:
     """How many tools the routine's review makes wait for a person, beyond the agent's own."""
     try:
         return await RoutineAccessService(db).waiting(creator, trigger)

@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.model_resolver import is_decision_api
 from app.agents.spec import AgentSpec, ModelSettingsSpec, OrgMcpServerRef
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.channel_bot import ChannelBot
@@ -32,6 +32,7 @@ from app.schemas.channel_observer import (
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
@@ -77,7 +78,7 @@ def classifier_spec(config: ChannelObservationConfig) -> AgentSpec:
 
 async def validate_configuration(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     exposure: AgentExposure,
     config: ChannelObservationConfig,
 ) -> None:
@@ -203,7 +204,7 @@ async def sweep(db: AsyncSession, *, now: datetime) -> int:
 async def _authority(
     db: AsyncSession,
     payload: AnalyzeChannel,
-) -> tuple[AgentExposure, ChannelBot, AuthContext, str]:
+) -> tuple[AgentExposure, ChannelBot, Principal, str]:
     window = await observation_repo.get(
         db, observation_id=payload.observation_id, organization_id=payload.organization_id
     )

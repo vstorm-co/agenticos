@@ -15,12 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.services.access import OwnedResource, ResourceType
-from app.services.authz import AuthorizationService, PrincipalService, action_and_target
+from app.services.authz import AuthorizationService, action_and_target
+from app.services.authz.types import Principal
 from app.services.notifications import NotificationService
 
 
@@ -60,21 +61,21 @@ class SharingGuard(Protocol):
     async def before_visibility(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         visibility: Visibility,
     ) -> None:
         """Called before every visibility change."""
 
     async def before_share(
-        self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource, change: ShareChange
+        self, db: AsyncSession, ctx: Principal, resource: OwnedResource, change: ShareChange
     ) -> Deferred | None:
         """Called before every change of visibility or grant, after `before_visibility`.
 
         Returns `None` to let the change be applied, :class:`Deferred` when the guard
         turned it into a request instead (nothing is applied), or raises to refuse."""
 
-    async def adopt(self, db: AsyncSession, ctx: AuthContext, resource: OwnedResource) -> None:
+    async def adopt(self, db: AsyncSession, ctx: Principal, resource: OwnedResource) -> None:
         """Make the caller the owner of a row nobody owns, when its visibility is set to
         private - in place of the generic adoption, which a type that has ownership rules
         of its own must not get."""
@@ -133,17 +134,15 @@ class SharingService:
         self.db = db
 
     async def _authorized(
-        self, ctx: AuthContext, resource: OwnedResource, resource_type: ResourceType, perm: Perm
+        self, ctx: Principal, resource: OwnedResource, resource_type: ResourceType, perm: Perm
     ) -> bool:
         action, target = action_and_target(resource_type.key, resource, perm)
-        decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx), action, target
-        )
+        decision = await AuthorizationService(self.db).authorize(ctx, action, target)
         return decision.allowed
 
     async def _require_edit(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         resource_type: ResourceType,
     ) -> None:
@@ -155,7 +154,7 @@ class SharingService:
 
     async def _ask_guard(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         resource_type: ResourceType,
         change: ShareChange,
@@ -167,7 +166,7 @@ class SharingService:
 
     async def get_sharing(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -207,7 +206,7 @@ class SharingService:
 
     async def share(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -267,7 +266,7 @@ class SharingService:
 
     async def share_with_group(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -330,7 +329,7 @@ class SharingService:
         return grant
 
     async def _tell_the_group(
-        self, ctx: AuthContext, resource: OwnedResource, resource_type: ResourceType, group: Group
+        self, ctx: Principal, resource: OwnedResource, resource_type: ResourceType, group: Group
     ) -> None:
         """Let a group's members know something was shared with them (#2072).
 
@@ -354,7 +353,7 @@ class SharingService:
 
     async def restrict_to(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -407,7 +406,7 @@ class SharingService:
 
     async def revoke_group(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -439,7 +438,7 @@ class SharingService:
 
     async def revoke(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,
@@ -470,7 +469,7 @@ class SharingService:
 
     async def set_visibility(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: OwnedResource,
         *,
         resource_type: ResourceType,

@@ -7,8 +7,9 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleResourceKind
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.facade import PortabilityService
 
 pytestmark = pytest.mark.anyio
@@ -58,7 +59,17 @@ async def test_create_is_private_and_does_not_publish_run_or_export_credentials(
     payload: dict[str, object],
 ) -> None:
     identity = uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     create = AsyncMock(return_value=SimpleNamespace(id=identity))
     monkeypatch.setattr(f"app.services.portability.facade.{method}", create)
     record = AsyncMock()
@@ -101,7 +112,17 @@ async def test_invalid_or_unsupported_creations_are_explicit_refusals(
 ) -> None:
     with pytest.raises(BadRequestError):
         await PortabilityService(mock_db_session)._create(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             BundleResourceKind(kind),
             payload,
         )

@@ -9,8 +9,9 @@ database lookups.
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Principal
 
 # Owner and admin roles both carry `org:settings` in `ROLE_PERMS`; security-event
 # visibility and the deleted-collection ingestion fallback use it so API key scopes
@@ -53,31 +54,31 @@ def org_admin_or_app_admin_visible(
     return is_app_admin or holds_org_admin_notification_perm
 
 
-def org_escalation_visible(ctx: AuthContext) -> bool:
+def org_escalation_visible(ctx: Principal) -> bool:
     """Deleted-collection ingestion fallback and other org-admin escalation checks."""
     return PrincipalService.app_admin_bypass_for(ctx) or PrincipalService.holds(
         ctx, _ORG_ADMIN_NOTIFICATION_PERM
     )
 
 
-def app_admin_visible(ctx: AuthContext) -> bool:
+def app_admin_visible(ctx: Principal) -> bool:
     return PrincipalService.app_admin_bypass_for(ctx)
 
 
-def runs_view_visible(ctx: AuthContext) -> bool:
+def runs_view_visible(ctx: Principal) -> bool:
     return PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
 
-def channels_manage_visible(ctx: AuthContext) -> bool:
+def channels_manage_visible(ctx: Principal) -> bool:
     return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
 
 
-def members_manage_visible(ctx: AuthContext) -> bool:
+def members_manage_visible(ctx: Principal) -> bool:
     return PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE)
 
 
 def degrade_presentation_for(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     answers_own_call: bool,
     agent_name: str,
@@ -89,15 +90,14 @@ def degrade_presentation_for(
     )
 
 
-def org_admin_or_app_admin_visible_for(ctx: AuthContext, *, organization_id: UUID | None) -> bool:
+def org_admin_or_app_admin_visible_for(ctx: Principal, *, organization_id: UUID | None) -> bool:
     from app.services.authz import (
         Action,
         AuthorizationService,
         NotificationContentTarget,
-        PrincipalService,
     )
 
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = AuthorizationService().decide(
         principal,
         Action.NOTIFICATION_ORG_ADMIN_CONTENT,

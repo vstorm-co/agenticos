@@ -1,5 +1,4 @@
 """The channel steps: act as one of the organization's bots, through its adapter.
-
 The adapter is a stand-in with the platform calls the steps make; what is under
 test is what each step sends, what it hands on, and every way it refuses - a
 bot that is gone or off, a member without `channels:manage`, a platform that
@@ -22,7 +21,8 @@ from app.agents.capabilities.channel_tools._directory import (
     ChannelPost,
     ChannelSummary,
 )
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channels.mattermost import MattermostAdapter
 from app.services.channels.slack import SlackAdapter
 from app.services.channels.telegram import TelegramAdapter
@@ -41,10 +41,7 @@ from app.workflows.nodes.channel_send._handler import ChannelSendInput
 from app.workflows.nodes.channel_send._handler import handler_on as send_on
 
 pytestmark = pytest.mark.anyio
-
 BOT = {"bot_id": str(uuid.uuid4())}
-
-# The stand-in bot is a Mattermost one, so these are the Mattermost steps.
 send, read, members, find = (
     send_on("mattermost"),
     read_on("mattermost"),
@@ -60,7 +57,17 @@ def _dispatch() -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
 
@@ -115,7 +122,6 @@ class TestSend:
             ChannelBotConfig.model_validate(BOT),
             ChannelSendInput(channel_id="c-1", text="Deploy done", thread_id="t-9"),
         )
-
         assert isinstance(result, Completed)
         assert result.output.model_dump() == {"channel_id": "c-1", "thread_id": "t-9"}
         token, message = adapter.send_message.await_args.args
@@ -251,7 +257,6 @@ class TestRead:
             ChannelReadConfig.model_validate({**BOT, "limit": 10}),
             ChannelReadInput(channel_id="c-1", thread_id="t-1"),
         )
-
         assert result.output.model_dump() == {
             "messages": ({"author": "ada", "text": "hi", "posted_at": at, "post_id": "p1"},)
         }
@@ -279,9 +284,7 @@ class TestMembersAndFind:
             return_value=[ChannelMember(user_id="u1", username="ada", display_name="Ada")]
         )
         result = await _run(
-            members,
-            ChannelMembersConfig.model_validate(BOT),
-            ChannelMembersInput(channel_id="c-1"),
+            members, ChannelMembersConfig.model_validate(BOT), ChannelMembersInput(channel_id="c-1")
         )
         assert result.output.members[0].model_dump() == {
             "user_id": "u1",
@@ -298,14 +301,12 @@ class TestMembersAndFind:
         bot = MagicMock(get_chat_administrators=AsyncMock())
         bot.session.close = AsyncMock()
         bot_on("telegram", TelegramAdapter())
-
         with patch("app.services.channels.telegram.Bot", return_value=bot):
             result = await _run(
                 members_on("telegram"),
                 ChannelMembersConfig.model_validate(BOT),
                 ChannelMembersInput(channel_id="42"),
             )
-
         assert isinstance(result, Failed) and result.error.code == "CHANNEL_UNSUPPORTED"
         assert not result.error.retryable
         bot.get_chat_administrators.assert_not_awaited()
@@ -353,7 +354,6 @@ class TestRefusals:
         unconfigured = await _run(handle, None, None)
         assert isinstance(unconfigured, Failed)
         assert unconfigured.error.code == "CHANNEL_NOT_CONFIGURED"
-
         monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))
         refused = await _run(handle, config, node_input)
         assert isinstance(refused, Failed) and refused.error.code == "CHANNEL_NOT_USABLE"
@@ -361,8 +361,18 @@ class TestRefusals:
 
 
 class TestWhoMayActAsABot:
-    def _ctx(self, role: str) -> AuthContext:
-        return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+    def _ctx(self, role: str) -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.mark.security
     @pytest.mark.parametrize(
@@ -381,16 +391,13 @@ class TestWhoMayActAsABot:
     ):
         lookup = AsyncMock(return_value=bot)
         monkeypatch.setattr(_channels.channel_bot_repo, "get_for_org", lookup)
-
         problems = await check_bot_on("slack")(
             MagicMock(), self._ctx(role), ChannelBotConfig.model_validate(BOT)
         )
-
         assert (problems == []) is usable
         if not usable:
             assert problems[0][0] == "bot_id" and "Slack bot" in problems[0][1]
         if role == "viewer":
-            # Refused before the bot is even looked up.
             lookup.assert_not_awaited()
 
     @pytest.mark.security
@@ -406,8 +413,7 @@ class TestWhoMayActAsABot:
         assert problems == [
             (
                 "bot_id",
-                "A workflow cannot listen to a Teams bot - choose a Slack, Mattermost "
-                "or Telegram bot",
+                "A workflow cannot listen to a Teams bot - choose a Slack, Mattermost or Telegram bot",
             )
         ]
 

@@ -11,8 +11,9 @@ from httpx import AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.voice import VoiceReadiness
 
 pytestmark = pytest.mark.anyio
@@ -35,11 +36,16 @@ def wired() -> Iterator[SimpleNamespace]:
             )
         )
     )
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.MEMBER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_agent_registry_service] = lambda: registry
     app.dependency_overrides[deps.get_voice_settings_service] = lambda: voice

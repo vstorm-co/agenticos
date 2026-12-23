@@ -1,5 +1,4 @@
 """Tests for `validate_graph`: one test per rule, refusing with actionable errors.
-
 AC2 of #1786: invalid imports/graphs, missing versions, inaccessible resources
 and unavailable branch bindings fail publication with actionable errors.
 """
@@ -13,8 +12,10 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories import virtual_table_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows._registry import REGISTRY, register
 from app.workflows.contracts.definition import NodeDefinition, Port
 from app.workflows.contracts.io import Binding, FileRef, LiteralValue, NodeOutputRef, TableIORef
@@ -26,8 +27,18 @@ from app.workflows.graph.validate import derive_scopes, validate_graph
 pytestmark = pytest.mark.anyio
 
 
-def _owner_ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+def _owner_ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _pos() -> NodePosition:
@@ -59,7 +70,7 @@ def _edge(source: UUID, source_port: str, target: UUID, target_port: str) -> Edg
 
 def _one_node_graph() -> tuple[UUID, WorkflowGraph]:
     entry = _echo_node()
-    return entry.id, WorkflowGraph(entry_node_id=entry.id, nodes=(entry,))
+    return (entry.id, WorkflowGraph(entry_node_id=entry.id, nodes=(entry,)))
 
 
 @pytest.fixture
@@ -81,19 +92,16 @@ def registered_node():
 
 class _RequiredInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     value: str
 
 
 class _PlainOutput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     value: str
 
 
 class _OptionalInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     value: str = "default"
 
 
@@ -101,7 +109,6 @@ def _action_definition(
     node_id: str, *, requires_input: bool = True, port_schema: type[BaseModel] | None = None
 ) -> NodeDefinition:
     """A minimal action node for topology tests.
-
     `port_schema` is the **port's** declared shape (what rule 3 compares an
     edge against) and is `None` - a pure control port - by default, so an
     edge from any node can trigger it. `requires_input` instead controls
@@ -128,16 +135,10 @@ def _action_definition(
     )
 
 
-# Happy path
-
-
 async def test_a_single_node_graph_with_no_bindings_publishes(mock_db_session):
     _, graph = _one_node_graph()
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert validated.entry_node_id == graph.entry_node_id
-
-
-# Graph size ceiling - checked before anything else, including derive_scopes
 
 
 async def test_a_graph_over_the_node_ceiling_is_refused_before_anything_else(
@@ -147,7 +148,7 @@ async def test_a_graph_over_the_node_ceiling_is_refused_before_anything_else(
     sets bounded, so it is checked ahead of every other pass - a graph this
     oversized never even reaches `derive_scopes`' own per-scope BFS."""
     monkeypatch.setattr(settings, "WORKFLOW_GRAPH_MAX_NODES", 1)
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b))
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
@@ -159,7 +160,7 @@ async def test_a_graph_over_the_node_ceiling_is_refused_before_anything_else(
 
 async def test_a_graph_over_the_edge_ceiling_is_refused(mock_db_session, monkeypatch):
     monkeypatch.setattr(settings, "WORKFLOW_GRAPH_MAX_EDGES", 0)
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -169,16 +170,13 @@ async def test_a_graph_over_the_edge_ceiling_is_refused(mock_db_session, monkeyp
 
 async def test_a_graph_over_the_binding_ceiling_is_refused(mock_db_session, monkeypatch):
     monkeypatch.setattr(settings, "WORKFLOW_GRAPH_MAX_BINDINGS", 0)
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     binding = Binding(target_node_id=b.id, target_field="message", source=LiteralValue(value="hi"))
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,), bindings=(binding,))
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert any(f["field"] == "bindings" for f in excinfo.value.details["fields"])
-
-
-# Pass 0 - resource resolution
 
 
 async def test_an_unknown_node_definition_is_refused(mock_db_session):
@@ -232,8 +230,6 @@ async def test_config_that_fails_its_schema_is_refused(mock_db_session):
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert any(f"nodes.{node.id}" in f["field"] for f in excinfo.value.details["fields"])
-    # `include_input=False`: the rejected value itself never reaches the
-    # response - only that `message` was the wrong shape, not what was sent.
     rendered = str(excinfo.value.details)
     assert "12345" not in rendered
 
@@ -457,11 +453,8 @@ async def test_a_table_binding_to_a_live_column_publishes(mock_db_session, monke
     assert validated.bindings == (binding,)
 
 
-# Rule 1 - exactly one input
-
-
 async def test_an_entry_node_that_is_the_target_of_an_edge_is_refused(mock_db_session):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     graph = WorkflowGraph(entry_node_id=b.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -477,9 +470,6 @@ async def test_an_entry_node_not_in_the_graph_is_refused(mock_db_session):
     assert excinfo.value.details["fields"][0]["field"] == "entry_node_id"
 
 
-# Rule 2 - reachable outputs
-
-
 async def test_a_second_unreachable_source_node_is_refused(mock_db_session):
     """Rule 1 alone would pass this: only the *named* entry has in-degree 0
     is not the same as it being the *only* zero-in-degree node."""
@@ -489,9 +479,6 @@ async def test_a_second_unreachable_source_node_is_refused(mock_db_session):
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert any(f"nodes.{island.id}" == f["field"] for f in excinfo.value.details["fields"])
-
-
-# Rule 3 - type compatibility
 
 
 async def test_an_edge_between_incompatible_port_shapes_is_refused(
@@ -512,7 +499,7 @@ async def test_an_edge_between_incompatible_port_shapes_is_refused(
 
 
 async def test_a_binding_field_path_that_does_not_exist_is_refused(mock_db_session):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     binding = Binding(
         target_node_id=b.id,
@@ -528,7 +515,7 @@ async def test_a_binding_field_path_that_does_not_exist_is_refused(mock_db_sessi
 async def test_a_binding_naming_a_target_field_that_does_not_exist_is_refused(mock_db_session):
     """A literal binding has no `NodeOutputRef` for rule 3 to type-check, so
     only this - the field's own existence - ever catches a typo'd target."""
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     binding = Binding(
         target_node_id=b.id, target_field="no_such_field", source=LiteralValue(value="hi")
@@ -557,15 +544,12 @@ async def test_a_binding_to_a_node_with_an_unresolvable_definition_is_left_to_th
     assert not any(f["field"] == "bindings.0" for f in fields)
 
 
-# Rule 4 - branch-local data availability
-
-
 async def test_a_binding_to_a_node_not_on_every_path_is_refused(mock_db_session, registered_node):
     """`c` binds to `b`'s output, but `b` runs only when the If takes `true` and `c` only
     when it takes `false` - so `b` has not necessarily run when `c` does."""
     source = registered_node(_action_definition("test.branch_source", requires_input=False))
     consumer = registered_node(_action_definition("test.branch_consumer"))
-    entry, branch = _echo_node(), _if_node("I")
+    entry, branch = (_echo_node(), _if_node("I"))
     b = NodeInstance(
         id=uuid4(), definition_id=source.id, definition_version=1, config={}, layout=_pos()
     )
@@ -632,9 +616,6 @@ async def test_a_binding_to_a_node_on_every_path_publishes(mock_db_session, regi
     assert validated.bindings == (binding,)
 
 
-# Rule 5 - exclusive merge
-
-
 def _leg() -> NodeInstance:
     """A branch step with an untyped `in`, so a `logic.if` port may lead into it."""
     return NodeInstance(
@@ -647,12 +628,10 @@ def _leg() -> NodeInstance:
 
 
 async def test_a_merges_branches_not_from_one_if_are_refused(mock_db_session, registered_node):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     c = NodeInstance(
         id=uuid4(), definition_id="logic.merge", definition_version=1, config={}, layout=_pos()
     )
-    # Two independent predecessors, no shared `logic.if` ancestor at all: `b` is not
-    # reachable, which is what is refused (a Wait for hint would not mend that).
     edges = (_edge(a.id, "out", c.id, "in"), _edge(b.id, "out", c.id, "in"))
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b, c), edges=edges)
     with pytest.raises(GraphValidationError) as excinfo:
@@ -744,10 +723,7 @@ def _switch_into_merge(*ports: str, legs: tuple[str, ...] = ()) -> tuple[Workflo
         definition_id="logic.switch",
         definition_version=1,
         config={
-            "rules": [
-                {"name": "a", "condition": "value"},
-                {"name": "b", "condition": "value"},
-            ]
+            "rules": [{"name": "a", "condition": "value"}, {"name": "b", "condition": "value"}]
         },
         layout=_pos(),
     )
@@ -767,14 +743,12 @@ def _switch_into_merge(*ports: str, legs: tuple[str, ...] = ()) -> tuple[Workflo
         edges=tuple(edges),
         bindings=(_decides_on(switch.id),),
     )
-    return graph, merge_node.id
+    return (graph, merge_node.id)
 
 
 async def test_a_merge_may_take_two_ports_of_one_branching_step_straight(mock_db_session):
     graph, _merge = _switch_into_merge("a", "otherwise")
-
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert len(validated.edges) == 3
 
 
@@ -794,8 +768,6 @@ async def test_a_merge_may_join_an_error_routing_steps_out_and_error_ports(mock_
             _edge(routed.id, "error", merge_node.id, "in"),
         ),
     )
-
-    # The error port's shape may be refused on its own terms; the merge itself is not.
     try:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     except GraphValidationError as refused:
@@ -805,16 +777,13 @@ async def test_a_merge_may_join_an_error_routing_steps_out_and_error_ports(mock_
 
 async def test_a_merge_may_take_a_port_straight_and_another_through_a_leg(mock_db_session):
     graph, _merge = _switch_into_merge("a", legs=("b",))
-
     await validate_graph(mock_db_session, _owner_ctx(), graph)
 
 
 async def test_a_merge_taking_the_same_port_straight_twice_is_refused(mock_db_session):
     graph, merge = _switch_into_merge("a", "a")
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any(
         f["field"] == f"nodes.{merge}" and "same branch" in f["message"]
         for f in excinfo.value.details["fields"]
@@ -823,10 +792,8 @@ async def test_a_merge_taking_the_same_port_straight_twice_is_refused(mock_db_se
 
 async def test_a_merge_taking_a_port_straight_and_through_a_leg_of_it_is_refused(mock_db_session):
     graph, merge = _switch_into_merge("a", legs=("a",))
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any(
         f["field"] == f"nodes.{merge}"
         and "Several branches reach this merge together" in f["message"]
@@ -871,10 +838,8 @@ async def test_a_merge_taking_two_ports_of_a_step_that_branches_not_exclusively_
             _edge(step.id, "right", merge_node.id, "in"),
         ),
     )
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any(
         f["field"] == f"nodes.{merge_node.id}"
         and "Several branches reach this merge together" in f["message"]
@@ -933,10 +898,8 @@ async def test_a_merge_fed_through_two_ports_of_a_step_that_is_not_exclusive_is_
             _edge(fanout.id, "q", merge_node.id, "in"),
         ),
     )
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any(
         f["field"] == f"nodes.{merge_node.id}"
         and "Several branches reach this merge together" in f["message"]
@@ -944,9 +907,7 @@ async def test_a_merge_fed_through_two_ports_of_a_step_that_is_not_exclusive_is_
     )
 
 
-async def test_publish_refuses_a_stored_config_naming_an_output_like_a_static_port(
-    mock_db_session,
-):
+async def test_publish_refuses_a_stored_config_naming_an_output_like_a_static_port(mock_db_session):
     entry = _echo_node()
     switch = NodeInstance(
         id=uuid4(),
@@ -960,10 +921,8 @@ async def test_publish_refuses_a_stored_config_naming_an_output_like_a_static_po
         nodes=(entry, switch),
         edges=(_edge(entry.id, "out", switch.id, "in"),),
     )
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert {
         "field": f"nodes.{switch.id}.config.rules.0.name",
         "message": "Value error, `otherwise` is already a port on this step - rename it",
@@ -987,10 +946,8 @@ async def test_publish_refuses_an_error_named_output_on_a_step_that_routes_its_e
         nodes=(entry, switch),
         edges=(_edge(entry.id, "out", switch.id, "in"),),
     )
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert {
         "field": f"nodes.{switch.id}.config.rules.0.name",
         "message": "`error` is already a port on this step - rename it",
@@ -1031,7 +988,7 @@ async def test_a_merge_branch_reconverged_from_both_if_arms_is_refused(
         config={"condition": "value"},
         layout=_pos(),
     )
-    t, e, a, b = _leg(), _leg(), _leg(), _leg()
+    t, e, a, b = (_leg(), _leg(), _leg(), _leg())
     merge_node = NodeInstance(
         id=uuid4(), definition_id="logic.merge", definition_version=1, config={}, layout=_pos()
     )
@@ -1055,9 +1012,6 @@ async def test_a_merge_branch_reconverged_from_both_if_arms_is_refused(
         and "Several branches reach this merge together" in f["message"]
         for f in excinfo.value.details["fields"]
     )
-
-
-# Rule 6 - nested scope boundaries
 
 
 def _loop_definition() -> NodeDefinition:
@@ -1084,7 +1038,6 @@ async def test_an_edge_reaching_into_a_scope_body_from_outside_it_is_refused(
     mock_db_session, registered_node
 ):
     """No edge enters a body: it starts at its own first step (#2770).
-
     An edge from a top-level node directly into a body member is a crossing
     rule 6 refuses, though the target is legitimately part of the body.
     """
@@ -1098,7 +1051,6 @@ async def test_an_edge_reaching_into_a_scope_body_from_outside_it_is_refused(
     edges = (
         _edge(entry.id, "out", loop_node.id, "in"),
         _edge(loop_node.id, "done", intruder.id, "in"),
-        # Forbidden: reaches a body member from outside its body.
         _edge(intruder.id, "out", body_node.id, "in"),
     )
     graph = WorkflowGraph(
@@ -1145,10 +1097,7 @@ def _yield_definition() -> NodeDefinition:
         config_schema=None,
         input_schema=None,
         output_schema=None,
-        ports=(
-            Port(id="in", label="In", kind="input"),
-            Port(id="out", label="Out", kind="output"),
-        ),
+        ports=(Port(id="in", label="In", kind="input"), Port(id="out", label="Out", kind="output")),
         effect_kind="pure",
         retry_guarantee="idempotent",
     )
@@ -1158,7 +1107,6 @@ async def test_a_scope_exit_owned_by_a_body_interior_node_publishes(
     mock_db_session, registered_node, monkeypatch
 ):
     """A scope whose exit is a body-interior node's own outgoing edge.
-
     `control.foreach` exits through its own `done` port, so `derive_scopes`
     never produces this shape; `ScopeBoundary` still allows it, and this
     hand-built boundary confirms every rule that reads `exit_port` honors
@@ -1183,7 +1131,6 @@ async def test_a_scope_exit_owned_by_a_body_interior_node_publishes(
     edges = (
         _edge(entry.id, "out", loop_node.id, "in"),
         _edge(body_node.id, "out", yield_node.id, "in"),
-        # The real exit edge: sourced at `yield_node`, not `loop_node`.
         _edge(yield_node.id, "out", after.id, "in"),
     )
     scope = ScopeBoundary(
@@ -1226,11 +1173,7 @@ async def test_a_body_member_other_than_the_designated_exit_node_still_cannot_le
         scope_id=loop_node.id,
     )
     after = _echo_node()
-    edges = (
-        _edge(entry.id, "out", loop_node.id, "in"),
-        # Forbidden: `body_node` is a body member but not `exit_node_id`.
-        _edge(body_node.id, "out", after.id, "in"),
-    )
+    edges = (_edge(entry.id, "out", loop_node.id, "in"), _edge(body_node.id, "out", after.id, "in"))
     scope = ScopeBoundary(
         scope_node_id=loop_node.id,
         body_node_ids=frozenset({body_node.id, yield_node.id}),
@@ -1271,19 +1214,13 @@ def test_derive_scopes_holds_only_the_steps_naming_the_loop(registered_node):
     assert scope.body_node_ids == frozenset({body_node.id})
 
 
-# Rule 7 - no cycles
-
-
 async def test_a_two_node_cycle_is_refused(mock_db_session):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edges = (_edge(a.id, "out", b.id, "in"), _edge(b.id, "out", a.id, "in"))
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=edges)
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert any("cycle" in f["message"] for f in excinfo.value.details["fields"])
-
-
-# Rule 8 - no parallel fan-out (v1)
 
 
 async def test_a_non_control_node_sending_through_two_ports_is_refused(
@@ -1313,7 +1250,7 @@ async def test_a_non_control_node_sending_through_two_ports_is_refused(
     a = NodeInstance(
         id=uuid4(), definition_id=two_ported.id, definition_version=1, config={}, layout=_pos()
     )
-    b, c = _echo_node(), _echo_node()
+    b, c = (_echo_node(), _echo_node())
     edges = (
         _edge(entry.id, "out", a.id, "in"),
         _edge(a.id, "out_a", b.id, "in"),
@@ -1353,7 +1290,7 @@ async def test_a_control_node_fanning_out_two_branches_is_allowed(mock_db_sessio
     branch_node = NodeInstance(
         id=uuid4(), definition_id=branch_if.id, definition_version=1, config={}, layout=_pos()
     )
-    then_leg, else_leg = _echo_node(), _echo_node()
+    then_leg, else_leg = (_echo_node(), _echo_node())
     edges = (
         _edge(entry.id, "out", branch_node.id, "in"),
         _edge(branch_node.id, "then", then_leg.id, "in"),
@@ -1364,9 +1301,6 @@ async def test_a_control_node_fanning_out_two_branches_is_allowed(mock_db_sessio
     )
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert validated.entry_node_id == entry.id
-
-
-# Rule 9 - every required input bound exactly once
 
 
 async def test_an_unbound_required_input_is_refused(mock_db_session, registered_node):
@@ -1420,11 +1354,7 @@ def _decision_graph(
 ) -> tuple[NodeInstance, WorkflowGraph]:
     entry = _echo_node()
     step = NodeInstance(
-        id=uuid4(),
-        definition_id=definition_id,
-        definition_version=1,
-        config=config,
-        layout=_pos(),
+        id=uuid4(), definition_id=definition_id, definition_version=1, config=config, layout=_pos()
     )
     graph = WorkflowGraph(
         entry_node_id=entry.id,
@@ -1432,7 +1362,7 @@ def _decision_graph(
         edges=(_edge(entry.id, "out", step.id, "in"),),
         bindings=bindings,
     )
-    return step, graph
+    return (step, graph)
 
 
 _DECISIONS = [
@@ -1449,9 +1379,10 @@ async def test_a_step_that_decides_on_nothing_bound_is_refused(
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert excinfo.value.details is not None
-    assert {"field": f"nodes.{step.id}.value", "message": _DECISION_MESSAGE} in (
-        excinfo.value.details["fields"]
-    )
+    assert {
+        "field": f"nodes.{step.id}.value",
+        "message": _DECISION_MESSAGE,
+    } in excinfo.value.details["fields"]
 
 
 @pytest.mark.parametrize(("definition_id", "config"), _DECISIONS, ids=["if", "switch"])
@@ -1544,7 +1475,7 @@ def _data_node() -> NodeInstance:
 
 
 async def test_a_data_step_without_a_value_is_refused(mock_db_session):
-    a, data = _echo_node(), _data_node()
+    a, data = (_echo_node(), _data_node())
     graph = WorkflowGraph(
         entry_node_id=a.id, nodes=(a, data), edges=(_edge(a.id, "out", data.id, "in"),)
     )
@@ -1561,7 +1492,7 @@ async def test_a_path_into_a_data_steps_value_is_bound_downstream(mock_db_sessio
     into a typed field: the value has no schema, so the path is checked when the
     step runs."""
     consumer = registered_node(_action_definition("test.reads_data"))
-    a, data = _echo_node(), _data_node()
+    a, data = (_echo_node(), _data_node())
     reader = NodeInstance(
         id=uuid4(), definition_id=consumer.id, definition_version=1, config={}, layout=_pos()
     )
@@ -1585,9 +1516,6 @@ async def test_a_path_into_a_data_steps_value_is_bound_downstream(mock_db_sessio
     )
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert validated.bindings == bindings
-
-
-# Multiple problems collected together
 
 
 async def test_every_violated_rule_is_reported_in_one_refusal(mock_db_session):
@@ -1618,12 +1546,8 @@ def test_a_file_ref_and_a_literal_binding_need_no_table_lookup():
     assert isinstance(literal_binding.source, LiteralValue)
 
 
-# An open object bound one key at a time
-
-
 class _OpenInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     arguments: dict[str, Any]
     extra: dict[str, Any] | None = None
     counts: dict[str, int] | None = None
@@ -1671,19 +1595,15 @@ def _open_graph(consumer: NodeInstance, *fields: str) -> WorkflowGraph:
 async def test_an_open_object_bound_key_by_key_counts_as_bound(mock_db_session, registered_node):
     consumer = _open_consumer(registered_node, "test.open_keys")
     graph = _open_graph(consumer, "arguments/email", "arguments/a~1b", "extra/note")
-
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert len(validated.bindings) == 3
 
 
 async def test_an_open_object_bound_whole_and_by_key_is_refused(mock_db_session, registered_node):
     consumer = _open_consumer(registered_node, "test.open_both")
     graph = _open_graph(consumer, "arguments", "arguments/email")
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any("whole and by key" in f["message"] for f in excinfo.value.details["fields"])
 
 
@@ -1693,14 +1613,9 @@ async def test_an_open_object_bound_whole_and_by_key_is_refused(mock_db_session,
 async def test_only_one_key_of_an_open_object_can_be_bound(mock_db_session, registered_node, field):
     consumer = _open_consumer(registered_node, "test.open_refused")
     graph = _open_graph(consumer, "arguments/email", field)
-
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
-
     assert any("does not exist" in f["message"] for f in excinfo.value.details["fields"])
-
-
-# Parallel branches
 
 
 def _named(
@@ -1735,7 +1650,7 @@ def _graph(*nodes: NodeInstance, edges: list[tuple[NodeInstance, str, NodeInstan
     return WorkflowGraph(
         entry_node_id=nodes[0].id,
         nodes=nodes,
-        edges=tuple(_edge(s.id, p, t.id, "in") for s, p, t in edges),
+        edges=tuple((_edge(s.id, p, t.id, "in") for s, p, t in edges)),
         bindings=tuple(bindings),
     )
 
@@ -1753,7 +1668,6 @@ def _has(fields: list[dict], field: str, text: str) -> bool:
 def _two_ins(registered_node) -> NodeDefinition:
     class _Two(BaseModel):
         model_config = ConfigDict(frozen=True, extra="forbid")
-
         a: str
         b: str
 
@@ -1779,27 +1693,27 @@ def _two_ins(registered_node) -> NodeDefinition:
 
 
 def _fork_graph(*, joined: bool = True) -> tuple[WorkflowGraph, dict[str, NodeInstance]]:
-    entry, split = _echo_node(), _split_node("S", "a", "b")
-    a, b = _step("A"), _step("B")
+    entry, split = (_echo_node(), _split_node("S", "a", "b"))
+    a, b = (_step("A"), _step("B"))
     nodes = {"entry": entry, "S": split, "A": a, "B": b}
     edges = [(entry, "out", split), (split, "a", a), (split, "b", b)]
     if joined:
         join = _step("J")
         nodes["J"] = join
         edges += [(a, "out", join), (b, "out", join)]
-    return _graph(*nodes.values(), edges=edges), nodes
+    return (_graph(*nodes.values(), edges=edges), nodes)
 
 
 class TestParallelBranches:
     async def test_a_step_may_send_one_port_to_several_steps(self, mock_db_session):
-        entry, a, b = _echo_node(), _step("A"), _step("B")
+        entry, a, b = (_echo_node(), _step("A"), _step("B"))
         graph = _graph(entry, a, b, edges=[(entry, "out", a), (entry, "out", b)])
         assert await validate_graph(mock_db_session, _owner_ctx(), graph)
 
     async def test_an_error_port_may_feed_several_steps(self, mock_db_session):
         entry = _echo_node()
         routed = _step("R", policy=NodePolicy(on_error="route"))
-        first, second = _step("E1"), _step("E2")
+        first, second = (_step("E1"), _step("E2"))
         graph = _graph(
             entry,
             routed,
@@ -1818,8 +1732,8 @@ class TestParallelBranches:
     async def test_a_join_may_bind_to_every_parallel_leg(self, mock_db_session, registered_node):
         both = _two_ins(registered_node)
         leg = registered_node(_action_definition("test.leg", requires_input=False))
-        entry, split = _echo_node(), _split_node("S", "a", "b")
-        a, b, join = _named("A", leg.id), _named("B", leg.id), _named("J", both.id)
+        entry, split = (_echo_node(), _split_node("S", "a", "b"))
+        a, b, join = (_named("A", leg.id), _named("B", leg.id), _named("J", both.id))
         graph = _graph(
             entry,
             split,
@@ -1848,8 +1762,8 @@ class TestParallelBranches:
         self, mock_db_session, registered_node
     ):
         both = _two_ins(registered_node)
-        entry, branch = _echo_node(), _if_node("I")
-        a, b, join = _step("A"), _step("B"), _named("J", both.id)
+        entry, branch = (_echo_node(), _if_node("I"))
+        a, b, join = (_step("A"), _step("B"), _named("J", both.id))
         graph = _graph(
             entry,
             branch,
@@ -1880,7 +1794,7 @@ class TestParallelBranches:
         """An implicit join runs when any wire is live: partial liveness is not refused."""
         entry = _echo_node()
         switch = _named("W", "logic.switch", {"rules": [{"name": "r", "condition": "value"}]})
-        a, b, join = _step("A"), _if_node("B"), _step("J")
+        a, b, join = (_step("A"), _if_node("B"), _step("J"))
         graph = _graph(
             entry,
             switch,
@@ -1901,8 +1815,8 @@ class TestParallelBranches:
     async def test_an_action_fed_from_both_outcomes_of_an_if_without_a_merge_publishes(
         self, mock_db_session
     ):
-        entry, branch = _echo_node(), _if_node("I")
-        a, b, join = _step("A"), _step("B"), _step("J")
+        entry, branch = (_echo_node(), _if_node("I"))
+        a, b, join = (_step("A"), _step("B"), _step("J"))
         graph = _graph(
             entry,
             branch,
@@ -1921,10 +1835,10 @@ class TestParallelBranches:
         assert await validate_graph(mock_db_session, _owner_ctx(), graph)
 
     async def test_two_parallel_error_routes_into_one_handler_are_refused(self, mock_db_session):
-        entry, split = _echo_node(), _split_node("S", "a", "b")
+        entry, split = (_echo_node(), _split_node("S", "a", "b"))
         a = _step("A", policy=NodePolicy(on_error="route"))
         b = _step("B", policy=NodePolicy(on_error="route"))
-        handler, after = _named("H", "error.handle"), _step("After")
+        handler, after = (_named("H", "error.handle"), _step("After"))
         graph = _graph(
             entry,
             split,
@@ -1945,11 +1859,11 @@ class TestParallelBranches:
         assert _has(fields, f"nodes.{handler.id}", "give each branch its own error handler")
 
     async def test_one_handler_per_branch_publishes(self, mock_db_session):
-        entry, split = _echo_node(), _split_node("S", "a", "b")
+        entry, split = (_echo_node(), _split_node("S", "a", "b"))
         a = _step("A", policy=NodePolicy(on_error="route"))
         b = _step("B", policy=NodePolicy(on_error="route"))
-        first, second = _named("H1", "error.handle"), _named("H2", "error.handle")
-        after_a, after_b = _step("AfterA"), _step("AfterB")
+        first, second = (_named("H1", "error.handle"), _named("H2", "error.handle"))
+        after_a, after_b = (_step("AfterA"), _step("AfterB"))
         graph = _graph(
             entry,
             split,
@@ -1981,8 +1895,8 @@ class TestParallelBranches:
     async def test_two_answering_steps_that_can_both_run_are_refused(
         self, mock_db_session, definition_id, config, text
     ):
-        entry, split = _echo_node(), _split_node("S", "a", "b")
-        first, second = _named("O1", definition_id, config), _named("O2", definition_id, config)
+        entry, split = (_echo_node(), _split_node("S", "a", "b"))
+        first, second = (_named("O1", definition_id, config), _named("O2", definition_id, config))
         graph = _graph(
             entry,
             split,
@@ -1998,8 +1912,8 @@ class TestParallelBranches:
     async def test_two_answering_steps_on_the_two_sides_of_an_if_publish(
         self, mock_db_session, definition_id
     ):
-        entry, branch = _echo_node(), _if_node("I")
-        first, second = _named("O1", definition_id), _named("O2", definition_id)
+        entry, branch = (_echo_node(), _if_node("I"))
+        first, second = (_named("O1", definition_id), _named("O2", definition_id))
         graph = _graph(
             entry,
             branch,
@@ -2032,8 +1946,8 @@ class TestParallelBranches:
 
 def _merged_fork(*, wait_for: str | None, config: dict | None = None):
     """`S.a -> A -> M`, `S.b -> B -> M`, then `After`; `wait_for` set on the merge."""
-    entry, split = _echo_node(), _split_node("S", "a", "b")
-    a, b, after = _step("A"), _step("B"), _step("After")
+    entry, split = (_echo_node(), _split_node("S", "a", "b"))
+    a, b, after = (_step("A"), _step("B"), _step("After"))
     merge_config = dict(config or {})
     if wait_for is not None:
         merge_config["wait_for"] = wait_for
@@ -2054,7 +1968,7 @@ def _merged_fork(*, wait_for: str | None, config: dict | None = None):
             (merge, "out", after),
         ],
     )
-    return graph, merge, (a, b, after)
+    return (graph, merge, (a, b, after))
 
 
 class TestSplitAndMerge:
@@ -2068,8 +1982,7 @@ class TestSplitAndMerge:
         assert _has(fields, f"nodes.{split.id}.policy", "A Split cannot route its errors")
 
     @pytest.mark.parametrize(
-        ("field", "value"),
-        [("wait_for", "all"), ("branch_keys", []), ("branch_keys/a", "x")],
+        ("field", "value"), [("wait_for", "all"), ("branch_keys", []), ("branch_keys/a", "x")]
     )
     async def test_a_merge_setting_cannot_be_bound(self, mock_db_session, field: str, value):
         """The executor reads these from the stored config, so a binding would be
@@ -2093,8 +2006,8 @@ class TestSplitAndMerge:
         assert await validate_graph(mock_db_session, _owner_ctx(), graph)
 
     async def test_a_merge_waiting_for_all_behind_an_if_is_refused(self, mock_db_session):
-        entry, branch = _echo_node(), _if_node("I")
-        a, b = _step("A"), _step("B")
+        entry, branch = (_echo_node(), _if_node("I"))
+        a, b = (_step("A"), _step("B"))
         merge = _named("M", "logic.merge", {"wait_for": "all"})
         graph = _graph(
             entry,
@@ -2115,8 +2028,8 @@ class TestSplitAndMerge:
         assert _has(fields, f"nodes.{merge.id}", "set Wait for to The branch that ran")
 
     async def test_a_merge_waiting_for_one_behind_an_if_still_publishes(self, mock_db_session):
-        entry, branch = _echo_node(), _if_node("I")
-        a, b = _step("A"), _step("B")
+        entry, branch = (_echo_node(), _if_node("I"))
+        a, b = (_step("A"), _step("B"))
         merge = _named("M", "logic.merge")
         graph = _graph(
             entry,
@@ -2204,9 +2117,9 @@ class TestStepsReachedFromSeveralPorts:
         self, mock_db_session
     ):
         """`X.true -> P -> {O1, T}`, `X.false -> T -> O2`: with X true both outputs run."""
-        entry, branch = _echo_node(), _if_node("X")
-        p, t = _step("P"), _step("T")
-        first, second = _named("O1", "core.output"), _named("O2", "core.output")
+        entry, branch = (_echo_node(), _if_node("X"))
+        p, t = (_step("P"), _step("T"))
+        first, second = (_named("O1", "core.output"), _named("O2", "core.output"))
         graph = _graph(
             entry,
             branch,
@@ -2231,8 +2144,8 @@ class TestStepsReachedFromSeveralPorts:
         self, mock_db_session
     ):
         """`X.true -> P -> T`, `X.false -> T`, `T -> M`, `P -> M`: with X true both reach M."""
-        entry, branch = _echo_node(), _if_node("X")
-        p, t, merge = _step("P"), _step("T"), _named("M", "logic.merge")
+        entry, branch = (_echo_node(), _if_node("X"))
+        p, t, merge = (_step("P"), _step("T"), _named("M", "logic.merge"))
         graph = _graph(
             entry,
             branch,
@@ -2258,9 +2171,9 @@ class TestStepsReachedFromSeveralPorts:
         """`X.true -> t`, `X.false -> Y -> t`, `t -> T`, `X.true -> A`; `A, T -> J`: A can be dead."""
         leg = registered_node(_action_definition("test.leg", requires_input=False))
         consumer = registered_node(_action_definition("test.joined"))
-        entry, branch = _echo_node(), _if_node("X")
-        t0, y, t = _step("t0"), _step("Y"), _step("T")
-        a, join = _named("A", leg.id), _named("J", consumer.id)
+        entry, branch = (_echo_node(), _if_node("X"))
+        t0, y, t = (_step("t0"), _step("Y"), _step("T"))
+        a, join = (_named("A", leg.id), _named("J", consumer.id))
         graph = _graph(
             entry,
             branch,
@@ -2317,7 +2230,7 @@ class TestMergeEdgeCases:
     async def test_the_wait_for_hint_is_not_offered_for_an_unreachable_branch(
         self, mock_db_session
     ):
-        entry, a, unreachable = _echo_node(), _step("A"), _step("Z")
+        entry, a, unreachable = (_echo_node(), _step("A"), _step("Z"))
         merge = _named("M", "logic.merge")
         graph = _graph(
             entry,
@@ -2334,8 +2247,8 @@ class TestMergeEdgeCases:
 class TestMergeJudgedByRunConditions:
     async def test_a_merge_after_a_nested_if_with_a_shared_else_publishes(self, mock_db_session):
         """`X.true -> Y`, `Y.true -> A`, `Y.false -> T`, `X.false -> T`: A and T never run together."""
-        entry, x, y = _echo_node(), _if_node("X"), _if_node("Y")
-        a, t, merge = _step("A"), _step("T"), _named("M", "logic.merge")
+        entry, x, y = (_echo_node(), _if_node("X"), _if_node("Y"))
+        a, t, merge = (_step("A"), _step("T"), _named("M", "logic.merge"))
         graph = _graph(
             entry,
             x,
@@ -2363,7 +2276,7 @@ class TestMergeJudgedByRunConditions:
             "logic.switch",
             {"rules": [{"name": "a", "condition": "value"}, {"name": "b", "condition": "value"}]},
         )
-        shared, other, merge = _step("Shared"), _step("C"), _named("M", "logic.merge")
+        shared, other, merge = (_step("Shared"), _step("C"), _named("M", "logic.merge"))
         graph = _graph(
             entry,
             switch,
@@ -2392,7 +2305,7 @@ class TestMergeJudgedByRunConditions:
             "logic.switch",
             {"rules": [{"name": "r1", "condition": "value"}, {"name": "r2", "condition": "value"}]},
         )
-        a, b = _step("A"), _step("B")
+        a, b = (_step("A"), _step("B"))
         d = _step("D")
         split = _split_node("P", "x", "y")
         merge = _named("M", "logic.merge", {"wait_for": "all"})
@@ -2424,9 +2337,9 @@ class TestMergeJudgedByRunConditions:
     async def test_a_merge_waiting_for_one_names_a_branch_that_may_not_arrive(
         self, mock_db_session
     ):
-        entry, split = _echo_node(), _split_node("S", "a", "b")
+        entry, split = (_echo_node(), _split_node("S", "a", "b"))
         branch = _if_node("I")
-        a, b, merge = _step("A"), _step("B"), _named("M", "logic.merge")
+        a, b, merge = (_step("A"), _step("B"), _named("M", "logic.merge"))
         graph = _graph(
             entry,
             split,
@@ -2454,7 +2367,7 @@ class TestMergeJudgedByRunConditions:
     ):
         entry = _echo_node()
         routed = _step("R", policy=NodePolicy(on_error="route"))
-        handler, merge = _named("H", "error.handle"), _named("M", "logic.merge")
+        handler, merge = (_named("H", "error.handle"), _named("M", "logic.merge"))
         graph = _graph(
             entry,
             routed,
@@ -2472,10 +2385,10 @@ class TestMergeJudgedByRunConditions:
     async def test_a_handler_fed_by_two_steps_that_cannot_both_fail_publishes(
         self, mock_db_session
     ):
-        entry, branch = _echo_node(), _if_node("I")
+        entry, branch = (_echo_node(), _if_node("I"))
         a = _step("A", policy=NodePolicy(on_error="route"))
         b = _step("B", policy=NodePolicy(on_error="route"))
-        handler, after = _named("H", "error.handle"), _step("After")
+        handler, after = (_named("H", "error.handle"), _step("After"))
         graph = _graph(
             entry,
             branch,

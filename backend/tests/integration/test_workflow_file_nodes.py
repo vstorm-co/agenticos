@@ -24,12 +24,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import ResourceRef, WorkflowRun, WorkflowRunStatus
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage
 from app.workflows import files
 from app.workflows.contracts.io import Binding, FileRef, LiteralValue, NodeOutputRef
@@ -368,7 +369,20 @@ class TestWhoMayReadAFile:
 
             # A viewer of the same organization who cannot see the private
             # workflow whose run made the file.
-            viewer = AuthContext(user_id=stranger.id, organization_id=mine.org.id, role="viewer")
+            viewer = Principal(
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=stranger.id,
+                organization_id=mine.org.id,
+            )
             with pytest.raises(GraphValidationError, match="not accessible"):
                 await validate_graph(db, viewer, graph)
 
@@ -865,7 +879,19 @@ async def test_a_published_file_binding_is_reauthorized_when_its_source_becomes_
     source = await seed_run(engine, _chain(_node("debug.echo"), bindings=[]))
     ref = await _stored(engine, storage, source.run, b"private", content_type="text/plain")
     reader, _other_org = await _member(engine)
-    ctx = AuthContext(user_id=reader.id, organization_id=source.org.id, role="member")
+    ctx = Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=reader.id,
+        organization_id=source.org.id,
+    )
     read = _node("file.read")
     graph = _chain(
         read, bindings=[Binding(target_node_id=read.id, target_field="file", source=ref)]
@@ -912,10 +938,16 @@ async def test_an_organization_key_cannot_import_a_person_started_runs_file(
     graph = _chain(
         read, bindings=[Binding(target_node_id=read.id, target_field="file", source=ref)]
     )
-    ctx = AuthContext(
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         user_id=source.principal.id,
         organization_id=source.org.id,
-        role="owner",
         api_key_id=uuid.uuid4(),
     )
     async with source.factory() as db:
@@ -1051,6 +1083,19 @@ async def test_nested_pinned_file_outputs_are_checked_imported_and_read(engine, 
             await db.scalars(select(ResourceRef).where(ResourceRef.workflow_run_id == run.id))
         ).all()
         assert [item.ref["file_id"] for item in refs] == [str(ref.file_id)]
-        stranger = AuthContext(user_id=uuid.uuid4(), organization_id=source.org.id, role="viewer")
+        stranger = Principal(
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=uuid.uuid4(),
+            organization_id=source.org.id,
+        )
         with pytest.raises(GraphValidationError, match="not accessible"):
             await validate_graph(db, stranger, graph)

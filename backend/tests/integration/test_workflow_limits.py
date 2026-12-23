@@ -10,7 +10,6 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_exposure import WorkflowExposure
@@ -23,6 +22,8 @@ from app.db.models.workflow_run import (
 )
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish, WorkflowSettings
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
@@ -49,13 +50,25 @@ def _graph(definition_id: str = "trigger.manual", config: dict[str, Any] | None 
 
 
 @pytest.fixture
-async def owner(db: AsyncSession) -> AuthContext:
+async def owner(db: AsyncSession) -> Principal:
     principal, org = await seed_member(db)
-    return AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=principal.id,
+        organization_id=org.id,
+    )
 
 
 async def _published(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph | None = None, **limits: Any
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph | None = None, **limits: Any
 ) -> Workflow:
     """A workflow published with `graph`, run with `limits`."""
     workflow = Workflow(
@@ -79,7 +92,7 @@ async def _published(
     return workflow
 
 
-async def _start(db: AsyncSession, ctx: AuthContext, workflow: Workflow, mode=WorkflowRunMode.REAL):
+async def _start(db: AsyncSession, ctx: Principal, workflow: Workflow, mode=WorkflowRunMode.REAL):
     return await WorkflowExecutionService(db).start(ctx, workflow.id, mode=mode, run_input={})
 
 
@@ -283,7 +296,7 @@ class TestTheMonthlyBudget:
         assert await WorkflowExposureService(db).fire_due(now=datetime.now(UTC)) == []
 
 
-async def _two_step(db: AsyncSession, ctx: AuthContext) -> tuple[Workflow, WorkflowGraph]:
+async def _two_step(db: AsyncSession, ctx: Principal) -> tuple[Workflow, WorkflowGraph]:
     start = NodeInstance(
         id=uuid.uuid4(),
         definition_id="trigger.manual",
@@ -315,7 +328,7 @@ async def _two_step(db: AsyncSession, ctx: AuthContext) -> tuple[Workflow, Workf
 
 async def _ran(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     workflow: Workflow,
     *,
     status: str,
@@ -483,7 +496,20 @@ class TestTheFigures:
         stranger, elsewhere = await seed_member(db)
         with pytest.raises(NotFoundError):
             await WorkflowStatsService(db).stats(
-                AuthContext(user_id=stranger.id, organization_id=elsewhere.id, role="owner"),
+                Principal(
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.NONE
+                    if Execution.REQUEST
+                    in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                    else Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                    user_id=stranger.id,
+                    organization_id=elsewhere.id,
+                ),
                 workflow.id,
                 days=7,
             )
@@ -543,7 +569,20 @@ class TestTheSummary:
         today = datetime.now(UTC).date()
 
         summary = await WorkflowStatsService(db).summary(
-            AuthContext(user_id=colleague.id, organization_id=owner.organization_id, role="member"),
+            Principal(
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=colleague.id,
+                organization_id=owner.organization_id,
+            ),
             first=today,
             last=today,
         )
@@ -566,7 +605,20 @@ class TestTheSummary:
         today = datetime.now(UTC).date()
 
         summary = await WorkflowStatsService(db).summary(
-            AuthContext(user_id=stranger.id, organization_id=elsewhere.id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=stranger.id,
+                organization_id=elsewhere.id,
+            ),
             first=today,
             last=today,
         )

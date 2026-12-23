@@ -1,20 +1,29 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-17 (Q7-A / Q2-as-today
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-21 (Q7-A / Q2-as-today
 closed; **M7 F0–F5** landed; Q5 closed **engine-filter-query**; **M8** deleted the
-three legacy helpers; **next: [M9](#m9-retire-list-reach-kwargs)**; former `OPEN.md` /
-`FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
+three legacy helpers; **[M9](#m9-retire-list-reach-kwargs)** landed 2026-12-21;
+**[M10](#m10-resolve-the-principal-once)** in progress (dispatch, trigger fire,
+jobs, continuation, public surface, agent identity, socket, channel prompt
+reader, notification visibility, deferred member, tool member, live member,
+membership role, provisioning owner, API key, console request); former
+`OPEN.md` / `FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
 `agenticos` (backend: `backend/app`)
 
 M0–M3 are done. M4 (execution identities / `org:act` / F-106–F-108) is
 snapshotted as the m5 base; remaining M4 exit items stay on the m4 worktree.
 M5 domain backlog is complete; **M6 in progress** on `authz-centralization`
-(reader + bypass unification, then AuthContext↔Principal collapse — §6 M6).
+(reader + bypass unification). **[M10](#m10-resolve-the-principal-once)** is
+planned to finish the `AuthContext` ↔ `Principal` collapse and delete `context_facts`.
 **M7** shipped engine-owned list reach and the Q5 tenant predicate on 2026-12-16.
 **M8** deleted `resolve_access` / legacy `accessible_ids` / `visible_resource_ids`
-(2026-12-17). **Next: [M9](#m9-retire-list-reach-kwargs)** — drop authz-encoded
-`see_all` / reach `shared_ids` (and KB `see_all_org` / `listing_view_reach`) so
-list paths are product `Select` + `filter_query` only.
+(2026-12-17). **[M9](#m9-retire-list-reach-kwargs)** dropped authz-encoded `see_all` /
+reach `shared_ids` and KB `see_all_org` / `listing_view_reach` (**2026-12-21**):
+list paths are product `Select` + `filter_query` + execute before count/pagination.
+`shareable_list_reach` / `collections_view_reach` remain inside `authz/` for
+`filter_query` / `accessible_ids`. Non-reach product uses (e.g. dataset
+`edit_ids`/`run_ids`, agent `archive_shared_ids`, workflow waiting-question scopes)
+stay as-is.
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -973,11 +982,10 @@ them), with `context_facts` as the bridge while both exist.
    (`account_is_app_admin`); only `app_admin_bypass(principal)` decides. Prefer
    `request_facts` / explicit facts methods over reconstructing facts from a
    legacy context.
-3. **Collapse `AuthContext` ↔ `Principal`.** Keep thin compatibility methods
-   only while step 1 unfinished. Then remove decision methods from
-   `AuthContext`. Keep `subject_id` as a guarded fact accessor (attribution /
-   audit), not a policy. Field rename / nesting is last and optional if the
-   bag already mirrors `Principal`.
+3. **Prepare for [M10](#m10-resolve-the-principal-once).** Remove decision
+   methods from `AuthContext`. Keep `subject_id` as a guarded fact accessor
+   (attribution / audit), not a policy. M10 retires the remaining conversion
+   and makes `Principal` the single representation.
 4. **Construction allowlist.** Delete remaining hand-built authorization
    contexts outside `services/authz/` (plus the explicit allowlist of
    non-principal sites). Guard tests: no new policy decisions outside
@@ -1238,17 +1246,15 @@ pass.
 **Boundary:** M8 retires these APIs, not every tenant data-access path. Keep
 HTTP/socket admission, deferred `org:act` and product tenant filters. Removing
 those checks requires the separate full-coverage inventory (§9 question 5).
-List paths that still re-encode reach as `see_all` / `shared_ids` are **M9**,
-not a remaining M8 exit item.
-
 ### M9: Retire list-reach kwargs (`see_all` / `shared_ids`)
 
-**Status:** next (2026-12-17). **Done means** no service or repository API
+**Status:** landed **2026-12-21**. **Done means** no service or repository API
 passes **authorization reach** as `see_all`, reach-`shared_ids`, or KB
-`see_all_org` / `listing_view_reach`. Every listable read that today uses those
-kwargs builds a product `Select`, runs `AuthorizationService.filter_query`, then
-executes. Product filters (search, sort, pagination, archive windows,
-`shared_with_me` narrowing) stay outside the engine.
+`see_all_org` / `listing_view_reach`. Each listable read builds a product
+`Select`, runs `AuthorizationService.filter_query`, then executes before
+count/pagination. Product filters (search, sort, pagination, archive windows,
+`shared_with_me` grant-id narrowing) stay outside the engine; `shared_with_me`
+applies product narrowing, then `filter_query` for reach.
 
 **Why (post-M8):** M7 shipped `filter_query`; M8 moved row/batch callers off the
 legacy helpers. Several list surfaces still ask the engine (or a twin) for reach,
@@ -1284,26 +1290,127 @@ repositories. Inventory of shim files: [m7/FULL_COVERAGE_GAP.md](m7/FULL_COVERAG
 - Claim full tenant coverage or peel constructor `org:act` (still §9 Q5 /
   full-coverage inventory).
 
-**Starting surfaces (re-count before acting)**
-
-Services/repos that still take reach kwargs include (non-exhaustive): agent
-triggers, workflow execution facade, conversation, scoring, workflow_stats,
-artifact listings, sandbox workspace, plus matching repositories; KB
-`listing_view_reach` / `see_all_org` on the collections list path.
-
 **Exit checklist**
 
-- [ ] No production `see_all=` / reach-`shared_ids=` / `see_all_org=` on list
-  authz paths; `listing_view_reach` gone or test-only.
-- [ ] Each migrated list: product `Select` + `filter_query` before
-  count/pagination; row ↔ list equivalence on the M0 cases for that type.
-- [ ] `shared_with_me` (and similar) still product-narrow, then engine reach
-  where applicable — documented per type if a branch must skip `filter_query`.
-- [ ] Docs / `permissions-rbac` / authz-engine-migration skill describe the
-  product-`Select` + `filter_query` pattern, not repo reach kwargs.
+- [x] No production `see_all=` / reach-`shared_ids=` / `see_all_org=` on list
+  authz paths (`rg` over `backend/app`, 2026-12-21); `listing_view_reach` gone.
+- [x] Migrated lists: product `Select` + `filter_query` before count/pagination.
+- [x] `shared_with_me`: product grant-id narrowing, then `filter_query` (no skip).
+- [x] Docs / `permissions-rbac` / authz-engine-migration skill describe
+  product-`Select` + `filter_query`, not repo reach kwargs.
+- [x] Tests retargeted off repo `see_all` / reach-`shared_ids` / `list_visible`
+  reach kwargs (2026-12-21). Remaining `list_visible` names are eval/service-
+  connection product APIs, not authz reach kwargs.
+- [x] Row ↔ list equivalence on M0 cases re-confirmed per type after M9
+  (2026-12-21): agents, workflows, knowledge bases, artifacts, integrations,
+  routines, plus the remaining characterization matrices.
 
 **Boundary:** M9 finishes list **encoding**. It does not move org admission,
 attribution stamps, or unrelated domains onto the engine.
+
+### M10: Resolve the principal once
+
+**Status:** in progress (widened `Principal`; every `PrincipalService` origin,
+including API key and console request, resolves a `Principal` once; KB /
+shareable row policies take `Principal`. Unmigrated consumers still receive an
+`AuthContext` projection. `context_facts` remains until those consumers take
+the resolved principal.)
+**Goal:** call the appropriate `PrincipalService.for_...()`
+once at each identity boundary and pass the returned `Principal` through the
+entire flow. Delete `PrincipalService.context_facts` without replacing it with
+another adapter or a constructor call at every authorization check.
+
+Outcomes below are binding. Type shape, PR slices, and later origin order are
+left to the implementing agent, as long as those outcomes hold.
+
+**Today vs M10**
+
+| | Today | M10 |
+|---|---|---|
+| Identity | `AuthContext` travels; `Principal` is rebuilt at each check | One facts bag, resolved at the identity boundary |
+| Conversion | `context_facts` and reverse `*context(principal)` projections | No adapter, no second identity type |
+| Checks | Engine takes `Principal`; policies and helpers still take `AuthContext` | Engine, helpers, and policies consume the resolved principal |
+| Lifetime | Snapshot vs re-resolve is implicit per origin | Resolve once per boundary; re-resolve on actor change, parked resume, or required membership/credential refresh |
+
+**Contract**
+
+- Resolve fresh facts for each request, job start, trigger fire or workflow
+  dispatch. Re-resolve when the actor changes or a flow requires a fresh
+  membership or credential check. Never reuse a snapshot across parked steps.
+- Carry **all required non-authorization metadata on `Principal` as facts**,
+  including audit and attribution IDs, channel identity, publisher fallback,
+  run and conversation provenance, and routine dispatch metadata. Preserve
+  credential, impersonation, execution and agent-grant facts too. No parallel
+  `AuthContext` or metadata bag, computed permissions or effective bypass flag.
+- Represent anonymous visitors and agents acting without a user explicitly.
+  Keep `subject_id` guarded for operations that require a person.
+- Constructors report facts only. The engine decides; entry points enforce
+  existing admission checks before handing the principal to downstream code.
+  Moving `org:act` out of a constructor does **not** remove the gate (§9 Q5).
+
+**Before starting**
+
+- Close or carve out leftover M6/M4 verification so M10 is not stacked on an
+  unfinished exit.
+- Pin the few product choices that change the type: where the facts bag lives,
+  and which admission/refusal gates stay at the entry point (§9 Q5 / Q8).
+  **Pinned for the first slice (2026-12-21):** `Principal` stays in
+  `services/authz/types.py`; leftover M6/M4 verification is carved out;
+  admission/`org:act` stay at the existing entry points; unmigrated handlers
+  may still receive an `AuthContext` projection of the already-resolved
+  principal until their origin moves.
+
+**The facts bag**
+
+- One principal type carries who acts, whose authority, how they authenticated,
+  and the non-authz metadata consumers already read from `AuthContext`
+  (attribution, channel, fallback, provenance, grants).
+- Subject-less identities are explicit; a person-required operation still fails
+  closed via a guarded subject accessor. No computed permissions or effective
+  bypass on the bag.
+
+**Decisions**
+
+- `authorize`, `filter_query`, `accessible_ids`, permission helpers, and named
+  policies take the resolved principal directly.
+- Engine-internal projection back to `AuthContext` goes away with the adapter;
+  policies must not need a second identity to decide.
+
+**Resolution**
+
+- Each identity boundary resolves fresh facts once and passes that principal
+  through its consumers. Shared services accept it; they do not reload or
+  infer origin.
+- Re-resolve only when the actor changes or the flow requires a fresh
+  membership/credential check (tools, parked steps, resume). Do not freeze a
+  run-start snapshot, and do not rebuild identity at every check.
+
+**Migration**
+
+- Move one origin and its consumers together, starting with
+  `for_workflow_dispatch(run)`: resolve the current member and credential once,
+  preserve the intersection of current and admitted key scopes, and return a
+  `Principal`. The dispatcher enforces `org:act` before loading the workflow,
+  then uses that same principal for workflow and ancestor checks and passes it
+  to node handlers. Later origins may follow in whatever order keeps each PR
+  independently true.
+- Tests and docs move with the origin. Prefer a shrinking allowlist over a
+  big-bang rename. Shared services accept the caller’s principal; they do not
+  infer its origin or reload the identity.
+
+**Exit checklist**
+
+- [ ] `context_facts` and equivalent conversions are gone from `backend/app`
+  and `backend/tests`; one principal per boundary, metadata preserved. No
+  second identity type remains.
+- [ ] `authorize`, `filter_query`, `accessible_ids` and permission helpers
+  consume the resolved principal directly. Tests verify repeated checks within
+  one flow do not trigger another identity resolution. M0 outcomes,
+  admission/denial, impersonation, and fresh role/key checks on resume stay
+  intact.
+
+**Boundary:** M10 finishes the dual identity representation. Full tenant-door
+peel and the Q5 full-coverage inventory stay out of this milestone.
 
 ### The M0 matrices and mutation sweep across milestones
 
@@ -1323,11 +1430,12 @@ services, sockets or workers — not the engine's private helpers.
 - Harness touch points: M1 (constructor imports — done), M2 (PLT-072/073 and
   direct-batch entry — done), M3 (KB list/row equivalence), M4 (live vs deferred
   credential cases), M5 (decision-on-context assertions → engine), M6 (thin
-  readers → engine; dual-path bypass gone; AuthContext↔Principal collapse),
+  readers → engine; dual-path bypass gone),
   M7 (list/`filter_query` parity; Q5 tenant/admission via F5, 2026-12-16),
   M8 (row/list/batch parity with the three legacy definitions absent),
   M9 (list paths without `see_all` / reach-`shared_ids`; product `Select` +
-  `filter_query` only).
+  `filter_query` only), M10 (one principal per identity boundary, metadata
+  preserved, `context_facts` gone).
 - Facts need their own unit tests per origin method; matrices keep covering the
   user-visible path.
 
@@ -1355,9 +1463,9 @@ services, sockets or workers — not the engine's private helpers.
   behavior-preserving with shadow mode. M4/M5 change behaviour only in finding
   fix PRs, each flipping its matrix cases, separate from pure moves.
 - Rules leave constructors and services only once the engine holds them.
-  Admission stays enforced when a context is built until every data access goes
-  through the engine (§9 question 5). Until then holding an `AuthContext` keeps
-  meaning "admitted to this organization".
+  Keep early admission until every data access is covered (§9 question 5).
+  In M10 the entry point must enforce that gate before passing the resolved
+  `Principal` downstream; constructing facts alone does not imply admission.
 - Product note: deployment-admin personal-data limits are frozen as **Q2-as-today**
   (§9 question 2); change them only with explicit matrix updates.
 
@@ -1379,13 +1487,12 @@ services, sockets or workers — not the engine's private helpers.
 - some rules (approvals, page consent) will move but not become simpler.
 
 **Recommendation:** M0–M3 are done. M4 is snapshotted; finish its remaining exit
-on the m4 worktree. M5 domain backlog is complete. M6 is a real migration
-(reader + bypass unification, then AuthContext↔Principal collapse) — not a
-rename pass. **M7** shipped `filter_query` and closed Q5. **M8** deleted the
+on the m4 worktree. M5 domain backlog is complete. M6 unifies readers and
+bypass handling. **M7** shipped `filter_query` and closed Q5. **M8** deleted the
 three legacy helpers (2026-12-17); merge still needs the full verification pass
-above. **M9** drops authz list-reach kwargs so repositories no longer re-encode
-`see_all` / `shared_ids`. The target remains the end state in §1: a facts-only
-principal and every rule in the engine.
+above. **M9** (2026-12-21) retired authz list-reach kwargs; repositories no longer
+take `see_all` / reach-`shared_ids`. **M10** will replace the dual identity
+representation with one facts-only `Principal` resolved at the entry point.
 
 ## 9. Open questions
 

@@ -19,7 +19,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_name, hold_subject, try_hold_name
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KnowledgeBase
@@ -46,6 +46,7 @@ from app.schemas.organization import (
 )
 from app.services import skill_library, speech_to_text
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_storage import avatar_filename, get_file_storage
@@ -545,11 +546,11 @@ class OrganizationService:
         requester_id: UUID,
         membership: OrganizationMember,
         key_scopes: frozenset[Perm] | None = None,
-        authority: AuthContext | None = None,
-    ) -> AuthContext:
+        authority: Principal | None = None,
+    ) -> Principal:
         """Request authority for nested org gates (aligned with route `holds`)."""
         if authority is not None:
-            bag = replace(authority, role=membership.role, organization_id=org_id)
+            bag = replace(authority, active_member_role=membership.role, organization_id=org_id)
             if key_scopes is not None:
                 bag = replace(bag, key_scopes=key_scopes)
             return bag
@@ -577,7 +578,7 @@ class OrganizationService:
         key_scopes: frozenset[Perm] | None = None,
         mfa_verified: bool = False,
         *,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> Organization:
         """Update org metadata and settings.
 
@@ -1079,7 +1080,7 @@ class OrganizationService:
         requester_id: UUID,
         *,
         mfa_verified: bool = False,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> None:
         """Delete org. Requires OWNER role. Personal orgs cannot be deleted."""
         org, membership = await self.get_for_user(org_id, requester_id)
@@ -1261,7 +1262,7 @@ class OrganizationService:
         content_type: str | None,
         *,
         mfa_verified: bool = False,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> Organization:
         """Replace the organization avatar. Requires ADMIN or OWNER role.
 

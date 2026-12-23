@@ -9,15 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.audience import run_impersonated
 from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.coding_account import CodingAccount
 from app.repositories import coding_account as account_repo
 from app.schemas.coding_account import CodingAccountCreate, CodingAccountUpdate, CodingHarness
+from app.services.authz.types import Principal
 
 
-def account_owner(ctx: AuthContext) -> UUID:
+def account_owner(ctx: Principal) -> UUID:
     if (
         run_impersonated()
         or ctx.user_id is None
@@ -34,12 +34,12 @@ class CodingAccountService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def mine(self, ctx: AuthContext) -> Sequence[CodingAccount]:
+    async def mine(self, ctx: Principal) -> Sequence[CodingAccount]:
         return await account_repo.list_for(
             self.db, organization_id=ctx.organization_id, user_id=account_owner(ctx)
         )
 
-    async def create(self, ctx: AuthContext, data: CodingAccountCreate) -> CodingAccount:
+    async def create(self, ctx: Principal, data: CodingAccountCreate) -> CodingAccount:
         return await self.save(
             ctx,
             harness=data.harness,
@@ -50,7 +50,7 @@ class CodingAccountService:
 
     async def save(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         harness: CodingHarness,
         label: str,
@@ -84,9 +84,7 @@ class CodingAccountService:
         await self._audit(ctx, row, "coding_account.connected")
         return row
 
-    async def own(
-        self, ctx: AuthContext, account_id: UUID, *, locked: bool = False
-    ) -> CodingAccount:
+    async def own(self, ctx: Principal, account_id: UUID, *, locked: bool = False) -> CodingAccount:
         row = await account_repo.get(
             self.db,
             organization_id=ctx.organization_id,
@@ -101,7 +99,7 @@ class CodingAccountService:
         return row
 
     async def update(
-        self, ctx: AuthContext, account_id: UUID, data: CodingAccountUpdate
+        self, ctx: Principal, account_id: UUID, data: CodingAccountUpdate
     ) -> CodingAccount:
         row = await self.own(ctx, account_id, locked=True)
         if row.generation != data.generation:
@@ -121,7 +119,7 @@ class CodingAccountService:
         await self._audit(ctx, row, "coding_account.consent_changed")
         return row
 
-    async def disconnect(self, ctx: AuthContext, account_id: UUID) -> None:
+    async def disconnect(self, ctx: Principal, account_id: UUID) -> None:
         row = await self.own(ctx, account_id, locked=True)
         from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -132,7 +130,7 @@ class CodingAccountService:
         await self._audit(ctx, row, "coding_account.disconnected")
         await account_repo.delete(self.db, row)
 
-    async def _audit(self, ctx: AuthContext, row: CodingAccount, action: str) -> None:
+    async def _audit(self, ctx: Principal, row: CodingAccount, action: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=ctx.user_id,

@@ -27,14 +27,19 @@ from app.agents.capabilities.budget import (
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.model_resolver import ModelRequestSpec, is_decision_api
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, unseal_kind
 from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.session import get_worker_db_context
 from app.repositories import organization_secret_repo
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    SecretTarget,
+)
 from app.services.decision_models import DEFAULT_DECISION_MODEL, decision_model_schema
 from app.services.model_profile import ModelProfileService
 from app.services.spend import assert_organization_within_budget
@@ -50,13 +55,13 @@ KEY_PURPOSE = "typesafe"
 
 async def _authorized(
     db: AsyncSession,
-    auth: AuthContext,
+    auth: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(auth),
+        auth,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -158,7 +163,7 @@ def failed(code: str, message: str, **details: Any) -> Failed:
 
 
 async def _usable_key(
-    db: AsyncSession, auth: AuthContext, secret_id: UUID
+    db: AsyncSession, auth: Principal, secret_id: UUID
 ) -> OrganizationSecret | None:
     row = await organization_secret_repo.get(db, secret_id, organization_id=auth.organization_id)
     if (
@@ -171,7 +176,7 @@ async def _usable_key(
     return row
 
 
-async def check_key(db: AsyncSession, ctx: AuthContext, config: BaseModel) -> list[tuple[str, str]]:
+async def check_key(db: AsyncSession, ctx: Principal, config: BaseModel) -> list[tuple[str, str]]:
     """Refuse a key the graph's author may not use, or one that is not TypeSafe's."""
     if not isinstance(config, DecisionConfig):
         return []

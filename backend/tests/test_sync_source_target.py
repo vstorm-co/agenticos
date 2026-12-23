@@ -1,5 +1,4 @@
 """A sync source records the knowledge base its caller resolved, and only that (#2551).
-
 `SyncSourceService._target` is the one place a source's `knowledge_base_id` is
 decided on every write path - create, clone, and a PATCH that moves it - so the
 refusals live there: a name with no base, a base of another name, a base of
@@ -16,20 +15,31 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope
 from app.schemas.sync_source import SyncSourceCreate, SyncSourceUpdate
 from app.services import sync_source as sync_source_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sync_source import SyncSourceService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
 _ORG = uuid.uuid4()
 _OTHER_ORG = uuid.uuid4()
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER.value)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _base(
@@ -91,18 +101,15 @@ def _create(name: str | None = "handbook") -> SyncSourceCreate:
 class TestCreatingASourceOnABase:
     async def test_it_records_the_base_under_the_names_lock(self, repos: SimpleNamespace) -> None:
         base = _base()
-
         read = await SyncSourceService(MagicMock()).create_source(
             _create(), ctx=_ctx(), knowledge_base=base
         )
-
         assert read.knowledge_base_id == str(base.id)
         assert repos.create.await_args.kwargs["knowledge_base_id"] == base.id
         assert repos.held.await_args.args[2] == "handbook"
 
     async def test_an_unassigned_integration_records_no_base(self, repos: SimpleNamespace) -> None:
         await SyncSourceService(MagicMock()).create_source(_create(None), ctx=_ctx())
-
         assert repos.create.await_args.kwargs["knowledge_base_id"] is None
         repos.held.assert_not_awaited()
 
@@ -120,28 +127,23 @@ class TestCreatingASourceOnABase:
             await SyncSourceService(MagicMock()).create_source(
                 _create(), ctx=_ctx(), knowledge_base=base
             )
-
         repos.create.assert_not_awaited()
 
     async def test_an_app_base_belongs_to_every_organization(self, repos: SimpleNamespace) -> None:
         base = _base(organization_id=None, scope=KBScope.APP)
-
         await SyncSourceService(MagicMock()).create_source(
             _create(), ctx=_ctx(), knowledge_base=base
         )
-
         assert repos.create.await_args.kwargs["knowledge_base_id"] == base.id
 
     async def test_a_base_deleted_while_waiting_for_its_name_is_not_found(
         self, repos: SimpleNamespace
     ) -> None:
         repos.still_there.return_value = False
-
         with pytest.raises(NotFoundError):
             await SyncSourceService(MagicMock()).create_source(
                 _create(), ctx=_ctx(), knowledge_base=_base()
             )
-
         repos.create.assert_not_awaited()
 
 
@@ -167,9 +169,7 @@ class TestPatchingASourcesCollection:
     ) -> None:
         recorded = uuid.uuid4()
         existing = _row(knowledge_base_id=recorded, sync_state={"version": "v"})
-
         await self._patch(monkeypatch, existing, "handbook", None)
-
         written = repos.update.await_args.kwargs
         assert "collection_name" not in written and "knowledge_base_id" not in written
         assert "sync_state" not in written
@@ -182,9 +182,7 @@ class TestPatchingASourcesCollection:
         nor a reason to forget the last run."""
         base = _base()
         existing = _row(knowledge_base_id=base.id, sync_state={"version": "v"})
-
         await self._patch(monkeypatch, existing, "handbook", base)
-
         written = repos.update.await_args.kwargs
         assert "knowledge_base_id" not in written and "sync_state" not in written
         repos.held.assert_not_awaited()
@@ -196,9 +194,7 @@ class TestPatchingASourcesCollection:
         leave this one empty."""
         existing = _row(knowledge_base_id=uuid.uuid4())
         manuals = _base(name="manuals")
-
         await self._patch(monkeypatch, existing, "manuals", manuals)
-
         written = repos.update.await_args.kwargs
         assert written["collection_name"] == "manuals"
         assert written["knowledge_base_id"] == manuals.id
@@ -208,9 +204,7 @@ class TestPatchingASourcesCollection:
         self, monkeypatch: pytest.MonkeyPatch, repos: SimpleNamespace
     ) -> None:
         existing = _row(knowledge_base_id=uuid.uuid4())
-
         await self._patch(monkeypatch, existing, None, None)
-
         written = repos.update.await_args.kwargs
         assert written["collection_name"] is None and written["knowledge_base_id"] is None
 
@@ -219,7 +213,5 @@ class TestPatchingASourcesCollection:
     ) -> None:
         existing = _row(knowledge_base_id=None)
         base = _base()
-
         await self._patch(monkeypatch, existing, "handbook", base)
-
         assert repos.update.await_args.kwargs["knowledge_base_id"] == base.id

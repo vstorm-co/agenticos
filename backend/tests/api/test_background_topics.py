@@ -11,13 +11,24 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.conversation_task import ConversationTaskRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 PREFIX = f"{settings.API_V1_STR}/conversations/background-tasks"
-CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="viewer",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture

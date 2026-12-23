@@ -14,6 +14,8 @@ from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation_environment as environments
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -171,7 +173,6 @@ async def test_instruction_only_republish_reuses_live_target_with_fresh_run_auth
     from app.agents.capabilities.browser_use._page import BrowserTarget
     from app.agents.spec import AgentSpec, CapabilityBindingSpec
     from app.core.config import settings
-    from app.core.permissions import AuthContext
     from app.db.models.agent import AgentVersion
     from app.db.models.agent_run import AgentRun
     from app.db.models.organization import OrganizationMember
@@ -208,7 +209,17 @@ async def test_instruction_only_republish_reuses_live_target_with_fresh_run_auth
     await db.flush()
     agent.current_version_id = v1.id
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     admitted = await authority(db, ctx, conversation_id=conversation.id, agent_id=agent.id)
     configured = await settings_for(db, admitted, "browser")
     row = environment(user, org, conversation, agent)

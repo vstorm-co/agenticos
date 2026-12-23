@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -26,6 +26,7 @@ from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
 from app.services.agent_presence import AgentPresenceService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -315,7 +316,17 @@ async def test_an_explicit_grant_allows_a_pin_without_org_wide_agent_view(db: As
     )
     db.add(grant)
     await db.flush()
-    ctx = AuthContext(user_id=person.id, organization_id=org.id, role="no-agent-view")
+    ctx = Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role="no-agent-view",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert not PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
     service = AgentPresenceService(db)
 

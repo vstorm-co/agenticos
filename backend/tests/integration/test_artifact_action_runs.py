@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext
 from app.core.security import verify_special_token
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
@@ -30,6 +29,7 @@ from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import artifact_repo
 from app.schemas.artifact import ActionRequest, ArtifactActionRunCreate
 from app.services.artifact import ArtifactService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.workflow_execution.exceptions import WorkflowRunInputInvalidError
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -81,11 +81,21 @@ async def _live(world: _World, name: str, *, fields: list[dict] | None = None) -
     return workflow
 
 
-async def _viewer(world: _World, role: str = "member") -> AuthContext:
+async def _viewer(world: _World, role: str = "member") -> Principal:
     user = await make_user(world.db)
     world.db.add(OrganizationMember(organization_id=world.org.id, user_id=user.id, role=role))
     await world.db.flush()
-    return AuthContext(user_id=user.id, organization_id=world.org.id, role=role)
+    return Principal(
+        user_id=user.id,
+        organization_id=world.org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _page(world: _World, *workflows: Workflow, labels: bool = True) -> uuid.UUID:
@@ -107,7 +117,7 @@ async def _page(world: _World, *workflows: Workflow, labels: bool = True) -> uui
     return published.artifact_id
 
 
-async def _served_id(db: AsyncSession, ctx: AuthContext, page_id: uuid.UUID) -> uuid.UUID:
+async def _served_id(db: AsyncSession, ctx: Principal, page_id: uuid.UUID) -> uuid.UUID:
     return (await ArtifactService(db).view(ctx, page_id, data=True)).version.id
 
 
@@ -237,8 +247,16 @@ class TestWhatTheViewerIsOffered:
         refund = await _live(world, "Refund")
         page_id = await _page(world, refund)
         vera = await _viewer(world)
-        stranger = AuthContext(
-            user_id=(await make_user(db)).id, organization_id=world.org.id, role="member"
+        stranger = Principal(
+            user_id=(await make_user(db)).id,
+            organization_id=world.org.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         set_impersonator(uuid.uuid4())
@@ -305,7 +323,7 @@ class TestStarting:
     async def _start(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         page_id: uuid.UUID,
         workflow: Workflow,
         *,
@@ -512,7 +530,7 @@ class TestStarting:
 
 class TestReadingARun:
     async def _started(
-        self, world: _World, workflow: Workflow, page_id: uuid.UUID, ctx: AuthContext
+        self, world: _World, workflow: Workflow, page_id: uuid.UUID, ctx: Principal
     ) -> WorkflowRun:
         started = await ArtifactService(world.db).start_action(
             ctx,

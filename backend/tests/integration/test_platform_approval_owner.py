@@ -31,7 +31,7 @@ from app.api import deps
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.channel_identity import ChannelIdentity
@@ -42,6 +42,7 @@ from app.repositories.agent_run import ApprovalFilters
 from app.schemas.conversation import HistoryProvenance
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.parked_runs import ParkedRunService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -51,7 +52,7 @@ _ACCEPT = "agenticos_accept_improvement"
 _CALL_ID = "call-accept"
 
 
-async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -66,7 +67,17 @@ async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Aut
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _org(db: AsyncSession) -> Organization:
@@ -92,7 +103,7 @@ async def _org(db: AsyncSession) -> Organization:
 async def _parked(
     db: AsyncSession,
     org: Organization,
-    owner: AuthContext,
+    owner: Principal,
     *,
     tool_id: str = _ACCEPT,
     always_asks: bool = True,
@@ -315,7 +326,7 @@ class TestContinuingPastAnApprovedPlatformCall:
 
 
 @asynccontextmanager
-async def _client(db: AsyncSession, ctx: AuthContext) -> AsyncIterator[AsyncClient]:
+async def _client(db: AsyncSession, ctx: Principal) -> AsyncIterator[AsyncClient]:
     overrides = app.dependency_overrides.copy()
     redis = AsyncMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
@@ -616,7 +627,17 @@ class TestTheQueueOfAPersonWithoutApprovalsDecide:
         await _parked(
             db,
             elsewhere,
-            AuthContext(user_id=builder.user_id, organization_id=elsewhere.id, role=builder.role),
+            Principal(
+                user_id=builder.user_id,
+                organization_id=elsewhere.id,
+                active_member_role=builder.active_member_role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         rows, total = await ApprovalService(db).list_approvals(builder)

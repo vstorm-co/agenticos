@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import AgentVersion
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import OrganizationMember
@@ -21,6 +21,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
 from app.db.models.user import User
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.eval_suite import EvalSuiteService
 from app.services.model_profile import ModelProfileService
 from app.services.sandbox_connection import SandboxConnectionService
@@ -39,7 +41,7 @@ def no_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(SandboxConnectionService, "can_provide", AsyncMock(return_value=False))
 
 
-async def _profile(db: AsyncSession, ctx: AuthContext) -> ModelProfile:
+async def _profile(db: AsyncSession, ctx: Principal) -> ModelProfile:
     profile = ModelProfile(
         organization_id=ctx.organization_id,
         label="My subscription",
@@ -119,8 +121,18 @@ async def test_run_only_member_can_bootstrap_without_triggering_publication_eval
         OrganizationMember(organization_id=owner.organization_id, user_id=member.id, role="member")
     )
     await db.flush()
-    ctx = AuthContext(
-        user_id=member.id, organization_id=owner.organization_id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member.id,
+        organization_id=owner.organization_id,
     )
     profile = await _profile(db, ctx)
     _gateway(monkeypatch, profile)
@@ -214,8 +226,18 @@ async def test_member_model_choice_never_rewrites_baseline_when_bundled_skill_be
         OrganizationMember(organization_id=owner.organization_id, user_id=member.id, role="member")
     )
     await db.flush()
-    ctx = AuthContext(
-        user_id=member.id, organization_id=owner.organization_id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member.id,
+        organization_id=owner.organization_id,
     )
     with pytest.raises(BadRequestError):
         await registry.publish_starter_for_model(ctx, starter.id, profile.id)

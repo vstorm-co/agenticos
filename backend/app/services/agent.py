@@ -199,7 +199,10 @@ async def _project_to_start_in(
         raise BadRequestError(
             message="That is not a project id", details={"project_id": project_id}
         ) from exc
-    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user.id)
+    principal = await PrincipalService(db).for_member(
+        organization_id=organization_id, user_id=user.id
+    )
+    ctx = principal
     if ctx is None:
         raise AuthorizationError(
             message="You are not a member of this organization",

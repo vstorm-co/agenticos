@@ -30,7 +30,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, assignable_roles
+from app.core.permissions import Perm, assignable_roles
 from app.core.secret_kinds import endpoint_origin
 from app.core.vault import SealedSecret, VaultScope, seal, unseal
 from app.db.models.agent import AgentStatus
@@ -66,6 +66,7 @@ from app.schemas.channel_bot import (
     WhatsAppLateTemplateChoice,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.channels import (
     INBOUND_PATHS,
     SECRET_MINTED_BY_US,
@@ -863,7 +864,7 @@ class ChannelBotService:
             return None
         return AgentSpec.model_validate(version.spec)
 
-    async def diagnostics(self, bot_id: UUID, ctx: AuthContext) -> ChannelDiagnosticsRead:
+    async def diagnostics(self, bot_id: UUID, ctx: Principal) -> ChannelDiagnosticsRead:
         """Inspect configuration without invoking a model or refreshing credentials."""
         from app.repositories import channel_identity_repo, mcp_connection_repo
 
@@ -939,7 +940,7 @@ class ChannelBotService:
         return ChannelDiagnosticsRead(checks=checks)
 
     async def _native_personal_checks(
-        self, spec: AgentSpec, ctx: AuthContext, *, linked: bool
+        self, spec: AgentSpec, ctx: Principal, *, linked: bool
     ) -> list[ChannelDiagnosticCheck]:
         """Use the same tenant/account selection as tools, without spending credentials."""
         from app.services.integrations import PRODUCTS, AccountSelection, IntegrationService
@@ -1309,7 +1310,7 @@ class ChannelBotService:
             )
         return await channel_bot_repo.list_for_org(self.db, organization_id=self._org_id)
 
-    async def update(self, bot_id: UUID, data: ChannelBotUpdate, ctx: AuthContext) -> ChannelBot:
+    async def update(self, bot_id: UUID, data: ChannelBotUpdate, ctx: Principal) -> ChannelBot:
         actor_user_id = ctx.subject_id
         """Update a channel bot. Only the fields the caller sent are applied;
         an explicit null clears a Slack credential, an omission leaves it.
@@ -1513,7 +1514,7 @@ class ChannelBotService:
         self._reopen_stream(updated)
         return updated
 
-    async def delete(self, bot_id: UUID, ctx: AuthContext) -> None:
+    async def delete(self, bot_id: UUID, ctx: Principal) -> None:
         """Delete a channel bot, and close the connection it was reached over.
 
         Raises:
@@ -1547,7 +1548,7 @@ class ChannelBotService:
             name=f"close_channel_stream:{bot_id}",
         )
 
-    async def _refuse_unless_mappings_removable(self, bot: ChannelBot, ctx: AuthContext) -> None:
+    async def _refuse_unless_mappings_removable(self, bot: ChannelBot, ctx: Principal) -> None:
         """Refuse a change that undoes the bot's Discord role mappings to one who could not delete them.
 
         `members:manage` for any mapping, and for one that admits with a role
@@ -1561,7 +1562,7 @@ class ChannelBotService:
                 mapping.role is not None
                 and (
                     not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
-                    or mapping.role not in assignable_roles(ctx.role)
+                    or mapping.role not in assignable_roles(ctx.active_member_role or "anonymous")
                 )
             ):
                 raise AuthorizationError(

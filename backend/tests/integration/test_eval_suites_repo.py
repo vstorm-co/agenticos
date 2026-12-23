@@ -20,7 +20,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult, EvalSuiteResultStatus
@@ -28,6 +28,8 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import dataset_repo, eval_suite_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 
 pytestmark = pytest.mark.anyio
@@ -35,7 +37,7 @@ pytestmark = pytest.mark.anyio
 _NOW = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -56,12 +58,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role="owner")
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _suite(
-    db: AsyncSession, ctx: AuthContext, **values: Any
-) -> tuple[EvalSuite, AgentVersion]:
+async def _suite(db: AsyncSession, ctx: Principal, **values: Any) -> tuple[EvalSuite, AgentVersion]:
     agent = Agent(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -99,7 +109,7 @@ async def _suite(
 
 async def _result(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     suite: EvalSuite,
     version: AgentVersion,
     *,
@@ -125,7 +135,7 @@ async def _result(
 
 
 async def _eval_run(
-    db: AsyncSession, ctx: AuthContext, suite: EvalSuite, status: EvalRunStatus
+    db: AsyncSession, ctx: Principal, suite: EvalSuite, status: EvalRunStatus
 ) -> EvalRun:
     service = DatasetService(db)
     await service.add_case(

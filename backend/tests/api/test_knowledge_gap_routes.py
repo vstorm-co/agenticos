@@ -8,9 +8,11 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.knowledge_gap import KnowledgeGapTopicList
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.knowledge_gaps import KnowledgeGapService
 
 pytestmark = pytest.mark.anyio
@@ -18,7 +20,17 @@ pytestmark = pytest.mark.anyio
 
 def _service(mock_db_session: MagicMock) -> KnowledgeGapService:
     service = KnowledgeGapService(mock_db_session)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_knowledge_gap_service] = lambda: service
     return service

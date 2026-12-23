@@ -18,6 +18,8 @@ from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation as conversation_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from tests.history_fixtures import stored_checkpoint as _checkpoint
 
@@ -300,7 +302,6 @@ async def test_an_oversized_fork_is_refused_before_any_copy_is_inserted(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch, limit: str
 ) -> None:
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services import conversation as service_module
 
     source = await _source(db)
@@ -327,7 +328,17 @@ async def test_an_oversized_fork_is_refused_before_any_copy_is_inserted(
         "bytes": "MAX_FORK_BYTES",
     }[limit]
     monkeypatch.setattr(service_module, constant, 1, raising=False)
-    ctx = AuthContext(user_id=source.user_id, organization_id=source.organization_id, role="owner")
+    ctx = Principal(
+        user_id=source.user_id,
+        organization_id=source.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError, match="too large to fork"):
         await ConversationService(db).fork(
             source.id,
@@ -374,7 +385,6 @@ async def test_the_byte_quota_covers_every_copied_payload(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch, field: str
 ) -> None:
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services import conversation as service_module
 
     source = await _source(db)
@@ -411,8 +421,16 @@ async def test_the_byte_quota_covers_every_copied_payload(
             message_id=answer.id,
             organization_id=source.organization_id,
             user_id=source.user_id,
-            ctx=AuthContext(
-                user_id=source.user_id, organization_id=source.organization_id, role="owner"
+            ctx=Principal(
+                user_id=source.user_id,
+                organization_id=source.organization_id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
         )
     assert len((await db.scalars(select(Conversation.id))).all()) == 1
@@ -483,7 +501,6 @@ async def test_busy_history_is_a_retryable_conflict_without_partial_copies(
     db: AsyncSession,
 ) -> None:
     from app.core.exceptions import ConcurrentChangeError
-    from app.core.permissions import AuthContext
 
     source = await _source(db)
     answer = await _turn(db, source, "assistant", "An answer")
@@ -495,7 +512,17 @@ async def test_busy_history_is_a_retryable_conflict_without_partial_copies(
         source.organization_id,
     )
     await db.commit()
-    ctx = AuthContext(user_id=owner_id, organization_id=org_id, role="owner")
+    ctx = Principal(
+        user_id=owner_id,
+        organization_id=org_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     async with AsyncSession(bind=db.bind) as other:
         await other.execute(
             update(Message).where(Message.id == answer_id).values(content="Being written")
@@ -531,7 +558,6 @@ async def test_the_fork_point_does_not_materialize_transcript_payloads(db: Async
 async def test_latest_answer_carries_the_checklist_without_sharing_mutable_state(
     db: AsyncSession,
 ) -> None:
-    from app.core.permissions import AuthContext
     from app.services.conversation import ConversationService
 
     source = await _source(db)
@@ -542,8 +568,16 @@ async def test_latest_answer_carries_the_checklist_without_sharing_mutable_state
         message_id=answer.id,
         organization_id=source.organization_id,
         user_id=source.user_id,
-        ctx=AuthContext(
-            user_id=source.user_id, organization_id=source.organization_id, role="owner"
+        ctx=Principal(
+            user_id=source.user_id,
+            organization_id=source.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
     )
     assert fork.plan_items == source.plan_items
@@ -558,7 +592,6 @@ async def test_forking_before_a_later_answer_cannot_copy_a_checklist_from_the_fu
     db: AsyncSession, plan: list[dict[str, str]], later_role: str
 ) -> None:
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.conversation import ConversationService
 
     source = await _source(db)
@@ -572,8 +605,16 @@ async def test_forking_before_a_later_answer_cannot_copy_a_checklist_from_the_fu
             message_id=answer.id,
             organization_id=source.organization_id,
             user_id=source.user_id,
-            ctx=AuthContext(
-                user_id=source.user_id, organization_id=source.organization_id, role="owner"
+            ctx=Principal(
+                user_id=source.user_id,
+                organization_id=source.organization_id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
         )
     assert len((await db.scalars(select(Conversation.id))).all()) == 1
@@ -695,7 +736,6 @@ async def test_fork_summary_survives_deleting_the_sources_externalized_text_and_
 
     from app.agents.capabilities.media import OrganizationMediaStore, prefix_for
     from app.core.config import settings
-    from app.core.permissions import AuthContext
     from app.services.file_storage import LocalFileStorage
 
     monkeypatch.setattr(settings, "MEDIA_DIR", tmp_path)
@@ -732,8 +772,16 @@ async def test_fork_summary_survives_deleting_the_sources_externalized_text_and_
         message_id=answer.id,
         organization_id=source.organization_id,
         user_id=source.user_id,
-        ctx=AuthContext(
-            user_id=source.user_id, organization_id=source.organization_id, role="owner"
+        ctx=Principal(
+            user_id=source.user_id,
+            organization_id=source.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
     )
     if not literal_marker:
@@ -761,7 +809,6 @@ async def test_restored_summary_quota_counts_postgres_numeric_expansion_before_i
     from app.agents.capabilities.media import OrganizationMediaStore
     from app.core.config import settings
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services import conversation as conversation_service
 
     monkeypatch.setattr(settings, "MEDIA_DIR", tmp_path)
@@ -794,8 +841,16 @@ async def test_restored_summary_quota_counts_postgres_numeric_expansion_before_i
             message_id=answer.id,
             organization_id=source.organization_id,
             user_id=source.user_id,
-            ctx=AuthContext(
-                user_id=source.user_id, organization_id=source.organization_id, role="owner"
+            ctx=Principal(
+                user_id=source.user_id,
+                organization_id=source.organization_id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
         )
     assert list(await db.scalars(select(Conversation.id))) == [source.id]
@@ -806,7 +861,6 @@ async def test_retained_quota_serializes_forks_and_frees_only_the_deleted_copys_
     db: AsyncSession, monkeypatch
 ) -> None:
     from app.core.exceptions import BadRequestError, ConcurrentChangeError
-    from app.core.permissions import AuthContext
     from app.services import conversation as conversation_service
 
     source = await _source(db)
@@ -826,7 +880,17 @@ async def test_retained_quota_serializes_forks_and_frees_only_the_deleted_copys_
     )
     monkeypatch.setattr(conversation_service, "MAX_MEMBER_FORK_BYTES", charge)
     await db.commit()
-    ctx = AuthContext(user_id=source.user_id, organization_id=source.organization_id, role="owner")
+    ctx = Principal(
+        user_id=source.user_id,
+        organization_id=source.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     options = {"organization_id": source.organization_id, "user_id": source.user_id, "ctx": ctx}
     fork = await ConversationService(db).fork(source.id, message_id=answer.id, **options)
     assert fork.fork_copy_bytes == charge

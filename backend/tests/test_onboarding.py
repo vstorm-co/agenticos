@@ -11,7 +11,7 @@ from sqlalchemy.dialects import postgresql
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization, OrganizationMember
@@ -26,6 +26,8 @@ from app.repositories import (
 from app.schemas.agent import AgentRead
 from app.schemas.onboarding import OnboardingUpdate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.model_profile import ModelProfileService
 from app.services.onboarding import OnboardingService
 from app.services.shipped_agents import ShippedAgentService
@@ -33,12 +35,22 @@ from app.services.shipped_agents import ShippedAgentService
 pytestmark = pytest.mark.anyio
 
 
-StartFixture = tuple[AuthContext, OrganizationMember, AsyncMock, OnboardingService]
+StartFixture = tuple[Principal, OrganizationMember, AsyncMock, OnboardingService]
 
 
 @pytest.fixture
 def start(monkeypatch: pytest.MonkeyPatch) -> StartFixture:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     member = OrganizationMember(
         user_id=ctx.subject_id,
         organization_id=ctx.organization_id,
@@ -166,13 +178,21 @@ async def test_missing_membership_or_organization_refuses_the_request(
 async def test_anonymous_context_cannot_save_personal_progress(start: StartFixture) -> None:
     ctx, _, _, service = start
     with pytest.raises(AuthorizationError):
-        await service.state(AuthContext.anonymous(organization_id=ctx.organization_id))
+        await service.state(Principal.anonymous(organization_id=ctx.organization_id))
 
 
 async def test_member_cannot_prepare_a_shared_agent(start: StartFixture) -> None:
     ctx, _, _, service = start
-    member = AuthContext(
-        user_id=ctx.subject_id, organization_id=ctx.organization_id, role=OrgRoleName.MEMBER
+    member = Principal(
+        user_id=ctx.subject_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError):
         await service.prepare(member, uuid4())
@@ -402,7 +422,7 @@ async def test_member_preview_never_impersonates_or_discloses_private_agent_name
     assert result.model_dump() == {"has_common_agent": True}
     calls = AgentRegistryService.list_agents.await_args_list
     assert calls[1].args[0].user_id == target_id
-    assert calls[1].args[0].role == "member"
+    assert calls[1].args[0].active_member_role == "member"
     member_repo.get_active.assert_any_await(
         service.db, organization_id=ctx.organization_id, user_id=target_id
     )
@@ -412,7 +432,17 @@ async def test_preview_rejects_non_managers_and_foreign_or_removed_members(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, member, _, service = start
-    caller = AuthContext(user_id=ctx.subject_id, organization_id=ctx.organization_id, role="member")
+    caller = Principal(
+        user_id=ctx.subject_id,
+        organization_id=ctx.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await service.preview_member(caller, uuid4())
     monkeypatch.setattr(member_repo, "get_active", AsyncMock(side_effect=[member, None]))
@@ -523,8 +553,16 @@ async def test_member_can_open_trusted_setup_chat_without_becoming_ready_to_run(
     start: StartFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ctx, _, _, service = start
-    member = AuthContext(
-        user_id=ctx.subject_id, organization_id=ctx.organization_id, role=OrgRoleName.MEMBER
+    member = Principal(
+        user_id=ctx.subject_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     starter = Agent(id=uuid4(), name="AgenticOS", organization_id=ctx.organization_id)
     candidate = AsyncMock(return_value=starter)
@@ -696,8 +734,16 @@ async def test_member_starter_gets_only_an_available_organization_chat_model(
     )
     org.member_setup = {"hide_models": hide_models, "default_model_profile_id": str(profile.id)}
     monkeypatch.setattr(credential_repo, "list_profiles", AsyncMock(return_value=[profile]))
-    member = AuthContext(
-        organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName(role)
+    member = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName(role),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     agent = Agent(shipped_template={"key": template})
 
@@ -725,8 +771,16 @@ async def test_member_can_enter_the_model_independent_starter_with_an_approved_d
     starter = Agent(id=uuid4(), name="AgenticOS", shipped_template={"key": "general/agenticos"})
     monkeypatch.setattr(ShippedAgentService, "setup_candidate", AsyncMock(return_value=starter))
     monkeypatch.setattr(credential_repo, "list_profiles", AsyncMock(return_value=[profile]))
-    member = AuthContext(
-        organization_id=ctx.organization_id, user_id=ctx.user_id, role=OrgRoleName.MEMBER
+    member = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
     state = await service.state(member)

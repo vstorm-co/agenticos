@@ -36,9 +36,7 @@ def test_a_binding_naming_no_workflow_builds_nothing():
 
 def test_a_binding_builds_the_workflows_it_names_and_how_long_it_waits():
     named = uuid.uuid4()
-
     built = _built(WorkflowsConfig(workflow_ids=[named], wait_seconds=30))
-
     assert isinstance(built, Workflows)
     assert (built.workflow_ids, built.wait_seconds) == ((named,), 30)
     assert built.get_toolset() is built.get_toolset()

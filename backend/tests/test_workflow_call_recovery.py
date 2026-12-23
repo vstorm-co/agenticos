@@ -6,9 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_run import NodeRun, WorkflowRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed
 from app.workflows.nodes.workflow_run import _handler as calls
@@ -18,14 +19,24 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def recovery(monkeypatch):
-    org, node_id, workflow_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    org, node_id, workflow_id = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
     current = context.DispatchContext(
         organization_id=org,
         workflow_run_id=uuid.uuid4(),
         node_run_id=node_id,
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
     caller = WorkflowRun(
@@ -62,7 +73,7 @@ def recovery(monkeypatch):
         AsyncMock(return_value=SimpleNamespace(allowed=True)),
     )
     with context.dispatching_as(current):
-        yield caller, previous, step, workflow
+        yield (caller, previous, step, workflow)
 
 
 async def test_a_missing_current_step_refuses_a_call_instead_of_starting_it(recovery, monkeypatch):
@@ -147,4 +158,4 @@ async def test_a_successful_child_is_reused_after_the_caller_lost_its_result(rec
 async def test_called_run_governance_failures_cannot_be_hidden_by_an_error_branch(status, error):
     called = WorkflowRun(id=uuid.uuid4(), status=status, error=error)
     result = calls._answer(called, wait=True)
-    assert isinstance(result, Failed) and not result.error.bypassable
+    assert isinstance(result, Failed) and (not result.error.bypassable)

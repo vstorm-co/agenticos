@@ -32,7 +32,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_grant import Visibility
@@ -73,7 +73,13 @@ from app.schemas.workflow import (
     WorkflowVersionRestore,
 )
 from app.services.access import TABLE, WORKFLOW
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+)
 from app.services.file_storage import delete_files_best_effort
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
@@ -377,7 +383,7 @@ async def workflow_table_dependents(
     organization_id: UUID,
     table_id: UUID,
     column_ids: frozenset[UUID] | None,
-    caller: AuthContext,
+    caller: Principal,
 ) -> list[Dependent]:
     """The published workflows that would break if this table, or these columns, went.
 
@@ -399,7 +405,7 @@ async def workflow_table_dependents(
             for ref_table, pinned in _table_references(version.graph)
         )
         if hit:
-            principal = PrincipalService.context_facts(caller)
+            principal = caller
             decision = await AuthorizationService(db).authorize(
                 principal,
                 Action.WORKFLOWS_EDIT,
@@ -425,11 +431,11 @@ class WorkflowRegistryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _workflow_authorized(self, ctx: AuthContext, workflow: Workflow, perm: Perm) -> bool:
+    async def _workflow_authorized(self, ctx: Principal, workflow: Workflow, perm: Perm) -> bool:
         action = _WORKFLOW_PERM_ACTION.get(perm)
         if action is None:
             return False
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         decision = await AuthorizationService(self.db).authorize(
             principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
         )
@@ -483,7 +489,7 @@ class WorkflowRegistryService:
         ]
         return NodeCatalog(items=items, total=len(items))
 
-    async def create(self, ctx: AuthContext, data: WorkflowCreate) -> WorkflowRead:
+    async def create(self, ctx: Principal, data: WorkflowCreate) -> WorkflowRead:
         """Create a named draft, optionally preparing its selected template.
 
         The caller chooses a name and audience. Repeated names are numbered so
@@ -548,7 +554,7 @@ class WorkflowRegistryService:
         return _read(workflow)
 
     async def prepare(
-        self, ctx: AuthContext, data: WorkflowPreparationCreate
+        self, ctx: Principal, data: WorkflowPreparationCreate
     ) -> WorkflowPreparationRead:
         """Create reviewed resources atomically; no execution or publication."""
         if not PrincipalService.holds(ctx, Perm.WORKFLOWS_EDIT):
@@ -613,7 +619,7 @@ class WorkflowRegistryService:
             await validate_graph(self.db, ctx, graph)
             return WorkflowPreparationRead(workflow=detail, table=table)
 
-    async def check_draft(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDraftCheck:
+    async def check_draft(self, ctx: Principal, workflow_id: UUID) -> WorkflowDraftCheck:
         """Validate without running handlers or changing resources.
 
         Even a valid graph says nothing about a provider's credentials or responses.
@@ -639,7 +645,7 @@ class WorkflowRegistryService:
             step_types=types,
         )
 
-    async def _free_table_name(self, ctx: AuthContext, base: str) -> str:
+    async def _free_table_name(self, ctx: Principal, base: str) -> str:
         """`base`, or `base (2)`, `base (3)`… - the first no live table in the organization holds.
 
         Chosen under the lock `create_table` claims a name under, held to the end of
@@ -656,7 +662,7 @@ class WorkflowRegistryService:
 
     async def _ready_template(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         data: WorkflowCreate,
     ) -> WorkflowGraph:
@@ -796,7 +802,7 @@ class WorkflowRegistryService:
 
     async def _reply_template(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         mailbox: ReplyMailboxSelection,
         *,
         draft: ReplyDraftSelection | None = None,
@@ -1047,7 +1053,7 @@ class WorkflowRegistryService:
             WorkflowGraph(entry_node_id=start, nodes=nodes, edges=edges, bindings=bindings),
         )
 
-    async def _available_name(self, ctx: AuthContext, base_name: str) -> tuple[str, str]:
+    async def _available_name(self, ctx: Principal, base_name: str) -> tuple[str, str]:
         """A `(name, slug)` whose handle nobody in the org has taken yet.
 
         One query reads every handle that could collide - the base and its
@@ -1075,7 +1081,7 @@ class WorkflowRegistryService:
         )
 
     async def list(
-        self, ctx: AuthContext, *, project_id: UUID | None = None, skip: int = 0, limit: int = 50
+        self, ctx: Principal, *, project_id: UUID | None = None, skip: int = 0, limit: int = 50
     ) -> WorkflowList:
         """The workflows this caller may see: their own, org-visible ones and those shared."""
         if ctx.is_anonymous:
@@ -1088,7 +1094,7 @@ class WorkflowRegistryService:
             member_ids = await ProjectResourceService(self.db).member_ids(
                 ctx, project_id, ProjectResourceKind.WORKFLOW
             )
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         q = workflow_repo.listing_select(
             organization_id=ctx.organization_id,
             only_ids=member_ids,
@@ -1108,7 +1114,7 @@ class WorkflowRegistryService:
             total=total,
         )
 
-    async def get(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:
+    async def get(self, ctx: Principal, workflow_id: UUID) -> WorkflowDetail:
         """One workflow, with the draft graph currently being edited."""
         workflow = await self._load(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
         can_edit = (
@@ -1118,7 +1124,7 @@ class WorkflowRegistryService:
         return await self._detail(workflow, can_edit=can_edit)
 
     async def update(
-        self, ctx: AuthContext, workflow_id: UUID, data: WorkflowUpdate
+        self, ctx: Principal, workflow_id: UUID, data: WorkflowUpdate
     ) -> WorkflowDetail:
         """Rename the workflow, change its description or its tags. Its handle stays.
 
@@ -1148,7 +1154,7 @@ class WorkflowRegistryService:
 
     async def update_settings(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         data: WorkflowSettings,
         *,
@@ -1227,7 +1233,7 @@ class WorkflowRegistryService:
         return await self._detail(updated, can_edit=True)
 
     async def _check_error_workflow(
-        self, ctx: AuthContext, workflow: Workflow, error_workflow_id: UUID
+        self, ctx: Principal, workflow: Workflow, error_workflow_id: UUID
     ) -> None:
         field = "error_workflow_id"
         if error_workflow_id == workflow.id:
@@ -1247,7 +1253,7 @@ class WorkflowRegistryService:
                 message="Publish that workflow starting from On failure of a workflow first",
             )
 
-    async def set_active(self, ctx: AuthContext, workflow_id: UUID, active: bool) -> WorkflowDetail:
+    async def set_active(self, ctx: Principal, workflow_id: UUID, active: bool) -> WorkflowDetail:
         """Switch the published version's unattended trigger on, or pause it.
 
         Raises:
@@ -1267,7 +1273,7 @@ class WorkflowRegistryService:
         await WorkflowTriggerSync(self.db).set_active(ctx, workflow, active)
         return await self._detail(workflow, can_edit=True)
 
-    async def archive(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:
+    async def archive(self, ctx: Principal, workflow_id: UUID) -> WorkflowDetail:
         """Retire a workflow, keeping its versions and runs, and pause its trigger.
 
         An archived workflow cannot be edited or run, so whatever started it on
@@ -1285,7 +1291,7 @@ class WorkflowRegistryService:
         await self._audit(ctx, workflow, "workflow.archived")
         return await self._detail(updated, can_edit=False)
 
-    async def unarchive(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowDetail:
+    async def unarchive(self, ctx: Principal, workflow_id: UUID) -> WorkflowDetail:
         """Bring a retired workflow back: published if it has a version, else a draft.
 
         Raises:
@@ -1308,7 +1314,7 @@ class WorkflowRegistryService:
         await self._audit(ctx, workflow, "workflow.unarchived")
         return await self._detail(updated, can_edit=True)
 
-    async def delete(self, ctx: AuthContext, workflow_id: UUID) -> None:
+    async def delete(self, ctx: Principal, workflow_id: UUID) -> None:
         """Permanently remove a workflow, its versions, its runs and its shares.
 
         Refused while one of its runs has not ended - it would be removed from under
@@ -1377,7 +1383,7 @@ class WorkflowRegistryService:
             details={"name": workflow.name},
         )
 
-    async def _audit(self, ctx: AuthContext, workflow: Workflow, action: str) -> None:
+    async def _audit(self, ctx: Principal, workflow: Workflow, action: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -1393,7 +1399,7 @@ class WorkflowRegistryService:
         return _detail(workflow, can_edit=can_edit, trigger_active=states.get(workflow.id))
 
     async def list_versions(
-        self, ctx: AuthContext, workflow_id: UUID, *, before: int | None = None, limit: int = 50
+        self, ctx: Principal, workflow_id: UUID, *, before: int | None = None, limit: int = 50
     ) -> WorkflowVersionList:
         workflow = await self._load(ctx, workflow_id, Perm.WORKFLOWS_VIEW)
         versions = await workflow_repo.list_versions(
@@ -1422,7 +1428,7 @@ class WorkflowRegistryService:
         )
 
     async def input_schema(
-        self, ctx: AuthContext, workflow_id: UUID, *, version_id: UUID | None = None
+        self, ctx: Principal, workflow_id: UUID, *, version_id: UUID | None = None
     ) -> WorkflowInputSchema:
         """Discover the current or selected published version's input contracts.
 
@@ -1472,7 +1478,7 @@ class WorkflowRegistryService:
         )
 
     async def get_version(
-        self, ctx: AuthContext, workflow_id: UUID, version_id: UUID
+        self, ctx: Principal, workflow_id: UUID, version_id: UUID
     ) -> WorkflowVersionDetail:
         """One published version with its frozen graph, for a read-only preview.
 
@@ -1505,7 +1511,7 @@ class WorkflowRegistryService:
 
     async def update_draft(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         data: WorkflowDraftUpdate,
         *,
@@ -1612,7 +1618,7 @@ class WorkflowRegistryService:
 
     async def restore_version(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         version_id: UUID,
         data: WorkflowVersionRestore,
@@ -1668,7 +1674,7 @@ class WorkflowRegistryService:
         return await self._detail(updated, can_edit=True)
 
     async def publish(
-        self, ctx: AuthContext, workflow_id: UUID, data: WorkflowPublish
+        self, ctx: Principal, workflow_id: UUID, data: WorkflowPublish
     ) -> WorkflowPublished:
         """Validate the draft graph, freeze it as the next version, and switch its
         trigger on (`WorkflowTriggerSync`).
@@ -1777,7 +1783,7 @@ class WorkflowRegistryService:
         )
 
     async def usable_mcp_connections(
-        self, ctx: AuthContext, workflow_id: UUID
+        self, ctx: Principal, workflow_id: UUID
     ) -> Sequence[McpConnection]:
         """The organization's MCP servers an `mcp.call` step of this workflow may bind.
 
@@ -1788,7 +1794,7 @@ class WorkflowRegistryService:
         return await McpConnectionService(self.db).list_usable(ctx)
 
     async def _load(
-        self, ctx: AuthContext, workflow_id: UUID, perm: Perm, *, lock: bool = False
+        self, ctx: Principal, workflow_id: UUID, perm: Perm, *, lock: bool = False
     ) -> Workflow:
         """The workflow, if this caller may exercise `perm` on it.
 

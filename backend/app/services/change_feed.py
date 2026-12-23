@@ -44,7 +44,7 @@ from app.clients.redis import RedisClient
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.permissions import Scope as PermScope
 from app.db.models.agent_run import AgentRun
 from app.db.session import get_db_context
@@ -75,7 +75,7 @@ from app.services.access import (
     ResourceType,
 )
 from app.services.authz import AuthorizationService, PrincipalService, action_and_target
-from app.services.authz.types import Execution
+from app.services.authz.types import Execution, Principal
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
@@ -536,7 +536,7 @@ async def _row(db: AsyncSession, event: ChangeEvent, row_id: UUID) -> OwnedResou
     return await knowledge_base_repo.get_by_id(db, row_id)
 
 
-def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:
+def as_heard(ctx: Principal, event: ChangeEvent) -> ChangeEvent:
     """The frame as this subscriber may read it: who made the change is the member
     directory, so a key without `members:view` hears no actor or directory row.
     Directory changes become anonymous organization access-refresh hints.
@@ -558,7 +558,7 @@ def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:
     return event.model_copy(update={"actor_user_id": None, "actor_name": None})
 
 
-async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> bool:
+async def visible(db: AsyncSession, ctx: Principal, event: ChangeEvent) -> bool:
     """Whether the subscriber `ctx` may hear about this change.
 
     Exactly what they could read: a row they may view, or for members, groups and
@@ -627,15 +627,11 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if row is None:
         return False
     action, target = action_and_target(resource_type.key, row, view)
-    decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx), action, target
-    )
+    decision = await AuthorizationService(db).authorize(ctx, action, target)
     return decision.allowed
 
 
-async def _subscriber(
-    db: AsyncSession, auth_token: str, organization_id: UUID
-) -> AuthContext | None:
+async def _subscriber(db: AsyncSession, auth_token: str, organization_id: UUID) -> Principal | None:
     """The socket holder's access now, or `None` when they no longer have any."""
     try:
         caller = await authenticate_socket_key(db, auth_token)
@@ -653,7 +649,7 @@ async def _subscriber(
         PrincipalService(db).from_request(
             user=user, membership=membership, organization_id=organization_id
         ),
-        execution=Execution.SOCKET.value,
+        execution=Execution.SOCKET,
     )
 
 

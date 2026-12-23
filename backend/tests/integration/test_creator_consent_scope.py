@@ -13,12 +13,13 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.schemas.agent_environment import EnvironmentCreate, EnvironmentUpdate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_sources import RoutineSourceService, RoutineSourcesRequired
 from tests.integration.test_eval_suites import (
@@ -37,7 +38,7 @@ __all__ = ["_environment"]
 
 
 async def _routine(
-    db: AsyncSession, creator: AuthContext, agent: Agent, environment_id: uuid.UUID | None
+    db: AsyncSession, creator: Principal, agent: Agent, environment_id: uuid.UUID | None
 ) -> AgentTrigger:
     """A routine `creator` made to act as them, with its sources reviewed."""
     trigger = AgentTrigger(
@@ -58,7 +59,7 @@ async def _routine(
     return trigger
 
 
-async def _still_runs(db: AsyncSession, creator: AuthContext, trigger: AgentTrigger) -> bool:
+async def _still_runs(db: AsyncSession, creator: Principal, trigger: AgentTrigger) -> bool:
     """Whether the routine's reviewed sources still admit its next fire."""
     await db.refresh(trigger)
     policy = RoutineSourceService(db)
@@ -71,7 +72,7 @@ async def _still_runs(db: AsyncSession, creator: AuthContext, trigger: AgentTrig
     return True
 
 
-async def _split(db: AsyncSession, publisher: AuthContext, agent: Agent):
+async def _split(db: AsyncSession, publisher: Principal, agent: Agent):
     """`production` pinned where it is, and a `dev` that follows every publish."""
     environments = AgentEnvironmentService(db)
     [production] = await environments.list_for_agent(publisher, agent.id)
@@ -84,7 +85,7 @@ async def _split(db: AsyncSession, publisher: AuthContext, agent: Agent):
     return production, dev
 
 
-async def _following(db: AsyncSession, publisher: AuthContext, agent: Agent) -> None:
+async def _following(db: AsyncSession, publisher: Principal, agent: Agent) -> None:
     """The default following publishes, as a first publish leaves it."""
     environments = AgentEnvironmentService(db)
     [production] = await environments.list_for_agent(publisher, agent.id)
@@ -93,7 +94,7 @@ async def _following(db: AsyncSession, publisher: AuthContext, agent: Agent) -> 
     )
 
 
-async def _people(db: AsyncSession) -> tuple[AuthContext, AuthContext]:
+async def _people(db: AsyncSession) -> tuple[Principal, Principal]:
     publisher = await _owner(db)
     creator = await _member(db, publisher, OrgRoleName.ADMIN)
     return publisher, creator

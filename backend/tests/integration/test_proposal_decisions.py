@@ -24,7 +24,7 @@ from app.core.exceptions import (
     BadRequestError,
     ConcurrentChangeError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.context import ContextFile
@@ -52,6 +52,7 @@ from app.schemas.skill_usage import SkillUseRecord
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
 from app.services.dataset import DatasetService
@@ -124,7 +125,7 @@ async def test_a_file_wrapped_in_the_tags_itself_keeps_them(db):
     assert proposal.content == wrapped
 
 
-async def _served_and_guarded(db: AsyncSession, ctx: AuthContext, agent: Agent) -> EvalSuite:
+async def _served_and_guarded(db: AsyncSession, ctx: Principal, agent: Agent) -> EvalSuite:
     """Production serves the agent's published version, guarded by a suite that
     watches what the agent reads."""
     environment = await agent_environment_repo.create(
@@ -348,7 +349,7 @@ async def test_a_change_to_who_may_see_a_file_queues_no_suite(db):
 
 async def _committed_proposal(
     factory: async_sessionmaker[AsyncSession],
-) -> tuple[AuthContext, uuid.UUID, uuid.UUID]:
+) -> tuple[Principal, uuid.UUID, uuid.UUID]:
     """An owner, a file and a pending proposal for it, committed for other sessions to see."""
     async with factory() as setup:
         user = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x")
@@ -383,7 +384,17 @@ async def _committed_proposal(
         )
         setup.add(proposal)
         await setup.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return ctx, file.id, proposal.id
 
 
@@ -430,7 +441,7 @@ async def test_of_an_apply_and_a_discard_made_at_once_exactly_one_wins(engine: A
         assert (stored.status, written.content) == ("applied", "Returns take 30 days.")
 
 
-async def _opened(db: AsyncSession, *, content: str) -> tuple[AuthContext, Agent, Skill]:
+async def _opened(db: AsyncSession, *, content: str) -> tuple[Principal, Agent, Skill]:
     """A skill a rated run opened, bound by the agent's published version."""
     ctx, agent, run = await _setup(db)
     skill = Skill(

@@ -50,14 +50,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients.redis import RedisClient
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import OpenAICodexSecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.session import get_db_context
 from app.repositories import organization_secret_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import Action, AuthorizationService, SecretTarget
+from app.services.authz.types import Principal
 from app.services.organization_secret import OrganizationSecretService
 
 logger = logging.getLogger(__name__)
@@ -67,13 +68,13 @@ PURPOSE = "openai_codex"
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -172,9 +173,10 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
         async with get_db_context() as db:
             from app.services.authz import PrincipalService
 
-            ctx = await PrincipalService(db).for_member(
+            principal = await PrincipalService(db).for_member(
                 organization_id=self.organization_id, user_id=user_id
             )
+            ctx = None if principal is None else principal
             if ctx is None:
                 return False
             secret = await organization_secret_repo.get(
@@ -293,7 +295,7 @@ class OpenAICodexService:
         self.db = db
         self.redis = redis
 
-    async def start_sign_in(self, ctx: AuthContext) -> str:
+    async def start_sign_in(self, ctx: Principal) -> str:
         """Begin a sign-in and return the address to send the person to.
 
         The verifier stays here, bound to whoever started it: the address pasted
@@ -313,7 +315,7 @@ class OpenAICodexService:
         )
         return flow.authorization_url()
 
-    async def start_device_sign_in(self, ctx: AuthContext) -> DeviceSignIn:
+    async def start_device_sign_in(self, ctx: Principal) -> DeviceSignIn:
         """Ask ChatGPT for a device code, bound to whoever asked for it."""
         try:
             response = await _device_call("usercode", {"client_id": _PUBLIC_CLIENT_ID})
@@ -342,7 +344,7 @@ class OpenAICodexService:
             state, offer.user_code, DEVICE_VERIFICATION_URL, max(1, min(offer.interval, 30))
         )
 
-    async def _pending_device(self, ctx: AuthContext, state: str) -> dict[str, str | None]:
+    async def _pending_device(self, ctx: Principal, state: str) -> dict[str, str | None]:
         raw = await self.redis.get(_DEVICE_KEY.format(state=state))
         pending = json.loads(raw) if raw is not None else None
         if (
@@ -355,7 +357,7 @@ class OpenAICodexService:
             )
         return pending
 
-    async def poll_device_sign_in(self, ctx: AuthContext, state: str) -> bool:
+    async def poll_device_sign_in(self, ctx: Principal, state: str) -> bool:
         """Whether ChatGPT approved the code; an approval is sealed until it is redeemed.
 
         Raises:
@@ -406,7 +408,7 @@ class OpenAICodexService:
         )
         return True
 
-    async def _redeem_device(self, ctx: AuthContext, state: str) -> OpenAICodexSecret:
+    async def _redeem_device(self, ctx: Principal, state: str) -> OpenAICodexSecret:
         pending = await self._pending_device(ctx, state)
         sealed = pending.get("sealed")
         if sealed is None:
@@ -424,13 +426,13 @@ class OpenAICodexService:
         return value
 
     async def finish_personal_sign_in(
-        self, ctx: AuthContext, callback_url: str | None, device_state: str | None = None
+        self, ctx: Principal, callback_url: str | None, device_state: str | None = None
     ) -> OpenAICodexSecret:
         """Redeem a fresh owner-bound grant for storage under that person's vault scope."""
         return await self._finish(ctx, callback_url, device_state)
 
     async def _finish(
-        self, ctx: AuthContext, callback_url: str | None, device_state: str | None
+        self, ctx: Principal, callback_url: str | None, device_state: str | None
     ) -> OpenAICodexSecret:
         if device_state is not None:
             return await self._redeem_device(ctx, device_state)
@@ -438,7 +440,7 @@ class OpenAICodexService:
             raise refused_field("callback_url", "Paste the address or use a device code")
         return await self._finish_sign_in(ctx, callback_url)
 
-    async def _finish_sign_in(self, ctx: AuthContext, callback_url: str) -> OpenAICodexSecret:
+    async def _finish_sign_in(self, ctx: Principal, callback_url: str) -> OpenAICodexSecret:
         """Exchange the pasted code for a token pair.
 
         The pending sign-in is consumed before the exchange, so an address works
@@ -481,7 +483,7 @@ class OpenAICodexService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         callback_url: str | None,
         name: str,
@@ -502,7 +504,7 @@ class OpenAICodexService:
 
     async def reconnect(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         secret_id: UUID,
         *,
         callback_url: str | None,

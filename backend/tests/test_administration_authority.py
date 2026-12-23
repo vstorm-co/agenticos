@@ -10,17 +10,27 @@ from starlette.requests import Request
 
 from app.api.deps import require_deployment_mcp_scope
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.schemas.oauth_server import OAuthConsentApprove
 from app.services.api_key import KeyCaller
 from app.services.approvals import ApprovalService, may_approve
 from app.services.assistant import AssistantService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 ID = UUID("00000000-0000-4000-8000-000000000001")
-CTX = AuthContext(user_id=ID, organization_id=ID, role="owner")
+CTX = Principal(
+    user_id=ID,
+    organization_id=ID,
+    active_member_role="owner",
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 def test_global_consent_is_a_separate_strict_boolean_not_an_org_permission() -> None:
@@ -52,7 +62,7 @@ async def test_global_scope_guard_requires_both_external_consent_and_live_app_au
     caller = KeyCaller(
         user=user,
         organization=organization,
-        context=replace(CTX, is_app_admin=effective),
+        context=replace(CTX, account_is_app_admin=effective),
         api_key_id=ID,
         prefix="aos_test",
         surface=surface,
@@ -80,10 +90,10 @@ async def test_assistant_configuration_is_read_only_and_requires_org_settings() 
         new=AsyncMock(return_value=MagicMock(agent_id=ID, enabled=False, greeting="Welcome")),
     ) as read:
         result = await service.configuration(CTX)
-        assert result.installed and result.enabled is False and result.agent_id == ID
+        assert result.installed and result.enabled is False and (result.agent_id == ID)
         read.assert_awaited_once()
     with pytest.raises(AuthorizationError):
-        await service.configuration(replace(CTX, role="viewer"))
+        await service.configuration(replace(CTX, active_member_role="viewer"))
 
 
 @pytest.mark.parametrize("approved,app_admin", [(True, False), (True, True), (False, False)])
@@ -110,17 +120,19 @@ async def test_org_approvers_cannot_answer_global_changes_or_remember_them(
         patch(
             "app.services.approvals.voice_call_repo.is_live_run", new=AsyncMock(return_value=False)
         ),
-        # The administrator's own run: a platform call is approved only by its person.
         patch(
             "app.services.approvals.agent_run_repo.get_run",
             new=AsyncMock(return_value=MagicMock(user_id=CTX.user_id)),
         ),
         patch.object(service, "hidden_fields", new=AsyncMock(return_value=frozenset())),
     ):
-        expected = AuthorizationError if approved and not app_admin else BadRequestError
+        expected = AuthorizationError if approved and (not app_admin) else BadRequestError
         with pytest.raises(expected):
             await service.decide(
-                replace(CTX, is_app_admin=app_admin), ID, approved=approved, remember_scope="agent"
+                replace(CTX, account_is_app_admin=app_admin),
+                ID,
+                approved=approved,
+                remember_scope="agent",
             )
 
 
@@ -128,7 +140,7 @@ async def test_org_approvers_cannot_answer_global_changes_or_remember_them(
 def test_deployment_approval_flags_require_the_runs_application_administrator(
     app_admin: bool,
 ) -> None:
-    ctx = replace(CTX, is_app_admin=app_admin)
+    ctx = replace(CTX, account_is_app_admin=app_admin)
     assert (
         may_approve(
             ctx,

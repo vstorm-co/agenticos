@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.field_errors import field_details
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_run import (
     NodeRun,
@@ -51,7 +51,7 @@ from app.services.approval_policy import (
 from app.services.approval_policy import (
     personal_session as _is_personal_session,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.workflow_execution import dispatch_queue
 from app.services.workflow_execution.approval_audience import (
     group_approvers,
@@ -114,7 +114,7 @@ class WorkflowApprovalService:
 
     async def queue(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         statuses: list[WorkflowApprovalStatus],
         skip: int = 0,
@@ -167,7 +167,7 @@ class WorkflowApprovalService:
         ]
         return WorkflowApprovalList(items=items, total=total)
 
-    async def _eligible(self, ctx: AuthContext, approval: WorkflowApproval) -> bool:
+    async def _eligible(self, ctx: Principal, approval: WorkflowApproval) -> bool:
         named_users = {str(user_id) for user_id in approval.approver_user_ids}
         groups = [UUID(group_id) for group_id in approval.approver_group_ids or []]
         named_via_groups: set[str] = set()
@@ -188,7 +188,7 @@ class WorkflowApprovalService:
 
     async def decide(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         approval_id: UUID,
         *,
         approved: bool,

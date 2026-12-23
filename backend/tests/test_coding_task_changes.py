@@ -30,14 +30,13 @@ from app.agents.capabilities.coding_agent import _changes
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.coding_task_change import ChangeSet
 from app.services import coding_task_changes as service_module
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.coding_task_changes import CodingTaskChangeService
 
 pytestmark = pytest.mark.anyio
-
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
@@ -87,7 +86,7 @@ class TestTheSnapshot:
                 if oversized_file:
                     path.write_bytes(b"\x00" * (2 * 1024 * 1024 + 1))
                 else:
-                    path.chmod(0o755)
+                    path.chmod(493)
 
         changes = await _task(project, edit)
         assert changes is not None and len(changes.files) == count
@@ -97,13 +96,13 @@ class TestTheSnapshot:
     async def test_a_task_that_edits_two_files_shows_exactly_those_two(
         self, project: Path, store_root: Path
     ) -> None:
+
         def edit(root: Path) -> None:
             (root / "src" / "app.py").write_text("def total(a, b):\n    return a + b\n")
             (root / "README.md").write_text("# Demo\n\nAdds numbers.\n")
 
         changes = await _task(project, edit)
-
-        assert changes is not None and not changes.truncated
+        assert changes is not None and (not changes.truncated)
         assert [(entry.path, entry.status) for entry in changes.files] == [
             ("README.md", "modified"),
             ("src/app.py", "modified"),
@@ -113,7 +112,6 @@ class TestTheSnapshot:
         assert app_py.patch is not None
         assert app_py.patch.startswith("diff --git a/src/app.py b/src/app.py\n")
         assert "-    return a - b\n+    return a + b\n" in app_py.patch
-        # The store is gone once the diff is read.
         assert list(store_root.iterdir()) == []
 
     async def test_a_task_that_changes_nothing_has_no_files(
@@ -125,6 +123,7 @@ class TestTheSnapshot:
     async def test_new_deleted_renamed_and_binary_files_are_named(
         self, project: Path, store_root: Path
     ) -> None:
+
         def edit(root: Path) -> None:
             (root / "notes.txt").unlink()
             (root / "src" / "app.py").rename(root / "src" / "maths.py")
@@ -132,7 +131,6 @@ class TestTheSnapshot:
             (root / "CHANGES.md").write_text("one\ntwo\n")
 
         changes = await _task(project, edit)
-
         assert changes is not None
         by_path = {entry.path: entry for entry in changes.files}
         assert by_path["notes.txt"].status == "deleted"
@@ -160,7 +158,6 @@ class TestTheSnapshot:
             (root / ".agenticos" / "coding-agent" / "t.jsonl").write_text("{}\n")
 
         changes = await _task(project, edit)
-
         assert changes is not None
         assert [entry.path for entry in changes.files] == ["clone/lib.py"]
 
@@ -184,7 +181,6 @@ class TestTheSnapshot:
                 large.write_text("small now\n")
 
         changes = await _task(project, edit)
-
         assert changes is not None
         assert "small.txt" in {entry.path for entry in changes.files}
         assert changes.revert_patch is None
@@ -194,6 +190,7 @@ class TestTheSnapshot:
     async def test_an_unsupported_file_type_cannot_be_silently_excluded_from_undo(
         self, project: Path, store_root: Path
     ) -> None:
+
         def edit(root: Path) -> None:
             (root / "small.txt").write_text("fits\n")
             os.mkfifo(root / "pipe")
@@ -214,7 +211,7 @@ class TestTheSnapshot:
 
         def edit(root: Path) -> None:
             (root / "small.txt").write_text("fits\n")
-            hidden.chmod(0o600)
+            hidden.chmod(384)
             hidden.write_text("after\n")
             if when == "after":
                 hidden.chmod(0)
@@ -226,7 +223,7 @@ class TestTheSnapshot:
             changes = await _changes.finish(ctx, baseline) if baseline is not None else None
             assert changes is None or changes.revert_patch is None
         finally:
-            hidden.chmod(0o600)
+            hidden.chmod(384)
 
     @pytest.mark.security
     async def test_an_unreadable_directory_cannot_hide_changes_from_undo(
@@ -239,7 +236,7 @@ class TestTheSnapshot:
 
         def edit(root: Path) -> None:
             (root / "small.txt").write_text("fits\n")
-            hidden.chmod(0o700)
+            hidden.chmod(448)
             (hidden / "file.txt").unlink()
 
         try:
@@ -249,7 +246,7 @@ class TestTheSnapshot:
             changes = await _changes.finish(ctx, baseline) if baseline is not None else None
             assert changes is None or changes.revert_patch is None
         finally:
-            hidden.chmod(0o700)
+            hidden.chmod(448)
 
 
 @needs_git
@@ -265,8 +262,7 @@ class TestWhatTheSnapshotSurvives:
             (root / "src" / "app.py").write_text("def total(a, b):\n    return a + b\n")
 
         changes = await _task(project, edit)
-
-        assert changes is not None and not changes.truncated
+        assert changes is not None and (not changes.truncated)
         readme, app_py = changes.files
         assert readme.path == "README.md" and readme.patch is not None
         assert readme.patch.count("diff --git ") == 2
@@ -276,12 +272,12 @@ class TestWhatTheSnapshotSurvives:
     async def test_content_cannot_open_a_section_of_its_own(
         self, project: Path, store_root: Path
     ) -> None:
+
         def edit(root: Path) -> None:
             (root / "a.txt").write_text("x\x0cdiff --git a/evil b/evil\nmore\n")
             (root / "src" / "app.py").write_text("def total(a, b):\n    return a + b\n")
 
         changes = await _task(project, edit)
-
         assert changes is not None
         a_txt, app_py = changes.files
         assert a_txt.patch is not None
@@ -309,14 +305,12 @@ class TestWhatTheSnapshotSurvives:
 
         def edit(root: Path) -> None:
             for name in ("one.txt", "two.txt"):
-                lines = "".join(f"{name} line {index}\n" for index in range(12_000))
+                lines = "".join(f"{name} line {index}\n" for index in range(12000))
                 (root / name).write_text(lines)
 
         changes = await _task(project, edit)
-
         assert changes is not None and changes.truncated
         first, second = changes.files
-        # About 240 KB each: the first whole, the second cut where the ceiling fell.
         assert not first.truncated
         assert second.truncated and second.patch is not None
         assert second.patch.endswith(_changes.TRUNCATED_MARKER)
@@ -329,7 +323,6 @@ class TestWhatTheSnapshotSurvives:
         baseline = await _changes.begin(ctx)
         assert baseline is not None
         gone = _changes.Baseline(store=baseline.store, tree="f" * 40)
-
         assert await _changes.finish(ctx, gone) is None
 
     @pytest.mark.skipif(
@@ -352,7 +345,7 @@ class TestWhatTheSnapshotSurvives:
                 project, lambda root: (root / "README.md").write_text("# Changed\n")
             )
         finally:
-            secret.chmod(0o600)
+            secret.chmod(384)
         assert changes is not None
         assert [entry.path for entry in changes.files] == ["README.md"]
 
@@ -362,16 +355,19 @@ _SHA = "0" * 40
 
 def _raw(status: str, *paths: str) -> str:
     """One `--raw -z` record: the metadata field, then its path or paths."""
-    return f":100644 100644 {_SHA} {_SHA} {status}\0" + "".join(f"{path}\0" for path in paths)
+    return f":100644 100644 {_SHA} {_SHA} {status}\x00" + "".join(f"{path}\x00" for path in paths)
 
 
 def _halves(listing: str) -> tuple[str, str]:
     """A listing written as git's `--raw` records followed by its `--numstat` ones, split in two."""
-    fields = listing.split("\0")
+    fields = listing.split("\x00")
     position = 0
     while position < len(fields) and fields[position].startswith(":"):
         position += 3 if fields[position].rsplit(" ", 1)[-1][:1] in "RC" else 2
-    return "".join(f"{field}\0" for field in fields[:position]), "\0".join(fields[position:])
+    return (
+        "".join(f"{field}\x00" for field in fields[:position]),
+        "\x00".join(fields[position:]),
+    )
 
 
 def _finish_output(listing: str, patch: str | bytes, *, size: int | None = None) -> str:
@@ -379,37 +375,29 @@ def _finish_output(listing: str, patch: str | bytes, *, size: int | None = None)
     raw, counts = (half.encode() for half in _halves(listing))
     patched = patch.encode() if isinstance(patch, str) else patch
     cap = _changes.MAX_LIST_BYTES
-    # `size` stands for bytes git wrote that the sandbox decoded into `patch` as given.
     kept = patched[: _changes.MAX_PATCH_BYTES] if size is None else patched
     written = min(len(patched), _changes.MAX_PATCH_BYTES + 1) if size is None else size
     files = listing.count(":100644 ")
-    return (
-        f"{len(raw)}\n{len(counts)}\n{written}\n{files}\n"
-        f"{base64.b64encode(raw[:cap]).decode()}\n{base64.b64encode(counts[:cap]).decode()}\n"
-        f"{base64.b64encode(kept).decode()}"
-    )
+    return f"{len(raw)}\n{len(counts)}\n{written}\n{files}\n{base64.b64encode(raw[:cap]).decode()}\n{base64.b64encode(counts[:cap]).decode()}\n{base64.b64encode(kept).decode()}"
 
 
 def _patch(path: str, lines: int) -> str:
     body = "".join(f"+line {index}\n" for index in range(lines))
-    return (
-        f"diff --git a/{path} b/{path}\nnew file mode 100644\n"
-        f"--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{lines} @@\n{body}"
-    )
+    return f"diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{lines} @@\n{body}"
 
 
 class TestTheBounds:
     @pytest.mark.security
     @pytest.mark.parametrize("bounds", ["invalid", "1\n1"])
     def test_untrusted_snapshot_bounds_must_be_one_flag(self, bounds: str) -> None:
-        output = _finish_output(_raw("A", "new.txt") + "1\t0\tnew.txt\0", _patch("new.txt", 1))
+        output = _finish_output(_raw("A", "new.txt") + "1\t0\tnew.txt\x00", _patch("new.txt", 1))
         assert _changes.parse(output + "\n" + bounds) is None
 
     def test_a_snapshot_cannot_supply_invalid_base64_or_object_ids(self) -> None:
         assert _changes.parse("0\n0\n0\n0\n\n\n!") is None
-        listing = _raw("M", "a.txt").replace(_SHA, "x" * 40, 1) + "1\t1\ta.txt\0"
+        listing = _raw("M", "a.txt").replace(_SHA, "x" * 40, 1) + "1\t1\ta.txt\x00"
         assert _changes.parse(_finish_output(listing, _patch("a.txt", 1))) is None
-        malformed = ":bad-metadata\0a.txt\0" + "1\t1\ta.txt\0"
+        malformed = ":bad-metadata\x00a.txt\x00" + "1\t1\ta.txt\x00"
         assert _changes.parse(_finish_output(malformed, _patch("a.txt", 1))) is None
 
     def test_a_patch_past_its_ceiling_is_cut_at_a_line_and_says_so(
@@ -421,17 +409,15 @@ class TestTheBounds:
             _raw("A", "a.txt")
             + _raw("A", "b.txt")
             + _raw("A", "c.txt")
-            + "5\t0\ta.txt\0"
-            + "50\t0\tb.txt\0"
-            + "5\t0\tc.txt\0",
+            + "5\t0\ta.txt\x00"
+            + "50\t0\tb.txt\x00"
+            + "5\t0\tc.txt\x00",
             patch,
         )
-
         changes = _changes.parse(output)
-
         assert changes is not None and changes.truncated
         first, second, third = changes.files
-        assert first.patch == _patch("a.txt", 5) and not first.truncated
+        assert first.patch == _patch("a.txt", 5) and (not first.truncated)
         assert second.truncated and second.patch is not None
         assert second.patch.endswith("\n" + _changes.TRUNCATED_MARKER)
         assert (third.patch, third.additions) == (None, 5)
@@ -442,18 +428,15 @@ class TestTheBounds:
         """The sandbox hands back U+FFFD for each byte it cannot decode - three
         bytes for one. The cut is the size git wrote, not the size of that text."""
         monkeypatch.setattr(_changes, "MAX_PATCH_BYTES", 300)
-        latin = "diff --git a/l.txt b/l.txt\n@@ -0,0 +1 @@\n+" + "\ufffd" * 150 + "\n"
+        latin = "diff --git a/l.txt b/l.txt\n@@ -0,0 +1 @@\n+" + "�" * 150 + "\n"
         small = _patch("z.txt", 1)
-        listing = _raw("A", "l.txt") + _raw("A", "z.txt") + "1\t0\tl.txt\0" + "1\t0\tz.txt\0"
-        # 150 raw bytes of Latin-1 - well under the ceiling, as git wrote them.
+        listing = _raw("A", "l.txt") + _raw("A", "z.txt") + "1\t0\tl.txt\x00" + "1\t0\tz.txt\x00"
         raw_size = len(latin.encode()) - 150 * 2 + len(small.encode())
         output = _finish_output(
-            listing, (latin + small).replace("\ufffd", "\xff").encode("latin-1"), size=raw_size
+            listing, (latin + small).replace("�", "ÿ").encode("latin-1"), size=raw_size
         )
-
         changes = _changes.parse(output)
-
-        assert changes is not None and not changes.truncated
+        assert changes is not None and (not changes.truncated)
         assert [entry.patch for entry in changes.files] == [latin, small]
 
     def test_files_past_the_ceiling_are_counted_not_listed(
@@ -461,16 +444,13 @@ class TestTheBounds:
     ) -> None:
         monkeypatch.setattr(_changes, "MAX_FILES", 1)
         output = _finish_output(
-            _raw("M", "a.txt") + _raw("M", "b.txt") + "1\t1\ta.txt\0" + "2\t0\tb.txt\0",
-            "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+A\n"
-            "diff --git a/b.txt b/b.txt\n@@ -1 +1,2 @@\n b\n+c\n",
+            _raw("M", "a.txt") + _raw("M", "b.txt") + "1\t1\ta.txt\x00" + "2\t0\tb.txt\x00",
+            "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+A\ndiff --git a/b.txt b/b.txt\n@@ -1 +1,2 @@\n b\n+c\n",
         )
-
         changes = _changes.parse(output)
-
         assert changes is not None
         assert [entry.path for entry in changes.files] == ["a.txt"]
-        assert changes.files[0].patch is not None and not changes.files[0].truncated
+        assert changes.files[0].patch is not None and (not changes.files[0].truncated)
         assert (changes.omitted, changes.truncated) == (1, True)
 
     def test_a_list_too_long_to_read_back_still_lists_its_first_files(
@@ -480,11 +460,9 @@ class TestTheBounds:
         monkeypatch.setattr(_changes, "MAX_LIST_BYTES", 140)
         names = ["src/main.rs", *(f"target/f{index}.o" for index in range(5))]
         listing = "".join(_raw("M", name) for name in names)
-        listing += "".join(f"1\t1\t{name}\0" for name in names)
+        listing += "".join(f"1\t1\t{name}\x00" for name in names)
         patch = "".join(f"diff --git a/{name} b/{name}\n-a\n+b\n" for name in names)
-
         changes = _changes.parse(_finish_output(listing, patch))
-
         assert changes is not None and changes.truncated
         assert changes.files[0].path == "src/main.rs"
         assert changes.files[0].patch == "diff --git a/src/main.rs b/src/main.rs\n-a\n+b\n"
@@ -492,7 +470,6 @@ class TestTheBounds:
 
     def test_a_record_the_list_cut_part_way_is_left_out_not_misread(self) -> None:
         meta = f":100644 100644 {_SHA} {_SHA} M"
-        # A record whose path the cut fell before, and a file whose counts it fell before.
         assert _changes._entries([meta], [], complete=False) == []
         assert _changes._entries([meta], [], complete=True) is None
         listed = _changes._entries([meta, "a.txt", meta, "b.txt"], ["1\t1\ta.txt"], complete=False)
@@ -502,10 +479,8 @@ class TestTheBounds:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(_changes, "MAX_PATCH_BYTES", 120)
-        output = _finish_output(_raw("A", "big.txt") + "40\t0\tbig.txt\0", _patch("big.txt", 40))
-
+        output = _finish_output(_raw("A", "big.txt") + "40\t0\tbig.txt\x00", _patch("big.txt", 40))
         changes = _changes.parse(output)
-
         assert changes is not None and changes.files[0].truncated
         assert changes.truncated
 
@@ -514,37 +489,26 @@ class TestTheBounds:
     ) -> None:
         """Whatever the task left running in the sandbox can write into the script's output."""
         monkeypatch.setattr(_changes, "MAX_PATCH_BYTES", 100)
-        listing = _raw("A", "a.txt") + "500\t0\ta.txt\0"
+        listing = _raw("A", "a.txt") + "500\t0\ta.txt\x00"
         raw, counts = (half.encode() for half in _halves(listing))
         forged = (
-            f"{len(raw)}\n{len(counts)}\n10\n1\n"
-            f"{base64.b64encode(raw).decode()}\n{base64.b64encode(counts).decode()}\n"
+            f"{len(raw)}\n{len(counts)}\n10\n1\n{base64.b64encode(raw).decode()}\n{base64.b64encode(counts).decode()}\n"
             + base64.b64encode(_patch("a.txt", 500).encode()).decode()
         )
-
         changes = _changes.parse(forged)
-
         assert changes is None
 
     def test_a_count_no_column_holds_is_clamped(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(_changes, "MAX_LIST_BYTES", 10)
-        listing = _raw("M", "a.txt") + "1\t1\ta.txt\0"
+        listing = _raw("M", "a.txt") + "1\t1\ta.txt\x00"
         raw, counts = (half.encode() for half in _halves(listing))
-        forged = (
-            f"{len(raw)}\n{len(counts)}\n0\n999999999999999\n"
-            f"{base64.b64encode(raw[:10]).decode()}\n{base64.b64encode(counts[:10]).decode()}\n"
-        )
-
+        forged = f"{len(raw)}\n{len(counts)}\n0\n999999999999999\n{base64.b64encode(raw[:10]).decode()}\n{base64.b64encode(counts[:10]).decode()}\n"
         changes = _changes.parse(forged)
-
         assert changes is not None and changes.omitted == _changes.MAX_COUNT
 
     @pytest.mark.parametrize(
         "forged",
-        [
-            "9" * 5000 + "\n0\n0\n0\n\n\n",
-            "0\n0\n0\n0\n" + "A" * 1_000_000 + "\n\n",
-        ],
+        ["9" * 5000 + "\n0\n0\n0\n\n\n", "0\n0\n0\n0\n" + "A" * 1000000 + "\n\n"],
         ids=["a-size-no-wc-prints", "a-list-longer-than-head-sends"],
     )
     def test_output_no_honest_script_prints_is_none(
@@ -557,15 +521,12 @@ class TestTheBounds:
         output = _finish_output(
             _raw("R090", "old.py", "new.py")
             + _raw("D", "gone.bin")
-            + "3\t1\t\0old.py\0new.py\0"
-            + "-\t-\tgone.bin\0",
-            "diff --git a/old.py b/new.py\nsimilarity index 90%\n"
-            "diff --git a/gone.bin b/gone.bin\nBinary files a/gone.bin and /dev/null differ\n",
+            + "3\t1\t\x00old.py\x00new.py\x00"
+            + "-\t-\tgone.bin\x00",
+            "diff --git a/old.py b/new.py\nsimilarity index 90%\ndiff --git a/gone.bin b/gone.bin\nBinary files a/gone.bin and /dev/null differ\n",
         )
-
         changes = _changes.parse(output)
-
-        assert changes is not None and not changes.truncated
+        assert changes is not None and (not changes.truncated)
         renamed, gone = changes.files
         assert (renamed.path, renamed.old_path, renamed.additions, renamed.deletions) == (
             "new.py",
@@ -579,12 +540,10 @@ class TestTheBounds:
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
         output = _finish_output(
-            _raw("M", "a.txt") + "1\t1\ta.txt\0",
+            _raw("M", "a.txt") + "1\t1\ta.txt\x00",
             "diff --git a/a.txt b/a.txt\n-a\n+A\ndiff --git a/b.txt b/b.txt\n-b\n+B\n",
         )
-
         changes = _changes.parse(output)
-
         assert changes is not None and changes.truncated
         assert changes.files[0].patch is None
         assert "did not line up" in caplog.text
@@ -595,8 +554,8 @@ class TestTheBounds:
             "x\n0\n0\n0\n\n\n",
             "0\n0\n0\n0\nnot base64!\n\n",
             "0\n0\n0\n0\n\n",
-            "17\n0\n0\n0\n" + base64.b64encode(b"not a raw record\0").decode() + "\n\n",
-            _finish_output(":100644 100644 a b M\0", ""),
+            "17\n0\n0\n0\n" + base64.b64encode(b"not a raw record\x00").decode() + "\n\n",
+            _finish_output(":100644 100644 a b M\x00", ""),
             _finish_output(_raw("M", "a.txt"), ""),
         ],
         ids=[
@@ -642,7 +601,6 @@ class TestWhenItCannotBeTaken:
         )
         assert await _changes.begin(_ctx(shell)) is None
         assert "could not be snapshotted (exit 1)" in caplog.text
-        # The sandbox writes stderr, and a task can make git print the workspace.
         assert "hunter2" not in caplog.text
         assert shell.ran[-1] == _changes.DISCARD
 
@@ -697,7 +655,17 @@ class TestWhenItCannotBeTaken:
         assert "was not removed" in caplog.text
 
 
-CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="viewer",
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 class TestReadingIt:
@@ -721,9 +689,7 @@ class TestReadingIt:
         change = SimpleNamespace(conversation_id=uuid4())
         repo.get_in_organization.return_value = change
         change_id = uuid4()
-
         assert await CodingTaskChangeService(MagicMock()).get(CTX, change_id) is change
-
         assert repo.get_in_organization.await_args.args[1:] == (change_id,)
         assert repo.get_in_organization.await_args.kwargs == {
             "organization_id": CTX.organization_id
@@ -745,7 +711,6 @@ class TestReadingIt:
         with pytest.raises(NotFoundError) as refused:
             await CodingTaskChangeService(MagicMock()).get(CTX, change_id)
         conversations.get_conversation.assert_not_awaited()
-        # The id itself: the handler encodes `details` as response models are.
         assert refused.value.details == {"change_id": change_id}
 
     @pytest.mark.security
@@ -756,7 +721,6 @@ class TestReadingIt:
         conversations.get_conversation.side_effect = NotFoundError(message="Conversation not found")
         with pytest.raises(NotFoundError) as refused:
             await CodingTaskChangeService(MagicMock()).get(CTX, uuid4())
-        # The change set's own refusal: nothing says a conversation is behind it.
         assert refused.value.message == "Change set not found"
 
     @pytest.mark.security
@@ -764,7 +728,17 @@ class TestReadingIt:
         self, repo: AsyncMock, conversations: AsyncMock
     ) -> None:
         """With no `user_id` the conversation check asks nothing at all."""
-        nobody = AuthContext(user_id=None, organization_id=CTX.organization_id, role="viewer")
+        nobody = Principal(
+            user_id=None,
+            organization_id=CTX.organization_id,
+            active_member_role="viewer",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         with pytest.raises(NotFoundError):
             await CodingTaskChangeService(MagicMock()).get(nobody, uuid4())
         repo.get_in_organization.assert_not_awaited()
@@ -772,12 +746,11 @@ class TestReadingIt:
     async def test_recording_keeps_each_file_with_its_patch(self, repo: AsyncMock) -> None:
         changes = _changes.parse(
             _finish_output(
-                _raw("M", "a.txt") + "1\t1\ta.txt\0", "diff --git a/a.txt b/a.txt\n-a\n+A\n"
+                _raw("M", "a.txt") + "1\t1\ta.txt\x00", "diff --git a/a.txt b/a.txt\n-a\n+A\n"
             )
         )
         assert changes is not None
-        organization, conversation = uuid4(), uuid4()
-
+        organization, conversation = (uuid4(), uuid4())
         await CodingTaskChangeService(MagicMock()).record(
             changes,
             organization_id=organization,
@@ -785,7 +758,6 @@ class TestReadingIt:
             tool_call_id="call-1",
             harness="claude_code",
         )
-
         kwargs = repo.create.await_args.kwargs
         assert kwargs["files"][0]["patch"] == "diff --git a/a.txt b/a.txt\n-a\n+A\n"
         assert (kwargs["organization_id"], kwargs["conversation_id"]) == (

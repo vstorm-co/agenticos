@@ -88,7 +88,7 @@ from app.core.exceptions import (
 from app.core.field_errors import refused_field
 from app.core.mail_credential import ImapCredential
 from app.core.odoo_credential import OdooCredential
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.sanitize import UrlRefusedError
 from app.core.secret_kinds import (
     GithubAppSecret,
@@ -122,6 +122,7 @@ from app.schemas.resource_usage import AgentUsage
 from app.services import portal_catalog, portals
 from app.services.access import MCP_CONNECTION
 from app.services.authz import Action, AuthorizationService, McpConnectionTarget, PrincipalService
+from app.services.authz.types import Principal
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
 from app.services.mcp_catalog import get_entry
@@ -544,7 +545,7 @@ GRANT_REVOKED = (
 
 
 async def _mcp_authorized(db, ctx, connection) -> bool:
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal,
         Action.MCP_MANAGE,
@@ -985,7 +986,7 @@ class McpConnectionService:
         return setup_for(provider, write=write)
 
     async def integration_setup_for(
-        self, ctx: AuthContext, provider: str, *, write: bool = False
+        self, ctx: Principal, provider: str, *, write: bool = False
     ) -> IntegrationSetup:
         """Report the organization's OAuth prerequisite without opening or listing secrets.
 
@@ -1256,7 +1257,7 @@ class McpConnectionService:
         await record_reachability(self.db, db_connection, reachable=error is None)
         return db_connection, tools, error
 
-    async def probe_sign_in(self, url: str, ctx: AuthContext | None = None) -> McpSignInProbeResult:
+    async def probe_sign_in(self, url: str, ctx: Principal | None = None) -> McpSignInProbeResult:
         """Whether a server added by its address lets people sign in with OAuth (#2073).
 
         The discovery `oauth_start` runs before it registers anything - RFC 9728
@@ -1290,7 +1291,7 @@ class McpConnectionService:
         )
 
     async def _refuse_an_unnamed_second_org_account(
-        self, ctx: AuthContext, *, catalog_key: str, name: str, label: str | None
+        self, ctx: Principal, *, catalog_key: str, name: str, label: str | None
     ) -> None:
         """`_refuse_an_unnamed_second_account`, for the organization's own accounts."""
         first = await mcp_connection_repo.get_org_scoped_by_catalog_key(
@@ -1300,7 +1301,7 @@ class McpConnectionService:
 
     async def oauth_start_for_org(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         name: str,
         url: str,
@@ -1381,7 +1382,7 @@ class McpConnectionService:
         self,
         *,
         user_id: UUID,
-        ctx: AuthContext | None = None,
+        ctx: Principal | None = None,
         name: str,
         url: str,
         catalog_key: str | None = None,
@@ -1449,7 +1450,7 @@ class McpConnectionService:
         existing: McpConnection | None,
         vault_scope: VaultScope,
         create: Callable[..., Awaitable[McpConnection]],
-        ctx: AuthContext | None = None,
+        ctx: Principal | None = None,
         client_id: str | None = None,
         client_secret: SecretStr | None = None,
     ) -> str:
@@ -1613,7 +1614,7 @@ class McpConnectionService:
                 ),
             )
 
-    async def oauth_start_for_org_github(self, ctx: AuthContext, *, portal_key: str) -> str:
+    async def oauth_start_for_org_github(self, ctx: Principal, *, portal_key: str) -> str:
         """Begin the GitHub OAuth App flow for a trigger portal, using the org's creds.
 
         Unlike :meth:`oauth_start_for_org`, which discovers an authorization server
@@ -1881,7 +1882,7 @@ class McpConnectionService:
             },
         )
 
-    async def oauth_start_for_polled_portal(self, ctx: AuthContext, *, portal_key: str) -> str:
+    async def oauth_start_for_polled_portal(self, ctx: Principal, *, portal_key: str) -> str:
         """Begin the consent flow for a portal this platform *reads* rather than
         registers a webhook at.
 
@@ -2014,7 +2015,7 @@ class McpConnectionService:
             installation_id=grant.portal_account_id or "",
         )
 
-    async def connect_github_app(self, ctx: AuthContext, *, installation_id: str) -> McpConnection:
+    async def connect_github_app(self, ctx: Principal, *, installation_id: str) -> McpConnection:
         """Record which GitHub App installation this organization's triggers belong to.
 
         The one portal here with no OAuth dance, because an App has none: somebody
@@ -2119,7 +2120,7 @@ class McpConnectionService:
 
     async def _reconnect_account(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         connection_id: UUID | None,
         *,
         provider: str,
@@ -2163,7 +2164,7 @@ class McpConnectionService:
 
     async def account_start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         for_organization: bool,
         browser_nonce: str,
@@ -2406,7 +2407,7 @@ class McpConnectionService:
 
     async def connect_application_account(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         provider: str,
         secret_id: UUID,
@@ -2603,7 +2604,7 @@ class McpConnectionService:
 
     async def connect_imap_account(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         credential: ImapCredential,
         label: str,
@@ -2721,7 +2722,7 @@ class McpConnectionService:
 
     async def connect_odoo_account(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         credential: OdooCredential,
         label: str,
@@ -2840,7 +2841,7 @@ class McpConnectionService:
 
     async def connect_slack_token(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         token: SecretStr,
         label: str,
@@ -2951,7 +2952,7 @@ class McpConnectionService:
         return await self._record_native_connection(ctx, saved)
 
     async def _record_native_connection(
-        self, ctx: AuthContext, account: McpConnection
+        self, ctx: Principal, account: McpConnection
     ) -> McpConnection:
         if account.scope == "org":
             await record_audit(
@@ -3050,7 +3051,7 @@ class McpConnectionService:
         return earlier
 
     async def list_accounts(
-        self, ctx: AuthContext, *, for_organization: bool, provider: str | None = "google"
+        self, ctx: Principal, *, for_organization: bool, provider: str | None = "google"
     ) -> list[McpConnection]:
         """The caller's own connected accounts, or the organization's."""
         accounts = await mcp_connection_repo.list_accounts(
@@ -3070,7 +3071,7 @@ class McpConnectionService:
             ]
         )
 
-    async def get_org_account(self, ctx: AuthContext, account_id: UUID) -> McpConnection:
+    async def get_org_account(self, ctx: Principal, account_id: UUID) -> McpConnection:
         """Resolve an organization account without opening its credentials."""
         account = await mcp_connection_repo.get_account(self.db, account_id)
         if (
@@ -3082,7 +3083,7 @@ class McpConnectionService:
         return account
 
     async def delete_account(
-        self, ctx: AuthContext, account_id: UUID, *, for_organization: bool
+        self, ctx: Principal, account_id: UUID, *, for_organization: bool
     ) -> None:
         """Disconnect an account: the grant is deleted here, not revoked at Google.
 
@@ -3134,13 +3135,14 @@ class McpConnectionService:
         ):
             return False
         if account.scope == "user":
-            membership = (
+            principal = (
                 await PrincipalService(self.db).for_deferred_member(
                     organization_id=organization_id, user_id=account.user_id
                 )
                 if account.user_id is not None
                 else None
             )
+            membership = None if principal is None else principal
             if membership is None:
                 return False
             if account.auth_type == "application" and payload.account_source_secret_id is not None:
@@ -3333,10 +3335,11 @@ class McpConnectionService:
                     "Complete account consent in the browser and account that started it."
                 )
             if connection.scope == "org":
-                authority = await PrincipalService(self.db).for_continuation(
+                principal = await PrincipalService(self.db).for_continuation(
                     organization_id=connection_scope(connection).subject_id,
                     user_id=acting_user_id,
                 )
+                authority = None if principal is None else principal
                 if (
                     authority is None
                     or not PrincipalService.holds(authority, Perm.MCP_MANAGE)
@@ -3574,7 +3577,7 @@ class McpConnectionService:
             )
         return db_connection
 
-    async def list_for_org(self, ctx: AuthContext) -> tuple[list[McpConnection], int]:
+    async def list_for_org(self, ctx: Principal) -> tuple[list[McpConnection], int]:
         """The organization's servers the caller reaches: every one not narrowed to
         groups, and those narrowed to theirs (#2072)."""
         rows, _ = await mcp_connection_repo.list_org_scoped(
@@ -3582,12 +3585,12 @@ class McpConnectionService:
         )
         narrowed = [row for row in rows if row.visibility != Visibility.ORG.value]
         reached = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.MCP_MANAGE, narrowed
+            ctx, Action.MCP_MANAGE, narrowed
         )
         kept = [row for row in rows if row.visibility == Visibility.ORG.value or row.id in reached]
         return kept, len(kept)
 
-    async def list_usable(self, ctx: AuthContext) -> list[McpConnection]:
+    async def list_usable(self, ctx: Principal) -> list[McpConnection]:
         """The organization servers a workflow step may bind, disabled ones included
         (a step can still name one): the same set the step's publish check resolves
         (`get_org_connection`), which needs no `mcp:manage`."""
@@ -3595,13 +3598,13 @@ class McpConnectionService:
         return rows
 
     async def used_by(
-        self, ctx: AuthContext, connections: list[McpConnection]
+        self, ctx: Principal, connections: list[McpConnection]
     ) -> dict[UUID, list[AgentUsage]]:
         """The agents binding each of these connections that the caller may see (#2072)."""
         return await agents_using_mcp(self.db, ctx, [row.id for row in connections])
 
     async def recent_calls(
-        self, ctx: AuthContext, *, connection_id: UUID, limit: int = RECENT_CALLS
+        self, ctx: Principal, *, connection_id: UUID, limit: int = RECENT_CALLS
     ) -> list[McpToolCallRead]:
         """What agents asked one organization server to do, newest first (#2072).
 
@@ -3644,7 +3647,7 @@ class McpConnectionService:
             return True
         return await mcp_registry_server_repo.get(self.db, catalog_key) is not None
 
-    async def create_for_org(self, ctx: AuthContext, data: OrgMcpConnectionCreate) -> McpConnection:
+    async def create_for_org(self, ctx: Principal, data: OrgMcpConnectionCreate) -> McpConnection:
         """Seal a credential for this organization and store the connection.
 
         Raises:
@@ -3720,7 +3723,7 @@ class McpConnectionService:
         return connection
 
     async def update_for_org(
-        self, ctx: AuthContext, *, connection_id: UUID, data: OrgMcpConnectionUpdate
+        self, ctx: Principal, *, connection_id: UUID, data: OrgMcpConnectionUpdate
     ) -> McpConnection:
         # Locked from the read - same reason as `update` above.
         db_connection = await self._get_org(ctx, connection_id, for_update=True)
@@ -3818,7 +3821,7 @@ class McpConnectionService:
         )
         return connection
 
-    async def delete_for_org(self, ctx: AuthContext, *, connection_id: UUID) -> None:
+    async def delete_for_org(self, ctx: Principal, *, connection_id: UUID) -> None:
         db_connection = await self._get_org(ctx, connection_id)
         # Any trigger webhook this account registered is deregistered first,
         # while its token still exists, and the trigger falls back to manual -
@@ -3846,14 +3849,14 @@ class McpConnectionService:
         )
 
     async def test_for_org(
-        self, ctx: AuthContext, *, connection_id: UUID
+        self, ctx: Principal, *, connection_id: UUID
     ) -> tuple[McpConnection, list[McpToolInfo], str | None]:
         """Probe an organization server, persist the result, return its tools."""
         db_connection = await self._get_org(ctx, connection_id)
         return await self._probe(db_connection)
 
     async def webhook_access_token(
-        self, ctx: AuthContext, connection_id: UUID, *, required_scopes: Sequence[str]
+        self, ctx: Principal, connection_id: UUID, *, required_scopes: Sequence[str]
     ) -> str | None:
         """A live token for an org connection that consented to `required_scopes`.
 
@@ -3875,7 +3878,7 @@ class McpConnectionService:
             return None
         return await _oauth_access_token(connection)
 
-    async def get_org_portal_grant(self, ctx: AuthContext, portal_key: str) -> McpConnection | None:
+    async def get_org_portal_grant(self, ctx: Principal, portal_key: str) -> McpConnection | None:
         """The organization's grant for one polled portal, or `None`.
 
         What tells a portal card that its mailbox is connected. A polled portal has
@@ -3906,7 +3909,7 @@ class McpConnectionService:
 
     async def reply_mailbox_token(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         portal_key: str,
         connection_id: UUID,
@@ -3933,7 +3936,7 @@ class McpConnectionService:
         return (connection.authorization_generation, SecretStr(token)) if token else None
 
     async def set_poll_interval(
-        self, ctx: AuthContext, *, connection_id: UUID, minutes: int
+        self, ctx: Principal, *, connection_id: UUID, minutes: int
     ) -> McpConnection:
         """Set how often the organization's polled mailbox is read.
 
@@ -3973,7 +3976,7 @@ class McpConnectionService:
 
     async def get_polled_connection(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         connection_id: UUID,
         *,
         portal_key: str,
@@ -4045,9 +4048,7 @@ class McpConnectionService:
         )
         return row
 
-    async def get_org_portal_connection(
-        self, ctx: AuthContext, connection_id: UUID
-    ) -> McpConnection:
+    async def get_org_portal_connection(self, ctx: Principal, connection_id: UUID) -> McpConnection:
         """One *portal grant* by id, resolved for the caller's tenant.
 
         The counterpart of :meth:`get_org_connection` for a polled portal, whose
@@ -4069,7 +4070,7 @@ class McpConnectionService:
             )
         return grant
 
-    async def get_org_connection(self, ctx: AuthContext, connection_id: UUID) -> McpConnection:
+    async def get_org_connection(self, ctx: Principal, connection_id: UUID) -> McpConnection:
         """One organization connection by id, resolved for the caller's tenant.
 
         The public form of the org-scoped lookup, for a caller that only needs to
@@ -4085,7 +4086,7 @@ class McpConnectionService:
         return await self._get_org(ctx, connection_id)
 
     async def _get_org(
-        self, ctx: AuthContext, connection_id: UUID, *, for_update: bool = False
+        self, ctx: Principal, connection_id: UUID, *, for_update: bool = False
     ) -> McpConnection:
         """One organization connection, or a refusal that reveals nothing.
 

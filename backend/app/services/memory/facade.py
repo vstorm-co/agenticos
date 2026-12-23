@@ -34,7 +34,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.memory_keys import INDEX_NAME, person_owner_key
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.memory import AgentMemoryFile
@@ -60,6 +60,7 @@ from app.schemas.memory import (
     MemoryNoteRead,
 )
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 
@@ -93,7 +94,7 @@ class MemoryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def mine(self, ctx: AuthContext, *, skip: int, limit: int, q: str = "") -> MemoryNoteList:
+    async def mine(self, ctx: Principal, *, skip: int, limit: int, q: str = "") -> MemoryNoteList:
         """What the agents in this organization have written down about the caller.
 
         No permission, because there is none to ask for: this is the caller's own
@@ -111,7 +112,7 @@ class MemoryService:
 
     async def my_claims(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         skip: int,
         limit: int,
@@ -141,7 +142,7 @@ class MemoryService:
         names = await self._agent_names({row.agent_id for row in rows if row.agent_id})
         return MemoryClaimList(items=[_claim_read(row, names) for row in rows], total=total)
 
-    async def claim_detail(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaimDetail:
+    async def claim_detail(self, ctx: Principal, claim_id: UUID) -> MemoryClaimDetail:
         """One of the caller's claims with its ancestry, filtered to what they may read.
 
         The caller reads their own scope; a source that lives anywhere else - a copy
@@ -160,7 +161,7 @@ class MemoryService:
         )
 
     async def improve_case(
-        self, ctx: AuthContext, claim_id: UUID, data: ImproveCaseReview
+        self, ctx: Principal, claim_id: UUID, data: ImproveCaseReview
     ) -> DatasetCaseRead:
         """Add only human-reviewed text from a decision episode to a dataset.
 
@@ -194,7 +195,7 @@ class MemoryService:
         return case
 
     async def correct_claim(
-        self, ctx: AuthContext, claim_id: UUID, data: MemoryClaimCorrect
+        self, ctx: Principal, claim_id: UUID, data: MemoryClaimCorrect
     ) -> MemoryClaimRead:
         """Replace one of the caller's claims with their own words, keeping its history."""
         row = await self._own_live_claim(ctx, claim_id)
@@ -219,7 +220,7 @@ class MemoryService:
         names = await self._agent_names({fixed.agent_id} if fixed.agent_id else set())
         return _claim_read(fixed, names)
 
-    async def retract_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaimRead:
+    async def retract_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaimRead:
         """Take one of the caller's claims out of use; sources and history stay."""
         row = await self._own_live_claim(ctx, claim_id)
         await _claims.retract(self.db, claim=row)
@@ -235,7 +236,7 @@ class MemoryService:
         names = await self._agent_names({row.agent_id} if row.agent_id else set())
         return _claim_read(row, names)
 
-    async def _own_live_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaim:
+    async def _own_live_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaim:
         """One of the caller's claims that is still in use, for a change.
 
         History is read-only: retracting a superseded claim would rewrite when it stopped
@@ -253,7 +254,7 @@ class MemoryService:
             )
         return row
 
-    async def _own_claim(self, ctx: AuthContext, claim_id: UUID) -> MemoryClaim:
+    async def _own_claim(self, ctx: Principal, claim_id: UUID) -> MemoryClaim:
         """One claim, only if it is in the caller's own scope - a miss is a 404, never a 403."""
         row = await memory_claim.get_owned(
             self.db,
@@ -267,7 +268,7 @@ class MemoryService:
 
     async def for_person(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         organization_id: UUID,
         user_id: UUID,
         *,
@@ -316,7 +317,7 @@ class MemoryService:
         return notes
 
     async def edit_note(
-        self, ctx: AuthContext, file_id: UUID, data: MemoryNoteEdit
+        self, ctx: Principal, file_id: UUID, data: MemoryNoteEdit
     ) -> MemoryNoteRead:
         """Correct only the subject's own note, refusing a stale editor revision."""
         row = await memory_repo.get_owned(
@@ -347,7 +348,7 @@ class MemoryService:
             update={"agent_name": names.get(row.agent_id)}
         )
 
-    async def set_active(self, ctx: AuthContext, file_id: UUID, *, active: bool) -> MemoryNoteRead:
+    async def set_active(self, ctx: Principal, file_id: UUID, *, active: bool) -> MemoryNoteRead:
         """Suppress one of the caller's own notes, or restore it.
 
         The middle answer between living with a note and erasing everything: a
@@ -383,7 +384,7 @@ class MemoryService:
             update={"agent_name": names.get(row.agent_id)}
         )
 
-    async def delete_note(self, ctx: AuthContext, file_id: UUID) -> None:
+    async def delete_note(self, ctx: Principal, file_id: UUID) -> None:
         """Delete one of the caller's own notes outright."""
         row = await self._own_note(ctx, file_id)
         agent_id, name = row.agent_id, row.name
@@ -399,7 +400,7 @@ class MemoryService:
             details={"agent_id": str(agent_id), "name": name},
         )
 
-    async def _own_note(self, ctx: AuthContext, file_id: UUID) -> AgentMemoryFile:
+    async def _own_note(self, ctx: Principal, file_id: UUID) -> AgentMemoryFile:
         """One note, only if it is in the caller's own store.
 
         The owner is part of the lookup rather than checked afterwards - owning a
@@ -481,7 +482,7 @@ class MemoryService:
         result = await self.db.execute(select(Agent.id, Agent.name).where(Agent.id.in_(agent_ids)))
         return {row[0]: row[1] for row in result.all()}
 
-    async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:
+    async def forget_person(self, ctx: Principal, user_id: UUID) -> MemoryErasureResult:
         """Delete everything every agent in this organization remembers about one person.
 
         A person may always erase themselves; erasing somebody else is
@@ -521,7 +522,7 @@ class MemoryService:
         )
         return MemoryErasureResult(notes_deleted=notes, claims_deleted=claims)
 
-    async def clear_agent(self, ctx: AuthContext, agent_id: UUID) -> MemoryErasureResult:
+    async def clear_agent(self, ctx: Principal, agent_id: UUID) -> MemoryErasureResult:
         """Delete every note one agent holds, in every store.
 
         Gated per row rather than by a route-level `require(...)`, because a grant
@@ -534,7 +535,7 @@ class MemoryService:
         if agent is None:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_EDIT,
             AgentTarget(agent_id=agent.id, row=agent),
         )

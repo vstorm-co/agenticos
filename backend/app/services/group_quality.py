@@ -11,7 +11,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import agent_run_repo, group_repo, message_rating_repo
 from app.schemas.group import (
     GroupAgentUse,
@@ -22,6 +22,7 @@ from app.schemas.group import (
     as_group_icon,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.group_spend import leads_group
 from app.services.stats import resolve_window
 
@@ -37,7 +38,7 @@ class GroupQualityService:
         self.db = db
 
     async def overview(
-        self, ctx: AuthContext, *, from_date: date | None, to_date: date | None
+        self, ctx: Principal, *, from_date: date | None, to_date: date | None
     ) -> GroupQualityList:
         """Every department whose people rated an answer, least helpful share first.
 
@@ -67,7 +68,7 @@ class GroupQualityService:
 
     async def detail(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         group_id: UUID,
         *,
         from_date: date | None,

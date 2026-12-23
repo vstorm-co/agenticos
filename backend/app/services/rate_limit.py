@@ -59,7 +59,7 @@ from app.agents.mcp_apps import MAX_PAGE_EVENT_BYTES
 from app.clients.redis import RedisClient
 from app.core.config import settings
 from app.core.exceptions import RateLimitError
-from app.core.permissions import AuthContext
+from app.services.authz.types import Principal
 
 logger = logging.getLogger(__name__)
 
@@ -426,7 +426,7 @@ async def one_in_flight(
 
 
 @asynccontextmanager
-async def eval_computation(ctx: AuthContext) -> AsyncGenerator[None]:
+async def eval_computation(ctx: Principal) -> AsyncGenerator[None]:
     """Shared admission for comparisons and eval-backed verdict writes and grades.
 
     The caller checks the operation's own permissions first: every caller holds

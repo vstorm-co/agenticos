@@ -27,11 +27,13 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import dataset_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCaseUpdate, DatasetCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 
 pytestmark = pytest.mark.anyio
@@ -117,7 +119,7 @@ async def _session() -> AsyncIterator[AsyncSession]:
         await engine.dispose()
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     person = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", is_active=True)
     db.add(person)
     await db.flush()
@@ -135,7 +137,17 @@ async def _owner(db: AsyncSession) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _case(question: str, **fields: Any) -> DatasetCaseCreate:

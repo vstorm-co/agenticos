@@ -23,11 +23,11 @@ from app.agents.capabilities.computer_use import ComputerUseConfig
 from app.agents.capabilities.computer_use._backends import ComputerError
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.conversation import Conversation
 from app.db.models.sandbox_connection import SandboxConnection
 from app.services import conversation_environment_runtime as runtime
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
     DesktopEnvironmentSettings,
@@ -47,12 +47,22 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     conversation = Conversation(
         id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id
     )
     agent = Agent(id=uuid4(), organization_id=ctx.organization_id, name="Desktop", slug="desktop")
-    connection_id, workspace_id, env_id = uuid4(), uuid4(), uuid4()
+    connection_id, workspace_id, env_id = (uuid4(), uuid4(), uuid4())
     spec = AgentSpec(
         name="Desktop",
         instructions="Use the computer",
@@ -196,6 +206,7 @@ async def test_initial_browser_hands_context_to_a_live_guard_only_after_journali
 
 
 async def test_shared_desktop_is_journaled_and_physically_leased_before_startup(case):
+
     async def start(workspace, **_options):
         assert case.calls[0][0] == "acquired"
         assert case.store.await_count == 1
@@ -503,7 +514,7 @@ async def test_provider_start_runs_outside_the_admission_transaction_and_journal
 
     async def provision(resolved, payload, store, drive, *, attempt):
         assert attempt == 1
-        assert not active and resolved is case.desktop and payload == case.payload
+        assert not active and resolved is case.desktop and (payload == case.payload)
         async with drive("physical"):
             assert await store(case.resource, "physical")
         ConversationEnvironmentService.ready.assert_not_awaited()

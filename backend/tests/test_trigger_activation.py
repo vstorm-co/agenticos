@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.models.routine_device_wait import RoutineDeviceWait
@@ -15,6 +15,8 @@ from app.repositories import agent_run_repo, agent_trigger_repo
 from app.repositories import background_job as job_repo
 from app.repositories import routine_device_wait as wait_repo
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -35,16 +37,24 @@ def no_device_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 async def test_job_settlement_covers_a_fire_that_never_started(
-    monkeypatch: pytest.MonkeyPatch,
-    status: JobStatus,
-    expected: str,
+    monkeypatch: pytest.MonkeyPatch, status: JobStatus, expected: str
 ) -> None:
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger = AgentTrigger(
         id=uuid4(), agent_id=uuid4(), organization_id=ctx.organization_id, is_active=False
     )
-    activation_id, job_id = uuid4(), uuid4()
+    activation_id, job_id = (uuid4(), uuid4())
     service = AgentTriggerService(db)
     monkeypatch.setattr(service, "_owned", AsyncMock(return_value=trigger))
     monkeypatch.setattr(
@@ -74,12 +84,20 @@ async def test_job_settlement_covers_a_fire_that_never_started(
     "run_exists,attempt_exists", [(True, False), (False, True), (False, False)]
 )
 async def test_recorded_outputs_survive_job_retention(
-    monkeypatch: pytest.MonkeyPatch,
-    run_exists: bool,
-    attempt_exists: bool,
+    monkeypatch: pytest.MonkeyPatch, run_exists: bool, attempt_exists: bool
 ) -> None:
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger = AgentTrigger(id=uuid4(), agent_id=uuid4(), organization_id=ctx.organization_id)
     activation_id = uuid4()
     service = AgentTriggerService(db)
@@ -109,11 +127,20 @@ async def test_recorded_outputs_survive_job_retention(
 @pytest.mark.security
 @pytest.mark.parametrize("wrong", ["organization_id", "kind", "trigger_id", "activation_id"])
 async def test_another_tenants_or_activations_job_is_not_a_receipt(
-    monkeypatch: pytest.MonkeyPatch,
-    wrong: str,
+    monkeypatch: pytest.MonkeyPatch, wrong: str
 ) -> None:
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger = AgentTrigger(id=uuid4(), agent_id=uuid4(), organization_id=ctx.organization_id)
     activation_id = uuid4()
     service = AgentTriggerService(db)
@@ -164,12 +191,20 @@ async def test_activation_lookup_has_no_history_count_or_page() -> None:
     ],
 )
 async def test_device_activation_outlives_its_first_job(
-    monkeypatch: pytest.MonkeyPatch,
-    status: str,
-    expected: str,
+    monkeypatch: pytest.MonkeyPatch, status: str, expected: str
 ) -> None:
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger = AgentTrigger(id=uuid4(), agent_id=uuid4(), organization_id=ctx.organization_id)
     activation_id = uuid4()
     service = AgentTriggerService(db)
@@ -209,7 +244,17 @@ async def test_another_routines_device_wait_is_not_a_receipt(
     monkeypatch: pytest.MonkeyPatch, wrong_org: bool
 ) -> None:
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger = AgentTrigger(id=uuid4(), agent_id=uuid4(), organization_id=ctx.organization_id)
     activation_id = uuid4()
     service = AgentTriggerService(db)

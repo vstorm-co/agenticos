@@ -11,21 +11,29 @@ import pytest
 from pydantic_ai.providers.openai_codex import CredentialsRefreshError, OpenAICodexCredentials
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import OpenAICodexSecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.resource_grant import Visibility
 from app.services import openai_codex
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.openai_codex import OpenAICodexService, VaultCodexCredentials
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

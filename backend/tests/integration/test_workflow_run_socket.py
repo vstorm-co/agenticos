@@ -19,7 +19,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import AuthenticationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -30,6 +30,8 @@ from app.repositories import conversation as conversation_repo
 from app.schemas.api_key import ApiKeyCreate, ApiKeyCreated
 from app.services import rate_limit, workflow_run_socket
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from app.services.workflow_execution import WorkflowExecutionService, events
 from app.services.workflow_run_socket import WorkflowRunSocket
@@ -156,7 +158,21 @@ async def _until(socket: _Socket, kind: str, count: int = 1) -> None:
 async def _cancel(factory, owner: User, org: Organization, run_id: uuid.UUID) -> None:
     async with factory() as db:
         await WorkflowExecutionService(db).cancel(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"), run_id
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=owner.id,
+                organization_id=org.id,
+            ),
+            run_id,
         )
         await db.commit()
 
@@ -632,7 +648,7 @@ async def test_app_admin_viewer_can_start_and_attach_like_the_http_api(factory):
     with _signed_in(owner):
         session = _session(first, org)
         ctx = await session._context()
-        assert ctx is not None and ctx.is_app_admin
+        assert ctx is not None and ctx.account_is_app_admin
         await session.handle_frame({"type": "start", "workflow_id": str(workflow.id)})
         await _until(first, "run")
         await session.stop()
@@ -649,7 +665,20 @@ async def _key(
 ) -> ApiKeyCreated:
     async with factory() as db:
         created = await ApiKeyService(db).create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=owner.id,
+                organization_id=org.id,
+            ),
             ApiKeyCreate(name="workflow socket", scopes=list(scopes)),
         )
         await db.commit()
@@ -688,7 +717,21 @@ async def test_an_execution_key_keeps_its_ceiling_on_the_worker_and_every_poll(f
             assert run.execution_api_key_id == key.id and run.public_origin
             assert run.key_scopes == ["workflows:run", "workflows:view"]
             await ApiKeyService(db).revoke(
-                AuthContext(user_id=owner.id, organization_id=org.id, role="owner"), key.id
+                Principal(
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.NONE
+                    if Execution.REQUEST
+                    in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                    else Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                    user_id=owner.id,
+                    organization_id=org.id,
+                ),
+                key.id,
             )
             await db.commit()
         async with asyncio.timeout(5):
@@ -703,7 +746,21 @@ async def test_a_key_cannot_attach_to_its_issuers_private_run(factory):
     owner, org, workflow = await _tenant(factory)
     async with factory() as db:
         run = await WorkflowExecutionService(db).start(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"), workflow.id
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=owner.id,
+                organization_id=org.id,
+            ),
+            workflow.id,
         )
         await db.commit()
     key = await _key(factory, owner, org, Perm.WORKFLOWS_VIEW)

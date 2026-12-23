@@ -30,12 +30,13 @@ from app.agents.capabilities.channel_tools._directory import (
 )
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ExternalServiceError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_db_context
 from app.repositories import agent_exposure_repo, channel_bot_repo, member_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import REACTION_EMOJI, OutgoingMessage, split_thread
@@ -120,7 +121,7 @@ async def granted_connections(
 class ChannelActionService:
     def __init__(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         destination: ChannelDestination | None = None,
@@ -145,7 +146,7 @@ class ChannelActionService:
         # uses that transport, never the accounting publisher's account authority.
         return available & {"react_to_chat_message"}
 
-    async def _context(self) -> AuthContext:
+    async def _context(self) -> Principal:
         if self.ctx.user_id is None or self.ctx.subject_is_publisher_fallback:
             raise AuthorizationError(
                 message="Connected chat actions need an identified member, not a publisher fallback"
@@ -156,7 +157,7 @@ class ChannelActionService:
             )
             if member is None:
                 raise AuthorizationError(message="Your organization membership is no longer active")
-            ctx = replace(self.ctx, role=member.role)
+            ctx = replace(self.ctx, active_member_role=member.role)
             await AgentRegistryService(db).get(ctx, self.agent_id, perm=Perm.AGENTS_RUN)
             return ctx
 

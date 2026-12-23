@@ -19,11 +19,11 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import CHANNEL_SURFACES, AgentRun
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import channel_bot as channel_bot_repo
+from app.services.authz.types import Principal
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter, register_adapter
 from app.services.channels.base import OutgoingMessage
@@ -89,12 +89,12 @@ def chat_destination(run: AgentRun) -> ChannelDestination | None:
         return None
 
 
-def decided_by_a_person(ctx: AuthContext) -> bool:
+def decided_by_a_person(ctx: Principal) -> bool:
     """A person signed in decided, not an API key and not nobody."""
     return ctx.api_key_id is None and ctx.user_id is not None
 
 
-def continues_in_chat(run: AgentRun, decider: AuthContext) -> bool:
+def continues_in_chat(run: AgentRun, decider: Principal) -> bool:
     """Whether a decision on this run is continued in the chat it was asked in.
 
     True when the run is on a channel surface, its chat is recorded, and a person

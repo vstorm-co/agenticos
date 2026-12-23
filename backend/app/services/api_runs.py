@@ -39,7 +39,6 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.core.redaction import scrubbed
 from app.db.models.agent_run import RunSurface
 from app.db.models.background_job import BackgroundJob, JobStatus
@@ -52,7 +51,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.attachments import load_attached_files
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.worker.jobs import RUN_AGENT, RunAgent
@@ -74,7 +73,7 @@ def digest(agent_id: UUID, request: AgentRunRequest) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
 
 
-def scoped_key(ctx: AuthContext, idempotency_key: str) -> str:
+def scoped_key(ctx: Principal, idempotency_key: str) -> str:
     """The stored form of a caller's key: theirs alone, and the length of a digest.
 
     The unique index is per organization, so the asker goes into the stored key
@@ -91,7 +90,7 @@ class ApiRunService:
 
     async def queue(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         request: AgentRunRequest,
         *,
@@ -179,7 +178,7 @@ class ApiRunService:
         await self.db.refresh(job)
         return self._read(job)
 
-    async def get(self, ctx: AuthContext, request_id: UUID) -> RunRequestRead:
+    async def get(self, ctx: Principal, request_id: UUID) -> RunRequestRead:
         """The caller's own run request, wherever it has got to.
 
         Somebody else's - another organization's, or another person's in this
@@ -237,7 +236,7 @@ class ApiRunService:
     @staticmethod
     @asynccontextmanager
     async def _steering(
-        job: RunAgent, started_as: AuthContext, deps: AgentDeps
+        job: RunAgent, started_as: Principal, deps: AgentDeps
     ) -> AsyncGenerator[list[str]]:
         """Claim corrections for this worker attempt, never across a provider call.
 
@@ -258,7 +257,7 @@ class ApiRunService:
             for row in pending:
                 await background_job_repo.finish_run_addition(db, job_id=row.id, run_id=deps.run_id)
 
-    async def _may_steer(self, job: RunAgent, started_as: AuthContext, run_id: UUID) -> bool:
+    async def _may_steer(self, job: RunAgent, started_as: Principal, run_id: UUID) -> bool:
         # These jobs share the exact starting key and asker. Rebuild their
         # authority once: a revoked grant, or a narrowed key steering a run
         # built with its old tools, must go through ordinary admission.
@@ -276,14 +275,15 @@ class ApiRunService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=job.organization_id)
         return run is not None and run.agent_version_id == version_id
 
-    async def _context(self, job: RunAgent, keys: ApiKeyService) -> AuthContext:
+    async def _context(self, job: RunAgent, keys: ApiKeyService) -> Principal:
         """The asker's authority as it stands now, not as it stood when they asked."""
         if job.api_key_id is not None:
             return await keys.context_for_key(job.api_key_id, organization_id=job.organization_id)
         user = await user_repo.get_by_id(self.db, job.user_id)
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=job.organization_id, user_id=job.user_id
         )
+        ctx = principal
         if ctx is None or user is None or not user.is_active:
             raise AuthenticationError(
                 message="The person who asked for this run can no longer run it"

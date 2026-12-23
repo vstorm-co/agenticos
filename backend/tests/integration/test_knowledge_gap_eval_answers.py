@@ -13,7 +13,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.eval_run import EvalRunCase
 from app.db.models.knowledge_gap import KnowledgeGapEvalClassification, KnowledgeSearch
@@ -21,6 +20,7 @@ from app.repositories import personal_data_repo
 from app.schemas.eval_run import EvalRunRequest
 from app.schemas.knowledge_gap import ClassifiedAnswer
 from app.schemas.knowledge_gap import KnowledgeGapClassification as Report
+from app.services.authz.types import Principal
 from app.services.eval_run import EvalRunService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.system_agent_runner import SystemAgentResult
@@ -36,7 +36,7 @@ _SILENT = "I don't know the lead time: the documents do not state it."
 
 
 async def _answered(
-    db: AsyncSession, ctx: AuthContext, *, silent_on: tuple[str, ...] = ("Question 0",)
+    db: AsyncSession, ctx: Principal, *, silent_on: tuple[str, ...] = ("Question 0",)
 ) -> tuple[Agent, dict[str, EvalRunCase]]:
     """An eval of two questions: those in `silent_on` the documents are silent on, the
     rest answered wrong."""
@@ -134,7 +134,7 @@ async def test_an_answer_cleared_while_the_model_read_it_records_nothing(db) -> 
     db.add(manifest)
     await db.flush()
 
-    async def classify(ctx: AuthContext, **kwargs: object) -> SystemAgentResult[Report]:
+    async def classify(ctx: Principal, **kwargs: object) -> SystemAgentResult[Report]:
         await personal_data_repo.purge_case_copies(db, [asked["silent"].case_revision_id])
         answers = [
             ClassifiedAnswer(number=int(number), signal=_decide(block), reason="read")
@@ -169,7 +169,7 @@ async def test_misses_the_classifier_named_alike_form_one_topic_named_for_what_i
     kb = await _knowledge_base(db, ctx)
     classifier = await _classifier_run(db, ctx, agent)
 
-    async def classify(ctx: AuthContext, **kwargs: object) -> SystemAgentResult[Report]:
+    async def classify(ctx: Principal, **kwargs: object) -> SystemAgentResult[Report]:
         answers = [
             ClassifiedAnswer(
                 number=int(number), signal="did_not_know", topic=" Lead times by product "

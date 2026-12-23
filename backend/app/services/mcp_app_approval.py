@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import ApprovalStatus, ToolApproval
 from app.db.models.conversation import ToolCall
 from app.db.session import get_db_context
@@ -24,12 +24,13 @@ from app.repositories import conversation as conversation_repo
 from app.schemas.mcp_app import McpAppApprovalRead
 from app.services.approvals import ApprovalService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 APP_APPROVAL_LIFETIME = timedelta(hours=settings.APPROVAL_EXPIRY_HOURS)
 
 
 async def approval_status(
-    db: AsyncSession, ctx: AuthContext, *, call_id: UUID, approval_id: UUID
+    db: AsyncSession, ctx: Principal, *, call_id: UUID, approval_id: UUID
 ) -> McpAppApprovalRead:
     approval = await agent_run_repo.get_approval(
         db, approval_id, organization_id=ctx.organization_id
@@ -57,7 +58,7 @@ async def approval_status(
 
 
 async def authorize_app_action(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     call: ToolCall,
     agent_id: str | None,

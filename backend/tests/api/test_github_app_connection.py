@@ -9,9 +9,11 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.mcp_connection import McpConnection
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 
 pytestmark = pytest.mark.anyio
@@ -20,7 +22,17 @@ pytestmark = pytest.mark.anyio
 async def test_connect_returns_github_app_authorization_state(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     now = datetime.now(UTC)
     connection = McpConnection(
         id=uuid4(),

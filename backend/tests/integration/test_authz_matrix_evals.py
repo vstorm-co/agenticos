@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """The evals characterization matrix, `docs/plans/authz/m0/matrices/evals.yaml`, against real rows.
 
 One test per case in the YAML, the pytest id being the case's ID. The YAML holds
@@ -25,7 +27,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.case_generation import CaseOrigin, CaseProposal
@@ -1401,7 +1403,7 @@ async def _skill_check(
     )
 
 
-async def _search_text(w: World, ctx: AuthContext) -> Outcome:
+async def _search_text(w: World, ctx: Principal) -> Outcome:
     """Whether `ctx` reads the text a skill search wrote into a check, against a text it may always read."""
     skill = await _skill(w)
     agent = await w.agent("P-OWNER", ORG)
@@ -1421,7 +1423,7 @@ async def _search_text(w: World, ctx: AuthContext) -> Outcome:
     return await outcome(read)
 
 
-async def _narrow_search_reader(w: World, *scopes: Perm) -> AuthContext:
+async def _narrow_search_reader(w: World, *scopes: Perm) -> Principal:
     """The context of a key P-ADMIN issues for `scopes`, as the key authenticates."""
     keys = ApiKeyService(w.db)
     created = await keys.create(

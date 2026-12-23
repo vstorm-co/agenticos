@@ -5,16 +5,28 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.services import personal_policy as policy
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 _ORG = uuid4()
 _PERSON = uuid4()
 _OTHER = uuid4()
 
 
-def _ctx(**changes) -> AuthContext:
-    base = AuthContext(user_id=_PERSON, organization_id=_ORG, role=OrgRoleName.MEMBER.value)
+def _ctx(**changes) -> Principal:
+    base = Principal(
+        user_id=_PERSON,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return replace(base, **changes) if changes else base
 
 

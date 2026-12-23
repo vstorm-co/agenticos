@@ -9,7 +9,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import agent_conversations as chats
 from app.services.workflow_execution.context import DispatchContext
 
@@ -25,14 +26,24 @@ def current() -> DispatchContext:
         node_run_id=uuid4(),
         node_instance_id=uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
 
 
 def test_keys_are_scoped_and_never_trust_a_payload_conversation():
     ctx = current()
-    agent, version, token = uuid4(), uuid4(), uuid4()
+    agent, version, token = (uuid4(), uuid4(), uuid4())
     plain = chats.conversation_key(ctx, agent, version)
     assert (
         chats.conversation_key(
@@ -61,8 +72,16 @@ def test_keys_are_scoped_and_never_trust_a_payload_conversation():
             {"nested": True},
             {kind: uuid4()},
             {
-                "auth": AuthContext(
-                    user_id=uuid4(), organization_id=ctx.organization_id, role="owner"
+                "auth": Principal(
+                    user_id=uuid4(),
+                    organization_id=ctx.organization_id,
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
                 )
             },
         ):
@@ -99,7 +118,7 @@ async def test_opens_an_unlisted_thread_and_reads_its_own_history(monkeypatch):
 
 async def test_inherits_only_the_authorized_source_project(monkeypatch):
     ctx = dataclasses.replace(current(), source_conversation_id=uuid4())
-    project, opened = uuid4(), uuid4()
+    project, opened = (uuid4(), uuid4())
     monkeypatch.setattr(
         chats.conversation_repo,
         "get_conversation_by_id",

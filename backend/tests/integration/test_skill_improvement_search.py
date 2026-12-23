@@ -31,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import HunkKind, SpecProposalBatch, SpecProposalHunk
@@ -68,6 +68,7 @@ from app.schemas.skill_improvement import (
     SkillImprovementTarget,
 )
 from app.services import improvement_search as search_module
+from app.services.authz import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import input_hash
@@ -132,7 +133,7 @@ class Searcher:
         self.proposals: list[str] = []
         self.lines: set[uuid.UUID | None] = set()
 
-    async def execute(self, runner: Any, ctx: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+    async def execute(self, runner: Any, ctx: Principal, agent_id: Any, prompt: str, **kw: Any):
         proposing = kw.get("output_schema") is not None
         if not proposing and self.before is not None:
             await self.before(prompt)
@@ -171,7 +172,7 @@ class Searcher:
 
 async def _dataset(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     marker: str,
     *,
     agent: Agent | None = None,
@@ -215,7 +216,7 @@ async def _changed_after(db: AsyncSession, later: Dataset, earlier: Dataset) -> 
     await db.flush()
 
 
-async def _stopped_session(db: AsyncSession, ctx: AuthContext, agent: Agent, dataset: Dataset):
+async def _stopped_session(db: AsyncSession, ctx: Principal, agent: Agent, dataset: Dataset):
     """An agent's own Improve session on `dataset`, which a skill check then measures it on."""
     db.add(
         ImprovementRun(
@@ -243,7 +244,7 @@ class Line:
     the one its check - and so its search - uses.
     """
 
-    def __init__(self, ctx: AuthContext, skill: Skill, clerk: Agent, other: Agent) -> None:
+    def __init__(self, ctx: Principal, skill: Skill, clerk: Agent, other: Agent) -> None:
         self.ctx = ctx
         self.skill = skill
         self.clerk = clerk
@@ -270,7 +271,7 @@ async def _line(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> Line:
     return Line(ctx, skill, clerk, other)
 
 
-async def _uses(db: AsyncSession, ctx: AuthContext, skill: Skill, agent: Agent, count: int) -> None:
+async def _uses(db: AsyncSession, ctx: Principal, skill: Skill, agent: Agent, count: int) -> None:
     from app.db.models.skill_usage import RunSkillUse
 
     for _ in range(count):
@@ -330,7 +331,7 @@ async def _attempt(db: AsyncSession, run: SkillImprovementRun) -> SkillImproveme
     return iteration
 
 
-async def _understood(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID) -> SkillImprovementRun:
+async def _understood(db: AsyncSession, ctx: Principal, run_id: uuid.UUID) -> SkillImprovementRun:
     """Through the analysis to Understand."""
     service = SkillImprovementService(db)
     await service.advance(run_id, ctx.organization_id)
@@ -356,7 +357,7 @@ async def _understood(db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID) -> 
     return await _row(db, run_id)
 
 
-async def _next_step(db: AsyncSession, ctx: AuthContext, run: SkillImprovementRun) -> None:
+async def _next_step(db: AsyncSession, ctx: Principal, run: SkillImprovementRun) -> None:
     service = SkillImprovementService(db)
     quote = await service.estimate_continuation(ctx, run.skill_id, run.id, SkillContinue())
     await service.continue_run(
@@ -945,7 +946,7 @@ class TestASearchsTextGoesOnlyToWhoMayRunItsSource:
         return line, await _settled(db, line, run)
 
     @staticmethod
-    def _without_the_dataset(line: Line) -> AuthContext:
+    def _without_the_dataset(line: Line) -> Principal:
         return replace(
             line.ctx,
             key_scopes=frozenset(

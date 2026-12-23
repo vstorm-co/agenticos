@@ -46,7 +46,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope, unseal
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
@@ -95,7 +95,8 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, month_start
 from app.services.api_key import ApiKeyService
 from app.services.approvals import ApprovalService
-from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget, PrincipalService
+from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channel_link import ChannelLinkService
 from app.services.channels.mentions import ChannelAgentRouter, UnaddressedMessage
 from app.services.ingestion_config import (
@@ -131,7 +132,7 @@ class Tenant:
 
     organization: Organization
     user: User
-    ctx: AuthContext
+    ctx: Principal
 
 
 async def _new_user(db) -> User:
@@ -169,13 +170,21 @@ async def _tenant(db, *, name: str, monthly_budget_usd: Decimal | None = None) -
     return Tenant(
         organization=organization,
         user=user,
-        ctx=AuthContext(
-            user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+        ctx=Principal(
+            user_id=user.id,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
     )
 
 
-async def _join(db, tenant: Tenant, role: OrgRoleName) -> AuthContext:
+async def _join(db, tenant: Tenant, role: OrgRoleName) -> Principal:
     """Add a second member to an organization and return their context."""
     user = await _new_user(db)
     db.add(
@@ -187,7 +196,17 @@ async def _join(db, tenant: Tenant, role: OrgRoleName) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=tenant.organization.id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=tenant.organization.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _default_model(db, tenant: Tenant) -> ModelProfile:
@@ -493,7 +512,7 @@ class RagEstate:
 
     home: Tenant
     other: Tenant
-    home_member: AuthContext
+    home_member: Principal
     home_collection: KnowledgeBase
     other_collection: KnowledgeBase
     home_private: KnowledgeBase
@@ -665,7 +684,7 @@ class _NeverAsked:
         raise AssertionError(f"refused too late: {name}() was reached")
 
 
-RagClient = Callable[[AuthContext], AsyncClient]
+RagClient = Callable[[Principal], AsyncClient]
 
 
 @pytest.fixture
@@ -692,7 +711,7 @@ async def rag_api(db, mock_redis: MagicMock) -> AsyncIterator[RagClient]:
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
 
-        def as_caller(ctx: AuthContext) -> AsyncClient:
+        def as_caller(ctx: Principal) -> AsyncClient:
             app.dependency_overrides[deps.get_auth_context] = lambda: ctx
             return client
 
@@ -775,7 +794,7 @@ class TestTenantIsolation:
         self, db, estate: TwoTenants
     ) -> None:
         """Checked through AuthorizationService: every collection read goes through it."""
-        principal = PrincipalService.context_facts(estate.home.ctx)
+        principal = estate.home.ctx
         authz = AuthorizationService(db)
         assert (
             await authz.authorize(
@@ -1509,11 +1528,16 @@ class TestSyncSourcesStayWithTheirAudience:
         admin = Tenant(
             organization=rag_estate.home.organization,
             user=admin_user,
-            ctx=AuthContext(
+            ctx=Principal(
                 user_id=admin_user.id,
                 organization_id=rag_estate.home.organization.id,
-                role=OrgRoleName.MEMBER.value,
-                is_app_admin=True,
+                active_member_role=OrgRoleName.MEMBER.value,
+                account_is_app_admin=True,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
         )
 
@@ -3977,7 +4001,7 @@ class TestDictationReachesOnlyAgentsTheCallerMayRun:
     """
 
     @pytest.fixture
-    async def dictate(self, db) -> AsyncIterator[tuple[Callable[[AuthContext], AsyncClient], Any]]:
+    async def dictate(self, db) -> AsyncIterator[tuple[Callable[[Principal], AsyncClient], Any]]:
         async def unmetered() -> None:
             return None
 
@@ -3986,7 +4010,7 @@ class TestDictationReachesOnlyAgentsTheCallerMayRun:
         engine = AsyncMock(return_value="ok")
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
 
-            def as_caller(ctx: AuthContext) -> AsyncClient:
+            def as_caller(ctx: Principal) -> AsyncClient:
                 app.dependency_overrides[deps.get_auth_context] = lambda: ctx
                 return client
 
@@ -4084,11 +4108,11 @@ class TestDictationReadinessFollowsTheAgent:
     """
 
     @pytest.fixture
-    async def as_caller(self, db) -> AsyncIterator[Callable[[AuthContext], AsyncClient]]:
+    async def as_caller(self, db) -> AsyncIterator[Callable[[Principal], AsyncClient]]:
         app.dependency_overrides[deps.get_db_session] = lambda: db
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
 
-            def bind(ctx: AuthContext) -> AsyncClient:
+            def bind(ctx: Principal) -> AsyncClient:
                 app.dependency_overrides[deps.get_auth_context] = lambda: ctx
                 return client
 
@@ -4970,10 +4994,16 @@ class TestWhichSecretsAMemberSees:
             )
         )
         await db.flush()
-        member_ctx = AuthContext(
+        member_ctx = Principal(
             user_id=member_user.id,
             organization_id=owner.organization.id,
-            role=OrgRoleName.MEMBER.value,
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         await self._store(db, owner, name="Team OpenAI")
@@ -5026,10 +5056,16 @@ class TestWhichSecretsAMemberSees:
             )
         )
         await db.flush()
-        member_ctx = AuthContext(
+        member_ctx = Principal(
             user_id=member_user.id,
             organization_id=owner.organization.id,
-            role=OrgRoleName.MEMBER.value,
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         theirs = await self._store(db, owner, name="Owner private", visibility=Visibility.PRIVATE)
 

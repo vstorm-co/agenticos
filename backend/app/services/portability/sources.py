@@ -8,10 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -72,7 +73,7 @@ class BundleSources:
         self.db = db
 
     async def read(
-        self, ctx: AuthContext, resource: BundleResource, *, with_content: bool = True
+        self, ctx: Principal, resource: BundleResource, *, with_content: bool = True
     ) -> SourceDefinition:
         kind, identity = resource.kind, resource.source_id
         if kind == BundleResourceKind.SKILL_VERSION:
@@ -257,7 +258,7 @@ class BundleSources:
         )
 
     @staticmethod
-    def _require(ctx: AuthContext, permission: Perm) -> None:
+    def _require(ctx: Principal, permission: Perm) -> None:
         if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(
                 message="You may not read this resource configuration",
@@ -266,7 +267,7 @@ class BundleSources:
 
     async def _skill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         number: int | None = None,

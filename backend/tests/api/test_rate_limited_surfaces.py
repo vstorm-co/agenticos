@@ -22,9 +22,11 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.api.routes.v1.embed import embed_socket
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.services import rate_limit
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.embed_generated_media import media_token
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -50,8 +52,16 @@ def _redis(used: int) -> MagicMock:
 
 @pytest.fixture
 def signed_in(mock_redis: MagicMock):
-    context = AuthContext(
-        user_id=_CALLER, organization_id=_ORGANIZATION, role=OrgRoleName.OWNER.value
+    context = Principal(
+        user_id=_CALLER,
+        organization_id=_ORGANIZATION,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -439,7 +449,17 @@ class TestCodingTaskRevertAdmission:
     async def test_a_cache_outage_keeps_a_local_admission_ceiling(self, signed_in):
         from app.core.exceptions import RateLimitError
 
-        context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+        context = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         rate_limit.configure(None)
         for _ in range(6):
             await deps.limit_coding_revert(context)

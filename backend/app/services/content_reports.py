@@ -26,7 +26,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import ROLE_PERMS, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import RunStatus
 from app.db.models.content_report import REPORT_EXCERPT_LENGTH, ContentReport, ReportStatus
@@ -50,6 +50,7 @@ from app.schemas.content_report import (
 from app.schemas.conversation import ChatPerson, ConversationAgent
 from app.services import rate_limit
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.notifications import NotificationService
 
@@ -86,7 +87,7 @@ class ContentReportService:
         self.db = db
 
     @staticmethod
-    def _require_moderator(ctx: AuthContext) -> None:
+    def _require_moderator(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message="Only someone who manages members can decide reports.",
@@ -94,7 +95,7 @@ class ContentReportService:
             )
 
     @staticmethod
-    def _person(ctx: AuthContext) -> UUID:
+    def _person(ctx: Principal) -> UUID:
         """The signed-in member acting, never an agent or a visitor standing in for one."""
         if ctx.user_id is None or ctx.subject_is_publisher_fallback or ctx.key_internal:
             raise AuthorizationError(
@@ -104,7 +105,7 @@ class ContentReportService:
         return ctx.user_id
 
     async def _message(
-        self, ctx: AuthContext, user_id: UUID, conversation_id: UUID, message_id: UUID
+        self, ctx: Principal, user_id: UUID, conversation_id: UUID, message_id: UUID
     ) -> tuple[Message, UUID | None]:
         """The message, and who owns its conversation, when the caller may read it."""
         conversation = await ConversationService(self.db).get_conversation(
@@ -124,7 +125,7 @@ class ContentReportService:
 
     async def report_message(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         message_id: UUID,
         data: ContentReportCreate,
@@ -203,7 +204,7 @@ class ContentReportService:
         await self._notify(ctx, user_id, report)
         return ContentReportFiled(id=report.id, blocked_author=report.blocked_author)
 
-    async def _admit(self, ctx: AuthContext, user_id: UUID) -> None:
+    async def _admit(self, ctx: Principal, user_id: UUID) -> None:
         """One report against the member's hourly allowance: each one interrupts moderators."""
         decision = await rate_limit.consume_with_local_floor(
             surface="content_report",
@@ -216,7 +217,7 @@ class ContentReportService:
                 details={"retry_after_seconds": decision.retry_after_seconds},
             )
 
-    async def _notify(self, ctx: AuthContext, user_id: UUID, report: ContentReport) -> None:
+    async def _notify(self, ctx: Principal, user_id: UUID, report: ContentReport) -> None:
         recipients = [
             recipient
             for recipient in await member_repo.list_member_ids_by_role(
@@ -238,7 +239,7 @@ class ContentReportService:
         )
 
     async def list_reports(
-        self, ctx: AuthContext, status: ReportStatus, skip: int, limit: int
+        self, ctx: Principal, status: ReportStatus, skip: int, limit: int
     ) -> tuple[list[ContentReportRead], int]:
         self._require_moderator(ctx)
         reports, total = await content_report_repo.list_reports(
@@ -271,7 +272,7 @@ class ContentReportService:
             )
         return reads
 
-    async def _open(self, ctx: AuthContext, report_id: UUID) -> tuple[ContentReport, UUID]:
+    async def _open(self, ctx: Principal, report_id: UUID) -> tuple[ContentReport, UUID]:
         self._require_moderator(ctx)
         user_id = self._person(ctx)
         report = await content_report_repo.lock_report(
@@ -286,7 +287,7 @@ class ContentReportService:
             )
         return report, user_id
 
-    async def dismiss(self, ctx: AuthContext, report_id: UUID) -> ContentReportRead:
+    async def dismiss(self, ctx: Principal, report_id: UUID) -> ContentReportRead:
         """Close the report and leave the message as it is."""
         report, user_id = await self._open(ctx, report_id)
         report = await content_report_repo.settle(
@@ -302,7 +303,7 @@ class ContentReportService:
         )
         return (await self._reads([report]))[0]
 
-    async def remove_content(self, ctx: AuthContext, report_id: UUID) -> ContentReportRead:
+    async def remove_content(self, ctx: Principal, report_id: UUID) -> ContentReportRead:
         """Delete the reported message for everyone, and close every open report of it.
 
         An agent's answer goes whole, every segment of its run, as it was reported.
@@ -351,7 +352,7 @@ class ContentReportService:
         )
         return (await self._reads([report]))[0]
 
-    async def _refuse_live_run(self, ctx: AuthContext, message: Message) -> None:
+    async def _refuse_live_run(self, ctx: Principal, message: Message) -> None:
         if message.run_id is None:
             return
         run = await agent_run_repo.get_run(
@@ -363,7 +364,7 @@ class ContentReportService:
                 details={"run_id": str(run.id), "run_status": run.status},
             )
 
-    async def list_blocks(self, ctx: AuthContext) -> list[MemberBlockRead]:
+    async def list_blocks(self, ctx: Principal) -> list[MemberBlockRead]:
         blocks = await content_report_repo.list_blocks(
             self.db, organization_id=ctx.organization_id, blocker_user_id=self._person(ctx)
         )
@@ -379,7 +380,7 @@ class ContentReportService:
             for block in blocks
         ]
 
-    async def unblock(self, ctx: AuthContext, user_id: UUID) -> None:
+    async def unblock(self, ctx: Principal, user_id: UUID) -> None:
         lifted = await content_report_repo.unblock(
             self.db,
             organization_id=ctx.organization_id,
@@ -391,7 +392,7 @@ class ContentReportService:
                 message="You have not blocked this member.", details={"user_id": str(user_id)}
             )
 
-    async def ai_processing(self, ctx: AuthContext) -> AiProcessingRead:
+    async def ai_processing(self, ctx: Principal) -> AiProcessingRead:
         """The providers the organization's models run on, and whether this person agreed."""
         user = await user_repo.get_by_id(self.db, self._person(ctx))
         assert user is not None  # the caller is signed in
@@ -410,7 +411,7 @@ class ContentReportService:
             ],
         )
 
-    async def consent_to_ai_processing(self, ctx: AuthContext) -> AiProcessingRead:
+    async def consent_to_ai_processing(self, ctx: Principal) -> AiProcessingRead:
         """Record that this person agreed; only they can, in a session, never through a key."""
         if ctx.api_key_id is not None:
             raise AuthorizationError(

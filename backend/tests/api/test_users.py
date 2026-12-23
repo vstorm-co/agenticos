@@ -23,8 +23,9 @@ from app.api.deps import get_db_session
 from app.api.deps import get_redis
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.main import app
+from app.services.authz.types import Principal, Execution, Credential
 
 
 class MockUser:
@@ -95,8 +96,16 @@ async def auth_client(
     branding.effective_app_name = AsyncMock(return_value="AgenticOS")
     app.dependency_overrides[get_deployment_settings_service] = lambda: branding
     # A session, which `key_needs` admits: the key half is asserted on its own below.
-    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
-        user_id=mock_user.id, organization_id=uuid4(), role="member"
+    app.dependency_overrides[get_auth_context] = lambda: Principal(
+        user_id=mock_user.id,
+        organization_id=uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
 
     async with AsyncClient(
@@ -274,11 +283,19 @@ def test_a_key_reaches_the_person_s_own_routes_only_when_issued_for_runs(method,
 async def test_key_needs_refuses_a_key_issued_for_less_and_admits_a_session():
     from app.api.deps import key_needs
     from app.core.exceptions import AuthorizationError
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import Principal, OrgRoleName
 
     def caller(scopes):
-        return AuthContext(
-            user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER, key_scopes=scopes
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            key_scopes=scopes,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
 
     gate = key_needs(Perm.AGENTS_RUN)
@@ -294,14 +311,22 @@ async def test_key_needs_refuses_a_key_issued_for_less_and_admits_a_session():
 async def test_personal_settings_hold_a_key_to_its_issue_and_admit_a_session():
     from app.api.deps import personal_key_needs
     from app.core.exceptions import AuthorizationError
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import Principal, OrgRoleName
     from app.services.api_key import KeyCaller
 
     def request(scopes=None, *, key=True):
         state = SimpleNamespace()
         if key:
-            context = AuthContext(
-                user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER, key_scopes=scopes
+            context = Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role=OrgRoleName.MEMBER,
+                key_scopes=scopes,
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
             )
             state.api_key_caller = KeyCaller(
                 user=MagicMock(),

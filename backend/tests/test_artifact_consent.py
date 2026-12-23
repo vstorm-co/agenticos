@@ -18,23 +18,33 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.audit import current_impersonator, set_impersonator
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.schemas.artifact import ArtifactBinding, BindingReach
 from app.schemas.virtual_table import ColumnDef
 from app.services import artifact_consent as consent
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableSource
 
 pytestmark = pytest.mark.anyio
-
 PATH = "app.services.artifact_consent"
 MEMBERSHIP = uuid.uuid4()
 CONSENTED_AT = datetime(2026, 10, 10, tzinfo=UTC)
 
 
-def _ctx(role: str = OrgRoleName.MEMBER, *, user_id: uuid.UUID | None = None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.MEMBER, *, user_id: uuid.UUID | None = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _artifact(owner: uuid.UUID | None = None, **values: Any) -> Artifact:
@@ -156,13 +166,13 @@ class TestWhoMayConfirm:
         assert not consent.may_grant_edit_data(ctx, artifact)
 
     def test_not_nobody(self) -> None:
-        assert not consent.as_themselves(AuthContext.anonymous(uuid.uuid4()))
+        assert not consent.as_themselves(Principal.anonymous(uuid.uuid4()))
 
 
 class TestWhichVersionIsServed:
     async def _served(
         self,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         artifact: Artifact,
         *,
         latest: ArtifactVersion | None,
@@ -206,9 +216,7 @@ class TestWhichVersionIsServed:
         assert (shared.version, shared.data) == (consented, True)
 
     @pytest.mark.security
-    async def test_the_audience_gets_the_newest_consented_version_not_the_pending_one(
-        self,
-    ) -> None:
+    async def test_the_audience_gets_the_newest_consented_version_not_the_pending_one(self) -> None:
         artifact = _artifact()
         latest = _version(artifact, number=3)
         consented = _version(artifact, number=2, state=ConsentState.CONSENTED)
@@ -241,7 +249,7 @@ class TestServedToAListing:
     async def test_one_grant_query_for_a_page_of_artifacts(self) -> None:
         member = _ctx()
         mine = _artifact(member.user_id)
-        granted, other = _artifact(), _artifact()
+        granted, other = (_artifact(), _artifact())
         latest = {page.id: _version(page, number=5) for page in (mine, granted)}
         served = {other.id: _version(other, number=2, state=ConsentState.CONSENTED)}
         with (
@@ -281,17 +289,11 @@ class TestServedToAListing:
         served.assert_not_awaited()
 
     @pytest.mark.security
-    async def test_tables_view_without_workflows_view_lists_consented_for_log_pages(
-        self,
-    ) -> None:
+    async def test_tables_view_without_workflows_view_lists_consented_for_log_pages(self) -> None:
         """F-239: listing matches served — a log page needs workflows:view ALL."""
-        plain, logged = _artifact(), _artifact()
+        plain, logged = (_artifact(), _artifact())
         plain_latest = _version(plain, number=2, bound=False, state=ConsentState.NOT_NEEDED)
-        log_latest = _version(
-            logged,
-            number=2,
-            bindings=[{"kind": "workflow_log", "name": "runs"}],
-        )
+        log_latest = _version(logged, number=2, bindings=[{"kind": "workflow_log", "name": "runs"}])
         log_served = _version(logged, number=1, state=ConsentState.CONSENTED, bound=False)
         key = replace(
             _ctx(OrgRoleName.OPERATOR),
@@ -313,7 +315,6 @@ class TestServedToAListing:
             ) as consented,
         ):
             found = await consent.served_many(MagicMock(), key, [plain, logged])
-        # Edit-grant probe only for the demoted log page (owner/editor keep latest).
         accessible.assert_awaited_once()
         assert [a.id for a in accessible.await_args.args[2]] == [logged.id]
         assert consented.await_args.args[1] == [logged.id]
@@ -361,7 +362,7 @@ class TestTheConsentAVersionStartsWith:
         artifact: Artifact,
         *,
         fingerprint: str | None,
-        person: AuthContext | None,
+        person: Principal | None,
         prior: ArtifactVersion | None = None,
         membership: uuid.UUID | None = MEMBERSHIP,
         grant: GrantLevel | None = None,
@@ -418,9 +419,7 @@ class TestTheConsentAVersionStartsWith:
         assert decided.consent_state is ConsentState.PENDING
 
     @pytest.mark.security
-    async def test_a_holder_s_changed_queries_wait_when_the_run_started_impersonating(
-        self,
-    ) -> None:
+    async def test_a_holder_s_changed_queries_wait_when_the_run_started_impersonating(self) -> None:
         """The request that knew is gone when a spawned task, a worker or a resumed approval
         publishes: the run carries it, and nothing ambient says otherwise."""
         assert current_impersonator() is None
@@ -509,8 +508,8 @@ class TestTheConsentAVersionStartsWith:
 class TestWhatAnAutomaticConsentAdded:
     async def test_new_tables_and_new_columns_by_name(self) -> None:
         artifact = _artifact()
-        deals, people = uuid.uuid4(), uuid.uuid4()
-        stage, amount, salary = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        deals, people = (uuid.uuid4(), uuid.uuid4())
+        stage, amount, salary = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         before = _version(
             artifact, number=1, state=ConsentState.CONSENTED, bindings=[_binding(deals, stage)]
         )
@@ -575,29 +574,24 @@ class TestWhatAnAutomaticConsentAdded:
             bindings=[log(6), log(5, "kept"), log(5, "fresh")],
         )
         named = SimpleNamespace(name="Order intake")
-
         with (
             patch(f"{PATH}.artifact_repo.served_before", new=AsyncMock(return_value=before)),
             patch(f"{PATH}.workflow_of", new=AsyncMock(return_value=named)),
         ):
             added = await consent.grown(MagicMock(), _ctx(), artifact, now)
-        # `log` changed and `fresh` is new; `kept` is the same query as before.
         assert added == ["+Order intake log", "+Order intake log"]
 
     async def test_a_workflow_nobody_may_view_is_left_out_of_the_notice(self) -> None:
         artifact = _artifact()
         log = {"kind": "workflow_log", "name": "log", "workflow_id": str(uuid.uuid4()), "lines": 5}
         now = _version(artifact, number=1, state=ConsentState.CONSENTED, bindings=[log])
-
         with (
             patch(f"{PATH}.artifact_repo.served_before", new=AsyncMock(return_value=None)),
             patch(f"{PATH}.workflow_of", new=AsyncMock(return_value=None)),
         ):
             assert await consent.grown(MagicMock(), _ctx(), artifact, now) == []
 
-    async def test_a_first_version_adds_everything_and_unreadable_tables_are_left_out(
-        self,
-    ) -> None:
+    async def test_a_first_version_adds_everything_and_unreadable_tables_are_left_out(self) -> None:
         from app.core.exceptions import NotFoundError
 
         artifact = _artifact()

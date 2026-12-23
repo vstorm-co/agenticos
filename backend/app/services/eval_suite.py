@@ -55,7 +55,7 @@ from app.core.exceptions import (
     PaymentRequiredError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.dataset import Dataset
@@ -102,6 +102,7 @@ from app.schemas.scoring import DatasetScoring, ReviewReevaluation
 from app.services import change_feed
 from app.services.agent_registry import AgentRegistryService, delegation_binding
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import Attempt
@@ -389,7 +390,7 @@ class EvalSuiteService:
         self.datasets = DatasetService(db)
         self.evals = EvalRunService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> EvalSuiteList:
+    async def list_for_agent(self, ctx: Principal, agent_id: UUID) -> EvalSuiteList:
         """An agent's suites, for anyone who may see the agent and its runs."""
         self._require_runs_view(ctx)
         agent = await self.registry.get(ctx, agent_id)
@@ -398,7 +399,7 @@ class EvalSuiteService:
         )
         return EvalSuiteList(items=await self._reads(ctx, suites), total=len(suites))
 
-    async def list_visible(self, ctx: AuthContext) -> EvalSuiteList:
+    async def list_visible(self, ctx: Principal) -> EvalSuiteList:
         """Every suite of the organization on an agent the caller may see - the dashboard's view."""
         suites = await eval_suite_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id
@@ -409,20 +410,20 @@ class EvalSuiteService:
             organization_id=ctx.organization_id,
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             list(agents.values()),
         )
         shown = [suite for suite in suites if suite.agent_id in visible]
         return EvalSuiteList(items=await self._reads(ctx, shown), total=len(shown))
 
-    async def get(self, ctx: AuthContext, agent_id: UUID, suite_id: UUID) -> EvalSuiteRead:
+    async def get(self, ctx: Principal, agent_id: UUID, suite_id: UUID) -> EvalSuiteRead:
         self._require_runs_view(ctx)
         suite = await self._suite(ctx, agent_id, suite_id)
         return (await self._reads(ctx, [suite]))[0]
 
     async def pinned(
-        self, ctx: AuthContext, agent_id: UUID, suite_id: UUID
+        self, ctx: Principal, agent_id: UUID, suite_id: UUID
     ) -> tuple[int, DatasetScoring, UUID | None] | None:
         """The dataset, scoring and judge version held by this guard; None when unguarded."""
         self._require_runs_view(ctx)
@@ -431,7 +432,7 @@ class EvalSuiteService:
         return None if pin is None else (*pin, suite.pinned_judge_version_id)
 
     async def results(
-        self, ctx: AuthContext, agent_id: UUID, suite_id: UUID, *, skip: int = 0, limit: int = 20
+        self, ctx: Principal, agent_id: UUID, suite_id: UUID, *, skip: int = 0, limit: int = 20
     ) -> EvalSuiteResultList:
         """A suite's results, newest first."""
         self._require_runs_view(ctx)
@@ -450,25 +451,25 @@ class EvalSuiteService:
             total=total,
         )
 
-    async def readable_datasets(self, ctx: AuthContext, dataset_ids: list[UUID]) -> set[UUID]:
+    async def readable_datasets(self, ctx: Principal, dataset_ids: list[UUID]) -> set[UUID]:
         """Which of these datasets the reader may open - and so read the cases of."""
         datasets = await eval_run_repo.datasets(
             self.db, sorted(set(dataset_ids)), organization_id=ctx.organization_id
         )
         return await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.DATASETS_VIEW,
             list(datasets.values()),
         )
 
-    async def _suite(self, ctx: AuthContext, agent_id: UUID, suite_id: UUID) -> EvalSuite:
+    async def _suite(self, ctx: Principal, agent_id: UUID, suite_id: UUID) -> EvalSuite:
         agent = await self.registry.get(ctx, agent_id)
         suite = await eval_suite_repo.get(self.db, suite_id, organization_id=ctx.organization_id)
         if suite is None or suite.agent_id != agent.id:
             raise NotFoundError(message="Eval suite not found", details={"suite_id": suite_id})
         return suite
 
-    async def _reads(self, ctx: AuthContext, suites: list[EvalSuite]) -> list[EvalSuiteRead]:
+    async def _reads(self, ctx: Principal, suites: list[EvalSuite]) -> list[EvalSuiteRead]:
         if not suites:
             return []
         org = ctx.organization_id
@@ -603,14 +604,14 @@ class EvalSuiteService:
         )
 
     @staticmethod
-    def _require_runs_view(ctx: AuthContext) -> None:
+    def _require_runs_view(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading eval suites needs permission to view runs",
                 details={"permission": Perm.RUNS_VIEW.value},
             )
 
-    async def _editable(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def _editable(self, ctx: Principal, agent_id: UUID) -> Agent:
         """The agent, when the caller may set up suites on it, in person.
 
         A suite spends as whoever saves it, with nobody watching it start - so
@@ -630,7 +631,7 @@ class EvalSuiteService:
         agent = await self.registry.get(ctx, agent_id, for_update=True)
         refuse_system_agent(agent, action="have eval suites")
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         target = AgentTarget(agent_id=agent.id, row=agent)
         if not (await authz.authorize(principal, Action.AGENTS_EDIT, target)).allowed:
             raise AuthorizationError(
@@ -644,9 +645,7 @@ class EvalSuiteService:
             )
         return agent
 
-    async def _check_environment(
-        self, ctx: AuthContext, agent: Agent, environment_id: UUID
-    ) -> None:
+    async def _check_environment(self, ctx: Principal, agent: Agent, environment_id: UUID) -> None:
         environment = await agent_environment_repo.get(
             self.db, environment_id, organization_id=ctx.organization_id
         )
@@ -655,7 +654,7 @@ class EvalSuiteService:
                 message="Environment not found", details={"environment_id": environment_id}
             )
 
-    async def _check_name(self, ctx: AuthContext, agent: Agent, name: str) -> None:
+    async def _check_name(self, ctx: Principal, agent: Agent, name: str) -> None:
         if await eval_suite_repo.get_by_name(
             self.db, agent_id=agent.id, name=name, organization_id=ctx.organization_id
         ):
@@ -664,9 +663,7 @@ class EvalSuiteService:
                 details={"agent_id": agent.id, "name": name},
             )
 
-    async def create(
-        self, ctx: AuthContext, agent_id: UUID, data: EvalSuiteCreate
-    ) -> EvalSuiteRead:
+    async def create(self, ctx: Principal, agent_id: UUID, data: EvalSuiteCreate) -> EvalSuiteRead:
         """Set a suite up; it runs as the caller from now on."""
         agent = await self._editable(ctx, agent_id)
         await self.datasets.get(ctx, data.dataset_id, perm=Perm.DATASETS_RUN)
@@ -711,7 +708,7 @@ class EvalSuiteService:
         return (await self._reads(ctx, [suite]))[0]
 
     async def update(
-        self, ctx: AuthContext, agent_id: UUID, suite_id: UUID, data: EvalSuiteUpdate
+        self, ctx: Principal, agent_id: UUID, suite_id: UUID, data: EvalSuiteUpdate
     ) -> EvalSuiteRead:
         """Change, pause or resume a suite. The caller becomes its owner."""
         agent = await self._editable(ctx, agent_id)
@@ -797,7 +794,7 @@ class EvalSuiteService:
         return (await self._reads(ctx, [suite]))[0]
 
     async def _guarding_change(
-        self, ctx: AuthContext, suite: EvalSuite, *, data: EvalSuiteUpdate, values: dict[str, Any]
+        self, ctx: Principal, suite: EvalSuite, *, data: EvalSuiteUpdate, values: dict[str, Any]
     ) -> bool:
         """Refuse a change that weakens a guarding suite, unless the caller may override.
 
@@ -859,7 +856,7 @@ class EvalSuiteService:
             )
         return True
 
-    async def move_pin(self, ctx: AuthContext, agent_id: UUID, suite_id: UUID) -> EvalSuiteRead:
+    async def move_pin(self, ctx: Principal, agent_id: UUID, suite_id: UUID) -> EvalSuiteRead:
         """Move a guard onto its dataset's latest version and scoring.
 
         A pin that is current already changes nothing and records nothing.
@@ -928,7 +925,7 @@ class EvalSuiteService:
             self._announce(suite)
         return (await self._reads(ctx, [suite]))[0]
 
-    async def delete(self, ctx: AuthContext, agent_id: UUID, suite_id: UUID) -> None:
+    async def delete(self, ctx: Principal, agent_id: UUID, suite_id: UUID) -> None:
         """Remove a suite and its results. The eval runs it started stay.
 
         Raises:
@@ -972,7 +969,7 @@ class EvalSuiteService:
         }
 
     async def _audit(
-        self, ctx: AuthContext, suite: EvalSuite, action: str, details: dict[str, Any]
+        self, ctx: Principal, suite: EvalSuite, action: str, details: dict[str, Any]
     ) -> None:
         await record_audit(
             self.db,
@@ -985,7 +982,7 @@ class EvalSuiteService:
         )
 
     async def estimate(
-        self, ctx: AuthContext, agent_id: UUID, data: EvalSuiteEstimateRequest
+        self, ctx: Principal, agent_id: UUID, data: EvalSuiteEstimateRequest
     ) -> EvalSuiteEstimate:
         """What a run of a suite set up this way costs, and a month of its schedule."""
         agent = await self._editable(ctx, agent_id)
@@ -1029,9 +1026,7 @@ class EvalSuiteService:
             monthly_usd=None if fires is None else (run.total_usd + run.rerun_ceiling_usd) * fires,
         )
 
-    async def run_now(
-        self, ctx: AuthContext, agent_id: UUID, suite_id: UUID
-    ) -> EvalSuiteResultRead:
+    async def run_now(self, ctx: Principal, agent_id: UUID, suite_id: UUID) -> EvalSuiteResultRead:
         """Run a suite now, as the caller, on the version it checks.
 
         Raises:
@@ -1057,7 +1052,7 @@ class EvalSuiteService:
 
     async def run_on_version(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         suite_id: UUID,
         *,
@@ -1082,7 +1077,7 @@ class EvalSuiteService:
 
     async def price_on_version(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         suite_id: UUID,
         *,
@@ -1112,7 +1107,7 @@ class EvalSuiteService:
 
     async def _run_by_hand(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         suite: EvalSuite,
         version: AgentVersion,
@@ -1174,7 +1169,7 @@ class EvalSuiteService:
 
     async def _hand_request(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         suite: EvalSuite,
         version: AgentVersion,
         *,
@@ -1213,7 +1208,7 @@ class EvalSuiteService:
 
     async def _capped(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         suite: EvalSuite,
         request: EvalRunRequest,
         alone: EvalRunRequest | None,
@@ -1233,9 +1228,7 @@ class EvalSuiteService:
             return alone, True
         return request, False
 
-    async def _within_cap(
-        self, ctx: AuthContext, suite: EvalSuite, request: EvalRunRequest
-    ) -> None:
+    async def _within_cap(self, ctx: Principal, suite: EvalSuite, request: EvalRunRequest) -> None:
         if suite.max_run_usd is None:
             return
         estimate = await self.evals.estimate(
@@ -1251,7 +1244,7 @@ class EvalSuiteService:
             raise _OverCap(full_estimate, suite.max_run_usd)
 
     async def version_published(
-        self, ctx: AuthContext, *, agent: Agent, version: AgentVersion
+        self, ctx: Principal, *, agent: Agent, version: AgentVersion
     ) -> None:
         """Queue the suites a publish starts: those set to run on publish, against the
         previous version, and those whose environment followed the publish onto it."""
@@ -1882,7 +1875,7 @@ class EvalSuiteService:
         )
 
     async def _failing(
-        self, reader: AuthContext, read: EvalRunRead, comparison: EvalComparisonRead
+        self, reader: Principal, read: EvalRunRead, comparison: EvalComparisonRead
     ) -> list[FailingCase]:
         """The cases to name: confirmed regressions first, then the ones left
         undecided, then the ones that failed - each as its attempts settled."""
@@ -2069,7 +2062,7 @@ class EvalSuiteService:
             details={"suite_id": str(suite.id), "reason": reason},
         )
 
-    async def _person(self, organization_id: UUID, user_id: UUID | None) -> AuthContext | None:
+    async def _person(self, organization_id: UUID, user_id: UUID | None) -> Principal | None:
         """A member's authority as it is now, so a role changed since applies; None once
         they are no longer an active member."""
         from dataclasses import replace
@@ -2077,12 +2070,12 @@ class EvalSuiteService:
         if user_id is None:
             return None
         # Deferred worker sweep: member role only, never the app admin bypass (F-646).
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=organization_id, user_id=user_id
         )
-        if ctx is None:
+        if principal is None:
             return None
-        return replace(ctx, subject_is_publisher_fallback=True)
+        return replace(principal, subject_is_publisher_fallback=True)
 
     def _announce(self, suite: EvalSuite) -> None:
         """Tell open consoles the agent's suites changed, once this is committed.
@@ -2107,7 +2100,7 @@ class EvalSuiteService:
         )
 
     async def recompute_after_review(
-        self, ctx: AuthContext, run_ids: list[UUID], *, undo: bool
+        self, ctx: Principal, run_ids: list[UUID], *, undo: bool
     ) -> None:
         """Recompute stored suite results in the decision's transaction, without promotion.
 

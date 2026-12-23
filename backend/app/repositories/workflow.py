@@ -9,12 +9,11 @@ fact rather than a convention every caller has to remember.
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, false, func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from app.core.resource_icons import ResourceIconName
-from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 
 
@@ -84,20 +83,6 @@ async def slugs_with_prefix(db: AsyncSession, prefix: str, *, organization_id: U
     return set(result.scalars().all())
 
 
-def visible_to(*, user_id: UUID, shared_ids: list[UUID]) -> ColumnElement[bool]:
-    """The workflows a caller whose role does not reach them all may see.
-
-    Their own, the organization-visible ones, and those shared with them - the
-    one definition `list_visible` and the run listing both filter by, so the
-    two cannot disagree about which workflows a caller can see.
-    """
-    return or_(
-        Workflow.owner_user_id == user_id,
-        Workflow.visibility == Visibility.ORG.value,
-        Workflow.id.in_(shared_ids) if shared_ids else false(),
-    )
-
-
 def listing_select(
     *,
     organization_id: UUID,
@@ -123,40 +108,6 @@ async def page_listing(
     """Page and count an already-scoped workflow listing `Select`."""
     total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
     result = await db.execute(query.offset(skip).limit(limit))
-    return list(result.scalars().all()), total
-
-
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    only_ids: list[UUID] | None = None,
-    skip: int,
-    limit: int,
-) -> tuple[list[Workflow], int]:
-    """The workflows this caller may see: their own, org-visible ones and those shared.
-
-    `see_all=True` when the role scope already reaches every workflow, in
-    which case `shared_ids` is not consulted - the same contract
-    `app.services.access.visible_resource_ids` documents for every other
-    resource type.
-    """
-    where = [Workflow.organization_id == organization_id]
-    if not see_all:
-        where.append(visible_to(user_id=user_id, shared_ids=shared_ids))
-    if only_ids is not None:
-        where.append(Workflow.id.in_(only_ids))
-    total = await db.scalar(select(func.count()).select_from(Workflow).where(*where)) or 0
-    result = await db.execute(
-        select(Workflow)
-        .where(*where)
-        .order_by(Workflow.created_at.desc(), Workflow.id)
-        .offset(skip)
-        .limit(limit)
-    )
     return list(result.scalars().all()), total
 
 

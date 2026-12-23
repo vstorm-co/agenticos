@@ -8,7 +8,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models import (
     Agent,
     ContextFile,
@@ -20,12 +19,14 @@ from app.db.models import (
 )
 from app.db.session import get_db_context
 from app.schemas.solution import SolutionInstall, SolutionManifest
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.solution import SolutionService, plan_solution
 
 pytestmark = pytest.mark.anyio
 
 
-async def owner(db: AsyncSession) -> AuthContext:
+async def owner(db: AsyncSession) -> Principal:
     user = User(email=f"{uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(user)
     await db.flush()
@@ -34,7 +35,19 @@ async def owner(db: AsyncSession) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="owner"))
     await db.commit()
-    return AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
 def bundle(name: str = "support") -> SolutionInstall:
@@ -272,7 +285,19 @@ async def test_prepared_install_and_history_are_principal_scoped_and_replay_afte
     await db.flush()
     db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=peer.id, role="owner"))
     await db.commit()
-    peer_ctx = AuthContext(user_id=peer.id, organization_id=ctx.organization_id, role="owner")
+    peer_ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=peer.id,
+        organization_id=ctx.organization_id,
+    )
     stored: dict[str, str] = {}
 
     async def set_value(key: str, value: str, ttl: int | None = None, nx: bool = False) -> bool:

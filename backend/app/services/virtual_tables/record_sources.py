@@ -7,12 +7,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.repositories import agent as agent_repo
 from app.repositories import api_key as api_key_repo
 from app.repositories import user as user_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.virtual_table import RecordSource
+from app.services.authz import Principal
 from app.services.workflow_execution import context as workflow_context
 
 _agent: ContextVar[tuple[UUID | None] | None] = ContextVar("table_record_agent", default=None)
@@ -30,7 +30,7 @@ def from_agent(agent_id: UUID | None) -> Generator[None]:
         _agent.reset(token)
 
 
-async def _agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | None) -> RecordSource:
+async def _agent_source(db: AsyncSession, ctx: Principal, agent_id: UUID | None) -> RecordSource:
     agent = (
         None
         if agent_id is None
@@ -46,7 +46,7 @@ async def _agent_source(db: AsyncSession, ctx: AuthContext, agent_id: UUID | Non
     )
 
 
-async def source_for(db: AsyncSession, ctx: AuthContext) -> RecordSource:
+async def source_for(db: AsyncSession, ctx: Principal) -> RecordSource:
     acting = _agent.get()
     if acting is not None:
         return await _agent_source(db, ctx, acting[0])

@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """The parts of an eval run decided without running anything: refusals, outcomes, fingerprints."""
 
 import hashlib
@@ -213,12 +216,22 @@ async def test_invalid_draft_eval_explains_evaluation_without_talking_about_publ
 
     from app.agents.spec import AgentSpec
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.db.models.agent import Agent
     from app.db.models.eval_run import ArmRole, ArmSource
     from app.services.eval_run import EvalRunService
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = EvalRunService(AsyncMock())
     service.registry.get_candidate_spec = AsyncMock(
         side_effect=BadRequestError(

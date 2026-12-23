@@ -16,10 +16,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import project as project_repo
+from app.services.authz.types import Principal
 
 
 def _principal_service():
@@ -151,18 +152,19 @@ def _scope_allows(scope: Scope, resource: OwnedResource, user_id: UUID) -> bool:
     return False
 
 
-def platform_skill_write_allowed(ctx: AuthContext, name: str) -> bool:
+def platform_skill_write_allowed(principal: Principal, name: str) -> bool:
     """Bundled instructions are part of the shipped assistants' authority boundary."""
     from app.services import skill_library
+    from app.services.authz.policies import current_scope
 
     protected = (
         name in {entry.name for entry in skill_library.library()}
         or name in skill_library.architect_names()
     )
-    return not protected or _principal_service().scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
+    return not protected or current_scope(principal, Perm.AGENTS_EDIT) is Scope.ALL
 
 
-async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> bool:
+async def can_read_workflow_task(db: AsyncSession, ctx: Principal, run: WorkflowRun) -> bool:
     """Apply the App task's access rules after checking access to the workflow."""
     if not run.for_app_task:
         return True
@@ -175,10 +177,10 @@ async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: Workfl
     project = await project_repo.get(db, run.project_id, organization_id=ctx.organization_id)
     if project is None:
         return False
-    from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+    from app.services.authz import Action, AuthorizationService, ProjectTarget
 
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.PROJECTS_VIEW,
         ProjectTarget(project_id=project.id, row=project),
     )

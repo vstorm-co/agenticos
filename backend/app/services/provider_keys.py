@@ -9,12 +9,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import SecretKind
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import organization_secret_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import Action, AuthorizationService, SecretTarget
+from app.services.authz.types import Principal
 
 _KIND_PHRASE = {
     SecretKind.API_KEY: "an API key",
@@ -24,13 +25,13 @@ _KIND_PHRASE = {
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW if perm is Perm.SECRETS_VIEW else Action.SECRETS_EDIT,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -45,7 +46,7 @@ async def key_problem(
     provider: str,
     kind: SecretKind,
     feature: str,
-    ctx: AuthContext | None,
+    ctx: Principal | None,
 ) -> str | None:
     """What is wrong with naming this key for `feature` on `provider`, or `None`.
 

@@ -17,7 +17,7 @@ import pytest
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.budget._capability import BudgetScope
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.schemas.embedding_probe import (
     ConnectionProbeRequest,
@@ -26,6 +26,7 @@ from app.schemas.embedding_probe import (
 )
 from app.services import embedding_probe as probe
 from app.services import embedding_probe_call as paid_call
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.embedding_probe import (
     PROBE_MIN_COSINE,
     EmbeddingProbeService,
@@ -43,17 +44,21 @@ from app.services.rag.embeddings import EmbeddingProbeError
 from app.services.rag.models import StoredChunk
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _EMBED = "app.services.embedding_probe.embed_for_probe"
 
 
-def _ctx(*, app_admin: bool = False) -> AuthContext:
-    return AuthContext(
+def _ctx(*, app_admin: bool = False) -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=_ORG,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=app_admin,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=app_admin,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -128,8 +133,8 @@ def identity(monkeypatch: pytest.MonkeyPatch) -> TargetIdentity:
 def _service(store: MagicMock, kb: KnowledgeBase | None = None) -> EmbeddingProbeService:
     service = EmbeddingProbeService(MagicMock(), store)
     if kb is not None:
-        service.bases.get_for_write = AsyncMock(return_value=kb)  # type: ignore[method-assign]
-        service.bases.plan_embedding = AsyncMock(  # type: ignore[method-assign]
+        service.bases.get_for_write = AsyncMock(return_value=kb)
+        service.bases.plan_embedding = AsyncMock(
             return_value=EmbeddingSettings(
                 provider="openai_compatible",
                 endpoint_id=uuid.uuid4(),
@@ -172,11 +177,9 @@ class TestRefusalsSpendNothing:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.bases.get_for_write = AsyncMock(side_effect=AuthorizationError(message="no"))  # type: ignore[method-assign]
-
+        service.bases.get_for_write = AsyncMock(side_effect=AuthorizationError(message="no"))
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(AuthorizationError):
             await service.probe_kb_change(_ctx(), uuid.uuid4(), KbEmbeddingProbeRequest())
-
         embed.assert_not_awaited()
 
     @pytest.mark.security
@@ -184,13 +187,11 @@ class TestRefusalsSpendNothing:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store(), _kb())
-        service.bases.plan_embedding = AsyncMock(  # type: ignore[method-assign]
+        service.bases.plan_embedding = AsyncMock(
             side_effect=BadRequestError(message="That key is not in this organization's vault")
         )
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError):
             await service.probe_kb_change(_ctx(), uuid.uuid4(), KbEmbeddingProbeRequest())
-
         embed.assert_not_awaited()
 
     @pytest.mark.security
@@ -199,7 +200,6 @@ class TestRefusalsSpendNothing:
     ) -> None:
         row = MagicMock(organization_id=None, kind="embedding")
         service = _service(_store())
-
         with (
             patch(
                 "app.services.service_connection.service_connection_repo.get_visible",
@@ -209,7 +209,6 @@ class TestRefusalsSpendNothing:
             pytest.raises(AuthorizationError),
         ):
             await service.probe_connection_change(_ctx(), uuid.uuid4(), ConnectionProbeRequest())
-
         embed.assert_not_awaited()
 
     @pytest.mark.security
@@ -224,10 +223,8 @@ class TestRefusalsSpendNothing:
             AsyncMock(side_effect=lambda *_: order.append("budget") or _raise()),
         )
         service = _service(_store(**{kb.collection_name: _chunks([1.0, 0.0])}), kb)
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BudgetExceeded):
             await service.probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         embed.assert_not_awaited()
         assert order == ["budget"]
 
@@ -243,12 +240,10 @@ class TestRefusalsSpendNothing:
         budget = AsyncMock()
         monkeypatch.setattr(paid_call, "assert_organization_within_budget", budget)
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.5, 0.5])):
             result = await _service(_store(), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert result.passed
         budget.assert_not_awaited()
 
@@ -268,10 +263,8 @@ class TestRefusalsSpendNothing:
         degraded = TargetIdentity("openai_compatible", None, "", None, None, None, source)
         monkeypatch.setattr(probe, "identify_target", AsyncMock(return_value=degraded))
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError) as refused:
             await _service(_store(), kb).probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         embed.assert_not_awaited()
         assert refused.value.details["fields"][0]["field"] == field
 
@@ -294,10 +287,8 @@ class TestRefusalsSpendNothing:
             probe, "open_target", AsyncMock(return_value=EmbeddingTarget(unusable, api_key=""))
         )
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError):
             await _service(_store(), kb).probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         embed.assert_not_awaited()
 
     @pytest.mark.security
@@ -315,7 +306,7 @@ class TestRefusalsSpendNothing:
         )
         monkeypatch.setattr(probe, "identify_connection", AsyncMock(return_value=missing))
         service = _service(_store())
-        service.connections._editable = AsyncMock(  # type: ignore[method-assign]
+        service.connections._editable = AsyncMock(
             return_value=SimpleNamespace(
                 kind="embedding",
                 provider="openai_compatible",
@@ -327,10 +318,8 @@ class TestRefusalsSpendNothing:
                 price_per_million_tokens=None,
             )
         )
-
         with pytest.raises(BadRequestError) as refused:
             await service.probe_connection_change(_ctx(), uuid.uuid4(), ConnectionProbeRequest())
-
         assert refused.value.details["fields"][0]["field"] == "secret_id"
 
 
@@ -339,12 +328,10 @@ class TestAProbeOfAKnowledgeBase:
         self, identity: TargetIdentity
     ) -> None:
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.5, 0.5])) as embed:
             result = await _service(_store(), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert embed.await_args.kwargs["text"] == probe.PROBE_WIDTH_TEXT
         assert (result.passed, result.calls, result.outcome) == (True, 1, "no_chunks")
         assert result.probe_token is not None
@@ -353,12 +340,10 @@ class TestAProbeOfAKnowledgeBase:
         self, identity: TargetIdentity
     ) -> None:
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.1, 0.2, 0.3])):
             result = await _service(_store(), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert (result.passed, result.outcome, result.calls) == (False, "wrong_width", 1)
         assert result.probe_token is None
 
@@ -366,20 +351,16 @@ class TestAProbeOfAKnowledgeBase:
         self, identity: TargetIdentity
     ) -> None:
         kb = _kb()
-
         with patch(_EMBED, new=AsyncMock(side_effect=EmbeddingProbeError("unreachable"))) as embed:
             result = await _service(_store(), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert embed.await_count == probe.PROBE_ATTEMPTS
         assert (result.passed, result.outcome, result.calls) == (False, "unreachable", 2)
 
     async def test_an_empty_base_is_estimated_at_one_call(self, identity: TargetIdentity) -> None:
         kb = _kb()
-
         estimate = await _service(_store(), kb).estimate_kb_change(_ctx(), kb.id)
-
         assert (estimate.calls, estimate.max_calls) == (1, probe.PROBE_ATTEMPTS)
 
     async def test_same_vectors_pass_and_mint_a_token_bound_to_the_tested_values(
@@ -388,12 +369,10 @@ class TestAProbeOfAKnowledgeBase:
         kb = _kb()
         stored = _chunks([1.0, 0.0], [0.0, 1.0], [1.0, 1.0])
         ctx = _ctx()
-
         with patch(_EMBED, new=_same(stored)) as embed:
             result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
                 ctx, kb.id, KbEmbeddingProbeRequest()
             )
-
         assert (result.passed, result.outcome, result.calls) == (True, "passed", 3)
         assert result.knowledge_bases[0].min_cosine == pytest.approx(1.0)
         assert embed.await_args.kwargs["api_key"] == "sk-secret"
@@ -414,12 +393,10 @@ class TestAProbeOfAKnowledgeBase:
     ) -> None:
         kb = _kb()
         stored = _chunks([1.0, 0.0])
-
         with patch(_EMBED, new=AsyncMock(return_value=_at_angle(cosine))):
             result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert result.passed is passes
 
     async def test_a_cosine_of_exactly_the_threshold_passes_and_one_below_it_fails(
@@ -428,14 +405,12 @@ class TestAProbeOfAKnowledgeBase:
         kb = _kb()
         service = _service(_store(**{kb.collection_name: _chunks([1.0, 0.0])}), kb)
         outcomes = []
-
         for score in (PROBE_MIN_COSINE, 0.9949):
             monkeypatch.setattr(probe, "min_cosine", lambda *_, score=score: score)
             with patch(_EMBED, new=AsyncMock(return_value=[1.0, 0.0])):
                 outcomes.append(
                     (await service.probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())).passed
                 )
-
         assert outcomes == [True, False]
 
     async def test_a_first_failure_is_retried_once_then_reported(
@@ -447,16 +422,12 @@ class TestAProbeOfAKnowledgeBase:
         good = {chunk.content: chunk.embedding for chunk in stored}
         wrong = [[0.0, 1.0], [1.0, 0.0], [1.0, -1.0]]
         answers = iter([*wrong, *good.values()])
-
         with patch(_EMBED, new=AsyncMock(side_effect=lambda **_: next(answers))) as embed:
             recovered = await service.probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         assert (recovered.passed, recovered.calls) == (True, 6)
         assert embed.await_count == 6
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.0, 1.0])) as always:
             failed = await service.probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         assert (failed.passed, failed.outcome, failed.calls) == (False, "vectors_differ", 6)
         assert always.await_count == 6
 
@@ -465,12 +436,10 @@ class TestAProbeOfAKnowledgeBase:
     ) -> None:
         kb = _kb(name="Handbook")
         stored = _chunks([1.0, 0.0])
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.0, 1.0])):
             result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert result.probe_token is None
         assert result.expires_at is None
         (read,) = result.knowledge_bases
@@ -482,12 +451,10 @@ class TestAProbeOfAKnowledgeBase:
     ) -> None:
         kb = _kb()
         stored = _chunks([1.0, 0.0])
-
         with patch(_EMBED, new=AsyncMock(return_value=[1.0, 0.0, 0.0])):
             result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert (result.passed, result.outcome) == (False, "wrong_width")
         assert result.knowledge_bases[0].min_cosine is None
 
@@ -497,12 +464,10 @@ class TestAProbeOfAKnowledgeBase:
     ) -> None:
         kb = _kb()
         stored = _chunks([1.0, 0.0], [0.0, 1.0])
-
         with patch(_EMBED, new=AsyncMock(side_effect=EmbeddingProbeError(outcome))) as embed:
             result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
                 _ctx(), kb.id, KbEmbeddingProbeRequest()
             )
-
         assert (result.passed, result.outcome) == (False, outcome)
         assert embed.await_count == 2, "one request per attempt: the first failure stops the pass"
 
@@ -512,11 +477,9 @@ class TestAProbeOfAKnowledgeBase:
         kb = _kb()
         stored = _chunks([1.0, 0.0], [0.0, 1.0], [1.0, 1.0])
         service = _service(_store(**{kb.collection_name: stored}), kb)
-
         estimate = await service.estimate_kb_change(_ctx(), kb.id)
         with patch(_EMBED, new=_same(stored)) as embed:
             await service.probe_kb_change(_ctx(), kb.id, KbEmbeddingProbeRequest())
-
         assert (estimate.calls, estimate.max_calls, estimate.knowledge_bases) == (3, 6, 1)
         assert embed.await_count == estimate.calls
 
@@ -526,18 +489,15 @@ class TestAProbeOfAKnowledgeBase:
         kb = _kb()
         only_longest = _chunks([1.0, 0.0])
         service = _service(_store(**{kb.collection_name: only_longest}), kb)
-
         assert (await service.estimate_kb_change(_ctx(), kb.id)).calls == 1
 
     async def test_only_what_the_request_names_is_proposed(self, identity: TargetIdentity) -> None:
         kb = _kb()
         service = _service(_store(), kb)
-
         await service.probe_kb_change(
             _ctx(), kb.id, KbEmbeddingProbeRequest(embedding_model="other", embedding_base_url=None)
         )
-
-        update = service.bases.plan_embedding.await_args.args[1]  # type: ignore[attr-defined]
+        update = service.bases.plan_embedding.await_args.args[1]
         assert update.model_fields_set == {"embedding_model", "embedding_base_url"}
 
 
@@ -554,7 +514,7 @@ class TestAProbeOfAConnection:
             "organization_id": _ORG,
             "price_per_million_tokens": None,
         }
-        return SimpleNamespace(**(fields | overrides))
+        return SimpleNamespace(**fields | overrides)
 
     @pytest.mark.security
     async def test_a_builder_cannot_test_a_new_address_at_an_existing_rate(
@@ -562,7 +522,17 @@ class TestAProbeOfAConnection:
     ) -> None:
         row = self._connection(requires_key=True, price_per_million_tokens=Decimal("0"))
         service = _service(_store())
-        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        builder = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORG,
+            active_member_role="builder",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         monkeypatch.setattr(service.connections, "_editable", AsyncMock(return_value=row))
         with (
             patch(_EMBED, new=AsyncMock()) as embed,
@@ -576,22 +546,20 @@ class TestAProbeOfAConnection:
     async def test_a_deployment_connection_probes_every_base_across_organizations_in_its_own_scope(
         self, identity: TargetIdentity, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        mine, theirs = _kb(_ORG, "Mine"), _kb(uuid.uuid4(), "Theirs")
+        mine, theirs = (_kb(_ORG, "Mine"), _kb(uuid.uuid4(), "Theirs"))
         chunks = _chunks([1.0, 0.0])
         store = _store(**{mine.collection_name: chunks, theirs.collection_name: chunks})
         monkeypatch.setattr(
             probe.knowledge_base_repo, "list_by_endpoint", AsyncMock(return_value=[mine, theirs])
         )
         service = _service(store)
-        service.connections._editable = AsyncMock(  # type: ignore[method-assign]
+        service.connections._editable = AsyncMock(
             return_value=self._connection(organization_id=None)
         )
-
         with patch(_EMBED, new=_same(chunks)):
             result = await service.probe_connection_change(
                 _ctx(app_admin=True), uuid.uuid4(), ConnectionProbeRequest()
             )
-
         scopes = {call.args[0]: call.args[1] for call in store.probe_chunks.await_args_list}
         assert scopes == {
             mine.collection_name: mine.vector_scope,
@@ -609,18 +577,13 @@ class TestAProbeOfAConnection:
             probe.knowledge_base_repo, "list_by_endpoint", AsyncMock(return_value=[kb])
         )
         service = _service(_store(**{kb.collection_name: chunks}))
-        service.connections._editable = AsyncMock(return_value=self._connection())  # type: ignore[method-assign]
-
+        service.connections._editable = AsyncMock(return_value=self._connection())
         with patch(_EMBED, new=_same(chunks)) as embed:
             await service.probe_connection_change(
                 _ctx(), uuid.uuid4(), ConnectionProbeRequest(base_url="https://new.example/v1")
             )
-
         assert embed.await_args.kwargs["model"] == kb.embedding_model
-        assert (
-            probe.identify_connection.await_args.kwargs["base_url"]  # type: ignore[attr-defined]
-            == "https://new.example/v1"
-        )
+        assert probe.identify_connection.await_args.kwargs["base_url"] == "https://new.example/v1"
 
     @pytest.mark.security
     async def test_probing_a_new_address_with_the_kept_key_needs_to_view_it(
@@ -628,7 +591,7 @@ class TestAProbeOfAConnection:
     ) -> None:
         kept = uuid.uuid4()
         service = _service(_store())
-        service.connections._editable = AsyncMock(  # type: ignore[method-assign]
+        service.connections._editable = AsyncMock(
             return_value=self._connection(secret_id=kept, requires_key=True)
         )
         monkeypatch.setattr(
@@ -638,14 +601,12 @@ class TestAProbeOfAConnection:
         monkeypatch.setattr(
             "app.services.service_connection._authorized", AsyncMock(return_value=False)
         )
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError) as refused:
             await service.probe_connection_change(
                 _ctx(),
                 uuid.uuid4(),
                 ConnectionProbeRequest(base_url="https://their-host.example/v1"),
             )
-
         assert "not in this organization's vault" in refused.value.message
         embed.assert_not_awaited()
 
@@ -653,16 +614,14 @@ class TestAProbeOfAConnection:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.connections._editable = AsyncMock(return_value=self._connection())  # type: ignore[method-assign]
-        service.connections._check_key = AsyncMock(  # type: ignore[method-assign]
+        service.connections._editable = AsyncMock(return_value=self._connection())
+        service.connections._check_key = AsyncMock(
             side_effect=BadRequestError(message="That key is not in this organization's vault")
         )
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError):
             await service.probe_connection_change(
                 _ctx(), uuid.uuid4(), ConnectionProbeRequest(secret_id=uuid.uuid4())
             )
-
         embed.assert_not_awaited()
 
     async def test_a_connection_nothing_uses_passes_with_a_token_and_no_call(
@@ -672,32 +631,28 @@ class TestAProbeOfAConnection:
             probe.knowledge_base_repo, "list_by_endpoint", AsyncMock(return_value=[])
         )
         service = _service(_store())
-        service.connections._editable = AsyncMock(return_value=self._connection())  # type: ignore[method-assign]
-
+        service.connections._editable = AsyncMock(return_value=self._connection())
         result = await service.probe_connection_change(
             _ctx(), uuid.uuid4(), ConnectionProbeRequest()
         )
-
         assert (result.passed, result.calls, result.outcome) == (True, 0, "passed")
         assert result.probe_token is not None
 
     async def test_an_ocr_connection_has_nothing_to_prove(self, identity: TargetIdentity) -> None:
         service = _service(_store())
         ocr = self._connection(kind="ocr", provider="liteparse")
-        service.connections._editable = AsyncMock(return_value=ocr)  # type: ignore[method-assign]
-
+        service.connections._editable = AsyncMock(return_value=ocr)
         probed = await service.probe_connection_change(
             _ctx(), uuid.uuid4(), ConnectionProbeRequest()
         )
         estimate = await service.estimate_connection_change(_ctx(), uuid.uuid4())
-
         assert (probed.passed, probed.calls, probed.probe_token) == (True, 0, None)
         assert (estimate.calls, estimate.max_calls, estimate.knowledge_bases) == (0, 0, 0)
 
     async def test_the_estimate_sums_every_base_on_the_connection(
         self, identity: TargetIdentity, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        one, two = _kb(), _kb()
+        one, two = (_kb(), _kb())
         store = _store(
             **{
                 one.collection_name: _chunks([1.0, 0.0], [0.0, 1.0]),
@@ -708,10 +663,8 @@ class TestAProbeOfAConnection:
             probe.knowledge_base_repo, "list_by_endpoint", AsyncMock(return_value=[one, two])
         )
         service = _service(store)
-        service.connections._editable = AsyncMock(return_value=self._connection())  # type: ignore[method-assign]
-
+        service.connections._editable = AsyncMock(return_value=self._connection())
         estimate = await service.estimate_connection_change(_ctx(), uuid.uuid4())
-
         assert (estimate.calls, estimate.max_calls, estimate.knowledge_bases) == (3, 6, 2)
 
 
@@ -725,12 +678,10 @@ class TestMeasuringANewModel:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.bases._check_embedding_endpoint = AsyncMock()  # type: ignore[method-assign]
+        service.bases._check_embedding_endpoint = AsyncMock()
         ctx = _ctx()
-
         with patch(_EMBED, new=AsyncMock(return_value=[0.1] * 768)) as embed:
             result = await service.measure_new(ctx, self._request())
-
         assert embed.await_count == 1
         assert embed.await_args.kwargs["text"] == probe.PROBE_WIDTH_TEXT
         assert (result.passed, result.dim, result.calls) == (True, 768, 1)
@@ -742,11 +693,9 @@ class TestMeasuringANewModel:
         self, identity: TargetIdentity, width: int
     ) -> None:
         service = _service(_store())
-        service.bases._check_embedding_endpoint = AsyncMock()  # type: ignore[method-assign]
-
+        service.bases._check_embedding_endpoint = AsyncMock()
         with patch(_EMBED, new=AsyncMock(return_value=[0.1] * width)):
             result = await service.measure_new(_ctx(), self._request())
-
         assert (result.passed, result.outcome, result.dim) == (False, "wrong_width", width)
         assert result.probe_token is None
 
@@ -754,22 +703,18 @@ class TestMeasuringANewModel:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.bases._check_embedding_endpoint = AsyncMock()  # type: ignore[method-assign]
-
+        service.bases._check_embedding_endpoint = AsyncMock()
         with patch(_EMBED, new=AsyncMock(return_value=[0.1] * 4000)):
             result = await service.measure_new(_ctx(), self._request())
-
         assert result.passed
 
     async def test_an_endpoint_that_will_not_answer_is_a_failed_test_not_an_error(
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.bases._check_embedding_endpoint = AsyncMock()  # type: ignore[method-assign]
-
+        service.bases._check_embedding_endpoint = AsyncMock()
         with patch(_EMBED, new=AsyncMock(side_effect=EmbeddingProbeError("key_refused"))):
             result = await service.measure_new(_ctx(), self._request())
-
         assert (result.passed, result.outcome, result.calls) == (False, "key_refused", 1)
 
     @pytest.mark.security
@@ -778,7 +723,6 @@ class TestMeasuringANewModel:
     ) -> None:
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(AuthorizationError):
             await _service(_store()).measure_new(_ctx(), self._request("app"))
-
         embed.assert_not_awaited()
 
     @pytest.mark.security
@@ -786,13 +730,11 @@ class TestMeasuringANewModel:
         self, identity: TargetIdentity
     ) -> None:
         service = _service(_store())
-        service.bases._check_embedding_endpoint = AsyncMock(  # type: ignore[method-assign]
+        service.bases._check_embedding_endpoint = AsyncMock(
             side_effect=BadRequestError(message="That service connection is not one this may name")
         )
-
         with patch(_EMBED, new=AsyncMock()) as embed, pytest.raises(BadRequestError):
             await service.measure_new(_ctx(app_admin=True), self._request("app"))
-
         embed.assert_not_awaited()
 
 
@@ -818,7 +760,7 @@ async def test_kept_keyed_endpoint_probe_requires_connection_access_before_unsea
     from app.db.models.service_connection import ServiceConnection
     from app.repositories import service_connection_repo
 
-    ctx = replace(_ctx(), role=OrgRoleName.MEMBER.value)
+    ctx = replace(_ctx(), active_member_role=OrgRoleName.MEMBER.value)
     kb = _kb()
     kb.embedding_endpoint_id = uuid.uuid4()
     connection = ServiceConnection(
@@ -858,9 +800,9 @@ async def test_new_width_probe_refreshes_authority_and_target_before_spend(
 
     ctx = _ctx(app_admin=True)
     current = (
-        replace(ctx, role=OrgRoleName.MEMBER.value, is_app_admin=False)
+        replace(ctx, active_member_role=OrgRoleName.MEMBER.value, account_is_app_admin=False)
         if scenario == "role_removed"
-        else replace(ctx, is_app_admin=False)
+        else replace(ctx, account_is_app_admin=False)
         if scenario == "app_admin_removed"
         else ctx
     )
@@ -901,11 +843,11 @@ async def test_existing_base_probe_refreshes_resource_grant_and_target(
 ):
     from dataclasses import replace
 
-    ctx, kb = _ctx(), _kb()
+    ctx, kb = (_ctx(), _kb())
     service = _service(_store(), kb)
     monkeypatch.setattr(probe, "KnowledgeBaseService", MagicMock(return_value=service.bases))
     current = (
-        replace(ctx, role=OrgRoleName.MEMBER.value)
+        replace(ctx, active_member_role=OrgRoleName.MEMBER.value)
         if scenario == "connection_access_removed"
         else ctx
     )
@@ -951,7 +893,11 @@ async def test_connection_probe_refreshes_management_and_binding(identity, monke
         probe.knowledge_base_repo, "list_by_endpoint", AsyncMock(return_value=[_kb()])
     )
     ctx = _ctx()
-    current = replace(ctx, role=OrgRoleName.MEMBER.value) if scenario == "role_removed" else ctx
+    current = (
+        replace(ctx, active_member_role=OrgRoleName.MEMBER.value)
+        if scenario == "role_removed"
+        else ctx
+    )
 
     async def execute(*, authorize, request, **_):
         if scenario == "paused":

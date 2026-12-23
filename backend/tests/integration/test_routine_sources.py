@@ -10,13 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, PlatformMcpServerRef, SubagentRef
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_sources import RoutineSourceItem, RoutineSourcePolicy
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_authority import RoutineAuthority
 from app.services.routine_sources import (
@@ -33,28 +33,26 @@ from tests.integration.workflow_run_support import seed_member
 pytestmark = pytest.mark.anyio
 
 
-async def reviewed(
-    db: AsyncSession, ctx: AuthContext, trigger: AgentTrigger
-) -> RoutineSourcePolicy:
+async def reviewed(db: AsyncSession, ctx: Principal, trigger: AgentTrigger) -> RoutineSourcePolicy:
     """The review a routine is created with."""
     return await RoutineAccessService(db).initial(ctx, trigger)
 
 
 async def access_review(
-    db: AsyncSession, ctx: AuthContext, trigger: AgentTrigger
+    db: AsyncSession, ctx: Principal, trigger: AgentTrigger
 ) -> RoutineAccessReview:
     return await RoutineAccessService(db).review(ctx, trigger)
 
 
 async def save(
-    db: AsyncSession, ctx: AuthContext, trigger: AgentTrigger, token: str, **update: object
+    db: AsyncSession, ctx: Principal, trigger: AgentTrigger, token: str, **update: object
 ) -> RoutineAccessReview:
     return await RoutineAccessService(db).replace(
         ctx, trigger, RoutineAccessUpdate.model_validate({"review_token": token, **update})
     )
 
 
-async def trust(db: AsyncSession, ctx: AuthContext, *, allowed: bool = True) -> None:
+async def trust(db: AsyncSession, ctx: Principal, *, allowed: bool = True) -> None:
     """Let `ctx`'s organization's routines trust their agent."""
     from app.db.models.organization import Organization
 
@@ -80,9 +78,19 @@ def delegating(spec: AgentSpec, **update: object) -> AgentSpec:
 
 async def world(
     db: AsyncSession, *, mcp: bool = False
-) -> tuple[AuthContext, AgentTrigger, AgentSpec, McpConnection | None]:
+) -> tuple[Principal, AgentTrigger, AgentSpec, McpConnection | None]:
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     account = None
     if mcp:
         account = McpConnection(
@@ -571,7 +579,7 @@ async def test_review_follows_published_delegate_authority_without_a_new_direct_
         )
     )
     await db.flush()
-    viewer = replace(ctx, role="viewer")
+    viewer = replace(ctx, active_member_role="viewer")
     with pytest.raises((AuthorizationError, NotFoundError)):
         await AgentRegistryService(db).get(viewer, child.id, perm=Perm.AGENTS_RUN)
     policy = await reviewed(db, viewer, trigger)
@@ -1226,7 +1234,7 @@ async def test_native_input_grant_revocation_stops_polling_before_provider_acces
     )
     assert membership is not None
     membership.role = "builder"
-    ctx = replace(ctx, role="builder")
+    ctx = replace(ctx, active_member_role="builder")
     administrator = User(email=f"{uuid4()}@example.com", hashed_password="x")
     db.add(administrator)
     await db.flush()
@@ -1647,7 +1655,7 @@ async def test_the_review_does_not_name_a_source_its_reader_may_not_view(db: Asy
     from app.db.models.skill import Skill
 
     owner, _, spec, _ = await world(db)
-    member = replace(owner, role="member")
+    member = replace(owner, active_member_role="member")
 
     def skill(name: str, visibility: str) -> Skill:
         return Skill(
@@ -1696,7 +1704,7 @@ async def test_review_names_follow_view_grants_for_every_resource_kind(db: Async
 
     owner, _, spec, _ = await world(db)
     other, _ = await seed_member(db)
-    member = replace(owner, role="member")
+    member = replace(owner, active_member_role="member")
     private = {
         "organization_id": owner.organization_id,
         "owner_user_id": other.id,
@@ -1742,7 +1750,7 @@ async def test_review_names_follow_view_grants_for_every_resource_kind(db: Async
     )
     service = RoutineSourceService(db)
 
-    async def names(ctx: AuthContext) -> dict[str, str | None]:
+    async def names(ctx: Principal) -> dict[str, str | None]:
         # A capability is named from the registry, not from a row with grants.
         return {
             item.kind: item.name
@@ -1798,7 +1806,7 @@ async def test_many_collection_labels_use_one_grant_lookup_and_preserve_scope_ru
 
     owner, _, spec, _ = await world(db)
     other, foreign = await seed_member(db)
-    member = replace(owner, role="member")
+    member = replace(owner, active_member_role="member")
 
     def collection(
         name: str, scope: str, organization_id: UUID | None, owner_id: UUID | None
@@ -1993,7 +2001,7 @@ async def test_saving_cannot_consent_to_an_account_changed_after_its_token_snaps
 
     async def review_then_rotate(
         self: RoutineSourceService,
-        actor: AuthContext,
+        actor: Principal,
         current: AgentTrigger,
         *,
         version_id: UUID | None = None,

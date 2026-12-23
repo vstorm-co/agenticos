@@ -9,7 +9,7 @@ nobody can find.
 import uuid
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -401,11 +401,6 @@ class TestTrainingFeedback:
             AsyncMock(return_value={evaluated}),
         )
         monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
-        )
-        monkeypatch.setattr(
             authoring_repo, "train_answers", AsyncMock(return_value=[newest, older])
         )
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
@@ -461,11 +456,6 @@ class TestTrainingFeedback:
             authoring_evidence.AuthorizationService,
             "accessible_ids",
             AsyncMock(return_value={evaluated}),
-        )
-        monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
@@ -547,11 +537,6 @@ class TestTrainingFeedback:
             "accessible_ids",
             AsyncMock(return_value={evaluated}),
         )
-        monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
-        )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
         monkeypatch.setattr(
@@ -577,11 +562,6 @@ class TestTrainingFeedback:
             authoring_evidence.AuthorizationService,
             "accessible_ids",
             AsyncMock(return_value={evaluated}),
-        )
-        monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
         )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(
@@ -633,11 +613,6 @@ class TestTrainingFeedback:
             "accessible_ids",
             AsyncMock(return_value={evaluated}),
         )
-        monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
-        )
         monkeypatch.setattr(authoring_repo, "train_answers", AsyncMock(return_value=[row]))
         monkeypatch.setattr(eval_run_repo, "list_cases", AsyncMock(return_value=[]))
         monkeypatch.setattr(
@@ -667,11 +642,6 @@ class TestTrainingFeedback:
     ):
         monkeypatch.setattr(
             authoring_evidence.AuthorizationService, "accessible_ids", AsyncMock(return_value=set())
-        )
-        monkeypatch.setattr(
-            authoring_evidence.PrincipalService,
-            "context_facts",
-            MagicMock(return_value=MagicMock()),
         )
         ctx = SimpleNamespace(organization_id=uuid.uuid4())
 

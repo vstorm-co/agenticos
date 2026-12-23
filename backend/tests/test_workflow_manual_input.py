@@ -1,5 +1,4 @@
 """The "Manual or API" trigger's declared fields: the run's input contract.
-
 A trigger with no fields takes any JSON object. With fields, the config is
 checked at publish, a binding to `payload.<field>` is type-checked there too,
 and the run's input is checked against them before the run is admitted.
@@ -11,7 +10,9 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows.contracts.io import Binding, NodeOutputRef
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
@@ -26,7 +27,6 @@ from app.workflows.nodes.core_input._handler import (
 from app.workflows.nodes.trigger_form._handler import FormTriggerConfig
 
 pytestmark = pytest.mark.anyio
-
 FIELDS: list[dict[str, Any]] = [
     {"name": "email", "type": "text"},
     {"name": "seats", "type": "integer"},
@@ -35,7 +35,6 @@ FIELDS: list[dict[str, Any]] = [
     {"name": "due", "type": "date", "required": False},
     {"name": "plan", "type": "choice", "options": ["basic", "pro"]},
 ]
-
 FITS = {"email": "ada@example.com", "seats": 3, "urgent": False, "plan": "pro"}
 
 
@@ -217,8 +216,18 @@ def _graph(
 
 
 class TestPublish:
-    def _ctx(self) -> AuthContext:
-        return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+    def _ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     @pytest.mark.parametrize(
         "schema",
@@ -229,10 +238,7 @@ class TestPublish:
             {"properties": {"email": {"pattern": "(" * 600 + "a" + ")" * 600}}},
             {"properties": {"email": {"pattern": "a{4294967296}"}}},
             {"type": "array"},
-            {
-                "$defs": {"rows": {"type": "array"}},
-                "allOf": [{"$ref": "#/$defs/rows"}],
-            },
+            {"$defs": {"rows": {"type": "array"}}, "allOf": [{"$ref": "#/$defs/rows"}]},
         ],
     )
     async def test_invalid_json_schema_is_a_field_refusal_at_publication(
@@ -314,7 +320,7 @@ class TestFileFields:
         )
         properties = schema["properties"]
         assert isinstance(properties, dict)
-        source, refs = properties["source"], properties["refs"]
+        source, refs = (properties["source"], properties["refs"])
         assert isinstance(source, dict) and isinstance(refs, dict)
         assert source["required"] == ["kind", "file_id", "content_type", "byte_size"]
         assert source["additionalProperties"] is False

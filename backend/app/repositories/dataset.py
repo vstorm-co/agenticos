@@ -36,7 +36,7 @@ from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import EvalRun, EvalRunStatus
 from app.db.models.eval_suite import EvalSuite
 from app.repositories._search import contains_ci
-from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
+from app.repositories._visibility import reached_by_scope, shared_with_caller
 from app.schemas.dataset import (
     CaseSourceLiteral,
     DatasetSort,
@@ -216,10 +216,10 @@ def listing_select(
     asking: str | None = None,
     sort: DatasetSort = "name",
 ) -> Select[Dataset]:
-    """Product-only `Select` for dataset listing (no see-all / grant view authz except `shared_with_me`).
+    """Product-only `Select` for dataset listing (no see-all / grant view authz).
 
-    Pair with `AuthorizationService.filter_query(principal, Action.DATASETS_VIEW, q)`
-    when `shared_with_me` is False.
+    Pair with `AuthorizationService.filter_query(principal, Action.DATASETS_VIEW, q)`.
+    `shared_with_me`, `edit_*` and `run_*` are product narrowing on top of view reach.
     """
     return (
         select(Dataset)
@@ -255,97 +255,6 @@ async def page_listing(
     total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
     result = await db.execute(query.offset(skip).limit(limit))
     return list(result.scalars().all()), total
-
-
-def _legacy_view_clause(
-    *,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: Sequence[UUID],
-    shared_with_me: bool,
-) -> ColumnElement[bool] | None:
-    """Legacy view authz for `list_visible` callers not yet on `filter_query`."""
-    if shared_with_me or see_all:
-        return None
-    return visible_to_caller(
-        Dataset.owner_user_id,
-        Dataset.visibility,
-        Dataset.id,
-        user_id=user_id,
-        shared_ids=shared_ids,
-    )
-
-
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    edit_scope: Scope | None = None,
-    edit_ids: Sequence[UUID] = (),
-    run_scope: Scope | None = None,
-    run_ids: Sequence[UUID] = (),
-    search: str | None = None,
-    judge_id: UUID | None = None,
-    judge_is_default: bool = False,
-    agent_id: UUID | None = None,
-    asking: str | None = None,
-    sort: DatasetSort = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Dataset], int]:
-    """The datasets one member may see, filtered and paged, with the total.
-
-    Args:
-        see_all: True when the caller's role reaches the whole organization.
-        shared_ids: Dataset ids explicitly shared with this member.
-        shared_with_me: Narrow to rows shared with the caller and not their own.
-        edit_scope: Narrow to the rows the caller may also edit: their role's
-            scope for editing, with `edit_ids` granted at edit level. None
-            narrows nothing.
-        run_scope: Narrow, the same way, to the rows the caller may run, with
-            `run_ids` granted at the level running takes - and to those whose
-            newest version holds a case, since there is nothing to run otherwise.
-        judge_id: Narrow to the datasets of this judge: the ones that picked
-            it, grading or not, and when `judge_is_default` the ones that
-            picked none and grade with the judge or the reference comparison.
-        agent_id: Narrow to the datasets that test this agent: made for it, checked
-            by one of its eval suites, or run against it.
-        asking: Narrow to the datasets whose newest version holds a case asking
-            this question, compared as `list_cases`' `same_input` compares.
-    """
-    where = _listing_product_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        shared_with_me=shared_with_me,
-        shared_ids=shared_ids,
-        edit_scope=edit_scope,
-        edit_ids=edit_ids,
-        run_scope=run_scope,
-        run_ids=run_ids,
-        search=search,
-        judge_id=judge_id,
-        judge_is_default=judge_is_default,
-        agent_id=agent_id,
-        asking=asking,
-    )
-    view_clause = _legacy_view_clause(
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-    )
-    if view_clause is not None:
-        where.append(view_clause)
-    order_by = _dataset_order_by(sort)
-    items = await db.execute(
-        select(Dataset).where(*where).order_by(*order_by).offset(skip).limit(limit)
-    )
-    total = await db.scalar(select(func.count(Dataset.id)).where(*where))
-    return list(items.scalars().all()), total or 0
 
 
 async def create(
@@ -401,7 +310,7 @@ def _tests_agent(agent_id: UUID, *, organization_id: UUID) -> ColumnElement[bool
 async def testing_agent(
     db: AsyncSession, agent_id: UUID, *, organization_id: UUID
 ) -> list[Dataset]:
-    """The datasets that test this agent, as the `agent` filter of `list_visible` reads it.
+    """The datasets that test this agent, as the listing `agent` filter reads it.
 
     The one made for it first, then its suites', then the one it last finished an eval
     run on, so the first is the agent's own questions when it has any.

@@ -26,12 +26,12 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.coding_task_change import CodingTaskChange
 from app.schemas.coding_task_change import ChangeSet
 from app.services import coding_task_changes as service_module
 from app.services._coding_task_revert import manifests, revert
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.coding_task_changes import CodingTaskChangeService
 
 pytestmark = [
@@ -62,6 +62,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 async def test_two_edits_and_an_added_file_return_to_the_exact_before_state(root: Path) -> None:
+
     def edit(path: Path) -> None:
         (path / "one.txt").write_text("after\n")
         (path / "two.txt").write_text("after two\n")
@@ -69,9 +70,7 @@ async def test_two_edits_and_an_added_file_return_to_the_exact_before_state(root
 
     changes = await captured(root, edit)
     (root / "unrelated.txt").write_text("a later unrelated edit\n")
-
     await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)
-
     assert (root / "one.txt").read_text() == "before\n"
     assert (root / "two.txt").read_text() == "before two\n"
     assert not (root / "new.txt").exists()
@@ -137,17 +136,17 @@ async def test_a_large_complete_patch_is_sent_below_linuxs_per_value_environment
 async def test_executable_mode_and_quoted_unicode_paths_are_restored(root: Path) -> None:
     file = root / 'zażółć "name".sh'
     file.write_text("echo before\n")
-    file.chmod(0o755)
+    file.chmod(493)
 
     def edit(path: Path) -> None:
         changed = path / file.name
         changed.write_text("echo after\n")
-        changed.chmod(0o644)
+        changed.chmod(420)
 
     changes = await captured(root, edit)
     await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)
     assert file.read_text() == "echo before\n"
-    assert file.stat().st_mode & 0o111
+    assert file.stat().st_mode & 73
 
 
 def test_harness_fallback_paths_are_relative_to_the_workspace() -> None:
@@ -195,21 +194,19 @@ async def test_a_lost_workspace_does_not_replace_the_completed_tasks_answer_with
 
 
 async def test_renames_deletions_empty_and_binary_files_are_restored_losslessly(root: Path) -> None:
-    binary = b"\0\xff\x89PNG\n"
+    binary = b"\x00\xff\x89PNG\n"
     (root / "binary.bin").write_bytes(binary)
     (root / "latin.txt").write_bytes(b"ol\xe1\n")
 
     def edit(path: Path) -> None:
         (path / "one.txt").rename(path / "renamed.txt")
         (path / "two.txt").unlink()
-        (path / "binary.bin").write_bytes(b"\0new binary\xff\n")
+        (path / "binary.bin").write_bytes(b"\x00new binary\xff\n")
         (path / "latin.txt").write_bytes(b"caff\xe8\n")
         (path / "empty.txt").touch()
 
     changes = await captured(root, edit)
-
     await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)
-
     assert (root / "one.txt").read_text() == "before\n"
     assert (root / "two.txt").read_text() == "before two\n"
     assert (root / "binary.bin").read_bytes() == binary
@@ -230,10 +227,8 @@ async def test_a_later_edit_outside_the_patch_hunk_refuses_the_whole_revert(root
     changes = await captured(root, edit)
     later = (root / "one.txt").read_text().replace("line 90\n", "later edit\n")
     (root / "one.txt").write_text(later)
-
     with pytest.raises(AlreadyExistsError) as refused:
         await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)
-
     assert refused.value.details == {"conflicting_files": ["one.txt"]}
     assert (root / "one.txt").read_text() == later
     assert (root / "two.txt").read_text() == "task change two\n"
@@ -263,9 +258,7 @@ async def test_a_nested_repository_keeps_its_head_and_index(root: Path) -> None:
     index = (root / ".git" / "index").read_bytes()
     head = (root / ".git" / "HEAD").read_bytes()
     changes = await captured(root, lambda path: (path / "one.txt").write_text("after\n"))
-
     await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)
-
     assert (root / "one.txt").read_text() == "before\n"
     assert (root / ".git" / "index").read_bytes() == index
     assert (root / ".git" / "HEAD").read_bytes() == head
@@ -276,6 +269,7 @@ async def test_a_nested_repository_keeps_its_head_and_index(root: Path) -> None:
 async def test_a_replaced_file_is_a_conflict_and_no_other_file_is_restored(
     root: Path, kind: str
 ) -> None:
+
     def edit(path: Path) -> None:
         (path / "one.txt").write_text("after\n")
         (path / "two.txt").write_text("after two\n")
@@ -283,7 +277,7 @@ async def test_a_replaced_file_is_a_conflict_and_no_other_file_is_restored(
     changes = await captured(root, edit)
     file = root / "one.txt"
     if kind == "mode":
-        file.chmod(0o755)
+        file.chmod(493)
     else:
         file.unlink()
         if kind == "symlink":
@@ -314,7 +308,7 @@ async def test_a_symlink_parent_cannot_redirect_undo_outside_the_workspace(root:
 @pytest.mark.security
 @pytest.mark.parametrize(
     "path",
-    ["../outside", "/outside", "a/../outside", "./a", ".git/config", "tool_output/x", "", "a\0b"],
+    ["../outside", "/outside", "a/../outside", "./a", ".git/config", "tool_output/x", "", "a\x00b"],
 )
 async def test_an_unsafe_recorded_path_never_reaches_the_workspace(root: Path, path: str) -> None:
     changes = await captured(root, lambda directory: (directory / "one.txt").write_text("after\n"))
@@ -427,7 +421,17 @@ def facade(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     monkeypatch.setattr(service_module, "admit", admission)
     return SimpleNamespace(
         service=CodingTaskChangeService(MagicMock()),
-        ctx=AuthContext(user_id=uuid4(), organization_id=stored.organization_id, role="viewer"),
+        ctx=Principal(
+            user_id=uuid4(),
+            organization_id=stored.organization_id,
+            active_member_role="viewer",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        ),
         conversations=conversations,
         repository=repository,
         enqueue=enqueue,
@@ -442,7 +446,7 @@ async def test_undo_reserves_a_durable_job_without_running_a_workspace_command(
 ) -> None:
     result = await facade.service.revert(facade.ctx, stored.id)
     assert (
-        result.reverted_at is None and result.revert_status == "pending" and not result.can_revert
+        result.reverted_at is None and result.revert_status == "pending" and (not result.can_revert)
     )
     assert stored.revert_job_id == facade.enqueue.return_value
     assert "revert_patch" not in result.model_dump() and "workspace_ref" not in result.model_dump()
@@ -450,8 +454,9 @@ async def test_undo_reserves_a_durable_job_without_running_a_workspace_command(
     assert task.kind == "revert-coding-task" and payload.user_id == facade.ctx.user_id
     assert payload.organization_id == stored.organization_id and payload.change_id == stored.id
     assert facade.enqueue.await_args.kwargs["dedupe_active"] is True
-    assert facade.enqueue.await_args.kwargs["concurrency_key"] == (
-        f"coding-task-revert:{stored.organization_id}"
+    assert (
+        facade.enqueue.await_args.kwargs["concurrency_key"]
+        == f"coding-task-revert:{stored.organization_id}"
     )
     assert facade.conversations.get_conversation.await_args.kwargs["for_write"] is True
     stored.reverted_at = datetime.now(UTC)
@@ -465,11 +470,17 @@ async def test_queued_undo_preserves_api_key_authority_for_the_worker(
     facade: SimpleNamespace, stored: CodingTaskChange
 ) -> None:
     key_id = uuid4()
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=facade.ctx.user_id,
         organization_id=stored.organization_id,
-        role="viewer",
+        active_member_role="viewer",
         api_key_id=key_id,
+        credential=Credential.API_KEY,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     await facade.service.revert(ctx, stored.id)
     assert facade.enqueue.await_args.args[2].api_key_id == key_id
@@ -479,8 +490,8 @@ async def test_queued_undo_preserves_api_key_authority_for_the_worker(
 async def test_a_person_can_retry_an_unknown_outcome_without_erasing_its_recovery_state(
     facade: SimpleNamespace, stored: CodingTaskChange, retained_job: bool
 ) -> None:
-    old_job, started = uuid4(), datetime.now(UTC)
-    stored.revert_job_id, stored.revert_started_at = old_job, started
+    old_job, started = (uuid4(), datetime.now(UTC))
+    stored.revert_job_id, stored.revert_started_at = (old_job, started)
     facade.job.return_value = SimpleNamespace(status="dead") if retained_job else None
     result = await facade.service.revert(facade.ctx, stored.id)
     assert result.revert_status == "pending"
@@ -550,7 +561,6 @@ async def test_unsafe_or_duplicate_undo_requests_never_start_another_job(
     elif reason == "deduped":
         facade.enqueue.return_value = None
     elif reason == "finished":
-        # Another worker can finish between the reader check and the row lock.
         finished = SimpleNamespace(
             **{key: value for key, value in stored.__dict__.items() if not key.startswith("_")}
         )
@@ -706,7 +716,17 @@ def worker(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     from app.worker.jobs import RevertCodingTask
     from app.worker.tasks import coding_tasks
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=stored.organization_id, role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=stored.organization_id,
+        active_member_role="viewer",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     payload = RevertCodingTask(
         organization_id=stored.organization_id,
         change_id=stored.id,
@@ -770,6 +790,7 @@ def worker(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
 async def test_worker_commits_its_reservation_before_restoring_and_audits_success_once(
     worker: SimpleNamespace, stored: CodingTaskChange
 ) -> None:
+
     async def restore(*args: object, **kwargs: object) -> None:
         assert stored.revert_started_at is not None
         assert worker.db.commit.await_count == 1
@@ -946,7 +967,7 @@ async def test_a_parallel_file_tool_cannot_enter_the_capture_interval(root: Path
         isolated_turn=True,
     )
     ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), workspace=workspace)
-    start, written = anyio.Event(), anyio.Event()
+    start, written = (anyio.Event(), anyio.Event())
 
     async def another_tool() -> None:
         await start.wait()
@@ -977,7 +998,7 @@ async def test_personal_credentials_are_removed_from_the_display_and_lossless_pa
     from app.agents.capabilities.coding_agent._redaction import redact_changes, redact_text
 
     secret = "private-token-never-store"
-    data = (b"\0" if binary else b"") + secret.encode()
+    data = (b"\x00" if binary else b"") + secret.encode()
     changes = await captured(root, lambda path: (path / "credential.txt").write_bytes(data))
     redacted = redact_changes(changes, ("", secret))
     assert redacted.truncated and redacted.revert_patch is None
@@ -1022,7 +1043,6 @@ async def test_attributes_cannot_transform_task_snapshot_or_restored_bytes(
 ) -> None:
     (root / ".gitattributes").write_text(attributes)
     (root / "one.txt").write_bytes(before)
-    # Keep every text file valid for the encoding case.
     (root / "two.txt").unlink()
     changes = await captured(root, lambda path: (path / "one.txt").write_bytes(after))
     await revert(Workspace(LocalWorkspaceBackend(root)), changes.files, changes.revert_patch)

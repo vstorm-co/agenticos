@@ -13,13 +13,14 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_approval import WorkflowApproval
 from app.db.models.workflow_run import NodeRun, WorkflowRun, WorkflowRunMode
 from app.repositories import workflow_approval as approval_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_stats import WorkflowStatsService
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from tests.integration.workflow_run_support import seed_member
@@ -31,9 +32,21 @@ GAPS = [60, 120, 180, 240, 300, 360, 420, 480, 540]
 
 
 @pytest.fixture
-async def owner(db: AsyncSession) -> AuthContext:
+async def owner(db: AsyncSession) -> Principal:
     principal, org = await seed_member(db)
-    return AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=principal.id,
+        organization_id=org.id,
+    )
 
 
 def _step(label: str) -> NodeInstance:
@@ -48,7 +61,7 @@ def _step(label: str) -> NodeInstance:
 
 async def _workflow(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     steps: tuple[NodeInstance, ...] = (),
     *,
     name: str = "Replies",
@@ -157,7 +170,7 @@ async def _the_first_step(db: AsyncSession, workflow: Workflow, step: NodeInstan
 
 
 @pytest.fixture
-async def replies(db: AsyncSession, owner: AuthContext) -> tuple[Workflow, NodeInstance]:
+async def replies(db: AsyncSession, owner: Principal) -> tuple[Workflow, NodeInstance]:
     step = _step("Approve the reply")
     workflow = await _workflow(db, owner, (step,))
     await _the_first_step(db, workflow, step)
@@ -333,8 +346,19 @@ class TestWhatIsLeftOut:
     async def test_a_member_who_may_not_view_the_workflow_gets_not_found(self, db, owner):
         workflow = await _workflow(db, owner, visibility=Visibility.PRIVATE)
         colleague, _org = await seed_member(db)
-        member = AuthContext(
-            user_id=colleague.id, organization_id=owner.organization_id, role="viewer"
+        member = Principal(
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=colleague.id,
+            organization_id=owner.organization_id,
         )
 
         with pytest.raises(NotFoundError):
@@ -437,7 +461,7 @@ class TestThePerWorkflowLevel:
         assert past == []
 
 
-async def _colleague(db: AsyncSession, owner: AuthContext) -> AuthContext:
+async def _colleague(db: AsyncSession, owner: Principal) -> Principal:
     """A plain member of the owner's organization, with no grant on anything."""
     colleague, _elsewhere = await seed_member(db)
     db.add(
@@ -446,7 +470,19 @@ async def _colleague(db: AsyncSession, owner: AuthContext) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=colleague.id, organization_id=owner.organization_id, role="member")
+    return Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=colleague.id,
+        organization_id=owner.organization_id,
+    )
 
 
 def _today() -> date:
@@ -536,7 +572,20 @@ class TestTheOrganizationSummary:
         stranger, elsewhere = await seed_member(db)
 
         summary = await WorkflowStatsService(db).approvals_summary(
-            AuthContext(user_id=stranger.id, organization_id=elsewhere.id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=stranger.id,
+                organization_id=elsewhere.id,
+            ),
             first=_today(),
             last=_today(),
         )

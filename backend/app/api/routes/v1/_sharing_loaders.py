@@ -22,7 +22,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.context import ContextFile
@@ -50,12 +50,12 @@ from app.services.access import (
     ResourceType,
 )
 from app.services.artifact import ArtifactService
-from app.services.authz import AuthorizationService, PrincipalService, action_and_target
+from app.services.authz import AuthorizationService, Principal, action_and_target
 
 
 async def _visible[R: OwnedResource](
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     row: R | None,
     resource_type: ResourceType,
     missing: NotFoundError,
@@ -71,70 +71,69 @@ async def _visible[R: OwnedResource](
     if row is None or row.organization_id != ctx.organization_id:
         raise missing
     authz = AuthorizationService(db)
-    principal = PrincipalService.context_facts(ctx)
     for perm in dict.fromkeys((resource_type.view, resource_type.edit)):
         action, target = action_and_target(resource_type.key, row, perm)
-        if (await authz.authorize(principal, action, target)).allowed:
+        if (await authz.authorize(ctx, action, target)).allowed:
             return row
     raise missing
 
 
-async def load_agent(db: AsyncSession, agent_id: UUID, ctx: AuthContext) -> Agent:
+async def load_agent(db: AsyncSession, agent_id: UUID, ctx: Principal) -> Agent:
     missing = NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
     return await _visible(db, ctx, await db.get(Agent, agent_id), AGENT, missing)
 
 
-async def load_collection(db: AsyncSession, kb_id: UUID, ctx: AuthContext) -> KnowledgeBase:
+async def load_collection(db: AsyncSession, kb_id: UUID, ctx: Principal) -> KnowledgeBase:
     missing = NotFoundError(message="Collection not found", details={"kb_id": str(kb_id)})
     return await _visible(db, ctx, await db.get(KnowledgeBase, kb_id), COLLECTION, missing)
 
 
-async def load_skill(db: AsyncSession, skill_id: UUID, ctx: AuthContext) -> Skill:
+async def load_skill(db: AsyncSession, skill_id: UUID, ctx: Principal) -> Skill:
     missing = NotFoundError(message="Skill not found", details={"skill_id": str(skill_id)})
     return await _visible(db, ctx, await db.get(Skill, skill_id), SKILL, missing)
 
 
-async def load_context(db: AsyncSession, context_id: UUID, ctx: AuthContext) -> ContextFile:
+async def load_context(db: AsyncSession, context_id: UUID, ctx: Principal) -> ContextFile:
     missing = NotFoundError(
         message="Context file not found", details={"context_id": str(context_id)}
     )
     return await _visible(db, ctx, await db.get(ContextFile, context_id), CONTEXT, missing)
 
 
-async def load_table(db: AsyncSession, table_id: UUID, ctx: AuthContext) -> VirtualTable:
+async def load_table(db: AsyncSession, table_id: UUID, ctx: Principal) -> VirtualTable:
     missing = NotFoundError(message="Table not found", details={"table_id": str(table_id)})
     return await _visible(db, ctx, await db.get(VirtualTable, table_id), TABLE, missing)
 
 
-async def load_project(db: AsyncSession, project_id: UUID, ctx: AuthContext) -> Project:
+async def load_project(db: AsyncSession, project_id: UUID, ctx: Principal) -> Project:
     missing = NotFoundError(message="Project not found", details={"project_id": str(project_id)})
     return await _visible(db, ctx, await db.get(Project, project_id), PROJECT, missing)
 
 
-async def load_secret(db: AsyncSession, secret_id: UUID, ctx: AuthContext) -> OrganizationSecret:
+async def load_secret(db: AsyncSession, secret_id: UUID, ctx: Principal) -> OrganizationSecret:
     missing = NotFoundError(message="Secret not found", details={"secret_id": str(secret_id)})
     return await _visible(db, ctx, await db.get(OrganizationSecret, secret_id), SECRET, missing)
 
 
-async def load_workflow(db: AsyncSession, workflow_id: UUID, ctx: AuthContext) -> Workflow:
+async def load_workflow(db: AsyncSession, workflow_id: UUID, ctx: Principal) -> Workflow:
     missing = NotFoundError(message="Workflow not found", details={"workflow_id": str(workflow_id)})
     return await _visible(db, ctx, await db.get(Workflow, workflow_id), WORKFLOW, missing)
 
 
-async def load_artifact(db: AsyncSession, artifact_id: UUID, ctx: AuthContext) -> Artifact:
+async def load_artifact(db: AsyncSession, artifact_id: UUID, ctx: Principal) -> Artifact:
     """Found by `ArtifactService.load`, which hides an archived page; then the view check."""
     artifact = await ArtifactService(db).load(ctx, artifact_id)
     missing = NotFoundError(message="App not found", details={"artifact_id": str(artifact_id)})
     return await _visible(db, ctx, artifact, ARTIFACT, missing)
 
 
-async def load_dataset(db: AsyncSession, dataset_id: UUID, ctx: AuthContext) -> Dataset:
+async def load_dataset(db: AsyncSession, dataset_id: UUID, ctx: Principal) -> Dataset:
     missing = NotFoundError(message="Dataset not found", details={"dataset_id": str(dataset_id)})
     return await _visible(db, ctx, await db.get(Dataset, dataset_id), DATASET, missing)
 
 
 async def load_mcp_connection(
-    db: AsyncSession, connection_id: UUID, ctx: AuthContext
+    db: AsyncSession, connection_id: UUID, ctx: Principal
 ) -> McpConnection:
     """An organization's MCP server; a member's own is nobody else's to share."""
     connection = await db.get(McpConnection, connection_id)
@@ -146,7 +145,7 @@ async def load_mcp_connection(
     return await _visible(db, ctx, connection, MCP_CONNECTION, missing)
 
 
-async def load_event_source(db: AsyncSession, source_id: UUID, ctx: AuthContext) -> OwnedResource:
+async def load_event_source(db: AsyncSession, source_id: UUID, ctx: Principal) -> OwnedResource:
     from app.services.event_sources import EventSourceService
 
     try:

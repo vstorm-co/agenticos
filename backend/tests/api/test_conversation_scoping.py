@@ -36,7 +36,7 @@ pytestmark = pytest.mark.anyio
 
 
 def _stub_context() -> MagicMock:
-    """A stand-in AuthContext for the override below.
+    """A stand-in Principal for the override below.
 
     A named callable rather than `MagicMock` itself: FastAPI reads a dependency
     override's signature to resolve it, so the bare class is taken for a provider

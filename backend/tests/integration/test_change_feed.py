@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.security import create_access_token
 from app.db.models.agent import Agent
 from app.db.models.dataset import Dataset
@@ -35,6 +35,8 @@ from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
 from app.services import change_feed
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -166,7 +168,17 @@ async def _key(
     owner: User,
     *scopes: Perm,
 ) -> str:
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     created = await ApiKeyService(db).create(
         ctx,
         ApiKeyCreate(name="script", scopes=list(scopes) or [Perm.AGENTS_VIEW, Perm.AGENTS_EDIT]),
@@ -204,8 +216,18 @@ def _event(organization: Organization, actor: User, **overrides: Any) -> ChangeE
     return ChangeEvent(**values)
 
 
-def _ctx(organization: Organization, user: User, role: str) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=organization.id, role=role)
+def _ctx(organization: Organization, user: User, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 class TestPublishing:
@@ -350,11 +372,16 @@ class TestPublishing:
         assert denied.status_code == 404
 
         assert len(bus.published) == 3
-        ctx = AuthContext(
-            organization_id=organization.id,
+        ctx = Principal(
             user_id=viewer.id,
-            role=OrgRoleName.VIEWER,
+            organization_id=organization.id,
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.EVENT_SOURCES_VIEW}),
+            deployment_admin_granted=False,
         )
         for event in bus.published:
             assert (event.resource, event.id, event.action) == ("organization", None, "updated")
@@ -768,7 +795,7 @@ class TestStream:
         finished: list[bool] = []
         real = change_feed._subscriber
 
-        async def slow_subscriber(*args: Any) -> AuthContext | None:
+        async def slow_subscriber(*args: Any) -> Principal | None:
             reading.set()
             await release.wait()
             ctx = await real(*args)

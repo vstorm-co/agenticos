@@ -10,12 +10,13 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import resource_grant_repo, table_view_repo
 from app.schemas.table_view import TableDisplay, TableViewConfig, TableViewCreate, TableViewUpdate
 from app.schemas.virtual_table import RecordFilter, RecordSort, SchemaUpdate
 from app.services.access import TABLE
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from app.services.virtual_tables.exceptions import SchemaDependencyError, TableArchivedError
 from tests.integration.virtual_table_support import (
@@ -541,8 +542,18 @@ async def test_only_a_view_the_caller_can_change_blocks_a_column_archive_and_is_
             config=TableViewConfig(sort=RecordSort(by=str(status_id))),
         ),
     )
-    admin_ctx = AuthContext(
-        user_id=(await make_user(db)).id, organization_id=builder_ctx.organization_id, role="admin"
+    admin_ctx = Principal(
+        active_member_role="admin",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=(await make_user(db)).id,
+        organization_id=builder_ctx.organization_id,
     )
 
     with pytest.raises(SchemaDependencyError) as by_builder:
@@ -706,8 +717,18 @@ async def test_a_member_app_admin_cannot_find_someone_else_s_private_view(db):
     private = await views.create_view(
         owner_ctx, table.id, TableViewCreate(name="Mine", kind="table")
     )
-    app_admin = AuthContext(
-        user_id=(await make_user(db)).id, organization_id=org.id, role="member", is_app_admin=True
+    app_admin = Principal(
+        active_member_role="member",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=(await make_user(db)).id,
+        organization_id=org.id,
     )
 
     with pytest.raises(NotFoundError) as raised:

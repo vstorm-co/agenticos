@@ -12,10 +12,11 @@ from app.agents.prompt_variables import RunFacts, render, unknown_variables
 from app.agents.spec import AgentSpec, PromptVariableSpec
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.main import app
 from app.services.agent_registry import _variable_problems
 from app.services.agent_runner import platform_name as _real_platform_name
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -189,8 +190,16 @@ class TestPublishing:
 
 
 async def test_the_builder_is_offered_every_system_variable() -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:
@@ -231,7 +240,17 @@ class TestTheRunnersFacts:
             about=None,
             working_hours=None,
         )
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
             patch(
                 "app.services.agent_runner.user_repo.get_by_id",
@@ -284,7 +303,17 @@ class TestTheRunnersFacts:
             about="Nordic deals",
             working_hours={"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "16:00"},
         )
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
             patch(
                 "app.services.agent_runner.user_repo.get_by_id",
@@ -327,10 +356,16 @@ class TestTheRunnersFacts:
         from app.db.models.agent_run import RunSurface
         from app.services.agent_runner import AgentRunnerService
 
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             subject_is_publisher_fallback=True,
         )
         lookup = AsyncMock()
@@ -364,7 +399,17 @@ class TestTheRunnersFacts:
             about=None,
             working_hours=None,
         )
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
             patch(
                 "app.services.agent_runner.user_repo.get_by_id", new=AsyncMock(return_value=person)
@@ -403,7 +448,17 @@ class TestTheRunnersFacts:
         from app.db.models.agent_run import RunSurface
         from app.services.agent_runner import AgentRunnerService
 
-        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role="member")
+        ctx = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         lookup = AsyncMock()
         with patch("app.services.agent_runner.user_repo.get_by_id", new=lookup):
             rendering = await AgentRunnerService(MagicMock())._variable_renderer(

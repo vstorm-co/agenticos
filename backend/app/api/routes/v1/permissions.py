@@ -76,8 +76,8 @@ async def get_my_permissions(ctx: Auth, api_keys: ApiKeySvc) -> Any:
     return MyPermissions(
         organization_id=str(ctx.organization_id),
         user_id=str(ctx.user_id),
-        role=ctx.role,
-        is_app_admin=ctx.is_app_admin,
+        role=ctx.active_member_role or "",
+        is_app_admin=ctx.account_is_app_admin,
         permissions=[
             PermissionEntry(permission=perm.value, scope=scope.value)
             for perm, scope in sorted(

@@ -37,7 +37,7 @@ async def test_a_member_decider_is_rebuilt_with_their_role() -> None:
     ctx = await _context(user=user, membership=SimpleNamespace(role="admin"))
 
     assert ctx is not None
-    assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
+    assert (ctx.user_id, ctx.organization_id, ctx.active_member_role, ctx.account_is_app_admin) == (
         _USER,
         _ORG,
         "admin",
@@ -52,7 +52,7 @@ async def test_an_app_admin_outside_the_organization_is_rebuilt_as_their_request
     ctx = await _context(user=user, membership=None)
 
     assert ctx is not None
-    assert ctx.role == "" and ctx.is_app_admin is True
+    assert ctx.active_member_role is None and ctx.account_is_app_admin is True
     assert PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) is True
 
 

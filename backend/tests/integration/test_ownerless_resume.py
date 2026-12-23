@@ -15,13 +15,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, PlatformMcpServerRef
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.api_key import ApiKey
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -56,7 +57,7 @@ async def _org(db: AsyncSession) -> Organization:
     return org
 
 
-async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(
@@ -64,7 +65,17 @@ async def _member(db: AsyncSession, org: Organization, role: OrgRoleName) -> Aut
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _parked(
@@ -163,7 +174,7 @@ async def test_an_owned_run_resumed_by_another_carries_the_owners_role_under_its
     owner = await AgentRunnerService(db)._run_owner_context(admin, run)
 
     assert owner is not None
-    assert (owner.user_id, owner.role) == (builder.user_id, OrgRoleName.BUILDER.value)
+    assert (owner.user_id, owner.active_member_role) == (builder.user_id, OrgRoleName.BUILDER.value)
     assert owner.key_scopes == frozenset({Perm.AGENTS_VIEW})
     assert not owner.subject_is_publisher_fallback
 

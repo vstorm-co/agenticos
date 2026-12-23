@@ -13,8 +13,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.schemas.virtual_table import RecordUpdate
+from app.services.authz import Principal
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.presentation import column_keyed
 from app.workflows.contracts.io import TableIORef
@@ -47,7 +47,7 @@ class TableRecordUpdateInput(BaseModel):
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     if not isinstance(config, TableRecordUpdateConfig):
         return []
@@ -61,7 +61,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     ):
         return not_configured("This step needs a table and a bound record id")
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         table = await service.describe_table(auth, config.table.table_id)
         values = column_keyed(table, node_input.values)
         if node_input.expected_revision is None:

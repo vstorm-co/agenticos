@@ -306,9 +306,10 @@ class CredentialRevocationService:
 
     async def _replace_secret(self, trigger: AgentTrigger, creator: UUID) -> None:
         """Replace one routine's signing secret as its creator, or pause it if that fails."""
-        ctx = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=trigger.organization_id, user_id=creator
         )
+        ctx = principal
         if ctx is not None:
             try:
                 await AgentTriggerService(self.db).rotate_secret(
@@ -323,9 +324,10 @@ class CredentialRevocationService:
     async def _replace_workflow_secret(self, exposure: WorkflowExposure, principal: UUID) -> None:
         """Replace one workflow webhook's signing secret as the person it runs as, or
         pause it if that fails."""
-        ctx = await PrincipalService(self.db).for_member(
+        member = await PrincipalService(self.db).for_member(
             organization_id=exposure.organization_id, user_id=principal
         )
+        ctx = member
         if ctx is not None:
             try:
                 await WorkflowExposureService(self.db).rotate_secret(

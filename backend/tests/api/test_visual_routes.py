@@ -14,9 +14,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.visual import VisualPublished
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -43,8 +44,18 @@ def service(mock_redis: MagicMock) -> Iterator[MagicMock]:
     app.dependency_overrides.clear()
 
 
-def _as(role: OrgRoleName) -> AuthContext:
-    context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=str(role))
+def _as(role: OrgRoleName) -> Principal:
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=str(role),
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     return context
 
@@ -78,8 +89,16 @@ async def test_saving_a_visual_reaches_the_service_with_the_caller(service: Magi
 
 @pytest.mark.security
 async def test_saving_takes_artifacts_edit(service: MagicMock) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role="no-such-role"
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="no-such-role",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     service.publish = AsyncMock()
     response = await _call("POST", f"{BASE}/publish", json={"name": "flow"})

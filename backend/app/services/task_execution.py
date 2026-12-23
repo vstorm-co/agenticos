@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.outcome import Outcome, OutcomeStatus
@@ -20,7 +20,7 @@ from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.conversation import ConversationCreate
 from app.schemas.task import TaskFields, TaskStatus
 from app.schemas.virtual_table import RecordUpdate
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.task_columns import from_cells
 from app.worker.jobs import FIRE_TRIGGER, WAKE_TASK, WakeTask
@@ -78,7 +78,7 @@ class TaskExecution:
 
     async def changed(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         board: TaskBoard,
         record: VirtualTableRecord,
         link: TaskLink,
@@ -285,7 +285,7 @@ class TaskExecution:
             # No audit lock here: the enclosing mutation still owns row work.
         link.execution_hash = None
 
-    async def deleted(self, ctx: AuthContext, record: VirtualTableRecord) -> None:
+    async def deleted(self, ctx: Principal, record: VirtualTableRecord) -> None:
         link = await task_repo.link(self.db, record.id)
         if link is None:
             return
@@ -325,7 +325,7 @@ class TaskExecution:
             or fields.start_at > datetime.now(UTC)
         ):
             return
-        ctx = (
+        principal = (
             (
                 await PrincipalService(self.db).for_member(
                     organization_id=payload.organization_id, user_id=link.creator_user_id
@@ -334,14 +334,16 @@ class TaskExecution:
             if link.creator_user_id is not None
             else None
         )
+        ctx = None if principal is None else principal
         if ctx is None or not await board_allows(self.db, ctx, board, Perm.TABLES_EDIT):
             await self._stop(link, payload.organization_id)
             await self._project(board, record, "blocked", actor=None)
             recipient = fields.assignee_user_id
             if recipient is not None:
-                reviewer = await PrincipalService(self.db).for_member(
+                reviewer_principal = await PrincipalService(self.db).for_member(
                     organization_id=payload.organization_id, user_id=recipient
                 )
+                reviewer = None if reviewer_principal is None else reviewer_principal
                 if reviewer is not None and await board_allows(
                     self.db, reviewer, board, Perm.TABLES_EDIT
                 ):
@@ -359,9 +361,10 @@ class TaskExecution:
         if not table:
             return
         recipient = fields.assignee_user_id or ctx.subject_id
-        recipient_ctx = await PrincipalService(self.db).for_member(
+        recipient_principal = await PrincipalService(self.db).for_member(
             organization_id=payload.organization_id, user_id=recipient
         )
+        recipient_ctx = None if recipient_principal is None else recipient_principal
         if recipient_ctx is None or not await board_allows(
             self.db, recipient_ctx, board, Perm.TABLES_EDIT
         ):
@@ -392,7 +395,7 @@ class TaskExecution:
         )
         return table is not None and table.archived_at is None
 
-    async def started(self, ctx: AuthContext, trigger: AgentTrigger) -> bool:
+    async def started(self, ctx: Principal, trigger: AgentTrigger) -> bool:
         from app.services.task_access import execution_allows
 
         if not await execution_allows(self.db, ctx, trigger.id):
@@ -445,10 +448,10 @@ class TaskExecution:
         if record is None:
             return
         board = await task_repo.for_table(self.db, record.table_id, trigger.organization_id)
-        ctx = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=trigger.organization_id, user_id=link.creator_user_id
         )
-        from app.core.permissions import Perm
+        ctx = None if principal is None else principal
         from app.services.task_access import board_allows
 
         if (
@@ -464,9 +467,10 @@ class TaskExecution:
             return
         status = "waiting_for_user" if run.status == RunStatus.COMPLETED.value else "blocked"
         recipient = fields.assignee_user_id or link.creator_user_id
-        reviewer = await PrincipalService(self.db).for_member(
+        reviewer_principal = await PrincipalService(self.db).for_member(
             organization_id=trigger.organization_id, user_id=recipient
         )
+        reviewer = None if reviewer_principal is None else reviewer_principal
         if reviewer is None or not await board_allows(self.db, reviewer, board, Perm.TABLES_EDIT):
             await self._stop(link, trigger.organization_id)
             await self._project(board, record, "blocked", actor=None)
@@ -488,7 +492,7 @@ class TaskExecution:
             await self._attention(board, record, link, recipient, fields.title)
 
     async def _state(
-        self, ctx: AuthContext, board: TaskBoard, record: VirtualTableRecord, fields: TaskFields
+        self, ctx: Principal, board: TaskBoard, record: VirtualTableRecord, fields: TaskFields
     ) -> None:
         from app.services.virtual_tables import VirtualTableService
 
@@ -517,10 +521,10 @@ class TaskExecution:
         if board is None:
             return
         fields = from_cells(board, record.values)
-        actor = await PrincipalService(self.db).for_member(
+        actor_principal = await PrincipalService(self.db).for_member(
             organization_id=outcome.organization_id, user_id=outcome.user_id
         )
-        from app.core.permissions import Perm
+        actor = None if actor_principal is None else actor_principal
         from app.services.task_access import board_allows
 
         is_reviewer = outcome.user_id == (fields.assignee_user_id or link.creator_user_id) or (
@@ -534,13 +538,14 @@ class TaskExecution:
             link.outcome_id = None
             await self._stop(link, outcome.organization_id)
             await self._project(board, record, "blocked", actor=None)
-            owner = (
+            owner_principal = (
                 await PrincipalService(self.db).for_member(
                     organization_id=outcome.organization_id, user_id=link.creator_user_id
                 )
                 if link.creator_user_id is not None
                 else None
             )
+            owner = None if owner_principal is None else owner_principal
             if owner is not None and await board_allows(self.db, owner, board, Perm.TABLES_EDIT):
                 await self._attention(
                     board,
@@ -557,9 +562,8 @@ class TaskExecution:
         await self._stop(link, outcome.organization_id)
         await self._project(board, record, status, actor=outcome.user_id)
 
-    async def restored(self, ctx: AuthContext, outcome: Outcome, *, task_id: UUID | None) -> None:
+    async def restored(self, ctx: Principal, outcome: Outcome, *, task_id: UUID | None) -> None:
         from app.core.exceptions import ConflictError
-        from app.core.permissions import Perm
         from app.services.task_access import board_allows
 
         link = await task_repo.for_outcome(self.db, outcome.id)

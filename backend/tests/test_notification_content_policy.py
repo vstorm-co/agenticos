@@ -2,7 +2,9 @@
 
 from uuid import uuid4
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.notification_content_policy import (
     DegradePresentation,
     app_admin_visible,
@@ -26,14 +28,18 @@ def _ctx(
     app_admin: bool = False,
     key_scopes: frozenset[Perm] | None = None,
     api_key_id=None,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=_USER,
         organization_id=_ORG,
-        role=role,
-        is_app_admin=app_admin,
-        api_key_id=api_key_id,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=key_scopes,
+        deployment_admin_granted=False,
+        api_key_id=api_key_id,
     )
 
 

@@ -8,7 +8,8 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz.types import Credential, Execution, Principal
 from app.workflows._registry import all_node_definitions, get, load_builtins
 from app.workflows.contracts.io import Binding, NodeOutputRef
 from app.workflows.contracts.results import Completed, Failed
@@ -21,8 +22,18 @@ from app.workflows.nodes.debug_relay._handler import handle
 pytestmark = pytest.mark.anyio
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _node(definition_id: str, config: dict | None = None) -> NodeInstance:
@@ -96,7 +107,7 @@ def test_debug_relay_takes_echos_output_and_returns_echos_input():
 
 
 async def test_an_echo_feeding_a_relay_validates(mock_db_session):
-    echo, relay = _node("debug.echo", {"message": "hi"}), _node("debug.relay")
+    echo, relay = (_node("debug.echo", {"message": "hi"}), _node("debug.relay"))
     graph = WorkflowGraph(
         entry_node_id=echo.id,
         nodes=(echo, relay),
@@ -124,7 +135,7 @@ async def test_a_relay_can_feed_an_echo_back_so_the_chain_is_any_length(mock_db_
 
 async def test_two_echoes_still_cannot_be_joined_directly(mock_db_session):
     """The reason Relay exists: Echo's `out` is not the shape of Echo's `in`."""
-    first, second = _node("debug.echo", {"message": "a"}), _node("debug.echo", {"message": "b"})
+    first, second = (_node("debug.echo", {"message": "a"}), _node("debug.echo", {"message": "b"}))
     graph = WorkflowGraph(
         entry_node_id=first.id, nodes=(first, second), edges=(_edge(first, second),)
     )

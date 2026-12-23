@@ -17,7 +17,7 @@ from app.agents.capabilities.context import ContextBody, ContextConfig
 from app.core.audit import record_audit
 from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.excerpt import excerpt
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.context import ContextFile
 from app.db.models.resource_grant import Visibility
 from app.db.updates import writable
@@ -34,9 +34,9 @@ from app.services.authz import (
     Action,
     AuthorizationService,
     ContextTarget,
-    PrincipalService,
+    Principal,
 )
-from app.services.authz.list_reach import Empty, SeeAll, action_for, shareable_list_reach
+from app.services.authz.list_reach import action_for
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.sharing import SharingService
 
@@ -47,7 +47,7 @@ async def _authorized(db, ctx, file, perm) -> bool:
     action = action_for(CONTEXT.key, perm)
     if action is None:
         raise ValueError(f"No authz action mapped for context {perm}")
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal, action, ContextTarget(context_id=file.id, row=file)
     )
@@ -76,7 +76,7 @@ class ContextService:
         self.db = db
 
     async def get(
-        self, ctx: AuthContext, context_id: UUID, *, perm: Perm = Perm.CONTEXT_VIEW
+        self, ctx: Principal, context_id: UUID, *, perm: Perm = Perm.CONTEXT_VIEW
     ) -> ContextFile:
         file = await context_repo.get(self.db, context_id, organization_id=ctx.organization_id)
         if file is None:
@@ -93,7 +93,7 @@ class ContextService:
 
     async def list_context(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         search: str | None = None,
@@ -112,26 +112,16 @@ class ContextService:
         """
         if ctx.is_anonymous:
             return [], 0
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         shared_org_ids: list[UUID] = []
         if shared_with_me:
-            reach = await shareable_list_reach(
+            # Product narrowing: org-visible or granted, never the caller's own.
+            shared_org_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
-                principal,
-                resource_type_key=CONTEXT.key,
-                perm=Perm.CONTEXT_VIEW,
+                organization_id=ctx.organization_id,
+                subject_user_id=ctx.subject_id,
+                resource_type=CONTEXT.key,
             )
-            if reach is Empty:
-                return [], 0
-            if reach is SeeAll:
-                shared_org_ids = await resource_grant_repo.list_shared_ids(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=ctx.subject_id,
-                    resource_type=CONTEXT.key,
-                )
-            else:
-                shared_org_ids = list(reach)
         q = context_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
@@ -143,13 +133,12 @@ class ContextService:
             ),
             sort=sort,
         )
-        if not shared_with_me:
-            q = await AuthorizationService(self.db).filter_query(principal, Action.CONTEXT_VIEW, q)
+        q = await AuthorizationService(self.db).filter_query(principal, Action.CONTEXT_VIEW, q)
         return await context_repo.page_listing(self.db, q, skip=skip, limit=limit)
 
     async def list_readable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         search: str | None = None,
@@ -175,7 +164,7 @@ class ContextService:
             self.db, ctx, resource_type=CONTEXT, resource_ids=[file.id for file in items]
         )
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.CONTEXT_EDIT, items
+            ctx, Action.CONTEXT_EDIT, items
         )
         return ContextFileList(
             items=[
@@ -193,7 +182,7 @@ class ContextService:
 
     async def resolve_for_agent(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         context_ids: list[UUID],
         *,
         projected: Mapping[UUID, ContextBody] | None = None,
@@ -259,7 +248,7 @@ class ContextService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         name: str,
         description: str | None,
@@ -316,7 +305,7 @@ class ContextService:
         return file
 
     async def update(
-        self, ctx: AuthContext, context_id: UUID, data: ContextFileUpdate
+        self, ctx: Principal, context_id: UUID, data: ContextFileUpdate
     ) -> ContextFile:
         """Edit a context file. Every agent bound to it is current on the next run.
 
@@ -349,7 +338,7 @@ class ContextService:
             organization_id=file.organization_id, kind="context", resource_id=file.id
         )
 
-    async def delete(self, ctx: AuthContext, context_id: UUID) -> None:
+    async def delete(self, ctx: Principal, context_id: UUID) -> None:
         file = await self.get(ctx, context_id, perm=Perm.CONTEXT_EDIT)
         await resource_grant_repo.delete_for_resource(
             self.db,

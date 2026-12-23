@@ -5,25 +5,26 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.background_job import BackgroundJob
 from app.db.models.project import Project
 from app.repositories import background_job as job_repo
 from app.repositories import project_repo
 from app.schemas.project import ProjectWorkspaceMoveRead, ProjectWorkspaceProgress
-from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+from app.services.authz import Action, AuthorizationService, ProjectTarget
+from app.services.authz.types import Principal
 from app.worker.jobs import MoveProjectWorkspacePayload, project_move_generation
 
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     project: Project,
     perm: Perm = Perm.PROJECTS_USE,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.PROJECTS_USE,
         ProjectTarget(project_id=project.id, row=project),
     )
@@ -42,7 +43,7 @@ async def require_available(db: AsyncSession, project: Project) -> None:
 
 
 async def project_for_workspace(
-    db: AsyncSession, ctx: AuthContext, project_id: UUID | None
+    db: AsyncSession, ctx: Principal, project_id: UUID | None
 ) -> Project:
     if project_id is None:
         raise NotFoundError(message="Project not found", details={})

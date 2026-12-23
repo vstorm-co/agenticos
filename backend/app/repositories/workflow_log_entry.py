@@ -5,14 +5,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, String, Text, cast, func, literal, select, type_coerce
+from sqlalchemy import ColumnElement, Select, String, Text, cast, func, literal, select, type_coerce
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_log_entry import WorkflowLogEntry
 from app.db.models.workflow_run import WorkflowRun
-from app.repositories import workflow as workflow_repo
 from app.repositories._search import contains_ci
 from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_log_entry import LogFilters
@@ -197,80 +196,79 @@ async def count_by_day(
     return [LogDayCount(day=row.day, outcome=row.outcome, lines=row.lines) for row in result.all()]
 
 
-def _recent_scope(
-    organization_id: UUID,
-    visible_to_user_id: UUID | None,
-    shared_workflow_ids: list[UUID] | None,
-    public_only: bool,
-) -> list[ColumnElement[bool]]:
-    """Real runs' lines of the workflows a caller may see: with no `visible_to_user_id` their
-    role reaches every workflow, otherwise the workflows `workflow_repo.visible_to` names."""
+def _recent_product_where(organization_id: UUID, *, public_only: bool) -> list[ColumnElement[bool]]:
+    """Real-run log lines in `organization_id` (no workflow view reach)."""
     where = [
         WorkflowLogEntry.organization_id == organization_id,
         WorkflowLogEntry.is_test.is_(False),
     ]
     if public_only:
         where.append(_public_runs_only())
-    if visible_to_user_id is not None:
-        visible = select(Workflow.id).where(
-            Workflow.organization_id == organization_id,
-            workflow_repo.visible_to(
-                user_id=visible_to_user_id, shared_ids=shared_workflow_ids or []
-            ),
-        )
-        where.append(WorkflowLogEntry.workflow_id.in_(visible))
     return where
 
 
-async def list_recent(
-    db: AsyncSession,
+def list_recent_select(
     *,
     organization_id: UUID,
-    visible_to_user_id: UUID | None,
-    shared_workflow_ids: list[UUID] | None,
     task_reader: TaskWorkReader,
     public_only: bool = False,
-    skip: int = 0,
-    limit: int = 50,
-) -> list[tuple[WorkflowLogEntry, str]]:
-    """The newest real-run entries across the visible workflows, each with its workflow's name,
-    leaving out the lines of App task runs `task_reader` may not read.
+) -> Select[WorkflowLogEntry, str]:
+    """Product-only newest real-run log lines with workflow names.
 
-    No total: counting every entry of a busy organization is the cost a card of the newest
-    few never needs."""
-    where = _recent_scope(organization_id, visible_to_user_id, shared_workflow_ids, public_only)
+    Joins `Workflow` for `filter_query(..., Action.WORKFLOWS_VIEW, q)`. Leaves
+    out App task runs `task_reader` may not read.
+    """
+    where = _recent_product_where(organization_id, public_only=public_only)
     if not task_reader.every:
         where.append(_readable_runs_only(task_reader))
-    result = await db.execute(
+    return (
         select(WorkflowLogEntry, Workflow.name)
         .join(Workflow, Workflow.id == WorkflowLogEntry.workflow_id)
         .where(*where)
         .order_by(WorkflowLogEntry.created_at.desc(), WorkflowLogEntry.seq.desc())
-        .offset(skip)
-        .limit(limit)
     )
+
+
+async def fetch_recent(
+    db: AsyncSession,
+    query: Select[WorkflowLogEntry, str],
+    *,
+    skip: int = 0,
+    limit: int = 50,
+) -> list[tuple[WorkflowLogEntry, str]]:
+    """Page an already-scoped recent-logs `Select`.
+
+    No total: counting every entry of a busy organization is the cost a card of
+    the newest few never needs.
+    """
+    result = await db.execute(query.offset(skip).limit(limit))
     return [(entry, name) for entry, name in result.all()]
 
 
-async def count_recent_by_outcome(
-    db: AsyncSession,
+def count_recent_by_outcome_select(
     *,
     organization_id: UUID,
-    visible_to_user_id: UUID | None,
-    shared_workflow_ids: list[UUID] | None,
     since: datetime,
     public_only: bool = False,
-) -> dict[str, int]:
-    """Real-run entries of the visible workflows written since `since`, counted by outcome."""
-    result = await db.execute(
+) -> Select[str, int]:
+    """Product-only real-run log counts by outcome since `since`.
+
+    Joins `Workflow` for `filter_query(..., Action.WORKFLOWS_VIEW, q)`.
+    """
+    return (
         select(WorkflowLogEntry.outcome, func.count())
+        .join(Workflow, Workflow.id == WorkflowLogEntry.workflow_id)
         .where(
-            *_recent_scope(organization_id, visible_to_user_id, shared_workflow_ids, public_only),
+            *_recent_product_where(organization_id, public_only=public_only),
             WorkflowLogEntry.created_at >= since,
         )
         .group_by(WorkflowLogEntry.outcome)
     )
-    return dict(result.all())
+
+
+async def fetch_counts_by_outcome(db: AsyncSession, query: Select[str, int]) -> dict[str, int]:
+    """Execute an outcome-count `Select` (after any authz filter)."""
+    return dict((await db.execute(query)).all())
 
 
 async def count_matching(

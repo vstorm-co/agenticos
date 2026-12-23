@@ -164,7 +164,7 @@ class RAGDocument(TimestampMixin, Base):
         index=True,
     )
     # Who to notify about this document's outcome (#1598) - set from the
-    # caller's AuthContext at upload time, an upload always has one. SET NULL:
+    # caller's Principal at upload time, an upload always has one. SET NULL:
     # deleting the uploader must not delete their document, only make its
     # completion/failure notification fall back to the collection's admins.
     initiated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(

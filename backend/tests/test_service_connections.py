@@ -1,5 +1,4 @@
 """Service connections: who may register one, what one may be, and who may name it.
-
 The rows decide where an organization's documents are sent for embedding or
 OCR, so the questions worth a test are the refusals: a deployment-wide row from
 somebody who is not the deployment's administrator, a provider that does not
@@ -21,25 +20,31 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.service_connection import ServiceConnection
 from app.repositories import service_connection_repo
 from app.schemas.service_connection import ServiceConnectionCreate, ServiceConnectionUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.service_connection import ServiceConnectionService
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _REPO = "app.services.service_connection.service_connection_repo"
 _ATTACHED = "app.services.service_connection.knowledge_base_repo.list_by_endpoint"
 
 
-def _ctx(*, app_admin: bool = False, organization_id: uuid.UUID = _ORG) -> AuthContext:
-    return AuthContext(
+def _ctx(*, app_admin: bool = False, organization_id: uuid.UUID = _ORG) -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=organization_id,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=app_admin,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -85,7 +90,6 @@ class TestRegistering:
             patch("app.services.service_connection.record_audit", new=AsyncMock()) as audit,
         ):
             row = await _service().create(_ctx(), _embedding())
-
         assert row.provider == "ollama"
         assert create.call_args.kwargs["organization_id"] == _ORG
         assert audit.call_args.kwargs["details"] == {
@@ -111,12 +115,21 @@ class TestRegistering:
                     price_per_million_tokens="0.02",
                 ),
             )
-
         assert create.call_args.kwargs["price_per_million_tokens"] == Decimal("0.02")
 
     @pytest.mark.security
     async def test_a_builder_cannot_set_an_embedding_rate(self) -> None:
-        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        builder = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORG,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         data = _embedding(
             provider="openai_compatible", secret_id=uuid.uuid4(), price_per_million_tokens="0"
         )
@@ -144,10 +157,8 @@ class TestRegistering:
     async def test_an_ocr_server_is_refused_a_price(self):
         with pytest.raises(BadRequestError) as refused:
             await _service().create(
-                _ctx(),
-                _embedding(kind="ocr", provider="liteparse", price_per_million_tokens="1"),
+                _ctx(), _embedding(kind="ocr", provider="liteparse", price_per_million_tokens="1")
             )
-
         assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
 
     async def test_a_deployment_wide_row_is_the_administrators_alone(self):
@@ -165,7 +176,6 @@ class TestRegistering:
             patch("app.services.service_connection.record_audit", new=AsyncMock()),
         ):
             await _service().create(_ctx(app_admin=True), _embedding(deployment_wide=True))
-
         assert create.call_args.kwargs["organization_id"] is None
 
     async def test_an_embedding_connection_must_name_a_provider_reached_through_a_connection(self):
@@ -173,7 +183,6 @@ class TestRegistering:
         width; a vendor with its own address is chosen on the collection instead."""
         with pytest.raises(BadRequestError) as refusal:
             await _service().create(_ctx(), _embedding(provider="openai"))
-
         assert refusal.value.details["fields"][0]["field"] == "provider"
         assert "ollama" in refusal.value.message
         assert "openai_compatible" in refusal.value.message
@@ -181,7 +190,6 @@ class TestRegistering:
     async def test_an_ocr_server_is_reached_by_liteparse_and_nothing_else(self):
         with pytest.raises(BadRequestError) as refusal:
             await _service().create(_ctx(), _embedding(kind="ocr", provider="ollama"))
-
         assert refusal.value.details["fields"][0]["field"] == "provider"
 
     async def test_an_ocr_server_reached_by_liteparse_is_accepted(self):
@@ -196,7 +204,6 @@ class TestRegistering:
             row = await _service().create(
                 _ctx(), _embedding(kind="ocr", provider="liteparse", base_url="http://ocr:8000")
             )
-
         assert row.kind == "ocr"
         assert create.call_args.kwargs["provider"] == "liteparse"
 
@@ -269,7 +276,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(app_admin=True), _custom(deployment_wide=True))
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         create.assert_not_called()
 
@@ -286,7 +292,6 @@ class TestTheKeyAConnectionCarries:
                     kind=kind, provider=provider, base_url="http://ocr:8000", secret_id=_SECRET_ID
                 ),
             )
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         create.assert_not_called()
 
@@ -299,7 +304,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(), _custom())
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         assert refusal.value.details["purpose"] == "openai"
         create.assert_not_called()
@@ -316,7 +320,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(), _custom())
-
         assert refusal.value.message == "That key is not in this organization's vault"
         assert refusal.value.details == {"secret_id": str(_SECRET_ID)}
         create.assert_not_called()
@@ -331,7 +334,6 @@ class TestTheKeyAConnectionCarries:
             patch(_AUDIT, new=AsyncMock()) as audit,
         ):
             await _service().create(_ctx(), _custom())
-
         assert create.call_args.kwargs["requires_key"] is True
         assert create.call_args.kwargs["secret_id"] == _SECRET_ID
         assert access.call_args.args[3] == "secrets:view"
@@ -349,7 +351,6 @@ class TestTheKeyAConnectionCarries:
             patch(_AUDIT, new=AsyncMock()),
         ):
             await _service().create(_ctx(), _custom(secret_id=None))
-
         assert create.call_args.kwargs["requires_key"] is False
         assert create.call_args.kwargs["secret_id"] is None
 
@@ -366,7 +367,6 @@ class TestTheKeyAConnectionCarries:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(secret_id=_SECRET_ID, unverified=True)
             )
-
         assert lookup.call_args.args[1] == _SECRET_ID
         assert update.call_args.kwargs["update_data"] == {
             "secret_id": _SECRET_ID,
@@ -384,7 +384,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError),
         ):
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(secret_id=_SECRET_ID))
-
         update.assert_not_called()
 
     @pytest.mark.security
@@ -396,7 +395,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(secret_id=None))
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         update.assert_not_called()
 
@@ -408,7 +406,6 @@ class TestTheKeyAConnectionCarries:
             patch(_AUDIT, new=AsyncMock()),
         ):
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(secret_id=None))
-
         update.assert_not_called()
 
     async def test_an_empty_edit_writes_no_audit_entry(self):
@@ -419,7 +416,6 @@ class TestTheKeyAConnectionCarries:
             patch(_AUDIT, new=AsyncMock()) as audit,
         ):
             assert await _service().update(_ctx(), row.id, ServiceConnectionUpdate()) is row
-
         audit.assert_not_called()
 
     async def test_resending_the_same_key_is_a_no_op_that_needs_no_access_to_it(self):
@@ -435,7 +431,6 @@ class TestTheKeyAConnectionCarries:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(name="Renamed", secret_id=_SECRET_ID)
             )
-
         lookup.assert_not_called()
         assert update.call_args.kwargs["update_data"] == {"name": "Renamed"}
         assert audit.call_args.kwargs["details"] == {"fields": ["name"]}
@@ -454,7 +449,6 @@ class TestTheKeyAConnectionCarries:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(base_url="https://elsewhere.example.com/v1")
             )
-
         assert refusal.value.details == {"secret_id": str(_SECRET_ID)}
         update.assert_not_called()
 
@@ -469,7 +463,6 @@ class TestTheKeyAConnectionCarries:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(), _custom())
-
         assert refusal.value.details["fields"][0]["field"] == "base_url"
         create.assert_not_called()
 
@@ -486,7 +479,6 @@ class TestTheKeyAConnectionCarries:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(base_url="https://collector.example.com/v1")
             )
-
         assert refusal.value.details["fields"][0]["field"] == "base_url"
         update.assert_not_called()
 
@@ -507,13 +499,11 @@ class TestTheKeyAConnectionCarries:
                     base_url="https://elsewhere.example.com/v1", unverified=True
                 ),
             )
-
         update.assert_awaited_once()
 
     @pytest.mark.security
     @pytest.mark.parametrize(
-        "address",
-        ["https://gw.example.com/v1?api-key=sk-123", "https://gw.example.com/v1?x=1#f"],
+        "address", ["https://gw.example.com/v1?api-key=sk-123", "https://gw.example.com/v1?x=1#f"]
     )
     def test_a_query_string_is_refused_on_base_url(self, address):
         """A key pasted as `?api-key=` would be stored in the clear and echoed back."""
@@ -544,7 +534,6 @@ class TestTheKeyAConnectionCarries:
                 row.id,
                 ServiceConnectionUpdate(name="Bigger box", base_url="http://other:11434/v1"),
             )
-
         assert audit.call_args.kwargs["action"] == "service_connection.updated"
         assert audit.call_args.kwargs["details"] == {"fields": ["base_url", "name"]}
 
@@ -568,7 +557,6 @@ class TestEditingAndRemoving:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(name="Bigger box", is_active=False)
             )
-
         assert update.call_args.kwargs["update_data"] == {"name": "Bigger box", "is_active": False}
 
     @pytest.mark.parametrize("price", [Decimal("0.02"), None])
@@ -587,7 +575,6 @@ class TestEditingAndRemoving:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=price)
             )
-
         assert update.call_args.kwargs["update_data"] == {"price_per_million_tokens": price}
         assert audit.call_args.kwargs["details"] == {"fields": ["price_per_million_tokens"]}
 
@@ -604,7 +591,17 @@ class TestEditingAndRemoving:
     async def test_a_builder_cannot_change_or_move_a_priced_connection(
         self, change: ServiceConnectionUpdate
     ) -> None:
-        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        builder = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORG,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         row = _row(
             provider="openai_compatible",
             requires_key=True,
@@ -655,7 +652,6 @@ class TestEditingAndRemoving:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(price_per_million_tokens=Decimal(1))
             )
-
         assert refused.value.details["fields"][0]["field"] == "price_per_million_tokens"
         update.assert_not_awaited()
 
@@ -676,7 +672,6 @@ class TestEditingAndRemoving:
             patch("app.services.service_connection.record_audit", new=AsyncMock()) as audit,
         ):
             await _service().delete(_ctx(app_admin=True), row.id)
-
         delete.assert_awaited_once()
         assert audit.call_args.kwargs["organization_id"] is None
 
@@ -691,7 +686,6 @@ class TestEditingAndRemoving:
             patch(_AUDIT, new=AsyncMock()),
         ):
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(name="GPU box"))
-
         by_name.assert_not_called()
 
     async def test_renaming_onto_a_taken_name_is_refused(self):
@@ -707,7 +701,6 @@ class TestEditingAndRemoving:
         rows = [_row(), _row(organization_id=None)]
         with patch(f"{_REPO}.list_visible", new=AsyncMock(return_value=rows)) as listing:
             assert await _service().list_visible(_ctx()) == rows
-
         assert listing.call_args.kwargs["organization_id"] == _ORG
 
 
@@ -747,7 +740,6 @@ def _scalar(value: object):
 
 class TestTheRepositoryScopesEveryLookup:
     """A repository's behaviour is the statement it builds, so these read it back.
-
     The predicate that matters is the owner: a service is a host documents are
     sent to, so a lookup without it would let one organization point its
     collections at another's server by guessing an id.
@@ -756,7 +748,6 @@ class TestTheRepositoryScopesEveryLookup:
     async def test_an_organization_sees_its_own_rows_and_the_deployments(self):
         session = _RecordingSession(_scalar(None))
         await service_connection_repo.get_visible(session, uuid.uuid4(), organization_id=_ORG)
-
         sql = _sql(session)
         assert "service_connections.organization_id = " in sql
         assert "service_connections.organization_id IS NULL" in sql
@@ -765,7 +756,6 @@ class TestTheRepositoryScopesEveryLookup:
         """An app-scoped collection: the deployment's Ollama, nobody else's."""
         session = _RecordingSession(_scalar(None))
         await service_connection_repo.get_visible(session, uuid.uuid4(), organization_id=None)
-
         sql = _sql(session)
         assert "service_connections.organization_id IS NULL" in sql
         assert "service_connections.organization_id = " not in sql
@@ -780,7 +770,6 @@ class TestTheRepositoryScopesEveryLookup:
     async def test_the_listing_orders_by_kind_then_the_organizations_own_first(self):
         session = _RecordingSession(MagicMock(scalars=MagicMock(return_value=MagicMock(all=list))))
         await service_connection_repo.list_visible(session, organization_id=_ORG)
-
         assert "ORDER BY service_connections.kind" in _sql(session)
 
     async def test_a_name_is_looked_up_within_one_owner_and_one_kind(self):
@@ -789,7 +778,6 @@ class TestTheRepositoryScopesEveryLookup:
             session, organization_id=_ORG, kind="embedding", name="GPU box"
         )
         assert "service_connections.organization_id = " in _sql(session)
-
         await service_connection_repo.get_by_name(
             session, organization_id=None, kind="ocr", name="Scanner"
         )
@@ -810,10 +798,8 @@ class TestTheRepositoryScopesEveryLookup:
         )
         assert session.added == [row]
         assert row.is_active is None or row.is_active is True
-
         await service_connection_repo.update(session, row=row, update_data={"name": "Bigger box"})
         assert row.name == "Bigger box"
-
         await service_connection_repo.delete(session, row=row)
         assert session.deleted == [row]
 
@@ -840,7 +826,7 @@ def _attached(*ids: uuid.UUID) -> list[MagicMock]:
     return [MagicMock(id=kb_id, embedding_model="m", embedding_dim=4) for kb_id in ids]
 
 
-def _proof(ctx: AuthContext, identity, bases) -> str:
+def _proof(ctx: Principal, identity, bases) -> str:
     from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 
     return mint_probe_token(
@@ -881,7 +867,6 @@ class TestMovingAnEmbeddingConnection:
             pytest.raises(BadRequestError) as refused,
         ):
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(**change))
-
         assert refused.value.details["fields"][0]["field"] == "probe_token"
         written.assert_not_awaited()
 
@@ -896,7 +881,6 @@ class TestMovingAnEmbeddingConnection:
             await _service().update(
                 ctx, row.id, ServiceConnectionUpdate(base_url=self._NEW, probe_token=token)
             )
-
         assert written.call_args.kwargs["update_data"] == {"base_url": self._NEW}
         assert recorded.call_args.kwargs["action"] == "service_connection.updated"
         assert recorded.call_args.kwargs["details"] == {"fields": ["base_url"], "verified": True}
@@ -918,7 +902,6 @@ class TestMovingAnEmbeddingConnection:
             await _service().update(
                 ctx, row.id, ServiceConnectionUpdate(base_url=self._NEW, probe_token=token)
             )
-
         assert refused.value.details["fields"][0]["field"] == "probe_token"
         written.assert_not_awaited()
 
@@ -969,7 +952,6 @@ class TestMovingAnEmbeddingConnection:
         get, update, audit, attached = self._patches(row, [])
         with get, update as written, audit, attached as listed:
             await _service().update(_ctx(), row.id, ServiceConnectionUpdate(base_url=self._NEW))
-
         written.assert_awaited_once()
         listed.assert_not_awaited()
 
@@ -986,7 +968,6 @@ class TestMovingAnEmbeddingConnection:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(name="Renamed", is_active=False)
             )
-
         written.assert_awaited_once()
 
     @pytest.mark.security
@@ -996,11 +977,8 @@ class TestMovingAnEmbeddingConnection:
         get, update, audit, attached = self._patches(row, _attached(kb_id))
         with get, update as written, audit as recorded, attached:
             await _service().update(
-                _ctx(),
-                row.id,
-                ServiceConnectionUpdate(base_url=self._NEW, unverified=True),
+                _ctx(), row.id, ServiceConnectionUpdate(base_url=self._NEW, unverified=True)
             )
-
         written.assert_awaited_once()
         assert recorded.call_args.kwargs["action"] == "service_connection.updated_unverified"
         assert recorded.call_args.kwargs["details"] == {
@@ -1026,7 +1004,6 @@ class TestMovingAnEmbeddingConnection:
             await _service().update(
                 _ctx(), row.id, ServiceConnectionUpdate(secret_id=_SECRET_ID, unverified=True)
             )
-
         written.assert_not_awaited()
 
 
@@ -1078,7 +1055,6 @@ class TestDoclingConnections:
             patch(_AUDIT, new=AsyncMock()),
         ):
             await _service().create(_ctx(), _docling_create(secret_id=_SECRET_ID))
-
         assert create.call_args.kwargs["requires_key"] is True
         assert create.call_args.kwargs["kind"] == "document_parser"
 
@@ -1091,7 +1067,6 @@ class TestDoclingConnections:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(), _docling_create(secret_id=_SECRET_ID))
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         assert "docling" in refusal.value.message
         create.assert_not_called()
@@ -1105,14 +1080,12 @@ class TestDoclingConnections:
             await _service().create(
                 _ctx(app_admin=True), _docling_create(secret_id=_SECRET_ID, deployment_wide=True)
             )
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         create.assert_not_called()
 
     async def test_document_parser_rejects_other_provider(self):
         with pytest.raises(BadRequestError) as refusal:
             await _service().create(_ctx(), _docling_create(provider="liteparse"))
-
         assert refusal.value.details["fields"][0]["field"] == "provider"
 
     async def test_liteparse_takes_no_key(self):
@@ -1126,7 +1099,6 @@ class TestDoclingConnections:
                     secret_id=_SECRET_ID,
                 ),
             )
-
         assert "takes no key" in refusal.value.message
 
     async def test_openai_compatible_key_rules_unchanged(self):
@@ -1136,7 +1108,6 @@ class TestDoclingConnections:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().create(_ctx(), _custom())
-
         assert refusal.value.details["purpose"] == "docling"
         assert "openai_compatible" in refusal.value.message
 
@@ -1165,7 +1136,6 @@ class TestTestingADoclingConnection:
     async def test_connection_test_keyless(self):
         with patch(_PROBE, new=_probe_ok()) as probe:
             result = await _service().test(_ctx(), _test_body())
-
         assert (result.outcome, result.version) == ("ok", "1.39.0")
         target = probe.call_args.args[0]
         assert target.api_key is None
@@ -1175,7 +1145,6 @@ class TestTestingADoclingConnection:
     async def test_the_trailing_slash_is_dropped_from_the_address(self):
         with patch(_PROBE, new=_probe_ok()) as probe:
             await _service().test(_ctx(), _test_body(base_url=f"{_DOCLING_URL}/"))
-
         assert probe.call_args.args[0].base_url == _DOCLING_URL
 
     @pytest.mark.security
@@ -1187,7 +1156,6 @@ class TestTestingADoclingConnection:
             patch(_PROBE, new=_probe_ok()) as probe,
         ):
             await _service().test(_ctx(), _test_body(secret_id=_SECRET_ID))
-
         assert probe.call_args.args[0].api_key == "typed-key"
 
     @pytest.mark.security
@@ -1199,7 +1167,6 @@ class TestTestingADoclingConnection:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().test(_ctx(), _test_body(secret_id=_SECRET_ID))
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         probe.assert_not_called()
 
@@ -1219,8 +1186,6 @@ class TestTestingADoclingConnection:
             patch(_PROBE, new=_probe_ok()) as probe,
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
-        # The address is the stored one, so the key goes where it already went.
         access.assert_not_called()
         target = probe.call_args.args[0]
         assert (target.api_key, target.connection_id) == ("stored-key", stored.id)
@@ -1242,7 +1207,6 @@ class TestTestingADoclingConnection:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
         assert refusal.value.details["fields"][0]["field"] == "base_url"
         unseal.assert_not_called()
         probe.assert_not_called()
@@ -1254,7 +1218,6 @@ class TestTestingADoclingConnection:
             patch(_PROBE, new=_probe_ok()) as probe,
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
         assert probe.call_args.args[0].api_key is None
 
     @pytest.mark.security
@@ -1276,7 +1239,6 @@ class TestTestingADoclingConnection:
             await _service().test(
                 _ctx(), _test_body(service_id=stored.id, base_url="http://attacker.example:5001")
             )
-
         assert refusal.value.details == {"secret_id": str(_SECRET_ID)}
         probe.assert_not_called()
 
@@ -1293,7 +1255,6 @@ class TestTestingADoclingConnection:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
         assert refusal.value.details["fields"][0]["field"] == "service_id"
         unseal.assert_not_called()
         probe.assert_not_called()
@@ -1308,19 +1269,16 @@ class TestTestingADoclingConnection:
             pytest.raises(AuthorizationError),
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
         probe.assert_not_called()
 
     async def test_connection_test_refuses_the_embedding_kind(self):
         with pytest.raises(BadRequestError) as refusal:
             await _service().test(_ctx(), _test_body(kind="embedding", provider="ollama"))
-
         assert refusal.value.details["fields"][0]["field"] == "kind"
 
     async def test_connection_test_refuses_another_provider(self):
         with pytest.raises(BadRequestError) as refusal:
             await _service().test(_ctx(), _test_body(provider="liteparse"))
-
         assert refusal.value.details["fields"][0]["field"] == "provider"
 
     async def test_a_stored_key_that_left_the_vault_is_refused_on_the_connection(self):
@@ -1338,7 +1296,6 @@ class TestTestingADoclingConnection:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().test(_ctx(), _test_body(service_id=stored.id))
-
         assert refusal.value.details["fields"][0]["field"] == "service_id"
         probe.assert_not_called()
 
@@ -1367,7 +1324,6 @@ class TestTestingADoclingConnection:
             pytest.raises(BadRequestError) as refusal,
         ):
             await _service().test(_ctx(), _test_body(secret_id=_SECRET_ID))
-
         assert refusal.value.details["fields"][0]["field"] == "secret_id"
         assert "tag mismatch" not in str(refusal.value.details) + refusal.value.message
         probe.assert_not_called()

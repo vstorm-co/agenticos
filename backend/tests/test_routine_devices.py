@@ -8,10 +8,12 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.local_target import LocalTarget, target_fingerprint
 from app.services import device_hub
 from app.services import routine_devices as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.device_hub._protocol import Capabilities
 
 pytestmark = pytest.mark.anyio
@@ -27,13 +29,19 @@ def target() -> LocalTarget:
     )
 
 
-def context() -> AuthContext:
-    return AuthContext(
+def context() -> Principal:
+    return Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
-        role=OrgRoleName.OWNER,
-        routine_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         fired_as_creator="schedule",
+        routine_id=uuid4(),
     )
 
 

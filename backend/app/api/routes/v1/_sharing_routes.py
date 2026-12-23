@@ -31,7 +31,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Auth, DBSession, SharingSvc
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.schemas.resource_grant import (
     ResourceGrantRead,
@@ -41,6 +40,7 @@ from app.schemas.resource_grant import (
     VisibilityUpdate,
 )
 from app.services.access import ResourceType
+from app.services.authz import Principal
 from app.services.sharing import Deferred, SharingService
 
 _REQUESTED = (
@@ -55,7 +55,7 @@ def _requested(deferred: Deferred) -> JSONResponse:
 
 
 # Loads one row of this resource type inside the caller's organization, or raises 404.
-ResourceLoader = Callable[[AsyncSession, UUID, AuthContext], Awaitable[Any]]
+ResourceLoader = Callable[[AsyncSession, UUID, Principal], Awaitable[Any]]
 
 
 def build_sharing_router(
@@ -76,7 +76,7 @@ def build_sharing_router(
     """
     router = APIRouter()
 
-    async def _resolve(db: AsyncSession, resource_id: UUID, ctx: AuthContext) -> Any:
+    async def _resolve(db: AsyncSession, resource_id: UUID, ctx: Principal) -> Any:
         return await load(db, resource_id, ctx)
 
     async def _sharing_of(service: SharingService, ctx: Any, resource: Any) -> ResourceSharing:

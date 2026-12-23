@@ -8,11 +8,11 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
 from app.schemas.resource_usage import ProposalDecision
 from app.schemas.skill import SkillUpdate
+from app.services.authz.types import Principal
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_workspace import SkillChange
 from app.services.skills import SkillService
@@ -21,7 +21,7 @@ from tests.integration.test_authoring import _clerk, _owner
 pytestmark = pytest.mark.anyio
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext) -> Skill:
+async def _skill(db: AsyncSession, ctx: Principal) -> Skill:
     return await SkillService(db).create(
         ctx,
         name="refunds",
@@ -52,9 +52,7 @@ async def test_a_change_written_before_a_persons_edit_is_refused_and_the_edit_ke
         ctx, [_change(skill, "Ask for the receipt.")], agent_id=agent.id, conversation_id=None
     )
     assert proposal.base_version == 1
-
     await SkillService(db).update(ctx, skill.id, SkillUpdate(content="Ask for the invoice."))
-
     with pytest.raises(ConcurrentChangeError, match="changed since"):
         await service.apply(
             ctx, proposal.id, ProposalDecision(revision=proposal.revision), checked=True
@@ -74,14 +72,12 @@ async def test_a_later_run_rewriting_the_proposal_takes_the_version_it_was_given
     )
     await SkillService(db).update(ctx, skill.id, SkillUpdate(content="Ask for the invoice."))
     await db.refresh(skill)
-
     [rewritten] = await service.record(
         ctx,
         [_change(skill, "Ask for the invoice, then the receipt.")],
         agent_id=agent.id,
         conversation_id=None,
     )
-
     assert rewritten.id == first.id
     assert rewritten.base_version == 2
     assert rewritten.base_version_id == skill.latest_version_id

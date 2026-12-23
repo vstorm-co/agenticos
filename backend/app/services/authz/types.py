@@ -2,8 +2,10 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
@@ -36,9 +38,14 @@ class Credential(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """Facts about a named subject at this check, not their effective permissions."""
+    """Facts about who is acting at this check, not their effective permissions.
 
-    subject_id: UUID
+    `user_id` is optional: anonymous visitors, agents acting as themselves, and
+    system cleanup have no person. Operations that require a person read
+    :attr:`subject_id`, which fails closed.
+    """
+
+    user_id: UUID | None
     organization_id: UUID
     active_member_role: str | None
     account_is_app_admin: bool
@@ -47,6 +54,75 @@ class Principal:
     impersonator_id: UUID | None
     key_scopes: frozenset[Perm] | None
     deployment_admin_granted: bool
+    principal_agent_id: UUID | None = None
+    """The agent this principal *is*, when a run acts as the agent and as no member."""
+    agent_grants: frozenset[tuple[str, UUID, str]] = frozenset()
+    """`(resource type key, resource id, grant level)` reach for an agent principal."""
+    api_key_id: UUID | None = None
+    """Presented key, so a rebuilt principal stays an API-key credential."""
+    key_internal: bool = False
+    """Whether the presented key is a run credential rather than a personal key."""
+    channel_identity_id: UUID | None = None
+    """The chat account that asked, when the asker is not a person."""
+    subject_is_publisher_fallback: bool = False
+    """`user_id` is a stand-in for an unidentified asker, or absent for an agent run."""
+    fired_as_creator: Literal["schedule", "event"] | None = None
+    """Set when a trigger fires acting as its creator, and which kind fired."""
+    source_run_id: UUID | None = None
+    """Internal credential bound to one run; never supplied by the model."""
+    source_conversation_id: UUID | None = None
+    """A private chat carried by a platform-issued run credential."""
+    routine_id: UUID | None = None
+    """Trusted origin set by the trigger worker, never accepted from a public API."""
+    routine_source_policy_id: UUID | None = None
+    routine_dispatch_id: UUID | None = None
+    routine_activation_id: UUID | None = None
+    routine_kind: Literal["trigger", "watch"] = "trigger"
+
+    @classmethod
+    def anonymous(cls, organization_id: UUID) -> Principal:
+        """A principal for a visitor nobody can name.
+
+        No subject, no role, request/session, no admin or key.
+        """
+        return cls(
+            user_id=None,
+            organization_id=organization_id,
+            active_member_role=None,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+
+    @property
+    def subject_id(self) -> UUID:
+        """The person this principal is, for work that cannot be done by nobody."""
+        if self.user_id is None:
+            raise AuthorizationError(
+                message="This needs a signed-in subject, and this request has none",
+                details={"org_id": str(self.organization_id)},
+            )
+        return self.user_id
+
+    @property
+    def is_anonymous(self) -> bool:
+        """Whether there is a person behind this principal."""
+        return self.user_id is None
+
+    @property
+    def acts_as_agent(self) -> bool:
+        """Whether this run is the agent itself rather than a member or a visitor."""
+        return self.principal_agent_id is not None
+
+    @property
+    def runs_for_member(self) -> bool:
+        """Whether `user_id` is a member whose own current authority this run carries."""
+        return self.user_id is not None and (
+            not self.subject_is_publisher_fallback or self.routine_id is not None
+        )
 
 
 class Action(StrEnum):

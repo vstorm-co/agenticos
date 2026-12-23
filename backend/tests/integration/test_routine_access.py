@@ -30,7 +30,7 @@ from app.agents.spec import (
 )
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -55,6 +55,7 @@ from app.schemas.routine_tool_keys import (
     RoutineMcpToolKey,
 )
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.organization import OrganizationService
 from app.services.routine_access import (
     RoutineAccessService,
@@ -77,7 +78,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @dataclass
 class World:
-    ctx: AuthContext
+    ctx: Principal
     org: Organization
     member: OrganizationMember
     agent: Agent
@@ -138,7 +139,17 @@ async def world(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> World:
     )
     db.add(trigger)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     trigger.approved_sources = (await RoutineAccessService(db).initial(ctx, trigger)).model_dump(
         mode="json"
     )
@@ -160,7 +171,7 @@ def call(name: str) -> ToolDefinition:
     return ToolDefinition(name=name, capability_id="sandbox")
 
 
-async def access(db: AsyncSession, world: World, ctx: AuthContext | None = None):
+async def access(db: AsyncSession, world: World, ctx: Principal | None = None):
     return await AgentTriggerService(db).access(ctx or world.ctx, world.agent.id, world.trigger.id)
 
 
@@ -168,7 +179,7 @@ async def save(
     db: AsyncSession,
     world: World,
     *tools: dict[str, str],
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     token: str | None = None,
     **update: object,
 ) -> RoutineAccessReview:
@@ -209,7 +220,7 @@ async def publish(db: AsyncSession, world: World, spec: AgentSpec) -> None:
 
 async def become(db: AsyncSession, world: World, role: str) -> None:
     world.member.role = role
-    world.ctx = replace(world.ctx, role=role)
+    world.ctx = replace(world.ctx, active_member_role=role)
     await db.flush()
 
 

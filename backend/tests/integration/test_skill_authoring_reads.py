@@ -10,13 +10,14 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.skill import Skill
 from app.repositories import skill_improvement_repo
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
 from tests.integration.test_authoring import _member, _owner, _published
 from tests.integration.test_authoring_skill_problems import _with_runs_view
 from tests.integration.test_skill_bindings import _skill
@@ -40,7 +41,7 @@ async def _run(db: AsyncSession, agent: Agent) -> AgentRun:
 
 async def _request(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     skill: Skill,
     report: dict[str, Any] | None,
     **values: Any,

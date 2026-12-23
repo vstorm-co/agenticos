@@ -11,13 +11,17 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.repositories import virtual_table_trigger as table_trigger_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_exposure as workflow_exposure_repo
 from app.schemas.workflow_exposure import WorkflowExposureRead, WorkflowExposureUpdate
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.virtual_tables.triggers import TableTriggerService
 from app.services.workflow_authority import require_human_publisher
 from app.services.workflow_exposure import WorkflowExposureService
@@ -61,7 +65,7 @@ class WorkflowTriggerSync:
         self.tables = TableTriggerService(db)
 
     async def switch_on(
-        self, ctx: AuthContext, workflow: Workflow, version: WorkflowVersion, graph: WorkflowGraph
+        self, ctx: Principal, workflow: Workflow, version: WorkflowVersion, graph: WorkflowGraph
     ) -> SwitchedOn:
         """Switch on `version`'s trigger as `ctx`, and switch off every other.
 
@@ -83,7 +87,7 @@ class WorkflowTriggerSync:
         if unattended:
             require_human_publisher(ctx)
         if unattended:
-            principal = PrincipalService.context_facts(ctx)
+            principal = ctx
             decision = await AuthorizationService(self.db).authorize(
                 principal,
                 Action.WORKFLOWS_RUN,
@@ -166,7 +170,7 @@ class WorkflowTriggerSync:
             trigger_secrets=secrets,
         )
 
-    async def remove(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def remove(self, ctx: Principal, workflow: Workflow) -> None:
         """Remove trigger registrations before their workflow is deleted."""
         await self.exposures.switch_off(ctx, workflow)
         await self.tables.switch_off(ctx, workflow)
@@ -183,7 +187,7 @@ class WorkflowTriggerSync:
             states[workflow_id] = states.get(workflow_id, False) or active
         return states
 
-    async def set_active(self, ctx: AuthContext, workflow: Workflow, active: bool) -> None:
+    async def set_active(self, ctx: Principal, workflow: Workflow, active: bool) -> None:
         """Switch the live version's unattended trigger on or pause it.
 
         The caller has been let edit and run the workflow: resumed, the trigger
@@ -208,11 +212,11 @@ class WorkflowTriggerSync:
                 details={"workflow_id": str(workflow.id)},
             )
 
-    async def retime(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def retime(self, ctx: Principal, workflow: Workflow) -> None:
         """Keep the workflow's schedule in the timezone its settings now name."""
         await self.exposures.retime(ctx, workflow)
 
-    async def pause(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def pause(self, ctx: Principal, workflow: Workflow) -> None:
         """Pause whatever trigger the workflow has - what archiving it does."""
         await self.exposures.pause(ctx, workflow)
         await self.tables.set_active_for_workflow(ctx, workflow, False)

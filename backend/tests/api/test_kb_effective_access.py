@@ -8,10 +8,11 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.resource_grant import GrantLevel
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.knowledge_base import KnowledgeBaseService
 
 pytestmark = pytest.mark.anyio
@@ -35,7 +36,17 @@ async def test_detail_serializes_effective_access(
     grant: GrantLevel | None,
     expected: bool,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     kb = KnowledgeBase(
         id=uuid4(),
         name="Handbook",

@@ -9,12 +9,13 @@ import anyio
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.schemas.routine_readiness import RoutineBlocker, TriggerReadiness
 from app.schemas.routine_sources import RoutineSourcePolicy
 from app.services import routine_readiness
 from app.services.agent_trigger import AgentTriggerService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourcesRequired,
@@ -22,10 +23,19 @@ from app.services.routine_sources import (
 )
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _CREATOR = uuid.uuid4()
-_CREATOR_CTX = AuthContext(user_id=_CREATOR, organization_id=_ORG, role=OrgRoleName.MEMBER)
+_CREATOR_CTX = Principal(
+    user_id=_CREATOR,
+    organization_id=_ORG,
+    active_member_role=OrgRoleName.MEMBER,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _policy(**update: object) -> RoutineSourcePolicy:
@@ -83,10 +93,7 @@ def engine(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 
 async def _codes(
-    trigger: MagicMock,
-    *,
-    creator: AuthContext | None = _CREATOR_CTX,
-    paused_for_budget: bool = False,
+    trigger: MagicMock, *, creator: Principal | None = _CREATOR_CTX, paused_for_budget: bool = False
 ) -> list[str]:
     found = await routine_readiness.blockers(
         MagicMock(), trigger, creator=creator, paused_for_budget=paused_for_budget
@@ -126,9 +133,7 @@ async def test_a_creator_without_a_run_grant_is_named(
     engine.sources.current.assert_not_awaited()
 
 
-async def test_a_pinned_version_that_is_gone_makes_the_agent_unavailable(
-    engine: MagicMock,
-) -> None:
+async def test_a_pinned_version_that_is_gone_makes_the_agent_unavailable(engine: MagicMock) -> None:
     version = uuid.uuid4()
     engine.agents.get_pinned_spec.side_effect = NotFoundError(message="gone")
     trigger = _trigger(pinned_version_id=version)
@@ -141,9 +146,7 @@ async def test_an_unpublished_agent_is_unavailable(engine: MagicMock) -> None:
     assert await _codes(_trigger()) == ["agent_unavailable"]
 
 
-async def test_a_routine_awaiting_its_first_review_is_not_reviewed_again(
-    engine: MagicMock,
-) -> None:
+async def test_a_routine_awaiting_its_first_review_is_not_reviewed_again(engine: MagicMock) -> None:
     assert await _codes(_trigger(setup_required=True)) == ["sources_setup"]
     engine.sources.current.assert_not_awaited()
     engine.access.waiting.assert_not_awaited()
@@ -181,7 +184,6 @@ async def test_a_changed_prompt_is_the_routine_changing_where_the_review_recorde
     reviewed = _policy(intent_hash="d" * 64).model_dump(mode="json")
     assert await _codes(_trigger(approved_sources=reviewed)) == ["sources_review"]
     assert await _codes(_trigger(approved_sources=reviewed, intent="e" * 64)) == ["routine_changed"]
-    # Migrated without an intent: a prompt edit is not detected until the review is saved.
     assert await _codes(_trigger(intent="e" * 64)) == ["sources_review"]
 
 
@@ -272,7 +274,7 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     from app.services import agent_trigger
 
     service = AgentTriggerService(MagicMock())
-    first, second = _row(), _row(runs_as_creator=True, trigger_type="event")
+    first, second = (_row(), _row(runs_as_creator=True, trigger_type="event"))
     other = _row(created_by_user_id=uuid.uuid4())
     shared = uuid.uuid4()
     repo = MagicMock(list_visible_by_ids=AsyncMock(return_value=[first, second, other]))
@@ -289,11 +291,19 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     monkeypatch.setattr(PrincipalService, "for_trigger_fire", creator)
     evaluate = AsyncMock(side_effect=[[], [RoutineBlocker(code="ended", severity="blocked")], []])
     monkeypatch.setattr(agent_trigger.routine_readiness, "blockers", evaluate)
-    caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.VIEWER)
+    caller = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     asked = [first.id, second.id, other.id, uuid.uuid4()]
-
     result = await service.readiness(caller, asked)
-
     assert [item.trigger_id for item in result] == [first.id, second.id, other.id]
     assert [len(item.blockers) for item in result] == [0, 1, 0]
     assert repo.list_visible_by_ids.await_args.kwargs == {
@@ -303,7 +313,6 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
         "shared_ids": [shared],
         "trigger_ids": asked,
     }
-    # One membership read per creator, not per routine.
     assert creator.await_count == 2
     assert [call.kwargs for call in evaluate.await_args_list] == [
         {
@@ -332,8 +341,17 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
 
     monkeypatch.setattr(agent_trigger, "shareable_list_reach", AsyncMock(return_value=SeeAll))
     monkeypatch.setattr(service, "_mark_spend", AsyncMock())
-    caller = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
-
+    caller = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await service.readiness(caller, [uuid.uuid4()]) == []
     assert repo.list_visible_by_ids.await_args.kwargs["see_all"] is True
     assert repo.list_visible_by_ids.await_args.kwargs["shared_ids"] == []
@@ -343,7 +361,7 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
 async def test_a_crash_before_last_run_linking_still_exposes_the_parked_run(
     engine: MagicMock, last: str | None
 ) -> None:
-    conversation_id, parked_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, parked_id = (uuid.uuid4(), uuid.uuid4())
     engine.runs.get_run.return_value = None if last == "missing" else MagicMock(status=last)
     engine.runs.latest_parked_run_for_conversation.return_value = MagicMock(
         id=parked_id, status="awaiting_answer"
@@ -376,10 +394,10 @@ async def test_parallel_readiness_requests_are_refused_before_database_work(
     monkeypatch.setattr(rate_limit, "_redis", None)
     monkeypatch.setattr(rate_limit, "_held_here", set())
     service = AgentTriggerService(MagicMock())
-    entered, finish = anyio.Event(), anyio.Event()
-    evaluated: list[AuthContext] = []
+    entered, finish = (anyio.Event(), anyio.Event())
+    evaluated: list[Principal] = []
 
-    async def evaluate(ctx: AuthContext, trigger_ids: list[uuid.UUID]) -> list[TriggerReadiness]:
+    async def evaluate(ctx: Principal, trigger_ids: list[uuid.UUID]) -> list[TriggerReadiness]:
         evaluated.append(ctx)
         if ctx == _CREATOR_CTX:
             entered.set()

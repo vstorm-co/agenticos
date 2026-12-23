@@ -8,8 +8,9 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
@@ -136,7 +137,17 @@ async def test_source_adapters_use_scoped_services_and_never_serialize_storage_r
     content_type: type,
     with_content: bool,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identity, parent = uuid4(), uuid4()
     row = SimpleNamespace(id=identity, **fields)
     read = AsyncMock(return_value=row)
@@ -172,8 +183,16 @@ async def test_source_adapters_use_scoped_services_and_never_serialize_storage_r
 async def test_configuration_permissions_are_checked_before_the_resource_read(
     mock_db_session: AsyncMock, kind: str
 ) -> None:
-    ctx = AuthContext(
-        user_id=uuid4(), organization_id=uuid4(), role="viewer", key_scopes=frozenset()
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=frozenset(),
+        deployment_admin_granted=False,
     )
     resource = BundleResource(
         key=f"{kind}/{uuid4()}", kind=BundleResourceKind(kind), source_id=uuid4(), name="Source"
@@ -207,7 +226,18 @@ async def test_missing_version_owners_or_unsupported_kinds_are_explicit_refusals
     )
     with pytest.raises(BadRequestError):
         await BundleSources(mock_db_session).read(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"), resource
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            resource,
         )
 
 
@@ -218,7 +248,18 @@ async def test_reference_without_source_identity_is_not_guessed(
     resource = BundleResource(key=f"{kind}/source", kind=BundleResourceKind(kind), name="Source")
     with pytest.raises(BadRequestError, match="source resource"):
         await BundleSources(mock_db_session).read(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"), resource
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            resource,
         )
 
 
@@ -227,7 +268,17 @@ async def test_skill_copy_reads_the_exact_snapshot_and_its_file_descriptions(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
     skill_id, version_id, fork_id = uuid4(), uuid4(), uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(
         "app.services.portability.sources.SkillVersionService.skill_for",
         AsyncMock(
@@ -301,7 +352,17 @@ async def test_large_skill_file_manifests_are_refused_before_loading_file_bodies
     monkeypatch.setattr("app.services.portability.sources.SkillVersionService.files_of", files)
     with pytest.raises(BadRequestError, match="file bundle"):
         await BundleSources(mock_db_session).read(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             BundleResource(
                 key=f"skill/{identity}",
                 kind=BundleResourceKind.SKILL,
@@ -346,7 +407,17 @@ async def test_reusing_a_large_skill_needs_only_identity_and_version_metadata(
         source_version="3" if kind == "skill_version" else None,
     )
     result = await BundleSources(mock_db_session).read(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resource,
         with_content=False,
     )
@@ -403,7 +474,17 @@ async def test_opaque_connection_parameters_are_references_not_exported_credenti
         AsyncMock(return_value=SimpleNamespace(id=identity, **fields)),
     )
     source = await BundleSources(mock_db_session).read(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         BundleResource(
             key=f"{kind}/{identity}",
             kind=BundleResourceKind(kind),
@@ -452,7 +533,17 @@ async def test_nonfinite_stored_configuration_is_refused_without_exposing_values
     )
     with pytest.raises(BadRequestError, match="cannot be represented") as error:
         await BundleSources(mock_db_session).read(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             BundleResource(
                 key=f"{kind}/source",
                 kind=BundleResourceKind(kind),
@@ -525,7 +616,17 @@ async def test_workflow_source_removes_only_run_data_and_unsafe_column_bindings(
         name="Source",
         source_id=identity,
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     source = await BundleSources(mock_db_session).read(ctx, resource)
     assert isinstance(source.content, WorkflowContent) and source.content.graph is not None
     assert source.content.graph.nodes[0].pinned_output is None
@@ -547,7 +648,17 @@ async def test_a_reused_table_reports_its_current_schema_version(
         "app.services.portability.sources.VirtualTableService.describe_table",
         AsyncMock(return_value=SimpleNamespace(id=identity, name="Tasks", schema_version=7)),
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     source = await BundleSources(mock_db_session).read(
         ctx,
         BundleResource(
@@ -577,7 +688,17 @@ async def test_workflow_without_a_draft_exports_metadata_without_a_graph(
             )
         ),
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     source = await BundleSources(mock_db_session).read(
         ctx,
         BundleResource(

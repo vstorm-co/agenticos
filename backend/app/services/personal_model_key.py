@@ -16,7 +16,6 @@ from app.agents.model_resolver import (
 )
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.credential import ModelProfile
@@ -28,11 +27,12 @@ from app.schemas.personal_model_key import (
     PersonalModelKeyRead,
 )
 from app.schemas.token_pricing import TokenPricing
+from app.services.authz.types import Principal
 from app.services.currency import CurrencyService
 from app.services.model_outputs import model_outputs
 
 
-def personal_connection_owner(ctx: AuthContext) -> UUID:
+def personal_connection_owner(ctx: Principal) -> UUID:
     if (
         current_impersonator() is not None
         or run_impersonated()
@@ -67,13 +67,13 @@ class PersonalModelKeyService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def mine(self, ctx: AuthContext) -> list[PersonalModelKeyRead]:
+    async def mine(self, ctx: Principal) -> list[PersonalModelKeyRead]:
         rows = await key_repo.list_for(
             self.db, organization_id=ctx.organization_id, user_id=personal_connection_owner(ctx)
         )
         return [PersonalModelKeyRead.model_validate(row) for row in rows]
 
-    async def _profile(self, ctx: AuthContext, agent_id: UUID) -> ModelProfile | None:
+    async def _profile(self, ctx: Principal, agent_id: UUID) -> ModelProfile | None:
         from app.services.agent_registry import AgentRegistryService
 
         personal_connection_owner(ctx)
@@ -91,7 +91,7 @@ class PersonalModelKeyService:
             raise BadRequestError(message=problem)
         return profile
 
-    async def destination(self, ctx: AuthContext, agent_id: UUID) -> PersonalModelDestination:
+    async def destination(self, ctx: Principal, agent_id: UUID) -> PersonalModelDestination:
         """An approved personal model destination, checked through current agent run access."""
         profile = await self._profile(ctx, agent_id)
         if profile is None:
@@ -103,7 +103,7 @@ class PersonalModelKeyService:
             model=profile.model,
         )
 
-    async def status(self, ctx: AuthContext, agent_id: UUID) -> AgentModelConnectionRead:
+    async def status(self, ctx: Principal, agent_id: UUID) -> AgentModelConnectionRead:
         profile = await self._profile(ctx, agent_id)
         if profile is None:
             return AgentModelConnectionRead(personal=False, connected=True)
@@ -124,7 +124,7 @@ class PersonalModelKeyService:
         )
 
     async def save(
-        self, ctx: AuthContext, agent_id: UUID, data: PersonalModelKeyCreate
+        self, ctx: Principal, agent_id: UUID, data: PersonalModelKeyCreate
     ) -> AgentModelConnectionRead:
         profile = await self._profile(ctx, agent_id)
         if profile is None:
@@ -169,7 +169,7 @@ class PersonalModelKeyService:
         )
         return await self.status(ctx, agent_id)
 
-    async def delete(self, ctx: AuthContext, key_id: UUID) -> None:
+    async def delete(self, ctx: Principal, key_id: UUID) -> None:
         owner = personal_connection_owner(ctx)
         row = await key_repo.get_by_id(
             self.db, organization_id=ctx.organization_id, user_id=owner, key_id=key_id
@@ -196,7 +196,7 @@ class PersonalModelKeyService:
             target_id=str(key_id),
         )
 
-    async def resolve(self, ctx: AuthContext, profile: ModelProfile) -> ModelRequestSpec:
+    async def resolve(self, ctx: Principal, profile: ModelProfile) -> ModelRequestSpec:
         from app.services.personal_copilot import PersonalCopilotToken, sealed_fingerprint
 
         owner = personal_connection_owner(ctx)

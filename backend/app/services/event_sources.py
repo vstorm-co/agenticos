@@ -22,7 +22,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
 from app.db.locks import LockScope, hold_subject
@@ -66,10 +66,10 @@ from app.services.authz import (
     AgentTarget,
     AuthorizationService,
     EventSourceTarget,
-    PrincipalService,
     WorkflowTarget,
     action_for,
 )
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.event_source_auth import standard_key, verify_source
 from app.services.organization_secret import OrganizationSecretService
@@ -148,7 +148,7 @@ class EventSourceService:
 
     async def _prepare_credentials(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         auth: SourceAuth,
         credentials: SourceCredentials,
         *,
@@ -206,7 +206,7 @@ class EventSourceService:
 
     async def get(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         source_id: UUID,
         *,
         perm: Perm = Perm.EVENT_SOURCES_VIEW,
@@ -218,7 +218,7 @@ class EventSourceService:
         action = action_for("event_source", perm)
         assert action is not None
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             action,
             EventSourceTarget(event_source_id=source.id, row=source),
         )
@@ -227,13 +227,13 @@ class EventSourceService:
         return source
 
     async def require_use(
-        self, ctx: AuthContext, source_id: UUID, *, lock: bool = False
+        self, ctx: Principal, source_id: UUID, *, lock: bool = False
     ) -> EventSource:
         """Check use permission, optionally locking before a foreign-key write or audit."""
         return await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_USE, lock=lock)
 
-    async def read(self, ctx: AuthContext, source: EventSource) -> EventSourceRead:
-        principal = PrincipalService.context_facts(ctx)
+    async def read(self, ctx: Principal, source: EventSource) -> EventSourceRead:
+        principal = ctx
         authz = AuthorizationService(self.db)
         return self._read(
             source,
@@ -268,10 +268,10 @@ class EventSourceService:
             can_edit=can_edit,
         )
 
-    async def list(self, ctx: AuthContext, *, skip: int = 0, limit: int = 50) -> EventSourceList:
+    async def list(self, ctx: Principal, *, skip: int = 0, limit: int = 50) -> EventSourceList:
         if ctx.user_id is None:
             return EventSourceList(items=[], total=0)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         q = repo.listing_select(organization_id=ctx.organization_id)
         q = await authz.filter_query(principal, Action.EVENT_SOURCES_VIEW, q)
@@ -286,7 +286,7 @@ class EventSourceService:
             total=total,
         )
 
-    async def create(self, ctx: AuthContext, data: EventSourceCreate) -> EventSourceCreated:
+    async def create(self, ctx: Principal, data: EventSourceCreate) -> EventSourceCreated:
         credentials, reveal = await self._prepare_credentials(
             ctx, data.auth, data.credentials, generate=True
         )
@@ -321,7 +321,7 @@ class EventSourceService:
         )
 
     async def update(
-        self, ctx: AuthContext, source_id: UUID, data: EventSourceUpdate
+        self, ctx: Principal, source_id: UUID, data: EventSourceUpdate
     ) -> EventSourceRead:
         """Change a source's settings.
 
@@ -405,7 +405,7 @@ class EventSourceService:
         return await self.read(ctx, source)
 
     async def replace_credentials(
-        self, ctx: AuthContext, source_id: UUID, data: SourceCredentials
+        self, ctx: Principal, source_id: UUID, data: SourceCredentials
     ) -> None:
         source = await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_EDIT, lock=True)
         credentials, _ = await self._prepare_credentials(
@@ -427,7 +427,7 @@ class EventSourceService:
             await repo.save(self.db, source)
         await self._audit(ctx, source.id, "credentials_replaced")
 
-    async def usage(self, ctx: AuthContext, source_id: UUID) -> SourceUsageList:
+    async def usage(self, ctx: Principal, source_id: UUID) -> SourceUsageList:
         await self.get(ctx, source_id)
         items = []
         for sub in await repo.subscriptions(
@@ -443,7 +443,7 @@ class EventSourceService:
                         target_agent is not None
                         and (
                             await AuthorizationService(self.db).authorize(
-                                PrincipalService.context_facts(ctx),
+                                ctx,
                                 Action.AGENTS_VIEW,
                                 AgentTarget(agent_id=target_agent.id, row=target_agent),
                             )
@@ -467,7 +467,7 @@ class EventSourceService:
                     if workflow:
                         visible = (
                             await AuthorizationService(self.db).authorize(
-                                PrincipalService.context_facts(ctx),
+                                ctx,
                                 Action.WORKFLOWS_VIEW,
                                 WorkflowTarget(workflow_id=workflow.id, row=workflow),
                             )
@@ -483,7 +483,7 @@ class EventSourceService:
                         )
         return SourceUsageList(items=items, total=len(items))
 
-    async def recent_deliveries(self, ctx: AuthContext, source_id: UUID) -> RecentSourceDeliveries:
+    async def recent_deliveries(self, ctx: Principal, source_id: UUID) -> RecentSourceDeliveries:
         await self.get(ctx, source_id)
         rows = await repo.recent_deliveries(
             self.db, source_id=source_id, organization_id=ctx.organization_id, limit=20
@@ -493,7 +493,7 @@ class EventSourceService:
         )
 
     async def delivery_detail(
-        self, ctx: AuthContext, source_id: UUID, delivery_id: UUID
+        self, ctx: Principal, source_id: UUID, delivery_id: UUID
     ) -> SourceDeliveryDetail:
         source = await self.require_use(ctx, source_id)
         receipt = await repo.delivery(
@@ -519,7 +519,7 @@ class EventSourceService:
             dispatches=[SourceDispatchRead.model_validate(row) for row in dispatches],
         )
 
-    async def delete(self, ctx: AuthContext, source_id: UUID) -> None:
+    async def delete(self, ctx: Principal, source_id: UUID) -> None:
         source = await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_EDIT, lock=True)
         subscriptions = await repo.subscriptions(
             self.db, source.id, organization_id=ctx.organization_id
@@ -538,14 +538,14 @@ class EventSourceService:
         await repo.delete_source(self.db, source)
         await self._audit(ctx, source.id, "deleted")
 
-    async def bind_routine(self, ctx: AuthContext, source_id: UUID, trigger_id: UUID) -> None:
+    async def bind_routine(self, ctx: Principal, source_id: UUID, trigger_id: UUID) -> None:
         await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_USE, lock=True)
         trigger = await trigger_repo.get_by_id(self.db, trigger_id)
         if trigger is None or trigger.organization_id != ctx.organization_id:
             raise NotFoundError(message="Routine not found")
         agent = await agent_repo.get(self.db, trigger.agent_id, organization_id=ctx.organization_id)
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         if agent is None or not all(
             [
                 (
@@ -571,7 +571,7 @@ class EventSourceService:
             subscription.source_id = source_id
         await repo.save(self.db, subscription)
 
-    async def bind_workflow(self, ctx: AuthContext, source_id: UUID, exposure_id: UUID) -> None:
+    async def bind_workflow(self, ctx: Principal, source_id: UUID, exposure_id: UUID) -> None:
         await self.get(ctx, source_id, perm=Perm.EVENT_SOURCES_USE, lock=True)
         exposure = await exposure_repo.get_by_id(self.db, exposure_id)
         if exposure is None or exposure.organization_id != ctx.organization_id:
@@ -580,7 +580,7 @@ class EventSourceService:
             self.db, exposure.workflow_id, organization_id=ctx.organization_id
         )
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         if workflow is None or not all(
             [
                 (
@@ -843,7 +843,7 @@ class EventSourceService:
             dedupe_key=f"event-dispatch:{row.id}",
         )
 
-    async def _audit(self, ctx: AuthContext, source_id: UUID, action: str) -> None:
+    async def _audit(self, ctx: Principal, source_id: UUID, action: str) -> None:
         await record_audit(
             self.db,
             actor_user_id=ctx.user_id,

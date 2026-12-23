@@ -1,7 +1,6 @@
 """Policy decisions for migrated actions: gaps, KB, approvals, membership, keys, consent."""
 
-from collections.abc import Iterable, Sequence
-from dataclasses import replace
+from collections.abc import Iterable
 from typing import Any, assert_never
 from uuid import UUID
 
@@ -9,7 +8,7 @@ from sqlalchemy import false
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
-from app.core.permissions import AuthContext, Perm, Scope, assignable_roles
+from app.core.permissions import Perm, Scope, assignable_roles
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.organization import OrgRole
 from app.db.models.skill import Skill
@@ -36,15 +35,13 @@ from app.services.authz.list_reach import (
     LISTABLE,
     Empty,
     SeeAll,
-    collections_view_reach,
     perm_for_action,
     shareable_list_reach,
 )
 from app.services.authz.policies import app_admin_bypass, current_scope
 from app.services.authz.policies import current_scope as _scope
 from app.services.authz.policies import holds_permission as _holds
-from app.services.authz.principals import PrincipalService
-from app.services.authz.shareable import allows_shareable
+from app.services.authz.shareable import agent_allows, allows_shareable
 from app.services.authz.types import (
     Action,
     AgentTarget,
@@ -74,6 +71,21 @@ from app.services.authz.types import (
 )
 from app.services.collection_policy import allows_kb as policy_allows_kb
 from app.services.collection_policy import personal_owner_is_member
+
+_SHAREABLE_TYPES: dict[str, ResourceType] = {
+    COLLECTION.key: COLLECTION,
+    AGENT.key: AGENT,
+    SKILL.key: SKILL,
+    CONTEXT.key: CONTEXT,
+    TABLE.key: TABLE,
+    WORKFLOW.key: WORKFLOW,
+    SECRET.key: SECRET,
+    ARTIFACT.key: ARTIFACT,
+    DATASET.key: DATASET,
+    EVENT_SOURCE.key: EVENT_SOURCE,
+    PROJECT.key: PROJECT,
+    MCP_CONNECTION.key: MCP_CONNECTION,
+}
 from app.services.membership_policy import (
     may_assign_role,
     may_invite,
@@ -95,8 +107,12 @@ def _admin_bypass(principal: Principal) -> bool:
 
 
 def _admitted(principal: Principal) -> bool:
-    """Active org member or app-admin bypass (parity with `org:act` row policy)."""
-    return principal.active_member_role is not None or app_admin_bypass(principal)
+    """Active org member, app-admin bypass, or an agent acting as itself."""
+    return (
+        principal.active_member_role is not None
+        or app_admin_bypass(principal)
+        or principal.principal_agent_id is not None
+    )
 
 
 def _shareable_row_admission(principal: Principal, row: Any) -> Decision | None:
@@ -342,60 +358,6 @@ class AuthorizationService:
     def __init__(self, db: AsyncSession | None = None) -> None:
         self.db = db
 
-    @staticmethod
-    def classification_context(principal: Principal) -> AuthContext:
-        """Bridge to the legacy KB and classifier services, only for this direct flow.
-
-        A key, an impersonator or a run's stored scope ceiling must never be projected
-        onto an unrestricted member context.
-        """
-        assert principal.active_member_role is not None
-        assert principal.credential is not Credential.API_KEY
-        assert principal.impersonator_id is None and principal.key_scopes is None
-        return PrincipalService._context(
-            user_id=principal.subject_id,
-            organization_id=principal.organization_id,
-            role=principal.active_member_role,
-            account_is_app_admin=principal.account_is_app_admin,
-            deployment_admin_granted=principal.deployment_admin_granted,
-            execution=principal.execution,
-        )
-
-    @staticmethod
-    def project_context(principal: Principal) -> AuthContext:
-        """Facts → AuthContext for migrated origins (account/execution facts, not bypass)."""
-        return PrincipalService._context(
-            user_id=principal.subject_id,
-            organization_id=principal.organization_id,
-            role=principal.active_member_role or "",
-            account_is_app_admin=principal.account_is_app_admin,
-            deployment_admin_granted=principal.deployment_admin_granted,
-            execution=principal.execution,
-        )
-
-    @staticmethod
-    def kb_context(principal: Principal) -> AuthContext:
-        """Project facts into AuthContext for KB / shareable row checks that still use grants.
-
-        Live app-admin bypass without a membership row keeps the subject (and
-        account facts) so `allows_shareable` / `allows_kb` can apply Scope.ALL.
-        Non-bypass non-members stay anonymous.
-        """
-        if principal.active_member_role is None and not app_admin_bypass(principal):
-            return AuthContext.anonymous(principal.organization_id)
-        ctx = PrincipalService._context(
-            user_id=principal.subject_id,
-            organization_id=principal.organization_id,
-            role=principal.active_member_role or "",
-            account_is_app_admin=principal.account_is_app_admin,
-            deployment_admin_granted=principal.deployment_admin_granted,
-            execution=principal.execution,
-        )
-        # key_scopes alone ceilings the credential; KB policy does not read api_key_id.
-        return replace(ctx, key_scopes=principal.key_scopes)
-
-    shareable_context = kb_context
-
     async def _authorize_shareable(
         self,
         principal: Principal,
@@ -413,33 +375,13 @@ class AuthorizationService:
         if refused is not None:
             return refused
         assert self.db is not None
-        ctx = self.shareable_context(principal)
-        if not await allows_shareable(self.db, ctx, row, perm, resource_type=resource_type):
+        if not await allows_shareable(self.db, principal, row, perm, resource_type=resource_type):
             return Decision(Reason.NOT_ADMITTED)
         return Decision(Reason.ALLOWED)
 
-    async def allows_kb(self, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:
+    async def allows_kb(self, principal: Principal, kb: KnowledgeBase, *, edit: bool) -> bool:
         assert self.db is not None
-        return await policy_allows_kb(self.db, ctx, kb, edit=edit)
-
-    async def collections_view_list_reach(
-        self, principal: Principal
-    ) -> tuple[bool, Sequence[UUID]]:
-        """`see_all_org` and grant ids for collections:view (Principal-native)."""
-        assert self.db is not None
-        reach = await collections_view_reach(self.db, principal)
-        if reach is SeeAll:
-            return True, []
-        if reach is Empty:
-            return False, []
-        return False, list(reach)
-
-    async def listing_view_reach(self, ctx: AuthContext) -> tuple[bool, Sequence[UUID]]:
-        assert self.db is not None
-        if ctx.is_anonymous:
-            return False, []
-        principal = PrincipalService.context_facts(ctx)
-        return await self.collections_view_list_reach(principal)
+        return await policy_allows_kb(self.db, principal, kb, edit=edit)
 
     async def filter_query(self, principal: Principal, action: Action, query: Select) -> Select:
         """AND the listable action's reach predicate onto a product `Select`.
@@ -474,6 +416,15 @@ class AuthorizationService:
         resources = list(resources)
         if not resources:
             return set()
+        if principal.user_id is None:
+            resource_type = _SHAREABLE_TYPES.get(resource_type_key)
+            if resource_type is None or not principal.acts_as_agent:
+                return set()
+            return {
+                resource.id
+                for resource in resources
+                if agent_allows(principal, resource, perm, resource_type)
+            }
 
         scope = current_scope(principal, perm)
         reach = await shareable_list_reach(
@@ -490,20 +441,18 @@ class AuthorizationService:
             and (_scope_allows(scope, resource, principal.subject_id) or resource.id in granted)
         }
         if resource_type_key == SKILL.key and perm is Perm.SKILLS_EDIT:
-            ctx = self.shareable_context(principal)
             allowed.difference_update(
                 resource.id
                 for resource in resources
                 if isinstance(resource, Skill)
-                and not platform_skill_write_allowed(ctx, resource.name)
+                and not platform_skill_write_allowed(principal, resource.name)
             )
         if resource_type_key == TABLE.key:
             from app.services.task_access import table_access
 
-            ctx = self.shareable_context(principal)
             for resource in resources:
                 if resource.organization_id == principal.organization_id:
-                    managed = await table_access(self.db, ctx, resource.id, perm)
+                    managed = await table_access(self.db, principal, resource.id, perm)
                     if managed is True:
                         allowed.add(resource.id)
                     elif managed is False:
@@ -511,12 +460,11 @@ class AuthorizationService:
         if resource_type_key == COLLECTION.key:
             # Shareable batch alone treats Scope.ALL as every same-org row; KB
             # personal/APP rules are non-monotonic and live in allows_kb.
-            ctx = self.kb_context(principal)
             edit = perm is Perm.COLLECTIONS_EDIT
             for resource in resources:
                 if resource.id not in allowed or not isinstance(resource, KnowledgeBase):
                     continue
-                if not await self.allows_kb(ctx, resource, edit=edit):
+                if not await self.allows_kb(principal, resource, edit=edit):
                     allowed.discard(resource.id)
         return allowed
 
@@ -616,8 +564,7 @@ class AuthorizationService:
                 refused = _kb_row_admission(principal, kb)
                 if refused is not None:
                     return refused
-                ctx = self.kb_context(principal)
-                if not await self.allows_kb(ctx, kb, edit=action is Action.COLLECTIONS_EDIT):
+                if not await self.allows_kb(principal, kb, edit=action is Action.COLLECTIONS_EDIT):
                     return Decision(Reason.KB_NOT_FOUND)
                 return Decision(Reason.ALLOWED)
             case Action.REQUEST_GAP_CLASSIFICATION | Action.CLASSIFY_GAPS:
@@ -645,9 +592,7 @@ class AuthorizationService:
                     kb is None
                     or kb.id != target.knowledge_base_id
                     or kb.organization_id != principal.organization_id
-                    or not await self.allows_kb(
-                        self.classification_context(principal), kb, edit=True
-                    )
+                    or not await self.allows_kb(principal, kb, edit=True)
                 ):
                     return Decision(Reason.KB_NOT_FOUND)
                 return Decision(Reason.ALLOWED)

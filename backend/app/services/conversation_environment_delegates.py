@@ -22,12 +22,12 @@ from app.agents.capabilities.computer_use._desktop_apps import App
 from app.agents.capabilities.sandbox import WorkspaceIdentity
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import ConflictError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
 from app.db.session import get_db_context
 from app.repositories import agent as agents
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import authority, require_environment_run
 from app.services.conversation_environment_runtime import resource_key
@@ -49,7 +49,7 @@ class SharedDesktopWorkspace:
 
 @dataclass(frozen=True)
 class NestedDesktopAuthority:
-    ctx: AuthContext
+    ctx: Principal
     agent_id: UUID
     version_id: UUID
     run_id: UUID

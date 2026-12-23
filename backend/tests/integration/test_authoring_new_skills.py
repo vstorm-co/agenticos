@@ -16,7 +16,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import AuthoringRequest
@@ -27,6 +27,7 @@ from app.schemas.eval_run import EvalRunRequest
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authoring import AuthoringService
+from app.services.authz.types import Principal
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.skills import SkillService
@@ -43,7 +44,7 @@ async def _proposed(
     evidence_count: int = 3,
     quote: str = "You have 90 days.",
     name: str = "return-procedure",
-) -> tuple[AuthContext, Agent, AuthoringRequest]:
+) -> tuple[Principal, Agent, AuthoringRequest]:
     ctx, agent, first = await _setup(db)
     runs = [first, await _rated(db, ctx, agent), await _rated(db, ctx, agent)]
     output = {
@@ -157,7 +158,7 @@ async def test_eval_reads_the_projected_skill_without_creating_a_resource(db: As
 
     async def execute(
         runner: AgentRunnerService,
-        actor: AuthContext,
+        actor: Principal,
         agent_id: UUID,
         prompt: str,
         **kwargs: object,

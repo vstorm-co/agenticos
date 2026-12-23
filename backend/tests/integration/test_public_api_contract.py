@@ -22,12 +22,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -86,7 +87,17 @@ async def _owner_and_key(db: AsyncSession, *scopes: Perm) -> str:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ApiKeyService(db)
     granted = list(scopes) or [Perm(scope) for scope in service.scope_catalog(ctx).scopes]
     created = await service.create(ctx, ApiKeyCreate(name="contract", scopes=granted))

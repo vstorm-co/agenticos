@@ -23,17 +23,22 @@ from app.api.routes.v1.agent_exposures import (
     router,
     update_exposure,
 )
-from app.core.permissions import AuthContext, OrgRoleName
-from app.schemas.agent_exposure import (
-    ExposureCreate,
-    ExposureRead,
-    ExposureTarget,
-    ExposureUpdate,
-)
+from app.core.permissions import OrgRoleName
+from app.schemas.agent_exposure import ExposureCreate, ExposureRead, ExposureTarget, ExposureUpdate
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
-_CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role=OrgRoleName.OWNER.value,
+    credential=Credential.SESSION,
+    execution=Execution.REQUEST,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+    account_is_app_admin=False,
+)
 
 
 def _read(*, exposure_id: uuid.UUID, bot_id: uuid.UUID, name: str = "Acme") -> ExposureRead:
@@ -67,9 +72,7 @@ class TestReading:
                 return_value=[_read(exposure_id=uuid.uuid4(), bot_id=uuid.uuid4())]
             )
         )
-
         result = await list_exposures(uuid.uuid4(), _CTX, service)
-
         assert result.total == 1
 
     async def test_the_picker_reports_its_own_total(self):
@@ -80,9 +83,7 @@ class TestReading:
                 ]
             )
         )
-
         result = await list_exposure_targets(uuid.uuid4(), _CTX, service)
-
         assert result.total == 1
 
 
@@ -94,7 +95,7 @@ class TestWriting:
         representations of one thing, and joining bot names itself - which needs
         a permission it does not have.
         """
-        bot_id, other_bot_id = uuid.uuid4(), uuid.uuid4()
+        bot_id, other_bot_id = (uuid.uuid4(), uuid.uuid4())
         service = MagicMock(
             create=AsyncMock(),
             list_for_agent=AsyncMock(
@@ -104,11 +105,9 @@ class TestWriting:
                 ]
             ),
         )
-
         created = await create_exposure(
             uuid.uuid4(), ExposureCreate(channel_bot_id=bot_id), _CTX, service
         )
-
         assert created.channel_bot_name == "Acme Support"
 
     async def test_pausing_answers_with_the_binding_it_changed(self):
@@ -123,18 +122,14 @@ class TestWriting:
                 ]
             ),
         )
-
         updated = await update_exposure(
             uuid.uuid4(), exposure_id, ExposureUpdate(is_active=False), _CTX, service
         )
-
         assert updated.id == exposure_id
 
     async def test_removing_a_binding_answers_with_no_content(self):
-        agent_id, exposure_id = uuid.uuid4(), uuid.uuid4()
+        agent_id, exposure_id = (uuid.uuid4(), uuid.uuid4())
         service = MagicMock(delete=AsyncMock())
-
         response = await delete_exposure(agent_id, exposure_id, _CTX, service)
-
         assert response.status_code == 204
         service.delete.assert_awaited_once_with(_CTX, agent_id, exposure_id)

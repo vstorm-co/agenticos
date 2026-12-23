@@ -17,7 +17,6 @@ from app.agents.capabilities.browser_use._page import BrowserTarget, PagePolicy
 from app.agents.capabilities.computer_use._actions import TypeText
 from app.agents.spec import AgentSpec
 from app.core.exceptions import ConflictError, EnvironmentCapacityError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
@@ -28,6 +27,7 @@ from app.schemas.conversation_environment import (
 )
 from app.services import conversation_environment_agent as adapter
 from app.services import conversation_environment_policy as environment_policy
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
@@ -68,15 +68,23 @@ class Case:
 
     def payload(self) -> ConversationEnvironmentPayload:
         return ConversationEnvironmentPayload(
-            environment_id=self.row.id,
-            organization_id=self.owner.ctx.organization_id,
-            revision=1,
+            environment_id=self.row.id, organization_id=self.owner.ctx.organization_id, revision=1
         )
 
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     owner = adapter.AgentEnvironment(
         ctx,
         conversation_id=uuid4(),
@@ -138,7 +146,7 @@ def case(monkeypatch):
     fixture = Case(owner, row, resolved, resource, service, driver, events)
     service.read.return_value = fixture.state()
     service.ensure.return_value = fixture.state(state="starting")
-    service.live.return_value = row, resolved, resource
+    service.live.return_value = (row, resolved, resource)
     service.payload = MagicMock(return_value=fixture.payload())
     service.resource = MagicMock(return_value=resource)
 
@@ -372,7 +380,7 @@ async def test_load_and_store_require_driver_and_exact_physical_token(case):
         await case.owner.load()
     with pytest.raises(ConflictError, match="does not hold"):
         await case.owner.store(case.resource)
-    case.owner.driver, case.owner.environment_id = case.driver, case.row.id
+    case.owner.driver, case.owner.environment_id = (case.driver, case.row.id)
     assert await case.owner.load() == (case.resolved, case.resource)
     await case.owner.store(case.resource)
     case.service.replace_resource.assert_awaited_once_with(case.row, case.resource)
@@ -395,7 +403,7 @@ async def test_load_and_store_require_driver_and_exact_physical_token(case):
 
 @pytest.mark.parametrize("lifetime,sealed", [("conversation", True), ("run", True), ("run", False)])
 async def test_finish_releases_driver_but_only_destroys_run_owned_resource(case, lifetime, sealed):
-    case.owner.driver, case.owner.environment_id = case.driver, case.row.id
+    case.owner.driver, case.owner.environment_id = (case.driver, case.row.id)
     case.row.session_lifetime = lifetime
     case.row.resource_ciphertext = "sealed" if sealed else None
     await case.owner.finish()
@@ -445,7 +453,7 @@ async def test_retained_page_attaches_exact_target_and_only_new_tab_is_provision
     case, monkeypatch, existing
 ):
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = "target", False
+    page.native_id, page.streaming = ("target", False)
     target = BrowserTarget(context_id="new-context", target_id="new-target")
     calls = []
 
@@ -484,7 +492,7 @@ async def test_retained_page_attaches_exact_target_and_only_new_tab_is_provision
 
 
 async def test_store_refuses_expired_physical_token_and_failed_renewal(case):
-    case.owner.driver, case.owner.environment_id = case.driver, case.row.id
+    case.owner.driver, case.owner.environment_id = (case.driver, case.row.id)
     adapter.environments.driver.return_value = SimpleNamespace(
         lease_token=case.driver.token, lease_until=datetime.now(UTC) - timedelta(seconds=1)
     )
@@ -499,7 +507,7 @@ async def test_store_refuses_expired_physical_token_and_failed_renewal(case):
 @pytest.mark.parametrize("method,args", PAGE_OPERATIONS)
 async def test_valid_page_driver_forwards_exact_operation_and_result(case, method, args):
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = "actual-target", True
+    page.native_id, page.streaming = ("actual-target", True)
     wrapped = adapter.DrivenPage(page, case.driver, case.row.id)
     result = await getattr(wrapped, method)(*args)
     getattr(page, method).assert_awaited_once_with(*args)
@@ -585,6 +593,7 @@ async def test_run_browser_fallback_uses_original_page_contract(case, monkeypatc
 
 
 async def test_page_refuses_driver_released_during_transport_attachment(case, monkeypatch):
+
     @asynccontextmanager
     async def opened(**kwargs):
         case.owner.driver = None
@@ -614,15 +623,15 @@ async def test_changed_resource_kind_never_becomes_browser_io(case, operation):
         width=1024,
         height=768,
     )
-    case.service.live.return_value = case.row, case.resolved, desktop
+    case.service.live.return_value = (case.row, case.resolved, desktop)
     with pytest.raises(EnvironmentNotReady):
         if operation == "tabs":
             await case.owner.tabs()
         elif operation == "select":
-            case.owner.driver, case.owner.environment_id = case.driver, case.row.id
+            case.owner.driver, case.owner.environment_id = (case.driver, case.row.id)
             await case.owner.select("main")
         elif operation == "close":
-            case.owner.driver, case.owner.environment_id = case.driver, case.row.id
+            case.owner.driver, case.owner.environment_id = (case.driver, case.row.id)
             await case.owner.close_tab("main")
         else:
             async with case.owner.page(
@@ -762,8 +771,7 @@ async def test_closing_one_managed_tab_does_not_end_the_container_or_its_sibling
 
 
 async def test_managed_run_lifetime_browser_is_admitted_instead_of_legacy_fallback(
-    case: Case,
-    monkeypatch: pytest.MonkeyPatch,
+    case: Case, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.services.conversation_environment_managed_browser import ManagedBrowserAdmission
 
@@ -780,7 +788,6 @@ async def test_managed_run_lifetime_browser_is_admitted_instead_of_legacy_fallba
     monkeypatch.setattr(adapter, "authority", admitted)
     monkeypatch.setattr(adapter, "settings_for", settings_for)
     case.service.read.return_value = case.state(state="not_started", session_lifetime="run")
-
     assert await case.owner.acquire()
     assert not case.owner._fallback
     settings_for.assert_awaited_once_with(
@@ -807,8 +814,7 @@ async def test_unavailable_browser_connection_does_not_start_a_replacement(case:
 
 
 async def test_new_managed_tab_uses_revalidated_sealed_connection_before_retaining(
-    case: Case,
-    monkeypatch: pytest.MonkeyPatch,
+    case: Case, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.services import conversation_environment_managed_browser as managed
     from app.services.conversation_environment_resources import ManagedBrowserResource
@@ -826,7 +832,7 @@ async def test_new_managed_tab_uses_revalidated_sealed_connection_before_retaini
     monkeypatch.setattr(managed, "runtime_settings", revalidate)
     target = BrowserTarget(context_id="original-context", target_id="new-target")
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = target.target_id, False
+    page.native_id, page.streaming = (target.target_id, False)
     calls: list[dict[str, object]] = []
 
     @asynccontextmanager

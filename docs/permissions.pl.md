@@ -1,5 +1,5 @@
 ---
-source_sha: "4807cd0be9a7"
+source_sha: "c184189139e4"
 ---
 
 # Uprawnienia { #permissions }
@@ -334,7 +334,10 @@ z zasobem.
 
 ## Jak warstwy się składają { #how-the-layers-combine }
 
-Jeden wzór, w `app/services/access.py`:
+Jeden wzór (zaimplementowany w `AuthorizationService.authorize` / politykach w
+`app/services/authz/`; `app/services/access.py` zachowuje metadane `ResourceType`,
+progi poziomu grantu oraz niezwiązane pomocniki, takie jak `can_read_workflow_task` i
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)

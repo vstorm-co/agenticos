@@ -29,6 +29,23 @@ from app.services.channels.base import IncomingMessage
 from app.services.channels.router import ChannelMessageRouter, _as_command
 from app.services.impersonation import ActiveImpersonation
 
+
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
+
 pytestmark = pytest.mark.anyio
 
 
@@ -759,7 +776,7 @@ class TestWhereAConnectedAccountHasBeenUsed:
                 new=AsyncMock(return_value={identity.id: bots}),
             ),
             patch(
-                "app.services.channel_link.member_repo.get",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner") if member else None),
             ),
             patch(
@@ -844,7 +861,7 @@ class TestWhereAConnectedAccountHasBeenUsed:
                 new=AsyncMock(return_value={identity.id: bots}),
             ),
             patch(
-                "app.services.channel_link.member_repo.get",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner")),
             ) as membership,
             patch(

@@ -1,5 +1,4 @@
 """The core, data and logic nodes' handlers and the expression language, unit by unit.
-
 `tests/integration/test_workflow_core_nodes.py` runs whole graphs of them through
 the dispatcher; what is left here is each refusal a graph could only reach by
 bypassing validation, and the expression checks themselves.
@@ -11,7 +10,8 @@ from typing import Any
 import pytest
 from pydantic import JsonValue, ValidationError
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows import _registry
 from app.workflows.contracts.io import WorkflowOutputPayload
@@ -28,11 +28,7 @@ from app.workflows.nodes.data_value._handler import handle as data_value
 from app.workflows.nodes.logic_if import LogicIfConfig, LogicIfInput
 from app.workflows.nodes.logic_if._handler import handle as logic_if
 from app.workflows.nodes.logic_if._handler import routes
-from app.workflows.nodes.logic_merge._handler import (
-    LogicMergeConfig,
-    LogicMergeOutput,
-    branch_keys,
-)
+from app.workflows.nodes.logic_merge._handler import LogicMergeConfig, LogicMergeOutput, branch_keys
 from app.workflows.nodes.logic_merge._handler import handle as logic_merge
 from app.workflows.nodes.logic_split._handler import LogicSplitConfig, ports_for
 from app.workflows.nodes.logic_split._handler import handle as logic_split
@@ -47,7 +43,17 @@ def _dispatch(**overrides: Any) -> context.DispatchContext:
         "node_run_id": uuid.uuid4(),
         "node_instance_id": uuid.uuid4(),
         "attempt_no": 1,
-        "auth": AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+        "auth": Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         "resumed_agent_run_id": None,
     }
     values.update(overrides)
@@ -311,14 +317,16 @@ def _graph_into_merge(
         layout=NodePosition(x=0, y=0),
     )
     edges = tuple(
-        Edge(
-            id=uuid.uuid4(),
-            source_node_id=node.id,
-            source_port=port,
-            target_node_id=merge.id,
-            target_port="in",
+        (
+            Edge(
+                id=uuid.uuid4(),
+                source_node_id=node.id,
+                source_port=port,
+                target_node_id=merge.id,
+                target_port="in",
+            )
+            for node, (_d, _l, _u, port) in zip(nodes, sources, strict=True)
         )
-        for node, (_d, _l, _u, port) in zip(nodes, sources, strict=True)
     )
     return (
         WorkflowGraph(entry_node_id=nodes[0].id, nodes=(*nodes, merge), edges=edges),

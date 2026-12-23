@@ -20,13 +20,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 
 pytestmark = pytest.mark.anyio
@@ -121,10 +122,18 @@ async def _turn(
     return message
 
 
-def _operator(organization: Organization, user_id: uuid.UUID) -> AuthContext:
+def _operator(organization: Organization, user_id: uuid.UUID) -> Principal:
     """A colleague who holds `runs:view` - operator does - and is not the owner."""
-    return AuthContext(
-        user_id=user_id, organization_id=organization.id, role=OrgRoleName.OPERATOR.value
+    return Principal(
+        user_id=user_id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OPERATOR.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

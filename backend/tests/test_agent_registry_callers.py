@@ -18,11 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.schemas.agent import AgentPublish
 from app.services import agent_registry
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from tests.test_agent_registry import _agent, _ctx, _db, _version
 
 pytestmark = pytest.mark.anyio
@@ -30,15 +31,12 @@ pytestmark = pytest.mark.anyio
 
 def _pinning(delegate_id: UUID, version_id: UUID, *, name: str = "Lead") -> AgentSpec:
     return AgentSpec(
-        name=name,
-        subagents=[{"agent_id": str(delegate_id), "agent_version_id": str(version_id)}],
+        name=name, subagents=[{"agent_id": str(delegate_id), "agent_version_id": str(version_id)}]
     )
 
 
 def _row_version(agent_id: UUID, *, number: int, spec: AgentSpec | None = None) -> Any:
     version = _version(agent_id, number=number, spec=spec)
-    # What a real row answers for the fields `AgentVersionRead` reads beyond the
-    # columns: a MagicMock would answer a mock and fail validation.
     version.overrides = []
     version.published_by_email = None
     return version
@@ -47,7 +45,7 @@ def _row_version(agent_id: UUID, *, number: int, spec: AgentSpec | None = None) 
 class _World:
     """One delegate, published at v2, and the callers that pin its v1."""
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch, ctx: AuthContext) -> None:
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, ctx: Principal) -> None:
         self.ctx = ctx
         self.monkeypatch = monkeypatch
         self.delegate = _agent(ctx, name="Backend Developer", status=AgentStatus.PUBLISHED.value)
@@ -71,9 +69,7 @@ class _World:
             agent_registry.agent_repo, "get_version", AsyncMock(side_effect=self._version)
         )
         monkeypatch.setattr(
-            agent_registry.agent_repo,
-            "get_versions_by_ids",
-            AsyncMock(side_effect=self._versions),
+            agent_registry.agent_repo, "get_versions_by_ids", AsyncMock(side_effect=self._versions)
         )
         monkeypatch.setattr(
             "app.services.authz.engine.AuthorizationService.accessible_ids",
@@ -172,12 +168,10 @@ class TestListingCallers:
     async def test_each_caller_says_what_it_pins_and_whether_that_is_behind(self, world):
         behind = world.caller("Lead")
         current = world.caller("Reviewer", pins=world.new.id)
-
         listed = await world.service().callers(world.ctx, world.delegate.id)
-
         by_id = {item.agent_id: item for item in listed.items}
         assert by_id[behind.id].pinned_version == 1 and by_id[behind.id].stale
-        assert by_id[current.id].pinned_version == 2 and not by_id[current.id].stale
+        assert by_id[current.id].pinned_version == 2 and (not by_id[current.id].stale)
         assert all(item.can_publish for item in listed.items)
         assert listed.hidden == 0
 
@@ -187,18 +181,14 @@ class TestListingCallers:
         world.caller("Secret team")
         world.visible = {seen.id}
         world.publishable = set()
-
         listed = await world.service().callers(world.ctx, world.delegate.id)
-
         assert [item.agent_id for item in listed.items] == [seen.id]
         assert not listed.items[0].can_publish
         assert listed.hidden == 1
 
     async def test_a_pin_whose_version_is_gone_has_no_number(self, world):
         world.caller("Lead", pins=uuid4())
-
         listed = await world.service().callers(world.ctx, world.delegate.id)
-
         assert listed.items[0].pinned_version is None
         assert listed.items[0].stale
 
@@ -206,9 +196,7 @@ class TestListingCallers:
         """Only its workflow step changes it, so `publish_spec` would refuse and roll back."""
         step = world.caller("Step agent")
         step.workflow_id = uuid4()
-
         listed = await world.service().callers(world.ctx, world.delegate.id)
-
         assert [(item.agent_id, item.can_publish) for item in listed.items] == [(step.id, False)]
 
     @pytest.mark.security
@@ -219,9 +207,7 @@ class TestListingCallers:
         hidden.workflow_id = uuid4()
         world.visible = {hidden.id}
         world.visible_workflows = {seen.workflow_id}
-
         listed = await world.service().callers(world.ctx, world.delegate.id)
-
         assert [(item.agent_id, item.can_publish) for item in listed.items] == [(seen.id, False)]
         assert listed.hidden == 1
 
@@ -238,9 +224,7 @@ class TestListingCallers:
             AsyncMock(return_value=SimpleNamespace(agent_id=architect.id)),
         )
         service = world.service()
-
         listed = await service.callers(world.ctx, world.delegate.id)
-
         assert {item.agent_id: item.can_publish for item in listed.items} == {
             lead.id: True,
             architect.id: False,
@@ -260,10 +244,8 @@ class TestPublishingWithCallers:
         world = _World(monkeypatch, _ctx(OrgRoleName.BUILDER))
         lead = world.caller("Lead")
         service = world.service()
-
         listed = await service.callers(world.ctx, world.delegate.id)
         assert [(item.agent_id, item.can_publish) for item in listed.items] == [(lead.id, True)]
-
         published = await service.publish_with_callers(
             world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
         )
@@ -274,7 +256,7 @@ class TestPublishingWithCallers:
         reviewer = world.caller("Reviewer")
         service = world.service()
 
-        async def publish(_ctx: AuthContext, agent_id: UUID, *, note: str | None):
+        async def publish(_ctx: Principal, agent_id: UUID, *, note: str | None):
             locked = [
                 call.args[1]
                 for call in world.get_agent.await_args_list
@@ -291,11 +273,9 @@ class TestPublishingWithCallers:
     async def test_no_callers_named_is_an_ordinary_publish(self, world):
         world.caller("Lead")
         service = world.service()
-
         result = await service.publish_with_callers(
             world.ctx, world.delegate.id, note="fix", update_callers=[]
         )
-
         service.publish.assert_awaited_once_with(world.ctx, world.delegate.id, note="fix")
         assert result.version == 2
         assert result.callers_updated == []
@@ -305,16 +285,12 @@ class TestPublishingWithCallers:
         draft = AgentSpec(
             name="Lead",
             instructions="An unfinished edit",
-            subagents=[
-                {"agent_id": str(world.delegate.id), "agent_version_id": str(world.old.id)},
-            ],
+            subagents=[{"agent_id": str(world.delegate.id), "agent_version_id": str(world.old.id)}],
         )
         lead = world.caller("Lead", draft=draft)
-
         result = await world.service().publish_with_callers(
             world.ctx, world.delegate.id, note=None, update_callers=[lead.id, lead.id]
         )
-
         [published] = world.published
         assert published["agent_id"] == lead.id
         assert published["spec"].subagents[0].agent_version_id == world.new.id
@@ -327,21 +303,17 @@ class TestPublishingWithCallers:
 
     async def test_a_draft_that_no_longer_pins_the_delegate_keeps_its_own_choice(self, world):
         lead = world.caller("Lead", draft=AgentSpec(name="Lead"))
-
         await world.service().publish_with_callers(
             world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
         )
-
         assert world.published[0]["draft"].subagents == []
 
     async def test_an_agent_that_does_not_pin_it_is_refused_by_field(self, world):
         stranger = uuid4()
-
         with pytest.raises(BadRequestError) as refused:
             await world.service().publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[stranger]
             )
-
         assert "Backend Developer" in refused.value.message
         assert refused.value.details["fields"][0]["field"] == "update_callers"
         assert world.published == []
@@ -358,7 +330,6 @@ class TestPublishingWithCallers:
             row.current_version_id = None
         else:
             version.id = uuid4()
-
         with pytest.raises(BadRequestError):
             await world.service().publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
@@ -379,7 +350,6 @@ class TestPublishingWithCallers:
             return await world._get(db, agent_id, organization_id=organization_id)
 
         world.get_agent.side_effect = republished_while_locking
-
         with pytest.raises(BadRequestError):
             await service.publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[row.id]
@@ -391,12 +361,10 @@ class TestPublishingWithCallers:
         lead = world.caller("Lead")
         reviewer = world.caller("Reviewer")
         world.publishable = {reviewer.id}
-
         with pytest.raises(AuthorizationError) as refused:
             await world.service().publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[lead.id, reviewer.id]
             )
-
         assert "'Lead'" in refused.value.message
         assert refused.value.details == {"agent_ids": [lead.id]}
         assert world.published == []
@@ -406,12 +374,10 @@ class TestPublishingWithCallers:
     async def test_a_workflow_step_s_agent_refuses_the_publish_before_anything_moves(self, world):
         step = world.caller("Step agent")
         step.workflow_id = uuid4()
-
         with pytest.raises(AuthorizationError) as refused:
             await world.service().publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[step.id]
             )
-
         assert refused.value.details == {"agent_ids": [step.id]}
         assert world.published == []
 
@@ -422,12 +388,10 @@ class TestPublishingWithCallers:
             service,
             BadRequestError(message="Agent spec is invalid", details={"problems": ["a cycle"]}),
         )
-
         with pytest.raises(BadRequestError) as refused:
             await service.publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
             )
-
         assert refused.value.message.startswith(
             "'Lead' does not publish with 'Backend Developer' version 2"
         )
@@ -437,17 +401,15 @@ class TestPublishingWithCallers:
         lead = world.caller("Lead")
         service = world.service()
         world.refuse_publish(service, BadRequestError(message="Refused"))
-
         with pytest.raises(BadRequestError) as refused:
             await service.publish_with_callers(
                 world.ctx, world.delegate.id, note=None, update_callers=[lead.id]
             )
-
         assert refused.value.details == {"agent_id": lead.id, "problems": []}
 
 
 def test_repinning_leaves_other_delegates_alone() -> None:
-    moved, kept, new = uuid4(), uuid4(), uuid4()
+    moved, kept, new = (uuid4(), uuid4(), uuid4())
     other_version = uuid4()
     spec = AgentSpec(
         name="Lead",
@@ -456,9 +418,7 @@ def test_repinning_leaves_other_delegates_alone() -> None:
             {"agent_id": str(kept), "agent_version_id": str(other_version)},
         ],
     )
-
     repinned = agent_registry._repinned(spec, moved, new)
-
     assert [ref.agent_version_id for ref in repinned.subagents] == [new, other_version]
     assert agent_registry._pin_of(repinned, kept) == other_version
     assert agent_registry._pin_of(repinned, uuid4()) is None

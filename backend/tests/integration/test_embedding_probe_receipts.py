@@ -15,6 +15,8 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.session import get_independent_db_context
 from app.repositories import ingestion_spend_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.spend import organization_monthly_spend
 
 pytestmark = pytest.mark.anyio
@@ -135,7 +137,6 @@ async def test_custom_endpoint_passes_test_then_omits_usage_settles_partial_and_
     from openai import AsyncOpenAI, OpenAI
 
     from app.agents.capabilities.budget import SpendLedger, metered_by
-    from app.core.permissions import AuthContext
     from app.db.models.organization import OrganizationMember
     from app.services.embedding_probe_call import run_probe_call
     from app.services.embedding_resolution import (
@@ -215,7 +216,17 @@ async def test_custom_endpoint_passes_test_then_omits_usage_settles_partial_and_
         )
 
     assert await run_probe_call(
-        actor=AuthContext(user_id=user_id, organization_id=organization_id, role="owner"),
+        actor=Principal(
+            user_id=user_id,
+            organization_id=organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         identity=identity,
         model=model,
         authorize=authorize,

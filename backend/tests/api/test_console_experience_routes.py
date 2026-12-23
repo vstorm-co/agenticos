@@ -7,7 +7,6 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.console_experience import (
     ChatHomeOptions,
@@ -17,6 +16,8 @@ from app.schemas.console_experience import (
     OnboardingReminderOverrides,
     OnboardingReminderRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -24,7 +25,17 @@ pytestmark = pytest.mark.anyio
 async def test_routes_use_active_auth_and_reject_identity_and_unknown_presentation_fields(
     client: AsyncClient,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     state = ConsoleExperienceRead(
         reminders=OnboardingReminderRead(
             organization_defaults=OnboardingReminderOverrides(),

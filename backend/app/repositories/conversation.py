@@ -36,7 +36,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer, load_only, raiseload, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
@@ -48,7 +47,6 @@ from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolC
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
-from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
@@ -476,21 +474,11 @@ async def authors_of(db: AsyncSession, identity_ids: list[UUID]) -> dict[UUID, C
 
 
 class RoutineLogAccess(NamedTuple):
-    scope: Scope
-    shared_agent_ids: frozenset[UUID]
+    visible_agent_ids: Select[tuple[UUID]]
 
 
 def _own_routine_log(user_id: UUID, access: RoutineLogAccess) -> ColumnElement[bool]:
-    allowed: ColumnElement[bool] = Agent.id.in_(access.shared_agent_ids)
-    if access.scope is Scope.ALL:
-        allowed = literal(True)
-    elif access.scope is Scope.OWN:
-        allowed = or_(allowed, Agent.owner_user_id == user_id)
-    elif access.scope in (Scope.SHARED, Scope.TEAM):
-        visibility = [Visibility.ORG.value]
-        if access.scope is Scope.TEAM:
-            visibility.append(Visibility.TEAM.value)
-        allowed = or_(allowed, Agent.owner_user_id == user_id, Agent.visibility.in_(visibility))
+    allowed: ColumnElement[bool] = Agent.id.in_(access.visible_agent_ids)
     return and_(
         Conversation.user_id.is_(None),
         Conversation.project_id.is_(None),

@@ -26,7 +26,7 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
@@ -41,6 +41,8 @@ from app.db.models.user import User
 from app.repositories import discord_role_mapping_repo, member_repo
 from app.schemas.channel_bot import ChannelBotUpdate
 from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channel_bot import ChannelBotService
 from app.services.channel_link import ChannelLinkService
 from app.services.channels import discord_roles
@@ -698,8 +700,18 @@ class TestUnlinkingAndTheSweep:
 
 
 class TestMappings:
-    def _ctx(self, org: Organization, user: User, role: str = "owner") -> AuthContext:
-        return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+    def _ctx(self, org: Organization, user: User, role: str = "owner") -> Principal:
+        return Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     def _create(self, group: Group, **overrides: object) -> DiscordRoleMappingCreate:
         data: dict[str, object] = {
@@ -904,11 +916,16 @@ class TestMappings:
         bot = await _bot(db, org)
         group = await _group(db, org)
         mapping = await _mapping(db, bot, group)
-        narrowed = AuthContext(
+        narrowed = Principal(
             user_id=owner.id,
             organization_id=org.id,
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.MEMBERS_MANAGE, Perm.ROLES_MANAGE}),
+            deployment_admin_granted=False,
         )
         with pytest.raises(AuthorizationError):
             await GroupService(db).delete(narrowed, group.id)
@@ -993,11 +1010,16 @@ class TestMappings:
             await groups.delete(self._ctx(org, admin, "admin"), finance.id)
         # An owner's API key scoped below `roles:manage` cannot delete the
         # mapping directly, and so cannot delete the group it cascades with.
-        narrowed = AuthContext(
+        narrowed = Principal(
             user_id=owner.id,
             organization_id=org.id,
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.MEMBERS_MANAGE}),
+            deployment_admin_granted=False,
         )
         with pytest.raises(AuthorizationError):
             await groups.delete(narrowed, finance.id)

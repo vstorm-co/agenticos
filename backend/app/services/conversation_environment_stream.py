@@ -28,7 +28,6 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.session import get_db_context
 from app.repositories import conversation_environment as environments
@@ -40,6 +39,7 @@ from app.schemas.conversation_environment import (
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_runtime as runtime
 from app.services import live_browse
+from app.services.authz.types import Principal
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import (
     EnvironmentNotReady,
@@ -114,7 +114,7 @@ _ENVIRONMENT_COMMAND = TypeAdapter(BrowserCommand | ActivateEnvironmentTab)
 
 async def _pointer_token(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     row: ConversationEnvironment,
     resource: EnvironmentResource,
     tab_id: str,
@@ -170,9 +170,7 @@ async def stream_environment(
 
     async def resolve(
         db: AsyncSession, *, lock: bool = False, touch: bool = False
-    ) -> tuple[
-        AuthContext, tuple[ConversationEnvironment, EnvironmentSettings, EnvironmentResource]
-    ]:
+    ) -> tuple[Principal, tuple[ConversationEnvironment, EnvironmentSettings, EnvironmentResource]]:
         # The handshake's CurrentUserWS can authenticate a key; manual ownership
         # must not silently promote that key to its issuer's browser session.
         if await authenticate_socket_key(db, auth_token) is not None:
@@ -322,7 +320,7 @@ async def stream_environment(
             await anyio.sleep(1)
 
     async def resize_browser(
-        ctx: AuthContext,
+        ctx: Principal,
         row: ConversationEnvironment,
         resolved: EnvironmentSettings,
         command: BrowserCommand,
@@ -364,7 +362,7 @@ async def stream_environment(
         await refresh(force=True)
 
     async def activate_tab(
-        ctx: AuthContext,
+        ctx: Principal,
         row: ConversationEnvironment,
         resolved: EnvironmentSettings,
         command: ActivateEnvironmentTab,

@@ -9,9 +9,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.core.background import drain, start_deferred
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.filters import RetrievalQuery, scope_for
@@ -72,12 +73,38 @@ async def test_claiming_a_deleted_personal_name_does_not_publish_its_rowless_leg
         )
         await session.commit()
         personal_id = personal.id
-        owner_ctx = AuthContext(user_id=owner.id, organization_id=None, role=OrgRoleName.OWNER)
-        admin_ctx = AuthContext(
-            user_id=admin.id, organization_id=None, role=OrgRoleName.OWNER, is_app_admin=True
+        owner_ctx = Principal(
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=None,
         )
-        reader_ctx = AuthContext(
-            user_id=reader.id, organization_id=reader_org.id, role=OrgRoleName.VIEWER
+        admin_ctx = Principal(
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=admin.id,
+            organization_id=None,
+        )
+        reader_ctx = Principal(
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=reader.id,
+            organization_id=reader_org.id,
         )
     try:
         async with factory() as session:

@@ -9,8 +9,9 @@ import httpx
 import pytest
 
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import CHANNEL_SURFACES
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels import _adapters, get_adapter, handback
 from app.services.channels.base import OutgoingMessage
 from app.services.channels.handback import (
@@ -29,7 +30,6 @@ from app.services.channels.handback import (
 )
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid4()
 
 
@@ -52,13 +52,32 @@ def admitted_notice():
         yield
 
 
-def _person() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER)
+def _person() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _key() -> AuthContext:
-    return AuthContext(
-        user_id=uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER, api_key_id=uuid4()
+def _key() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER,
+        api_key_id=uuid4(),
+        credential=Credential.API_KEY,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
 
 
@@ -75,14 +94,13 @@ def _destination() -> dict[str, object]:
 @pytest.mark.parametrize("surface", sorted(s.value for s in CHANNEL_SURFACES))
 def test_a_chat_run_parked_with_its_chat_continues_there_for_a_person(surface: str) -> None:
     run = _run(surface, _destination())
-
-    assert continues_in_chat(run, _person()) is True  # type: ignore[arg-type]
-    destination = chat_destination(run)  # type: ignore[arg-type]
+    assert continues_in_chat(run, _person()) is True
+    destination = chat_destination(run)
     assert destination is not None and destination.platform_chat_id == "C1:1.0"
 
 
 def test_a_key_never_continues_a_chat_run() -> None:
-    assert continues_in_chat(_run("slack", _destination()), _key()) is False  # type: ignore[arg-type]
+    assert continues_in_chat(_run("slack", _destination()), _key()) is False
 
 
 @pytest.mark.parametrize("paused_state", [{"channel_destination": None}, {}])
@@ -90,29 +108,26 @@ def test_a_run_parked_before_its_chat_was_recorded_continues_nowhere(
     paused_state: dict[str, object],
 ) -> None:
     run = SimpleNamespace(id=uuid4(), surface="slack", paused_state=paused_state)
-
-    assert chat_destination(run) is None  # type: ignore[arg-type]
-    assert continues_in_chat(run, _person()) is False  # type: ignore[arg-type]
+    assert chat_destination(run) is None
+    assert continues_in_chat(run, _person()) is False
 
 
 def test_a_malformed_destination_reads_as_no_chat_and_is_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     run = _run("slack", {"bot_id": "x"})
-
     with caplog.at_level(logging.WARNING):
-        assert chat_destination(run) is None  # type: ignore[arg-type]
-
+        assert chat_destination(run) is None
     assert str(run.id) in caplog.text
 
 
 @pytest.mark.parametrize("surface", ["web", "embed", "api", "a2a", "schedule", "workflow"])
 def test_a_web_api_workflow_or_schedule_run_continues_nowhere(surface: str) -> None:
-    assert continues_in_chat(_run(surface, _destination()), _person()) is False  # type: ignore[arg-type]
+    assert continues_in_chat(_run(surface, _destination()), _person()) is False
 
 
 def test_nobody_signed_in_is_not_a_person() -> None:
-    assert decided_by_a_person(AuthContext.anonymous(_ORG)) is False
+    assert decided_by_a_person(Principal.anonymous(_ORG)) is False
 
 
 def test_a_row_that_is_no_parked_state_reads_as_no_chat() -> None:
@@ -121,15 +136,14 @@ def test_a_row_that_is_no_parked_state_reads_as_no_chat() -> None:
 
 def test_a_channel_run_with_no_parked_state_reads_as_no_chat() -> None:
     run = SimpleNamespace(id=uuid4(), surface="slack", paused_state=None)
-
-    assert chat_destination(run) is None  # type: ignore[arg-type]
+    assert chat_destination(run) is None
 
 
 def test_the_notices_are_the_fixed_sentences() -> None:
     assert EXPIRED_NOTICE == "This request expired without a decision."
     assert STOPPED_NOTICE == "This run was stopped from the console."
     assert STRANDED_NOTICE == "A decision was recorded, but the run could not continue."
-    assert REFUSED_NOTICE == ("That was decided outside the chat, but the run could not continue.")
+    assert REFUSED_NOTICE == "That was decided outside the chat, but the run could not continue."
 
 
 def _bot(*, active: bool = True) -> SimpleNamespace:
@@ -139,7 +153,7 @@ def _bot(*, active: bool = True) -> SimpleNamespace:
 
 
 def _destination_value() -> ChannelDestination:
-    destination = chat_destination(_run("slack", _destination()))  # type: ignore[arg-type]
+    destination = chat_destination(_run("slack", _destination()))
     assert destination is not None
     return destination
 
@@ -165,9 +179,7 @@ async def _post(bot: object, adapter: object, *, text: str = EXPIRED_NOTICE) -> 
 async def test_a_notice_is_posted_to_the_recorded_chat_with_the_bots_current_token() -> None:
     bot = _bot()
     adapter = MagicMock(send_message=AsyncMock())
-
     run_id = await _post(bot, MagicMock(return_value=adapter))
-
     adapter.send_message.assert_awaited_once_with(
         "tok",
         OutgoingMessage(
@@ -182,9 +194,7 @@ async def test_a_notice_is_posted_to_the_recorded_chat_with_the_bots_current_tok
 
 async def test_a_sentence_that_is_not_a_notice_has_no_key() -> None:
     adapter = MagicMock(send_message=AsyncMock())
-
     await _post(_bot(), MagicMock(return_value=adapter), text="Something else.")
-
     assert adapter.send_message.await_args.args[1].notice is None
     assert notice_key("Something else.") is None
     assert {notice_key(text) for text in NOTICES.values()} == set(NOTICES)
@@ -194,9 +204,7 @@ async def test_a_sentence_that_is_not_a_notice_has_no_key() -> None:
 async def test_a_notice_for_a_missing_or_switched_off_bot_is_not_sent(bot: object) -> None:
     adapter = MagicMock(send_message=AsyncMock())
     get = MagicMock(return_value=adapter)
-
     await _post(bot, get)
-
     adapter.send_message.assert_not_awaited()
     get.assert_not_called()
 
@@ -248,7 +256,6 @@ async def test_no_session_is_open_while_the_adapter_sends() -> None:
     ):
         for notice in _notices(2):
             await send_notice(notice)
-
     assert seen == [0, 0]
 
 
@@ -284,7 +291,6 @@ async def test_ensuring_adapters_registers_each_platform_once_and_starts_nothing
         finally:
             for p in started:
                 p.stop()
-
     assert all(first[p] is second[p] for p in platforms)
     assert all(m.await_count == 0 for m in mocks)
 
@@ -350,7 +356,6 @@ async def test_a_stop_notice_to_a_customer_names_no_console() -> None:
         patch.object(handback, "unseal_bot_token", return_value="tok"),
     ):
         await send_notice(ChatNotice(_ORG, uuid4(), _DESTINATION, STOPPED_NOTICE))
-
     sent = adapter.send_message.await_args.args[1]
     assert sent.text == "This request was stopped."
     assert sent.notice == "stopped_stranger"

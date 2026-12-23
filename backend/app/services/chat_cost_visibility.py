@@ -9,13 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.chat_costs import chat_cost_policy
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import OrganizationMember
 from app.repositories import deployment_settings_repo, member_repo, organization_repo, user_repo
 from app.schemas.agent import AgentRunResult
 from app.schemas.console_experience import ChatCostRead, resolve_chat_costs
 from app.schemas.conversation import ConversationReadWithMessages, MessageList, MessageRead
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 _FRAME = TypeAdapter(dict[str, JsonValue])
 _FINANCIAL_FIELDS = frozenset(
@@ -65,7 +66,7 @@ class ChatCostVisibilityService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def read(self, ctx: AuthContext) -> ChatCostRead:
+    async def read(self, ctx: Principal) -> ChatCostRead:
         member = (
             await member_repo.get_active(
                 self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
@@ -75,13 +76,13 @@ class ChatCostVisibilityService:
         )
         return await self._resolve(ctx, member)
 
-    async def message(self, ctx: AuthContext, data: MessageRead) -> MessageRead:
+    async def message(self, ctx: Principal, data: MessageRead) -> MessageRead:
         if (await self.read(ctx)).effective:
             return data
         return data.model_copy(update={"cost_usd": None, "cost_is_partial": None})
 
     async def conversation(
-        self, ctx: AuthContext, data: ConversationReadWithMessages
+        self, ctx: Principal, data: ConversationReadWithMessages
     ) -> ConversationReadWithMessages:
         if (await self.read(ctx)).effective:
             return data
@@ -94,7 +95,7 @@ class ChatCostVisibilityService:
             }
         )
 
-    async def transcript(self, ctx: AuthContext, data: MessageList) -> MessageList:
+    async def transcript(self, ctx: Principal, data: MessageList) -> MessageList:
         if (await self.read(ctx)).effective:
             return data
         return data.model_copy(
@@ -109,7 +110,7 @@ class ChatCostVisibilityService:
             }
         )
 
-    async def run_result(self, ctx: AuthContext, data: AgentRunResult) -> AgentRunResult:
+    async def run_result(self, ctx: Principal, data: AgentRunResult) -> AgentRunResult:
         if (await self.read(ctx)).effective:
             return data
         return data.model_copy(update={"cost_usd": None, "cost_is_partial": None})
@@ -129,7 +130,7 @@ class ChatCostVisibilityService:
         )
         return (await self._resolve(ctx, member)).effective
 
-    async def _resolve(self, ctx: AuthContext, member: OrganizationMember | None) -> ChatCostRead:
+    async def _resolve(self, ctx: Principal, member: OrganizationMember | None) -> ChatCostRead:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None:
             raise NotFoundError(message="Organization not found", details={})

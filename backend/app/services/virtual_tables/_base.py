@@ -5,12 +5,12 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.virtual_table import VirtualTable
 from app.repositories import virtual_table_repo
 from app.schemas.resource_grant import as_visibility
 from app.schemas.virtual_table import ColumnDef, TableRead
-from app.services.authz import AuthorizationService, PrincipalService, TableTarget
+from app.services.authz import AuthorizationService, Principal, TableTarget
 from app.services.authz.list_reach import action_for
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.exceptions import TableArchivedError
@@ -20,7 +20,7 @@ async def _authorized(db, ctx, table, perm) -> bool:
     action = action_for("table", perm)
     if action is None:
         raise ValueError(f"No authz action mapped for table {perm}")
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal, action, TableTarget(table_id=table.id, row=table)
     )
@@ -35,7 +35,7 @@ class Operations:
 
     async def _load_table(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         perm: Perm,
         *,
@@ -65,7 +65,7 @@ class Operations:
             raise NotFoundError(message="Table not found", details={"table_id": table_id})
         return table
 
-    async def _can_edit(self, ctx: AuthContext, table: VirtualTable) -> bool:
+    async def _can_edit(self, ctx: Principal, table: VirtualTable) -> bool:
         """Whether this caller may edit this specific table, resolved server-side.
 
         Read routes only require `tables:view`, so a table description on its own
@@ -82,7 +82,7 @@ class Operations:
             return False
         return await _authorized(self.db, ctx, table, Perm.TABLES_EDIT)
 
-    async def _can_restore(self, ctx: AuthContext, table: VirtualTable) -> bool:
+    async def _can_restore(self, ctx: Principal, table: VirtualTable) -> bool:
         """Whether this table is archived and this caller may restore it.
 
         The edit right `unarchive_table` asks for, which `_can_edit` answers `False`
@@ -94,17 +94,17 @@ class Operations:
             self.db, ctx, table, Perm.TABLES_EDIT
         ) and await self._manages_board(ctx, table)
 
-    async def _board_manager(self, ctx: AuthContext, table: VirtualTable) -> bool | None:
+    async def _board_manager(self, ctx: Principal, table: VirtualTable) -> bool | None:
         """Whether this caller may change the task board behind `table`; None when it is none."""
         from app.services.task_access import manages_table
 
         return await manages_table(self.db, ctx, table.id)
 
-    async def _manages_board(self, ctx: AuthContext, table: VirtualTable) -> bool:
+    async def _manages_board(self, ctx: Principal, table: VirtualTable) -> bool:
         """False only for a task board this caller may work on but not change."""
         return await self._board_manager(ctx, table) is not False
 
-    async def _ensure_manages_board(self, ctx: AuthContext, table: VirtualTable) -> None:
+    async def _ensure_manages_board(self, ctx: Principal, table: VirtualTable) -> None:
         """Refuse changing a task board itself to anyone but an administrator or its leader.
 
         Raises:

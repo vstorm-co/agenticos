@@ -23,7 +23,7 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.rag_document import RAGDocument
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -35,6 +35,7 @@ from app.repositories.knowledge_base import choose_for_collection
 from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.collection_access import (
     _CLAIM_WAIT_MS,
     CollectionAccessService,
@@ -44,7 +45,6 @@ from app.services.collection_access import (
 )
 
 pytestmark = pytest.mark.anyio
-
 HOME_ORG = uuid.uuid4()
 OTHER_ORG = uuid.uuid4()
 CALLER = uuid.uuid4()
@@ -57,12 +57,17 @@ def _ctx(
     user_id: uuid.UUID = CALLER,
     role: str = OrgRoleName.OWNER.value,
     app_admin: bool = False,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=user_id,
         organization_id=organization_id,
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -119,7 +124,6 @@ class Rows:
     documents: list[RAGDocument] = field(default_factory=list)
     sources: list[SyncSource] = field(default_factory=list)
     logs: list[SyncLog] = field(default_factory=list)
-    # (user_id, resource_id) -> grant level for the shared row policy.
     grants: dict[tuple[uuid.UUID, uuid.UUID], GrantLevel] = field(default_factory=dict)
 
 
@@ -157,7 +161,7 @@ def _grant_repo(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> None:
         minimum_level: GrantLevel,
     ) -> list[uuid.UUID]:
         del organization_id, resource_type, minimum_level
-        return [rid for (uid, rid) in rows.grants if uid == subject_user_id]
+        return [rid for uid, rid in rows.grants if uid == subject_user_id]
 
     monkeypatch.setattr(resource_grant_repo, "get_level", get_level)
     monkeypatch.setattr(resource_grant_repo, "list_shared_ids", list_shared_ids)
@@ -180,12 +184,9 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
         return False
 
     monkeypatch.setattr(collection_teardown_repo, "is_reserved", not_reserved)
-    # A personal base's owner is still a member unless a test says otherwise (F-941).
     monkeypatch.setattr(
-        "app.services.collection_policy.member_repo.get_active",
-        AsyncMock(return_value=MagicMock()),
+        "app.services.collection_policy.member_repo.get_active", AsyncMock(return_value=MagicMock())
     )
-    # No content without a base under the name, unless a test says otherwise (#2747).
     monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", AsyncMock(return_value=False))
     monkeypatch.setattr(
         rag_document_repo, "table_holds_chunks_outside", AsyncMock(return_value=False)
@@ -243,7 +244,7 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
         owned = doc.knowledge_base_id == scope.knowledge_base_id or (
             scope.takes_unfiled
             and doc.knowledge_base_id is None
-            and doc.organization_id == scope.tenant
+            and (doc.organization_id == scope.tenant)
         )
         return doc.collection_name == scope.collection_name and owned
 
@@ -260,7 +261,6 @@ def service(rows: Rows, monkeypatch: pytest.MonkeyPatch) -> CollectionAccessServ
     monkeypatch.setattr(
         "app.services.collection_access.hold_name_within", AsyncMock(return_value=True)
     )
-    # SQLAlchemy buffers the result of execute(); scalars().all() is synchronous.
     result = MagicMock()
     result.scalars.return_value.all.side_effect = lambda: rows.accessible
     return CollectionAccessService(db=MagicMock(execute=AsyncMock(return_value=result)))
@@ -280,12 +280,10 @@ class TestWhoMayReadACollection:
         was the hole: any member could read any org collection.
         """
         kb = _kb("handbook", owner_user_id=STRANGER)
-
         assert not await readable_kb(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value), kb)
 
     async def test_a_member_reads_their_own_and_the_org_visible_collections(self) -> None:
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert await readable_kb(MagicMock(), member, _kb("mine", owner_user_id=CALLER))
         assert await readable_kb(
             MagicMock(),
@@ -298,9 +296,8 @@ class TestWhoMayReadACollection:
     ) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         viewer = _ctx(role=OrgRoleName.VIEWER.value)
-
         assert not await readable_kb(MagicMock(), viewer, kb)
-        rows.grants[(CALLER, kb.id)] = GrantLevel.READ
+        rows.grants[CALLER, kb.id] = GrantLevel.READ
         assert await readable_kb(MagicMock(), viewer, kb)
 
     async def test_an_organizations_collection_is_not_readable_from_another_organization(
@@ -308,7 +305,6 @@ class TestWhoMayReadACollection:
     ) -> None:
         """Even by the user who owns the row - the organization is checked, not the owner."""
         kb = _kb("handbook", organization_id=OTHER_ORG, owner_user_id=CALLER)
-
         assert not await readable_kb(MagicMock(), _ctx(), kb)
 
     async def test_an_org_collection_with_no_organization_matches_no_caller(self) -> None:
@@ -316,7 +312,6 @@ class TestWhoMayReadACollection:
 
     async def test_a_personal_collection_is_readable_only_by_its_owner(self) -> None:
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
-
         assert await readable_kb(MagicMock(), _ctx(), kb)
         assert not await readable_kb(MagicMock(), _ctx(user_id=STRANGER), kb)
 
@@ -339,13 +334,18 @@ class TestWhoMayReadACollection:
         )
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER)
 
-        def key(*perms: Perm) -> AuthContext:
-            return AuthContext(
+        def key(*perms: Perm) -> Principal:
+            return Principal(
                 user_id=CALLER,
                 organization_id=HOME_ORG,
-                role=OrgRoleName.OWNER.value,
+                active_member_role=OrgRoleName.OWNER.value,
                 api_key_id=uuid.uuid4(),
                 key_scopes=frozenset(perms),
+                credential=Credential.API_KEY,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
             )
 
         db = MagicMock()
@@ -358,7 +358,6 @@ class TestWhoMayReadACollection:
     async def test_an_app_collection_is_readable_by_everyone(self) -> None:
         """Deployment-wide by design: created only by a platform admin, for everyone."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
-
         assert await readable_kb(MagicMock(), _ctx(user_id=STRANGER, organization_id=OTHER_ORG), kb)
 
 
@@ -372,12 +371,10 @@ class TestWhoMayWriteToACollection:
         monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=CALLER, organization_id=OTHER_ORG)
         elsewhere = _ctx(organization_id=HOME_ORG)
-
         db = MagicMock()
         assert await readable_kb(db, elsewhere, kb)
         assert not await writable_kb(db, elsewhere, kb)
         active.assert_awaited_once_with(db, organization_id=OTHER_ORG, user_id=CALLER)
-
         active.return_value = MagicMock()
         assert await writable_kb(db, elsewhere, kb)
 
@@ -388,7 +385,6 @@ class TestWhoMayWriteToACollection:
         active = AsyncMock(return_value=MagicMock())
         monkeypatch.setattr("app.services.collection_policy.member_repo.get_active", active)
         kb = _kb("notes", scope=KBScope.PERSONAL, owner_user_id=None, organization_id=HOME_ORG)
-
         assert not await personal_owner_is_member(MagicMock(), kb)
         active.assert_not_awaited()
 
@@ -402,7 +398,6 @@ class TestWhoMayWriteToACollection:
     async def test_a_member_writes_their_own_collection_and_not_a_strangers(self) -> None:
         """`collections:edit: own` - and org-wide visibility only shares *reading*."""
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert await writable_kb(MagicMock(), member, _kb("mine", owner_user_id=CALLER))
         assert not await writable_kb(
             MagicMock(),
@@ -413,21 +408,18 @@ class TestWhoMayWriteToACollection:
     async def test_an_edit_grant_admits_a_caller_whose_role_does_not(self, rows: Rows) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert not await writable_kb(MagicMock(), member, kb)
-        rows.grants[(CALLER, kb.id)] = GrantLevel.EDIT
+        rows.grants[CALLER, kb.id] = GrantLevel.EDIT
         assert await writable_kb(MagicMock(), member, kb)
 
     async def test_a_read_grant_does_not_admit_a_write(self, rows: Rows) -> None:
         kb = _kb("handbook", owner_user_id=STRANGER)
-        rows.grants[(CALLER, kb.id)] = GrantLevel.READ
-
+        rows.grants[CALLER, kb.id] = GrantLevel.READ
         assert not await writable_kb(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value), kb)
 
     async def test_an_app_collection_is_writable_only_by_a_platform_admin(self) -> None:
         """Everyone reads it, so a single tenant editing it would edit everyone's."""
         kb = _kb("templates", scope=KBScope.APP, organization_id=None)
-
         assert not await writable_kb(MagicMock(), _ctx(), kb)
         assert await writable_kb(MagicMock(), _ctx(app_admin=True), kb)
 
@@ -444,7 +436,6 @@ class TestResolvingACollectionName:
         theirs = _kb("handbook", organization_id=OTHER_ORG)
         mine = _kb("handbook")
         rows.collections = [theirs, mine]
-
         assert (await service.readable(_ctx(), "handbook")).id == mine.id
         assert (await service.writable(_ctx(), "handbook")).id == mine.id
 
@@ -452,12 +443,10 @@ class TestResolvingACollectionName:
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
         rows.collections = [_kb("handbook", organization_id=OTHER_ORG)]
-
         with pytest.raises(NotFoundError) as reading:
             await service.readable(_ctx(), "handbook")
         with pytest.raises(NotFoundError) as writing:
             await service.writable(_ctx(), "handbook")
-
         assert reading.value.message == "Collection not found"
         assert writing.value.message == reading.value.message
 
@@ -465,7 +454,6 @@ class TestResolvingACollectionName:
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
         rows.collections = [_kb("mine"), _kb("theirs", organization_id=OTHER_ORG)]
-
         assert [kb.collection_name for kb in await service.readable_all(_ctx(), ["mine"])] == [
             "mine"
         ]
@@ -477,16 +465,14 @@ class TestResolvingACollectionName:
     ) -> None:
         """Two knowledge bases can point at one collection; a listing names it once."""
         rows.accessible = [_kb("handbook"), _kb("handbook"), _kb("notes")]
-
         assert await service.readable_names(_ctx()) == ["handbook", "notes"]
 
     async def test_a_run_listing_filtered_to_one_collection_still_has_to_resolve_it(
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
-        handbook, notes = _kb("handbook"), _kb("notes")
+        handbook, notes = (_kb("handbook"), _kb("notes"))
         rows.collections = [handbook, notes]
         rows.accessible = [handbook, notes]
-
         assert await service.readable_sync_log_scope(_ctx(), "handbook") == SyncLogScope(
             collections=["handbook"],
             sync_source_ids=[],
@@ -497,10 +483,7 @@ class TestResolvingACollectionName:
             collections=["handbook", "notes"],
             sync_source_ids=[],
             organization_id=HOME_ORG,
-            knowledge_base_ids=(
-                handbook.id,
-                notes.id,
-            ),
+            knowledge_base_ids=(handbook.id, notes.id),
         )
         with pytest.raises(NotFoundError):
             await service.readable_sync_log_scope(_ctx(), "someone_elses")
@@ -518,10 +501,7 @@ class TestResolvingACollectionName:
         apps = _source(organization_id=OTHER_ORG, knowledge_base=app_kb)
         rows.sources = [ours, apps]
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         scope = await service.readable_sync_log_scope(member, "handbook")
-
-        # `apps` feeds the app base, but it is another organization's (#2745).
         assert scope == SyncLogScope(
             collections=["handbook"],
             sync_source_ids=[],
@@ -542,7 +522,6 @@ class TestResolvingACollectionName:
         rows.sources = [ours, theirs]
         member = _ctx(role=OrgRoleName.MEMBER.value)
         admin = _ctx(role=OrgRoleName.MEMBER.value, app_admin=True)
-
         assert await service.readable_sync_log_scope(member, "handbook") == SyncLogScope(
             collections=["handbook"],
             sync_source_ids=[ours.id],
@@ -565,7 +544,6 @@ class TestResolvingACollectionName:
         shared = _kb("shared", scope=KBScope.APP, organization_id=None)
         rows.collections = [handbook]
         rows.accessible = [handbook, shared]
-
         assert await service.readable_scopes_for(_ctx(), "handbook") == [
             CollectionScope.of(handbook)
         ]
@@ -583,7 +561,6 @@ class TestResolvingACollectionName:
         app_kb = _kb("handbook", scope=KBScope.APP, organization_id=None)
         mine = _kb("handbook")
         rows.collections = [app_kb, mine, _kb("handbook", organization_id=OTHER_ORG)]
-
         assert await service.readable_scopes_for(_ctx(), "handbook") == [
             CollectionScope.of(app_kb),
             CollectionScope.of(mine),
@@ -597,7 +574,6 @@ class TestClaimingACollectionName:
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
         rows.collections = []
-
         await service.claim(_ctx(), "handbook")
 
     async def test_a_name_the_caller_already_owns_stays_claimable(
@@ -605,7 +581,6 @@ class TestClaimingACollectionName:
     ) -> None:
         """Creating the same collection twice is idempotent, not a collision."""
         rows.collections = [_kb("handbook")]
-
         await service.claim(_ctx(), "handbook")
 
     async def test_claiming_a_valid_name_takes_the_teardown_lock(
@@ -619,9 +594,7 @@ class TestClaimingACollectionName:
         rows.collections = []
         lock = AsyncMock(return_value=True)
         monkeypatch.setattr("app.services.collection_access.hold_name_within", lock)
-
         await service.claim(_ctx(), "handbook")
-
         lock.assert_awaited_once_with(
             service.db, LockScope.COLLECTION_TEARDOWN, "handbook", wait_ms=_CLAIM_WAIT_MS
         )
@@ -637,10 +610,8 @@ class TestClaimingACollectionName:
         )
         is_reserved = AsyncMock()
         monkeypatch.setattr(collection_teardown_repo, "is_reserved", is_reserved)
-
         with pytest.raises(AlreadyExistsError, match="try again") as refused:
             await service.claim(_ctx(), "handbook")
-
         assert refused.value.details == {"collection": "handbook"}
         is_reserved.assert_not_awaited()
 
@@ -654,7 +625,6 @@ class TestClaimingACollectionName:
     ) -> None:
         """They would share one vector table, which is the whole problem."""
         rows.collections = [_kb("handbook", organization_id=OTHER_ORG)]
-
         with pytest.raises(AlreadyExistsError):
             await service.claim(_ctx(), "handbook")
 
@@ -666,7 +636,6 @@ class TestClaimingACollectionName:
         populated table, so it is refused until the cleanup releases it (#1362)."""
         rows.collections = []
         monkeypatch.setattr(collection_teardown_repo, "is_reserved", AsyncMock(return_value=True))
-
         with pytest.raises(AlreadyExistsError):
             await service.claim(_ctx(), "handbook")
 
@@ -680,10 +649,8 @@ class TestClaimingACollectionName:
         rows.collections = []
         unfiled = AsyncMock(return_value=True)
         monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", unfiled)
-
         with pytest.raises(AlreadyExistsError):
             await service.claim(_ctx(), "manuals")
-
         unfiled.assert_awaited_once_with(service.db, collection_name="manuals", tenant=HOME_ORG)
 
     @pytest.mark.security
@@ -695,10 +662,8 @@ class TestClaimingACollectionName:
         rows.collections = []
         chunks = AsyncMock(return_value=True)
         monkeypatch.setattr(rag_document_repo, "table_holds_chunks_outside", chunks)
-
         with pytest.raises(AlreadyExistsError):
             await service.claim(_ctx(), "manuals")
-
         chunks.assert_awaited_once_with(service.db, collection_name="manuals", tenant=HOME_ORG)
 
     async def test_a_name_the_caller_holds_is_not_refused_for_unowned_content(
@@ -712,10 +677,7 @@ class TestClaimingACollectionName:
         chunks = AsyncMock(return_value=True)
         monkeypatch.setattr(rag_document_repo, "holds_unfiled_outside", unfiled)
         monkeypatch.setattr(rag_document_repo, "table_holds_chunks_outside", chunks)
-
         await service.claim(_ctx(), "handbook")
-
-        # Not asked at all: a held name's table can be large, and the scan has no index.
         unfiled.assert_not_awaited()
         chunks.assert_not_awaited()
 
@@ -730,7 +692,6 @@ class TestClaimingACollectionName:
         monkeypatch.setattr(
             rag_document_repo, "table_holds_chunks_outside", AsyncMock(return_value=True)
         )
-
         await service.claim(_ctx(app_admin=True), "manuals")
 
     @pytest.mark.parametrize(
@@ -747,7 +708,6 @@ class TestClaimingACollectionName:
         `tests/test_collection_name_rules.py`.
         """
         rows.collections = []
-
         with pytest.raises(BadRequestError):
             await service.claim(_ctx(), name)
 
@@ -777,7 +737,6 @@ class TestResolvingADocument:
         doc = _document("handbook")
         rows.collections = [_kb("handbook")]
         rows.documents = [doc]
-
         assert (await service.readable_document(_ctx(), str(doc.id))).id == doc.id
         assert (await service.writable_document(_ctx(), str(doc.id))).id == doc.id
 
@@ -789,12 +748,10 @@ class TestResolvingADocument:
         doc = _document("handbook")
         rows.collections = [_kb("handbook", organization_id=OTHER_ORG)]
         rows.documents = [doc]
-
         with pytest.raises(NotFoundError) as reading:
             await service.readable_document(_ctx(), str(doc.id))
         with pytest.raises(NotFoundError) as writing:
             await service.writable_document(_ctx(), str(doc.id))
-
         assert reading.value.message == "Document not found"
         assert writing.value.message == "Document not found"
 
@@ -806,7 +763,6 @@ class TestResolvingADocument:
         doc = _document("handbook", organization_id=OTHER_ORG)
         rows.collections = [_kb("handbook")]
         rows.documents = [doc]
-
         with pytest.raises(NotFoundError):
             await service.readable_document(_ctx(), str(doc.id))
         with pytest.raises(NotFoundError):
@@ -818,7 +774,6 @@ class TestResolvingADocument:
         """An orphan - its collection was dropped - belongs to nobody, so nobody gets it."""
         doc = _document("handbook")
         rows.documents = [doc]
-
         with pytest.raises(NotFoundError):
             await service.readable_document(_ctx(), str(doc.id))
 
@@ -841,12 +796,11 @@ class TestResolvingADocument:
         uploaded_to_app = _document("handbook", OTHER_ORG, kb=app_kb)
         rows.collections = [app_kb, theirs]
         rows.documents = [tenants, uploaded_to_app]
-
         with pytest.raises(NotFoundError):
             await service.readable_document(_ctx(), str(tenants.id))
-        assert (await service.readable_document(_ctx(), str(uploaded_to_app.id))).id == (
-            uploaded_to_app.id
-        )
+        assert (
+            await service.readable_document(_ctx(), str(uploaded_to_app.id))
+        ).id == uploaded_to_app.id
 
 
 class TestResolvingADocumentInAKnowledgeBase:
@@ -859,7 +813,6 @@ class TestResolvingADocumentInAKnowledgeBase:
         doc = _document("handbook", kb=kb)
         rows.collections = [kb]
         rows.documents = [doc]
-
         assert (await service.kb_document(kb, str(doc.id))).id == doc.id
 
     @pytest.mark.security
@@ -872,10 +825,8 @@ class TestResolvingADocumentInAKnowledgeBase:
         doc = _document("handbook", kb=app_kb)
         rows.collections = [kb, app_kb]
         rows.documents = [doc]
-
         with pytest.raises(NotFoundError) as refusal:
             await service.kb_document(kb, str(doc.id))
-
         assert refusal.value.message == "Document not found in this knowledge base"
         assert (await service.kb_document(app_kb, str(doc.id))).id == doc.id
 
@@ -892,7 +843,6 @@ class TestResolvingADocumentInAKnowledgeBase:
         unfiled = _document("handbook", None)
         rows.collections = [app_kb, mine]
         rows.documents = [personal, apps, unfiled]
-
         with pytest.raises(NotFoundError):
             await service.kb_document(app_kb, str(personal.id))
         for doc in (apps, unfiled):
@@ -906,7 +856,6 @@ class TestResolvingADocumentInAKnowledgeBase:
     ) -> None:
         with pytest.raises(NotFoundError) as refusal:
             await service.kb_document(_kb("handbook"), str(uuid.uuid4()))
-
         assert refusal.value.message == "Document not found"
 
 
@@ -926,7 +875,6 @@ class TestResolvingASyncSource:
     ) -> None:
         source = _source(organization_id=HOME_ORG)
         rows.sources = [source]
-
         assert (await service.sync_source(_ctx(), str(source.id))).id == source.id
 
     async def test_a_source_in_another_organization_is_not_found(
@@ -934,10 +882,8 @@ class TestResolvingASyncSource:
     ) -> None:
         source = _source(organization_id=OTHER_ORG)
         rows.sources = [source]
-
         with pytest.raises(NotFoundError) as refusal:
             await service.sync_source(_ctx(), str(source.id))
-
         assert refusal.value.message == "Sync source not found"
 
     async def test_an_id_that_is_not_a_uuid_is_not_found(
@@ -957,7 +903,6 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         source = _source(organization_id=HOME_ORG, knowledge_base=kb)
         rows.collections = [kb]
         rows.sources = [source]
-
         assert (await service.kb_sync_source(_ctx(), kb, str(source.id))).id == source.id
 
     @pytest.mark.security
@@ -971,7 +916,6 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         rows.collections = [personal, org_kb]
         source = _source(organization_id=HOME_ORG, knowledge_base=org_kb)
         rows.sources = [source]
-
         assert (await service.kb_sync_source(_ctx(), org_kb, str(source.id))).id == source.id
         with pytest.raises(NotFoundError):
             await service.kb_sync_source(_ctx(), personal, str(source.id))
@@ -989,16 +933,14 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         rows.collections = [app_kb, theirs]
         rows.sources = [tenants, apps]
         their_member = _ctx(organization_id=OTHER_ORG)
-
         with pytest.raises(NotFoundError) as refusal:
             await service.kb_sync_source(their_member, app_kb, str(tenants.id))
         with pytest.raises(NotFoundError):
             await service.kb_sync_source(_ctx(), theirs, str(apps.id))
-
         assert refusal.value.message == "Sync source not found"
-        assert (await service.kb_sync_source(their_member, theirs, str(tenants.id))).id == (
-            tenants.id
-        )
+        assert (
+            await service.kb_sync_source(their_member, theirs, str(tenants.id))
+        ).id == tenants.id
         assert (await service.kb_sync_source(_ctx(), app_kb, str(apps.id))).id == apps.id
 
     @pytest.mark.security
@@ -1012,7 +954,6 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         orphan = _source(organization_id=HOME_ORG)
         rows.collections = [kb, app_kb]
         rows.sources = [orphan]
-
         for base in (kb, app_kb):
             with pytest.raises(NotFoundError):
                 await service.kb_sync_source(_ctx(), base, str(orphan.id))
@@ -1021,13 +962,12 @@ class TestResolvingASyncSourceInAKnowledgeBase:
     async def test_a_source_of_another_base_is_refused(
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
-        kb, manuals = _kb("handbook"), _kb("manuals")
+        kb, manuals = (_kb("handbook"), _kb("manuals"))
         theirs = _kb("handbook", organization_id=OTHER_ORG)
         elsewhere = _source(organization_id=HOME_ORG, knowledge_base=manuals)
         foreign = _source(organization_id=OTHER_ORG, knowledge_base=theirs)
         rows.collections = [kb, manuals, theirs]
         rows.sources = [elsewhere, foreign]
-
         for source in (elsewhere, foreign):
             with pytest.raises(NotFoundError):
                 await service.kb_sync_source(_ctx(), kb, str(source.id))
@@ -1044,10 +984,8 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         rows.collections = [app_kb]
         rows.sources = [foreign]
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         with pytest.raises(NotFoundError) as refusal:
             await service.kb_sync_source(member, app_kb, str(foreign.id))
-
         assert refusal.value.message == "Sync source not found"
         admin = _ctx(role=OrgRoleName.MEMBER.value, app_admin=True)
         assert (await service.kb_sync_source(admin, app_kb, str(foreign.id))).id == foreign.id
@@ -1064,12 +1002,10 @@ class TestResolvingASyncSourceInAKnowledgeBase:
         rows.sources = [foreign]
         execute = service.db.execute
         assert isinstance(execute, AsyncMock)
-
         with pytest.raises(NotFoundError):
             await service.kb_sync_source(
                 _ctx(role=OrgRoleName.MEMBER.value), app_kb, str(foreign.id), for_update=True
             )
-
         execute.assert_not_awaited()
 
     async def test_a_change_on_a_source_gone_during_the_wait_is_not_found(
@@ -1086,7 +1022,6 @@ class TestResolvingASyncSourceInAKnowledgeBase:
             return None
 
         monkeypatch.setattr(sync_source_repo, "lock", gone)
-
         with pytest.raises(NotFoundError):
             await service.kb_sync_source(_ctx(), kb, str(source.id), for_update=True)
         with pytest.raises(NotFoundError):
@@ -1097,7 +1032,6 @@ class TestResolvingASyncSourceInAKnowledgeBase:
     ) -> None:
         with pytest.raises(NotFoundError) as refusal:
             await service.kb_sync_source(_ctx(), _kb("handbook"), "not-an-id")
-
         assert refusal.value.message == "Sync source not found"
 
 
@@ -1118,11 +1052,8 @@ class TestResolvingASyncSourceToChange:
         rows.collections = [kb]
         rows.sources = [source]
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         with pytest.raises(NotFoundError) as refusal:
             await service.writable_sync_source(member, str(source.id))
-
-        # The refusal an absent source gets: it confirms nothing.
         assert refusal.value.message == "Sync source not found"
         assert refusal.value.details == {"source_id": str(source.id)}
 
@@ -1135,9 +1066,8 @@ class TestResolvingASyncSourceToChange:
         source = _source(organization_id=HOME_ORG, knowledge_base=kb)
         rows.collections = [kb]
         rows.sources = [source]
-        rows.grants[(CALLER, kb.id)] = GrantLevel.EDIT
+        rows.grants[CALLER, kb.id] = GrantLevel.EDIT
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert (await service.writable_sync_source(member, str(source.id))).id == source.id
 
     @pytest.mark.security
@@ -1150,7 +1080,6 @@ class TestResolvingASyncSourceToChange:
         source = _source(organization_id=HOME_ORG, knowledge_base=org_kb)
         rows.collections = [org_kb, mine]
         rows.sources = [source]
-
         with pytest.raises(NotFoundError):
             await service.writable_sync_source(_ctx(role=OrgRoleName.MEMBER.value), str(source.id))
         assert (await service.writable_sync_source(_ctx(), str(source.id))).id == source.id
@@ -1163,12 +1092,11 @@ class TestResolvingASyncSourceToChange:
         source = _source(organization_id=HOME_ORG, knowledge_base=app_kb)
         rows.collections = [app_kb]
         rows.sources = [source]
-
         with pytest.raises(NotFoundError):
             await service.writable_sync_source(_ctx(), str(source.id))
-        assert (await service.writable_sync_source(_ctx(app_admin=True), str(source.id))).id == (
-            source.id
-        )
+        assert (
+            await service.writable_sync_source(_ctx(app_admin=True), str(source.id))
+        ).id == source.id
 
     @pytest.mark.security
     async def test_another_organizations_source_is_not_found(
@@ -1177,7 +1105,6 @@ class TestResolvingASyncSourceToChange:
         source = _source(organization_id=OTHER_ORG)
         rows.collections = [_kb("handbook", organization_id=OTHER_ORG)]
         rows.sources = [source]
-
         with pytest.raises(NotFoundError):
             await service.writable_sync_source(_ctx(app_admin=True), str(source.id))
 
@@ -1190,7 +1117,6 @@ class TestResolvingASyncSourceToChange:
         orphan = _source(organization_id=HOME_ORG, collection_name="gone")
         rows.sources = [template, orphan]
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         for source in (template, orphan):
             with pytest.raises(NotFoundError):
                 await service.writable_sync_source(member, str(source.id))
@@ -1205,7 +1131,6 @@ class TestPointingASyncSourceAtACollectionByName:
     ) -> None:
         kb = _kb("handbook")
         rows.collections = [kb]
-
         assert (await service.source_target(_ctx(), "handbook")).id == kb.id
 
     @pytest.mark.security
@@ -1217,7 +1142,6 @@ class TestPointingASyncSourceAtACollectionByName:
         theirs = _kb("handbook", owner_user_id=uuid.uuid4())
         mine = _kb("handbook", scope=KBScope.PERSONAL, owner_user_id=CALLER)
         rows.collections = [theirs, mine]
-
         with pytest.raises(NotFoundError):
             await service.source_target(_ctx(role=OrgRoleName.MEMBER.value), "handbook")
 
@@ -1235,7 +1159,6 @@ class TestPointingASyncSourceAtACollectionByName:
         second = _kb("handbook", scope=KBScope.PERSONAL, owner_user_id=CALLER)
         second.created_at = first.created_at
         rows.collections = [second, first] if reverse else [first, second]
-
         with pytest.raises(BadRequestError, match="unique collection name"):
             await service.source_target(_ctx(), "handbook")
 
@@ -1246,7 +1169,6 @@ class TestPointingASyncSourceAtACollectionByName:
         foreign = _kb("handbook", organization_id=OTHER_ORG)
         foreign.created_at = own.created_at
         rows.collections = [foreign, own]
-
         assert await service.source_target(_ctx(), "handbook") is own
 
     @pytest.mark.parametrize("scope", [KBScope.APP, KBScope.PERSONAL])
@@ -1257,7 +1179,6 @@ class TestPointingASyncSourceAtACollectionByName:
         other = _kb("handbook", scope=scope, organization_id=None)
         other.created_at = app.created_at
         rows.collections = [other, app]
-
         if scope == KBScope.APP:
             with pytest.raises(BadRequestError, match="unique collection name"):
                 await service.source_target(_ctx(app_admin=True), "handbook")
@@ -1273,7 +1194,6 @@ def test_a_timestamp_tie_resolves_to_the_same_base_in_either_order(reverse: bool
     second.id = uuid.UUID(int=2)
     second.created_at = first.created_at
     candidates = [second, first] if reverse else [first, second]
-
     assert choose_for_collection(candidates, HOME_ORG) is first
 
 
@@ -1286,7 +1206,6 @@ class TestRepointingASyncSourceByName:
     ) -> None:
         rows.collections = [_kb("handbook")]
         source = _source(organization_id=HOME_ORG, knowledge_base=rows.collections[0])
-
         assert await service.repoint_target(_ctx(), source, None) is None
 
     @pytest.mark.security
@@ -1298,20 +1217,17 @@ class TestRepointingASyncSourceByName:
         org_kb = _kb("handbook")
         rows.collections = [personal, org_kb]
         source = _source(organization_id=HOME_ORG, knowledge_base=org_kb)
-
         assert await service.repoint_target(_ctx(), source, "handbook") is None
 
     async def test_a_new_name_or_a_source_with_no_base_is_resolved(
         self, service: CollectionAccessService, rows: Rows
     ) -> None:
-        handbook, manuals = _kb("handbook"), _kb("manuals")
+        handbook, manuals = (_kb("handbook"), _kb("manuals"))
         rows.collections = [handbook, manuals]
         attached = _source(organization_id=HOME_ORG, knowledge_base=handbook)
         orphan = _source(organization_id=HOME_ORG)
-
         moved = await service.repoint_target(_ctx(), attached, "manuals")
         reattached = await service.repoint_target(_ctx(), orphan, "handbook")
-
         assert moved is not None and moved.id == manuals.id
         assert reattached is not None and reattached.id == handbook.id
 
@@ -1336,9 +1252,7 @@ class TestDetachingADeletedBasesSources:
             _source(organization_id=OTHER_ORG, knowledge_base=theirs),
         ]
         rows.sources = [own, *others]
-
         await service.detach_sources_targeting(deleted)
-
         assert (own.collection_name, own.knowledge_base_id, own.is_active) == (None, None, False)
         for source in others:
             assert source.collection_name == "handbook" and source.is_active
@@ -1359,7 +1273,6 @@ class TestListingAKnowledgeBasesSyncSources:
         ours = _source(organization_id=HOME_ORG, knowledge_base=private)
         rows.collections = [app_kb, private]
         rows.sources = [ours, _source(organization_id=OTHER_ORG, knowledge_base=private)]
-
         assert await service.kb_sync_sources(_ctx(), app_kb) == []
         assert await service.kb_sync_sources(_ctx(), private) == [ours]
 
@@ -1373,7 +1286,6 @@ class TestListingAKnowledgeBasesSyncSources:
         source = _source(organization_id=HOME_ORG, knowledge_base=org_kb)
         rows.collections = [personal, org_kb]
         rows.sources = [source]
-
         assert await service.kb_sync_sources(_ctx(), org_kb) == [source]
         assert await service.kb_sync_sources(_ctx(), personal) == []
 
@@ -1385,8 +1297,17 @@ class TestListingAKnowledgeBasesSyncSources:
         theirs = _kb("handbook", organization_id=OTHER_ORG)
         rows.collections = [mine, theirs]
         rows.sources = [_source(organization_id=OTHER_ORG, knowledge_base=theirs)]
-        ctx = AuthContext(user_id=CALLER, organization_id=None, role=None)
-
+        ctx = Principal(
+            user_id=CALLER,
+            organization_id=None,
+            active_member_role=None,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         assert await service.kb_sync_sources(ctx, mine) == []
 
 
@@ -1408,7 +1329,7 @@ class TestListingTheOrganizationsSyncSources:
         template = _source(organization_id=HOME_ORG)
         template.collection_name = None
         rows.sources = [feeding, hidden, template, _source(organization_id=OTHER_ORG)]
-        return feeding, hidden, template
+        return (feeding, hidden, template)
 
     @pytest.mark.security
     async def test_a_member_gets_only_the_sources_of_bases_they_read(
@@ -1416,7 +1337,6 @@ class TestListingTheOrganizationsSyncSources:
     ) -> None:
         feeding, _hidden, _template = self._rows(rows)
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert await service.readable_sync_sources(member, None) == [feeding]
         assert await service.readable_sync_sources(member, "handbook") == [feeding]
         with pytest.raises(NotFoundError):
@@ -1428,7 +1348,6 @@ class TestListingTheOrganizationsSyncSources:
     ) -> None:
         feeding, hidden, template = self._rows(rows)
         builder = _ctx(role=OrgRoleName.BUILDER.value)
-
         assert await service.readable_sync_sources(builder, None) == [feeding, hidden, template]
         assert await service.readable_sync_sources(builder, "private") == [hidden]
 
@@ -1438,13 +1357,17 @@ class TestListingTheOrganizationsSyncSources:
     ) -> None:
         """A key holds what it was issued for, so an owner's reading key is not a manager."""
         feeding, _hidden, _template = self._rows(rows)
-        key = AuthContext(
+        key = Principal(
             user_id=CALLER,
             organization_id=HOME_ORG,
-            role=OrgRoleName.OWNER.value,
+            active_member_role=OrgRoleName.OWNER.value,
             key_scopes=frozenset({Perm.COLLECTIONS_VIEW}),
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
-
         assert await service.readable_sync_sources(key, None) == [feeding]
 
     @pytest.mark.security
@@ -1459,7 +1382,6 @@ class TestListingTheOrganizationsSyncSources:
         rows.accessible = [app_kb]
         rows.sources = [_source(organization_id=HOME_ORG, knowledge_base=private)]
         member = _ctx(role=OrgRoleName.MEMBER.value)
-
         assert await service.readable_sync_sources(member, None) == []
         assert await service.readable_sync_sources(member, "handbook") == []
 
@@ -1472,7 +1394,6 @@ class TestListingTheOrganizationsSyncSources:
         rows.accessible = [app_kb]
         ours = _source(organization_id=HOME_ORG, knowledge_base=app_kb)
         rows.sources = [ours, _source(organization_id=OTHER_ORG, knowledge_base=app_kb)]
-
         assert await service.readable_sync_sources(_ctx(role=OrgRoleName.MEMBER.value), None) == [
             ours
         ]
@@ -1496,7 +1417,6 @@ class TestResolvingASyncRun:
         log.organization_id = HOME_ORG
         log.knowledge_base_id = rows.collections[0].id
         rows.logs = [log]
-
         assert (await service.sync_log(_ctx(), str(log.id))).id == log.id
 
     @pytest.mark.security
@@ -1507,10 +1427,8 @@ class TestResolvingASyncRun:
         log = self._log("handbook")
         rows.collections = [_kb("handbook", organization_id=OTHER_ORG)]
         rows.logs = [log]
-
         with pytest.raises(NotFoundError) as refusal:
             await service.sync_log(_ctx(), str(log.id))
-
         assert refusal.value.message == "Sync log not found"
 
     async def test_an_id_that_is_not_a_uuid_is_not_found(
@@ -1531,10 +1449,9 @@ class TestResolvingASyncRun:
         ours = _source(organization_id=HOME_ORG, knowledge_base=mine)
         apps = _source(organization_id=OTHER_ORG, knowledge_base=app_kb)
         rows.sources = [ours, apps]
-        our_run, app_run = self._log("handbook"), self._log("handbook")
-        our_run.sync_source_id, app_run.sync_source_id = ours.id, apps.id
+        our_run, app_run = (self._log("handbook"), self._log("handbook"))
+        our_run.sync_source_id, app_run.sync_source_id = (ours.id, apps.id)
         rows.logs = [our_run, app_run]
-
         assert (await service.sync_log(_ctx(), str(our_run.id))).id == our_run.id
         with pytest.raises(NotFoundError):
             await service.sync_log(_ctx(), str(app_run.id))
@@ -1550,7 +1467,6 @@ class TestResolvingASyncRun:
         log.organization_id = HOME_ORG
         log.knowledge_base_id = rows.collections[0].id
         rows.logs = [log]
-
         assert (await service.sync_log(_ctx(), str(log.id))).id == log.id
 
 
@@ -1568,7 +1484,7 @@ async def test_org_integration_mutations_do_not_bypass_personal_base_access(
     assert PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
     base = _kb("private-source", scope=KBScope.PERSONAL, owner_user_id=STRANGER)
     source = _source(organization_id=HOME_ORG, knowledge_base=base)
-    rows.collections, rows.sources = [base], [source]
+    rows.collections, rows.sources = ([base], [source])
     operations = MagicMock(delete_source=AsyncMock(), trigger_sync=AsyncMock())
     previous = dict(app.dependency_overrides)
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
@@ -1605,7 +1521,7 @@ async def test_a_source_less_log_with_an_exact_owned_base_can_be_cancelled_but_a
         mode="full",
         status="running",
     )
-    rows.collections, rows.logs = [kb], [log]
+    rows.collections, rows.logs = ([kb], [log])
     assert (await service.sync_log(_ctx(), str(log.id))).id == log.id
     log.knowledge_base_id = uuid.uuid4()
     with pytest.raises(NotFoundError):

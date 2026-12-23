@@ -34,9 +34,9 @@ from app.core.background import spawn
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, ConfigurationError, RateLimitError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.core.sanitize import SSRFBlockedError, UrlRefusedError, validate_webhook_url
 from app.services import browser_sign_in, live_browse
+from app.services.authz.types import Principal
 from app.services.impersonation import refuse_binding_while_impersonating
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ def available() -> bool:
     return bool(settings.BROWSER_SIGN_IN_CDP_URL) and live_browse.available()
 
 
-async def begin(ctx: AuthContext, url: str, *, holder: str) -> SignInSession:
+async def begin(ctx: Principal, url: str, *, holder: str) -> SignInSession:
     """Open a browser on `url` for the caller to sign in, and say where to watch it.
 
     `holder` is the caller's name as the live view shows who has the browser - the

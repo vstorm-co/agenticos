@@ -15,7 +15,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_environment import AgentEnvironment
 from app.repositories import (
@@ -27,6 +27,7 @@ from app.repositories import (
 from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import ReachedAgent
 from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 
 
 @dataclass(frozen=True)
@@ -113,7 +114,7 @@ async def reach(
 
 
 async def reached(
-    db: AsyncSession, ctx: AuthContext, reaches: Sequence[Reach]
+    db: AsyncSession, ctx: Principal, reaches: Sequence[Reach]
 ) -> tuple[list[ReachedAgent], int]:
     """The agents as the reader may see them, and how many more it may not.
 
@@ -121,7 +122,7 @@ async def reached(
     `runs:view` - and counted for anybody else.
     """
     visible = await AuthorizationService(db).accessible_ids(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.AGENTS_CONFIGURATION,
         [item.agent for item in reaches],
     )

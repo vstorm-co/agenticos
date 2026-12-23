@@ -316,7 +316,10 @@ its target goes away, so services delete grants alongside the resource.
 
 ## How the layers combine
 
-One formula, in `app/services/access.py`:
+One formula (implemented in `AuthorizationService.authorize` / policies under
+`app/services/authz/`; `app/services/access.py` keeps `ResourceType` metadata,
+grant-level floors, and unrelated helpers such as `can_read_workflow_task` and
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)

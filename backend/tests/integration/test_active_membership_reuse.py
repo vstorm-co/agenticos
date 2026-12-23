@@ -69,7 +69,7 @@ async def test_the_auth_context_reuses_the_membership_the_organization_read(db) 
         ctx = await get_auth_context(request, user, org, db)
 
     assert org.id == organization.id
-    assert ctx.role == "admin"
+    assert ctx.active_member_role == "admin"
     second_read.assert_not_awaited()
 
 
@@ -84,7 +84,7 @@ async def test_a_membership_of_another_organization_is_not_reused(db) -> None:
     ctx = await get_auth_context(request, user, second, db)
 
     assert ctx.organization_id == second.id
-    assert ctx.role == "member"
+    assert ctx.active_member_role == "member"
 
 
 async def test_a_non_member_is_refused_like_a_missing_organization(db) -> None:

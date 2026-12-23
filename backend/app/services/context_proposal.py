@@ -32,7 +32,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import holds_credential
 from app.db.models.context import ContextFile, ContextMode
 from app.db.models.context_proposal import ContextProposal
@@ -44,6 +44,7 @@ from app.schemas.context_proposal import ContextProposalList, ContextProposalRea
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
 from app.services.authz import Action, AuthorizationService, ContextTarget, PrincipalService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -79,7 +80,7 @@ class ContextProposalService:
         self.contexts = ContextService(db)
 
     async def bundled_product_context(
-        self, ctx: AuthContext, *, synchronize: bool
+        self, ctx: Principal, *, synchronize: bool
     ) -> ContextFile | None:
         """Resolve the managed Context; synchronize only under the shipped install lock."""
         organization = ctx.organization_id
@@ -91,7 +92,7 @@ class ContextProposalService:
                 file is not None
                 and (
                     await AuthorizationService(self.db).authorize(
-                        PrincipalService.context_facts(ctx),
+                        ctx,
                         Action.CONTEXT_VIEW,
                         ContextTarget(context_id=file.id, row=file),
                     )
@@ -168,9 +169,7 @@ class ContextProposalService:
             )
         return file
 
-    async def list_read(
-        self, ctx: AuthContext, *, status: str | None = None
-    ) -> ContextProposalList:
+    async def list_read(self, ctx: Principal, *, status: str | None = None) -> ContextProposalList:
         """The proposals for the files the caller may see, newest first."""
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return ContextProposalList(items=[], total=0)
@@ -183,7 +182,7 @@ class ContextProposalService:
             organization_id=ctx.organization_id,
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.CONTEXT_VIEW, list(files.values())
+            ctx, Action.CONTEXT_VIEW, list(files.values())
         )
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=sorted(visible))
         waiting = sorted(
@@ -209,7 +208,7 @@ class ContextProposalService:
         ]
         return ContextProposalList(items=items, total=len(items))
 
-    async def read(self, ctx: AuthContext, proposal_id: UUID) -> ContextProposalRead:
+    async def read(self, ctx: Principal, proposal_id: UUID) -> ContextProposalRead:
         proposal, file = await self._get(ctx, proposal_id)
         used = await agents_using(self.db, ctx, field="context_ids", resource_ids=[file.id])
         reaches = await proposal_reach.reach(
@@ -221,7 +220,7 @@ class ContextProposalService:
 
     async def _reached(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal: ContextProposal,
         reaches: dict[UUID, list[proposal_reach.Reach]],
     ) -> tuple[list[ReachedAgent], int]:
@@ -274,7 +273,7 @@ class ContextProposalService:
         )
 
     async def _get(
-        self, ctx: AuthContext, proposal_id: UUID, *, perm: Perm = Perm.CONTEXT_VIEW
+        self, ctx: Principal, proposal_id: UUID, *, perm: Perm = Perm.CONTEXT_VIEW
     ) -> tuple[ContextProposal, ContextFile]:
         """The proposal, and its file - when the caller may reach the file with `perm`.
 
@@ -309,7 +308,7 @@ class ContextProposalService:
             raise _changed(proposal)
 
     async def apply(
-        self, ctx: AuthContext, proposal_id: UUID, decision: ProposalDecision
+        self, ctx: Principal, proposal_id: UUID, decision: ProposalDecision
     ) -> ContextProposalRead:
         """Write the proposed body to the file, then mark the proposal applied.
 
@@ -370,7 +369,7 @@ class ContextProposalService:
         )
 
     async def discard(
-        self, ctx: AuthContext, proposal_id: UUID, decision: ProposalDecision
+        self, ctx: Principal, proposal_id: UUID, decision: ProposalDecision
     ) -> ContextProposalRead:
         """Refuse a change, keeping the record of what was proposed.
 
@@ -386,7 +385,7 @@ class ContextProposalService:
 
     async def _claim(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal: ContextProposal,
         decision: ProposalDecision,
         status: ProposalStatus,
@@ -406,7 +405,7 @@ class ContextProposalService:
 
     async def _decided(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         proposal: ContextProposal,
         file: ContextFile,
         *,

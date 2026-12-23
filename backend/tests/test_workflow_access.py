@@ -1,5 +1,4 @@
 """Who may reach a workflow: the role matrix and grants for the WORKFLOW resource type.
-
 Mirrors `test_table_access.py` - workflows are a shareable resource shaped
 the same way tables are, plus the fourth permission, `WORKFLOWS_RUN`, which
 `AGENTS_RUN` is the precedent for: "may edit" and "may cause it to run" are
@@ -11,18 +10,35 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+)
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx(role: str) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _workflow(ctx: AuthContext, *, owner: uuid.UUID | None = None):
+def _workflow(ctx: Principal, *, owner: uuid.UUID | None = None):
     workflow = MagicMock()
     workflow.id = uuid.uuid4()
     workflow.organization_id = ctx.organization_id
@@ -38,11 +54,9 @@ def _grant(level: GrantLevel | None):
     )
 
 
-async def _allows(ctx: AuthContext, workflow, action: Action) -> bool:
+async def _allows(ctx: Principal, workflow, action: Action) -> bool:
     decision = await AuthorizationService(MagicMock()).authorize(
-        PrincipalService.context_facts(ctx),
-        action,
-        WorkflowTarget(workflow_id=workflow.id, row=workflow),
+        ctx, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
     )
     return decision.allowed
 
@@ -52,7 +66,18 @@ def test_creating_a_workflow_is_a_global_permission_and_not_every_role_holds_it(
         role
         for role in OrgRoleName
         if PrincipalService.holds(
-            AuthContext(uuid.uuid4(), uuid.uuid4(), role), Perm.WORKFLOWS_CREATE
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role=role,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            Perm.WORKFLOWS_CREATE,
         )
     }
     assert creators == {

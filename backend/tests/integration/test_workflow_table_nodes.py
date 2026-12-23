@@ -17,7 +17,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
@@ -32,6 +31,8 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables.exceptions import SchemaDependencyError
 from app.services.virtual_tables.facade import VirtualTableService
 from app.services.workflow_execution import context
@@ -92,7 +93,20 @@ async def _world(engine: AsyncEngine) -> tuple[tuple[User, Organization], TableR
     async with factory() as db:
         member = await seed_member(db)
         table = await VirtualTableService(db).create_table(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             TableCreate(
                 name="Leads",
                 columns=[
@@ -162,7 +176,19 @@ async def test_a_new_record_is_written_by_label_and_handed_on_by_id_and_label(en
 
 async def test_a_retried_step_replays_its_write_rather_than_adding_a_second(engine: AsyncEngine):
     member, table = await _world(engine)
-    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member[0].id,
+        organization_id=member[1].id,
+    )
     dispatch = context.DispatchContext(
         organization_id=member[1].id,
         workflow_run_id=uuid.uuid4(),
@@ -183,7 +209,19 @@ async def test_a_retried_step_replays_its_write_rather_than_adding_a_second(engi
 
 
 def _dispatch(member: tuple[User, Organization]) -> context.DispatchContext:
-    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member[0].id,
+        organization_id=member[1].id,
+    )
     return context.DispatchContext(
         organization_id=member[1].id,
         workflow_run_id=uuid.uuid4(),
@@ -318,7 +356,20 @@ async def test_a_record_is_found_updated_and_listed(engine: AsyncEngine):
     member, table = await _world(engine)
     async with async_sessionmaker(engine)() as db:
         await VirtualTableService(db).create_record(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             table.id,
             RecordCreate(external_id="a@x", values={str(table.columns[1].id): 10}),
         )
@@ -377,7 +428,20 @@ async def test_a_stale_revision_fails_without_a_blind_retry(engine: AsyncEngine)
     member, table = await _world(engine)
     async with async_sessionmaker(engine)() as db:
         written = await VirtualTableService(db).create_record(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             table.id,
             RecordCreate(values={}),
         )
@@ -421,7 +485,20 @@ async def test_a_record_is_deleted_at_its_current_revision(engine: AsyncEngine):
     member, table = await _world(engine)
     async with async_sessionmaker(engine)() as db:
         written = await VirtualTableService(db).create_record(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             table.id,
             RecordCreate(values={}),
         )
@@ -485,7 +562,19 @@ async def test_a_table_the_author_cannot_write_cannot_be_published(engine: Async
     graph = WorkflowGraph(
         entry_node_id=entry.id, nodes=(entry, create, make), edges=_chain(entry, create, make)
     )
-    ctx = AuthContext(user_id=viewer.id, organization_id=member[1].id, role="viewer")
+    ctx = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=viewer.id,
+        organization_id=member[1].id,
+    )
 
     with pytest.raises(GraphValidationError) as refused:
         async with async_sessionmaker(engine)() as db:
@@ -533,7 +622,19 @@ async def test_a_table_a_live_workflow_writes_to_cannot_be_archived(engine: Asyn
         entry_node_id=entry.id, nodes=(entry, create), edges=_chain(entry, create)
     )
     workflow = await _published_workflow(engine, member, graph)
-    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member[0].id,
+        organization_id=member[1].id,
+    )
 
     with pytest.raises(SchemaDependencyError) as blocked:
         async with async_sessionmaker(engine)() as db:
@@ -568,7 +669,19 @@ async def test_a_column_is_blocked_only_where_a_workflow_pins_it(engine: AsyncEn
         member,
         WorkflowGraph(entry_node_id=entry.id, nodes=(entry, create), edges=_chain(entry, create)),
     )
-    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=member[0].id,
+        organization_id=member[1].id,
+    )
 
     async with async_sessionmaker(engine)() as db:
         service = VirtualTableService(db)
@@ -682,7 +795,20 @@ async def test_a_record_that_matches_every_filter_takes_the_yes_branch(
     member, table = await _world(engine)
     async with async_sessionmaker(engine)() as db:
         await VirtualTableService(db).create_record(
-            AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner"),
+            Principal(
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=member[0].id,
+                organization_id=member[1].id,
+            ),
             table.id,
             RecordCreate(values={str(table.columns[1].id): 10}),
         )
@@ -734,7 +860,20 @@ async def test_record_exists_resolves_a_saved_select_operand_by_label_or_id(
 ) -> None:
     async with async_sessionmaker(engine, expire_on_commit=False)() as db:
         member = await seed_member(db)
-        ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member[0].id,
+            organization_id=member[1].id,
+        )
         service = VirtualTableService(db)
         table = await service.create_table(
             ctx,

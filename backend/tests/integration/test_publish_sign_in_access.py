@@ -14,7 +14,7 @@ import pytest
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.credential import ModelProfile
@@ -25,6 +25,7 @@ from app.repositories import organization_secret_repo, resource_grant_repo
 from app.schemas.agent_environment import EnvironmentCreate, EnvironmentUpdate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -81,8 +82,18 @@ class _Org:
         await db.flush()
         return self
 
-    def ctx(self, user: User, role: OrgRoleName = OrgRoleName.BUILDER) -> AuthContext:
-        return AuthContext(user_id=user.id, organization_id=self.org.id, role=role)
+    def ctx(self, user: User, role: OrgRoleName = OrgRoleName.BUILDER) -> Principal:
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def _user(self) -> User:
         user = User(
@@ -305,7 +316,7 @@ class TestApiKeys:
     """A run under a key spends no sign-in, so a key may point an agent at none -
     even Ada's own key, carrying `secrets:view`, on Ada's own sign-in."""
 
-    def _adas_key(self, acme: _Org) -> AuthContext:
+    def _adas_key(self, acme: _Org) -> Principal:
         return replace(
             acme.ctx(acme.ada),
             api_key_id=uuid.uuid4(),

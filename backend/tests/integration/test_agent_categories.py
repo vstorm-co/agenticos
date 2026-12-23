@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -22,6 +22,7 @@ from app.db.models.user import User
 from app.repositories import agent as agent_repo
 from app.schemas.agent import MAX_TAGS, AgentMetadataRequest, normalize_labels_query
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -239,7 +240,17 @@ async def test_metadata_round_trips_stored_normalized(db: AsyncSession) -> None:
     org, owner = await _org(db)
     agent = await _agent(db, org, owner, "Support")
     agent_id, org_id = agent.id, org.id
-    ctx = AuthContext(user_id=owner.id, organization_id=org_id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     body = AgentMetadataRequest(categories=["Sales", "sales", "  "], tags=["EU", "eu", "Vip"])
 
     service = AgentRegistryService(db)
@@ -264,7 +275,17 @@ async def test_a_clone_starts_untagged(db: AsyncSession) -> None:
     """Clone copies the draft spec, not the row metadata (Codex #6)."""
     org, owner = await _org(db)
     tagged = await _agent(db, org, owner, "Support", categories=["support"], tags=["eu"])
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     clone = await AgentRegistryService(db).clone(ctx, tagged.id)
 
@@ -278,7 +299,17 @@ async def test_importing_a_spec_leaves_the_targets_metadata_unchanged(db: AsyncS
     org, owner = await _org(db)
     tagged = await _agent(db, org, owner, "Support", categories=["support"], tags=["eu"])
     agent_id, org_id = tagged.id, org.id
-    ctx = AuthContext(user_id=owner.id, organization_id=org_id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     yaml_text = AgentSpec(name="Renamed").to_yaml()
     await AgentRegistryService(db).import_spec(ctx, agent_id, yaml_text)

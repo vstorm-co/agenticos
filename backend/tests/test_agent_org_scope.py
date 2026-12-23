@@ -22,6 +22,22 @@ from app.services.api_key import KeyCaller
 from app.services.conversation import ConversationService
 
 
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
+
 def _org(org_id=None):
     org = MagicMock()
     org.id = org_id or uuid.uuid4()
@@ -255,7 +271,7 @@ class TestPersistUserTurnOrgScope:
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
             patch(
-                "app.services.agent.member_repo.get",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
             ),
             patch("app.services.agent.ProjectService.check_can_start", new=allowed),
@@ -272,7 +288,7 @@ class TestPersistUserTurnOrgScope:
 
         assert service.create_conversation.call_args.args[0].project_id == project_id
         checked_as, checked_project = allowed.await_args.args
-        assert (checked_as.organization_id, checked_as.role) == (org_id, "member")
+        assert (checked_as.organization_id, checked_as.active_member_role) == (org_id, "member")
         assert checked_project == project_id
 
     @pytest.mark.anyio
@@ -294,7 +310,10 @@ class TestPersistUserTurnOrgScope:
         with (
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
-            patch("app.services.agent.member_repo.get", new=AsyncMock(return_value=membership)),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=membership),
+            ),
             pytest.raises(refusal),
         ):
             await persist_user_turn(

@@ -27,15 +27,15 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.conversation import Message
 from app.schemas.mention import MentionRef
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService, _as_history
 from app.services.message_history import build_message_history
 
 pytestmark = pytest.mark.anyio
-
 FINANCE = Participant(
     agent_id=uuid4(), name="Finance Analyst", slug="finance", description="Explains spend."
 )
@@ -49,7 +49,6 @@ def _passing() -> PassTurn:
 class TestPassTurn:
     def test_the_tool_names_who_it_may_pass_to(self) -> None:
         tool = _passing().toolset().tools[PASS_TURN]
-
         assert "- Finance Analyst (@finance): Explains spend." in (tool.description or "")
         assert "- Legal Reviewer (@legal)\n" in (tool.description or "")
         assert PASS_TURN in PLATFORM_TOOL_NAMES
@@ -57,9 +56,7 @@ class TestPassTurn:
     @pytest.mark.parametrize("to", ["Legal Reviewer", "legal reviewer", "@legal", " LEGAL "])
     async def test_a_pass_names_an_agent_by_name_or_handle(self, to: str) -> None:
         passing = _passing()
-
         said = await passing._pass(to, "  Check clause 4.  ")
-
         assert said.startswith("Legal Reviewer answers next.")
         assert passing.passed is not None
         assert passing.passed.to == LEGAL
@@ -70,21 +67,19 @@ class TestPassTurn:
     async def test_only_one_pass_counts(self) -> None:
         passing = _passing()
         await passing._pass("legal", "First.")
-
         said = await passing._pass("finance", "Second.")
-
         assert said == "You already passed the turn to Legal Reviewer. End your turn now."
         assert passing.passed is not None
         assert passing.passed.to == LEGAL
 
     async def test_an_agent_outside_the_chat_is_retried_with_who_is_in_it(self) -> None:
         passing = _passing()
-
         with pytest.raises(ModelRetry, match="Pass to: Finance Analyst, Legal Reviewer"):
             await passing._pass("Sales", "Hi.")
         assert passing.passed is None
 
     async def test_a_model_passes_through_the_tool(self) -> None:
+
         def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
             assert PASS_TURN in {tool.name for tool in info.function_tools}
             if any(
@@ -97,9 +92,7 @@ class TestPassTurn:
 
         passing = _passing()
         agent = Agent(FunctionModel(respond), deps_type=AgentDeps, toolsets=[passing.toolset()])
-
         result = await agent.run("Is this contract fine?", deps=AgentDeps())
-
         assert result.output == "Legal takes it from here."
         assert passing.passed is not None
         assert passing.passed.to == LEGAL
@@ -142,11 +135,9 @@ class TestChatParticipantService:
             patch(
                 "app.services.chat_participants.conversation_repo.lock_for_agent_admission",
                 AsyncMock(
-                    return_value=(
-                        SimpleNamespace(admitted_agent_ids=list(admitted or []))
-                        if conversation_exists
-                        else None
-                    )
+                    return_value=SimpleNamespace(admitted_agent_ids=list(admitted or []))
+                    if conversation_exists
+                    else None
                 ),
             ),
             patch(
@@ -164,21 +155,25 @@ class TestChatParticipantService:
             patch(
                 "app.services.chat_participants.PrincipalService.for_member",
                 AsyncMock(
-                    return_value=(
-                        AuthContext(
-                            user_id=uuid4(),
-                            organization_id=uuid4(),
-                            role="member",
-                        )
-                        if member
-                        else None
+                    return_value=Principal(
+                        user_id=uuid4(),
+                        organization_id=uuid4(),
+                        active_member_role="member",
+                        credential=Credential.SESSION,
+                        execution=Execution.REQUEST,
+                        impersonator_id=None,
+                        key_scopes=None,
+                        deployment_admin_granted=False,
+                        account_is_app_admin=False,
                     )
+                    if member
+                    else None
                 ),
             ),
         ]
         for one in self._patches:
             one.start()
-        return ChatParticipantService(AsyncMock()), registry
+        return (ChatParticipantService(AsyncMock()), registry)
 
     def teardown_method(self) -> None:
         for one in getattr(self, "_patches", []):
@@ -186,25 +181,21 @@ class TestChatParticipantService:
 
     async def test_authorizes_each_selected_agent_once_in_message_order(self) -> None:
         service, registry = self._service(taking_part=[])
-        first, second = uuid4(), uuid4()
-
+        first, second = (uuid4(), uuid4())
         agents = await service.admit(
             user_id=uuid4(), organization_id=uuid4(), agent_ids=[first, second, first]
         )
-
         assert [agent.id for agent in agents] == [first, second]
         assert registry.get.await_count == 2
 
     async def test_agents_already_in_the_chat_are_admitted_past_the_limit(self) -> None:
         here = [uuid4(), uuid4()]
         service, _ = self._service(taking_part=[here[0]], admitted=[here[1]], limit=1)
-
         await service.reserve(conversation_id=uuid4(), organization_id=uuid4(), agent_ids=here)
-
         service.db.flush.assert_not_awaited()
 
     async def test_a_new_agent_is_reserved_before_it_answers(self) -> None:
-        here, joining = uuid4(), uuid4()
+        here, joining = (uuid4(), uuid4())
         service, _ = self._service(taking_part=[here], limit=2)
         conversation = SimpleNamespace(admitted_agent_ids=[])
         with patch(
@@ -214,13 +205,11 @@ class TestChatParticipantService:
             await service.reserve(
                 conversation_id=uuid4(), organization_id=uuid4(), agent_ids=[joining, joining]
             )
-
         assert set(conversation.admitted_agent_ids) == {here, joining}
         service.db.flush.assert_awaited_once()
 
     async def test_a_reserved_seat_counts_before_an_answer_exists(self) -> None:
         service, _ = self._service(taking_part=[uuid4()], admitted=[uuid4()], limit=2)
-
         with pytest.raises(BadRequestError, match="2 agents at most") as refused:
             await service.reserve(
                 organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4()]
@@ -229,16 +218,13 @@ class TestChatParticipantService:
         service.db.flush.assert_not_awaited()
 
     async def test_a_deleted_agent_frees_its_seat(self) -> None:
-        deleted, joining = uuid4(), uuid4()
+        deleted, joining = (uuid4(), uuid4())
         service, _ = self._service(taking_part=[], admitted=[deleted], deleted={deleted}, limit=1)
-
         await service.reserve(conversation_id=uuid4(), organization_id=uuid4(), agent_ids=[joining])
-
         service.db.flush.assert_awaited_once()
 
     async def test_cannot_reserve_on_a_missing_or_foreign_conversation(self) -> None:
         service, _ = self._service(taking_part=[], conversation_exists=False)
-
         with pytest.raises(NotFoundError):
             await service.reserve(
                 organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4()]
@@ -246,7 +232,6 @@ class TestChatParticipantService:
 
     async def test_a_new_chat_counts_only_who_the_message_names(self) -> None:
         service, _ = self._service(taking_part=[], limit=1)
-
         with pytest.raises(BadRequestError):
             await service.reserve(
                 organization_id=uuid4(), conversation_id=uuid4(), agent_ids=[uuid4(), uuid4()]
@@ -255,42 +240,35 @@ class TestChatParticipantService:
     async def test_an_agent_the_person_may_not_run_is_refused(self) -> None:
         hidden = uuid4()
         service, _ = self._service(taking_part=[], refused={hidden})
-
         with pytest.raises(NotFoundError):
             await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[hidden])
 
     async def test_a_system_agent_is_never_brought_in(self) -> None:
         judge = uuid4()
         service, _ = self._service(taking_part=[], system={judge})
-
         with pytest.raises(SystemAgentRestrictedError):
             await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[judge])
 
     async def test_a_former_member_brings_nobody_in(self) -> None:
         service, registry = self._service(taking_part=[], member=False)
-
         with pytest.raises(AuthorizationError):
             await service.admit(user_id=uuid4(), organization_id=uuid4(), agent_ids=[uuid4()])
         registry.get.assert_not_awaited()
 
     async def test_the_others_are_those_taking_part_that_the_person_may_still_run(self) -> None:
-        answering, other, gone = uuid4(), uuid4(), uuid4()
+        answering, other, gone = (uuid4(), uuid4(), uuid4())
         service, _ = self._service(taking_part=[answering, other, gone], refused={gone})
-
         others = await service.others(
             user_id=uuid4(), organization_id=uuid4(), conversation_id=uuid4(), answering=answering
         )
-
         assert [one.agent_id for one in others] == [other]
 
     async def test_an_agent_alone_in_its_chat_has_nobody_to_pass_to(self) -> None:
         answering = uuid4()
         service, registry = self._service(taking_part=[answering])
-
         others = await service.others(
             user_id=uuid4(), organization_id=uuid4(), conversation_id=uuid4(), answering=answering
         )
-
         assert others == []
         registry.get.assert_not_awaited()
 
@@ -303,9 +281,7 @@ class TestReplayingOtherAgents:
     def test_another_agents_answer_reads_as_theirs(self) -> None:
         theirs = _row("assistant", "Spend is 6% over.", agent_id=FINANCE.agent_id)
         voices = {theirs.id: "[Finance Analyst, another agent in this chat, said:]\nOver."}
-
         history = _as_history([_row("user", "How is Q4?"), theirs], None, None, voices)
-
         assert history == [
             {"role": "user", "content": "How is Q4?", "context_used_tokens": None},
             {"role": "user", "content": voices[theirs.id]},
@@ -334,11 +310,7 @@ class TestReplayingOtherAgents:
             ),
         )
         voice = "[Finance Analyst, another agent in this chat, said:]\nDrafted, not sent."
-
         history = _as_history([theirs, refused], None, None, {theirs.id: voice, refused.id: ""})
-
-        # The agent's own words and calls stay out; the person's steer and answers
-        # reach whoever answers next, before what the agent said.
         assert history == [
             {"role": "user", "content": f"{STEER_PREFIX}\n\nDo not email the client."},
             {"role": "user", "content": "Question: Which quarter?\nAnswer: Q4"},
@@ -359,14 +331,12 @@ class TestReplayingOtherAgents:
         get_many = AsyncMock(
             return_value={FINANCE.agent_id: SimpleNamespace(name="Finance Analyst")}
         )
-
         with patch("app.services.conversation.agent_repo.get_many", get_many):
             voices = await ConversationService(MagicMock())._voices(
                 [_row("user", "Q4?"), mine, theirs, silent, unknown, legacy],
                 conversation,
                 answering,
             )
-
         assert voices == {
             theirs.id: "[Finance Analyst, another agent in this chat, said:]\nSpend is 6% over.",
             silent.id: "",
@@ -379,34 +349,25 @@ class TestReplayingOtherAgents:
         self, answering: UUID | None
     ) -> None:
         rows = [_row("assistant", "Only me.", agent_id=answering)]
-
         voices = await ConversationService(MagicMock())._voices(
-            rows,
-            SimpleNamespace(organization_id=uuid4()),
-            answering,
+            rows, SimpleNamespace(organization_id=uuid4()), answering
         )
-
         assert voices == {}
 
     def test_a_blank_voice_still_keeps_the_other_agents_turn_out(self) -> None:
         theirs = _row("assistant", "", agent_id=FINANCE.agent_id)
-
         history = build_message_history(_as_history([theirs], None, None, {theirs.id: ""}))
-
         assert history == []
 
     def test_a_voice_is_a_turn_in_the_room_not_this_agents_own(self) -> None:
         theirs = _row("assistant", "Over.", agent_id=FINANCE.agent_id)
-
         (message,) = build_message_history(
             _as_history([theirs], None, None, {theirs.id: "[Finance Analyst...] Over."})
         )
-
         assert isinstance(message, ModelRequest)
         assert isinstance(message.parts[0], UserPromptPart)
 
 
 def test_a_participant_mention_is_an_agent_id() -> None:
     ref = MentionRef(kind="participant", id=str(uuid4()))
-
     assert ref.kind == "participant"

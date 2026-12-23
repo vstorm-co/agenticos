@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A coding task's change set is read with its conversation's access, and goes with it (#2480).
 
 Against a real `ConversationService` and a real database, because the guarantee
@@ -20,7 +23,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.capabilities.coding_agent import _changes, _toolset
 from app.agents.capabilities.coding_agent._harness import CodingReport
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
@@ -64,8 +66,18 @@ async def _organization(db: AsyncSession, *members: User) -> Organization:
     return organization
 
 
-def _as(user: User, organization: Organization) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=organization.id, role="member")
+def _as(user: User, organization: Organization) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _recorded(db: AsyncSession, organization: Organization, owner: User) -> CodingTaskChange:
@@ -199,7 +211,17 @@ async def test_only_an_edit_share_can_restore_a_task_and_the_result_is_recorded(
     monkeypatch.setattr(
         change_service_module.SandboxWorkspaceService, "recorded_for_task", workspace
     )
-    ctx = AuthContext(user_id=colleague.id, organization_id=organization.id, role="viewer")
+    ctx = Principal(
+        user_id=colleague.id,
+        organization_id=organization.id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     if share == "view":
         with pytest.raises(NotFoundError):
             await CodingTaskChangeService(db).revert(ctx, recorded.id)

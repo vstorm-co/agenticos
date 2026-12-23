@@ -16,8 +16,9 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.sandbox_workspace import WorkspaceContents
 
 pytestmark = pytest.mark.anyio
@@ -47,8 +48,16 @@ def _override(*, conversation: object, workspaces: object) -> None:
     # The workspace service takes the caller's context rather than an
     # organization id: reading a container-backed workspace resolves a
     # connection and unseals its credential, and both are per-organization.
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=organization_id, role=OrgRoleName.MEMBER
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_conversation_service] = lambda: conversation
     app.dependency_overrides[deps.get_sandbox_workspace_service] = lambda: workspaces

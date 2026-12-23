@@ -14,14 +14,16 @@ by default looks like from a test.
 
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels.base import (
     ROOM_HANDLES,
     channel_key,
@@ -29,18 +31,40 @@ from app.services.channels.base import (
     split_thread,
     thread_key,
 )
-from app.services.channels.mentions import (
-    ChannelAgentRouter,
-    UnaddressedMessage,
-    parse_mention,
-)
+from app.services.channels.mentions import ChannelAgentRouter, UnaddressedMessage, parse_mention
 from app.services.usage_report import UsageReport
 
 pytestmark = pytest.mark.anyio
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
+
+
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 _BOT_ID = uuid.uuid4()
@@ -59,8 +83,6 @@ class TestMemoryRoomKey:
         assert memory_room_key("slack", "C1", "group") == "room:slack:C1"
 
     def test_a_room_key_strips_the_thread_so_a_room_remembers_across_threads(self):
-        # Slack folds `thread_ts` into the chat id; a room that started over in
-        # each thread would be a room that remembers nothing.
         assert memory_room_key("slack", "C1:1700000000.1", "group") == "room:slack:C1"
 
     def test_a_direct_message_names_no_room_and_stays_private(self):
@@ -104,7 +126,6 @@ class TestTheChannelAWorkspaceSharesAcross:
     def test_two_threads_in_one_channel_agree_on_the_key(self):
         first = channel_key("C0123456:1717171717.001")
         second = channel_key("C0123456:1818181818.002")
-
         assert first == second
 
 
@@ -120,11 +141,9 @@ class TestWhatTheBotSaysAboutWhatItCost:
         router = ChannelAgentRouter(MagicMock())
         router.usage = MagicMock(for_run=AsyncMock(side_effect=RuntimeError("no")))
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
-
         answered = await router._with_usage(
             _ctx(), "here you go", MagicMock(id=uuid.uuid4()), usage_reporting=None, turn=1
         )
-
         assert answered == "here you go"
 
     async def test_an_empty_answer_stays_empty(self):
@@ -138,7 +157,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
         )
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
         router._budget = AsyncMock(return_value=None)
-
         assert (
             await router._with_usage(
                 _ctx(), "", MagicMock(id=uuid.uuid4()), usage_reporting={"mode": "always"}, turn=1
@@ -157,7 +175,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
         )
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
         router._budget = AsyncMock(return_value=None)
-
         answered = await router._with_usage(
             _ctx(),
             "here you go",
@@ -165,7 +182,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
             usage_reporting={"mode": "always"},
             turn=1,
         )
-
         assert answered.startswith("here you go")
         assert "1,200 tokens" in answered
 
@@ -181,7 +197,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
         router.usage = MagicMock(for_run=for_run)
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
         router._budget = AsyncMock(return_value=None)
-
         answered = await router._with_usage(
             PrincipalService(MagicMock()).for_agent_identity(
                 organization_id=uuid.uuid4(), agent_id=uuid.uuid4()
@@ -191,7 +206,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
             usage_reporting={"mode": "always"},
             turn=1,
         )
-
         assert answered == "here you go"
         for_run.assert_awaited_once()
 
@@ -210,7 +224,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
         )
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
         router._budget = AsyncMock(return_value=None)
-
         answered = await router._with_usage(
             replace(_ctx(), subject_is_publisher_fallback=fallback),
             "here you go",
@@ -218,7 +231,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
             usage_reporting={"mode": "always"},
             turn=1,
         )
-
         assert "1,200 tokens" in answered
 
     async def test_off_records_it_and_says_nothing(self):
@@ -230,7 +242,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
         )
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
         router._budget = AsyncMock(return_value=None)
-
         answered = await router._with_usage(
             _ctx(),
             "here you go",
@@ -238,7 +249,6 @@ class TestWhatTheBotSaysAboutWhatItCost:
             usage_reporting={"mode": "off"},
             turn=1,
         )
-
         assert answered == "here you go"
 
     async def test_the_organizations_cap_is_what_it_compares_against(self):
@@ -247,12 +257,10 @@ class TestWhatTheBotSaysAboutWhatItCost:
         organization = MagicMock(monthly_budget_usd=Decimal("100"))
         db = MagicMock(get=AsyncMock(return_value=organization))
         router = ChannelAgentRouter(db)
-
         assert await router._budget(_ctx()) == Decimal("100")
 
     async def test_an_organization_that_vanished_has_no_cap(self):
         router = ChannelAgentRouter(MagicMock(get=AsyncMock(return_value=None)))
-
         assert await router._budget(_ctx()) is None
 
 
@@ -270,7 +278,6 @@ class TestParseMention:
     )
     def test_a_handle_and_a_question_split_cleanly(self, text, slug, prompt):
         mention = parse_mention(text)
-
         assert mention is not None
         assert (mention.slug, mention.prompt) == (slug, prompt)
 
@@ -278,8 +285,8 @@ class TestParseMention:
         "text",
         [
             "no handle at all",
-            "ask @support about it",  # mid-sentence: talking about, not to
-            "@support",  # a greeting, and a billed run to answer it
+            "ask @support about it",
+            "@support",
             "@support   ",
             "@",
             "@-leading-dash hello",
@@ -308,7 +315,6 @@ class TestParseMention:
         """The set is exact, not a prefix: an agent may perfectly well be called
         `channel-bot` or `all-hands`."""
         mention = parse_mention("@channel-bot what is the refund window")
-
         assert mention is not None
         assert mention.slug == "channel-bot"
 
@@ -340,19 +346,17 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=None,
             )
-
         assert "`link` (without a slash)" in refused.value.message
         agents.get_by_slug.assert_not_called()
 
     async def test_a_linked_sender_who_left_the_organization_is_refused_the_same_way(self):
         """Their account exists; their standing in this workspace does not."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.authz.principals.member_repo", new=members),
         ):
             members.get_active = AsyncMock(return_value=None)
-
             with pytest.raises(AuthorizationError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer(
                     "@support hello",
@@ -361,12 +365,9 @@ class TestAnswer:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         assert "`link` (without a slash)" in refused.value.message
 
-    async def test_a_deactivated_linked_member_does_not_run_a_channel_turn_at_their_old_role(
-        self,
-    ):
+    async def test_a_deactivated_linked_member_does_not_run_a_channel_turn_at_their_old_role(self):
         """Deactivating an account revokes its sessions but leaves its membership row
         and its chat-account link where they were. The plain read still answered
         with that row, so an offboarded Owner kept running turns from Slack at
@@ -374,14 +375,13 @@ class TestAnswer:
         what says the account is gone; a DM then asks for a link, as it does for a
         stranger, and nothing runs."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
             members.get = AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER))
             members.get_active = AsyncMock(return_value=None)
-
             with pytest.raises(AuthorizationError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer(
                     "@support delete every agent",
@@ -390,21 +390,19 @@ class TestAnswer:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         assert "`link` (without a slash)" in refused.value.message
         agents.get_by_slug.assert_not_called()
         runner_cls.return_value.execute.assert_not_called()
 
     async def test_an_unknown_handle_is_reported_as_missing(self):
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
         ):
             members.get_active = AsyncMock(return_value=MagicMock(role=OrgRoleName.MEMBER))
             agents.get_by_slug = AsyncMock(return_value=None)
-
             with pytest.raises(NotFoundError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer(
                     "@nobody hello",
@@ -413,10 +411,7 @@ class TestAnswer:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         assert refused.value.details == {"slug": "nobody"}
-        # A handle that names nothing must not be distinguishable from one naming
-        # an agent that is merely not bound here - the binding is never consulted.
         exposures.get_for_bot.assert_not_called()
 
     async def test_an_agent_nobody_bound_to_this_bot_is_refused_with_the_fix(self):
@@ -427,9 +422,8 @@ class TestAnswer:
         somebody debugging a silent bot from a changelog.
         """
         agent_id = uuid.uuid4()
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -439,7 +433,6 @@ class TestAnswer:
             agents.get_by_slug = AsyncMock(return_value=MagicMock(id=agent_id))
             exposures.get_for_bot = AsyncMock(return_value=None)
             runner_cls.return_value.execute = AsyncMock()
-
             with pytest.raises(BadRequestError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer(
                     "@support hello",
@@ -448,7 +441,6 @@ class TestAnswer:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         assert "not available on this bot" in refused.value.message
         assert "Where this agent is available" in refused.value.message
         assert refused.value.details["agent_id"] == str(agent_id)
@@ -457,7 +449,7 @@ class TestAnswer:
     async def test_a_paused_binding_answers_nothing(self):
         """Pausing is how a binding is switched off without losing who made it."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -467,7 +459,6 @@ class TestAnswer:
             agents.get_by_slug = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
             exposures.get_for_bot = _bound(is_active=False)
             runner_cls.return_value.execute = AsyncMock()
-
             with pytest.raises(BadRequestError):
                 await ChannelAgentRouter(MagicMock()).answer(
                     "@support hello",
@@ -476,7 +467,6 @@ class TestAnswer:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         runner_cls.return_value.execute.assert_not_called()
 
     async def test_the_binding_is_looked_up_for_the_bot_the_message_arrived_on(self):
@@ -487,9 +477,8 @@ class TestAnswer:
         would restore the hole this replaced, one workspace wider.
         """
         agent_id = uuid.uuid4()
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -499,7 +488,6 @@ class TestAnswer:
             agents.get_by_slug = AsyncMock(return_value=MagicMock(id=agent_id))
             exposures.get_for_bot = _bound()
             runner_cls.return_value.execute = AsyncMock(return_value=("hi", MagicMock()))
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform="slack",
@@ -507,7 +495,6 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=uuid.uuid4(),
             )
-
         assert exposures.get_for_bot.call_args.kwargs == {
             "agent_id": agent_id,
             "channel_bot_id": _BOT_ID,
@@ -517,9 +504,8 @@ class TestAnswer:
         """One workspace's handle must not reach another workspace's agent."""
         organization_id = uuid.uuid4()
         agent = MagicMock(id=uuid.uuid4())
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -529,7 +515,6 @@ class TestAnswer:
             agents.get_by_slug = AsyncMock(return_value=agent)
             exposures.get_for_bot = _bound()
             runner_cls.return_value.execute = AsyncMock(return_value=("hi", MagicMock()))
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform="slack",
@@ -537,7 +522,6 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=uuid.uuid4(),
             )
-
         assert agents.get_by_slug.call_args.kwargs["organization_id"] == organization_id
 
     @pytest.mark.security
@@ -545,9 +529,8 @@ class TestAnswer:
         """Not the bot's, and not the owner's: the person who typed the handle."""
         user_id = uuid.uuid4()
         organization_id = uuid.uuid4()
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -558,7 +541,6 @@ class TestAnswer:
             exposures.get_for_bot = _bound()
             execute = AsyncMock(return_value=("hi", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform="slack",
@@ -566,14 +548,13 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=user_id,
             )
-
         ctx = execute.call_args.args[0]
-        assert (ctx.user_id, ctx.organization_id, ctx.role) == (
+        assert (ctx.user_id, ctx.organization_id, ctx.active_member_role) == (
             user_id,
             organization_id,
             OrgRoleName.VIEWER,
         )
-        assert ctx.is_app_admin is False
+        assert ctx.account_is_app_admin is False
 
     @pytest.mark.parametrize(
         ("platform", "surface"),
@@ -588,7 +569,7 @@ class TestAnswer:
     async def test_the_run_records_where_it_came_from(self, platform, surface):
         """An unknown platform is recorded as API rather than guessed at."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -599,7 +580,6 @@ class TestAnswer:
             exposures.get_for_bot = _bound()
             execute = AsyncMock(return_value=("hi", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform=platform,
@@ -607,15 +587,13 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=uuid.uuid4(),
             )
-
         assert execute.call_args.kwargs["surface"] is surface
 
     async def test_only_the_words_after_the_handle_reach_the_agent(self):
         """The handle is addressing, not part of the question."""
         conversation_id = uuid.uuid4()
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -626,7 +604,6 @@ class TestAnswer:
             exposures.get_for_bot = _bound()
             execute = AsyncMock(return_value=("42 days", MagicMock()))
             runner_cls.return_value.execute = execute
-
             answer = await ChannelAgentRouter(MagicMock()).answer(
                 "@support what is the refund window",
                 platform="slack",
@@ -635,7 +612,6 @@ class TestAnswer:
                 user_id=uuid.uuid4(),
                 conversation_id=conversation_id,
             )
-
         assert execute.call_args.args[2] == "what is the refund window"
         assert execute.call_args.kwargs["conversation_id"] == conversation_id
         assert answer.text == "42 days"
@@ -653,7 +629,7 @@ class TestAnswer:
         question being read as declined - and the chat is told which run (#2064)."""
         run = MagicMock(id=uuid.uuid4(), status=status)
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -664,7 +640,6 @@ class TestAnswer:
             exposures.get_for_bot = _bound()
             execute = AsyncMock(return_value=("", run))
             runner_cls.return_value.execute = execute
-
             answer = await ChannelAgentRouter(MagicMock()).answer(
                 "@support which tone?",
                 platform="slack",
@@ -672,7 +647,6 @@ class TestAnswer:
                 bot_id=_BOT_ID,
                 user_id=uuid.uuid4(),
             )
-
         assert execute.call_args.kwargs["parks_questions"] is True
         assert answer.parked_run_id == (run.id if parked else None)
 
@@ -691,8 +665,18 @@ class TestTheTurnSaysWhoItActedAs:
 
         from app.services.authz import PrincipalService
 
-        org, agent = uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support")
-        member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
+        org, agent = (uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support"))
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         ctx = {
             "agent": PrincipalService(MagicMock()).for_agent_identity(
                 organization_id=org, agent_id=agent.id
@@ -722,7 +706,6 @@ class TestTheTurnSaysWhoItActedAs:
                 bot_id=_BOT_ID,
                 user_id=None,
             )
-
         assert answered.acts_as_agent is acts_as_agent
 
 
@@ -736,8 +719,18 @@ class TestTheDeliveryNoticesOfATurn:
         from app.services.authz import PrincipalService
         from tests.test_channel_generated_images import receipt
 
-        org, agent = uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support")
-        member = AuthContext(user_id=uuid.uuid4(), organization_id=org, role=OrgRoleName.MEMBER)
+        org, agent = (uuid.uuid4(), MagicMock(id=uuid.uuid4(), slug="support"))
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         ctx = (
             PrincipalService(MagicMock()).for_agent_identity(organization_id=org, agent_id=agent.id)
             if as_agent
@@ -746,7 +739,7 @@ class TestTheDeliveryNoticesOfATurn:
 
         async def execute(*_args, tool_calls, **_kwargs):
             tool_calls.append(receipt(None))
-            return "ok", MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED)
+            return ("ok", MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED))
 
         with (
             patch.object(ChannelAgentRouter, "_membership_context", AsyncMock(return_value=ctx)),
@@ -768,7 +761,6 @@ class TestTheDeliveryNoticesOfATurn:
                 bot_id=_BOT_ID,
                 user_id=None,
             )
-
         [notice] = answered.delivery_notices
         assert ("AgenticOS" not in notice) is as_agent
 
@@ -795,7 +787,6 @@ class TestAnswerDefault:
         ):
             exposures.list_active_for_bot = _serving()
             runner_cls.return_value.execute = AsyncMock()
-
             with pytest.raises(BadRequestError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer_default(
                     "hello there",
@@ -804,7 +795,6 @@ class TestAnswerDefault:
                     bot_id=_BOT_ID,
                     user_id=uuid.uuid4(),
                 )
-
         assert "No agent is available on this bot" in refused.value.message
         assert "Where this agent is available" in refused.value.message
         runner_cls.return_value.execute.assert_not_called()
@@ -817,7 +807,6 @@ class TestAnswerDefault:
         ):
             exposures.list_active_for_bot = _serving("support")
             runner_cls.return_value.execute = AsyncMock()
-
             with pytest.raises(AuthorizationError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer_default(
                     "hello there",
@@ -826,7 +815,6 @@ class TestAnswerDefault:
                     bot_id=_BOT_ID,
                     user_id=None,
                 )
-
         assert "`link` (without a slash)" in refused.value.message
         runner_cls.return_value.execute.assert_not_called()
 
@@ -837,9 +825,8 @@ class TestAnswerDefault:
         history = [MagicMock()]
         exposure = MagicMock()
         agent = MagicMock(id=uuid.uuid4(), slug="support")
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -848,7 +835,6 @@ class TestAnswerDefault:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("42 days", MagicMock()))
             runner_cls.return_value.execute = execute
-
             answer = await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is the refund window",
                 platform="telegram",
@@ -858,7 +844,6 @@ class TestAnswerDefault:
                 conversation_id=conversation_id,
                 message_history=history,
             )
-
         assert execute.call_args.args[1] == agent.id
         assert execute.call_args.args[2] == "what is the refund window"
         assert execute.call_args.kwargs["surface"] is RunSurface.TELEGRAM
@@ -891,7 +876,7 @@ class TestWhatARoomRunsAs:
     def _binding(creator: uuid.UUID | None, organization_id: uuid.UUID) -> MagicMock:
         return MagicMock(created_by_user_id=creator, organization_id=organization_id)
 
-    async def _ran_as(self, exposure: MagicMock, **kwargs) -> AuthContext:
+    async def _ran_as(self, exposure: MagicMock, **kwargs) -> Principal:
         """The context a turn ran under, admitting an unnamed sender.
 
         `membership` is what `member_repo.get_active` answers with, so it stands for
@@ -907,7 +892,7 @@ class TestWhatARoomRunsAs:
         """
         agent = MagicMock(id=uuid.uuid4(), slug="support")
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -927,7 +912,6 @@ class TestWhatARoomRunsAs:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is the refund window",
                 platform="mattermost",
@@ -936,22 +920,17 @@ class TestWhatARoomRunsAs:
                 admit_unlinked=True,
                 **kwargs,
             )
-
         self.executed = execute.call_args
         return execute.call_args.args[0]
 
     async def test_a_sender_nobody_can_name_runs_under_the_binding_creator(self):
-        organization_id, creator = uuid.uuid4(), uuid.uuid4()
+        organization_id, creator = (uuid.uuid4(), uuid.uuid4())
         exposure = self._binding(creator, organization_id)
-
         ctx = await self._ran_as(
-            exposure,
-            user_id=None,
-            membership=MagicMock(role=OrgRoleName.BUILDER),
+            exposure, user_id=None, membership=MagicMock(role=OrgRoleName.BUILDER)
         )
-
         assert ctx.user_id == creator
-        assert ctx.role == OrgRoleName.BUILDER
+        assert ctx.active_member_role == OrgRoleName.BUILDER
         assert ctx.organization_id == organization_id
 
     @pytest.mark.security
@@ -960,18 +939,14 @@ class TestWhatARoomRunsAs:
         went to the publisher's buttons and swallowed the publisher's next message,
         while the stranger who was asked could never answer. It is declined."""
         exposure = self._binding(uuid.uuid4(), uuid.uuid4())
-
         await self._ran_as(exposure, user_id=None, membership=MagicMock(role=OrgRoleName.BUILDER))
-
         assert self.executed.kwargs["parks_questions"] is False
 
     async def test_a_creator_who_left_the_organization_drops_the_turn_to_viewer(self):
         """Their departure must not silently widen what a channel can reach."""
         exposure = self._binding(uuid.uuid4(), uuid.uuid4())
-
         ctx = await self._ran_as(exposure, user_id=None, membership=None)
-
-        assert ctx.role == OrgRoleName.VIEWER
+        assert ctx.active_member_role == OrgRoleName.VIEWER
 
     async def test_the_creators_role_is_read_off_a_membership_that_can_sign_in(self):
         """Deactivation leaves the membership row in place, so the plain read kept a
@@ -979,9 +954,8 @@ class TestWhatARoomRunsAs:
         being able to sign in at all. `get` here is the defect, so it raises."""
         exposure = self._binding(uuid.uuid4(), uuid.uuid4())
         agent = MagicMock(id=uuid.uuid4(), slug="support")
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -991,7 +965,6 @@ class TestWhatARoomRunsAs:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is the refund window",
                 platform="mattermost",
@@ -1000,70 +973,58 @@ class TestWhatARoomRunsAs:
                 admit_unlinked=True,
                 user_id=None,
             )
-
-        assert execute.call_args.args[0].role == OrgRoleName.VIEWER
+        assert execute.call_args.args[0].active_member_role == OrgRoleName.VIEWER
 
     async def test_a_binding_nobody_is_recorded_against_runs_as_viewer(self):
         """A row old enough to predate the column is not a row with an owner."""
         exposure = self._binding(None, uuid.uuid4())
-
         ctx = await self._ran_as(exposure, user_id=None)
-
         assert ctx.user_id is None
-        assert ctx.role == OrgRoleName.VIEWER
+        assert ctx.active_member_role == OrgRoleName.VIEWER
 
     async def test_the_chat_account_is_recorded_even_though_it_is_not_the_subject(self):
         """Who asked, beside who it ran as - the two are different in a room."""
-        identity_id, creator = uuid.uuid4(), uuid.uuid4()
+        identity_id, creator = (uuid.uuid4(), uuid.uuid4())
         exposure = self._binding(creator, uuid.uuid4())
-
         ctx = await self._ran_as(
             exposure,
             user_id=None,
             channel_identity_id=identity_id,
             membership=MagicMock(role=OrgRoleName.MEMBER),
         )
-
         assert ctx.channel_identity_id == identity_id
         assert ctx.user_id == creator
 
     async def test_a_linked_member_in_a_room_still_runs_as_themselves(self):
         """Admitting strangers must not stop naming the people it can name."""
-        user_id, identity_id = uuid.uuid4(), uuid.uuid4()
+        user_id, identity_id = (uuid.uuid4(), uuid.uuid4())
         exposure = self._binding(uuid.uuid4(), uuid.uuid4())
-
         ctx = await self._ran_as(
             exposure,
             user_id=user_id,
             channel_identity_id=identity_id,
             membership=MagicMock(role=OrgRoleName.OPERATOR),
         )
-
         assert ctx.user_id == user_id
-        assert ctx.role == OrgRoleName.OPERATOR
+        assert ctx.active_member_role == OrgRoleName.OPERATOR
         assert ctx.channel_identity_id == identity_id
 
     async def test_a_former_member_in_a_room_is_no_more_entitled_than_a_stranger(self):
         """An account that exists and a standing in this workspace are not the
         same thing, and only the second one carries a role."""
-        creator, departed = uuid.uuid4(), uuid.uuid4()
+        creator, departed = (uuid.uuid4(), uuid.uuid4())
         exposure = self._binding(creator, uuid.uuid4())
-
         ctx = await self._ran_as(
             exposure,
             user_id=departed,
             standing=_standing({creator: MagicMock(role=OrgRoleName.ADMIN)}),
         )
-
         assert ctx.user_id == creator, "the turn runs under the binding, not under them"
-        assert ctx.role == OrgRoleName.ADMIN
+        assert ctx.active_member_role == OrgRoleName.ADMIN
 
     @pytest.mark.parametrize(
         ("creator_standing", "expected_role"),
-        [
-            (MagicMock(role=OrgRoleName.MEMBER), OrgRoleName.MEMBER),
-            (None, OrgRoleName.VIEWER),
-        ],
+        [(MagicMock(role=OrgRoleName.MEMBER), OrgRoleName.MEMBER), (None, OrgRoleName.VIEWER)],
     )
     async def test_a_deactivated_member_in_a_room_runs_under_the_binding_not_at_their_old_role(
         self, creator_standing: MagicMock | None, expected_role: str
@@ -1073,9 +1034,8 @@ class TestWhatARoomRunsAs:
         bot at Owner. `get` answering with that row is the defect; the joined read
         is what says they can no longer sign in, and a room then admits them as
         it admits anybody else - under whoever bound the agent."""
-        creator, deactivated = uuid.uuid4(), uuid.uuid4()
+        creator, deactivated = (uuid.uuid4(), uuid.uuid4())
         exposure = self._binding(creator, uuid.uuid4())
-
         ctx = await self._ran_as(
             exposure,
             user_id=deactivated,
@@ -1083,9 +1043,8 @@ class TestWhatARoomRunsAs:
             standing=_standing({creator: creator_standing}),
             stale_row=MagicMock(role=OrgRoleName.OWNER),
         )
-
         assert ctx.user_id == creator
-        assert ctx.role == expected_role
+        assert ctx.active_member_role == expected_role
 
     async def test_a_room_that_asks_for_a_link_refuses_instead(self):
         """`require_link` is the opt-out, and this is the layer that honours it:
@@ -1096,7 +1055,6 @@ class TestWhatARoomRunsAs:
         ):
             exposures.list_active_for_bot = _serving("support")
             runner_cls.return_value.execute = AsyncMock()
-
             with pytest.raises(AuthorizationError) as refused:
                 await ChannelAgentRouter(MagicMock()).answer_default(
                     "hello there",
@@ -1106,7 +1064,6 @@ class TestWhatARoomRunsAs:
                     user_id=None,
                     admit_unlinked=False,
                 )
-
         assert "`link` (without a slash)" in refused.value.message
         runner_cls.return_value.execute.assert_not_called()
 
@@ -1115,9 +1072,8 @@ class TestWhatARoomRunsAs:
         creator = uuid.uuid4()
         exposure = self._binding(creator, uuid.uuid4())
         agent = MagicMock(id=uuid.uuid4(), slug="support")
-
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -1128,7 +1084,6 @@ class TestWhatARoomRunsAs:
             exposures.get_for_bot = AsyncMock(return_value=exposure)
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform="mattermost",
@@ -1137,7 +1092,6 @@ class TestWhatARoomRunsAs:
                 user_id=None,
                 admit_unlinked=True,
             )
-
         assert execute.call_args.args[0].user_id == creator
 
 
@@ -1160,7 +1114,7 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         """What the runner was given for an `answer_default` turn, and `for_public_surface`."""
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -1176,7 +1130,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             turn = await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is the refund window",
                 platform="whatsapp",
@@ -1185,17 +1138,14 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
                 admit_unlinked=True,
                 **kwargs,
             )
-
-        return execute.call_args, publisher, turn
+        return (execute.call_args, publisher, turn)
 
     @pytest.mark.security
     async def test_an_unlinked_customer_in_a_private_chat_runs_as_the_agent(self):
-        exposure, identity_id = self._exposure(), uuid.uuid4()
-
+        exposure, identity_id = (self._exposure(), uuid.uuid4())
         call, publisher, turn = await self._answered(
             exposure, user_id=None, channel_identity_id=identity_id, as_agent=True
         )
-
         ctx = call.args[0]
         assert ctx.principal_agent_id == exposure.agent_id
         assert ctx.user_id is None
@@ -1206,8 +1156,7 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
 
     @pytest.mark.security
     async def test_a_departed_member_in_a_private_chat_runs_as_the_agent_too(self):
-        exposure, departed = self._exposure(), uuid.uuid4()
-
+        exposure, departed = (self._exposure(), uuid.uuid4())
         call, publisher, _turn = await self._answered(
             exposure,
             user_id=departed,
@@ -1215,7 +1164,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
             as_agent=True,
             standing=_standing({departed: None}),
         )
-
         ctx = call.args[0]
         assert ctx.principal_agent_id == exposure.agent_id
         assert ctx.user_id is None
@@ -1223,18 +1171,16 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
 
     @pytest.mark.security
     async def test_a_linked_member_on_a_public_line_runs_as_themselves(self):
-        exposure, member = self._exposure(), uuid.uuid4()
-
+        exposure, member = (self._exposure(), uuid.uuid4())
         call, publisher, turn = await self._answered(
             exposure,
             user_id=member,
             as_agent=True,
             standing=_standing({member: MagicMock(role=OrgRoleName.OPERATOR)}),
         )
-
         ctx = call.args[0]
         assert ctx.user_id == member
-        assert ctx.role == OrgRoleName.OPERATOR
+        assert ctx.active_member_role == OrgRoleName.OPERATOR
         assert ctx.principal_agent_id is None
         assert turn.acts_as_agent is False
         assert call.kwargs["acts_for_sender"] is True
@@ -1245,7 +1191,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         call, _publisher, _turn = await self._answered(
             self._exposure(), user_id=None, as_agent=True
         )
-
         assert call.kwargs["parks_questions"] is False
         assert call.kwargs["acts_for_sender"] is False
 
@@ -1259,7 +1204,7 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         )
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -1275,7 +1220,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             turn = await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is the refund window",
                 platform="slack",
@@ -1285,7 +1229,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
                 user_id=None,
                 as_agent=False,
             )
-
         publisher.assert_awaited_once()
         ctx = execute.call_args.args[0]
         assert ctx.user_id == creator
@@ -1297,7 +1240,7 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
         exposure = self._exposure()
         agent = MagicMock(id=exposure.agent_id, slug="support")
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.authz.principals.member_repo", new=members),
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
@@ -1315,7 +1258,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
             exposures.get_for_bot = AsyncMock(return_value=exposure)
             execute = AsyncMock(return_value=("hello", MagicMock()))
             runner_cls.return_value.execute = execute
-
             turn = await ChannelAgentRouter(MagicMock()).answer(
                 "@support hello",
                 platform="whatsapp",
@@ -1325,7 +1267,6 @@ class TestAStrangerInAPrivateChatRunsAsTheAgent:
                 admit_unlinked=True,
                 as_agent=True,
             )
-
         ctx = execute.call_args.args[0]
         assert ctx.principal_agent_id == exposure.agent_id
         assert ctx.user_id is None
@@ -1361,13 +1302,11 @@ class TestTheThreadAConversationIsKeyedOn:
         """The point of the change, stated as the thing somebody would notice."""
         first = thread_key("c1", thread_id="", message_id="m1")
         second = thread_key("c1", thread_id="", message_id="m2")
-
         assert first != second
 
     def test_a_reply_inside_that_thread_rejoins_the_first(self):
         """And the other half: the conversation continues where it was opened."""
         opened = thread_key("c1", thread_id="", message_id="m1")
-
         assert thread_key("c1", thread_id="m1", message_id="m7") == opened
 
     def test_a_platform_that_sends_no_message_id_keys_on_the_chat(self):
@@ -1379,7 +1318,6 @@ class TestTheThreadAConversationIsKeyedOn:
         """Everything scoped to the channel - membership, a shared workspace -
         reads `channel_key`, which must keep working over the new shape."""
         key = thread_key("c1", thread_id="", message_id="m1")
-
         assert channel_key(key) == "c1"
         assert split_thread(key) == ("c1", "m1")
 
@@ -1395,7 +1333,7 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
     @staticmethod
     def _patched():
         return (
-            patch("app.services.channels.mentions.member_repo"),
+            patch("app.services.authz.principals.member_repo"),
             patch("app.services.channels.mentions.agent_repo"),
             patch("app.services.channels.mentions.agent_exposure_repo"),
             patch("app.services.channels.mentions.AgentRunnerService"),
@@ -1421,7 +1359,6 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
             )
             execute = AsyncMock(return_value=("hi", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer(
                 "@support what is on page XYZ",
                 platform="slack",
@@ -1430,7 +1367,6 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
                 user_id=user_id,
                 admit_unlinked=True,
             )
-
         return execute.call_args.kwargs
 
     async def _defaulted(self, *, user_id: uuid.UUID | None, member: bool = True) -> dict:
@@ -1450,7 +1386,6 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
             exposures.list_active_for_bot = AsyncMock(return_value=[(exposure, agent)])
             execute = AsyncMock(return_value=("hi", MagicMock()))
             runner_cls.return_value.execute = execute
-
             await ChannelAgentRouter(MagicMock()).answer_default(
                 "what is on page XYZ",
                 platform="slack",
@@ -1459,7 +1394,6 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
                 user_id=user_id,
                 admit_unlinked=True,
             )
-
         return execute.call_args.kwargs
 
     async def test_a_linked_sender_who_names_the_agent_in_a_room_speaks_as_themselves(self):
@@ -1484,14 +1418,14 @@ class TestWhoseAccountsAPersonalBindingSpeaksThrough:
         a member, so the turn runs under the binding's publisher - and reading
         `user_id` alone would have reached for the *publisher's* own Notion on a
         stranger's behalf. The flag follows who the context is for."""
-        assert (await self._defaulted(user_id=uuid.uuid4(), member=False))["acts_for_sender"] is (
-            False
-        )
+        assert (await self._defaulted(user_id=uuid.uuid4(), member=False))[
+            "acts_for_sender"
+        ] is False
 
     async def test_a_linked_former_member_who_names_the_agent_speaks_as_nobody(self):
-        assert (await self._mentioned(user_id=uuid.uuid4(), member=False))["acts_for_sender"] is (
-            False
-        )
+        assert (await self._mentioned(user_id=uuid.uuid4(), member=False))[
+            "acts_for_sender"
+        ] is False
 
 
 @pytest.mark.parametrize("platform", ["mattermost", "slack", "teams", "telegram", "imessage"])
@@ -1501,7 +1435,7 @@ async def test_each_turn_keeps_author_context_separate_from_persisted_text_after
 ) -> None:
     from app.services.channels.base import IncomingMessage
 
-    organization_id, person, agent_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    organization_id, person, agent_id = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
     router = ChannelAgentRouter(MagicMock())
     router.runner.execute = AsyncMock(return_value=("done", MagicMock()))
     exposure = MagicMock(is_active=True)
@@ -1511,10 +1445,16 @@ async def test_each_turn_keeps_author_context_separate_from_persisted_text_after
             router,
             "_membership_context",
             new=AsyncMock(
-                return_value=AuthContext(
+                return_value=Principal(
                     user_id=person,
                     organization_id=organization_id,
-                    role=OrgRoleName.MEMBER,
+                    active_member_role=OrgRoleName.MEMBER,
+                    credential=Credential.SESSION,
+                    execution=Execution.REQUEST,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                    account_is_app_admin=False,
                 )
             ),
         ),
@@ -1613,7 +1553,7 @@ async def test_the_terminal_snapshot_uses_the_same_usage_rendering_as_the_live_a
 
     async def execute(*args, **kwargs):
         await kwargs["on_segment"](RunSegment(output="Answer", run=run, tool_calls=[], settled={}))
-        return "Answer", run
+        return ("Answer", run)
 
     router.runner.execute = AsyncMock(side_effect=execute)
     with (

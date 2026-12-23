@@ -1,5 +1,4 @@
 """`app.services.workflow_execution.dispatcher`: claim, begin, call, settle, advance.
-
 The repository is mocked at the database edge (`test_workflow_registry_service.py`'s
 bargain); the graph/definition/binding objects are real, since they are plain
 pydantic/dataclass values with no I/O, and resolving them correctly is the
@@ -18,7 +17,7 @@ import pytest
 from pydantic import BaseModel
 
 from app.core.exceptions import AuthenticationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.workflow import WorkflowVersion
 from app.db.models.workflow_run import (
     DispatchOutbox,
@@ -35,7 +34,8 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import workflow_run as workflow_run_repo_module
-from app.services.authz import Action, PrincipalService
+from app.services.authz import Action, Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context, dispatcher
 from app.services.workflow_execution.exceptions import (
     PrincipalRevokedError,
@@ -57,10 +57,7 @@ from app.workflows.contracts.results import (
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 
 pytestmark = pytest.mark.anyio
-
 DISPATCHER_PATH = "app.services.workflow_execution.dispatcher"
-
-
 _REAL_PRINCIPAL_CONTEXT = dispatcher._principal_context
 
 
@@ -71,7 +68,7 @@ def _principal_still_entitled():
     with (
         patch(
             f"{DISPATCHER_PATH}._principal_context",
-            new=AsyncMock(return_value=MagicMock(spec=AuthContext)),
+            new=AsyncMock(return_value=MagicMock(spec=Principal)),
         ),
         patch(f"{DISPATCHER_PATH}.hold_subject", new=AsyncMock()),
     ):
@@ -230,7 +227,7 @@ def _outbox(*, node_run_id: uuid.UUID, **overrides: object) -> DispatchOutbox:
 
 class TestIdempotencyKey:
     def test_is_stable_for_the_same_inputs(self):
-        org, run, node = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        org, run, node = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         first = dispatcher.idempotency_key(
             organization_id=org, workflow_run_id=run, node_instance_id=node, scope_path=[]
         )
@@ -240,7 +237,7 @@ class TestIdempotencyKey:
         assert first == second
 
     def test_differs_across_scope_paths(self):
-        org, run, node = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        org, run, node = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         a = dispatcher.idempotency_key(
             organization_id=org,
             workflow_run_id=run,
@@ -333,10 +330,6 @@ class TestResolveIO:
     def test_a_config_binding_overrides_the_nodes_own_config(self, test_node: str):
         definition = REGISTRY[test_node][1]
         node = _node_instance(test_node, config={"message": "original"})
-        # `message` exists on both schemas here; input is checked first by
-        # `_field_owner`'s own precedence, so bind a *second*, config-only
-        # scenario is not representable with this fixture's shared schema -
-        # this instead proves the base config survives when nothing binds it.
         graph = _graph(node)
         config_obj, _input_obj = dispatcher._resolve_io(graph, node, definition, outputs={})
         assert config_obj.message == "original"
@@ -348,13 +341,15 @@ class TestResolveIO:
             "mcp.call", config={"connection_id": str(uuid.uuid4()), "tool": "find_lead"}
         )
         bindings = tuple(
-            Binding(target_node_id=node.id, target_field=field, source=LiteralValue(value=value))
-            for field, value in (("arguments/email", "a@b.co"), ("arguments/a~1b~0c", 1))
+            (
+                Binding(
+                    target_node_id=node.id, target_field=field, source=LiteralValue(value=value)
+                )
+                for field, value in (("arguments/email", "a@b.co"), ("arguments/a~1b~0c", 1))
+            )
         )
         graph = _graph(node, bindings=bindings)
-
         _config_obj, input_obj = dispatcher._resolve_io(graph, node, definition, outputs={})
-
         assert input_obj.arguments == {"email": "a@b.co", "a/b~c": 1}
 
 
@@ -449,12 +444,17 @@ class TestPrincipalContext:
 
     async def test_a_keys_current_context_is_intersected_with_its_admitted_ceiling(self, lookups):
         run = _run(execution_api_key_id=uuid.uuid4(), key_scopes=["workflows:run", "removed:scope"])
-        current = AuthContext(
+        current = Principal(
             user_id=run.execution_principal_user_id,
             organization_id=run.organization_id,
-            role="owner",
-            api_key_id=run.execution_api_key_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.WORKFLOWS_RUN, Perm.TABLES_EDIT}),
+            deployment_admin_granted=False,
+            api_key_id=run.execution_api_key_id,
         )
         with patch(
             "app.services.api_key.ApiKeyService.context_for_key",
@@ -484,8 +484,16 @@ class TestPrincipalContext:
 
     async def test_a_key_for_another_principal_is_refused(self, lookups):
         run = _run(execution_api_key_id=uuid.uuid4())
-        current = AuthContext(
-            user_id=uuid.uuid4(), organization_id=run.organization_id, role="owner"
+        current = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=run.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         with (
             patch(
@@ -521,7 +529,7 @@ class TestPrincipalContext:
     async def test_an_entitled_member_acts_with_their_current_role(self, lookups):
         run = _run()
         auth = await _REAL_PRINCIPAL_CONTEXT(object(), run)
-        assert (auth.user_id, auth.role, auth.is_app_admin) == (
+        assert (auth.user_id, auth.active_member_role, auth.account_is_app_admin) == (
             run.execution_principal_user_id,
             "member",
             False,
@@ -540,7 +548,7 @@ class TestPrincipalContext:
     async def test_an_app_admin_who_is_a_member_runs_with_member_role_only(self, lookups):
         lookups["user"].return_value = _principal(is_app_admin=True)
         auth = await _REAL_PRINCIPAL_CONTEXT(object(), _run())
-        assert (auth.role, auth.is_app_admin) == ("member", False)
+        assert (auth.active_member_role, auth.account_is_app_admin) == ("member", False)
 
     async def test_an_app_admin_removed_from_the_organization_is_refused(self, lookups):
         """A request by the same person would be refused the organization, so
@@ -621,11 +629,8 @@ def repo():
     """`workflow_run_repo`, autospecced so every function is the right kind of
     mock (async where the real one is) and a typo'd attribute fails loudly."""
     mocked = create_autospec(workflow_run_repo_module, instance=False)
-    # This attempt is the node's first failure unless a test says otherwise.
     mocked.count_failed_attempts.return_value = 1
-    # Nothing else is live, and no loop is iterating, unless a test says so.
     mocked.list_live_node_runs.return_value = []
-    # No other step is live, so a run reads as running, unless a test says so.
     mocked.list_live_node_states.return_value = []
     mocked.list_called_run_ids.return_value = []
     mocked.list_node_runs_at.return_value = []
@@ -634,9 +639,7 @@ def repo():
     mocked.latest_attempt_result_bytes.return_value = 0
     mocked.run_organization_id.return_value = uuid.uuid4()
     mocked.inline_result_bytes.return_value = 0
-    # No step waits on a run it called unless a test says so.
     mocked.get_run_called_by.return_value = None
-    # A failed run's error workflow is `failure`'s, proven against a database.
     with (
         patch(f"{DISPATCHER_PATH}.workflow_run_repo", new=mocked),
         patch("app.services.workflow_execution.admission.workflow_run_repo", new=mocked),
@@ -693,7 +696,7 @@ def _test_mode_run(node_id: str, **overrides: object) -> tuple[WorkflowRun, Node
         draft_graph_snapshot=graph.model_dump(mode="json"),
         **overrides,
     )
-    return run, node
+    return (run, node)
 
 
 class TestBeginAttemptShortCircuits:
@@ -714,7 +717,6 @@ class TestBeginAttemptShortCircuits:
         self, repo, event_log, test_node
     ):
         """A worker whose lease expired between `claim` and here, and who
-
         resumes after somebody else already reclaimed the row, must not act
         as if it still owns the dispatch - not even to close the outbox,
         which now belongs to whoever's token it currently carries.
@@ -725,11 +727,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=uuid.uuid4()
         )
-
         assert result is None
         repo.mark_outbox_done.assert_not_called()
         repo.create_attempt.assert_not_called()
@@ -743,11 +743,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = None
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=uuid.uuid4()
         )
-
         assert result is None
         repo.mark_outbox_done.assert_not_called()
         repo.create_attempt.assert_not_called()
@@ -761,11 +759,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
         repo.mark_outbox_done.assert_awaited_once_with(ANY, outbox=outbox)
         repo.create_attempt.assert_not_called()
@@ -781,11 +777,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
         repo.mark_outbox_done.assert_awaited_once_with(ANY, outbox=outbox)
         repo.create_attempt.assert_not_called()
@@ -800,11 +794,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
         assert run.status == WorkflowRunStatus.FAILED.value
         assert run.error is not None and run.error["code"] == "DEADLINE_EXCEEDED"
@@ -823,11 +815,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_outbox_for_node_run_for_update.return_value = outbox
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
         assert run.status == WorkflowRunStatus.BUDGET_EXCEEDED.value
         repo.mark_outbox_done.assert_awaited_once_with(ANY, outbox=outbox)
@@ -849,13 +839,10 @@ class TestBeginAttemptShortCircuits:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
-        # idempotent guarantee => auto-retried, not left in needs_attention
         assert orphan.status == NodeAttemptStatus.UNCERTAIN.value
         repo.create_outbox.assert_awaited_once()
         repo.create_attempt.assert_not_called()
@@ -865,7 +852,6 @@ class TestBeginAttemptShortCircuits:
         self, repo, event_log, test_node
     ):
         """A `FileRef` bound to a field typed as a plain string always fails
-
         `_resolve_io`'s `model_validate` identically, on every future
         attempt - `validate_graph`'s rule 9 only confirms the target field
         exists, never that a `FileRef`/`TableIORef` source can satisfy its
@@ -894,11 +880,9 @@ class TestBeginAttemptShortCircuits:
         repo.get_outbox_for_node_run_for_update.return_value = outbox
         repo.get_latest_attempt.return_value = None
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         result = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert result is None
         assert run.status == WorkflowRunStatus.FAILED.value
         assert run.error is not None and run.error["code"] == "INVALID_BINDING"
@@ -947,11 +931,9 @@ class TestBeginAttemptHappyPath:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         begun = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert begun is not None
         assert begun.attempt_id == created_attempt.id
         assert begun.attempt_no == 1
@@ -959,10 +941,6 @@ class TestBeginAttemptHappyPath:
         assert begun.handler_config.message == "hi"
         assert begun.handler_input is None
         assert node_run.status == NodeRunStatus.RUNNING.value
-        # The fencing token `settle()` later checks against the outbox row's
-        # *current* `claimed_by` - carried across the handler call rather
-        # than re-derived, so a late settle can tell a reclaimed row from
-        # the one it actually still owns.
         assert begun.dispatch_token == outbox.claimed_by
         repo.create_attempt.assert_awaited_once()
         assert repo.create_attempt.await_args.kwargs["retry_guarantee"] == "idempotent"
@@ -971,7 +949,6 @@ class TestBeginAttemptHappyPath:
         self, repo, event_log, test_node
     ):
         """A node dispatched after `waiting_retry`/`waiting_approval` must
-
         bring the *run* back to `running` too, not just the node - left as
         `waiting_*`, the API would keep reporting the workflow paused while
         this node (and whatever it advances to) is actively executing.
@@ -994,11 +971,9 @@ class TestBeginAttemptHappyPath:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         begun = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert begun is not None
         assert run.status == WorkflowRunStatus.RUNNING.value
         assert run.paused_reason is None
@@ -1007,7 +982,6 @@ class TestBeginAttemptHappyPath:
         self, repo, event_log, test_node
     ):
         """The entry node's own dispatch (and every ordinary `_advance` past
-
         it) already finds the run `running` - this must not be disturbed by
         an unconditional write on every dispatch, only by one that is
         actually resuming a wait.
@@ -1023,11 +997,9 @@ class TestBeginAttemptHappyPath:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         begun = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert begun is not None
         assert run.status == WorkflowRunStatus.RUNNING.value
         repo.update_run.assert_not_called()
@@ -1048,11 +1020,9 @@ class TestBeginAttemptHappyPath:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         begun = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert begun is not None
         assert begun.attempt_no == 2
         assert repo.create_attempt.await_args.kwargs["attempt_no"] == 2
@@ -1082,7 +1052,6 @@ class TestBeginAttemptHappyPath:
             status=NodeAttemptStatus.COMPLETED.value,
             result={"status": "completed", "output": {"echoed": "carried-over"}},
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = target_node_run
 
@@ -1105,21 +1074,18 @@ class TestBeginAttemptHappyPath:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         begun = await dispatcher.begin_attempt(
             object(),
             workflow_run_id=run.id,
             node_run_id=target_node_run.id,
             token=outbox.claimed_by,
         )
-
         assert begun is not None
         assert begun.handler_input.message == "carried-over"
 
 
 class TestThePublicOrigin:
     """Whether nobody answers for the run's input (D18a(2)).
-
     Every external door admits its run as the exposure's principal, so the
     principal is not a person behind the input; the stored flag carries the same
     answer down the chain - children, failure and table runs, retries, and a
@@ -1154,24 +1120,20 @@ class TestThePublicOrigin:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         begun = await dispatcher.begin_attempt(
             object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
         )
-
         assert begun is not None
         return begun.dispatch_context
 
     @pytest.mark.security
     async def test_a_webhook_run_dispatches_with_a_public_origin(self, repo, event_log, test_node):
         dispatched = await self._dispatched(repo, test_node, WorkflowRunTrigger.WEBHOOK)
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
     async def test_a_form_run_dispatches_with_a_public_origin(self, repo, event_log, test_node):
         dispatched = await self._dispatched(repo, test_node, WorkflowRunTrigger.FORM)
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
@@ -1189,25 +1151,21 @@ class TestThePublicOrigin:
             WorkflowRunTrigger.CHANNEL_MESSAGE,
             {"sender": {"platform_user_id": "U1", "user_id": sender_user_id}},
         )
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
     async def test_a_gmail_run_dispatches_with_a_public_origin(self, repo, event_log, test_node):
         dispatched = await self._dispatched(repo, test_node, WorkflowRunTrigger.GMAIL)
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
     async def test_an_outlook_run_dispatches_with_a_public_origin(self, repo, event_log, test_node):
         dispatched = await self._dispatched(repo, test_node, WorkflowRunTrigger.OUTLOOK)
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
     async def test_a_github_run_dispatches_with_a_public_origin(self, repo, event_log, test_node):
         dispatched = await self._dispatched(repo, test_node, WorkflowRunTrigger.GITHUB)
-
         assert dispatched.public_origin is True
 
     @pytest.mark.parametrize(
@@ -1224,7 +1182,6 @@ class TestThePublicOrigin:
         self, repo, event_log, test_node, triggered_by
     ):
         dispatched = await self._dispatched(repo, test_node, triggered_by)
-
         assert dispatched.public_origin is False
 
     @pytest.mark.security
@@ -1242,7 +1199,6 @@ class TestThePublicOrigin:
         dispatched = await self._dispatched(
             repo, test_node, WorkflowRunTrigger.WORKFLOW_CALL, public_origin=True
         )
-
         assert dispatched.public_origin is True
 
     @pytest.mark.security
@@ -1254,7 +1210,6 @@ class TestThePublicOrigin:
         dispatched = await self._dispatched(
             repo, test_node, WorkflowRunTrigger.API, impersonated=stored
         )
-
         assert dispatched.impersonated is stored
 
     async def test_the_dispatcher_reads_no_root_run(self, repo, event_log, test_node):
@@ -1263,7 +1218,6 @@ class TestThePublicOrigin:
         await self._dispatched(
             repo, test_node, WorkflowRunTrigger.WORKFLOW_CALL, public_origin=True
         )
-
         repo.get_run.assert_not_called()
 
 
@@ -1331,7 +1285,6 @@ class TestCallHandler:
 
         patched = definition.__class__(**{**definition.__dict__, "handler": _parking_handler})
         begun = _begun(node, patched)
-
         outcome = await dispatcher.call_handler(begun)
         assert outcome.waiting_agent_run_id == reported
 
@@ -1345,9 +1298,7 @@ class TestCallHandler:
             return Completed[_EchoOutput](output=_EchoOutput(echoed="spent"))
 
         patched = definition.__class__(**{**definition.__dict__, "handler": _spending_handler})
-
         outcome = await dispatcher.call_handler(_begun(node, patched))
-
         assert outcome.cost == Decimal("0.75")
         assert outcome.cost_is_partial is True
 
@@ -1365,9 +1316,7 @@ class TestCallHandler:
             raise RuntimeError("https://api.example.com/?key=sk-secret failed")
 
         patched = definition.__class__(**{**definition.__dict__, "handler": _raising_handler})
-
         outcome = await dispatcher.call_handler(_begun(node, patched))
-
         assert isinstance(outcome.result, Failed)
         assert outcome.result.error.code == "HANDLER_ERROR"
         assert outcome.result.error.retryable is True
@@ -1401,7 +1350,6 @@ class TestSettleCompleted:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1415,14 +1363,12 @@ class TestSettleCompleted:
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
         repo.has_live_outbox.return_value = False
         repo.list_node_run_statuses.return_value = [NodeRunStatus.SUCCEEDED.value]
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="done"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         assert attempt.status == NodeAttemptStatus.COMPLETED.value
         assert node_run.status == NodeRunStatus.SUCCEEDED.value
         assert run.status == WorkflowRunStatus.SUCCEEDED.value
@@ -1489,7 +1435,6 @@ class TestSettleBooksCost:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         with patch.object(
             dispatcher.agent_run_repo,
             "get_run",
@@ -1506,7 +1451,6 @@ class TestSettleBooksCost:
                     result=result, cost=Decimal("0.25"), cost_is_partial=True
                 ),
             )
-
         assert attempt.status == attempt_status.value
         assert (attempt.cost, attempt.cost_is_partial) == (Decimal("0.25"), True)
         assert (run.spent_cost, run.cost_is_partial) == (Decimal("1.25"), True)
@@ -1551,7 +1495,6 @@ class TestSettleBooksCost:
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         await dispatcher.settle(
             object(),
             begun=begun,
@@ -1560,7 +1503,6 @@ class TestSettleBooksCost:
                 cost=Decimal("0.4"),
             ),
         )
-
         assert run.spent_cost == Decimal("0.4")
         repo.settle_attempt.assert_not_called()
 
@@ -1615,7 +1557,6 @@ class TestSettleShortCircuits:
     ):
         with patch(f"{DISPATCHER_PATH}.quick_log.log_completed", new=AsyncMock()) as logged:
             node_run = await self._late_completion(repo, test_node, stands_in="reused")
-
         assert node_run.status == NodeRunStatus.SUCCEEDED.value
         logged.assert_not_awaited()
 
@@ -1625,14 +1566,12 @@ class TestSettleShortCircuits:
         node_run = await self._late_completion(
             repo, test_node, definition=REGISTRY["control.foreach"][1]
         )
-
         assert node_run.status == NodeRunStatus.CANCELLED.value
 
     async def test_a_settle_for_an_attempt_no_longer_in_flight_is_a_no_op(
         self, repo, event_log, test_node
     ):
         """A late result for an attempt `workflow-reconcile` already resolved
-
         (to `uncertain`, or a fresh retry already ran and finished) must not
         overwrite that verdict - `attempt.status` having moved off
         `in_flight` is what says this settle has nothing left to say.
@@ -1651,18 +1590,15 @@ class TestSettleShortCircuits:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="late"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
         repo.settle_attempt.assert_not_called()
         repo.update_node_run.assert_not_called()
@@ -1672,7 +1608,6 @@ class TestSettleShortCircuits:
         self, repo, event_log, test_node
     ):
         """A run `cancel()` already terminated must not be resurrected by a
-
         handler call that was already in flight when it was cancelled - the
         attempt still settles honestly (what happened is worth recording),
         but as a `succeeded` `NodeRun` (its effect is real) with no run-status
@@ -1694,7 +1629,6 @@ class TestSettleShortCircuits:
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
         outbox = _outbox(node_run_id=node_run.id, claimed_by=begun.dispatch_token)
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1703,17 +1637,13 @@ class TestSettleShortCircuits:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="too-late"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
-        # The attempt itself honestly records what happened...
         assert attempt.status == NodeAttemptStatus.COMPLETED.value
-        # ...the step is recorded as it happened, and the run stays cancelled.
         assert node_run.status == NodeRunStatus.SUCCEEDED.value
         assert run.status == WorkflowRunStatus.CANCELLED.value
         repo.mark_outbox_done.assert_awaited_once_with(ANY, outbox=outbox)
@@ -1739,7 +1669,6 @@ class TestSettleShortCircuits:
         self, repo, event_log, test_node, make_result, expected_status
     ):
         """`_terminal_attempt_status` picks the attempt's real outcome even
-
         on the cancelled-run short-circuit - a late `Failed`/`Uncertain`
         result is not misrecorded as `completed` just because the run no
         longer cares which one it was.
@@ -1760,7 +1689,6 @@ class TestSettleShortCircuits:
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
         outbox = _outbox(node_run_id=node_run.id, claimed_by=begun.dispatch_token)
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1769,13 +1697,11 @@ class TestSettleShortCircuits:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=make_result(), waiting_agent_run_id=None),
         )
-
         assert attempt.status == expected_status
         assert node_run.status == NodeRunStatus.CANCELLED.value
 
@@ -1808,21 +1734,18 @@ class TestSettleShortCircuits:
             status=DispatchOutboxStatus.CANCELLED.value,
         )
         repo.settle_attempt.side_effect = _settle_effect
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="too-late"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         repo.mark_outbox_done.assert_not_called()
 
     async def test_a_cancelled_run_settle_with_no_outbox_row_still_settles(
         self, repo, event_log, test_node
     ):
         """The outbox row can already be gone (closed by `cancel()` itself,
-
         or never created) by the time a late result arrives - settling the
         attempt and the node run does not depend on one still existing.
         """
@@ -1841,7 +1764,6 @@ class TestSettleShortCircuits:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1850,14 +1772,12 @@ class TestSettleShortCircuits:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="too-late"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         assert attempt.status == NodeAttemptStatus.COMPLETED.value
         assert node_run.status == NodeRunStatus.SUCCEEDED.value
         repo.mark_outbox_done.assert_not_called()
@@ -1866,7 +1786,6 @@ class TestSettleShortCircuits:
         self, repo, event_log, test_node
     ):
         """A handler that outlives its lease can have its outbox row
-
         reclaimed by another worker's `claim()` before this (stale) call
         ever reaches `settle()` - `attempt.status` is still `in_flight` at
         that point (nobody has resolved it yet), so the earlier staleness
@@ -1890,22 +1809,17 @@ class TestSettleShortCircuits:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-        # Reclaimed: `claimed_by` no longer matches the token this attempt
-        # was dispatched under.
         reclaimed_outbox = _outbox(node_run_id=node_run.id, claimed_by=uuid.uuid4())
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
         repo.get_outbox_for_node_run_for_update.return_value = reclaimed_outbox
-
         result = Completed[_EchoOutput](output=_EchoOutput(echoed="stale"))
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         repo.mark_outbox_done.assert_not_called()
         repo.settle_attempt.assert_not_called()
         repo.update_node_run.assert_not_called()
@@ -1930,7 +1844,6 @@ class TestSettleWaiting:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1942,7 +1855,6 @@ class TestSettleWaiting:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         agent_run_id = uuid.uuid4()
         result = Waiting(reason="approval", resume_token="whatever-the-handler-sent")
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
@@ -1951,12 +1863,9 @@ class TestSettleWaiting:
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=agent_run_id),
         )
-
-        # The attempt itself succeeded - it started a real effect and parked.
         assert attempt.status == NodeAttemptStatus.COMPLETED.value
         assert node_run.status == NodeRunStatus.WAITING.value
         assert node_run.waiting_reason == "approval"
-        # The resume token is a structural invariant: always the node run's own id.
         assert node_run.resume_token == str(node_run.id)
         assert node_run.waiting_agent_run_id == agent_run_id
         assert run.status == WorkflowRunStatus.WAITING_APPROVAL.value
@@ -1977,7 +1886,6 @@ class TestSettleWaiting:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -1989,7 +1897,6 @@ class TestSettleWaiting:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         result = Waiting(reason="retry_backoff", resume_token="x")
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
         await dispatcher.settle(
@@ -1997,11 +1904,8 @@ class TestSettleWaiting:
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
         )
-
         assert run.status == WorkflowRunStatus.WAITING_RETRY.value
         assert node_run.status == NodeRunStatus.WAITING.value
-        # The wake is scheduled: a row due once the backoff has passed, not a
-        # parked node nothing ever looks at again.
         repo.create_outbox.assert_awaited_once()
         assert repo.create_outbox.await_args.kwargs["delay"] > timedelta(0)
 
@@ -2031,7 +1935,6 @@ class TestSettleWaiting:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
         await dispatcher.settle(
             object(),
@@ -2040,7 +1943,6 @@ class TestSettleWaiting:
                 result=Waiting(reason="external_event", resume_token="x")
             ),
         )
-
         assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
         assert run.status == WorkflowRunStatus.NEEDS_ATTENTION.value
         repo.create_outbox.assert_not_called()
@@ -2053,7 +1955,6 @@ class TestSettleWaiting:
         self, repo, event_log, test_node, asks_a_person
     ):
         """The durability contract an approval wait depends on: a handler
-
         declaring `Waiting(reason="approval")` must also call
         `context.report_waiting_agent_run`, or have written a pending
         `workflow_approvals` row - without either to watch, neither the
@@ -2076,7 +1977,6 @@ class TestSettleWaiting:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -2088,7 +1988,6 @@ class TestSettleWaiting:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         result = Waiting(reason="approval", resume_token="whatever-the-handler-sent")
         with patch(
             f"{DISPATCHER_PATH}.workflow_approval_repo.has_pending",
@@ -2100,16 +1999,11 @@ class TestSettleWaiting:
                 begun=begun,
                 outcome=dispatcher.HandlerOutcome(result=result, waiting_agent_run_id=None),
             )
-
-        # The attempt still records what genuinely happened...
         assert attempt.status == NodeAttemptStatus.COMPLETED.value
         if asks_a_person:
-            # A `human.approval` step's pending request is what wakes it.
             assert node_run.status == NodeRunStatus.WAITING.value
             assert run.status == WorkflowRunStatus.WAITING_APPROVAL.value
             return
-        # ...but the node run is not left parked as an unreachable
-        # `waiting_approval` - it is escalated, not silently stranded.
         assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
         assert run.status == WorkflowRunStatus.NEEDS_ATTENTION.value
 
@@ -2137,7 +2031,6 @@ class TestSettleFailed:
             workflow_run_id=run.id,
             attempt_no=1,
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -2149,7 +2042,6 @@ class TestSettleFailed:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         error = WorkflowError(code="TRANSIENT", message="try again", retryable=True)
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
         await dispatcher.settle(
@@ -2159,7 +2051,6 @@ class TestSettleFailed:
                 result=Failed(error=error), waiting_agent_run_id=None
             ),
         )
-
         assert node_run.status == NodeRunStatus.WAITING.value
         assert node_run.waiting_reason == WaitingReason.RETRY_BACKOFF.value
         assert run.status == WorkflowRunStatus.WAITING_RETRY.value
@@ -2181,7 +2072,6 @@ class TestSettleFailed:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -2193,7 +2083,6 @@ class TestSettleFailed:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         error = WorkflowError(code="BAD_INPUT", message="nope", retryable=False)
         await dispatcher.settle(
             object(),
@@ -2202,7 +2091,6 @@ class TestSettleFailed:
                 result=Failed(error=error), waiting_agent_run_id=None
             ),
         )
-
         assert node_run.status == NodeRunStatus.FAILED.value
         assert run.status == WorkflowRunStatus.FAILED.value
         assert run.error["code"] == "BAD_INPUT"
@@ -2235,7 +2123,6 @@ class TestSettleFailed:
             workflow_run_id=run.id,
             attempt_no=app_settings.WORKFLOW_RETRY_CEILING,
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -2248,7 +2135,6 @@ class TestSettleFailed:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         error = WorkflowError(code="TRANSIENT", message="try again", retryable=True)
         await dispatcher.settle(
             object(),
@@ -2257,7 +2143,6 @@ class TestSettleFailed:
                 result=Failed(error=error), waiting_agent_run_id=None
             ),
         )
-
         assert node_run.status == NodeRunStatus.FAILED.value
         assert run.status == WorkflowRunStatus.FAILED.value
 
@@ -2276,7 +2161,6 @@ class TestSettleUncertain:
         begun = _begun(
             node, definition, attempt_id=attempt.id, node_run_id=node_run.id, workflow_run_id=run.id
         )
-
         repo.get_run_by_id_for_update.return_value = run
         repo.get_node_run_by_id_for_update.return_value = node_run
         repo.get_attempt.return_value = attempt
@@ -2288,14 +2172,12 @@ class TestSettleUncertain:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
         await dispatcher.settle(
             object(),
             begun=begun,
             outcome=dispatcher.HandlerOutcome(result=Uncertain(detail="timed out mid-call")),
         )
-
         assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
         assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
         assert run.status == WorkflowRunStatus.NEEDS_ATTENTION.value
@@ -2306,7 +2188,7 @@ class _FakeNestedTxn:
         return self
 
     async def __aexit__(self, exc_type, exc, tb):
-        return False  # never swallow - the caller's own try/except decides
+        return False
 
 
 def _nested_txn_db() -> MagicMock:
@@ -2337,7 +2219,7 @@ class TestAdvance:
 
         async def _by_identity(_db, *, workflow_run_id, node_instance_id, scope_path):
             if node_instance_id == target.id:
-                return None  # not created yet
+                return None
             return _node_run(
                 workflow_run_id=run.id,
                 node_instance_id=source.id,
@@ -2347,17 +2229,13 @@ class TestAdvance:
         repo.get_node_run_by_identity.side_effect = _by_identity
         created = _node_run(workflow_run_id=run.id, node_instance_id=target.id)
         repo.create_node_run.return_value = created
-
         ready = await dispatcher._advance(
             _nested_txn_db(), run=run, completed_node_instance_id=source.id, scope_path=[]
         )
-
         repo.create_node_run.assert_awaited_once()
         assert repo.create_node_run.await_args.kwargs["node_instance_id"] == target.id
         repo.create_outbox.assert_awaited_once()
         assert repo.create_outbox.await_args.kwargs["node_run_id"] == created.id
-        # Its job is queued with the row, in the settling transaction - without
-        # it, every node past the first would wait for the poll backstop.
         assert ready == [(run.id, created.id)]
 
     async def test_a_downstream_node_with_an_undone_predecessor_is_not_dispatched(
@@ -2403,11 +2281,9 @@ class TestAdvance:
             return None
 
         repo.get_node_run_by_identity.side_effect = _by_identity
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=source_a.id, scope_path=[]
         )
-
         repo.create_node_run.assert_not_called()
 
     async def test_a_node_reached_from_two_completed_predecessors_dispatches_once(
@@ -2454,11 +2330,9 @@ class TestAdvance:
         repo.create_node_run.return_value = _node_run(
             workflow_run_id=run.id, node_instance_id=target.id
         )
-
         await dispatcher._advance(
             _nested_txn_db(), run=run, completed_node_instance_id=source_a.id, scope_path=[]
         )
-
         repo.create_node_run.assert_awaited_once()
 
     async def test_a_sibling_race_losing_the_unique_index_is_swallowed(self, repo, test_node):
@@ -2491,11 +2365,9 @@ class TestAdvance:
 
         repo.get_node_run_by_identity.side_effect = _by_identity
         repo.create_node_run.side_effect = IntegrityError("insert", {}, Exception("dup"))
-
         await dispatcher._advance(
             _nested_txn_db(), run=run, completed_node_instance_id=source.id, scope_path=[]
         )
-
         repo.create_outbox.assert_not_called()
 
     async def test_no_downstream_and_no_live_outbox_succeeds_the_run(
@@ -2511,20 +2383,13 @@ class TestAdvance:
         repo.has_live_outbox.return_value = False
         repo.list_node_run_statuses.return_value = [NodeRunStatus.SUCCEEDED.value]
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=node.id, scope_path=[]
         )
-
         assert run.status == WorkflowRunStatus.SUCCEEDED.value
 
     @pytest.mark.parametrize(
-        "statuses",
-        [
-            [NodeRunStatus.SUCCEEDED.value, NodeRunStatus.WAITING.value],
-            # A node of the graph that has no node run yet.
-            [],
-        ],
+        "statuses", [[NodeRunStatus.SUCCEEDED.value, NodeRunStatus.WAITING.value], []]
     )
     async def test_a_run_with_a_node_not_yet_finished_is_not_succeeded(
         self, repo, event_log, test_node, statuses
@@ -2538,11 +2403,9 @@ class TestAdvance:
         )
         repo.has_live_outbox.return_value = False
         repo.list_node_run_statuses.return_value = statuses
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=node.id, scope_path=[]
         )
-
         assert run.status == WorkflowRunStatus.RUNNING.value
 
     async def test_no_downstream_but_a_live_outbox_remains_leaves_the_run_alone(
@@ -2556,11 +2419,9 @@ class TestAdvance:
             draft_graph_snapshot=graph.model_dump(mode="json"),
         )
         repo.has_live_outbox.return_value = True
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=node.id, scope_path=[]
         )
-
         repo.update_run.assert_not_called()
 
 
@@ -2649,7 +2510,6 @@ class TestResolveOrphanedAttempt:
         attempt = _attempt(node_run_id=node_run.id, retry_guarantee=RetryGuarantee.IDEMPOTENT.value)
         outbox = _outbox(node_run_id=node_run.id)
         repo.settle_attempt.side_effect = _settle_effect
-
         with patch(
             f"{DISPATCHER_PATH}.resolve_graph",
             new=AsyncMock(side_effect=WorkflowGraphUnresolvableError(run_id=run.id)),
@@ -2657,7 +2517,6 @@ class TestResolveOrphanedAttempt:
             await dispatcher.resolve_orphaned_attempt(
                 object(), run=run, node_run=node_run, attempt=attempt, outbox=outbox
             )
-
         assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
         repo.mark_outbox_done.assert_awaited_once()
         repo.create_outbox.assert_awaited_once()
@@ -2676,12 +2535,10 @@ class TestResolveOrphanedAttempt:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         repo.list_live_node_states.side_effect = _live_states_of(node_run)
         await dispatcher.resolve_orphaned_attempt(
             object(), run=run, node_run=node_run, attempt=attempt, outbox=None
         )
-
         assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
         assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
         assert run.status == WorkflowRunStatus.NEEDS_ATTENTION.value
@@ -2696,11 +2553,9 @@ class TestResolveOrphanedAttempt:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         await dispatcher.resolve_orphaned_attempt(
             object(), run=run, node_run=node_run, attempt=attempt, outbox=None
         )
-
         assert node_run.status == NodeRunStatus.NEEDS_ATTENTION.value
         repo.create_outbox.assert_not_called()
 
@@ -2708,7 +2563,6 @@ class TestResolveOrphanedAttempt:
         self, repo, event_log
     ):
         """`begin_attempt`'s own inline call never reaches this with a
-
         terminal run (it refuses one earlier). The reconciler's sweep has no
         such prior check - `cancel()` leaves a `running` `NodeRun` exactly as
         it was - so a run cancelled while this attempt was already stranded
@@ -2727,11 +2581,9 @@ class TestResolveOrphanedAttempt:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         await dispatcher.resolve_orphaned_attempt(
             object(), run=run, node_run=node_run, attempt=attempt, outbox=None
         )
-
         assert attempt.status == NodeAttemptStatus.UNCERTAIN.value
         assert node_run.status == NodeRunStatus.CANCELLED.value
         assert run.status == WorkflowRunStatus.CANCELLED.value
@@ -2815,9 +2667,7 @@ class TestFieldOwnerMore:
 class TestResolveSourceUnknown:
     def test_an_unrecognised_source_type_raises(self):
         with pytest.raises(TypeError):
-            # Deliberately not a `BindingSource`: the defensive branch for a
-            # variant added to the union without a case here.
-            dispatcher._resolve_source(object(), {})  # type: ignore[arg-type]
+            dispatcher._resolve_source(object(), {})
 
 
 class TestResolveIOMore:
@@ -2834,9 +2684,6 @@ class TestResolveIOMore:
         assert config_obj.message == "keep"
 
     def test_a_binding_targeting_neither_schema_is_skipped(self, test_node: str):
-        # Defensive: rule 9 (`_binding_target_field_problems`) already refuses
-        # this at publish time, so a real dispatch never sees it - covered
-        # here only to prove the loop does not raise on it.
         definition = REGISTRY[test_node][1]
         node = _node_instance(test_node, config={"message": "kept"})
         stray = Binding(
@@ -2909,7 +2756,7 @@ class TestCompletedOutputsMore:
 class TestAdvanceMoreBranches:
     async def test_a_dangling_edge_target_is_skipped(self, repo, test_node):
         source = _node_instance(test_node)
-        graph = _graph(source)  # only one real node
+        graph = _graph(source)
         dangling_edge = Edge(
             id=uuid.uuid4(),
             source_node_id=source.id,
@@ -2923,11 +2770,9 @@ class TestAdvanceMoreBranches:
             workflow_version_id=None,
             draft_graph_snapshot=graph_with_dangling_edge.model_dump(mode="json"),
         )
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=source.id, scope_path=[]
         )
-
         repo.create_node_run.assert_not_called()
 
     async def test_a_target_that_already_has_a_node_run_is_not_recreated(self, repo, test_node):
@@ -2946,15 +2791,12 @@ class TestAdvanceMoreBranches:
             workflow_version_id=None,
             draft_graph_snapshot=graph.model_dump(mode="json"),
         )
-
         repo.get_node_run_by_identity.return_value = _node_run(
             workflow_run_id=run.id, node_instance_id=target.id
         )
-
         await dispatcher._advance(
             object(), run=run, completed_node_instance_id=source.id, scope_path=[]
         )
-
         repo.create_node_run.assert_not_called()
 
 
@@ -2990,9 +2832,7 @@ class TestArrivedOutput:
         )
         run = _run()
         decided = _node_run(
-            workflow_run_id=run.id,
-            node_instance_id=decide.id,
-            status=NodeRunStatus.SUCCEEDED.value,
+            workflow_run_id=run.id, node_instance_id=decide.id, status=NodeRunStatus.SUCCEEDED.value
         )
         stored = _attempt(
             node_run_id=decided.id,
@@ -3010,8 +2850,6 @@ class TestArrivedOutput:
             ),
         ):
             arrived = await self._state(graph, run).arrived_output(merge.id)
-
-        # One edge is live (`false`) and the other is not, so exactly one output arrives.
         assert arrived == {"branch": "false", "value": 3}
 
     async def test_a_predecessor_that_has_not_succeeded_carries_nothing(self):
@@ -3080,7 +2918,7 @@ class TestLoopsWithoutADatabase:
                 edge("routed", "yield"),
             ),
         )
-        return dispatcher.derive_scopes(graph), nodes
+        return (dispatcher.derive_scopes(graph), nodes)
 
     async def test_ending_a_run_ends_the_loops_still_running_around_it(self, repo, event_log):
         run = _run()
@@ -3091,7 +2929,6 @@ class TestLoopsWithoutADatabase:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         await dispatcher._fail_node_and_run(
             object(),
             run=run,
@@ -3099,7 +2936,6 @@ class TestLoopsWithoutADatabase:
             error=WorkflowError(code="X", message="x"),
             now=datetime.now(UTC),
         )
-
         assert failing.status == NodeRunStatus.FAILED.value
         assert loop.status == NodeRunStatus.CANCELLED.value
         assert run.status == WorkflowRunStatus.FAILED.value
@@ -3148,9 +2984,7 @@ class TestLoopsWithoutADatabase:
             ),
         )
         repo.get_latest_attempt.return_value = MagicMock(result={"output": {"a": 1}})
-
         arrived = await state.arrived_by_wire(join.id)
-
         assert [(edge.source_node_id, carried) for edge, carried in arrived] == [
             (live.id, {"a": 1})
         ]
@@ -3176,11 +3010,9 @@ class TestLoopsWithoutADatabase:
             node_run, update_data
         )
         repo.update_run.side_effect = lambda _db, *, run, update_data: _apply(run, update_data)
-
         ready = await dispatcher._start_iteration(
             object(), run=run, graph=graph, loop_run=loop_run, index=1, items=[1, 2]
         )
-
         assert ready == []
         assert run.error is not None and run.error["code"] == "NODE_RUN_LIMIT"
         assert run.error["bypassable"] is False
@@ -3209,7 +3041,6 @@ class TestLoopsWithoutADatabase:
             row("yield", 0, "succeeded"),
             row("plain", 1, "failed"),
             row("routed", 2, "failed"),
-            # A nested loop's own iteration: not one of this loop's.
             row("yield", 1, "succeeded", deeper=[{"loop_node_id": "x", "index": 0}]),
         ]
         stored = {
@@ -3228,10 +3059,8 @@ class TestLoopsWithoutADatabase:
         repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
             node_run, update_data
         )
-
         with patch(f"{DISPATCHER_PATH}._advance", new=AsyncMock(return_value=[])) as advance:
             await dispatcher._close_loop(object(), run=run, graph=graph, loop_run=loop_run, count=3)
-
         assert repo.create_attempt.await_args.kwargs["attempt_no"] == 2
         assert repo.settle_attempt.await_args.kwargs["result"] == {
             "status": "completed",
@@ -3254,9 +3083,7 @@ async def test_a_successful_retry_step_with_lost_output_is_never_silently_reexec
     run = _run(retry_of_run_id=original_run_id)
     step = _node_run(workflow_run_id=run.id, node_instance_id=uuid.uuid4())
     original = _node_run(
-        workflow_run_id=original_run_id,
-        node_instance_id=step.node_instance_id,
-        status="succeeded",
+        workflow_run_id=original_run_id, node_instance_id=step.node_instance_id, status="succeeded"
     )
     repo.get_node_run_by_identity.return_value = original
     repo.get_latest_attempt.return_value = _attempt(

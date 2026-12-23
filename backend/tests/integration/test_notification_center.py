@@ -16,7 +16,6 @@ import pytest
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.announcement import Announcement
@@ -29,6 +28,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import notification as notification_repo
 from app.services import notification_center
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notification_center import (
     APPROVABLE_BY,
     APPROVABLE_CALLS,
@@ -76,9 +76,17 @@ async def _member(db, org: Organization, *, role: str) -> User:
     return user
 
 
-def _ctx(user: User, org: Organization, *, role: str) -> AuthContext:
-    return AuthContext(
-        user_id=user.id, organization_id=org.id, role=role, is_app_admin=user.is_app_admin
+def _ctx(user: User, org: Organization, *, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=user.is_app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -1071,8 +1079,16 @@ class TestReadGateOrgAdminOrAppAdmin:
             organization_id=None,
         )
 
-        admin_ctx = AuthContext(
-            user_id=app_admin.id, organization_id=org.id, role="member", is_app_admin=True
+        admin_ctx = Principal(
+            user_id=app_admin.id,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         admin_rows, _, _ = await service.list_inbox(admin_ctx, after=None, limit=10)
         assert len(admin_rows) == 1
@@ -1096,8 +1112,16 @@ class TestReadGateAppAdmin:
             occurrence_id="settings-1",
             summary="Deployment settings changed",
         )
-        admin_ctx = AuthContext(
-            user_id=app_admin.id, organization_id=org.id, role="member", is_app_admin=True
+        admin_ctx = Principal(
+            user_id=app_admin.id,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         rows, _, _ = await service.list_inbox(admin_ctx, after=None, limit=10)
         assert len(rows) == 1
@@ -1127,8 +1151,16 @@ class TestReadGateAppAdmin:
             summary="Agent exceeded its budget",
             organization_id=org.id,
         )
-        admin_ctx = AuthContext(
-            user_id=app_admin.id, organization_id=elsewhere.id, role="member", is_app_admin=True
+        admin_ctx = Principal(
+            user_id=app_admin.id,
+            organization_id=elsewhere.id,
+            active_member_role="member",
+            account_is_app_admin=True,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         rows, _, _ = await service.list_inbox(admin_ctx, after=None, limit=10)
@@ -1151,8 +1183,16 @@ class TestReadGateAppAdmin:
             summary="Agent exceeded its budget",
             organization_id=org.id,
         )
-        ctx = AuthContext(
-            user_id=recipient.id, organization_id=elsewhere.id, role="member", is_app_admin=False
+        ctx = Principal(
+            user_id=recipient.id,
+            organization_id=elsewhere.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         rows, _, _ = await service.list_inbox(ctx, after=None, limit=10)
@@ -1334,11 +1374,16 @@ class TestReadGateCollectionsView:
         )
 
         rows, _, _ = await service.list_inbox(
-            AuthContext(
+            Principal(
                 user_id=app_admin.id,
                 organization_id=elsewhere.id,
-                role="member",
-                is_app_admin=True,
+                active_member_role="member",
+                account_is_app_admin=True,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             ),
             after=None,
             limit=10,
@@ -2579,7 +2624,17 @@ class TestRequireCaller:
 
         owner = await _user(db)
         org = await _org(db, owner)
-        anonymous = AuthContext(user_id=None, organization_id=org.id, role="member")
+        anonymous = Principal(
+            user_id=None,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         service = NotificationCenterService(db)
         with pytest.raises(AuthorizationError):
             await service.unread_count(anonymous)

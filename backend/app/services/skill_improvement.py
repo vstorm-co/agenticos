@@ -53,7 +53,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import field_details, refused_field
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.skill_files import same_skill_metadata
 from app.db.models.authoring import (
     AuthoringKind,
@@ -158,6 +158,7 @@ from app.services.authz import (
     PrincipalService,
     SkillTarget,
 )
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.dataset import redact_credentials
 from app.services.improvement_data import quotes_a_question
@@ -447,7 +448,7 @@ class SkillImprovementService:
         self.search = SkillSearchService(db)
 
     async def estimate(
-        self, ctx: AuthContext, skill_id: UUID, target: SkillImprovementTarget
+        self, ctx: Principal, skill_id: UUID, target: SkillImprovementTarget
     ) -> SkillImprovementEstimate:
         """What a session on the line would read and cost before it first waits for a person.
 
@@ -458,7 +459,7 @@ class SkillImprovementService:
         return estimate
 
     async def _estimate(
-        self, ctx: AuthContext, skill_id: UUID, target: SkillImprovementTarget
+        self, ctx: Principal, skill_id: UUID, target: SkillImprovementTarget
     ) -> tuple[SkillImprovementEstimate, SkillSeed | None, SearchAgentOption | None]:
         self._require_runs_view(ctx)
         await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
@@ -546,7 +547,7 @@ class SkillImprovementService:
         return estimate, seed, chosen
 
     async def start(
-        self, ctx: AuthContext, skill_id: UUID, data: SkillImprovementStart
+        self, ctx: Principal, skill_id: UUID, data: SkillImprovementStart
     ) -> SkillImprovementRead:
         """Queue a session on the line.
 
@@ -645,7 +646,7 @@ class SkillImprovementService:
         return await self._read(ctx, run, line)
 
     async def _check_search(
-        self, ctx: AuthContext, data: SkillImprovementStart, searched: SearchAgentOption | None
+        self, ctx: Principal, data: SkillImprovementStart, searched: SearchAgentOption | None
     ) -> None:
         """Refuse a search no agent of the line can answer, or one the limit or the chosen
         grading model cannot carry."""
@@ -681,7 +682,7 @@ class SkillImprovementService:
             await check_grading_model(self.db, chosen, organization_id=ctx.organization_id)
 
     async def estimate_merge(
-        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID, purpose: Purpose
+        self, ctx: Principal, skill_id: UUID, fork_id: UUID, purpose: Purpose
     ) -> SkillMergeEstimate:
         """What catching a fork up with main, or moving it to main, would merge and cost
         before the merge waits at Changes.
@@ -697,7 +698,7 @@ class SkillImprovementService:
 
     async def start_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         fork_id: UUID,
         purpose: Purpose,
@@ -768,7 +769,7 @@ class SkillImprovementService:
         await self._queue(run)
         return await self._read(ctx, run, target)
 
-    async def _require_helper(self, ctx: AuthContext, agent_id: UUID) -> None:
+    async def _require_helper(self, ctx: Principal, agent_id: UUID) -> None:
         """Refuse a helper the caller may not see, or of another organization, as missing;
         whether it is an improver that can run is the authoring service's to say."""
         helper = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
@@ -776,7 +777,7 @@ class SkillImprovementService:
             helper is None
             or not (
                 await AuthorizationService(self.db).authorize(
-                    PrincipalService.context_facts(ctx),
+                    ctx,
                     Action.AGENTS_VIEW,
                     AgentTarget(agent_id=helper.id, row=helper),
                 )
@@ -785,7 +786,7 @@ class SkillImprovementService:
             raise NotFoundError(message="No such helper", details={"improver_agent_id": agent_id})
 
     async def _merge_estimate(
-        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID, purpose: Purpose
+        self, ctx: Principal, skill_id: UUID, fork_id: UUID, purpose: Purpose
     ) -> tuple[SkillMergeEstimate, SessionLine, SessionLine, MergeSides]:
         """The estimate, the fork merged from, the line the merge becomes a version of, and
         the merge the estimate priced."""
@@ -824,7 +825,7 @@ class SkillImprovementService:
 
     async def list_for_skill(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         fork_id: UUID | None,
@@ -858,13 +859,13 @@ class SkillImprovementService:
             reads.append(await self._read(ctx, row, line, people=people, line_agents=counted))
         return reads
 
-    async def read(self, ctx: AuthContext, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
+    async def read(self, ctx: Principal, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
         self._require_runs_view(ctx)
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         run = await self._row(ctx, skill, run_id)
         return await self._read(ctx, run, await self._line_of(skill, run))
 
-    async def awaiting(self, ctx: AuthContext) -> list[SkillImprovementAwaiting]:
+    async def awaiting(self, ctx: Principal) -> list[SkillImprovementAwaiting]:
         """Sessions waiting for a person - at a stop, or with a result - on skills the caller
         may read."""
         self._require_runs_view(ctx)
@@ -891,7 +892,7 @@ class SkillImprovementService:
                         skill
                         if (
                             await AuthorizationService(self.db).authorize(
-                                PrincipalService.context_facts(ctx),
+                                ctx,
                                 Action.SKILLS_VIEW,
                                 SkillTarget(skill_id=skill.id, row=skill),
                             )
@@ -919,7 +920,7 @@ class SkillImprovementService:
         return awaiting
 
     async def problems(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID
+        self, ctx: Principal, skill_id: UUID, run_id: UUID
     ) -> SkillImprovementProblems:
         """Understand: the problems the bad answers show, with the agents each occurred in."""
         self._require_runs_view(ctx)
@@ -943,7 +944,7 @@ class SkillImprovementService:
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, list(agents.values())
+            ctx, Action.AGENTS_VIEW, list(agents.values())
         )
         shown = await self._without_eval_answers(
             ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
@@ -988,7 +989,7 @@ class SkillImprovementService:
         )
 
     async def changes(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, *, attempt: int | None = None
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, *, attempt: int | None = None
     ) -> list[HunkRead]:
         """The edits an attempt proposed - the current one by default - and whether each still
         finds its passage in the line's base text."""
@@ -1016,7 +1017,7 @@ class SkillImprovementService:
         return [self._hunk(hunk, base, shown) for hunk in hunks]
 
     async def edit_change(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, hunk_id: UUID, data: ChangeEdit
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, hunk_id: UUID, data: ChangeEdit
     ) -> HunkRead:
         """Reword one proposed edit while the session waits at Changes; the check measures it."""
         line, run, iteration = await self._at_changes(ctx, skill_id, run_id)
@@ -1036,7 +1037,7 @@ class SkillImprovementService:
         return self._hunk(hunk, await self.base_of(run), shown)
 
     async def choose_changes(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: ImprovementSelection
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: ImprovementSelection
     ) -> SkillImprovementRead:
         """Choose which of the attempt's kept edits its check measures."""
         line, run, iteration = await self._at_changes(ctx, skill_id, run_id)
@@ -1057,7 +1058,7 @@ class SkillImprovementService:
         return await self._read(ctx, run, line)
 
     async def estimate_continuation(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SkillContinue
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SkillContinue
     ) -> SkillContinuationEstimate:
         """The price of the step a person may take now: a proposal after Understand, the
         check of the chosen changes after Changes, or Try again after a stop or a result."""
@@ -1070,7 +1071,7 @@ class SkillImprovementService:
         return quote
 
     async def continue_run(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, consent: SkillContinuationConsent
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, consent: SkillContinuationConsent
     ) -> SkillImprovementRead:
         """Take the next step, or try again with a note, at the price a person agreed to.
 
@@ -1186,7 +1187,7 @@ class SkillImprovementService:
         return await self._read(ctx, run, line)
 
     async def apply(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SkillImprovementApply
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SkillImprovementApply
     ) -> SkillImprovementApplied:
         """Make the checked text the line's newest version, keeping the agents it made worse
         on theirs with `pin_worse`; the session is accepted in the same transaction.
@@ -1242,7 +1243,7 @@ class SkillImprovementService:
         )
 
     async def return_to_main(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SkillImprovementReturn
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SkillImprovementReturn
     ) -> SkillImprovementReturned:
         """Move a caught-up fork's agents back to main, as its check of main alone allowed;
         the session is accepted, and the fork archived once nobody reads it.
@@ -1305,7 +1306,7 @@ class SkillImprovementService:
 
     async def _catch_up(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         run: SkillImprovementRun,
         check_id: UUID,
@@ -1351,7 +1352,7 @@ class SkillImprovementService:
         )
 
     async def fork(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SkillImprovementFork
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SkillImprovementFork
     ) -> SkillImprovementForked:
         """Make the checked text a fork for the agents the person picked, by default the ones it
         helped; main stays as it is."""
@@ -1390,7 +1391,7 @@ class SkillImprovementService:
         )
 
     async def estimate_recheck(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SkillContinue
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SkillContinue
     ) -> SkillContinuationEstimate:
         """The price of checking the result's changes again, on the line as it is now."""
         line, run = await self._editable_row(ctx, skill_id, run_id)
@@ -1399,7 +1400,7 @@ class SkillImprovementService:
         )
 
     async def recheck(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, consent: SkillContinuationConsent
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, consent: SkillContinuationConsent
     ) -> SkillImprovementRead:
         """Check the result's chosen changes again, on the line's current version.
 
@@ -1470,7 +1471,7 @@ class SkillImprovementService:
 
     async def _recheck_quote(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         run: SkillImprovementRun,
         mode: CheckMode | None,
@@ -1515,7 +1516,7 @@ class SkillImprovementService:
             check_estimate=check,
         )
 
-    async def retry(self, ctx: AuthContext, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
+    async def retry(self, ctx: Principal, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
         """Run a failed step again, within the session's spending limit.
 
         A failed check is checked again on the same edits; no new proposal is paid for.
@@ -1552,7 +1553,7 @@ class SkillImprovementService:
         await self._move(run, rules.Transition(Status.RUNNING, stage), actor_user_id=ctx.subject_id)
         return await self._read(ctx, run, line)
 
-    async def cancel(self, ctx: AuthContext, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
+    async def cancel(self, ctx: Principal, skill_id: UUID, run_id: UUID) -> SkillImprovementRead:
         """Stop the session where it is: its unfinished analysis or proposal stops, its check
         is stopped or set aside, and what it already checked stays readable.
 
@@ -1575,7 +1576,7 @@ class SkillImprovementService:
         return await self._read(ctx, run, line)
 
     async def discard(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: ImprovementDiscard
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: ImprovementDiscard
     ) -> SkillImprovementRead:
         """End the session without applying anything: its creator or an organization admin."""
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
@@ -1599,7 +1600,7 @@ class SkillImprovementService:
         return await self._read(ctx, run, line)
 
     async def _retry_check(
-        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine
+        self, ctx: Principal, run: SkillImprovementRun, line: SessionLine
     ) -> None:
         if run.purpose != Purpose.IMPROVE.value:
             await self._retry_merge_checks(ctx, run, line)
@@ -1636,7 +1637,7 @@ class SkillImprovementService:
         await self._start_check(ctx, run, line, CheckMode(quote.mode))
 
     async def _retry_merge_checks(
-        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine
+        self, ctx: Principal, run: SkillImprovementRun, line: SessionLine
     ) -> None:
         """Check the merge again as it was checked; main alone again only if it did not
         finish with a verdict, which stands otherwise."""
@@ -1821,11 +1822,12 @@ class SkillImprovementService:
             return
         stage = None if run.stage is None else Stage(run.stage)
         try:
-            ctx = await PrincipalService(self.db).for_job(
+            principal = await PrincipalService(self.db).for_job(
                 organization_id=organization_id,
                 user_id=run.actor_user_id or run.created_by_user_id,
                 api_key_id=run.actor_api_key_id if run.actor_user_id else run.created_by_api_key_id,
             )
+            ctx = principal
         except AuthenticationError:
             ctx = None
         if ctx is None:
@@ -1838,7 +1840,7 @@ class SkillImprovementService:
         standing = SkillStanding(
             edits_skill=(
                 await AuthorizationService(self.db).authorize(
-                    PrincipalService.context_facts(ctx),
+                    ctx,
                     Action.SKILLS_EDIT,
                     SkillTarget(skill_id=line.skill.id, row=line.skill),
                 )
@@ -1876,7 +1878,7 @@ class SkillImprovementService:
             )
 
     async def _step(
-        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine, stage: Stage | None
+        self, ctx: Principal, run: SkillImprovementRun, line: SessionLine, stage: Stage | None
     ) -> None:
         """Take the session's next step.
 
@@ -1899,7 +1901,7 @@ class SkillImprovementService:
         else:
             await self._judge(run)
 
-    async def _analyze(self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine) -> None:
+    async def _analyze(self, ctx: Principal, run: SkillImprovementRun, line: SessionLine) -> None:
         pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
         if not pack.runs:
             await self._move(
@@ -1957,7 +1959,7 @@ class SkillImprovementService:
 
     async def _advance_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         stage: Stage | None,
@@ -1975,7 +1977,7 @@ class SkillImprovementService:
             await self._judge(run)
 
     async def _propose_merge(
-        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine
+        self, ctx: Principal, run: SkillImprovementRun, line: SessionLine
     ) -> None:
         """Ask for a text for each conflict, once, then stop at Changes. Without the budget
         for it, or once the request failed, the conflicts wait for a person."""
@@ -2063,7 +2065,7 @@ class SkillImprovementService:
             self.db, iteration.main_alone_check_id, organization_id=run.organization_id, lock=lock
         )
 
-    async def _propose(self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine) -> None:
+    async def _propose(self, ctx: Principal, run: SkillImprovementRun, line: SessionLine) -> None:
         iteration = await self._iteration(run)
         if iteration.authoring_request_id is None:
             pack = await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
@@ -2111,7 +2113,7 @@ class SkillImprovementService:
         await self._move(run, moved)
 
     async def _search_step(
-        self, ctx: AuthContext, run: SkillImprovementRun, line: SessionLine
+        self, ctx: Principal, run: SkillImprovementRun, line: SessionLine
     ) -> None:
         """Begin the attempt's search, keep a unit of it queued, or hand on what it found.
 
@@ -2173,7 +2175,7 @@ class SkillImprovementService:
         await self._move(run, rules.Transition(Status.RUNNING, Stage.FILTERING))
 
     async def choose_variant(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, data: SearchChoice
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, data: SearchChoice
     ) -> SkillImprovementRead:
         """Bring another of the search's best variants to Changes, while the attempt waits
         there and before its check. Free: nothing is answered or graded.
@@ -2225,7 +2227,7 @@ class SkillImprovementService:
         await self._move(run, rules.Transition(Status.RUNNING, Stage.FILTERING))
         return await self._read(ctx, run, line)
 
-    async def _filter(self, ctx: AuthContext, run: SkillImprovementRun) -> None:
+    async def _filter(self, ctx: Principal, run: SkillImprovementRun) -> None:
         iteration = await self._iteration(run)
         assert iteration.batch_id is not None, "an attempt reaches filtering with its batch"
         hunks = await authoring_repo.list_hunks(
@@ -2246,7 +2248,7 @@ class SkillImprovementService:
 
     async def _start_check(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         mode: CheckMode | None,
@@ -2274,7 +2276,7 @@ class SkillImprovementService:
 
     async def _check_start(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         iteration: SkillImprovementIteration,
@@ -2336,7 +2338,7 @@ class SkillImprovementService:
         return list(found)
 
     async def _require_text(
-        self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
+        self, ctx: Principal, skill: Skill, iteration: SkillImprovementIteration
     ) -> None:
         """Refuse a caller who may not read the attempt's text: seeing, checking or applying a
         text are one right.
@@ -2470,7 +2472,7 @@ class SkillImprovementService:
                 self.db, iteration=iteration, values={"cost_usd": iteration.cost_usd + cost}
             )
 
-    async def _discard_checks(self, ctx: AuthContext, run: SkillImprovementRun) -> None:
+    async def _discard_checks(self, ctx: Principal, run: SkillImprovementRun) -> None:
         """Set aside what the attempt's checks found, so nobody decides on them outside it."""
         for check in (await self._check(run), await self._main_alone_check(run)):
             if check is not None and check.status == CheckStatus.DONE.value:
@@ -2499,7 +2501,7 @@ class SkillImprovementService:
             )
 
     async def _measured_questions(
-        self, ctx: AuthContext, line: SessionLine, run: SkillImprovementRun
+        self, ctx: Principal, line: SessionLine, run: SkillImprovementRun
     ) -> list[str]:
         """The questions the next check may grade that the caller may read.
 
@@ -2520,7 +2522,7 @@ class SkillImprovementService:
                 if item.skill_id is None
             )
         readable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.DATASETS_VIEW, candidates
+            ctx, Action.DATASETS_VIEW, candidates
         )
         sets = [
             (item.id, item.latest_version, item.skill_id is not None)
@@ -2587,7 +2589,7 @@ class SkillImprovementService:
 
     async def _decide(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         outcome: SkillImprovementOutcome,
         version_id: UUID | None,
@@ -2602,7 +2604,7 @@ class SkillImprovementService:
         )
 
     async def _remeasure(
-        self, ctx: AuthContext, run: SkillImprovementRun, iteration: SkillImprovementIteration
+        self, ctx: Principal, run: SkillImprovementRun, iteration: SkillImprovementIteration
     ) -> None:
         """Record the hash and the description flag of what the attempt's check will measure."""
         chosen = await self._chosen(ctx, iteration)
@@ -2619,7 +2621,7 @@ class SkillImprovementService:
         )
 
     async def _chosen(
-        self, ctx: AuthContext, iteration: SkillImprovementIteration
+        self, ctx: Principal, iteration: SkillImprovementIteration
     ) -> list[SpecProposalHunk]:
         assert iteration.batch_id is not None, "only an attempt with edits is measured"
         wanted = set(iteration.included_hunk_ids or [])
@@ -2630,7 +2632,7 @@ class SkillImprovementService:
 
     async def _continue_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         run: SkillImprovementRun,
         consent: SkillContinuationConsent,
@@ -2673,7 +2675,7 @@ class SkillImprovementService:
 
     async def _merge_continuation(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         run: SkillImprovementRun,
         *,
@@ -2773,7 +2775,7 @@ class SkillImprovementService:
 
     async def _start_merge_checks(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         mode: CheckMode | None,
@@ -2829,7 +2831,7 @@ class SkillImprovementService:
 
     async def _continuation(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         run: SkillImprovementRun,
         *,
@@ -2952,7 +2954,7 @@ class SkillImprovementService:
 
     async def _read(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         *,
@@ -3035,7 +3037,7 @@ class SkillImprovementService:
 
     async def _read_merge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         line: SessionLine,
         result: SkillImprovementRead,
@@ -3074,7 +3076,7 @@ class SkillImprovementService:
             return "same"
         return "off"
 
-    async def _timeline(self, ctx: AuthContext, run: SkillImprovementRun) -> list[ImprovementEvent]:
+    async def _timeline(self, ctx: Principal, run: SkillImprovementRun) -> list[ImprovementEvent]:
         events = await skill_improvement_repo.timeline(
             self.db, run.id, organization_id=ctx.organization_id
         )
@@ -3106,7 +3108,7 @@ class SkillImprovementService:
             )
         return timeline
 
-    async def _shown_runs(self, ctx: AuthContext, run_ids: set[UUID]) -> set[UUID]:
+    async def _shown_runs(self, ctx: Principal, run_ids: set[UUID]) -> set[UUID]:
         """The runs a reader may see quoted: those of agents they may view, less the eval
         answers a reader of fewer than every dataset may not."""
         owners = await agent_run_repo.agents_of_runs(
@@ -3116,13 +3118,13 @@ class SkillImprovementService:
             self.db, list(set(owners.values())), organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, list(agents.values())
+            ctx, Action.AGENTS_VIEW, list(agents.values())
         )
         return await self._without_eval_answers(
             ctx, {run_id for run_id, agent_id in owners.items() if agent_id in visible}
         )
 
-    async def _without_eval_answers(self, ctx: AuthContext, run_ids: set[UUID]) -> set[UUID]:
+    async def _without_eval_answers(self, ctx: Principal, run_ids: set[UUID]) -> set[UUID]:
         """These runs, less the eval answers when the reader may not view every dataset.
 
         An eval answer quotes a dataset's question, and a run does not record which
@@ -3178,7 +3180,7 @@ class SkillImprovementService:
         )
 
     async def _at_changes(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID
+        self, ctx: Principal, skill_id: UUID, run_id: UUID
     ) -> tuple[SessionLine, SkillImprovementRun, SkillImprovementIteration]:
         line, run = await self._editable_row(ctx, skill_id, run_id, lock=True)
         if run.status != Status.WAITING or run.stage != Stage.FILTERING:
@@ -3191,13 +3193,13 @@ class SkillImprovementService:
         return line, run, iteration
 
     async def _editable_row(
-        self, ctx: AuthContext, skill_id: UUID, run_id: UUID, *, lock: bool = False
+        self, ctx: Principal, skill_id: UUID, run_id: UUID, *, lock: bool = False
     ) -> tuple[SessionLine, SkillImprovementRun]:
         self._require_runs_view(ctx)
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         if not (
             await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.SKILLS_EDIT,
                 SkillTarget(skill_id=skill.id, row=skill),
             )
@@ -3216,7 +3218,7 @@ class SkillImprovementService:
         return await self._line_of(skill, run), run
 
     async def _row(
-        self, ctx: AuthContext, skill: Skill, run_id: UUID, *, lock: bool = False
+        self, ctx: Principal, skill: Skill, run_id: UUID, *, lock: bool = False
     ) -> SkillImprovementRun:
         run = await skill_improvement_repo.get_run(
             self.db, run_id, organization_id=ctx.organization_id, lock=lock
@@ -3228,7 +3230,7 @@ class SkillImprovementService:
         return run
 
     async def _line(
-        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID | None, perm: Perm
+        self, ctx: Principal, skill_id: UUID, fork_id: UUID | None, perm: Perm
     ) -> SessionLine:
         skill = await self.versions.skill_for(ctx, skill_id, perm)
         if fork_id is None:
@@ -3240,7 +3242,7 @@ class SkillImprovementService:
             raise refused_field("fork_id", "No such fork of this skill")
         return SessionLine(skill, fork)
 
-    async def line_for_session(self, ctx: AuthContext, run: SkillImprovementRun) -> SessionLine:
+    async def line_for_session(self, ctx: Principal, run: SkillImprovementRun) -> SessionLine:
         """The skill and fork a session improves, for whoever runs its steps."""
         skill = await skill_repo.get(self.db, run.skill_id, organization_id=ctx.organization_id)
         if skill is None:
@@ -3248,7 +3250,7 @@ class SkillImprovementService:
         return await self._line_of(skill, run)
 
     async def evidence_of(
-        self, ctx: AuthContext, line: SessionLine, run: SkillImprovementRun
+        self, ctx: Principal, line: SessionLine, run: SkillImprovementRun
     ) -> EvidencePack:
         """What the session's analysis and proposals read."""
         return await self._evidence(ctx, line, run.window_days, handed_from=_handed_from(run))
@@ -3261,19 +3263,19 @@ class SkillImprovementService:
         )
         return SessionLine(skill, fork)
 
-    async def _line_agents(self, ctx: AuthContext, line: SessionLine) -> tuple[int, int]:
+    async def _line_agents(self, ctx: Principal, line: SessionLine) -> tuple[int, int]:
         agents = [
             reached.agent
             for reached in await self.skill_agents.line_agents(line.skill, line.fork_id)
         ]
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.AGENTS_VIEW, agents
+            ctx, Action.AGENTS_VIEW, agents
         )
         return len(visible), len(agents) - len(visible)
 
     async def _evidence(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         line: SessionLine,
         window_days: int,
         *,
@@ -3436,13 +3438,13 @@ class SkillImprovementService:
         )
 
     @staticmethod
-    def _may_discard(ctx: AuthContext, run: SkillImprovementRun) -> bool:
+    def _may_discard(ctx: Principal, run: SkillImprovementRun) -> bool:
         return ctx.user_id == run.created_by_user_id or PrincipalService.holds(
             ctx, Perm.ORG_SETTINGS
         )
 
     @staticmethod
-    def _require_runs_view(ctx: AuthContext) -> None:
+    def _require_runs_view(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="A skill session reads runs, which needs runs:view",

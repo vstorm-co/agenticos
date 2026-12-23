@@ -1,13 +1,10 @@
 """A sync source's credential is a vault secret, and whose it is gets checked.
-
 #937. `sync_sources.config` held the credential - a Google service account JSON
 or an AWS key pair - encrypted by `app/core/crypto.py`: one deployment-wide
 Fernet key over every tenant's secret, which is the weakness the vault exists to
 remove and the one place `AGENTS.md`'s "there is no second mechanism" was untrue.
-
 Three refusals carry the change, and each one is a thing the foreign key cannot
 say:
-
 * **Whose credential it is.** `organization_secrets.id` is unique across the
   deployment, so a caller who supplies another organization's id satisfies the
   database. That is the shape of #918, where an embedding key was bound by id
@@ -26,30 +23,33 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories import organization_secret_repo
-from app.schemas.sync_source import (
-    SyncSourceClone,
-    SyncSourceCreate,
-    SyncSourceUpdate,
-)
+from app.schemas.sync_source import SyncSourceClone, SyncSourceCreate, SyncSourceUpdate
 from app.services import sync_source as sync_source_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.connectors.s3 import S3Connector
 from app.services.sync_source import SyncSourceService
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _OTHER_ORG = uuid.uuid4()
 _CALLER = uuid.uuid4()
 
 
-def _ctx(organization_id: uuid.UUID) -> AuthContext:
+def _ctx(organization_id: uuid.UUID) -> Principal:
     """An owner, so a refusal here is about the credential rather than the role."""
-    return AuthContext(
+    return Principal(
         user_id=_CALLER,
         organization_id=organization_id,
-        role=OrgRoleName.OWNER.value,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -57,7 +57,6 @@ def _service(
     monkeypatch: pytest.MonkeyPatch, *, secret=None, visible: bool = True
 ) -> SyncSourceService:
     """The real service, with the repositories it reaches mocked at the boundary.
-
     `visible` stands in for `_authorized`, which is tested on its own and
     needs a real row and a real grant table. What matters here is that this
     service *asks* it, and refuses when the answer is no.
@@ -73,8 +72,6 @@ def _service(
         sync_source_module.sync_source_repo,
         "create",
         AsyncMock(
-            # `SimpleNamespace`, not `MagicMock`: `name` is MagicMock's own
-            # keyword and a row built with it comes back as a mock's repr.
             side_effect=lambda db, **kwargs: SimpleNamespace(
                 id=uuid.uuid4(),
                 organization_id=kwargs["organization_id"],
@@ -98,8 +95,6 @@ def _service(
     )
     db = MagicMock()
     db.flush = AsyncMock()
-    # `record_audit` reads the chain head and takes the per-org lock, both via
-    # `execute`; the mock must await and answer the head read with an empty chain.
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     return SyncSourceService(db)
@@ -111,10 +106,7 @@ def _vault_row(*, kind: str, hint: str = "a1b2") -> SimpleNamespace:
 
 def _drive(**overrides) -> SyncSourceCreate:
     return SyncSourceCreate(
-        name="Legal docs",
-        connector_type="gdrive",
-        config={"folder_id": "1AbC_-def"},
-        **overrides,
+        name="Legal docs", connector_type="gdrive", config={"folder_id": "1AbC_-def"}, **overrides
     )
 
 
@@ -123,11 +115,8 @@ class TestTheCredentialIsReferencedNotCarried:
         row = _vault_row(kind="gcp_service_account", hint="9f3c")
         service = _service(monkeypatch, secret=row)
         secret_id = uuid.uuid4()
-
         read = await service.create_source(_drive(secret_id=secret_id), ctx=_ctx(_ORG))
-
         assert read.secret_id == str(secret_id)
-        # The hint travels so a reader can tell which credential without seeing it.
         assert read.secret_hint == "9f3c"
 
     async def test_a_credential_this_organization_does_not_hold_is_refused(self, monkeypatch):
@@ -135,10 +124,8 @@ class TestTheCredentialIsReferencedNotCarried:
         is satisfied by another tenant's id. The lookup is scoped, and the refusal
         does not confirm that the id exists."""
         service = _service(monkeypatch, secret=None)
-
         with pytest.raises(BadRequestError) as exc:
             await service.create_source(_drive(secret_id=uuid.uuid4()), ctx=_ctx(_OTHER_ORG))
-
         assert exc.value.details is not None
         assert exc.value.details["fields"][0]["field"] == "secret_id"
         assert "no such credential" in exc.value.details["fields"][0]["message"].lower()
@@ -149,17 +136,14 @@ class TestTheCredentialIsReferencedNotCarried:
         `connections:manage` but only shared-secret visibility could otherwise
         post the id of another member's private credential and have the worker
         unseal it (#918, in this table).
-
         Refused as a miss, in the same words as an id that does not exist: a
         refusal that differs is a way to enumerate the vault.
         """
         service = _service(
             monkeypatch, secret=_vault_row(kind="gcp_service_account"), visible=False
         )
-
         with pytest.raises(BadRequestError) as exc:
             await service.create_source(_drive(secret_id=uuid.uuid4()), ctx=_ctx(_ORG))
-
         assert "no such credential" in exc.value.details["fields"][0]["message"].lower()
 
     async def test_a_clone_of_a_source_on_a_credential_the_caller_cannot_see_is_refused(
@@ -184,7 +168,6 @@ class TestTheCredentialIsReferencedNotCarried:
         monkeypatch.setattr(
             sync_source_module.sync_source_repo, "get_by_id", AsyncMock(return_value=source)
         )
-
         with pytest.raises(BadRequestError):
             await service.clone_source(
                 str(source.id),
@@ -194,17 +177,14 @@ class TestTheCredentialIsReferencedNotCarried:
                     id=uuid.uuid4(), collection_name="mine", scope="org", organization_id=_ORG
                 ),
             )
-
         sync_source_module.sync_source_repo.create.assert_not_awaited()
 
     async def test_a_credential_of_the_wrong_kind_is_refused(self, monkeypatch):
         """An AWS key pair cannot sign a Drive request. Refusing here says which
         field; failing at sync time says it in a worker log."""
         service = _service(monkeypatch, secret=_vault_row(kind="aws_credentials"))
-
         with pytest.raises(BadRequestError) as exc:
             await service.create_source(_drive(secret_id=uuid.uuid4()), ctx=_ctx(_ORG))
-
         problem = exc.value.details["fields"][0]
         assert problem["field"] == "secret_id"
         assert "gcp_service_account" in problem["message"]
@@ -214,9 +194,7 @@ class TestTheCredentialIsReferencedNotCarried:
         created before its credential exists, and the sync refuses rather than the
         creation. What is *not* allowed is inventing a fallback for it."""
         service = _service(monkeypatch)
-
         read = await service.create_source(_drive(), ctx=_ctx(_ORG))
-
         assert read.secret_id is None
         assert read.secret_hint is None
 
@@ -242,19 +220,16 @@ class TestACredentialInTheConfigIsRefused:
             config["folder_id"] = "1AbC"
         else:
             config["bucket"] = "docs"
-
         with pytest.raises(BadRequestError) as exc:
             await service.create_source(
                 SyncSourceCreate(name="Legacy", connector_type=connector_type, config=config),
                 ctx=_ctx(_ORG),
             )
-
         assert field in exc.value.details["fields"]
         assert "does not go in a source's configuration" in exc.value.message
 
     async def test_a_config_of_only_real_fields_passes(self, monkeypatch):
         service = _service(monkeypatch)
-
         read = await service.create_source(
             SyncSourceCreate(
                 name="Marketing",
@@ -263,7 +238,6 @@ class TestACredentialInTheConfigIsRefused:
             ),
             ctx=_ctx(_ORG),
         )
-
         assert read.config == {"bucket": "docs", "prefix": "marketing/"}
 
     async def test_patching_a_credential_into_the_config_is_refused_too(self, monkeypatch):
@@ -279,14 +253,12 @@ class TestACredentialInTheConfigIsRefused:
             secret_id=None,
         )
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
-
         with pytest.raises(BadRequestError) as exc:
             await service.update_source(
                 str(uuid.uuid4()),
                 SyncSourceUpdate(config={"service_account_json": "{}"}),
                 ctx=_ctx(_ORG),
             )
-
         assert "service_account_json" in exc.value.details["fields"]
 
     async def test_a_config_key_patched_to_null_is_removed(self, monkeypatch):
@@ -303,21 +275,17 @@ class TestACredentialInTheConfigIsRefused:
         monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
         update = AsyncMock(return_value=None)
         monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
-
         with pytest.raises(NotFoundError):
             await service.update_source(
-                str(uuid.uuid4()),
-                SyncSourceUpdate(config={"prefix": None}),
-                ctx=_ctx(_ORG),
+                str(uuid.uuid4()), SyncSourceUpdate(config={"prefix": None}), ctx=_ctx(_ORG)
             )
-
         assert update.await_args.kwargs["config"] == {"bucket": "docs"}
 
     async def test_pointing_a_source_at_another_credential_clears_its_refusal(self, monkeypatch):
         """A refusal belongs to the credential it came from. Fixing a flagged
         source by choosing another credential must not leave the row saying the
         new one was refused until the next sync."""
-        old, new = uuid.uuid4(), uuid.uuid4()
+        old, new = (uuid.uuid4(), uuid.uuid4())
         secret = SimpleNamespace(
             id=new, kind="api_key", organization_id=_ORG, visibility="organization"
         )
@@ -335,12 +303,10 @@ class TestACredentialInTheConfigIsRefused:
         )
         update = AsyncMock(return_value=None)
         monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
-
         with pytest.raises(NotFoundError):
             await service.update_source(
                 str(uuid.uuid4()), SyncSourceUpdate(secret_id=new), ctx=_ctx(_ORG)
             )
-
         assert update.await_args.kwargs["credential_refused_at"] is None
 
     async def test_resending_the_same_credential_keeps_the_refusal(self, monkeypatch):
@@ -359,12 +325,10 @@ class TestACredentialInTheConfigIsRefused:
         )
         update = AsyncMock(return_value=None)
         monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
-
         with pytest.raises(NotFoundError):
             await service.update_source(
                 str(uuid.uuid4()), SyncSourceUpdate(secret_id=old), ctx=_ctx(_ORG)
             )
-
         assert "credential_refused_at" not in update.await_args.kwargs
 
 
@@ -373,7 +337,6 @@ class TestWhatTheReadCarries:
         """There is nothing in it to mask any more. The `••••••` round-trip existed
         so a patch could skip a value it could not see, and both halves are gone."""
         service = _service(monkeypatch)
-
         read = await service.create_source(
             SyncSourceCreate(
                 name="Marketing",
@@ -382,7 +345,6 @@ class TestWhatTheReadCarries:
             ),
             ctx=_ctx(_ORG),
         )
-
         assert "••••••" not in str(read.config)
         assert read.config["bucket"] == "docs"
 
@@ -394,9 +356,6 @@ class TestWhatTheConnectorsDeclare:
         from app.services.rag.connectors import CONNECTOR_REGISTRY
 
         kinds = {name: cls.SECRET_KIND.value for name, cls in CONNECTOR_REGISTRY.items()}
-
-        # `none` is a declaration too: a public website has no credential to
-        # offer, and the wizard skips the step rather than listing every secret.
         assert kinds == {
             "gdrive": "gcp_service_account",
             "s3": "aws_credentials",
@@ -411,7 +370,6 @@ class TestWhatTheConnectorsDeclare:
     def test_no_connector_config_schema_carries_a_credential_field(self):
         """The `secret: true` marker is gone, and with it `_mask_config`,
         `_secret_fields` and the encryption they existed for.
-
         A connector declares its config as a Pydantic model now, and a credential
         field would surface as a `SecretStr` - the one thing `SchemaForm` masks,
         stamped `format: "password"` in the JSON Schema. No connector emits one:
@@ -442,14 +400,12 @@ class TestWhatTheConnectorsDeclare:
         """The wizard marks the input this names, so it has to be the name the
         wizard drew - the model's `title` - not the key underneath it."""
         refusal = await S3Connector().validate_config({})
-
         assert refusal is not None
         assert refusal.field == "bucket"
         assert refusal.message == "Missing required field: Bucket Name"
 
     def test_the_connector_listing_publishes_the_kind(self):
         listed = SyncSourceService.list_connectors()
-
         kinds = {item.type: item.secret_kind for item in listed.items}
         assert kinds["gdrive"] == "gcp_service_account"
         assert kinds["s3"] == "aws_credentials"
@@ -458,13 +414,11 @@ class TestWhatTheConnectorsDeclare:
         """A `*List` carries the `total` the convention names, like every sibling
         (#545)."""
         listed = SyncSourceService.list_connectors()
-
         assert listed.total == len(listed.items)
 
 
 def test_there_is_no_second_encryption_mechanism():
     """`app/core/crypto.py` is gone, and this is the assertion that says so.
-
     It survived migration `0038` - which removed the other two deployment-wide
     Fernet keys - for one caller and one reason: an envelope needs an owner, and
     `sync_sources.organization_id` was nullable. Both halves are fixed, so the

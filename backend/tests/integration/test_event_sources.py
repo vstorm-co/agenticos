@@ -22,7 +22,7 @@ from app.clients.redis import RedisClient
 from app.core.background import drain
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Scope
+from app.core.permissions import Scope
 from app.db import session
 from app.db.locks import LockScope, hold_subject
 from app.db.models.background_job import BackgroundJob
@@ -51,6 +51,7 @@ from app.schemas.workflow import WorkflowPublish, WorkflowSettings
 from app.services import event_sources as module
 from app.services import rate_limit
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import Principal
 from app.services.event_source_samples import EventSourceSampleService
 from app.services.event_sources import EventSourceService
 from app.services.workflow_registry import WorkflowRegistryService
@@ -776,7 +777,7 @@ async def test_concurrent_attachments_to_one_source_both_commit(
         second_pid = await second.scalar(text("SELECT pg_backend_pid()"))
 
         async def pause_first_binder(
-            service: EventSourceService, actor: AuthContext, selected: UUID, trigger_id: UUID
+            service: EventSourceService, actor: Principal, selected: UUID, trigger_id: UUID
         ) -> None:
             if service.db is first:
                 entered_binder.set()
@@ -1084,7 +1085,7 @@ async def test_retention_keeps_live_work_and_releases_only_abandoned_pending_pay
 async def test_a_retry_keeps_a_legacy_github_receipt_after_reserved_header_rules_change(
     db: AsyncSession,
     engine: AsyncEngine,
-    source_world: tuple[AuthContext, Organization, User, EventSourceCreated],
+    source_world: tuple[Principal, Organization, User, EventSourceCreated],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ctx, org, owner, _ = source_world

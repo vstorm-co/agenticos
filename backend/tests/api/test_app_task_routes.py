@@ -18,14 +18,26 @@ from httpx import ASGITransport, AsyncClient, Response
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.app_task import AppTaskFileRead, AppTaskList, AppTaskRead
 from app.services.app_task import AppTaskService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
-_CTX = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER)
+_CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=uuid.uuid4(),
+    active_member_role=OrgRoleName.MEMBER,
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 _NOW = datetime(2026, 12, 2, tzinfo=UTC)
 
 

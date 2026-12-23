@@ -12,8 +12,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation_search import FoundConversation
 
 pytestmark = pytest.mark.anyio
@@ -23,7 +25,17 @@ ENDPOINT = f"{settings.API_V1_STR}/conversations/search"
 
 @asynccontextmanager
 async def caller(role: str = OrgRoleName.MEMBER) -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role=role)
+    ctx = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     overrides = app.dependency_overrides.copy()
     app.dependency_overrides[deps.get_db_session] = lambda: AsyncMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx

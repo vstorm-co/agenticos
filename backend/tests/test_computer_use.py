@@ -91,7 +91,7 @@ from app.agents.deps import AgentDeps
 from app.agents.ephemeral_media import EPHEMERAL, NOT_KEPT, dump_messages
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.sanitize import UrlRefusedError
 from app.core.secret_kinds import ApiKeySecret, SecretKind
 from app.repositories import sandbox_connection_repo
@@ -100,6 +100,7 @@ from app.services.agent_registry import (
     _computer_use_problems,
     _computer_use_sandbox_problems,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.generated_media import load_generated_media
 from app.services.sandbox_connection import SandboxConnectionService
 from tests.workspaces import ShellFailing, document_workspace
@@ -158,7 +159,7 @@ class _Frames:
     def __init__(self, *, gone: bool = False) -> None:
         self.events: list[BrowserEvent] = []
         self.gone = gone
-        """The reader closed the tab: every event is sent and none arrives."""
+        "The reader closed the tab: every event is sent and none arrives."
 
     async def __call__(self, event: BrowserEvent) -> bool:
         self.events.append(event)
@@ -182,10 +183,10 @@ def _ctx(frames: _Frames | None = None, *, retries: int = 0) -> RunContext[Agent
 def _said(answer: ToolReturn | str) -> tuple[str, BinaryContent]:
     """The text and the screenshot an answer showed the model."""
     assert isinstance(answer, ToolReturn)
-    text, image = answer.return_value  # ty: ignore[not-iterable] - always a pair here
+    text, image = answer.return_value
     assert isinstance(text, str)
     assert isinstance(image, BinaryContent)
-    return text, image
+    return (text, image)
 
 
 def _seen(answer: ToolReturn | str) -> Seen:
@@ -223,10 +224,11 @@ def _resumed(
 
 
 _SHOWN = Screen(width=1280, height=800, native_width=1440, native_height=900)
-"""What a 2560x1600 capture of a 1440x900 desktop is shown to the model as."""
+"What a 2560x1600 capture of a 1440x900 desktop is shown to the model as."
 
 
 def _toolset(desktop: Any, policy: ToolPolicy | None = None) -> ComputerToolset:
+
     async def factory(workspace: Workspace) -> Any:
         if isinstance(desktop, Exception):
             raise desktop
@@ -390,7 +392,7 @@ def _entry(data_dir: Path, name: str, text: str) -> None:
 @pytest.fixture
 def menu(tmp_path: Path) -> dict[str, str]:
     """A Polish desktop's search path: the user's own directory, then two system ones."""
-    home, local, system = tmp_path / "home", tmp_path / "local", tmp_path / "system"
+    home, local, system = (tmp_path / "home", tmp_path / "local", tmp_path / "system")
     _entry(home, "firefox-esr", "[Desktop Entry]\nType=Application\nName=My Firefox\n")
     _entry(
         home,
@@ -403,14 +405,12 @@ def menu(tmp_path: Path) -> dict[str, str]:
     _entry(
         system,
         "xfce4-terminal-emulator",
-        "[Desktop Entry]\nType=Application\nName=Terminal Emulator\nName[de]=Terminal\n"
-        "Name[pl_PL]=Emulator terminala\nName[pl]=Terminal\n",
+        "[Desktop Entry]\nType=Application\nName=Terminal Emulator\nName[de]=Terminal\nName[pl_PL]=Emulator terminala\nName[pl]=Terminal\n",
     )
     _entry(
         system,
         "xfce4-terminal",
-        "[Desktop Entry]\nType=Application\nName=Xfce Terminal\nName[pl]=Terminal Xfce\n\n"
-        "[Desktop Action window]\nName=New Window\n",
+        "[Desktop Entry]\nType=Application\nName=Xfce Terminal\nName[pl]=Terminal Xfce\n\n[Desktop Action window]\nName=New Window\n",
     )
     _entry(system, "xfce4-web-browser", "[Desktop Entry]\nType=Application\nName=Web Browser\n")
     _entry(
@@ -462,7 +462,7 @@ class TestTheDesktopsApplications:
         """A desktop that does not say which it is is taken for XFCE, which every driven one runs."""
         programs = tmp_path / "bin"
         programs.mkdir()
-        (programs / "present").touch(mode=0o755)
+        (programs / "present").touch(mode=493)
         _entry(tmp_path, "app", f"[Desktop Entry]\nName=App\n{keys}\n")
         env = {"XDG_DATA_HOME": str(tmp_path), "XDG_DATA_DIRS": "/none", "PATH": str(programs)}
         if desktop:
@@ -471,9 +471,7 @@ class TestTheDesktopsApplications:
 
     def test_an_escaped_name_is_listed_and_found_as_it_reads(self, tmp_path: Path):
         _entry(
-            tmp_path,
-            "editor",
-            "[Desktop Entry]\nType=Application\nName=Text\\sEditor\\\\Pro\\;\n",
+            tmp_path, "editor", "[Desktop Entry]\nType=Application\nName=Text\\sEditor\\\\Pro\\;\n"
         )
         [app] = _desktop_apps.installed({"XDG_DATA_HOME": str(tmp_path), "XDG_DATA_DIRS": "/none"})
         assert app.name == "Text Editor\\Pro\\;"
@@ -531,8 +529,7 @@ class TestTheDesktopsApplications:
         system = _desktop_apps.App(id="firefox-bin", name="Firefox", path="/system")
         with pytest.raises(
             _desktop_apps.AppError,
-            match=r"^'Firefox' is the name of 2 applications\. "
-            r"Launch one by its id: org\.mozilla\.firefox, firefox-bin\.$",
+            match=r"^'Firefox' is the name of 2 applications\. Launch one by its id: org\.mozilla\.firefox, firefox-bin\.$",
         ):
             _desktop_apps.find("Firefox", [flatpak, system])
         assert _desktop_apps.find("firefox-bin", [flatpak, system]) == system
@@ -582,7 +579,6 @@ class _Screen:
             if self.hangs:
                 raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
             return MagicMock(returncode=self.exit_code)
-        # One look is a `search` then a `getactivewindow`; the last one repeats.
         windows, focus = self.polls[0]
         if argv[1] == "search":
             return MagicMock(stdout=windows)
@@ -602,6 +598,7 @@ _APP = _desktop_apps.App(
 class TestLaunchingAnApplication:
     @pytest.fixture
     def screen(self, monkeypatch: pytest.MonkeyPatch) -> Callable[..., _Screen]:
+
         def make(*polls: tuple[str, str], **kwargs: Any) -> _Screen:
             fake = _Screen(*polls, **kwargs)
             monkeypatch.setattr(_desktop_apps.subprocess, "run", fake.run)
@@ -616,10 +613,8 @@ class TestLaunchingAnApplication:
     ):
         fake = screen(("1\n2", "1"), ("1\n2", "1"), appeared)
         _desktop_apps.launch(_APP)
-
         [(argv, kwargs)] = fake.opened
         assert argv == ["exo-open", _APP.path]
-        # Nothing the application inherits may hold the launch open until it quits.
         assert kwargs["start_new_session"] is True
         assert {kwargs[name] for name in ("stdin", "stdout", "stderr")} == {subprocess.DEVNULL}
         assert (fake.waited, fake.polls) == (1, [appeared])
@@ -632,8 +627,7 @@ class TestLaunchingAnApplication:
         fake = screen(("1", "1"))
         with pytest.raises(
             _desktop_apps.AppError,
-            match=r"^Firefox ESR was started, but no window of it came up within 10 seconds\. "
-            r"Take a screenshot to see whether it opened before acting on it\.$",
+            match=r"^Firefox ESR was started, but no window of it came up within 10 seconds\. Take a screenshot to see whether it opened before acting on it\.$",
         ):
             _desktop_apps.launch(_APP)
         assert (len(fake.opened), fake.waited) == (1, 1)
@@ -641,7 +635,8 @@ class TestLaunchingAnApplication:
     def test_a_failed_or_hung_open_is_a_sentence(self, screen: Callable[..., _Screen]):
         screen(("1", "1"), exit_code=2)
         with pytest.raises(
-            _desktop_apps.AppError, match=r"^Firefox ESR could not be opened \(exo-open exit 2\)\.$"
+            _desktop_apps.AppError,
+            match=r"^Firefox ESR could not be opened \(exo-open exit 2\)\.$",
         ):
             _desktop_apps.launch(_APP)
         screen(("1", "1"), hangs=True)
@@ -714,7 +709,6 @@ class TestTheDaemon:
 
         desktop = _daemon(handler)
         capture = await desktop.capture()
-
         assert (capture.width, capture.height, desktop.label) == (1440, 900, "macOS")
         assert str(seen[0].url) == "http://desk:8765/screenshot"
         assert seen[0].headers["authorization"] == "Bearer tok"
@@ -758,10 +752,7 @@ class TestTheDaemon:
         ("response", "message"),
         [
             (httpx.Response(401), "HTTP 401"),
-            (
-                httpx.Response(400, json={"error": "unknown action"}),
-                "HTTP 400",
-            ),
+            (httpx.Response(400, json={"error": "unknown action"}), "HTTP 400"),
             (httpx.Response(400, json={"done": 0}), "HTTP 400"),
             (httpx.Response(500, text="boom"), "temporarily unavailable"),
         ],
@@ -773,6 +764,7 @@ class TestTheDaemon:
             await _daemon(lambda request: response).perform(Wait())
 
     async def test_an_unreachable_daemon_says_so_and_nothing_else(self):
+
         def handler(request: httpx.Request) -> httpx.Response:
             raise httpx.ConnectError("connection refused to http://desk:8765", request=request)
 
@@ -786,10 +778,8 @@ class TestTheDaemon:
     async def test_a_client_it_made_is_closed_and_one_it_was_handed_is_not(self):
         made = DaemonComputer("http://desk", "tok")
         handed = _daemon(lambda request: httpx.Response(200))
-
         await made.close()
         await handed.close()
-
         assert made._client.is_closed
         assert not handed._client.is_closed
 
@@ -838,7 +828,7 @@ class _Box:
         if (
             isinstance(command, list)
             and len(command) == 4
-            and command[:2] == ["python3", "-c"]
+            and (command[:2] == ["python3", "-c"])
             and command[3].startswith("/tmp/pydantic-desktop-screen-")  # noqa: S108 - sandbox
         ):
             image = self._screenshot()
@@ -873,14 +863,13 @@ class _Box:
 
 
 def _on(box: _Box) -> SandboxComputer:
-    return SandboxComputer(box)  # ty: ignore[invalid-argument-type] - the members it uses
+    return SandboxComputer(box)
 
 
 class TestTheSandboxDesktop:
     async def test_a_small_screenshot_is_taken_on_the_sandboxes_display_in_one_command(self):
         box = _Box()
         capture = await _on(box).capture()
-
         assert (capture.width, capture.height) == (1024, 768)
         [(argv, shell, env)] = box.ran
         assert argv[:2] == ["python3", "-c"]
@@ -923,7 +912,6 @@ class TestTheSandboxDesktop:
         desktop = _on(box)
         await desktop.perform(Click(x=5, y=6))
         await desktop.perform(Wait(seconds=0.01))
-
         assert [argv for argv, _, _ in box.ran] == [
             ["xdotool", "mousemove", "--sync", "5", "6", "click", "--repeat", "1", "1"]
         ]
@@ -933,10 +921,8 @@ class TestTheSandboxDesktop:
         desktop = _on(box)
         await desktop.perform(Launch(app="Firefox ESR"))
         apps = await desktop.apps()
-
         source = Path(_desktop_apps.__file__).read_text()
         (launched, shell, env), (listed, _, _) = box.ran
-        # The name is an argument, never part of a shell line.
         assert (launched, shell, env) == (
             ["python3", "-c", source, "launch", "Firefox ESR"],
             False,
@@ -948,7 +934,7 @@ class TestTheSandboxDesktop:
     async def test_a_launch_the_sandbox_refuses_is_its_own_sentence(self):
         said = "No application is called 'gimp'. Call computer_apps for the installed ones."
         with pytest.raises(
-            ComputerError, match=rf"^The desktop refused to open application: {said}$"
+            ComputerError, match=f"^The desktop refused to open application: {said}$"
         ):
             await _on(_Box(exit_code=1, stderr=f"{said}\n")).perform(Launch(app="gimp"))
 
@@ -984,11 +970,8 @@ class TestOpeningTheSandboxDesktop:
     async def test_the_desktop_is_started_at_the_policys_size_unless_it_runs(self):
         box = _Box()
         assert isinstance(await self._open(box), SandboxComputer)
-
         [(script, shell, _)] = box.ran
         assert shell
-        # Left alone only when both the display and the session that keeps the
-        # desktop running are up; each is started on its own when it is not.
         assert script.startswith(
             "xdpyinfo -display :0 >/dev/null 2>&1 && pgrep -x xfce4-session >/dev/null && exit 0\n"
         )
@@ -1020,7 +1003,6 @@ class TestOpeningTheSandboxDesktop:
 class TestFit:
     def test_a_large_screen_is_shrunk_to_the_bound_keeping_its_shape(self):
         image, screen = fit(Capture(image=_png(2560, 1600), width=1280, height=800), 1280, 800)
-
         assert screen == Screen(width=1280, height=800, native_width=1280, native_height=800)
         with Image.open(io.BytesIO(image)) as decoded:
             image_format = decoded.format
@@ -1066,7 +1048,6 @@ class TestTheTools:
         desktop = _Desktop()
         ctx = _ctx(frames)
         text, image = _said(await _tools(desktop)["computer_screenshot"](ctx))
-
         assert image.media_type == "image/jpeg"
         assert "1280x800" in text
         assert frames.kinds() == ["browser_opened", "browser_frame"]
@@ -1090,13 +1071,11 @@ class TestTheTools:
                     replace(_ctx(frames), tool_call_id="call-2"), [Click(x=10, y=10)]
                 )
             assert "browser_finished" not in frames.kinds()
-
         assert frames.kinds().count("browser_opened") == 1
         assert {event.call_id for event in frames.events} == {"call-1"}
         assert frames.kinds()[-1] == "browser_finished"
         assert frames.kinds().count("browser_finished") == 1
         assert frames.events[-1].outcome == "done"
-
         await toolset.session.close_view()
         assert frames.kinds().count("browser_finished") == 1
 
@@ -1108,7 +1087,6 @@ class TestTheTools:
             await tools["computer_screenshot"](_ctx())
             assert desktop.closed == 0
         assert desktop.closed == 1
-
         await toolset.session.close_desktop()
         assert desktop.closed == 1
 
@@ -1118,7 +1096,6 @@ class TestTheTools:
         tools = _tools(_Desktop())
         await tools["computer_screenshot"](_ctx(frames))
         await tools["computer_act"](_ctx(frames), [Click(x=10, y=10)])
-
         assert frames.kinds() == ["browser_opened"]
 
     async def test_a_call_without_an_id_still_gets_one_window(self):
@@ -1134,7 +1111,6 @@ class TestTheTools:
         answer = await tools["computer_act"](
             ctx, [Click(x=640, y=400), TypeText(text="hi"), Wait(seconds=0.01)]
         )
-
         assert [(a.x, a.y) for a in desktop.performed[:1]] == [(720, 450)]
         assert len(desktop.performed) == 3
         assert _said(answer)[0].startswith("Ran 3 of 3 action(s).")
@@ -1148,7 +1124,6 @@ class TestTheTools:
         answer = await tools["computer_act"](
             ctx, [{"action": "click", "x": 640, "y": 400}, {"action": "type", "text": "hi"}]
         )
-
         assert [a.action for a in desktop.performed] == ["click", "type"]
         assert _said(answer)[0].startswith("Ran 2 of 2 action(s).")
 
@@ -1164,7 +1139,6 @@ class TestTheTools:
         desktop = _Desktop(size=(2560, 1600), native=(1440, 900))
         ctx = _resumed(_ctx(frames), screen=_SHOWN)
         answer = await _tools(desktop)["computer_act"](ctx, [Click(x=640, y=400)])
-
         assert [(a.x, a.y) for a in desktop.performed] == [(720, 450)]
         assert _said(answer)[0].startswith("Ran 1 of 1 action(s).")
         assert frames.kinds()[:2] == ["browser_opened", "browser_frame"]
@@ -1188,7 +1162,6 @@ class TestTheTools:
         desktop = _Desktop(size=(2560, 1600), native=(1440, 900))
         ctx = _resumed(_ctx(), screen=shown)
         answer = await _tools(desktop)["computer_act"](ctx, [Click(x=640, y=400)])
-
         text, _ = _said(answer)
         assert text.startswith("Nothing was done: the screen changed since the screenshot")
         assert f"from {shown.native_width}x{shown.native_height} to 1440x900" in text
@@ -1207,7 +1180,6 @@ class TestTheTools:
         ctx = _ctx(retries=1) if screen == "absent" else _resumed(_ctx(retries=1), screen=None)
         with pytest.raises(ModelRetry, match="Take a screenshot with `computer_screenshot` first"):
             await _tools(desktop)["computer_act"](ctx, [Click(x=1, y=1)])
-
         assert desktop.performed == []
         assert desktop.captures == 0
 
@@ -1230,7 +1202,6 @@ class TestTheTools:
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
         desktop.blind = False
         performed = len(desktop.performed)
-
         with pytest.raises(ModelRetry, match="Take a screenshot with `computer_screenshot` first"):
             await tools["computer_act"](ctx, [Click(x=10, y=10)])
         assert len(desktop.performed) == performed
@@ -1264,7 +1235,6 @@ class TestTheTools:
         )
         await agent.run("first", deps=AgentDeps(run_id=uuid4()))
         second = await agent.run("second", deps=AgentDeps(run_id=uuid4()))
-
         assert len(desktop.performed) == 1
         refused = [
             part.model_response_str()
@@ -1272,7 +1242,6 @@ class TestTheTools:
             for part in getattr(message, "parts", [])
             if isinstance(part, ToolReturnPart) and part.tool_name == "computer_act"
         ]
-        # With no retries left, steer returns the refusal as a tool result.
         assert len(refused) == 1
         assert "Take a screenshot with `computer_screenshot` first" in refused[0]
 
@@ -1282,7 +1251,6 @@ class TestTheTools:
         answer = await _tools(desktop)["computer_act"](
             _resumed(_ctx(), screen=_SHOWN), [Click(x=1280, y=1)]
         )
-
         assert "names (1280, 1), which is off the 1280x800 screenshot" in answer
         assert desktop.performed == []
 
@@ -1301,9 +1269,7 @@ class TestTheTools:
         desktop = _Desktop(size=(2560, 1600), native=(1440, 900))
         tools = _tools(desktop, ToolPolicy(max_actions=3, max_actions_per_call=2))
         ctx = _resumed(_ctx(), screen=_SHOWN, actions_taken=2)
-
         answer = await tools["computer_act"](ctx, [Wait(seconds=0.01), Wait(seconds=0.01)])
-
         assert "may take 3 desktop actions per run and has taken 2" in answer
         assert desktop.performed == []
 
@@ -1311,7 +1277,6 @@ class TestTheTools:
         """A resumed run that only looks still records what the run has spent."""
         ctx = _resumed(_ctx(), screen=_SHOWN, actions_taken=2)
         answer = await _tools(_Desktop())["computer_screenshot"](ctx)
-
         assert _seen(answer).actions_taken == 2
 
     async def test_an_earlier_runs_actions_are_not_this_runs(self):
@@ -1319,9 +1284,7 @@ class TestTheTools:
         desktop = _Desktop(size=(2560, 1600), native=(1440, 900))
         tools = _tools(desktop, ToolPolicy(max_actions=3, max_actions_per_call=2))
         ctx = _resumed(_ctx(), screen=_SHOWN, actions_taken=3, run_id=str(uuid4()))
-
         answer = await tools["computer_act"](ctx, [Wait(seconds=0.01)])
-
         assert _said(answer)[0].startswith("Ran 1 of 1 action(s).")
         assert _seen(answer).actions_taken == 1
 
@@ -1352,7 +1315,6 @@ class TestTheTools:
         answer = await tools["computer_act"](
             ctx, [Click(x=5, y=5), Drag(x=1, y=1, to_x=1280, to_y=1)]
         )
-
         assert "Action 2 (drag) names (1280, 1)" in answer
         assert desktop.performed == []
 
@@ -1373,7 +1335,6 @@ class TestTheTools:
         await tools["computer_screenshot"](ctx)
         await tools["computer_act"](ctx, [Wait(seconds=0.01), Wait(seconds=0.01)])
         answer = await tools["computer_act"](ctx, [Wait(seconds=0.01), Wait(seconds=0.01)])
-
         assert "may take 3 desktop actions per run and has taken 2" in answer
         assert len(desktop.performed) == 2
 
@@ -1388,10 +1349,8 @@ class TestTheTools:
             ctx, [Click(x=1, y=1), TypeText(text="x"), Key(keys="enter")]
         )
         await toolset.session.close_view()
-
         assert "Ran 1 of 3 action(s). Action 2 (type) failed: no such window" in _said(answer)[0]
         assert len(desktop.performed) == 1
-        # The failed one is charged: a launch that timed out has still started its application.
         assert toolset.session.actions_taken == 2
         assert frames.events[-1].outcome == "failed"
         assert frames.events[-1].detail == "Action 2 (type) failed: no such window"
@@ -1402,7 +1361,6 @@ class TestTheTools:
         toolset = _toolset(ComputerError("no desktop"))
         answer = await toolset.tools["computer_screenshot"].function(_ctx(frames))
         await toolset.session.close_view()
-
         assert answer == "no desktop"
         assert frames.events == []
 
@@ -1415,7 +1373,6 @@ class TestTheTools:
         desktop.blind = True
         answer = await toolset.tools["computer_act"].function(ctx, [Wait(seconds=0.01)])
         await toolset.session.close_view()
-
         assert isinstance(answer, ToolReturn)
         assert (
             answer.return_value == "Ran 1 of 1 action(s).\nThe desktop did not return a screenshot."
@@ -1464,7 +1421,6 @@ class TestAcrossAPark:
         )
         result = await agent.run("open the report", deps=AgentDeps(run_id=run_id))
         stored = dump_messages(result.all_messages())
-
         assert NOT_KEPT in json.dumps(stored)
         assert all(
             not (isinstance(item, dict) and item.get("kind") == "binary")
@@ -1472,7 +1428,6 @@ class TestAcrossAPark:
             for part in message["parts"]
             for item in (part.get("content") if isinstance(part.get("content"), list) else [])
         )
-
         resumed = replace(
             _ctx(),
             deps=AgentDeps(run_id=run_id),
@@ -1481,7 +1436,6 @@ class TestAcrossAPark:
         answer = await _tools(desktop, ToolPolicy(max_actions=2))["computer_act"](
             resumed, [Wait(seconds=0.01), Wait(seconds=0.01)]
         )
-
         assert "may take 2 desktop actions per run and has taken 1" in answer
 
 
@@ -1513,12 +1467,9 @@ class TestSavingAScreenshot:
     async def test_it_is_kept_at_full_resolution_and_drawn_in_the_chat(self):
         organization_id = uuid4()
         desktop = _Desktop()
-
         saved = SavedScreenshot.model_validate_json(
             await self._save(desktop, self._ctx(organization_id))
         )
-
-        # The bytes as the desktop took them - 2560x1600, not the model's 1280x800.
         assert saved.filename is not None
         assert await load_generated_media(organization_id, saved.filename) == desktop.image
         assert saved.url == f"/api/v1/generated/{saved.filename}"
@@ -1527,37 +1478,29 @@ class TestSavingAScreenshot:
         assert saved.workspace_path is None
 
     async def test_an_organization_past_its_media_quota_is_told_so_and_nothing_kept(
-        self,
-        generated_media_ledger: list[dict[str, object]],
-        monkeypatch: pytest.MonkeyPatch,
+        self, generated_media_ledger: list[dict[str, object]], monkeypatch: pytest.MonkeyPatch
     ):
         """A kept screenshot counts as generated media does (#2310)."""
         organization_id = uuid4()
         monkeypatch.setattr(settings, "GENERATED_MEDIA_QUOTA_MB", 1)
         generated_media_ledger.append({"organization_id": organization_id, "size_bytes": 2 * 2**20})
-
         answer = await self._save(_Desktop(), self._ctx(organization_id))
-
         assert answer.startswith("Not saved: this organization has used its storage")
 
     async def test_it_is_written_into_an_open_workspace(self):
         document = StateBackend()
         desktop = _Desktop()
-
         saved = SavedScreenshot.model_validate_json(
             await self._save(desktop, self._ctx(uuid4(), document_workspace(document)))
         )
-
         assert saved.workspace_path == f"{OUTPUT_DIR}/{saved.filename}"
         assert document.read_bytes(saved.workspace_path) == desktop.image
 
     async def test_without_an_organization_only_the_workspace_has_it(self):
         document = StateBackend()
-
         saved = SavedScreenshot.model_validate_json(
             await self._save(_Desktop(), self._ctx(None, document_workspace(document)))
         )
-
         assert (saved.filename, saved.url) == (None, None)
         assert saved.workspace_path is not None
         assert saved.workspace_path == f"{OUTPUT_DIR}/screenshot.png"
@@ -1566,7 +1509,6 @@ class TestSavingAScreenshot:
         saved = SavedScreenshot.model_validate_json(
             await self._save(_Desktop(), self._ctx(uuid4(), ShellFailing(document_workspace())))
         )
-
         assert saved.url is not None
         assert saved.workspace_path is None
 
@@ -1597,7 +1539,6 @@ class TestTheCapability:
         """Publish checked the host once; the operator's list is what holds now."""
         capability = ComputerUse(backend="daemon", daemon_url="http://desk:8765", daemon_token="t")
         monkeypatch.setattr(settings, "COMPUTER_DAEMON_ALLOWED_HOSTS", [])
-
         with pytest.raises(ComputerError, match="does not allow computer use against 'desk'"):
             await capability._open(document_workspace())
 
@@ -1611,8 +1552,7 @@ class TestTheCapability:
     async def test_the_sandbox_desktop_is_opened_in_the_runs_workspace_at_the_policys_size(self):
         box = _Box()
         capability = ComputerUse(policy=ToolPolicy(max_width=1024, max_height=768))
-        desktop = await capability._open(box)  # ty: ignore[invalid-argument-type] - the members it uses
-
+        desktop = await capability._open(box)
         assert isinstance(desktop, SandboxComputer)
         assert "Xvfb :0 -ac -screen 0 1024x768x24" in box.ran[0][0]
 
@@ -1621,15 +1561,14 @@ class TestTheCapability:
         box = _Box()
         toolset = ComputerUse().get_toolset()
         ctx = _ctx(frames)
-        ctx.workspace = box  # ty: ignore[invalid-assignment] - the members it uses
-        await toolset.tools["computer_screenshot"].function(ctx)  # ty: ignore[unresolved-attribute] - a ComputerToolset
-        await toolset.session.close_view()  # ty: ignore[unresolved-attribute] - a ComputerToolset
-
+        ctx.workspace = box
+        await toolset.tools["computer_screenshot"].function(ctx)
+        await toolset.session.close_view()
         assert [argv[:2] for argv, _, _ in box.ran[1:]] == [["python3", "-c"]]
         assert box.read == []
 
     def test_the_toolset_is_built_once_and_the_instructions_distrust_the_screen(self):
-        capability = ComputerUse(factory=lambda workspace: None)  # ty: ignore[invalid-argument-type] - never awaited here
+        capability = ComputerUse(factory=lambda workspace: None)
         assert capability.get_toolset() is capability.get_toolset()
         assert "untrusted" in capability.get_instructions()(_ctx())
 
@@ -1660,8 +1599,6 @@ class TestRegistration:
         """
         definition = get("computer_use")
         flags = {tool.id: tool.side_effecting for tool in definition.tools}
-
-        # `computer_act` declares nothing of its own, so it takes the capability's flag.
         assert flags == {
             "computer_screenshot": False,
             "computer_act": None,
@@ -1735,7 +1672,6 @@ class TestRegistration:
             },
             secret=ApiKeySecret(api_key=SecretStr("organization-token")),
         )
-
         assert (capability.backend, capability.daemon_url) == ("daemon", "http://desk:8765")
         assert capability.daemon_token == "organization-token"
         assert "organization-token" not in repr(capability)
@@ -1821,7 +1757,6 @@ class TestTheDaemonAllowlist:
         problems = _computer_use_problems(
             ComputerUseConfig(desktop="daemon", daemon_url="http://desk:8765")
         )
-
         assert len(problems) == 1
         assert problems[0].startswith(
             "Computer use's desktop cannot be used: This deployment does not allow"
@@ -1845,7 +1780,6 @@ class TestTheDaemonAllowlist:
         monkeypatch.setattr(settings, "COMPUTER_DAEMON_ALLOWED_HOSTS", ["private-desk.corp"])
         schema: dict[str, Any] = {}
         _daemon_url_form(schema)
-
         assert "private-desk" not in str(schema)
         assert "private-desk" not in str(ComputerUseConfig.model_json_schema())
 
@@ -1875,13 +1809,20 @@ class TestPublishingADesktopInTheSandbox:
 
     @staticmethod
     async def _problems(spec: AgentSpec) -> list[str]:
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         return await _computer_use_sandbox_problems(MagicMock(), ctx, spec)
 
-    @pytest.mark.parametrize(
-        "sandbox",
-        [None, {"id": "sandbox", "config": {"backend": "state"}}],
-    )
+    @pytest.mark.parametrize("sandbox", [None, {"id": "sandbox", "config": {"backend": "state"}}])
     async def test_a_desktop_in_a_sandbox_the_agent_does_not_have_is_refused(
         self, sandbox: dict[str, Any] | None
     ):
@@ -1889,8 +1830,7 @@ class TestPublishingADesktopInTheSandbox:
             [sandbox] if sandbox else []
         )
         assert await self._problems(self._spec(*bindings)) == [
-            "Computer use's desktop runs in the agent's sandbox, so it needs the Sandbox "
-            "capability on a sandbox connection, on the 'desktop' runtime."
+            "Computer use's desktop runs in the agent's sandbox, so it needs the Sandbox capability on a sandbox connection, on the 'desktop' runtime."
         ]
 
     async def test_a_desktop_sandbox_without_a_shell_tool_is_enough(
@@ -1931,13 +1871,9 @@ class TestPublishingADesktopInTheSandbox:
     @pytest.mark.parametrize(
         ("runtime", "default_runtime", "named"),
         [
-            # The shipped default, which has no display - the case that published
-            # and then failed its first screenshot.
             ("workbench", None, "the 'workbench' runtime"),
-            # The spec's choice wins over the connection's, as it does at run time.
             ("workbench", "desktop", "the 'workbench' runtime"),
             ("python", None, "the 'python' runtime"),
-            # Nothing named: the host decides, and publish cannot see what it has.
             (None, None, "whichever runtime its host defaults to"),
         ],
     )
@@ -1952,10 +1888,8 @@ class TestPublishingADesktopInTheSandbox:
         spec = self._spec(
             {"id": "computer_use", "config": {"desktop": "sandbox"}}, self._on(runtime=runtime)
         )
-
         assert await self._problems(spec) == [
-            "Computer use's desktop needs the sandbox's 'desktop' runtime, and this agent's "
-            f"sandbox would run on {named}. Set the Sandbox capability's runtime to 'desktop'."
+            f"Computer use's desktop needs the sandbox's 'desktop' runtime, and this agent's sandbox would run on {named}. Set the Sandbox capability's runtime to 'desktop'."
         ]
 
     async def test_a_daytona_sandbox_is_refused(self, monkeypatch: pytest.MonkeyPatch):
@@ -1964,11 +1898,8 @@ class TestPublishingADesktopInTheSandbox:
         spec = self._spec(
             {"id": "computer_use", "config": {"desktop": "sandbox"}}, self._on(runtime="desktop")
         )
-
         assert await self._problems(spec) == [
-            "Computer use's desktop needs the 'desktop' runtime, and the Daytona connection "
-            "'Local sandbox' runs no runtime of ours. Put the sandbox on a sandbox service "
-            "connection."
+            "Computer use's desktop needs the 'desktop' runtime, and the Daytona connection 'Local sandbox' runs no runtime of ours. Put the sandbox on a sandbox service connection."
         ]
 
     async def test_a_boxd_sandbox_is_refused(self, monkeypatch: pytest.MonkeyPatch):
@@ -1977,11 +1908,8 @@ class TestPublishingADesktopInTheSandbox:
         spec = self._spec(
             {"id": "computer_use", "config": {"desktop": "sandbox"}}, self._on(runtime="desktop")
         )
-
         assert await self._problems(spec) == [
-            "Computer use's desktop needs the 'desktop' runtime, and the boxd connection "
-            "'Local sandbox' runs no runtime of ours. Put the sandbox on a sandbox service "
-            "connection."
+            "Computer use's desktop needs the 'desktop' runtime, and the boxd connection 'Local sandbox' runs no runtime of ours. Put the sandbox on a sandbox service connection."
         ]
 
     async def test_a_connection_this_organization_does_not_have_is_left_to_the_sandbox_check(
@@ -1992,7 +1920,6 @@ class TestPublishingADesktopInTheSandbox:
         spec = self._spec(
             {"id": "computer_use", "config": {"desktop": "sandbox"}}, self._on(runtime="desktop")
         )
-
         assert await self._problems(spec) == []
 
     @pytest.mark.parametrize(
@@ -2034,7 +1961,7 @@ async def test_live_takeover_discards_the_agents_old_coordinates(
         poll=AsyncMock(return_value=BrowserCommand(type="take_over", by_user_id=owner)),
         wait=AsyncMock(side_effect=give_back),
     )
-    opened, published = AsyncMock(), AsyncMock()
+    opened, published = (AsyncMock(), AsyncMock())
     monkeypatch.setattr(module.live_browse, "available", lambda: True)
     monkeypatch.setattr(module.live_browse, "open_view", opened)
     monkeypatch.setattr(module.live_browse, "publish", published)

@@ -29,7 +29,6 @@ socket happens to close.
 import asyncio
 import contextlib
 import logging
-from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -38,14 +37,12 @@ from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.exceptions import AppException, AuthenticationError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext
 from app.db.models.workflow_run import WorkflowRunTrigger
 from app.db.session import get_db_context
 from app.repositories import conversation as conversation_repo
 from app.schemas.workflow_run import WorkflowRunRead
 from app.services import rate_limit
-from app.services.authz import PrincipalService
-from app.services.authz.types import Execution
+from app.services.authz import Principal, PrincipalService
 from app.services.workflow_execution import WorkflowExecutionService, delivery, events
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
@@ -118,7 +115,7 @@ class WorkflowRunSocket:
         with contextlib.suppress(asyncio.CancelledError):
             await task
 
-    async def _start(self, ctx: AuthContext, frame: _StartFrame) -> WorkflowRunRead:
+    async def _start(self, ctx: Principal, frame: _StartFrame) -> WorkflowRunRead:
         # The allowance `POST /workflow-runs` spends, under the same key: a socket
         # is a second door to the same start, not a way around its limit.
         decision = await rate_limit.consume(
@@ -220,7 +217,7 @@ class WorkflowRunSocket:
             if len(page.items) < _PAGE:
                 await asyncio.sleep(POLL_SECONDS)
 
-    async def _context(self) -> AuthContext | None:
+    async def _context(self) -> Principal | None:
         """The credential's authority now, preserving key scopes and organization.
 
         `allow_expired=True` for the reason `AgentSession._reauthorize` gives: the
@@ -239,12 +236,9 @@ class WorkflowRunSocket:
                 )
             except AuthenticationError:
                 return None
-            ctx = await PrincipalService(db).for_member(
-                organization_id=self.organization_id, user_id=user.id
+            return await PrincipalService(db).for_socket_member(
+                organization_id=self.organization_id, user=user
             )
-            if ctx is None:
-                return None
-            return replace(ctx, execution=Execution.SOCKET.value)
 
     async def _send(self, kind: str, **body: Any) -> None:
         # A socket that went away mid-send has nobody to tell; the receive loop

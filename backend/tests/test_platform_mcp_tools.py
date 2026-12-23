@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Each platform MCP tool is exactly one public API call, made as the caller (#2058)."""
 
 import json
@@ -1902,7 +1905,6 @@ async def test_table_deletion_reports_success_only_after_confirmed_204(api):
 
 @pytest.mark.security
 async def test_a_workflow_agent_cannot_start_a_new_root_through_platform_mcp(api):
-    from app.core.permissions import AuthContext
     from app.services.workflow_execution import context
 
     dispatch = context.DispatchContext(
@@ -1911,7 +1913,17 @@ async def test_a_workflow_agent_cannot_start_a_new_root_through_platform_mcp(api
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=AGENT, organization_id=uuid.UUID(ORG), role="owner"),
+        auth=Principal(
+            user_id=AGENT,
+            organization_id=uuid.UUID(ORG),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
     tool = next(tool for tool in platform_tools(api) if tool.name == "run_workflow")

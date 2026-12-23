@@ -17,13 +17,13 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.conversation import Conversation
 from app.db.models.sandbox_connection import SandboxConnection
 from app.services import sandbox_workspace as workspaces
 from app.services import workspace_turn_guard as turn_guard
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_policy import (
     DesktopEnvironmentSettings,
     EnvironmentAuthority,
@@ -38,7 +38,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     agent = Agent(id=uuid4(), organization_id=ctx.organization_id)
     conversation = Conversation(
         id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id
@@ -378,7 +388,7 @@ async def test_ready_observer_cannot_substitute_browser_or_independent_desktop_p
     from app.services.conversation_environment_resources import BrowserEnvironmentResource
 
     ready = await ready_observer(case, monkeypatch)
-    configured, resource = case.resolved, ready.resource
+    configured, resource = (case.resolved, ready.resource)
     if proof == "configuration":
         configured = BrowserEnvironmentSettings(
             case.authority, WebBrowserConfig(), "fingerprint", "http://browser.invalid", None

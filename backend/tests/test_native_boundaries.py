@@ -8,11 +8,11 @@ import pytest
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.services import routine_sources, watches
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.integrations import IntegrationService
 from app.services.mcp_connection import McpConnectionService
 
@@ -43,7 +43,17 @@ def source(ctx, **changes):
 
 
 async def test_watch_connection_choices_keep_accounts_in_the_active_organization(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     native = source(ctx)
     mcp = source(ctx, purpose="mcp", catalog_key="github")
     disabled = source(ctx, is_enabled=False)
@@ -84,7 +94,17 @@ async def test_watch_connection_choices_keep_accounts_in_the_active_organization
 async def test_routine_review_records_native_account_and_client_generations(
     monkeypatch, available, client_bound, account_count
 ):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     native = source(ctx)
     native_accounts = [native] + ([source(ctx)] if account_count == 2 else [])
     spec = AgentSpec(name="Monitor", capabilities=[CapabilityBindingSpec(id="odoo_contacts")])
@@ -140,7 +160,17 @@ async def test_native_portal_choices_are_filtered_by_binding_authority(
 
     from app.services import agent_trigger as trigger_module
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     row = SimpleNamespace(
         id=uuid4(),
         purpose="account",
@@ -190,7 +220,17 @@ async def test_native_portal_choices_are_filtered_by_binding_authority(
 async def test_agent_publication_checks_org_account_binding_access(monkeypatch, available, enabled):
     from app.services.agent_registry import AgentRegistryService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     check = AsyncMock(
         return_value=SimpleNamespace(auth_type="odoo", granted_scopes=["odoo:read", "odoo:write"]),
         side_effect=None if available else AuthorizationError(message="not shared"),
@@ -230,7 +270,17 @@ async def test_agent_publication_refuses_enabled_tools_outside_the_selected_acco
             "disabled_tools": disabled,
         },
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     result = await AgentRegistryService(AsyncMock())._binding_problems(ctx, binding)
     assert bool(result.messages) is (not disable_writes)
 
@@ -242,7 +292,17 @@ async def test_revoking_the_trigger_input_grant_blocks_polling_even_without_a_ca
     from app.services.integrations import authority
     from app.services.routine_sources import RoutineSourcesRequired
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="builder")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     native = source(ctx, scope="org", organization_id=ctx.organization_id, user_id=None)
     # The trigger's account need not also occur in the agent's capabilities.
     spec = AgentSpec(name="Handle incoming record changes")

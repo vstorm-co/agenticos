@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentKind, AgentStatus
 from app.db.models.eval_run import EvalRun
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -16,18 +16,30 @@ from app.repositories import agent_repo, eval_run_repo, resource_grant_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.eval_run import EvalRunRead
 from app.services import agent_registry
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.eval_run import EvalRunService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture
-def caller() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OPERATOR)
+def caller() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OPERATOR,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
-def agent(caller: AuthContext) -> Agent:
+def agent(caller: Principal) -> Agent:
     return Agent(
         id=uuid4(),
         organization_id=caller.organization_id,
@@ -42,7 +54,7 @@ def agent(caller: AuthContext) -> Agent:
 
 
 @pytest.fixture
-def run(caller: AuthContext, agent: Agent) -> EvalRun:
+def run(caller: Principal, agent: Agent) -> EvalRun:
     return EvalRun(
         id=uuid4(),
         organization_id=caller.organization_id,
@@ -64,7 +76,7 @@ def service(monkeypatch: pytest.MonkeyPatch, agent: Agent, run: EvalRun) -> Eval
 
 
 async def test_chat_only_operator_can_read_their_eval_history(
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     run: EvalRun,
     service: EvalRunService,
@@ -77,33 +89,43 @@ async def test_chat_only_operator_can_read_their_eval_history(
 
 
 async def test_eval_history_still_requires_runs_view(
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
 ) -> None:
-    key = AuthContext(
+    key = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=OrgRoleName.OPERATOR,
-        api_key_id=uuid4(),
+        active_member_role=OrgRoleName.OPERATOR,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_RUN}),
+        deployment_admin_granted=False,
+        api_key_id=uuid4(),
     )
     with pytest.raises(AuthorizationError):
         await service._readable(key, run.id)
 
 
 async def test_eval_history_still_requires_agent_discovery(
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     run: EvalRun,
     service: EvalRunService,
 ) -> None:
-    key = AuthContext(
+    key = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=OrgRoleName.OPERATOR,
-        api_key_id=uuid4(),
+        active_member_role=OrgRoleName.OPERATOR,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_RUN}),
+        deployment_admin_granted=False,
+        api_key_id=uuid4(),
     )
     with pytest.raises(NotFoundError):
         await service._readable(key, run.id)
@@ -111,7 +133,7 @@ async def test_eval_history_still_requires_agent_discovery(
 
 async def test_eval_history_still_requires_dataset_access(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
 ) -> None:
@@ -193,7 +215,7 @@ def read(run: EvalRun) -> EvalRunRead:
 
 async def test_operational_draft_run_read_does_not_inspect_current_private_draft(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     run: EvalRun,
     service: EvalRunService,
@@ -206,7 +228,7 @@ async def test_operational_draft_run_read_does_not_inspect_current_private_draft
 
 async def test_chat_only_creator_can_cancel_their_eval(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
     read: EvalRunRead,
@@ -220,7 +242,7 @@ async def test_chat_only_creator_can_cancel_their_eval(
 
 async def test_chat_only_caller_cannot_cancel_another_persons_eval(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
 ) -> None:
@@ -234,7 +256,7 @@ async def test_chat_only_caller_cannot_cancel_another_persons_eval(
 
 async def test_chat_only_caller_can_list_history_but_cannot_filter_by_current_draft(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     service: EvalRunService,
 ) -> None:
@@ -250,15 +272,21 @@ async def test_chat_only_caller_can_list_history_but_cannot_filter_by_current_dr
 @pytest.mark.parametrize("level", [GrantLevel.READ, GrantLevel.USE])
 async def test_workflow_read_grant_preserves_inline_agent_configuration_access(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     service: EvalRunService,
     level: GrantLevel,
 ) -> None:
-    viewer = AuthContext(
+    viewer = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=OrgRoleName.VIEWER,
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     workflow = Workflow(
         id=uuid4(),
@@ -275,19 +303,24 @@ async def test_workflow_read_grant_preserves_inline_agent_configuration_access(
 
 async def test_edit_scoped_key_can_cancel_without_configuration_scope(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
     read: EvalRunRead,
 ) -> None:
     from app.repositories import organization_assistant as organization_assistant_repo
 
-    key = AuthContext(
+    key = Principal(
         user_id=caller.user_id,
         organization_id=caller.organization_id,
-        role=OrgRoleName.OWNER,
-        api_key_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.RUNS_VIEW, Perm.AGENTS_VIEW, Perm.AGENTS_EDIT}),
+        deployment_admin_granted=False,
+        api_key_id=uuid4(),
     )
     run.created_by_user_id = uuid4()
     monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
@@ -300,7 +333,7 @@ async def test_edit_scoped_key_can_cancel_without_configuration_scope(
 
 async def test_chat_only_history_reader_cannot_read_an_arm_spec(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     run: EvalRun,
     service: EvalRunService,
 ) -> None:
@@ -314,7 +347,7 @@ async def test_chat_only_history_reader_cannot_read_an_arm_spec(
 
 async def test_archived_agent_keeps_operational_eval_history_but_not_public_discovery(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     run: EvalRun,
     service: EvalRunService,
@@ -333,7 +366,7 @@ async def test_archived_agent_keeps_operational_eval_history_but_not_public_disc
 
 async def test_configuration_reader_can_still_discover_an_archived_agent(
     monkeypatch: pytest.MonkeyPatch,
-    caller: AuthContext,
+    caller: Principal,
     agent: Agent,
     service: EvalRunService,
 ) -> None:

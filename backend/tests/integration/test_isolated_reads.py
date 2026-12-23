@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.web_fetch._capability import _ReadableFetch
 from app.agents.isolation import RunIsolation
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent, AgentVersion
@@ -33,11 +33,12 @@ from app.db.models.user import User
 from app.repositories import intercepted_tool_call_repo
 from app.services.agent_registry import AgentRegistryService, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def _tenant(db: AsyncSession) -> tuple[AuthContext, uuid.UUID]:
+async def _tenant(db: AsyncSession) -> tuple[Principal, uuid.UUID]:
     """An owner, and a model profile whose key unseals, so a run can be built."""
     user = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x")
     db.add(user)
@@ -82,7 +83,17 @@ async def _tenant(db: AsyncSession) -> tuple[AuthContext, uuid.UUID]:
     )
     db.add(profile)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return ctx, profile.id
 
 

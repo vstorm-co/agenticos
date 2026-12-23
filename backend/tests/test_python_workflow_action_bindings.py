@@ -9,11 +9,12 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_run import NodeRun
 from app.repositories import virtual_table_repo
 from app.services import agent_registry
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 from app.services.workflow_execution.script_calls import configured_step
 from app.services.workflow_registry import WorkflowRegistryService, _table_references
@@ -46,8 +47,18 @@ def _script(actions: object) -> WorkflowGraph:
     return WorkflowGraph(entry_node_id=step.id, nodes=(step,))
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.security
@@ -610,7 +621,17 @@ async def test_a_computed_table_name_does_not_hide_create_permission_or_fixed_co
 ):
     columns = [{"label": "Title", "type": "text"}]
     graph = _script({"create": {"type": "table.create", "config": {"columns": columns}}})
-    viewer = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    viewer = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(GraphValidationError) as refused:
         await validate_graph(mock_db_session, viewer, graph)
     assert any(

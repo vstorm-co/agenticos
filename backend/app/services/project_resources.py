@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResourceKind
@@ -22,7 +22,8 @@ from app.services.access import (
     WORKFLOW,
     ResourceType,
 )
-from app.services.authz import AuthorizationService, PrincipalService, action_and_target, action_for
+from app.services.authz import AuthorizationService, action_and_target, action_for
+from app.services.authz.types import Principal
 from app.services.project import ProjectService
 
 ACCESS: dict[ProjectResourceKind, ResourceType] = {
@@ -39,7 +40,7 @@ class ProjectResourceService:
         self.projects = ProjectService(db)
 
     async def member_ids(
-        self, ctx: AuthContext, project_id: UUID, kind: ProjectResourceKind
+        self, ctx: Principal, project_id: UUID, kind: ProjectResourceKind
     ) -> list[UUID]:
         await self.projects.get(ctx, project_id)
         return await resource_repo.member_ids(
@@ -47,11 +48,11 @@ class ProjectResourceService:
         )
 
     async def list_resources(
-        self, ctx: AuthContext, project_id: UUID, *, search: str = ""
+        self, ctx: Principal, project_id: UUID, *, search: str = ""
     ) -> ProjectResourceList:
         await self.projects.get(ctx, project_id)
         items: list[ProjectResourceRead] = []
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         for kind, access in ACCESS.items():
             rows = await resource_repo.list_resources(
@@ -88,7 +89,7 @@ class ProjectResourceService:
         return ProjectResourceList(items=items, total=len(items))
 
     async def add(
-        self, ctx: AuthContext, project_id: UUID, resources: list[ProjectResourceRef]
+        self, ctx: Principal, project_id: UUID, resources: list[ProjectResourceRef]
     ) -> ProjectResourceList:
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         for ref in resources:
@@ -104,9 +105,7 @@ class ProjectResourceService:
                     message="Resource not found", details={"resource_id": ref.resource_id}
                 )
             action, target = action_and_target(access.key, resource, access.view)
-            decision = await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx), action, target
-            )
+            decision = await AuthorizationService(self.db).authorize(ctx, action, target)
             if not decision.allowed:
                 raise NotFoundError(
                     message="Resource not found", details={"resource_id": ref.resource_id}
@@ -117,14 +116,14 @@ class ProjectResourceService:
             )
         return await self.list_resources(ctx, project_id)
 
-    async def remove(self, ctx: AuthContext, project_id: UUID, ref: ProjectResourceRef) -> None:
+    async def remove(self, ctx: Principal, project_id: UUID, ref: ProjectResourceRef) -> None:
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         await resource_repo.remove(
             self.db, project_id=project_id, kind=ref.kind, resource_id=ref.resource_id
         )
 
     async def set_entrypoint(
-        self, ctx: AuthContext, project_id: UUID, workflow_id: UUID | None
+        self, ctx: Principal, project_id: UUID, workflow_id: UUID | None
     ) -> ProjectResourceList:
         await self.projects.get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         if workflow_id is not None:

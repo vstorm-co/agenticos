@@ -9,7 +9,6 @@ from typing import Any
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
@@ -23,6 +22,7 @@ from app.schemas.virtual_table import (
     TableCreate,
     TableRead,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import BoundView, TableViewService, VirtualTableService
 
 
@@ -63,8 +63,18 @@ async def make_table(
     return table
 
 
-def ctx_for(user: User, org: Organization, role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def ctx_for(user: User, org: Organization, role: str = "owner") -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def column(label: str, type_: ColumnTypeName, **rest: Any) -> ColumnInput:
@@ -72,7 +82,7 @@ def column(label: str, type_: ColumnTypeName, **rest: Any) -> ColumnInput:
 
 
 async def orders_table(
-    service: VirtualTableService, ctx: AuthContext, name: str = "Orders"
+    service: VirtualTableService, ctx: Principal, name: str = "Orders"
 ) -> TableRead:
     """A table with one column of most types, for tests that need cells to work with."""
     return await service.create_table(
@@ -144,7 +154,7 @@ async def insert_rows(
 
 async def bound_view(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     table_id: uuid.UUID,
     config: TableViewConfig | None = None,
     *,

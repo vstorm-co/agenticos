@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AlreadyExistsError, AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
@@ -29,6 +28,7 @@ from app.repositories import background_job as job_repo
 from app.repositories import background_task_kind as kind_repo
 from app.schemas.agent import AgentRunRequest
 from app.services.api_runs import ApiRunService, digest, scoped_key
+from app.services.authz.types import Credential, Execution, Principal
 from app.worker.jobs import RUN_AGENT
 
 pytestmark = pytest.mark.anyio
@@ -52,7 +52,7 @@ def stubbed():
         yield
 
 
-async def _person(db: AsyncSession, *, role: str = "member") -> AuthContext:
+async def _person(db: AsyncSession, *, role: str = "member") -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -71,7 +71,17 @@ async def _person(db: AsyncSession, *, role: str = "member") -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role=role))
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _ask(prompt: str = "How do I rotate a key?") -> AgentRunRequest:
@@ -146,8 +156,16 @@ async def test_keys_are_per_organization(db: AsyncSession, stubbed) -> None:
 async def test_keys_are_per_person_inside_one_organization(db: AsyncSession, stubbed) -> None:
     """A colleague who sends the same key neither reads the run nor blocks the key."""
     asker = await _person(db)
-    colleague = AuthContext(
-        user_id=uuid.uuid4(), organization_id=asker.organization_id, role="member"
+    colleague = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=asker.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     db.add(
         User(id=colleague.subject_id, email=f"{uuid.uuid4().hex}@example.com", hashed_password="x")
@@ -242,7 +260,17 @@ async def test_a_lost_race_takes_back_the_conversation_it_opened(db: AsyncSessio
 async def test_only_the_asker_reads_the_request(db: AsyncSession, stubbed) -> None:
     ctx = await _person(db)
     queued = await ApiRunService(db).queue(ctx, uuid.uuid4(), _ask(), idempotency_key=None)
-    colleague = AuthContext(user_id=uuid.uuid4(), organization_id=ctx.organization_id, role="admin")
+    colleague = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ctx.organization_id,
+        active_member_role="admin",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     stranger = await _person(db)
 
     assert (await ApiRunService(db).get(ctx, queued.id)).id == queued.id
@@ -363,7 +391,11 @@ async def test_the_worker_runs_as_the_asker_is_now_and_answers_the_synchronous_r
 
     assert (result.output, result.run_id, result.conversation_id) == ("Done.", run.id, CONVERSATION)
     ran_as = execute.await_args.args[0]
-    assert (ran_as.user_id, ran_as.role, ran_as.api_key_id) == (ctx.user_id, "admin", None)
+    assert (ran_as.user_id, ran_as.active_member_role, ran_as.api_key_id) == (
+        ctx.user_id,
+        "admin",
+        None,
+    )
 
 
 async def test_a_person_no_longer_a_member_when_the_run_starts_is_refused(

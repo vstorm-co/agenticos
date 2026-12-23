@@ -9,6 +9,8 @@ import pytest
 
 from app.core.exceptions import BadRequestError
 from app.services import skill_package
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skill_package import package_path, read_package_files, read_package_zip
 
 pytestmark = pytest.mark.security
@@ -36,7 +38,7 @@ def test_zip_directory_and_enclosing_folder_have_identical_content() -> None:
     assert package.resources[0].raw == ASSET
     preview = package.preview()
     assert preview.execution == "none"
-    assert preview.total_bytes == sum(len(raw) for _, raw in FILES)
+    assert preview.total_bytes == sum((len(raw) for _, raw in FILES))
     assert preview.files[0].encoding == "base64"
     assert preview.files[0].sha256 == hashlib.sha256(ASSET).hexdigest()
     assert not hasattr(preview.files[0], "content")
@@ -87,7 +89,7 @@ def test_ambiguous_roots_and_path_collisions_are_refused(files: list[tuple[str, 
         b"---\nname: bad name\ndescription: A skill.\n---\nbody",
         b"---\n[bad\n---\nbody",
         b"\xff",
-        BODY + b"\0",
+        BODY + b"\x00",
     ],
 )
 def test_manifest_validation_happens_before_applying(body: bytes) -> None:
@@ -108,7 +110,7 @@ def test_archive_symlinks_and_unsupported_compression_are_refused() -> None:
         archive.writestr("SKILL.md", BODY)
         link = ZipInfo("references/link")
         link.create_system = 3
-        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        link.external_attr = (stat.S_IFLNK | 511) << 16
         archive.writestr(link, "../../outside")
     with pytest.raises(BadRequestError, match="Symlinks"):
         read_package_zip(buffer.getvalue())
@@ -203,10 +205,20 @@ async def test_package_service_refuses_creation_without_edit_permission() -> Non
     from uuid import uuid4
 
     from app.core.exceptions import AuthorizationError
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.services.skill_package import SkillPackageService
 
-    viewer = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    viewer = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await SkillPackageService._parse(viewer, FILES, archive=False)
 
@@ -215,10 +227,20 @@ async def test_package_service_refuses_creation_without_edit_permission() -> Non
 async def test_package_service_explicit_zip_format_and_single_archive() -> None:
     from uuid import uuid4
 
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.services.skill_package import SkillPackageService
 
-    owner = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    owner = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     package = await SkillPackageService._parse(
         owner, [("package.zip", zipped(FILES))], archive=True
     )

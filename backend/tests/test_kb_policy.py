@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.services.authz import (
@@ -28,13 +28,17 @@ def _ctx(
     key_scopes: frozenset[Perm] | None = None,
     user_id=None,
     organization_id=None,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=user_id or uuid4(),
         organization_id=organization_id or uuid4(),
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=key_scopes,
+        deployment_admin_granted=False,
     )
 
 
@@ -105,7 +109,7 @@ async def test_principal_authorize_projects_key_ceiling_onto_kb_context() -> Non
     kb = _kb(scope=KBScope.PERSONAL, organization_id=org, owner_user_id=subject)
     kb.id = kb_id
     principal = Principal(
-        subject_id=subject,
+        user_id=subject,
         organization_id=org,
         active_member_role="owner",
         account_is_app_admin=False,
@@ -144,20 +148,17 @@ async def test_listing_omits_personal_rows_when_key_lacks_collections_view() -> 
 
 
 async def test_listing_reach_matches_visible_resource_ids_none_as_see_all() -> None:
-    from app.services.authz.list_reach import Empty, SeeAll
+    from app.services.authz.list_reach import Empty, SeeAll, collections_view_reach
 
-    ctx = _ctx()
-    engine = AuthorizationService(MagicMock())
+    grant_id = uuid4()
+    assert await collections_view_reach(MagicMock(), _ctx()) is SeeAll
     with patch(
-        "app.services.authz.engine.collections_view_reach",
-        new=AsyncMock(side_effect=[SeeAll, [uuid4()], Empty]),
+        "app.services.authz.list_reach.resource_grant_repo.list_shared_ids",
+        new=AsyncMock(return_value=[grant_id]),
     ):
-        see_all, grants = await engine.listing_view_reach(ctx)
-        assert see_all and list(grants) == []
-        see_all, grants = await engine.listing_view_reach(ctx)
-        assert not see_all and len(grants) == 1
-        see_all, grants = await engine.listing_view_reach(ctx)
-        assert not see_all and list(grants) == []
+        grants = await collections_view_reach(MagicMock(), _ctx(role=OrgRoleName.MEMBER.value))
+    assert list(grants) == [grant_id]
+    assert await collections_view_reach(MagicMock(), _ctx(role=None)) is Empty
 
 
 async def test_candidate_set_row_answers_match_listing_shape() -> None:
@@ -200,7 +201,7 @@ async def test_job_principal_never_gets_admin_bypass_for_app_write() -> None:
     org, subject = uuid4(), uuid4()
     kb = _kb(scope=KBScope.APP)
     principal = Principal(
-        subject_id=subject,
+        user_id=subject,
         organization_id=org,
         active_member_role="owner",
         account_is_app_admin=True,

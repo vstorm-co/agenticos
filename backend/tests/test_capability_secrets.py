@@ -28,7 +28,7 @@ from app.agents.capabilities.coding_agent import CodingAgentConfig
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, ObservabilitySpec
 from app.core import secret_purposes
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import (
     ApiKeySecret,
     AwsCredentialsSecret,
@@ -39,6 +39,7 @@ from app.core.secret_kinds import (
 )
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.security
 
@@ -55,8 +56,7 @@ def _no_model_runs_on_a_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
         AsyncMock(return_value={}),
     )
     monkeypatch.setattr(
-        "app.services.agent_registry.organization_secret_repo.get_many",
-        AsyncMock(return_value={}),
+        "app.services.agent_registry.organization_secret_repo.get_many", AsyncMock(return_value={})
     )
 
 
@@ -99,12 +99,10 @@ def capability_needing_a_key() -> Iterator[None]:
 class TestInjection:
     def test_the_referenced_secret_reaches_the_capability_instance(self):
         secret_id = uuid.uuid4()
-
         built = build(
             [CapabilityBinding(capability_id=CAPABILITY_ID, secret_id=secret_id)],
             secrets={secret_id: ApiKeySecret(api_key="wx-live-4242")},
         )
-
         assert isinstance(built[0], _Weather)
         assert built[0].api_key == "wx-live-4242"
 
@@ -115,10 +113,8 @@ class TestInjection:
         had said no, which is worse than a run that stops and says why.
         """
         secret_id = uuid.uuid4()
-
         with pytest.raises(BadRequestError) as refused:
             build([CapabilityBinding(capability_id=CAPABILITY_ID, secret_id=secret_id)], secrets={})
-
         assert refused.value.details == {
             "capability_id": CAPABILITY_ID,
             "secret_id": str(secret_id),
@@ -128,7 +124,6 @@ class TestInjection:
     def test_a_binding_with_no_reference_at_all_is_refused(self):
         with pytest.raises(BadRequestError) as refused:
             build([CapabilityBinding(capability_id=CAPABILITY_ID)], secrets={})
-
         assert refused.value.details is not None
         assert refused.value.details["secret_id"] is None
 
@@ -137,11 +132,7 @@ class TestInjection:
         seen: list[CapabilityBuildContext] = []
 
         @register(
-            id="test_needs_nothing",
-            name="Nothing",
-            category="test",
-            description="",
-            tools=(),
+            id="test_needs_nothing", name="Nothing", category="test", description="", tools=()
         )
         def _build(ctx: CapabilityBuildContext) -> None:
             seen.append(ctx)
@@ -154,7 +145,6 @@ class TestInjection:
             )
         finally:
             REGISTRY.pop("test_needs_nothing", None)
-
         assert seen[0].secret is None
 
     def test_a_build_context_masks_the_secret_in_a_repr(self):
@@ -195,12 +185,18 @@ async def _publish_problems(binding: CapabilityBindingSpec, *, secret: MagicMock
     behaviour worth guarding is "publish refuses", and a spec that validates by
     a different route later would still have to.
     """
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     if secret is not None:
-        # Stamped here rather than in the fixture: the lookup that produced this
-        # row is org-scoped, so anything it returns belongs to the caller's
-        # organization by construction. Publish now also asks whether the
-        # publisher may *reach* it, and that check starts with the tenant.
         secret.organization_id = ctx.organization_id
     spec = AgentSpec(name="Forecast", model_profile_id=uuid.uuid4(), capabilities=[binding])
     lookup = AsyncMock(return_value=secret)
@@ -215,8 +211,8 @@ async def _publish_problems(binding: CapabilityBindingSpec, *, secret: MagicMock
             await AgentRegistryService(MagicMock()).validate_spec(ctx, spec)
         except BadRequestError as refused:
             assert refused.details is not None
-            return refused.details["problems"], lookup, ctx
-    return [], lookup, ctx
+            return (refused.details["problems"], lookup, ctx)
+    return ([], lookup, ctx)
 
 
 @pytest.mark.usefixtures("capability_needing_a_key")
@@ -229,38 +225,29 @@ class TestPublishValidation:
             CapabilityBindingSpec(id=CAPABILITY_ID), secret=None
         )
         assert problems == [
-            f"Capability '{CAPABILITY_ID}' needs a api_key secret "
-            "(Weather API key) and none is selected"
+            f"Capability '{CAPABILITY_ID}' needs a api_key secret (Weather API key) and none is selected"
         ]
 
     @pytest.mark.anyio
     async def test_a_reference_to_a_secret_this_organization_does_not_have_is_refused(self):
         secret_id = uuid.uuid4()
-
         problems, lookup, ctx = await _publish_problems(
             CapabilityBindingSpec(id=CAPABILITY_ID, secret_id=secret_id), secret=None
         )
-
         assert problems == [
-            f"Capability '{CAPABILITY_ID}' points at a secret this organization does not "
-            f"have: {secret_id}"
+            f"Capability '{CAPABILITY_ID}' points at a secret this organization does not have: {secret_id}"
         ]
-        # Scoped, so a secret belonging to another tenant is indistinguishable
-        # from one that does not exist.
         assert lookup.call_args.kwargs["organization_id"] == ctx.organization_id
 
     @pytest.mark.anyio
     async def test_a_secret_of_the_wrong_shape_is_refused(self, secret_row):
         secret_row.kind = SecretKind.AWS_CREDENTIALS.value
         secret_row.name = "Bedrock"
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id=CAPABILITY_ID, secret_id=secret_row.id), secret=secret_row
         )
-
         assert problems == [
-            f"Capability '{CAPABILITY_ID}' needs a api_key secret, but "
-            "'Bedrock' holds a aws_credentials"
+            f"Capability '{CAPABILITY_ID}' needs a api_key secret, but 'Bedrock' holds a aws_credentials"
         ]
 
     @pytest.mark.anyio
@@ -270,14 +257,12 @@ class TestPublishValidation:
         task then refused at run time."""
         secret_row.kind = SecretKind.OPENAI_CODEX.value
         secret_row.name = "My ChatGPT"
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(
                 id="coding_agent", secret_id=secret_row.id, config={"harness": harness}
             ),
             secret=secret_row,
         )
-
         said = any("ChatGPT sign-in, which only Codex runs on" in problem for problem in problems)
         assert said is refused
 
@@ -298,12 +283,10 @@ class TestPublishValidation:
         at every call (#2258)."""
         secret_row.purpose = "openai"
         secret_row.name = "OpenAI"
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id=capability, secret_id=secret_row.id, config=config),
             secret=secret_row,
         )
-
         assert problems == [
             f"Capability '{capability}' is set to use google, but 'OpenAI' is a key for openai"
         ]
@@ -315,14 +298,12 @@ class TestPublishValidation:
     ):
         """`custom` is every key stored before purposes existed; it stays accepted."""
         secret_row.purpose = purpose
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(
                 id="video_generation", secret_id=secret_row.id, config={"provider": "google"}
             ),
             secret=secret_row,
         )
-
         assert problems == []
 
     @pytest.mark.anyio
@@ -335,8 +316,6 @@ class TestPublishValidation:
             ({"harness": "codex"}, SecretKind.API_KEY, "openai"),
             ({"harness": "codex"}, SecretKind.API_KEY, "custom"),
             ({"harness": "codex"}, SecretKind.OPENAI_CODEX, "openai_codex"),
-            # Behind a gateway the key is the gateway's, whichever it is - a
-            # spec stored before #2485 on a z.ai key keeps publishing.
             (
                 {"harness": "claude_code", "base_url": "https://openrouter.ai/api"},
                 SecretKind.API_KEY,
@@ -367,15 +346,11 @@ class TestPublishValidation:
         secret_row.kind = kind.value
         secret_row.purpose = purpose
         secret_row.name = "Mine"
-        # A key behind a gateway is stored for that gateway.
         secret_row.endpoints = [config["base_url"]] if "base_url" in config else []
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id="coding_agent", secret_id=secret_row.id, config=config),
             secret=secret_row,
         )
-
-        # The coding agent also wants a sandbox, which this spec does not bind.
         assert [problem for problem in problems if "'Mine'" in problem] == []
 
     @pytest.mark.anyio
@@ -422,12 +397,10 @@ class TestPublishValidation:
         secret_row.purpose = "anthropic" if capability == "coding_agent" else "custom"
         secret_row.name = "Mine"
         secret_row.endpoints = stored
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id=capability, secret_id=secret_row.id, config=config),
             secret=secret_row,
         )
-
         named = [problem for problem in problems if "'Mine'" in problem]
         assert bool(named) is refused
         if refused:
@@ -457,15 +430,14 @@ class TestPublishValidation:
         refusal names the providers the harness takes."""
         secret_row.purpose = purpose
         secret_row.name = "Mine"
-
         problems, _, _ = await _publish_problems(
             CapabilityBindingSpec(id="coding_agent", secret_id=secret_row.id, config=config),
             secret=secret_row,
         )
-
         assert (
             f"Capability 'coding_agent' is set to use {expected}, but 'Mine' is a key for {purpose}"
-        ) in problems
+            in problems
+        )
 
     @pytest.mark.anyio
     async def test_a_matching_secret_publishes(self, secret_row):
@@ -483,8 +455,16 @@ class TestPublishValidation:
         Refused in the same words as a missing one, so the difference between
         "no such key" and "not yours" cannot be used to enumerate the vault.
         """
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         secret_row.organization_id = ctx.organization_id
         secret_row.owner_user_id = uuid.uuid4()
@@ -494,7 +474,6 @@ class TestPublishValidation:
             model_profile_id=uuid.uuid4(),
             capabilities=[CapabilityBindingSpec(id=CAPABILITY_ID, secret_id=secret_row.id)],
         )
-
         with (
             patch(
                 "app.services.agent_registry.credential_repo.get_profile",
@@ -511,19 +490,25 @@ class TestPublishValidation:
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(MagicMock()).validate_spec(ctx, spec)
-
         assert refused.value.details is not None
         assert refused.value.details["problems"] == [
-            f"Capability '{CAPABILITY_ID}' points at a secret this organization does not "
-            f"have: {secret_row.id}"
+            f"Capability '{CAPABILITY_ID}' points at a secret this organization does not have: {secret_row.id}"
         ]
 
     @pytest.mark.anyio
     async def test_a_key_shared_with_the_publisher_publishes(self, secret_row):
         """The other half: a grant is what sharing writes, and it has to be
         enough - otherwise the sharing panel promises access publish refuses."""
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         secret_row.organization_id = ctx.organization_id
         secret_row.owner_user_id = uuid.uuid4()
@@ -533,7 +518,6 @@ class TestPublishValidation:
             model_profile_id=uuid.uuid4(),
             capabilities=[CapabilityBindingSpec(id=CAPABILITY_ID, secret_id=secret_row.id)],
         )
-
         with (
             patch(
                 "app.services.agent_registry.credential_repo.get_profile",
@@ -561,8 +545,7 @@ class TestPublishValidation:
             CapabilityBindingSpec(id="clock", secret_id=uuid.uuid4()), secret=None
         )
         assert problems == [
-            "Capability 'clock' does not use a secret, so the one selected here "
-            "would be stored and never read"
+            "Capability 'clock' does not use a secret, so the one selected here would be stored and never read"
         ]
 
 
@@ -575,7 +558,17 @@ async def _observability_publish_problems(
     way and at the same moment - `factory._instrument` says a run is far too
     late to learn the token is unusable.
     """
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     if secret is not None:
         secret.organization_id = ctx.organization_id
     spec = AgentSpec(name="Traced", model_profile_id=uuid.uuid4(), observability=observability)
@@ -591,8 +584,8 @@ async def _observability_publish_problems(
             await AgentRegistryService(MagicMock()).validate_spec(ctx, spec)
         except BadRequestError as refused:
             assert refused.details is not None
-            return refused.details["problems"], lookup, ctx
-    return [], lookup, ctx
+            return (refused.details["problems"], lookup, ctx)
+    return ([], lookup, ctx)
 
 
 class TestObservabilityPublishValidation:
@@ -601,15 +594,12 @@ class TestObservabilityPublishValidation:
     @pytest.mark.anyio
     async def test_publishing_refuses_a_tracing_token_this_organization_does_not_have(self):
         token_id = uuid.uuid4()
-
         problems, lookup, ctx = await _observability_publish_problems(
             ObservabilitySpec(token_secret_id=token_id), secret=None
         )
-
         assert problems == [
             f"The tracing token points at a secret this organization does not have: {token_id}"
         ]
-        # Scoped, so another tenant's token is indistinguishable from a missing one.
         assert lookup.call_args.kwargs["organization_id"] == ctx.organization_id
 
     @pytest.mark.anyio
@@ -620,11 +610,9 @@ class TestObservabilityPublishValidation:
         applies - refuses it."""
         secret_row.purpose = "tavily"
         secret_row.name = "Tavily search"
-
         problems, _, _ = await _observability_publish_problems(
             ObservabilitySpec(token_secret_id=secret_row.id), secret=secret_row
         )
-
         assert problems == [
             "The tracing token must be a Logfire key, but 'Tavily search' is for tavily"
         ]
@@ -642,8 +630,16 @@ class TestObservabilityPublishValidation:
         """Naming a tracing token is lending it, the same as a capability's key:
         the publisher has to reach it themselves, and the refusal reads like a
         miss so an id cannot enumerate the vault."""
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         secret_row.organization_id = ctx.organization_id
         secret_row.owner_user_id = uuid.uuid4()
@@ -654,7 +650,6 @@ class TestObservabilityPublishValidation:
             model_profile_id=uuid.uuid4(),
             observability=ObservabilitySpec(token_secret_id=secret_row.id),
         )
-
         with (
             patch(
                 "app.services.agent_registry.credential_repo.get_profile",
@@ -671,7 +666,6 @@ class TestObservabilityPublishValidation:
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(MagicMock()).validate_spec(ctx, spec)
-
         assert refused.value.details is not None
         assert refused.value.details["problems"] == [
             f"The tracing token points at a secret this organization does not have: {secret_row.id}"
@@ -691,7 +685,6 @@ class TestSpecCarriesOnlyAReference:
         """A spec is exported to a client's git repository."""
         secret_id = uuid.uuid4()
         binding = CapabilityBindingSpec(id=CAPABILITY_ID, secret_id=secret_id)
-
         assert binding.to_binding().secret_id == secret_id
         assert "secret" not in binding.model_dump(exclude={"secret_id"})
 
@@ -701,10 +694,7 @@ class TestSpecCarriesOnlyAReference:
 
     def test_a_value_cannot_be_smuggled_into_a_binding(self):
         with pytest.raises(ValueError, match="Extra inputs are not permitted"):
-            CapabilityBindingSpec(
-                id=CAPABILITY_ID,
-                secret=AwsCredentialsSecret,  # type: ignore[call-arg]
-            )
+            CapabilityBindingSpec(id=CAPABILITY_ID, secret=AwsCredentialsSecret)
 
 
 class _Chosen(BaseModel):
@@ -729,13 +719,11 @@ def test_a_keys_purpose_is_the_chosen_service_or_the_named_one(config, purposes)
         purpose="llamaparse",
         required_when=SecretCondition(field="provider", equals=("google",)),
     )
-
     assert requirement.purposes_for(config) == purposes
 
 
 def test_a_requirement_naming_no_service_narrows_nothing():
     requirement = SecretRequirement(kind=SecretKind.API_KEY, description="A key")
-
     assert requirement.purposes_for(_Chosen(provider="google")) is None
 
 
@@ -784,7 +772,6 @@ def test_a_mapped_field_decides_the_purposes_before_the_others(config, purposes)
             open_when_set={"claude_code": "base_url"},
         ),
     )
-
     assert requirement.purposes_for(config) == purposes
 
 

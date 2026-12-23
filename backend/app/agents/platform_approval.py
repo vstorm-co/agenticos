@@ -28,9 +28,10 @@ async def may_schedule_agent_work(tool_name: str, deps: AgentDeps, args: dict[st
         return True
     table_id = _UUID.validate_python(args.get("table_id"))
     async with get_db_context() as db:
-        ctx = await PrincipalService(db).for_member(
+        principal = await PrincipalService(db).for_member(
             organization_id=deps.organization_id, user_id=deps.run_person
         )
+        ctx = principal
         if ctx is None:
             return True
         service = TaskService(db)

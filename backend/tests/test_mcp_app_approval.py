@@ -10,18 +10,29 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, ToolApproval
 from app.db.models.conversation import Message, ToolCall
 from app.services import mcp_app_approval as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture
-def context() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.ADMIN)
+def context() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.ADMIN,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -32,7 +43,7 @@ def call() -> ToolCall:
 
 
 @pytest.fixture
-def approval(context: AuthContext, call: ToolCall) -> ToolApproval:
+def approval(context: Principal, call: ToolCall) -> ToolApproval:
     return ToolApproval(
         id=uuid4(),
         organization_id=context.organization_id,
@@ -58,9 +69,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession) -> 
     monkeypatch.setattr(module, "record_audit", AsyncMock())
 
 
-async def test_ungated_calls_do_not_create_an_approval(
-    context: AuthContext, call: ToolCall
-) -> None:
+async def test_ungated_calls_do_not_create_an_approval(context: Principal, call: ToolCall) -> None:
     await module.authorize_app_action(
         context,
         call=call,
@@ -74,7 +83,7 @@ async def test_ungated_calls_do_not_create_an_approval(
 
 
 async def test_pending_action_is_recorded_before_the_refusal(
-    monkeypatch: pytest.MonkeyPatch, context: AuthContext, call: ToolCall, approval: ToolApproval
+    monkeypatch: pytest.MonkeyPatch, context: Principal, call: ToolCall, approval: ToolApproval
 ) -> None:
     message = Message(
         id=call.message_id,
@@ -112,7 +121,7 @@ async def test_pending_action_is_recorded_before_the_refusal(
 )
 async def test_a_different_or_unusable_decision_never_dispatches(
     monkeypatch: pytest.MonkeyPatch,
-    context: AuthContext,
+    context: Principal,
     call: ToolCall,
     approval: ToolApproval,
     mismatch: str,
@@ -153,7 +162,7 @@ async def test_a_different_or_unusable_decision_never_dispatches(
 
 
 async def test_an_approved_action_is_claimed_before_returning(
-    monkeypatch: pytest.MonkeyPatch, context: AuthContext, call: ToolCall, approval: ToolApproval
+    monkeypatch: pytest.MonkeyPatch, context: Principal, call: ToolCall, approval: ToolApproval
 ) -> None:
     monkeypatch.setattr(module.agent_run_repo, "get_approval", AsyncMock(return_value=approval))
     monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=context))
@@ -176,7 +185,7 @@ async def test_an_approved_action_is_claimed_before_returning(
 async def test_other_requesters_cannot_read_pending_action_status(
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncSession,
-    context: AuthContext,
+    context: Principal,
     call: ToolCall,
     approval: ToolApproval,
 ) -> None:
@@ -190,7 +199,7 @@ async def test_other_requesters_cannot_read_pending_action_status(
 
 @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
 async def test_nonfinite_nested_arguments_are_refused_before_any_approval(
-    context: AuthContext, call: ToolCall, value: float
+    context: Principal, call: ToolCall, value: float
 ) -> None:
     with pytest.raises(BadRequestError):
         await module.authorize_app_action(
@@ -205,9 +214,17 @@ async def test_nonfinite_nested_arguments_are_refused_before_any_approval(
     module.record_audit.assert_not_awaited()
 
 
-async def test_a_guest_cannot_request_a_page_approval(context: AuthContext, call: ToolCall) -> None:
-    guest = AuthContext(
-        user_id=None, organization_id=context.organization_id, role=OrgRoleName.MEMBER
+async def test_a_guest_cannot_request_a_page_approval(context: Principal, call: ToolCall) -> None:
+    guest = Principal(
+        user_id=None,
+        organization_id=context.organization_id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError):
         await module.authorize_app_action(
@@ -223,7 +240,7 @@ async def test_a_guest_cannot_request_a_page_approval(context: AuthContext, call
 
 @pytest.mark.parametrize("exists", [False, True])
 async def test_a_page_without_a_source_run_cannot_ask_for_an_approval(
-    monkeypatch: pytest.MonkeyPatch, context: AuthContext, call: ToolCall, exists: bool
+    monkeypatch: pytest.MonkeyPatch, context: Principal, call: ToolCall, exists: bool
 ) -> None:
     message = (
         Message(id=call.message_id, conversation_id=uuid4(), role="assistant", content="")
@@ -251,7 +268,7 @@ async def test_a_page_without_a_source_run_cannot_ask_for_an_approval(
 async def test_status_reveals_only_its_own_decision(
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncSession,
-    context: AuthContext,
+    context: Principal,
     call: ToolCall,
     approval: ToolApproval,
     state: str,
@@ -261,8 +278,16 @@ async def test_status_reveals_only_its_own_decision(
     if state == "expired":
         approval.created_at -= module.APP_APPROVAL_LIFETIME + timedelta(seconds=1)
     if state == "guest":
-        context = AuthContext(
-            user_id=None, organization_id=context.organization_id, role=OrgRoleName.MEMBER
+        context = Principal(
+            user_id=None,
+            organization_id=context.organization_id,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         approval.mcp_app_requester_id = None
     monkeypatch.setattr(
@@ -293,7 +318,7 @@ async def test_status_reveals_only_its_own_decision(
 )
 async def test_additional_approval_boundaries(
     monkeypatch: pytest.MonkeyPatch,
-    context: AuthContext,
+    context: Principal,
     call: ToolCall,
     approval: ToolApproval,
     cause: str,
@@ -311,10 +336,16 @@ async def test_additional_approval_boundaries(
         PrincipalService,
         "for_continuation",
         AsyncMock(
-            return_value=AuthContext(
+            return_value=Principal(
                 user_id=context.user_id,
                 organization_id=context.organization_id,
-                role=OrgRoleName.MEMBER,
+                active_member_role=OrgRoleName.MEMBER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
             )
         ),
     )
@@ -345,7 +376,7 @@ async def test_additional_approval_boundaries(
 async def test_page_decisions_cannot_expire_or_wake_the_source_run(
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncSession,
-    context: AuthContext,
+    context: Principal,
     approval: ToolApproval,
 ) -> None:
     from app.services import approvals as lifecycle
@@ -370,7 +401,7 @@ async def test_page_decisions_cannot_expire_or_wake_the_source_run(
 async def test_expired_page_decisions_are_refused_before_the_queue_sweep(
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncSession,
-    context: AuthContext,
+    context: Principal,
     approval: ToolApproval,
 ) -> None:
     from app.core.exceptions import BadRequestError
@@ -386,7 +417,7 @@ async def test_expired_page_decisions_are_refused_before_the_queue_sweep(
 async def test_a_page_action_cannot_be_remembered_as_agent_consent(
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncSession,
-    context: AuthContext,
+    context: Principal,
     approval: ToolApproval,
 ) -> None:
     from app.core.exceptions import BadRequestError

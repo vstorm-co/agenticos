@@ -12,10 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_run import NodeRun
 from app.schemas.reply_expectation import ReplyExpectation, ReplyExpectationEdit
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portals.reply_metadata import ReplyMessage
 from app.services.workflow_execution import WorkflowExecutionService, dispatch_queue
 from app.services.workflow_execution.exceptions import (
@@ -219,7 +220,20 @@ async def test_foreign_run_and_executing_step_cannot_be_corrected(engine: AsyncE
         await drive(seeded)
     step = await step_of(seeded, wait)
     async with seeded.factory() as db:
-        foreign = AuthContext(user_id=seeded.principal.id, organization_id=uuid4(), role="owner")
+        foreign = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=seeded.principal.id,
+            organization_id=uuid4(),
+        )
         with pytest.raises(WorkflowRunNotFoundError):
             await WorkflowExecutionService(db).edit_reply_expectation(
                 foreign, seeded.run.id, step.id, body

@@ -22,14 +22,25 @@ from app.commands.bootstrap import (
     _resolve_starter_agents,
 )
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.schemas.organization import OrganizationCreate
 from app.services.agent_templates import STARTER_TEMPLATE
+from app.services.authz.types import Credential, Execution, Principal
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 class TestProviderDefaults:
@@ -114,7 +125,6 @@ class TestOrganization:
         """Bootstrap acts as an owner; an account that joined the default organization
         as a member gets an organization of its own instead (#2156)."""
         owner = uuid.uuid4()
-        # Even one it created: ownership can have moved on, leaving it a member.
         joined = MagicMock(id=uuid.uuid4(), is_personal=False, created_by_user_id=owner)
         created = MagicMock(id=uuid.uuid4())
         with (
@@ -151,7 +161,6 @@ class TestOrganization:
             result = await _resolve_organization(
                 MagicMock(), owner, "Northwind Labs", new_owner=True
             )
-
         assert result is created
         assert create_org.await_args.args == (OrganizationCreate(name="Northwind Labs"), owner)
 
@@ -173,7 +182,6 @@ class TestOrganization:
             result = await _resolve_organization(
                 MagicMock(), owner, "Northwind Labs", new_owner=False
             )
-
         assert result is created
         fallback.assert_not_awaited()
         assert create_org.await_args.args == (OrganizationCreate(name="Northwind Labs"), owner)
@@ -193,9 +201,7 @@ class TestOrganization:
         ):
             owner = uuid.uuid4()
             result = await _resolve_organization(MagicMock(), owner, None, new_owner=False)
-
         assert result is created
-        # The console's own path: unique slug, default budget, owner, skills, system agents.
         assert create_org.await_args.args == (OrganizationCreate(name="Acme"), owner)
 
 
@@ -236,7 +242,6 @@ class TestModel:
             ) as create_profile,
         ):
             result = await _resolve_model(MagicMock(), _ctx(), "openai", "sk-test-1234", None)
-
         assert result == created.id
         assert create_profile.call_args.kwargs["label"] == "openai default"
 
@@ -244,7 +249,6 @@ class TestModel:
     async def test_a_key_is_stored_and_the_profile_points_at_it(self):
         secret = MagicMock(id=uuid.uuid4(), hint="1234")
         profile = MagicMock(id=uuid.uuid4(), label="openai default")
-
         with (
             patch(
                 "app.commands.bootstrap.credential_repo.get_profile_by_label",
@@ -260,7 +264,6 @@ class TestModel:
             ) as create_profile,
         ):
             await _resolve_model(MagicMock(), _ctx(), "openai", "sk-test-1234", None)
-
         assert create_profile.call_args.kwargs["secret_id"] == secret.id
 
     @pytest.mark.anyio
@@ -276,12 +279,10 @@ class TestModel:
                 new=AsyncMock(return_value=None),
             ),
             patch(
-                "app.commands.bootstrap.ModelProfileService.create_profile",
-                new=AsyncMock(),
+                "app.commands.bootstrap.ModelProfileService.create_profile", new=AsyncMock()
             ) as create_profile,
         ):
             profile_id = await _resolve_model(MagicMock(), _ctx(), "openai", None, None)
-
         assert profile_id is None
         create_profile.assert_not_called()
 
@@ -303,7 +304,6 @@ class TestModel:
             ) as create_profile,
         ):
             await _resolve_model(MagicMock(), _ctx(), "openai", "sk-test-1234", "gpt-4o-mini")
-
         assert create_profile.call_args.kwargs["model"] == "gpt-4o-mini"
 
 
@@ -359,12 +359,8 @@ class TestStarterAgents:
     async def test_both_are_installed_and_the_starter_runs_on_the_bootstrapped_model(self):
         profile_id = uuid.uuid4()
         agent, mocks, patches = self._patches()
-
         await self._run(patches, profile_id)
-
         mocks["state"].assert_awaited_once()
-        # From its template, and visible to the organization rather than to the
-        # bootstrapper alone.
         assert mocks["install"].await_args.args[1] == STARTER_TEMPLATE
         assert mocks["install"].await_args.kwargs["visibility"] == Visibility.ORG
         spec = mocks["save_draft"].await_args.args[2]
@@ -377,7 +373,6 @@ class TestStarterAgents:
         await self._run(patches, None)
         mocks["install"].assert_awaited_once()
         mocks["publish"].assert_not_awaited()
-        # The sandbox does not wait for a model: it is set up on the first run.
         mocks["sandbox"].assert_awaited_once()
 
     @pytest.mark.anyio
@@ -435,8 +430,6 @@ class TestEndToEnd:
         self.mirror = stub
         self.landing = AsyncMock(return_value=None)
         monkeypatch.setattr(bootstrap_cmd.OrganizationService, "fallback_for", self.landing)
-        # Confirming the owner's address writes through the session too; its own
-        # tests are the account proof ones.
         self.proved = AsyncMock()
         monkeypatch.setattr(bootstrap_cmd.UserService, "prove_address", self.proved)
         return stub
@@ -453,7 +446,6 @@ class TestEndToEnd:
         default = MagicMock(id=uuid.uuid4())
         default.name = "Company"
         self.landing.return_value = default
-
         with (
             patch("app.commands.bootstrap.get_db_context", self._db_context(db)),
             patch(
@@ -467,7 +459,6 @@ class TestEndToEnd:
             await _bootstrap(
                 "admin@example.com", "password123", "Northwind Labs", "openai", None, None
             )
-
         assert "Signing in opens Company; switch to Northwind Labs" in capsys.readouterr().out
 
     @staticmethod
@@ -489,33 +480,24 @@ class TestEndToEnd:
         user = MagicMock(id=uuid.uuid4())
         org = MagicMock(id=uuid.uuid4())
         profile_id = uuid.uuid4()
-
         with (
             patch("app.commands.bootstrap.get_db_context", self._db_context(db)),
             patch(
-                "app.commands.bootstrap.UserService.get_by_email",
-                new=AsyncMock(return_value=None),
+                "app.commands.bootstrap.UserService.get_by_email", new=AsyncMock(return_value=None)
             ),
             patch(
-                "app.commands.bootstrap.UserService.register",
-                new=AsyncMock(return_value=user),
+                "app.commands.bootstrap.UserService.register", new=AsyncMock(return_value=user)
             ) as register,
+            patch("app.commands.bootstrap._resolve_organization", new=AsyncMock(return_value=org)),
             patch(
-                "app.commands.bootstrap._resolve_organization",
-                new=AsyncMock(return_value=org),
-            ),
-            patch(
-                "app.commands.bootstrap._resolve_model",
-                new=AsyncMock(return_value=profile_id),
+                "app.commands.bootstrap._resolve_model", new=AsyncMock(return_value=profile_id)
             ) as resolve_model,
             patch("app.commands.bootstrap._resolve_starter_agents", new=AsyncMock()) as demo,
         ):
             await _bootstrap(
                 "admin@example.com", "password123", "Acme", "openai", "sk-test-1234", None
             )
-
         register.assert_awaited_once()
-        # The agent must be given the model the previous step produced.
         assert demo.call_args.args[2] == profile_id
         assert resolve_model.await_count == 1
         self.mirror.assert_awaited()
@@ -536,12 +518,10 @@ class TestEndToEnd:
         db.flush = AsyncMock()
         user = MagicMock(id=uuid.uuid4())
         user.is_app_admin = False
-
         with (
             patch("app.commands.bootstrap.get_db_context", self._db_context(db)),
             patch(
-                "app.commands.bootstrap.UserService.get_by_email",
-                new=AsyncMock(return_value=user),
+                "app.commands.bootstrap.UserService.get_by_email", new=AsyncMock(return_value=user)
             ),
             patch(
                 "app.commands.bootstrap._resolve_organization",
@@ -551,7 +531,6 @@ class TestEndToEnd:
             patch("app.commands.bootstrap._resolve_starter_agents", new=AsyncMock()),
         ):
             await _bootstrap("admin@example.com", "password123", "Acme", "openai", None, None)
-
         assert user.is_app_admin is True
 
     @pytest.mark.anyio
@@ -560,7 +539,6 @@ class TestEndToEnd:
 
         db = MagicMock()
         db.commit = AsyncMock()
-
         with (
             patch("app.commands.bootstrap.get_db_context", self._db_context(db)),
             patch(
@@ -576,7 +554,6 @@ class TestEndToEnd:
             patch("app.commands.bootstrap._resolve_starter_agents", new=AsyncMock()),
         ):
             await _bootstrap("admin@example.com", "password123", "Acme", "openai", None, None)
-
         register.assert_not_awaited()
 
     def test_the_click_entry_point_runs_the_coroutine(self):
@@ -586,6 +563,5 @@ class TestEndToEnd:
 
         with patch("app.commands.bootstrap.asyncio.run") as run:
             result = CliRunner().invoke(bootstrap, ["--email", "a@b.c"])
-
         assert result.exit_code == 0
         run.assert_called_once()

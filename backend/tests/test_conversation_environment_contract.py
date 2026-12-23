@@ -11,13 +11,13 @@ from app.agents.capabilities.browser_use import WebBrowserConfig
 from app.agents.capabilities.computer_use import ComputerUseConfig
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import (
     ConversationEnvironment,
     ConversationEnvironmentDriver,
 )
 from app.schemas.conversation_environment import ConversationEnvironmentStart
 from app.services import conversation_environments as lifecycle
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_resources import (
     ENVIRONMENT_RESOURCE,
     BrowserEnvironmentResource,
@@ -65,7 +65,18 @@ def test_effective_idle_respects_deployment_ceiling(monkeypatch):
 
 @pytest.mark.security
 def test_api_keys_cannot_promote_their_issuer_to_a_manual_owner():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner", api_key_id=uuid4())
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        api_key_id=uuid4(),
+        credential=Credential.API_KEY,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     with pytest.raises(AuthorizationError):
         lifecycle.personal_owner(ctx)
 

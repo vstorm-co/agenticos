@@ -16,23 +16,33 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, OrgRoleName, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.user import User
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService, is_api_key
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 PATH = "app.services.api_key"
 
 
-def _ctx(role: str = OrgRoleName.MEMBER, user_id: uuid.UUID | None = None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.MEMBER, user_id: uuid.UUID | None = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _key(ctx: AuthContext, **overrides: Any) -> ApiKey:
+def _key(ctx: Principal, **overrides: Any) -> ApiKey:
     values: dict[str, Any] = {
         "id": uuid.uuid4(),
         "organization_id": ctx.organization_id,
@@ -52,10 +62,7 @@ def _key(ctx: AuthContext, **overrides: Any) -> ApiKey:
 
 class TestGrantable:
     def test_key_scopes_narrow_role_grantable_for_run_credentials(self) -> None:
-        ctx = replace(
-            _ctx(OrgRoleName.OWNER),
-            key_scopes=frozenset({Perm.AGENTS_VIEW}),
-        )
+        ctx = replace(_ctx(OrgRoleName.OWNER), key_scopes=frozenset({Perm.AGENTS_VIEW}))
         grantable = ApiKeyService._grantable(ctx)
         assert Perm.AGENTS_VIEW.value in grantable
         assert Perm.RUNS_VIEW.value not in grantable
@@ -64,7 +71,6 @@ class TestGrantable:
 class TestPresets:
     def test_a_member_s_presets_hold_only_what_a_member_holds(self) -> None:
         catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.MEMBER))
-
         presets = {preset.id: set(preset.scopes) for preset in catalog.presets}
         assert "runs:view" not in presets["read_only"]
         assert presets["knowledge_ingest"] == {"collections:view", "collections:edit"}
@@ -76,12 +82,10 @@ class TestPresets:
         assert all("mcp:personal:use" not in scopes for scopes in presets.values())
         assert "personal:consent" in catalog.scopes
         assert all("personal:consent" not in scopes for scopes in presets.values())
-        # Keys never manage keys.
         assert "api_keys:create" not in catalog.scopes
 
     def test_a_preset_left_with_nothing_is_not_offered(self) -> None:
         catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.OPERATOR))
-
         assert "knowledge_ingest" not in {preset.id for preset in catalog.presets}
 
     def test_a_viewer_catalog_is_refused_without_api_keys_create(self) -> None:
@@ -94,11 +98,16 @@ class TestPresets:
 
     def test_viewer_app_admin_catalog_lists_only_viewer_role_scopes(self) -> None:
         """Bypass admits; F-901 keeps grantable scopes on the member role."""
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.VIEWER,
-            is_app_admin=True,
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         catalog = ApiKeyService(MagicMock()).scope_catalog(ctx)
         assert "runs:view" not in catalog.scopes
@@ -126,7 +135,6 @@ class TestListing:
             await ApiKeyService(MagicMock()).list_keys(_ctx(OrgRoleName.ADMIN))
             member = _ctx(OrgRoleName.MEMBER)
             await ApiKeyService(MagicMock()).list_keys(member)
-
         assert listed.await_args_list[0].kwargs["user_id"] is None
         assert listed.await_args_list[1].kwargs["user_id"] == member.user_id
 
@@ -149,9 +157,7 @@ class TestRevoking:
         ):
             await ApiKeyService(MagicMock()).revoke(_ctx(), uuid.uuid4())
 
-    async def test_a_manager_revokes_anybody_s_and_a_second_revoke_records_nothing(
-        self,
-    ) -> None:
+    async def test_a_manager_revokes_anybody_s_and_a_second_revoke_records_nothing(self) -> None:
         ctx = _ctx(OrgRoleName.ADMIN)
         revoked = _key(_ctx(), organization_id=ctx.organization_id)
 
@@ -170,7 +176,6 @@ class TestRevoking:
         ):
             first = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
             second = await ApiKeyService(MagicMock()).revoke(ctx, revoked.id)
-
         assert first.status == "revoked"
         assert first.issuer_email == "ada@example.com"
         assert second.issuer_email == ""
@@ -186,19 +191,14 @@ class TestDrawingAPrefix:
             patch(f"{PATH}.secrets.token_hex", side_effect=["0000aaaa", "1111bbbb"]),
         ):
             prefix = await ApiKeyService(MagicMock())._free_prefix()
-
         assert prefix == "aos_1111bbbb"
 
     async def test_a_namespace_with_no_room_is_a_defect_not_a_loop(self) -> None:
         from app.core.exceptions import InternalError
 
         taken = AsyncMock(return_value=True)
-        with (
-            patch(f"{PATH}.api_key_repo.prefix_taken", new=taken),
-            pytest.raises(InternalError),
-        ):
+        with patch(f"{PATH}.api_key_repo.prefix_taken", new=taken), pytest.raises(InternalError):
             await ApiKeyService(MagicMock())._free_prefix()
-
         assert taken.await_count == 5
 
 
@@ -234,13 +234,13 @@ class TestAuthenticating:
 
 class TestThePublicSurface:
     def test_a_route_is_public_only_through_its_router_and_can_opt_out(self) -> None:
+
         async def endpoint() -> None:
             return None
 
         public = APIRoute("/x", endpoint, dependencies=[PUBLIC])
         internal = APIRoute("/y", endpoint, dependencies=[PUBLIC], openapi_extra=INTERNAL)
         console = APIRoute("/z", endpoint)
-
         assert is_public_route(public)
         assert not is_public_route(internal)
         assert not is_public_route(console)
@@ -296,7 +296,6 @@ class TestRunAgent:
     async def test_a_session_names_no_run_agent(self) -> None:
         with patch(f"{PATH}.api_key_repo.get", new=AsyncMock()) as get_key:
             assert await ApiKeyService(MagicMock()).run_agent_id(_ctx()) is None
-
         get_key.assert_not_awaited()
 
     @pytest.mark.security
@@ -304,7 +303,6 @@ class TestRunAgent:
         ctx = replace(_ctx(), api_key_id=uuid.uuid4(), key_internal=False)
         with patch(f"{PATH}.api_key_repo.get", new=AsyncMock()) as get_key:
             assert await ApiKeyService(MagicMock()).run_agent_id(ctx) is None
-
         get_key.assert_not_awaited()
 
     @pytest.mark.security
@@ -323,7 +321,6 @@ class TestRunAgent:
             patch(f"{PATH}.agent_repo.get", new=AsyncMock(return_value=None)) as get_agent,
         ):
             assert await ApiKeyService(MagicMock()).run_agent_id(ctx) is None
-
         assert get_agent.await_args.kwargs["organization_id"] == ctx.organization_id
 
     async def test_a_run_credential_without_an_agent_names_none(self) -> None:
@@ -345,9 +342,7 @@ class TestRunAgent:
 
 class TestContextForKey:
     @pytest.mark.security
-    async def test_deferred_rebuild_drops_deployment_admin_even_for_app_admin_issuer(
-        self,
-    ) -> None:
+    async def test_deferred_rebuild_drops_deployment_admin_even_for_app_admin_issuer(self) -> None:
         """F-108: context_for_key must not re-admit deployment-admin bypass."""
         ctx = _ctx(OrgRoleName.OWNER)
         row = _key(
@@ -375,7 +370,6 @@ class TestContextForKey:
             rebuilt = await ApiKeyService(MagicMock()).context_for_key(
                 row.id, organization_id=ctx.organization_id
             )
-
-        assert rebuilt.is_app_admin is True
+        assert rebuilt.account_is_app_admin is True
         assert rebuilt.deployment_admin_granted is False
         assert PrincipalService.app_admin_bypass_for(rebuilt) is False

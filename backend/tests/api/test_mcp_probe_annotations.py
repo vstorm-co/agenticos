@@ -9,9 +9,11 @@ from httpx import AsyncClient
 from app.agents.mcp import McpToolInfo
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.user import User
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -21,7 +23,17 @@ async def test_probe_responses_preserve_explicit_and_absent_read_only_annotation
     client: AsyncClient, personal: bool
 ) -> None:
     user = User(id=uuid4(), email="operator@example.com", is_active=True)
-    caller = AuthContext(user_id=user.id, organization_id=uuid4(), role=OrgRoleName.OWNER)
+    caller = Principal(
+        user_id=user.id,
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     tools = [
         McpToolInfo(
             name="search",

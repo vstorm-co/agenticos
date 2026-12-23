@@ -20,7 +20,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentRestrictedError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentKind, AgentStatus
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.context import ContextFile
@@ -36,6 +36,8 @@ from app.schemas.improvement import ImprovementTarget
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.eval_run import EvalRunService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.system_agents import SystemAgentService
@@ -45,20 +47,44 @@ from tests.integration.test_eval_system_agents import _member, _organization, _p
 pytestmark = pytest.mark.anyio
 
 
-async def _seeded(db) -> tuple[Organization, AuthContext, Agent]:
+async def _seeded(db) -> tuple[Organization, Principal, Agent]:
     """An organization with a model, its owner, and its published default judge."""
     organization, owner = await _organization(db)
     await _profile(db, organization, label="Only", created_at=datetime.now(UTC))
     judge = await SystemAgentService(db).ensure(organization_id=organization.id, key=JUDGE.key)
     assert judge.status == AgentStatus.PUBLISHED.value
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=organization.id,
+    )
     return organization, ctx, judge
 
 
-async def _as(db, organization: Organization, role: OrgRoleName) -> AuthContext:
+async def _as(db, organization: Organization, role: OrgRoleName) -> Principal:
     user = await _user(db)
     await _member(db, organization, user, role)
-    return AuthContext(user_id=user.id, organization_id=organization.id, role=role)
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=organization.id,
+    )
 
 
 def _edited(agent: Agent, **changes: object) -> AgentSpec:

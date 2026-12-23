@@ -11,7 +11,6 @@ from app.agents.capabilities.browser_use import WebBrowserConfig
 from app.agents.capabilities.browser_use._page import BrowserTarget
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_environment import (
@@ -20,6 +19,7 @@ from app.db.models.conversation_environment import (
 )
 from app.schemas.conversation_environment import ConversationEnvironmentStart
 from app.services import conversation_environments as lifecycle
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
     EnvironmentAuthority,
@@ -32,7 +32,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     conversation = Conversation(
         id=uuid4(), user_id=ctx.user_id, organization_id=ctx.organization_id
     )
@@ -172,14 +182,14 @@ async def test_end_never_destroys_an_active_agent_driver(case, monkeypatch):
 
 @pytest.mark.parametrize("state,target", [("expired", "agent"), ("ready", "project")])
 async def test_end_is_idempotent_and_does_not_end_another_selected_target(case, state, target):
-    case.row.state, case.row.execution_target = state, target
+    case.row.state, case.row.execution_target = (state, target)
     await case.service.end(case.ctx, case.row.conversation_id, case.row.agent_id, "browser")
     assert case.row.state == state
     lifecycle.enqueue.assert_not_awaited()
 
 
 async def test_end_revokes_admission_before_queued_cleanup_and_does_not_unseal(case):
-    case.row.resource_ciphertext, case.row.resource_key_version = "not-read-during-end", 1
+    case.row.resource_ciphertext, case.row.resource_key_version = ("not-read-during-end", 1)
     await case.service.end(case.ctx, case.row.conversation_id, case.row.agent_id, "browser")
     assert case.row.state == "expired" and case.row.revision == 2
     assert case.row.expires_at <= datetime.now(UTC)
@@ -201,7 +211,7 @@ async def test_private_handle_is_sealed_to_tenant_and_resource_identity(case):
 
 
 async def test_provision_finished_after_end_keeps_a_cleanup_journal_but_cannot_become_ready(case):
-    case.row.state, case.row.revision = "expired", 2
+    case.row.state, case.row.revision = ("expired", 2)
     assert not await case.service.store_resource(case.payload, 1, case.resource, "physical")
     assert case.row.resource_ciphertext is not None
     assert not await case.service.ready(case.payload, 1)
@@ -250,7 +260,7 @@ async def test_cleanup_waits_for_idle_or_explicit_end_then_clears_only_after_pro
 
 async def test_active_agent_driver_protects_idle_cleanup_but_not_explicit_end(case, monkeypatch):
     await case.service.store_resource(case.payload, 1, case.resource, "physical")
-    case.row.state, case.row.expires_at = "ready", datetime.now(UTC) - timedelta(seconds=1)
+    case.row.state, case.row.expires_at = ("ready", datetime.now(UTC) - timedelta(seconds=1))
     monkeypatch.setattr(
         lifecycle.environments,
         "driver",
@@ -377,8 +387,7 @@ async def test_all_live_agent_and_driver_paths_reauthorize_private_profile_befor
 
 
 async def test_private_profile_kind_change_refuses_before_key_access_or_expiry_touch(
-    case: SimpleNamespace,
-    monkeypatch: pytest.MonkeyPatch,
+    case: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.agents.capabilities.computer_use import ComputerUseConfig
     from app.services import browser_profile
@@ -402,10 +411,7 @@ async def test_private_profile_kind_change_refuses_before_key_access_or_expiry_t
         "settings_for",
         AsyncMock(
             return_value=DesktopEnvironmentSettings(
-                case.admitted,
-                ComputerUseConfig(),
-                case.resolved.fingerprint,
-                "",
+                case.admitted, ComputerUseConfig(), case.resolved.fingerprint, ""
             )
         ),
     )

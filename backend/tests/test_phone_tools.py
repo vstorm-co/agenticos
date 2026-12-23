@@ -15,11 +15,11 @@ from app.agents.capabilities.phone_calls import _toolset
 from app.agents.capabilities.phone_calls._toolset import PhoneCallTools
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneChoice
 from app.services import agent_registry, conversation
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.telephony import runtime
 from app.services.telephony.calls import PhoneCallService
 
@@ -41,7 +41,17 @@ def context(*, admitted: bool = True, live: bool = True) -> RunContext[AgentDeps
 @pytest.fixture
 def admission(monkeypatch):
     db = AsyncMock()
-    actor = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    actor = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     @asynccontextmanager
     async def session():

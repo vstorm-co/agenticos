@@ -10,10 +10,11 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.repositories.whatsapp_customer import CustomerRow
 from app.schemas.channel_bot import WhatsAppCustomerList, WhatsAppCustomerRead
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channel_bot import ChannelBotService
 from app.services.channels.whatsapp_erasure import CustomerErasure
 
@@ -40,7 +41,17 @@ def _customer(*, phone: str | None = PHONE, linked: bool = False) -> CustomerRow
 
 
 async def _call(method: str, path: str, *, role: str, service, body: dict | None = None):
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=role)
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_org_channel_bot_service] = lambda: service
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     try:

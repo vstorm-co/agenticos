@@ -9,7 +9,6 @@ import pytest
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.services.authz import Action, AgentTarget, AuthorizationService, OrganizationTarget
-from app.services.authz.engine import AuthorizationService as _Engine
 from app.services.authz.engine import _admin_bypass
 from app.services.authz.principals import PrincipalService
 from app.services.authz.types import Credential, Execution, Principal, Reason
@@ -29,7 +28,7 @@ def _principal(
     deployment_admin_granted: bool = False,
 ) -> Principal:
     return Principal(
-        subject_id=_USER,
+        user_id=_USER,
         organization_id=_ORG,
         active_member_role=role,
         account_is_app_admin=app_admin,
@@ -79,9 +78,8 @@ def test_deferred_executions_never_get_admin_bypass() -> None:
         facts = replace(admin, execution=execution, credential=Credential.NONE)
         assert _admin_bypass(facts) is False
         # Account-admin remains a fact on the bag; bypass does not.
-        projected = _Engine.project_context(facts)
-        assert projected.is_app_admin is True
-        assert projected.execution == execution.value
+        assert facts.account_is_app_admin is True
+        assert facts.execution is execution
 
 
 def test_socket_and_request_with_admin_project_bypass() -> None:
@@ -93,7 +91,7 @@ def test_socket_and_request_with_admin_project_bypass() -> None:
             credential=Credential.SESSION,
         )
         assert _admin_bypass(facts) is True
-        assert _Engine.project_context(facts).is_app_admin is True
+        assert facts.account_is_app_admin is True
 
 
 async def test_a_non_member_app_admin_on_deferred_work_is_refused() -> None:

@@ -10,10 +10,14 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories import workflow as workflow_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
 
 
@@ -23,7 +27,7 @@ async def table_trigger_dependents(
     organization_id: UUID,
     table_id: UUID,
     column_ids: frozenset[UUID] | None,
-    caller: AuthContext,
+    caller: Principal,
 ) -> list[Dependent]:
     """Triggers that filter on a column being archived - paused ones too, which
     would otherwise come back on filtering on a column that is gone.
@@ -47,7 +51,7 @@ async def table_trigger_dependents(
             )
             name = None
             if workflow is not None:
-                principal = PrincipalService.context_facts(caller)
+                principal = caller
                 decision = await AuthorizationService(db).authorize(
                     principal,
                     Action.WORKFLOWS_VIEW,

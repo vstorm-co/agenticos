@@ -16,7 +16,7 @@ from app.workflows.contracts.results import NodeResult
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.core.permissions import AuthContext
+from app.services.authz import Principal
 
 
 @dataclass(frozen=True)
@@ -64,9 +64,7 @@ advanced from its row, not from a handler call still in memory.
 """
 
 
-ResourceCheck = Callable[
-    ["AsyncSession", "AuthContext", BaseModel], Awaitable[list[tuple[str, str]]]
-]
+ResourceCheck = Callable[["AsyncSession", "Principal", BaseModel], Awaitable[list[tuple[str, str]]]]
 """What a validated config names, checked against the person validating the graph.
 
 A node whose config pins a resource - a collection, an agent version, a vault

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.repositories import agent_repo, member_repo, organization_assistant_repo
 from app.schemas.agent import ShippedAgentChange, ShippedAgentUpdate
@@ -28,6 +28,7 @@ from app.services.agent_defaults import (
 )
 from app.services.agent_registry import AgentRegistryService, slugify
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.context_proposal import ContextProposalService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.skills import SkillService
@@ -76,7 +77,7 @@ class ShippedAgentService:
         self.db = db
         self.registry = AgentRegistryService(db)
 
-    async def setup_candidate(self, ctx: AuthContext, agent_id: UUID | None) -> Agent | None:
+    async def setup_candidate(self, ctx: Principal, agent_id: UUID | None) -> Agent | None:
         """A setup reply belongs only to the shipped starter or the enabled Architect.
 
         This grants no draft execution. Ordinary agents, renamed lookalikes and
@@ -109,7 +110,7 @@ class ShippedAgentService:
         return await self.registry.get(ctx, agent.id, perm=Perm.AGENTS_RUN)
 
     @staticmethod
-    def may_connect_model(ctx: AuthContext, agent: Agent) -> bool:
+    def may_connect_model(ctx: Principal, agent: Agent) -> bool:
         """Whether this person can give a setup candidate its model themselves.
 
         The rule the console's setup card offers its connection choices by:
@@ -125,7 +126,7 @@ class ShippedAgentService:
         template = agent.shipped_template or {}
         return template.get("key") == STARTER or PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
 
-    async def canonical_starter_spec(self, ctx: AuthContext) -> AgentSpec:
+    async def canonical_starter_spec(self, ctx: Principal) -> AgentSpec:
         """Read deployment-owned starter defaults, without installing or borrowing draft edits."""
         owner = await member_repo.first_owner_id(self.db, organization_id=ctx.organization_id)
         if owner is None:
@@ -147,7 +148,7 @@ class ShippedAgentService:
             )
         )
 
-    async def starter(self, ctx: AuthContext) -> Agent:
+    async def starter(self, ctx: Principal) -> Agent:
         """Find the installed starter by provenance, falling back to its legacy slug."""
         agent = await agent_repo.get_shipped_starter(self.db, organization_id=ctx.organization_id)
         if agent is None:
@@ -162,7 +163,7 @@ class ShippedAgentService:
 
     async def refresh(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         key: str,
         *,
@@ -277,14 +278,14 @@ class ShippedAgentService:
             and agent.shipped_template.get("key") in {STARTER, ARCHITECT}
         )
 
-    async def review_update(self, ctx: AuthContext, agent_id: UUID) -> ShippedAgentUpdate:
+    async def review_update(self, ctx: Principal, agent_id: UUID) -> ShippedAgentUpdate:
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         if not self.reviewable(agent) or not await self.registry.may_publish(ctx, agent):
             raise NotFoundError(message="Shipped agent update not found")
         preview, _, _, _ = await self._review(ctx, agent)
         return preview
 
-    async def apply_update(self, ctx: AuthContext, agent_id: UUID, expected_revision: str) -> None:
+    async def apply_update(self, ctx: Principal, agent_id: UUID, expected_revision: str) -> None:
         # Same lock ordering as the automatic refresh.
         await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT, for_update=True)
@@ -314,7 +315,7 @@ class ShippedAgentService:
         )
 
     async def _review(
-        self, ctx: AuthContext, agent: Agent
+        self, ctx: Principal, agent: Agent
     ) -> tuple[ShippedAgentUpdate, AgentSpec, AgentSpec | None, AgentSpec]:
         marker = agent.shipped_template or {}
         template = self._template(marker["key"])
@@ -367,7 +368,7 @@ class ShippedAgentService:
 
     async def _target(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         template: agent_templates.AgentTemplate,
         *,
         container_workspace: bool | None = None,
@@ -412,7 +413,7 @@ class ShippedAgentService:
 
     async def _legacy_baseline(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         key: str,
         *,

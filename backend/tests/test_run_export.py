@@ -1,5 +1,4 @@
 """What the CSV export builds, and what it refuses.
-
 Which rows a `WHERE` returns is `tests/integration/test_run_export.py`'s question;
 this layer proves the shape of the file and the two refusals a mocked session can
 answer on its own: an export with no date range, and one over the row cap. The
@@ -18,26 +17,25 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import ExportTooLargeError, ValidationError
-from app.core.permissions import AuthContext, Scope
+from app.core.permissions import Scope
 from app.repositories import agent_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow, ChatAsker, RunFilters
 from app.services import run_export
+from app.services.authz import Principal
 from app.services.run_export import MAX_EXPORT_ROWS, RunExportService
 
 pytestmark = pytest.mark.anyio
-
 _WINDOW = (datetime(2026, 8, 1, tzinfo=UTC), datetime(2026, 8, 31, tzinfo=UTC))
 
 
 def _ctx(scope: Scope, *, user_id=None, org_id=None) -> MagicMock:
     """An auth context whose `runs:view` reaches exactly `scope`.
-
     A mock because no built-in role holds `runs:view` below `ALL` yet - the
     member/viewer scope decision (#45 §4) is what lands that - and the floor has
     to be correct the day it does. Scope comes from PrincipalService (M6).
     """
     uid = user_id or uuid4()
-    ctx = MagicMock(spec=AuthContext)
+    ctx = MagicMock(spec=Principal)
     ctx.user_id = uid
     ctx.subject_id = uid
     ctx.organization_id = org_id or uuid4()
@@ -86,17 +84,9 @@ def _run(**overrides) -> SimpleNamespace:
     return SimpleNamespace(**row)
 
 
-# -- the cell/row helpers -----------------------------------------------------
-
-
 class TestCells:
-    # The CSV cell and injection-guard primitives moved to `app/services/exporting.py`
-    # and are tested in `test_exporting.py`; `_json_args` is run-specific and stays.
     def test_tool_args_are_json_sorted(self):
         assert run_export._json_args({"b": 1, "a": 2}) == '{"a": 2, "b": 1}'
-
-
-# -- the two refusals ---------------------------------------------------------
 
 
 class TestRefusals:
@@ -127,9 +117,7 @@ class TestRefusals:
     async def test_over_the_cap_is_refused_not_truncated(self, monkeypatch):
         service = _service(monkeypatch)
         monkeypatch.setattr(
-            agent_run_repo,
-            "list_runs",
-            AsyncMock(return_value=([_run()], MAX_EXPORT_ROWS + 1)),
+            agent_run_repo, "list_runs", AsyncMock(return_value=([_run()], MAX_EXPORT_ROWS + 1))
         )
         with pytest.raises(ExportTooLargeError) as exc:
             await service.export_runs(
@@ -139,14 +127,8 @@ class TestRefusals:
                 include_delegations=False,
                 filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
             )
-        assert exc.value.details == {
-            "row_count": MAX_EXPORT_ROWS + 1,
-            "max_rows": MAX_EXPORT_ROWS,
-        }
+        assert exc.value.details == {"row_count": MAX_EXPORT_ROWS + 1, "max_rows": MAX_EXPORT_ROWS}
         assert str(MAX_EXPORT_ROWS) in exc.value.message
-
-
-# -- the runs export ----------------------------------------------------------
 
 
 class TestRunsExport:
@@ -154,7 +136,6 @@ class TestRunsExport:
         service = _service(monkeypatch)
         run = _run()
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([run], 1)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -162,11 +143,9 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
         rows = _parsed(result.content)
         assert rows[0] == run_export._RUNS_HEADER
         assert rows[1][0] == str(run.id)
-        # The cache split, so the export reconciles with a provider's invoice (#2170).
         header = rows[0]
         assert rows[1][header.index("cache_read_tokens")] == "70"
         assert rows[1][header.index("cache_write_tokens")] == "20"
@@ -180,7 +159,6 @@ class TestRunsExport:
         service = _service(monkeypatch)
         run = _run(cost_usd=Decimal("0"), cost_is_partial=True)
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([run], 1)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -188,8 +166,7 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
-        header, row = _parsed(result.content)[0], _parsed(result.content)[1]
+        header, row = (_parsed(result.content)[0], _parsed(result.content)[1])
         assert row[header.index("cost_usd")] == "0"
         assert row[header.index("cost_is_partial")] == "true"
 
@@ -197,7 +174,6 @@ class TestRunsExport:
         service = _service(monkeypatch)
         runs = [_run(partial_reason="request_limit"), _run()]
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=(runs, 2)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -205,7 +181,6 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
         header, *rows = _parsed(result.content)
         assert header[-1] == "partial_reason"
         column = header.index("partial_reason")
@@ -217,7 +192,6 @@ class TestRunsExport:
         service = _service(monkeypatch)
         run = _run(cost_usd=Decimal("-1.50"))
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([run], 1)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -225,8 +199,7 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
-        header, row = _parsed(result.content)[0], _parsed(result.content)[1]
+        header, row = (_parsed(result.content)[0], _parsed(result.content)[1])
         assert row[header.index("cost_usd")] == "-1.50"
 
     async def test_an_orphaned_delegation_handle_is_withheld(self, monkeypatch):
@@ -235,7 +208,6 @@ class TestRunsExport:
         service = _service(monkeypatch)
         run = _run(parent_run_id=None, subagent_task_id="4f2a1b8c")
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([run], 1)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -243,8 +215,7 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
-        header, row = _parsed(result.content)[0], _parsed(result.content)[1]
+        header, row = (_parsed(result.content)[0], _parsed(result.content)[1])
         assert row[header.index("subagent_task_id")] == ""
 
     async def test_a_delegation_keeps_its_handle(self, monkeypatch):
@@ -252,7 +223,6 @@ class TestRunsExport:
         parent = uuid4()
         run = _run(parent_run_id=parent, subagent_task_id="4f2a1b8c")
         monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([run], 1)))
-
         result = await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -260,8 +230,7 @@ class TestRunsExport:
             include_delegations=True,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
         )
-
-        header, row = _parsed(result.content)[0], _parsed(result.content)[1]
+        header, row = (_parsed(result.content)[0], _parsed(result.content)[1])
         assert row[header.index("subagent_task_id")] == "4f2a1b8c"
         assert row[header.index("parent_run_id")] == str(parent)
 
@@ -270,7 +239,6 @@ class TestRunsExport:
         list_runs = AsyncMock(return_value=([], 0))
         monkeypatch.setattr(agent_run_repo, "list_runs", list_runs)
         asked = uuid4()
-
         await service.export_runs(
             _ctx(Scope.ALL),
             agent_id=None,
@@ -278,8 +246,6 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1], user_id=asked),
         )
-
-        # Scope.ALL leaves the caller's own `user_id` filter untouched.
         assert list_runs.await_args.kwargs["filters"].user_id == asked
 
     async def test_an_own_scoped_caller_is_pinned_to_their_own_rows(self, monkeypatch):
@@ -290,7 +256,6 @@ class TestRunsExport:
         monkeypatch.setattr(agent_run_repo, "list_runs", list_runs)
         me = uuid4()
         ctx = _ctx(Scope.OWN, user_id=me)
-
         await service.export_runs(
             ctx,
             agent_id=None,
@@ -298,43 +263,28 @@ class TestRunsExport:
             include_delegations=False,
             filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1], user_id=uuid4()),
         )
-
         assert list_runs.await_args.kwargs["filters"].user_id == me
 
     async def test_the_export_writes_an_audit_entry(self, monkeypatch):
         audit = AsyncMock()
         monkeypatch.setattr(run_export, "record_audit", audit)
-        monkeypatch.setattr(
-            agent_run_repo,
-            "list_runs",
-            AsyncMock(return_value=([_run()], 1)),
-        )
+        monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=([_run()], 1)))
         service = RunExportService(MagicMock())
         ctx = _ctx(Scope.OWN, user_id=uuid4())
-
         await service.export_runs(
             ctx,
             agent_id=ctx.subject_id,
             parent_run_id=None,
             include_delegations=False,
             filters=RunFilters(
-                started_from=_WINDOW[0],
-                started_to=_WINDOW[1],
-                statuses=["failed"],
-                surface="slack",
+                started_from=_WINDOW[0], started_to=_WINDOW[1], statuses=["failed"], surface="slack"
             ),
         )
-
         entry = audit.await_args.kwargs
         assert entry["action"] == "runs.export"
         assert entry["details"]["scope"] == "own"
         assert entry["details"]["row_count"] == 1
-        # Named, not valued: the fields that narrowed it, not what they were set to.
-        # `user_id` is among them because the OWN floor pinned it.
         assert entry["details"]["filters"] == ["agent_id", "statuses", "surface", "user_id"]
-
-
-# -- the approvals export -----------------------------------------------------
 
 
 class TestApprovalsExport:
@@ -378,21 +328,31 @@ class TestApprovalsExport:
         monkeypatch.setattr(
             agent_run_repo, "list_approvals", AsyncMock(return_value=([stranger, member], 2))
         )
-
         result = await service.export_approvals(
             _ctx(Scope.ALL),
             filters=ApprovalFilters(created_from=_WINDOW[0], created_to=_WINDOW[1]),
             oldest_first=True,
         )
-
         rows = _parsed(result.content)
         header = rows[0]
         assert header[:16] == [
-            "approval_id", "run_id", "agent_id", "agent_name", "tool_id", "tool_args",
-            "subagent_name", "subagent_agent_id", "status", "triggered_by_user_id",
-            "triggered_by_email", "decided_by_user_id", "decided_by_email", "decided_at",
-            "note", "created_at",
-        ]  # fmt: skip
+            "approval_id",
+            "run_id",
+            "agent_id",
+            "agent_name",
+            "tool_id",
+            "tool_args",
+            "subagent_name",
+            "subagent_agent_id",
+            "status",
+            "triggered_by_user_id",
+            "triggered_by_email",
+            "decided_by_user_id",
+            "decided_by_email",
+            "decided_at",
+            "note",
+            "created_at",
+        ]
         assert header[16:] == [
             "asked_in_chat_platform",
             "asked_in_chat_account",
@@ -424,13 +384,11 @@ class TestApprovalsExport:
         reader = _ctx(Scope.OWN)
         reader.user_id = uuid4()
         reader.api_key_id = None
-
         result = await service.export_approvals(
             reader,
             filters=ApprovalFilters(created_from=_WINDOW[0], created_to=_WINDOW[1]),
             oldest_first=True,
         )
-
         rows = _parsed(result.content)
         assert rows[1][rows[0].index("tool_args")] == '{"claim_id": "c-1"}'
 
@@ -440,7 +398,6 @@ class TestApprovalsExport:
         monkeypatch.setattr(
             agent_run_repo, "list_approvals", AsyncMock(return_value=([approval], 1))
         )
-
         result = await service.export_approvals(
             _ctx(Scope.ALL),
             filters=ApprovalFilters(
@@ -448,7 +405,6 @@ class TestApprovalsExport:
             ),
             oldest_first=True,
         )
-
         rows = _parsed(result.content)
         assert rows[0] == run_export._APPROVALS_HEADER
         header = rows[0]
@@ -476,15 +432,10 @@ class TestApprovalsExport:
             await service.export_approvals(
                 _ctx(Scope.ALL),
                 filters=ApprovalFilters(
-                    triggered_by_user_id=uuid4(),
-                    created_from=_WINDOW[0],
-                    created_to=_WINDOW[1],
+                    triggered_by_user_id=uuid4(), created_from=_WINDOW[0], created_to=_WINDOW[1]
                 ),
                 oldest_first=False,
             )
-
-
-# -- the spend export ---------------------------------------------------------
 
 
 class TestSpendExport:
@@ -505,13 +456,10 @@ class TestSpendExport:
         service = _service(monkeypatch)
         by_agent = AsyncMock(return_value=[self._agent_row()])
         monkeypatch.setattr(agent_run_repo, "spend_by_agent", by_agent)
-
         result = await service.export_spend(_ctx(Scope.ALL), since=_WINDOW[0], until=_WINDOW[1])
-
         rows = _parsed(result.content)
         assert rows[0] == run_export._SPEND_HEADER
         assert rows[1][run_export._SPEND_HEADER.index("partial_run_count")] == "3"
-        # An org-wide caller is not pinned to a user.
         assert by_agent.await_args.kwargs["user_id"] is None
         assert result.filename.startswith("spend_export_")
 
@@ -523,9 +471,7 @@ class TestSpendExport:
         monkeypatch.setattr(
             agent_run_repo, "spend_by_agent", AsyncMock(return_value=[self._agent_row()])
         )
-
         result = await service.export_spend(_ctx(Scope.ALL), since=_WINDOW[0], until=_WINDOW[1])
-
         header = _parsed(result.content)[0]
         assert "month_to_date_usd" not in header
         assert "monthly_cap_usd" not in header
@@ -535,9 +481,7 @@ class TestSpendExport:
         by_agent = AsyncMock(return_value=[])
         monkeypatch.setattr(agent_run_repo, "spend_by_agent", by_agent)
         me = uuid4()
-
         await service.export_spend(_ctx(Scope.OWN, user_id=me), since=_WINDOW[0], until=_WINDOW[1])
-
         assert by_agent.await_args.kwargs["user_id"] == me
 
     async def test_a_missing_range_is_refused(self, monkeypatch):
@@ -554,8 +498,6 @@ class TestSpendExport:
         )
         with pytest.raises(ExportTooLargeError) as exc:
             await service.export_spend(_ctx(Scope.ALL), since=_WINDOW[0], until=_WINDOW[1])
-        # A spend row is an agent, so the refusal does not send the caller to
-        # narrow a date range that would not shorten it.
         assert "date range" not in exc.value.message
         assert "agent" in exc.value.message
 
@@ -575,13 +517,24 @@ def test_the_approvals_csv_row_holds_the_masked_handle_and_no_full_number():
     asker = ChatAsker("whatsapp", "Ana", "Support", handle="•••• 0800")
     row = run_export._approval_row(
         SimpleNamespace(
-            id="a", run_id="r", agent_id="g", agent_name="n", tool_id="t", tool_args={},
-            subagent_name=None, subagent_agent_id=None, status="pending",
-            triggered_by_user_id=None, triggered_by_email=None, decided_by_user_id=None,
-            decided_by_email=None, decided_at=None, note=None, created_at=_WINDOW[0],
+            id="a",
+            run_id="r",
+            agent_id="g",
+            agent_name="n",
+            tool_id="t",
+            tool_args={},
+            subagent_name=None,
+            subagent_agent_id=None,
+            status="pending",
+            triggered_by_user_id=None,
+            triggered_by_email=None,
+            decided_by_user_id=None,
+            decided_by_email=None,
+            decided_at=None,
+            note=None,
+            created_at=_WINDOW[0],
             asked_in_chat=asker,
         )
-    )  # fmt: skip
-
+    )
     assert "•••• 0800" in row
     assert "48600700800" not in repr(row)

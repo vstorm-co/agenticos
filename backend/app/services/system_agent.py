@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject_shared
 from app.db.models.agent_run import AgentRun
 from app.db.models.system_agent_profile import DAILY_BRIEFING, MEMORY_MAINTENANCE
@@ -39,6 +38,7 @@ from app.schemas.system_agent import (
     SystemAgentRunRead,
     SystemAgentUpdate,
 )
+from app.services.authz import Principal
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.monetary import MonetaryService
 from app.services.proactive._thinker import ProactiveThinker
@@ -64,13 +64,13 @@ class SystemAgentService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def overview(self, ctx: AuthContext, *, provision: bool = True) -> SystemAgentList:
+    async def overview(self, ctx: Principal, *, provision: bool = True) -> SystemAgentList:
         """Both roles with their configuration, this month's spend and recent executions."""
         briefing = await self._briefing(ctx)
         maintenance = await self._maintenance(ctx, provision=provision)
         return SystemAgentList(items=[briefing, maintenance])
 
-    async def update(self, ctx: AuthContext, role: str, data: SystemAgentUpdate) -> SystemAgentRead:
+    async def update(self, ctx: Principal, role: str, data: SystemAgentUpdate) -> SystemAgentRead:
         """Replace memory maintenance's switch, model and budget.
 
         Refused for a model that is not this organization's or cannot chat, and for
@@ -128,7 +128,7 @@ class SystemAgentService:
         )
         return await self._maintenance(ctx)
 
-    async def _check_model(self, ctx: AuthContext, profile_id: UUID) -> None:
+    async def _check_model(self, ctx: Principal, profile_id: UUID) -> None:
         profile = await credential_repo.get_profile(
             self.db, profile_id, organization_id=ctx.organization_id
         )
@@ -140,11 +140,11 @@ class SystemAgentService:
                 "model_profile_id", not_chat_refusal(profile.label, profile.model, outputs)
             )
 
-    async def _unavailable(self, ctx: AuthContext) -> Literal["starter_agent"] | None:
+    async def _unavailable(self, ctx: Principal) -> Literal["starter_agent"] | None:
         starter = await ProactiveThinker(self.db).starter_agent(ctx.organization_id)
         return None if starter is not None else "starter_agent"
 
-    async def _label(self, ctx: AuthContext, profile_id: UUID | None) -> str | None:
+    async def _label(self, ctx: Principal, profile_id: UUID | None) -> str | None:
         if profile_id is None:
             return None
         profile = await credential_repo.get_profile(
@@ -152,18 +152,18 @@ class SystemAgentService:
         )
         return None if profile is None else profile.label
 
-    async def _spent(self, ctx: AuthContext, role: str) -> Decimal:
+    async def _spent(self, ctx: Principal, role: str) -> Decimal:
         return await agent_run_repo.role_spend_since(
             self.db, organization_id=ctx.organization_id, role=role, since=month_start()
         )
 
-    async def _runs(self, ctx: AuthContext, role: str) -> list[SystemAgentRunRead]:
+    async def _runs(self, ctx: Principal, role: str) -> list[SystemAgentRunRead]:
         rows = await agent_run_repo.recent_role_runs(
             self.db, organization_id=ctx.organization_id, role=role, limit=HISTORY
         )
         return [_run(row) for row in rows]
 
-    async def _maintenance(self, ctx: AuthContext, *, provision: bool = True) -> SystemAgentRead:
+    async def _maintenance(self, ctx: Principal, *, provision: bool = True) -> SystemAgentRead:
         profile = await (system_agent_repo.provision if provision else system_agent_repo.get)(
             self.db, organization_id=ctx.organization_id, role=MEMORY_MAINTENANCE
         )
@@ -180,7 +180,7 @@ class SystemAgentService:
             runs=await self._runs(ctx, MEMORY_MAINTENANCE),
         )
 
-    async def _briefing(self, ctx: AuthContext) -> SystemAgentRead:
+    async def _briefing(self, ctx: Principal) -> SystemAgentRead:
         organization: Any = await organization_repo.get_by_id(self.db, ctx.organization_id)
         profile_id = organization.proactive_model_profile_id
         label = await self._label(ctx, profile_id)

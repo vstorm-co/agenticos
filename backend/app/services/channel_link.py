@@ -30,7 +30,6 @@ from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.oauth import required_authentication_contexts
-from app.core.permissions import AuthContext
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
 from app.db.models.user import User
@@ -47,6 +46,7 @@ from app.repositories import (
 )
 from app.schemas.channel_bot import LinkedAgent, LinkedPlace
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.channels.base import IncomingMessage
 from app.services.channels.discord_roles import PLATFORM as DISCORD_PLATFORM
 from app.services.channels.discord_roles import DiscordRoleSync
@@ -478,7 +478,7 @@ class ChannelLinkService:
         by_identity = await channel_session_repo.bots_by_identity(
             self.db, identity_ids=[identity.id for identity in identities]
         )
-        contexts: dict[UUID, AuthContext | None] = {}
+        contexts: dict[UUID, Principal | None] = {}
         places: dict[UUID, list[LinkedPlace]] = {}
         for identity_id, bots in by_identity.items():
             for bot in bots:
@@ -499,7 +499,7 @@ class ChannelLinkService:
                 )
         return places
 
-    async def _as_member(self, user_id: UUID, organization_id: UUID) -> AuthContext | None:
+    async def _as_member(self, user_id: UUID, organization_id: UUID) -> Principal | None:
         """This person's context inside one organization, or `None` if they are
         not in it.
 
@@ -512,13 +512,13 @@ class ChannelLinkService:
             organization_id=organization_id, user_id=user_id
         )
 
-    async def _visible_agents(self, ctx: AuthContext, bot_id: UUID) -> list[LinkedAgent]:
+    async def _visible_agents(self, ctx: Principal, bot_id: UUID) -> list[LinkedAgent]:
         """What answers on this bot, as far as this reader is concerned."""
         exposed = await agent_exposure_repo.list_active_for_bot(self.db, channel_bot_id=bot_id)
         visible: list[LinkedAgent] = []
         for _, agent in exposed:
             decision = await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_VIEW,
                 AgentTarget(agent_id=agent.id, row=agent),
             )

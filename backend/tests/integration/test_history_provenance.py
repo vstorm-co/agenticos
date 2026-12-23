@@ -11,6 +11,8 @@ from app.db.models.conversation import Conversation
 from app.db.models.credential import ModelProfile
 from app.db.models.organization_secret import OrganizationSecret
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from tests.integration.test_platform_flows import _keyed_model_profile, _published_agent, _tenant
 from tests.test_history_audience_privacy import hidden_exchange
@@ -103,7 +105,6 @@ async def test_private_tools_follow_the_resolved_destination_across_real_runs(
 async def test_a_legacy_private_checkpoint_is_not_copied_into_a_new_fork(
     db: AsyncSession,
 ) -> None:
-    from app.core.permissions import AuthContext
     from tests.integration.test_conversation_fork import _source, _turn
 
     source = await _source(db)
@@ -116,8 +117,16 @@ async def test_a_legacy_private_checkpoint_is_not_copied_into_a_new_fork(
         message_id=answer.id,
         organization_id=source.organization_id,
         user_id=source.user_id,
-        ctx=AuthContext(
-            user_id=source.user_id, organization_id=source.organization_id, role="owner"
+        ctx=Principal(
+            user_id=source.user_id,
+            organization_id=source.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
     )
     assert fork.summary_messages is None and fork.summary_ordinal is None

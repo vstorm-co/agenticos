@@ -42,7 +42,7 @@ from app.core.exceptions import (
     SystemAgentRunError,
 )
 from app.core.hidden_text import holds_refused
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.authoring import (
     AuthoringKind,
@@ -102,6 +102,7 @@ from app.services.authz import (
     AgentTarget,
     AuthorizationService,
     ContextTarget,
+    Principal,
     PrincipalService,
     SkillTarget,
 )
@@ -623,7 +624,7 @@ def _proposed(hunk: dict[str, Any]) -> dict[str, Any]:
 class AuthoringRun:
     """One request, carried out on one session as the person who started it."""
 
-    def __init__(self, db: AsyncSession, ctx: AuthContext, request: AuthoringRequest) -> None:
+    def __init__(self, db: AsyncSession, ctx: Principal, request: AuthoringRequest) -> None:
         self.db = db
         self.ctx = ctx
         self.request = request
@@ -727,7 +728,7 @@ class AuthoringRun:
             agent is not None
             and not (
                 await AuthorizationService(self.db).authorize(
-                    PrincipalService.context_facts(self.ctx),
+                    self.ctx,
                     Action.AGENTS_EDIT,
                     AgentTarget(agent_id=agent.id, row=agent),
                 )
@@ -890,7 +891,7 @@ class AuthoringRun:
             raise Stopped("skill_gone", "The skill is gone.")
         if not (
             await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(self.ctx),
+                self.ctx,
                 Action.SKILLS_EDIT,
                 SkillTarget(skill_id=skill.id, row=skill),
             )
@@ -1014,7 +1015,7 @@ class AuthoringRun:
         skill = line.skill
         if not (
             await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(self.ctx),
+                self.ctx,
                 Action.SKILLS_EDIT,
                 SkillTarget(skill_id=skill.id, row=skill),
             )
@@ -1176,7 +1177,7 @@ class AuthoringRun:
             raise Stopped("context_gone", "The context file is gone.")
         if not (
             await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(self.ctx),
+                self.ctx,
                 Action.CONTEXT_EDIT,
                 ContextTarget(context_id=file.id, row=file),
             )
@@ -1729,11 +1730,12 @@ class AuthoringWorker:
             if request is None or request.status != AuthoringStatus.QUEUED.value:
                 return
             try:
-                ctx = await PrincipalService(db).for_job(
+                principal = await PrincipalService(db).for_job(
                     organization_id=request.organization_id,
                     user_id=request.created_by_user_id,
                     api_key_id=request.created_by_api_key_id,
                 )
+                ctx = principal
             except AuthenticationError as refused:
                 await self._fail(db, request, refused.message, "key_revoked")
                 return

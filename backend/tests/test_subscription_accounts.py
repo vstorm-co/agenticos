@@ -28,12 +28,14 @@ from app.core.exceptions import (
     ConfigurationError,
     ExternalServiceError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.core.secret_purposes import all_purposes
 from app.db.models.credential import ModelProfile
 from app.main import app
 from app.services import subscription_accounts as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.model_profile import (
     ModelProfileService,
     _check_shape,
@@ -51,19 +53,46 @@ from app.services.subscription_accounts import (
 from app.worker.jobs import WIPE_SUBSCRIPTION_ACCOUNTS, WipeSubscriptionAccounts
 
 pytestmark = pytest.mark.anyio
-
 TOKEN = "g" * 40
 URL = "http://subscription-gateway:8400"
 
 
-def ctx(**overrides: object) -> AuthContext:
-    values: dict[str, object] = {
-        "user_id": uuid.uuid4(),
-        "organization_id": uuid.uuid4(),
-        "role": OrgRoleName.MEMBER,
-    }
-    values.update(overrides)
-    return AuthContext(**values)  # ty: ignore[invalid-argument-type] - test overrides
+def ctx(**overrides: object) -> Principal:
+    user_id = overrides.get("user_id", uuid.uuid4())
+    organization_id = overrides.get("organization_id", uuid.uuid4())
+    active_member_role = overrides.get(
+        "active_member_role", overrides.get("role", OrgRoleName.MEMBER)
+    )
+    account_is_app_admin = overrides.get(
+        "account_is_app_admin", overrides.get("is_app_admin", False)
+    )
+    execution = overrides.get("execution", Execution.REQUEST)
+    impersonator_id = overrides.get("impersonator_id")
+    key_scopes = overrides.get("key_scopes")
+    deployment_admin_granted = overrides.get("deployment_admin_granted", False)
+    api_key_id = overrides.get("api_key_id")
+    if "credential" in overrides:
+        credential = overrides["credential"]
+    elif api_key_id is not None:
+        credential = Credential.API_KEY
+    elif execution in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH):
+        credential = Credential.NONE
+    else:
+        credential = Credential.SESSION
+    return Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role=active_member_role,
+        account_is_app_admin=account_is_app_admin,
+        execution=Execution(Execution(execution)),
+        credential=credential,
+        impersonator_id=impersonator_id,
+        key_scopes=key_scopes,
+        deployment_admin_granted=deployment_admin_granted,
+        api_key_id=api_key_id,
+        channel_identity_id=overrides.get("channel_identity_id"),
+        subject_is_publisher_fallback=bool(overrides.get("subject_is_publisher_fallback", False)),
+    )
 
 
 def gateway(handler: Callable[[httpx.Request], httpx.Response]) -> SubscriptionGateway:
@@ -99,9 +128,6 @@ def gateway_credential() -> ResolvedCredential:
     return ResolvedCredential(provider="subscription_accounts", secret=NoSecret())
 
 
-# The scope
-
-
 def test_a_scope_is_per_person_and_per_organization() -> None:
     org, other_org, alice, bob = (uuid.uuid4() for _ in range(4))
     assert gateway_scope(org, alice) == gateway_scope(org, alice)
@@ -110,9 +136,6 @@ def test_a_scope_is_per_person_and_per_organization() -> None:
         == 3
     )
     assert len(gateway_scope(org, alice)) == 64
-
-
-# The client
 
 
 async def test_the_client_sends_the_shared_token_and_reads_each_answer() -> None:
@@ -140,7 +163,7 @@ async def test_the_client_sends_the_shared_token_and_reads_each_answer() -> None
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(200, json=answers[(request.method, request.url.path)])
+        return httpx.Response(200, json=answers[request.method, request.url.path])
 
     client = gateway(handler)
     started = await client.start_login("s", "claude")
@@ -200,7 +223,7 @@ async def test_an_unreachable_gateway_is_a_service_error() -> None:
 
 async def test_the_configured_gateway_follows_settings(enabled: None) -> None:
     configured = client_module.configured_gateway()
-    assert configured is not None and configured.base_url == URL and configured.token == TOKEN
+    assert configured is not None and configured.base_url == URL and (configured.token == TOKEN)
     with patch.object(client_module.settings, "SUBSCRIPTION_GATEWAY_URL", None):
         assert client_module.configured_gateway() is None
 
@@ -209,9 +232,6 @@ def test_the_gateway_url_needs_a_long_token() -> None:
     with pytest.raises(ValueError, match="SUBSCRIPTION_GATEWAY_TOKEN"):
         Settings(SUBSCRIPTION_GATEWAY_URL=URL, SUBSCRIPTION_GATEWAY_TOKEN="short")
     assert Settings(SUBSCRIPTION_GATEWAY_URL=URL, SUBSCRIPTION_GATEWAY_TOKEN=TOKEN)
-
-
-# The service
 
 
 async def test_the_service_acts_on_the_callers_own_scope_only(enabled: None) -> None:
@@ -273,7 +293,7 @@ async def test_the_service_acts_on_the_callers_own_scope_only(enabled: None) -> 
         ctx(channel_identity_id=uuid.uuid4()),
     ],
 )
-async def test_only_a_signed_in_person_reaches_a_scope(caller: AuthContext, enabled: None) -> None:
+async def test_only_a_signed_in_person_reaches_a_scope(caller: Principal, enabled: None) -> None:
     with pytest.raises(AuthorizationError):
         await SubscriptionAccountService(MagicMock()).accounts(caller)
     with pytest.raises(AuthorizationError):
@@ -285,11 +305,8 @@ async def test_the_service_names_the_settings_when_the_gateway_is_off(disabled: 
         await SubscriptionAccountService(MagicMock()).accounts(ctx())
 
 
-# Teardown
-
-
 async def test_leaving_queues_a_durable_wipe_of_that_persons_scope(enabled: None) -> None:
-    org, person = uuid.uuid4(), uuid.uuid4()
+    org, person = (uuid.uuid4(), uuid.uuid4())
     with patch.object(module, "enqueue", AsyncMock()) as enqueue:
         await queue_wipe(MagicMock(), org, [person])
         await queue_wipe(MagicMock(), org, [])
@@ -344,9 +361,6 @@ async def test_ending_a_membership_wipes_the_persons_accounts() -> None:
     assert wipe.await_args.args[1:] == (membership.organization_id, [membership.user_id])
 
 
-# Models and resolution
-
-
 def test_the_provider_takes_no_key_and_has_no_vault_purpose() -> None:
     spec = PROVIDERS["subscription_accounts"]
     assert spec.personal_gateway
@@ -367,7 +381,7 @@ def test_a_profile_takes_nothing_but_a_model(enabled: None) -> None:
     ):
         arguments = {"secret_id": None, "base_url": None, "api": None, **value}
         with pytest.raises(BadRequestError) as refused:
-            _check_shape(spec, **arguments)  # ty: ignore[invalid-argument-type] - one field at a time
+            _check_shape(spec, **arguments)
         assert field in str(refused.value.details)
 
 
@@ -448,23 +462,20 @@ def test_an_unbound_credential_cannot_build_a_client() -> None:
         _build_provider(PROVIDERS["subscription_accounts"], gateway_credential())
 
 
-# Routes
-
-
 @pytest.fixture
-def routes() -> AsyncGenerator[tuple[AsyncMock, AuthContext]]:
+def routes() -> AsyncGenerator[tuple[AsyncMock, Principal]]:
     caller = ctx()
     service = AsyncMock(spec=SubscriptionAccountService)
     app.dependency_overrides[deps.get_auth_context] = lambda: caller
     app.dependency_overrides[deps.get_subscription_account_service] = lambda: service
     try:
-        yield service, caller
+        yield (service, caller)
     finally:
         app.dependency_overrides.clear()
 
 
 async def test_routes_hand_the_callers_context_to_the_service(
-    routes: tuple[AsyncMock, AuthContext], enabled: None
+    routes: tuple[AsyncMock, Principal], enabled: None
 ) -> None:
     service, caller = routes
     service.accounts.return_value = [GatewayAccount(name="a.json", provider="claude", email="me@x")]
@@ -498,7 +509,7 @@ async def test_routes_hand_the_callers_context_to_the_service(
 
 
 async def test_the_listing_says_when_the_gateway_is_off(
-    routes: tuple[AsyncMock, AuthContext], disabled: None
+    routes: tuple[AsyncMock, Principal], disabled: None
 ) -> None:
     service, _ = routes
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -508,7 +519,7 @@ async def test_the_listing_says_when_the_gateway_is_off(
 
 
 async def test_the_model_list_is_what_the_callers_accounts_serve(
-    routes: tuple[AsyncMock, AuthContext], enabled: None
+    routes: tuple[AsyncMock, Principal], enabled: None
 ) -> None:
     service, caller = routes
     service.models.return_value = ["claude-sonnet", "gemini-pro"]
@@ -524,7 +535,7 @@ async def test_the_model_list_is_what_the_callers_accounts_serve(
 
 
 async def test_the_catalog_offers_subscription_accounts_only_with_a_gateway(
-    routes: tuple[AsyncMock, AuthContext],
+    routes: tuple[AsyncMock, Principal],
 ) -> None:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         with patch.object(client_module.settings, "SUBSCRIPTION_GATEWAY_URL", URL):
@@ -540,7 +551,7 @@ async def test_the_catalog_offers_subscription_accounts_only_with_a_gateway(
 
 
 async def test_deleting_an_account_wipes_it_in_every_organization(enabled: None) -> None:
-    person, first, second = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    person, first, second = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
     listing = AsyncMock(side_effect=[[first, second], []])
     with (
         patch.object(module.member_repo, "list_organization_ids", listing),
@@ -558,7 +569,7 @@ async def test_deleting_an_account_wipes_it_in_every_organization(enabled: None)
 
 
 async def test_deleting_an_organization_wipes_every_members_accounts(enabled: None) -> None:
-    org, first, second = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    org, first, second = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
     with (
         patch.object(module.member_repo, "list_user_ids", AsyncMock(return_value=[first, second])),
         patch.object(module, "enqueue", AsyncMock()) as enqueue,
@@ -589,7 +600,7 @@ async def test_disabled_gateway_still_records_organization_and_person_cleanup(
 
 
 async def test_account_models_route_keeps_the_authenticated_context(
-    routes: tuple[AsyncMock, AuthContext],
+    routes: tuple[AsyncMock, Principal],
 ) -> None:
     service, caller = routes
     service.account_models.return_value = ["claude-sonnet"]
@@ -602,7 +613,7 @@ async def test_account_models_route_keeps_the_authenticated_context(
 
 
 async def test_account_model_selection_route_keeps_the_authenticated_context(
-    routes: tuple[AsyncMock, AuthContext],
+    routes: tuple[AsyncMock, Principal],
 ) -> None:
     service, caller = routes
     service.select_account_model.return_value = client_module.SelectedAccountModel(
@@ -624,7 +635,7 @@ async def test_account_model_selection_route_keeps_the_authenticated_context(
 
 
 async def test_account_usage_route_keeps_the_authenticated_context(
-    routes: tuple[AsyncMock, AuthContext],
+    routes: tuple[AsyncMock, Principal],
 ) -> None:
     service, caller = routes
     service.account_usage.return_value = client_module.AccountUsage()

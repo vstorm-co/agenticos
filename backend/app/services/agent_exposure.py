@@ -37,7 +37,7 @@ from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
 from app.core.field_errors import field_details
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject_shared
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
 from app.db.models.channel_binding_request import BindingRequestKind
@@ -56,7 +56,7 @@ from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_bot import UsageReporting
 from app.schemas.channel_observer import ChannelObservationConfig
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.capability_contracts import ToolContract, tool_contracts
 from app.services.channel_binding_requests import (
     file_request,
@@ -232,7 +232,7 @@ class AgentExposureService:
         self.db = db
         self.agents = AgentRegistryService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[ExposureRead]:
+    async def list_for_agent(self, ctx: Principal, agent_id: UUID) -> list[ExposureRead]:
         """Every place this agent is available, named the way a person reads it.
 
         Requires only `agents:view`: seeing where an agent answers is part of
@@ -281,7 +281,7 @@ class AgentExposureService:
             created_at=exposure.created_at,
         )
 
-    async def targets(self, ctx: AuthContext, agent_id: UUID) -> list[ExposureTarget]:
+    async def targets(self, ctx: Principal, agent_id: UUID) -> list[ExposureTarget]:
         """The bots this agent could be bound to.
 
         Scoped to the agent so the route stays a per-resource one, and so the
@@ -320,7 +320,7 @@ class AgentExposureService:
         ]
 
     async def create(
-        self, ctx: AuthContext, agent_id: UUID, data: ExposureCreate
+        self, ctx: Principal, agent_id: UUID, data: ExposureCreate
     ) -> AgentExposure | BindingDeferred:
         """Make an agent available through one of the organization's bots.
 
@@ -442,7 +442,7 @@ class AgentExposureService:
 
     async def _defer(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         bot: ChannelBot,
         agent_id: UUID,
         *,
@@ -469,7 +469,7 @@ class AgentExposureService:
         )
 
     async def update(
-        self, ctx: AuthContext, agent_id: UUID, exposure_id: UUID, data: ExposureUpdate
+        self, ctx: Principal, agent_id: UUID, exposure_id: UUID, data: ExposureUpdate
     ) -> AgentExposure | BindingDeferred:
         """Pause, resume, or rebind a binding to another environment.
 
@@ -559,7 +559,7 @@ class AgentExposureService:
 
     async def _refuse_unbounded_line(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         exposure: AgentExposure,
         bot: ChannelBot | None,
         changes: dict[str, Any],
@@ -619,7 +619,7 @@ class AgentExposureService:
                 )
         return BindingRequestKind.ENVIRONMENT if moves else BindingRequestKind.RESUME
 
-    async def delete(self, ctx: AuthContext, agent_id: UUID, exposure_id: UUID) -> None:
+    async def delete(self, ctx: Principal, agent_id: UUID, exposure_id: UUID) -> None:
         """Remove a binding entirely - the agent stops answering there."""
         exposure = await self._owned(ctx, agent_id, exposure_id)
         await agent_exposure_repo.delete(self.db, exposure)
@@ -633,7 +633,7 @@ class AgentExposureService:
             details={"exposure_id": str(exposure_id), "surface": exposure.surface},
         )
 
-    async def _environment_of(self, ctx: AuthContext, agent_id: UUID, environment_id: UUID) -> None:
+    async def _environment_of(self, ctx: Principal, agent_id: UUID, environment_id: UUID) -> None:
         """Refuse an environment that is not this agent's.
 
         Without this, an environment id from another agent - even the caller's
@@ -651,7 +651,7 @@ class AgentExposureService:
 
     async def _owned(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         exposure_id: UUID,
         *,
@@ -680,7 +680,7 @@ class AgentExposureService:
             )
         return exposure
 
-    async def _bots(self, ctx: AuthContext) -> dict[UUID, ChannelBot]:
+    async def _bots(self, ctx: Principal) -> dict[UUID, ChannelBot]:
         bots = await channel_bot_repo.list_for_org(
             self.db, organization_id=ctx.organization_id, limit=_MAX_TARGETS
         )

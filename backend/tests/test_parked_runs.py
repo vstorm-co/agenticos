@@ -15,10 +15,12 @@ import pytest
 
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.core.exceptions import BadRequestError, NotFoundError, RunExecutionError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunSurface
 from app.services.agent_runner import PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.parked_runs import Continued, DecidedApproval, ParkedRunService
 from app.worker.jobs import ContinueWebChat
 
@@ -49,14 +51,33 @@ def _run(surface: str = "slack", *, destination: ChannelDestination | None = DES
     )
 
 
-def _person() -> AuthContext:
-    return AuthContext(user_id=USER, organization_id=ORG, role=OrgRoleName.OWNER)
+def _person() -> Principal:
+    return Principal(
+        user_id=USER,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _key() -> AuthContext:
+def _key() -> Principal:
     """An organization key, which carries its issuer's authority narrowed to its scopes."""
-    return AuthContext(
-        user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER, api_key_id=uuid.uuid4()
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        api_key_id=uuid.uuid4(),
     )
 
 

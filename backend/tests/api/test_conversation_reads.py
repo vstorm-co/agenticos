@@ -24,9 +24,11 @@ from app.api.deps import (
 )
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.conversation import MessageList
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -51,7 +53,7 @@ class _Organization:
 class _VisibleTranscriptCosts:
     """Reader-scope tests leave disclosure policy to its service contract tests."""
 
-    async def transcript(self, _ctx: AuthContext, data: MessageList) -> MessageList:
+    async def transcript(self, _ctx: Principal, data: MessageList) -> MessageList:
         return data
 
 
@@ -61,8 +63,16 @@ async def service() -> AsyncGenerator[AsyncMock]:
     app.dependency_overrides[get_current_user] = lambda: caller
     organization = _Organization()
     app.dependency_overrides[get_active_organization] = lambda: organization
-    app.dependency_overrides[get_auth_context] = lambda: AuthContext(
-        user_id=caller.id, organization_id=organization.id, role=str(OrgRoleName.MEMBER)
+    app.dependency_overrides[get_auth_context] = lambda: Principal(
+        user_id=caller.id,
+        organization_id=organization.id,
+        active_member_role=str(OrgRoleName.MEMBER),
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[get_db_session] = lambda: AsyncMock()
     app.dependency_overrides[get_chat_cost_visibility_service] = _VisibleTranscriptCosts

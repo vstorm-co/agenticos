@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """Estimating, starting and running a generation, against Postgres.
 
 The model is never called here: the generator's answer is stood in for at
@@ -39,7 +41,7 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun
 from app.db.models.api_key import ApiKey
@@ -150,7 +152,7 @@ def _answer(monkeypatch, output: DraftedCases | Exception, *, run: AgentRun | No
     return calls
 
 
-async def _run_row(db, ctx: AuthContext, agent) -> AgentRun:
+async def _run_row(db, ctx: Principal, agent) -> AgentRun:
     run = AgentRun(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,

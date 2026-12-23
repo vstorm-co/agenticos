@@ -60,6 +60,7 @@ from app.repositories import agent_run_repo
 from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.services.approvals import ApprovalService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.exporting import (
     MAX_EXPORT_ROWS,
     ExportResult,
@@ -78,7 +79,6 @@ from app.services.spend import month_start
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from app.core.permissions import AuthContext
     from app.db.models.agent_run import AgentRun
     from app.repositories.agent_run import AgentSpendRow, ApprovalRow
 
@@ -152,7 +152,7 @@ class RunExportService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def _own_floor(self, ctx: AuthContext) -> UUID | None:
+    def _own_floor(self, ctx: Principal) -> UUID | None:
         """The subject to pin the query to, or `None` for an organization-wide read.
 
         `None` when the caller holds `runs:view` at `Scope.ALL` (an app admin
@@ -166,7 +166,7 @@ class RunExportService:
 
     async def export_runs(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID | None,
         parent_run_id: UUID | None,
@@ -220,7 +220,7 @@ class RunExportService:
 
     async def export_approvals(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         filters: ApprovalFilters,
         oldest_first: bool,
@@ -267,7 +267,7 @@ class RunExportService:
 
     async def export_spend(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         since: datetime | None,
         until: datetime | None,

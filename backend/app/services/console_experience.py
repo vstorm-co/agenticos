@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import current_impersonator
 from app.core.chat_costs import chat_cost_policy
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.organization import OnboardingStep, OrganizationMember
 from app.db.models.user import User
 from app.repositories import (
@@ -39,6 +39,7 @@ from app.schemas.console_presentation import (
     stored_role_defaults,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.onboarding import OnboardingService
 
 # The order each setup asks its steps in, named by the step the server keeps.
@@ -216,7 +217,7 @@ class ConsoleExperienceService:
             raise NotFoundError(message="User not found")
         return await self.sidebar_promotions(updated, organization_id, client)
 
-    async def _member(self, ctx: AuthContext) -> OrganizationMember:
+    async def _member(self, ctx: Principal) -> OrganizationMember:
         if ctx.is_anonymous or ctx.subject_is_publisher_fallback:
             raise AuthorizationError(
                 message="Console preferences require a personal account", details={}
@@ -228,7 +229,7 @@ class ConsoleExperienceService:
             raise NotFoundError(message="Organization membership not found", details={})
         return member
 
-    async def read(self, ctx: AuthContext) -> ConsoleExperienceRead:
+    async def read(self, ctx: Principal) -> ConsoleExperienceRead:
         member = await self._member(ctx)
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None:
@@ -269,9 +270,7 @@ class ConsoleExperienceService:
             effective=resolve_chat_home(available, defaults, preferences),
         )
 
-    async def update(
-        self, ctx: AuthContext, data: ConsoleExperienceUpdate
-    ) -> ConsoleExperienceRead:
+    async def update(self, ctx: Principal, data: ConsoleExperienceUpdate) -> ConsoleExperienceRead:
         member = await self._member(ctx)
         if not data.model_fields_set:
             raise BadRequestError(message="Nothing to change", details={})

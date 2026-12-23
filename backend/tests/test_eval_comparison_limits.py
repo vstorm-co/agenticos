@@ -8,14 +8,25 @@ import pytest
 
 from app.api.deps import limit_eval_comparison
 from app.core.exceptions import AuthorizationError, RateLimitError
-from app.core.permissions import AuthContext
 from app.services import rate_limit
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_comparison_counts_the_person_and_organization(monkeypatch):
@@ -58,7 +69,17 @@ async def test_comparison_refuses_either_exhausted_budget(monkeypatch, refused_a
 
 async def test_only_one_org_comparison_runs_and_closing_releases_it(monkeypatch):
     ctx = _ctx()
-    second = AuthContext(user_id=uuid4(), organization_id=ctx.organization_id, role="owner")
+    second = Principal(
+        user_id=uuid4(),
+        organization_id=ctx.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     consume = AsyncMock(return_value=rate_limit.Decision(True, 60))
     monkeypatch.setattr(rate_limit, "consume_with_local_floor", consume)
     monkeypatch.setattr(rate_limit, "_redis", None)
@@ -76,7 +97,17 @@ async def test_only_one_org_comparison_runs_and_closing_releases_it(monkeypatch)
 
 @pytest.mark.parametrize("role", ["member", "viewer"])
 async def test_nonreaders_cannot_consume_quota_or_claim_concurrency(monkeypatch, role):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     consume, claim = AsyncMock(), MagicMock()
     monkeypatch.setattr(rate_limit, "consume_with_local_floor", consume)
     monkeypatch.setattr(rate_limit, "one_in_flight", claim)

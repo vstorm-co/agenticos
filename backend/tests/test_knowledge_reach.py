@@ -5,10 +5,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import ResourceGrant, Visibility
 from app.db.models.skill import Skill
 from app.services.access import SKILL
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.knowledge_reach import KnowledgeReachService, _Reach
 
 ALICE, BOB = uuid.uuid4(), uuid.uuid4()
@@ -42,7 +43,17 @@ def test_everyone_on_either_side_decides():
 @pytest.mark.anyio
 async def test_audience_reads_are_batched_and_keep_groups_and_people_separate() -> None:
     organization = uuid.uuid4()
-    ctx = AuthContext(user_id=ALICE, organization_id=organization, role="owner")
+    ctx = Principal(
+        user_id=ALICE,
+        organization_id=organization,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     rows = [
         Skill(
             id=uuid.uuid4(),

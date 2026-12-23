@@ -14,13 +14,13 @@ from app.core.exceptions import (
     NotFoundError,
     PaymentRequiredError,
 )
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import Perm, role_has
 from app.db.models.organization import Invitation, InvitationStatus, Organization
 from app.repositories import invitation_repo, member_repo, organization_repo, user_repo
 from app.schemas.organization import ReceivedInvitation, StagedInvitationPreview
 from app.services.authz import Action, AuthorizationService, MembershipTarget
 from app.services.authz.principals import PrincipalService
-from app.services.authz.types import Reason
+from app.services.authz.types import Principal, Reason
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
 from app.services.invitation_admission import admits_anyone
@@ -132,7 +132,7 @@ class InvitationService:
         organization_id: UUID,
         email: str,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> tuple[Invitation, bool]:
         """Create the invitation, and say whether the email carrying it went out.
 
@@ -148,7 +148,7 @@ class InvitationService:
         looking at the dialog, who needs the link either way.
         """
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.MEMBER_INVITE,
             MembershipTarget(organization_id=organization_id, offered_role=role),
         )
@@ -232,7 +232,7 @@ class InvitationService:
         self,
         organization_id: UUID,
         role: str,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         max_uses: int | None = None,
         email_domain: str | None = None,
@@ -250,7 +250,7 @@ class InvitationService:
                 treated as a secret, which a link pasted into a channel is not.
         """
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.MEMBER_INVITE,
             MembershipTarget(organization_id=organization_id, offered_role=role),
         )
@@ -289,7 +289,7 @@ class InvitationService:
     async def list_for_org(
         self,
         organization_id: UUID,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         status: str | None = None,
         skip: int = 0,
@@ -506,7 +506,7 @@ class InvitationService:
         return await invitation_repo.expire_stale(self.db)
 
     async def revoke_by_id(
-        self, organization_id: UUID, invitation_id: UUID, ctx: AuthContext
+        self, organization_id: UUID, invitation_id: UUID, ctx: Principal
     ) -> Invitation:
         """Revoke from the members list, addressing the invitation by its id.
 

@@ -14,8 +14,9 @@ from pydantic_ai.toolsets import FunctionToolset
 from app.agents.hand_off import HAND_OFF_TOOL
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.voice import VoiceOptions
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.services.agent_runner import AgentRunnerService, PreparedRun, VoiceRun
+from app.services.authz.types import Credential, Execution, Principal
 from tests.test_agent_runner import _resolved_model
 
 
@@ -51,9 +52,7 @@ def _voice(**overrides: Any) -> VoiceRun:
 def test_a_call_runs_with_no_request_limit_and_the_budget_as_cost_limit():
     """A session counts every response: a text run's request cap would end a call in minutes."""
     prepared = _prepared()
-
     prepared.realtime(MagicMock(), settings={}, message_history=[], cost_limit=Decimal("1.50"))
-
     kwargs = prepared.built.agent.realtime.call_args.kwargs
     assert kwargs["usage_limits"].request_limit is None
     assert kwargs["usage_limits"].cost_limit == Decimal("1.50")
@@ -64,9 +63,7 @@ def test_a_call_runs_with_no_request_limit_and_the_budget_as_cost_limit():
 def test_a_call_outside_a_conversation_names_none():
     prepared = _prepared()
     prepared.run.conversation_id = None
-
     prepared.realtime(MagicMock(), settings={}, message_history=[], cost_limit=None)
-
     assert prepared.built.agent.realtime.call_args.kwargs["conversation_id"] is None
 
 
@@ -109,13 +106,22 @@ async def test_the_session_keeps_no_audio_and_is_metered(monkeypatch):
         MagicMock(session=session), provider_session=provider_session
     ) as got:
         assert got == "session"
-
     assert opened == {"provider_session": provider_session, "audio_retention": "transcript_only"}
     assert metered == [prepared.built.ledger]
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _db() -> MagicMock:
@@ -143,8 +149,7 @@ def _in_no_group(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.services.agent_runner.group_repo.names_for_member", AsyncMock(return_value=[])
     )
     monkeypatch.setattr(
-        "app.services.agent_runner.group_repo.capped_groups_for_member",
-        AsyncMock(return_value=[]),
+        "app.services.agent_runner.group_repo.capped_groups_for_member", AsyncMock(return_value=[])
     )
 
 
@@ -184,9 +189,7 @@ def runner_with_mocks():
 @pytest.mark.anyio
 async def test_a_voice_run_row_names_the_realtime_model_and_its_key(runner_with_mocks):
     voice = _voice()
-
     await runner_with_mocks.service.prepare(_ctx(), uuid.uuid4(), voice=voice)
-
     kwargs = runner_with_mocks.create_run.call_args.kwargs
     assert (kwargs["model_label"], kwargs["provider"], kwargs["secret_id"], kwargs["modality"]) == (
         "GPT Realtime (marin)",
@@ -200,7 +203,6 @@ async def test_a_voice_run_row_names_the_realtime_model_and_its_key(runner_with_
 @pytest.mark.anyio
 async def test_a_text_run_stays_text(runner_with_mocks):
     await runner_with_mocks.service.prepare(_ctx(), uuid.uuid4())
-
     kwargs = runner_with_mocks.create_run.call_args.kwargs
     assert (kwargs["model_label"], kwargs["modality"]) == ("gpt-4.1", "text")
     assert runner_with_mocks.build_agent.call_args.kwargs["voice"] is None
@@ -234,9 +236,7 @@ async def test_a_call_opens_the_sandbox_for_its_text_twin_and_hands_work_to_it(r
     """The realtime model cannot carry a workspace; the twin it hands off to can."""
     agent = _runnable(runner_with_mocks, "sandbox", "clock")
     voice = _voice()
-
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id, voice=voice)
-
     opened_spec = runner_with_mocks.opened.call_args.args[0]
     assert [binding.id for binding in opened_spec.capabilities] == ["sandbox", "clock"]
     call_build = runner_with_mocks.build_agent.call_args.kwargs
@@ -254,9 +254,7 @@ async def test_the_twin_is_the_agents_text_run_settling_approvals_with_the_calle
     voice = _voice()
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id, voice=voice)
     assert prepared.hand_off is not None
-
     prepared.hand_off._build()
-
     twin = runner_with_mocks.build_agent.call_args
     assert twin.kwargs["answering_call"] is voice.options
     assert "voice" not in twin.kwargs
@@ -278,7 +276,6 @@ async def test_a_hand_off_is_a_row_of_its_own_on_the_text_model_and_key(runner_w
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id, voice=_voice())
     assert prepared.hand_off is not None and prepared.hand_off._report is not None
     now = datetime.now(UTC)
-
     prepared.hand_off._report(
         HandOffSpend(
             task_id="hand-off-1",
@@ -297,7 +294,6 @@ async def test_a_hand_off_is_a_row_of_its_own_on_the_text_model_and_key(runner_w
             error="the model failed",
         )
     )
-
     done, failed = prepared.delegations
     model = runner_with_mocks.build_agent.call_args.args[1]
     assert (done.task_id, done.cost_usd, done.status) == (
@@ -325,20 +321,16 @@ async def test_a_hand_off_on_a_run_with_no_version_stays_on_the_calls_row(runner
     assert prepared.hand_off is not None and prepared.hand_off._report is not None
     prepared.run.agent_version_id = None
     now = datetime.now(UTC)
-
     prepared.hand_off._report(
         HandOffSpend(task_id="h", share=SpendShare(), started_at=now, ended_at=now, error=None)
     )
-
     assert prepared.delegations == []
 
 
 @pytest.mark.anyio
 async def test_a_call_with_nothing_to_hand_off_has_no_twin(runner_with_mocks):
     agent = _runnable(runner_with_mocks, "clock")
-
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id, voice=_voice())
-
     assert prepared.hand_off is None
     assert not _tool_names(runner_with_mocks.build_agent.call_args.kwargs["extra_toolsets"])
 
@@ -346,9 +338,7 @@ async def test_a_call_with_nothing_to_hand_off_has_no_twin(runner_with_mocks):
 @pytest.mark.anyio
 async def test_a_text_run_has_no_twin_whatever_it_binds(runner_with_mocks):
     agent = _runnable(runner_with_mocks, "sandbox")
-
     prepared = await runner_with_mocks.service.prepare(_ctx(), agent.id)
-
     assert prepared.hand_off is None
 
 
@@ -370,6 +360,7 @@ async def test_a_calls_start_reads_its_baselines_off_the_pool_and_its_heartbeats
     opened: list[str] = []
 
     def _context(name: str):
+
         @asynccontextmanager
         async def context():
             opened.append(name)
@@ -393,8 +384,7 @@ async def test_a_calls_start_reads_its_baselines_off_the_pool_and_its_heartbeats
             _ctx(), uuid.uuid4(), voice=_voice() if voice else None
         )
         kwargs = runner_with_mocks.build_agent.call_args.kwargs
-        for _ in range(2):  # the start's read, then a heartbeat's
+        for _ in range(2):
             assert await kwargs["agent_period_spend"]() == Decimal("1")
             assert await kwargs["org_period_spend"]() == Decimal("2")
-
     assert opened == contexts

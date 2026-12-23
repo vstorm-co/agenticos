@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_log_alert import WorkflowLogAlertFiring, WorkflowLogAlertRule
 from app.db.updates import writable
@@ -35,7 +35,12 @@ from app.schemas.workflow_log_alert import (
     WorkflowLogAlertUpdate,
 )
 from app.services.access import WORKFLOW
-from app.services.authz import AuthorizationService, PrincipalService, WorkflowTarget, action_for
+from app.services.authz import (
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+    action_for,
+)
 from app.services.notifications import NotificationService
 from app.workflows import _registry
 from app.workflows.contracts.policy import ERROR_PORT
@@ -51,7 +56,7 @@ class WorkflowLogAlertService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list_rules(self, ctx: AuthContext, workflow_id: UUID) -> WorkflowLogAlertList:
+    async def list_rules(self, ctx: Principal, workflow_id: UUID) -> WorkflowLogAlertList:
         """The workflow's rules, oldest first, each with its last alert.
 
         Raises:
@@ -65,7 +70,7 @@ class WorkflowLogAlertService:
         return WorkflowLogAlertList(items=[_read(rule, firings.get(rule.id)) for rule in rules])
 
     async def create_rule(
-        self, ctx: AuthContext, workflow_id: UUID, data: WorkflowLogAlertCreate
+        self, ctx: Principal, workflow_id: UUID, data: WorkflowLogAlertCreate
     ) -> WorkflowLogAlertRead:
         """A new rule, checked against the steps of the workflow that log.
 
@@ -110,7 +115,7 @@ class WorkflowLogAlertService:
         return _read(rule, None)
 
     async def update_rule(
-        self, ctx: AuthContext, workflow_id: UUID, rule_id: UUID, data: WorkflowLogAlertUpdate
+        self, ctx: Principal, workflow_id: UUID, rule_id: UUID, data: WorkflowLogAlertUpdate
     ) -> WorkflowLogAlertRead:
         """Change the fields sent; the rest of the rule stands.
 
@@ -143,7 +148,7 @@ class WorkflowLogAlertService:
         await self._audit(ctx, workflow, "workflow.log_alert_updated", rule, fields=sorted(fields))
         return _read(rule, firings.get(rule.id))
 
-    async def delete_rule(self, ctx: AuthContext, workflow_id: UUID, rule_id: UUID) -> None:
+    async def delete_rule(self, ctx: Principal, workflow_id: UUID, rule_id: UUID) -> None:
         """Remove a rule and its history.
 
         Raises:
@@ -204,14 +209,14 @@ class WorkflowLogAlertService:
         return True
 
     async def _workflow(
-        self, ctx: AuthContext, workflow_id: UUID, perm: Perm, *, lock: bool = False
+        self, ctx: Principal, workflow_id: UUID, perm: Perm, *, lock: bool = False
     ) -> Workflow:
         read = workflow_repo.get_for_update if lock else workflow_repo.get
         workflow = await read(self.db, workflow_id, organization_id=ctx.organization_id)
         action = action_for(WORKFLOW.key, perm)
         if workflow is None or action is None:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         decision = await AuthorizationService(self.db).authorize(
             principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
         )
@@ -220,7 +225,7 @@ class WorkflowLogAlertService:
         return workflow
 
     async def _rule(
-        self, ctx: AuthContext, workflow: Workflow, rule_id: UUID
+        self, ctx: Principal, workflow: Workflow, rule_id: UUID
     ) -> WorkflowLogAlertRule:
         rule = await alert_repo.get(
             self.db, rule_id, organization_id=ctx.organization_id, workflow_id=workflow.id
@@ -295,7 +300,7 @@ class WorkflowLogAlertService:
 
     async def _audit(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         action: str,
         rule: WorkflowLogAlertRule,

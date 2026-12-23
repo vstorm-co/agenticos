@@ -9,9 +9,10 @@ from httpx import AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.ingestion_config import IngestionOverride
 from app.services.rag_document import RAGDocumentService
@@ -24,7 +25,17 @@ pytestmark = pytest.mark.anyio
 async def test_indexing_delegates_to_the_document_access_decision(
     client: AsyncClient, allowed: bool, override: IngestionOverride | None
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     document = RAGDocument(id=uuid4(), status=DocumentStatus.STORED)
     access = MagicMock(spec=CollectionAccessService)
     access.writable_document = AsyncMock(return_value=document)

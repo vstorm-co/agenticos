@@ -36,13 +36,15 @@ from app.agents.ask_user import QuestionItem
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError, RunExecutionError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.resource_grant import Visibility
 from app.main import app
 from app.repositories.agent_run import ApprovalRow, WindowAggregates, WindowBreakdown
 from app.schemas.agent import AgentRunResult, ParkedCall, ParkedQuestion
 from app.services.agent_runner import RunSegment
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.ml import MLService
 from app.services.parked_runs import Continued, DecidedApproval
 from app.services.sharing import SharingService
@@ -81,7 +83,7 @@ def all_but(permission: Perm) -> str:
 def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
     """Install the two isolating roles for every permission in the catalog.
 
-    `AuthContext` reads its permissions out of `ROLE_PERMS` by name, so
+    Permission helpers read `ROLE_PERMS` by role name, so
     adding entries there is enough to describe a caller the product does not
     ship - which is the point: a real role holds too much to tell which of its
     permissions a route is actually checking.
@@ -167,7 +169,7 @@ _SERVICE_DEPS = (
 class _VisibleRunCosts:
     """The route contract projects a supplied run; disclosure policy has its own tests."""
 
-    async def run_result(self, _ctx: AuthContext, data: AgentRunResult) -> AgentRunResult:
+    async def run_result(self, _ctx: Principal, data: AgentRunResult) -> AgentRunResult:
         return data
 
 
@@ -195,7 +197,17 @@ def as_role(mock_redis: MagicMock) -> Iterator[ClientFactory]:
     async def open_client(
         role: str, overrides: dict[Callable[..., object], Provider] | None = None
     ) -> AsyncIterator[AsyncClient]:
-        context = AuthContext(user_id=_CALLER_ID, organization_id=_ORGANIZATION_ID, role=str(role))
+        context = Principal(
+            user_id=_CALLER_ID,
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=str(role),
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         absent = _Absent()
         app.dependency_overrides[deps.get_auth_context] = lambda: context
         app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -1804,7 +1816,17 @@ class TestAContinuationSaysWhereItsAnswerGoes:
         service = MagicMock(
             parked_calls=AsyncMock(return_value=[]), parked_questions=AsyncMock(return_value=[])
         )
-        ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         told = await run_result(service, ctx, segment, continues_in_chat=True)
         plain = await run_result(service, ctx, segment)

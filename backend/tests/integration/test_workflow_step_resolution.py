@@ -17,7 +17,6 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus
@@ -33,6 +32,8 @@ from app.db.models.workflow_run import (
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish
 from app.schemas.workflow_run import WorkflowStepResolve
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService, context, dispatcher
 from app.services.workflow_execution.exceptions import WorkflowStepNotResolvableError
 from app.services.workflow_registry import WorkflowRegistryService
@@ -173,7 +174,7 @@ async def _until_unsure(seeded: SeededRun, line: _Line) -> NodeRun:
 
 
 async def _resolve(
-    seeded: SeededRun, step: NodeRun, choice: str, *, ctx: AuthContext | None = None
+    seeded: SeededRun, step: NodeRun, choice: str, *, ctx: Principal | None = None
 ) -> WorkflowRun:
     async with seeded.factory() as db:
         read = await WorkflowExecutionService(db).resolve_step(
@@ -670,7 +671,20 @@ async def _publish(
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as db:
         member = member or await seed_member(db)
-        ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member[0].id,
+            organization_id=member[1].id,
+        )
         workflow = Workflow(
             id=uuid.uuid4(),
             organization_id=ctx.organization_id,

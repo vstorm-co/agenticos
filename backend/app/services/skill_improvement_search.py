@@ -31,7 +31,6 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.authoring import HunkKind
 from app.db.models.dataset import Dataset
@@ -65,7 +64,8 @@ from app.schemas.eval_run import EvalRunRequest
 from app.schemas.scoring import DatasetScoring
 from app.schemas.skill_improvement import SkillSearchVariantRead, SkillVariantSearchRead
 from app.services.agent_registry import PublishedCandidate
-from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.improvement_data import input_hash, split_seed
@@ -163,7 +163,7 @@ class SkillSearchService:
         self.checks = SkillCheckService(db)
 
     async def options(
-        self, ctx: AuthContext, skill: Skill, fork_id: UUID | None, *, window_days: int
+        self, ctx: Principal, skill: Skill, fork_id: UUID | None, *, window_days: int
     ) -> tuple[list[SearchAgentOption], int]:
         """The line's agents the person may see, most used first, and how many they may not.
 
@@ -172,12 +172,12 @@ class SkillSearchService:
         reached = await self.skill_agents.line_agents(skill, fork_id)
         agents = [item.agent for item in reached]
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             agents,
         )
         runnable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_RUN,
             agents,
         )
@@ -238,7 +238,7 @@ class SkillSearchService:
         )
 
     async def chosen(
-        self, ctx: AuthContext, options: Sequence[SearchAgentOption], agent_id: UUID | None
+        self, ctx: Principal, options: Sequence[SearchAgentOption], agent_id: UUID | None
     ) -> SearchAgentOption | None:
         """The option for `agent_id`, or the default without one.
 
@@ -255,7 +255,7 @@ class SkillSearchService:
         if agent is None:
             raise NotFoundError(message="Agent not found", details={"search_agent_id": agent_id})
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             AgentTarget(agent_id=agent.id, row=agent),
         )
@@ -265,7 +265,7 @@ class SkillSearchService:
 
     async def begin(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         iteration: SkillImprovementIteration,
         *,
@@ -343,7 +343,7 @@ class SkillSearchService:
         return None
 
     async def _target(
-        self, ctx: AuthContext, agent: Agent, agent_version: int, dataset: Dataset
+        self, ctx: Principal, agent: Agent, agent_version: int, dataset: Dataset
     ) -> SkillSearchTarget:
         """The served version and the grading a skill check of it would run, pinned now."""
         evals = EvalRunService(self.db)
@@ -489,7 +489,7 @@ class SkillSearchService:
 
     async def read(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         iteration: SkillImprovementIteration,
         *,
@@ -513,7 +513,7 @@ class SkillSearchService:
         visible = False
         if agent is not None:
             decision = await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_VIEW,
                 AgentTarget(agent_id=agent.id, row=agent),
             )
@@ -584,7 +584,7 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
     async def prepare(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         progress: SearchProgress,
     ) -> Answerer | None:
@@ -617,7 +617,7 @@ class SkillBodySubject(SearchSubject[SkillImprovementRun, SkillImprovementIterat
     async def may_go_on(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         run: SkillImprovementRun,
         progress: SearchProgress,
     ) -> bool:

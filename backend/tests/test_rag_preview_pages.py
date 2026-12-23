@@ -17,12 +17,14 @@ from app.api import deps
 from app.api.routes.v1 import _stored_bytes as stored_bytes
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.rag_document import RAGDocument
 from app.main import app
 from app.repositories import rag_document_repo
 from app.schemas.rag import RAGDocumentPage, RAGDocumentPages
 from app.services import rag_document as rag_document_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag import page_render
 from app.services.rag.parsed_snapshot import ParsedSnapshotChunk
 from app.services.rag.vectorstore import BaseVectorStore
@@ -285,11 +287,16 @@ def documents() -> MagicMock:
         ),
         render_original_page=AsyncMock(return_value=_JPEG + b"page"),
     )
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_knowledge_base_service] = lambda: MagicMock(
         get=AsyncMock(return_value=_KB)
@@ -439,9 +446,17 @@ class TestAReadablePicture:
         return RAGDocumentService(cast(AsyncSession, MagicMock()))
 
     @staticmethod
-    def _ctx() -> AuthContext:
-        return AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER.value
+    def _ctx() -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def test_a_reader_of_the_base_gets_the_picture(self, found: SimpleNamespace) -> None:

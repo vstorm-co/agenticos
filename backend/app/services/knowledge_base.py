@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -36,9 +36,9 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseUpdate,
 )
 from app.services.access import COLLECTION
-from app.services.authz import Action, Empty, PrincipalService, SeeAll, collections_view_reach
+from app.services.authz import Action, PrincipalService
 from app.services.authz.engine import AuthorizationService
-from app.services.authz.types import SecretTarget
+from app.services.authz.types import Principal, SecretTarget
 from app.services.collection_access import CollectionAccessService, readable_kb, writable_kb
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import EmbeddingSettings, TargetIdentity, identify_target
@@ -60,13 +60,13 @@ logger = logging.getLogger(__name__)
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -207,7 +207,7 @@ class KnowledgeBaseService:
         self.db = db
 
     async def list_readable(
-        self, ctx: AuthContext, *, shared_with_me: bool = False, group_id: UUID | None = None
+        self, ctx: Principal, *, shared_with_me: bool = False, group_id: UUID | None = None
     ) -> KnowledgeBaseList:
         """The listing: the bases this caller may read, each with its contents.
 
@@ -226,7 +226,7 @@ class KnowledgeBaseService:
         return KnowledgeBaseList(items=described, total=len(described))
 
     async def _with_contents(
-        self, bases: list[KnowledgeBase], *, ctx: AuthContext
+        self, bases: list[KnowledgeBase], *, ctx: Principal
     ) -> list[KnowledgeBaseRead]:
         """Each base with what it holds, the agents using it and the groups it is shared with.
 
@@ -245,7 +245,7 @@ class KnowledgeBaseService:
         ]
 
     async def list_accessible(
-        self, ctx: AuthContext, *, shared_with_me: bool = False
+        self, ctx: Principal, *, shared_with_me: bool = False
     ) -> list[KnowledgeBase]:
         """The knowledge bases this caller may read: personal + reachable org + app.
 
@@ -256,44 +256,28 @@ class KnowledgeBaseService:
         shared with the caller - org-visible or explicitly granted, and not
         their own; personal and app-scope rows were never shared with anybody.
         """
-        # Anonymous has no subject_id; legacy get_accessible could not list either.
+        # Anonymous has no subject_id; product select needs one for ownership filters.
         if ctx.is_anonymous:
             return []
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         include_personal = PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW)
         authz = AuthorizationService(self.db)
+        grant_ids: list[UUID] = []
         if shared_with_me:
-            reach = await collections_view_reach(self.db, principal)
-            if reach is Empty:
-                return []
-            if reach is SeeAll:
-                # A role that reaches everything never looks its grants up - but
-                # "shared with me" is a question about grants and visibility, not
-                # reach, and without them the answer would degenerate into "the
-                # whole organization minus mine".
-                grant_ids = await resource_grant_repo.list_shared_ids(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=ctx.subject_id,
-                    resource_type=COLLECTION.key,
-                )
-            else:
-                grant_ids = list(reach)
-            q = knowledge_base_repo.accessible_select(
-                user_id=ctx.subject_id,
+            # Product narrowing: org rows shared with the caller, never their own.
+            # Personal and app-scope rows were never shared with anybody.
+            grant_ids = await resource_grant_repo.list_shared_ids(
+                self.db,
                 organization_id=ctx.organization_id,
-                include_personal=include_personal,
-                shared_with_me=True,
-                shared_org_ids=grant_ids,
+                subject_user_id=ctx.subject_id,
+                resource_type=COLLECTION.key,
             )
-            # Product `shared_with_caller` already encodes share authz; filter_query would drop org rows on Empty→non-org.
-            result = await self.db.execute(q)
-            return list(result.scalars().all())
         q = knowledge_base_repo.accessible_select(
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
             include_personal=include_personal,
-            shared_with_me=False,
+            shared_with_me=shared_with_me,
+            shared_org_ids=grant_ids,
         )
         q = await authz.filter_query(principal, Action.COLLECTIONS_VIEW, q)
         result = await self.db.execute(q)
@@ -657,21 +641,21 @@ class KnowledgeBaseService:
             )
         return True, await rag_document_repo.delete_unfiled_with_vectors(self.db, scope)
 
-    async def get(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBase:
+    async def get(self, kb_id: UUID, *, ctx: Principal) -> KnowledgeBase:
         """The knowledge base, or "not found" - for absent and out-of-reach alike."""
         kb = await knowledge_base_repo.get_by_id(self.db, kb_id)
         if not kb or not await readable_kb(self.db, ctx, kb):
             raise _no_knowledge_base(kb_id)
         return kb
 
-    async def describe(self, kb: KnowledgeBase, *, ctx: AuthContext) -> KnowledgeBaseDetailRead:
+    async def describe(self, kb: KnowledgeBase, *, ctx: Principal) -> KnowledgeBaseDetailRead:
         """Serialize an authorized row as the listing does, with the write decision used by mutations."""
         (read,) = await self._with_contents([kb], ctx=ctx)
         return KnowledgeBaseDetailRead(
             **read.model_dump(), can_edit=await writable_kb(self.db, ctx, kb)
         )
 
-    async def get_for_write(self, kb_id: UUID, *, ctx: AuthContext) -> KnowledgeBase:
+    async def get_for_write(self, kb_id: UUID, *, ctx: Principal) -> KnowledgeBase:
         """The knowledge base, resolved for a caller about to change it.
 
         :meth:`get` answers for reading; every route that renames or deletes a
@@ -709,7 +693,7 @@ class KnowledgeBaseService:
     async def create_portable_snapshot(
         self,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         name: str,
         description: str | None,
         ingestion_config: IngestionConfig,
@@ -795,7 +779,7 @@ class KnowledgeBaseService:
         self,
         data: KnowledgeBaseCreate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> KnowledgeBase:
         """Create a knowledge base, with the configuration its documents get.
 
@@ -1016,7 +1000,7 @@ class KnowledgeBaseService:
                 )
         return held
 
-    async def _embedding_url(self, ctx: AuthContext, provider: str, url: str | None) -> str | None:
+    async def _embedding_url(self, ctx: Principal, provider: str, url: str | None) -> str | None:
         if url is not None and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise AuthorizationError(
                 message="Managing connections is required for a custom embedding endpoint"
@@ -1036,7 +1020,7 @@ class KnowledgeBaseService:
         self,
         secret_id: UUID,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         organization_id: UUID | None,
         provider: embedding_providers.EmbeddingProviderEntry,
         url: str | None,
@@ -1092,7 +1076,7 @@ class KnowledgeBaseService:
         kb_id: UUID,
         data: KnowledgeBaseUpdate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> KnowledgeBase:
         """Change a knowledge base: its name, description, ingestion or embeddings.
 
@@ -1174,7 +1158,7 @@ class KnowledgeBaseService:
         return updated
 
     async def plan_embedding(
-        self, kb: KnowledgeBase, data: KnowledgeBaseUpdate, *, ctx: AuthContext
+        self, kb: KnowledgeBase, data: KnowledgeBaseUpdate, *, ctx: Principal
     ) -> EmbeddingSettings:
         """The embedding settings a base would have after `data`, every refusal applied.
 
@@ -1282,7 +1266,7 @@ class KnowledgeBaseService:
 
     async def _require_tested(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         purpose: ProbePurpose,
         token: str | None,
@@ -1327,7 +1311,7 @@ class KnowledgeBaseService:
 
     async def _record_embedding_change(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         kb: KnowledgeBase,
         before: EmbeddingSettings,
         after: EmbeddingSettings,
@@ -1360,7 +1344,7 @@ class KnowledgeBaseService:
         )
 
     async def _check_system_agents(
-        self, ctx: AuthContext, drafter: UUID | None, classifier: UUID | None, *, app_scoped: bool
+        self, ctx: Principal, drafter: UUID | None, classifier: UUID | None, *, app_scoped: bool
     ) -> None:
         from app.agents.system_agents import KNOWLEDGE_GAP_CLASSIFIER, KNOWLEDGE_GAP_DRAFTER
         from app.services.system_agent_runner import SystemAgentRunner
@@ -1384,7 +1368,7 @@ class KnowledgeBaseService:
         *,
         organization_id: UUID | None,
         provider: embedding_providers.EmbeddingProviderEntry,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Refuse a service connection this collection may not name, or one of the wrong shape.
 
@@ -1430,7 +1414,7 @@ class KnowledgeBaseService:
         kb: KnowledgeBase,
         *,
         provider: embedding_providers.EmbeddingProviderEntry,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Moving onto a keyless provider needs its address, in the same request or already on the row."""
         if kb.embedding_endpoint_id is None:
@@ -1487,7 +1471,7 @@ class KnowledgeBaseService:
 
     async def _usable_config(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         config: IngestionConfig | None,
         *,
         app_scoped: bool,
@@ -1532,7 +1516,7 @@ class KnowledgeBaseService:
                 )
         return chosen
 
-    async def delete(self, kb_id: UUID, *, ctx: AuthContext) -> None:
+    async def delete(self, kb_id: UUID, *, ctx: Principal) -> None:
         """Delete a knowledge base and everything it owns.
 
         The row is not the whole of it: deleting only the `knowledge_bases` row
@@ -1554,7 +1538,7 @@ class KnowledgeBaseService:
             raise BadRequestError(message="Cannot delete the default knowledge base")
         await self._tear_down(kb)
 
-    def _check_create_permission(self, *, scope: str, ctx: AuthContext) -> None:
+    def _check_create_permission(self, *, scope: str, ctx: Principal) -> None:
         if scope == KBScope.APP.value and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="App admin required to create app-scoped knowledge base"

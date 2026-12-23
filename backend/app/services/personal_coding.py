@@ -20,7 +20,6 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.clients.redis import RedisClient
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, SecretKind, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent_workspace import AgentWorkspace
@@ -29,6 +28,7 @@ from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
 from app.repositories import coding_account as account_repo
 from app.repositories import conversation_share_repo, member_repo
+from app.services.authz.types import Principal
 from app.services.coding_account_lease import account_lease
 from app.services.coding_accounts import account_owner
 from app.services.personal_codex import PersonalCodexCredentials
@@ -42,7 +42,7 @@ MAX_RETAINED_SESSIONS_PER_ACCOUNT = 10
 
 @dataclass(frozen=True)
 class PersonalCodingSessionFactory:
-    ctx: AuthContext
+    ctx: Principal
     spec: AgentSpec
     config: SandboxConfig
     agent_id: UUID
@@ -84,10 +84,11 @@ class PersonalCodingSessionFactory:
         if self.project_id is not None:
             from app.services.authz import PrincipalService
 
-            fresh = await PrincipalService(db).for_member(
+            principal = await PrincipalService(db).for_member(
                 organization_id=self.ctx.organization_id,
                 user_id=account_owner(self.ctx),
             )
+            fresh = None if principal is None else principal
             if fresh is None:
                 return False
             try:

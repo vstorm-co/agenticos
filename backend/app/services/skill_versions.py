@@ -30,7 +30,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.skill_files import (
     ResourceEncoding,
     decode_skill_file,
@@ -69,6 +69,7 @@ from app.services.authz import (
     SkillTarget,
     action_for,
 )
+from app.services.authz.types import Principal
 from app.services.resource_usage import in_use_by
 
 ARCHIVE_AFTER = timedelta(days=30)
@@ -127,7 +128,7 @@ class SkillVersionService:
 
     async def record_main(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         *,
         source: SkillVersionSource,
@@ -187,7 +188,7 @@ class SkillVersionService:
 
     async def record_fork(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         fork: SkillFork,
         *,
         description: str,
@@ -258,7 +259,7 @@ class SkillVersionService:
         return fork.latest_version_id or fork.base_version_id
 
     async def skill_for(
-        self, ctx: AuthContext, skill_id: UUID, perm: Perm, *, include_resources: bool = True
+        self, ctx: Principal, skill_id: UUID, perm: Perm, *, include_resources: bool = True
     ) -> Skill:
         """The skill, or 404 - for a missing one and one the caller may not `perm` alike."""
         read = skill_repo.get if include_resources else skill_repo.get_metadata
@@ -268,7 +269,7 @@ class SkillVersionService:
         action = action_for("skill", perm)
         assert action is not None
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             action,
             SkillTarget(skill_id=skill.id, row=skill),
         )
@@ -276,7 +277,7 @@ class SkillVersionService:
             raise NotFoundError(message="Skill not found", details={"skill_id": skill_id})
         return skill
 
-    async def _version(self, ctx: AuthContext, skill: Skill, version_id: UUID) -> SkillVersion:
+    async def _version(self, ctx: Principal, skill: Skill, version_id: UUID) -> SkillVersion:
         version = await skill_version_repo.get_version(
             self.db, version_id, organization_id=ctx.organization_id, skill_id=skill.id
         )
@@ -285,7 +286,7 @@ class SkillVersionService:
         return version
 
     async def _fork(
-        self, ctx: AuthContext, skill: Skill, fork_id: UUID, *, lock: bool = False
+        self, ctx: Principal, skill: Skill, fork_id: UUID, *, lock: bool = False
     ) -> SkillFork:
         """The skill's fork, or 404. Locked, it is taken after the skill itself.
 
@@ -303,7 +304,7 @@ class SkillVersionService:
         return fork
 
     async def people(
-        self, ctx: AuthContext, user_ids: Sequence[UUID | None]
+        self, ctx: Principal, user_ids: Sequence[UUID | None]
     ) -> dict[UUID, PersonRef]:
         """Who made what, for a caller who may read the member directory. Somebody who
         is no longer a member keeps their id and loses their name."""
@@ -316,7 +317,7 @@ class SkillVersionService:
         return {user_id: PersonRef(id=user_id, name=names.get(user_id)) for user_id in wanted}
 
     async def _summaries(
-        self, ctx: AuthContext, skill: Skill, versions: Sequence[SkillVersion]
+        self, ctx: Principal, skill: Skill, versions: Sequence[SkillVersion]
     ) -> list[SkillVersionSummary]:
         """One line's versions with what each points at: the one before it, and what
         it restored. A fork's first version comes after the main version it started from."""
@@ -368,7 +369,7 @@ class SkillVersionService:
 
     async def list_versions(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         fork_id: UUID | None,
@@ -390,7 +391,7 @@ class SkillVersionService:
         return SkillVersionList(items=await self._summaries(ctx, skill, versions), total=total)
 
     async def read_version(
-        self, ctx: AuthContext, skill_id: UUID, version_id: UUID
+        self, ctx: Principal, skill_id: UUID, version_id: UUID
     ) -> SkillVersionRead:
         """One version with its text and the list of its files."""
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
@@ -399,7 +400,7 @@ class SkillVersionService:
 
     async def export_snapshot(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_id: UUID,
         *,
         number: int | None = None,
@@ -432,21 +433,19 @@ class SkillVersionService:
             raise NotFoundError(message="Skill version not found")
         return version
 
-    async def get_fork(self, ctx: AuthContext, skill_id: UUID, fork_id: UUID) -> SkillFork:
+    async def get_fork(self, ctx: Principal, skill_id: UUID, fork_id: UUID) -> SkillFork:
         """Read an authorized fork identity without loading or changing another line."""
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_VIEW, include_resources=False)
         return await self._fork(ctx, skill, fork_id)
 
     async def export_version_by_id(
-        self, ctx: AuthContext, skill_id: UUID, version_id: UUID
+        self, ctx: Principal, skill_id: UUID, version_id: UUID
     ) -> SkillVersion:
         """Resolve an immutable version without loading the current main files."""
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_VIEW, include_resources=False)
         return await self._version(ctx, skill, version_id)
 
-    async def _read(
-        self, ctx: AuthContext, skill: Skill, version: SkillVersion
-    ) -> SkillVersionRead:
+    async def _read(self, ctx: Principal, skill: Skill, version: SkillVersion) -> SkillVersionRead:
         [summary] = await self._summaries(ctx, skill, [version])
         return SkillVersionRead(
             **summary.model_dump(),
@@ -466,7 +465,7 @@ class SkillVersionService:
         )
 
     async def read_resource(
-        self, ctx: AuthContext, skill_id: UUID, version_id: UUID, name: str
+        self, ctx: Principal, skill_id: UUID, version_id: UUID, name: str
     ) -> VersionResourceRead:
         """One file of a version, as that version had it."""
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
@@ -502,7 +501,7 @@ class SkillVersionService:
         return {name: bodies[entry["sha256"]] for name, entry in version.resources.items()}
 
     async def edit(
-        self, ctx: AuthContext, skill_id: UUID, data: SkillVersionCreate
+        self, ctx: Principal, skill_id: UUID, data: SkillVersionCreate
     ) -> SkillVersionRead:
         """Save an edit of the text as a new version on one line.
 
@@ -555,7 +554,7 @@ class SkillVersionService:
         return await self._read(ctx, skill, version)
 
     async def restore(
-        self, ctx: AuthContext, skill_id: UUID, version_id: UUID, data: SkillVersionRestore
+        self, ctx: Principal, skill_id: UUID, version_id: UUID, data: SkillVersionRestore
     ) -> SkillVersionRead:
         """Bring an earlier version back as the newest of its own line.
 
@@ -611,7 +610,7 @@ class SkillVersionService:
             )
 
     async def list_forks(
-        self, ctx: AuthContext, skill_id: UUID, *, archived: bool = False
+        self, ctx: Principal, skill_id: UUID, *, archived: bool = False
     ) -> SkillForkList:
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         forks = await skill_version_repo.list_forks(
@@ -621,7 +620,7 @@ class SkillVersionService:
         return SkillForkList(items=items, total=len(items))
 
     async def _fork_reads(
-        self, ctx: AuthContext, skill: Skill, forks: Sequence[SkillFork]
+        self, ctx: Principal, skill: Skill, forks: Sequence[SkillFork]
     ) -> list[SkillForkRead]:
         ids = [fork.id for fork in forks]
         changes = await skill_version_repo.count_versions(
@@ -684,7 +683,7 @@ class SkillVersionService:
         return reads
 
     async def create_fork(
-        self, ctx: AuthContext, skill_id: UUID, data: SkillForkCreate
+        self, ctx: Principal, skill_id: UUID, data: SkillForkCreate
     ) -> SkillForkRead:
         """Start a fork from a main version. It serves that version until it has its own.
 
@@ -715,7 +714,7 @@ class SkillVersionService:
         return read
 
     async def rename_fork(
-        self, ctx: AuthContext, skill_id: UUID, fork_id: UUID, data: SkillForkUpdate
+        self, ctx: Principal, skill_id: UUID, fork_id: UUID, data: SkillForkUpdate
     ) -> SkillForkRead:
         skill = await self.skill_for(ctx, skill_id, Perm.SKILLS_EDIT)
         fork = await self._fork(ctx, skill, fork_id, lock=True)
@@ -727,7 +726,7 @@ class SkillVersionService:
         [read] = await self._fork_reads(ctx, skill, [fork])
         return read
 
-    async def archive_fork(self, ctx: AuthContext, skill_id: UUID, fork_id: UUID) -> SkillForkRead:
+    async def archive_fork(self, ctx: Principal, skill_id: UUID, fork_id: UUID) -> SkillForkRead:
         """Archive a fork: it takes no new versions, and no agent can be moved onto it.
 
         Raises:
@@ -741,7 +740,7 @@ class SkillVersionService:
         using = await SkillAgentService(self.db).fork_users(skill, fork.id)
         if fork.archived_at is None and using:
             visible = await AuthorizationService(self.db).accessible_ids(
-                PrincipalService.context_facts(ctx), Action.AGENTS_CONFIGURATION, using
+                ctx, Action.AGENTS_CONFIGURATION, using
             )
             named = [agent for agent in using if agent.id in visible]
             raise InUseError(
@@ -771,7 +770,7 @@ class SkillVersionService:
 
         return await SkillAgentService(self.db).counts(skill)
 
-    async def _refuse_taken(self, ctx: AuthContext, skill: Skill, name: str) -> None:
+    async def _refuse_taken(self, ctx: Principal, skill: Skill, name: str) -> None:
         """Refuse a fork name the skill has. The caller holds the skill locked, so two
         requests for one name serialize here instead of the second hitting the index."""
         if await skill_version_repo.get_fork_by_name(
@@ -784,7 +783,7 @@ class SkillVersionService:
 
     async def _audit(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill: Skill,
         action: str,
         *,

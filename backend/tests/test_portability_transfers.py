@@ -16,9 +16,10 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.portability_operation import PortabilityOperation
 from app.schemas.portability_operation import BundleExportStart, BundleUploadStart
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage
 from app.services.portability import transfers
 from app.worker.jobs import PortableTransferPayload
@@ -26,11 +27,21 @@ from app.worker.jobs import PortableTransferPayload
 pytestmark = pytest.mark.anyio
 
 
-def _actor() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def _actor() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-def _row(ctx: AuthContext) -> PortabilityOperation:
+def _row(ctx: Principal) -> PortabilityOperation:
     return PortabilityOperation(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -72,11 +83,32 @@ async def test_ticket_access_is_owner_scoped_unexpired_and_auth_method_bound(
         await service.get(ctx, row.id)
     with pytest.raises(AuthorizationError):
         await service.get(
-            AuthContext(user_id=None, organization_id=ctx.organization_id, role="owner"), row.id
+            Principal(
+                user_id=None,
+                organization_id=ctx.organization_id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            row.id,
         )
     with pytest.raises(AuthorizationError):
         await service.get(
-            AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer"),
+            Principal(
+                user_id=ctx.user_id,
+                organization_id=ctx.organization_id,
+                active_member_role="viewer",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             row.id,
         )
     assert "PortabilityOperation" in repr(row)
@@ -342,7 +374,17 @@ async def test_discard_is_scoped_and_checks_auth_method_even_after_expiry(
     row.api_key_id = None
     await service.cancel(ctx, row.id)
     assert row.revision == 1
-    viewer = AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer")
+    viewer = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await service.cancel(viewer, row.id)
 

@@ -6,16 +6,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext
 from app.db.models.workflow_run import WorkflowRun
 from app.schemas.workflow_run import WorkflowQuestionRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import question_tree
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
 
 pytestmark = pytest.mark.anyio
 
 
-def _run(ctx: AuthContext) -> WorkflowRun:
+def _run(ctx: Principal) -> WorkflowRun:
     return WorkflowRun(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -25,8 +26,18 @@ def _run(ctx: AuthContext) -> WorkflowRun:
     )
 
 
-def _person() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+def _person() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.parametrize("condition", ["anonymous", "key", "other_user", "public", "terminal"])
@@ -44,7 +55,6 @@ async def test_a_question_tree_is_only_read_for_the_original_person(condition: s
         run.public_origin = True
     else:
         run.status = "cancelled"
-
     load = AsyncMock()
     assert (
         await question_tree.read(
@@ -90,7 +100,7 @@ async def test_hidden_or_differently_owned_children_are_skipped_and_cycles_are_b
 
 async def test_a_child_read_failure_is_not_mistaken_for_hidden_access() -> None:
     ctx = _person()
-    root, child = _run(ctx), _run(ctx)
+    root, child = (_run(ctx), _run(ctx))
     with (
         patch.object(
             question_tree.workflow_run_repo,
@@ -112,7 +122,7 @@ async def test_a_child_read_failure_is_not_mistaken_for_hidden_access() -> None:
 @pytest.mark.security
 async def test_each_visible_workflow_needs_its_own_current_run_permission() -> None:
     ctx = _person()
-    root, child = _run(ctx), _run(ctx)
+    root, child = (_run(ctx), _run(ctx))
     card = WorkflowQuestionRead(
         workflow_run_id=child.id, node_run_id=uuid.uuid4(), agent_run_id=uuid.uuid4(), questions=[]
     )

@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.organization import Organization, OrganizationMember
@@ -22,6 +22,7 @@ from app.repositories import routine_device_wait as repo
 from app.schemas.local_target import LocalTarget
 from app.schemas.personal_data import RoutineDeviceWaitExport
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_devices import (
     RoutineActivationObsolete,
@@ -39,7 +40,7 @@ class World:
     trigger: AgentTrigger
     user: User
     device: Session
-    ctx: AuthContext
+    ctx: Principal
 
 
 async def world(db: AsyncSession, *, event: bool = False) -> World:
@@ -98,18 +99,35 @@ async def world(db: AsyncSession, *, event: bool = False) -> World:
     db.add(member)
     await db.flush()
     policy = await RoutineAccessService(db).initial(
-        AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER), trigger
+        Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        trigger,
     )
     trigger.approved_sources = policy.model_dump(mode="json")
     await db.delete(member)
     await db.flush()
-    ctx = AuthContext(
-        routine_source_policy_id=policy.id,
+    ctx = Principal(
         user_id=user.id,
         organization_id=org.id,
-        role=OrgRoleName.OWNER,
-        routine_id=trigger.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
         fired_as_creator="event" if event else "schedule",
+        routine_id=trigger.id,
+        routine_source_policy_id=policy.id,
     )
     return World(trigger, user, device, ctx)
 

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember
@@ -26,6 +26,8 @@ from app.db.models.user import User
 from app.repositories import member_repo
 from app.schemas.organization import OrganizationCreate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.member import MemberService
 from app.services.organization import OrganizationService
 
@@ -71,8 +73,18 @@ async def _limits(db, **columns) -> None:
     await db.flush()
 
 
-def _ctx(org: Organization, user: User) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+def _ctx(org: Organization, user: User) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 class TestOrganizationsPerAccount:
@@ -224,8 +236,16 @@ class TestTheCeilingTheConsoleReads:
         owner = await _user(db)
         org = await _org(db, owner)
         member = await _user(db)
-        member_ctx = AuthContext(
-            user_id=member.id, organization_id=org.id, role=OrgRoleName.MEMBER.value
+        member_ctx = Principal(
+            user_id=member.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         await _limits(db, max_agents_per_organization=3)
         registry = AgentRegistryService(db)

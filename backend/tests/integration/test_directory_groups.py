@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import AlreadyExistsError, AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.directory_mapping import DirectoryGroupMapping
@@ -27,7 +27,14 @@ from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.schemas.group import GroupCreate
 from app.services.access import SKILL
-from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    SkillTarget,
+)
+from app.services.authz.types import Credential, Execution
 from app.services.directory import DirectoryMappingService, DirectorySyncService
 from app.services.group import GroupService
 from app.services.member import MemberService
@@ -66,7 +73,7 @@ async def _org(db, *, personal: bool = False) -> tuple[Organization, User]:
     return org, owner
 
 
-async def _owner_ctx(db, org: Organization, owner: User) -> AuthContext:
+async def _owner_ctx(db, org: Organization, owner: User) -> Principal:
     membership = await member_repo.get(db, organization_id=org.id, user_id=owner.id)
     return PrincipalService(db).from_request(
         user=owner, membership=membership, organization_id=org.id
@@ -217,9 +224,19 @@ class TestGroupGrantsReachMembers:
             resource_id=skill.id,
             level=GrantLevel.EDIT,
         )
-        ctx = AuthContext(user_id=member.id, organization_id=org.id, role="member")
+        ctx = Principal(
+            user_id=member.id,
+            organization_id=org.id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(db)
         target = SkillTarget(skill_id=skill.id, row=skill)
         assert (await authz.authorize(principal, Action.SKILLS_EDIT, target)).allowed
@@ -341,13 +358,33 @@ class TestGroupService:
         org, owner = await _org(db)
         service = GroupService(db)
         await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Finance"),
         )
 
         with pytest.raises(AlreadyExistsError):
             await service.create(
-                AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+                Principal(
+                    user_id=owner.id,
+                    organization_id=org.id,
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 GroupCreate(name="Finance"),
             )
 
@@ -356,22 +393,62 @@ class TestGroupService:
         member = await _member(db, org)
         service = GroupService(db)
         zeta = await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Zeta"),
         )
         await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Alpha"),
         )
         await service.add_member(
             org.id,
             zeta.id,
             member.id,
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         listed = await service.list_groups(
-            AuthContext(user_id=member.id, organization_id=org.id, role="member")
+            Principal(
+                user_id=member.id,
+                organization_id=org.id,
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
         )
 
         assert [(group.name, count) for group, count in listed] == [("Alpha", 0), ("Zeta", 1)]
@@ -381,7 +458,17 @@ class TestGroupService:
         org, owner = await _org(db)
         outsider = await _user(db)
         group = await GroupService(db).create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Finance"),
         )
 
@@ -390,7 +477,17 @@ class TestGroupService:
                 org.id,
                 group.id,
                 outsider.id,
-                AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+                Principal(
+                    user_id=owner.id,
+                    organization_id=org.id,
+                    active_member_role=OrgRoleName.OWNER,
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
             )
 
     async def test_adding_by_hand_takes_over_a_directory_membership(self, db):
@@ -404,7 +501,17 @@ class TestGroupService:
             org.id,
             group.id,
             member.id,
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         assert row.source == MembershipSource.MANUAL
@@ -428,12 +535,32 @@ class TestGroupService:
 
         with pytest.raises(AuthorizationError):
             await GroupService(db).delete(
-                AuthContext(user_id=admin.id, organization_id=org.id, role=OrgRoleName.ADMIN),
+                Principal(
+                    user_id=admin.id,
+                    organization_id=org.id,
+                    active_member_role=OrgRoleName.ADMIN,
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 group.id,
             )
 
         await GroupService(db).delete(
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             group.id,
         )
         assert await group_repo.get(db, organization_id=org.id, group_id=group.id) is None
@@ -444,17 +571,47 @@ class TestGroupService:
         org, owner = await _org(db)
         service = GroupService(db)
         await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Finance"),
         )
         ops = await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Ops"),
         )
 
         with pytest.raises(AlreadyExistsError):
             await service.update(
-                AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+                Principal(
+                    user_id=owner.id,
+                    organization_id=org.id,
+                    active_member_role="owner",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 ops.id,
                 GroupUpdate(name="Finance"),
             )
@@ -469,18 +626,48 @@ class TestGroupService:
         member = await _member(db, org)
         service = GroupService(db)
         group = await service.create(
-            AuthContext(user_id=owner.id, organization_id=org.id, role="owner"),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             GroupCreate(name="Finance"),
         )
         await service.add_member(
             org.id,
             group.id,
             member.id,
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         listed = await service.list_members(
-            AuthContext(user_id=member.id, organization_id=org.id, role="member"),
+            Principal(
+                user_id=member.id,
+                organization_id=org.id,
+                active_member_role="member",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             group.id,
         )
         assert [(row.user_id, email) for row, email, _ in listed] == [(member.id, member.email)]
@@ -489,18 +676,48 @@ class TestGroupService:
             org.id,
             group.id,
             member.id,
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
         assert (
             await service.list_members(
-                AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+                Principal(
+                    user_id=owner.id,
+                    organization_id=org.id,
+                    active_member_role=OrgRoleName.OWNER,
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
                 group.id,
             )
             == []
         )
 
         await service.delete(
-            AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER),
+            Principal(
+                user_id=owner.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             group.id,
         )
         assert await group_repo.get(db, organization_id=org.id, group_id=group.id) is None
@@ -726,8 +943,18 @@ class TestDirectorySync:
         assert not await sync.admits([])
 
 
-def _dir_ctx(user: User, org: Organization, role: str) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def _dir_ctx(user: User, org: Organization, role: str) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 class TestDirectoryMappingService:

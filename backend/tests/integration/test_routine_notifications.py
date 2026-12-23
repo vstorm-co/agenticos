@@ -15,6 +15,7 @@ from app.db.models.notification_delivery import NotificationDelivery
 from app.db.models.notification_preference import NotificationChannelPreference
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notification_center import NotificationCenterService
 from app.services.notification_delivery import NotificationDeliveryService
 
@@ -360,7 +361,7 @@ async def test_watch_budget_notices_stay_in_the_owners_scope_and_close_on_remova
     from decimal import Decimal
 
     from app.agents.spec import AgentSpec, PersonalMcpServerRef
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.db.models.mcp_connection import McpConnection
     from app.db.models.outcome import Outcome
     from app.db.models.watch import Watch
@@ -422,7 +423,17 @@ async def test_watch_budget_notices_stay_in_the_owners_scope_and_close_on_remova
     )
     await db.refresh(case)
     assert case.status == "open", "a trigger cannot close a watch's budget case"
-    ctx = AuthContext(organization_id=org.id, user_id=user.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await WatchService(db).delete(ctx, watch.id)
     await db.refresh(case)
     assert case.status == "resolved"
@@ -433,7 +444,7 @@ async def test_changing_a_limit_reuses_the_monthly_case_and_respects_its_mute(
 ) -> None:
     from decimal import Decimal
 
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.services.notifications import NotificationService
     from app.services.outcome import OutcomeService
 
@@ -454,7 +465,17 @@ async def test_changing_a_limit_reuses_the_monthly_case_and_respects_its_mute(
     notes = list(await db.scalars(select(Notification)))
     assert len(notes) == 2 and notes[0].outcome_id == notes[1].outcome_id
     assert notes[0].outcome_id is not None
-    ctx = AuthContext(organization_id=org.id, user_id=user.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await OutcomeService(db).settle(ctx, notes[0].outcome_id, "mute", via="inbox")
     await service.routine_budget_paused(**arguments, limit=Decimal("15"), spent=Decimal("15"))
     latest = list(await db.scalars(select(Notification)))

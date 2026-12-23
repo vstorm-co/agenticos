@@ -10,7 +10,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelSession
@@ -20,6 +19,8 @@ from app.db.models.teams_conversation import TeamsConversation
 from app.repositories import notification_route as route_repo
 from app.schemas.notification_route import NotificationRouteUpdate
 from app.services import notification_routes as routes
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channels.base import OutgoingMessage
 from app.services.channels.teams import ConversationRef, conversation_key
 
@@ -188,7 +189,17 @@ async def test_sms_requires_current_number_ownership(monkeypatch: pytest.MonkeyP
 async def test_background_or_impersonated_actor_cannot_enable_routes(
     mock_db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, field: str
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     if field == "impersonation":
         monkeypatch.setattr(routes, "current_impersonator", lambda: uuid4())
     else:
@@ -280,7 +291,17 @@ async def test_explicit_bot_authorization_changes_invalidate_notification_consen
     await service.update(
         bot.id,
         ChannelBotUpdate.model_validate(fields),
-        AuthContext(user_id=uuid4(), organization_id=bot.organization_id, role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=bot.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     )
     written = update.await_args.kwargs["update_data"]
     assert ("authorization_generation" in written) is rotates

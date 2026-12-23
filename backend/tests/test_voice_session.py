@@ -17,12 +17,12 @@ from pydantic import SecretStr
 from pydantic_ai.usage import RunUsage
 
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent_run import RunStatus
 from app.db.models.voice_call import VoiceEndReason
 from app.schemas.voice import ApprovalUnavailableFrame
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.voice.session import NOTICES, VoiceCallSession
 from app.services.voice.starter import VoiceCaller
 
@@ -43,11 +43,9 @@ class FakeSocket:
             await asyncio.sleep(3600)
         item = self._frames.pop(0)
         if isinstance(item, asyncio.Event):
-            # A frame that arrives only once something else has happened.
             await item.wait()
             return await self.receive()
         if isinstance(item, float):
-            # A pause between frames, so a heartbeat can run while the call lasts.
             await asyncio.sleep(item)
             return await self.receive()
         if isinstance(item, Exception):
@@ -92,7 +90,6 @@ class FakeRealtime:
     async def _iter(self):
         for event in self._events:
             if isinstance(event, float):
-                # A pause, so another task of the call can run between events.
                 await asyncio.sleep(event)
                 continue
             yield event
@@ -102,12 +99,7 @@ class FakeRealtime:
             await asyncio.sleep(3600)
 
 
-def _started(
-    realtime: FakeRealtime,
-    *,
-    transport="webrtc",
-    cap=600,
-):
+def _started(realtime: FakeRealtime, *, transport="webrtc", cap=600):
     @asynccontextmanager
     async def realtime_session(rt, *, provider_session):
         yield realtime
@@ -169,13 +161,43 @@ async def _sessions():
     yield MagicMock(commit=AsyncMock(), rollback=AsyncMock())
 
 
-_MEMBER_CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
-_DECIDER_CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+_MEMBER_CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
+_DECIDER_CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 def _caller():
     return VoiceCaller(
-        ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        ctx=Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         user_id=uuid4(),
         user_name="Ann",
         surface="web",
@@ -214,7 +236,6 @@ async def _run(
     held: list[VoiceCallSession] = []
 
     async def start(*_args, **_kwargs):
-        # Whatever the test does to the session while its starter still runs.
         if during_start is not None:
             during_start(held[0])
         return started
@@ -248,7 +269,7 @@ async def _run(
         )
         held.append(session)
         await asyncio.wait_for(session.run(), timeout=deadline)
-    return hung, repo
+    return (hung, repo)
 
 
 @pytest.mark.parametrize(
@@ -277,9 +298,7 @@ async def _run(
 async def test_every_exit_path_hangs_up_the_provider_call(frames, realtime, reason, status):
     socket = FakeSocket(frames)
     started = _started(realtime)
-
     hung, repo = await _run(socket, started)
-
     target = hung.await_args.args[0]
     assert target.provider_call_id == "rtc_1" and target.transport == "webrtc"
     assert repo.end.await_args.kwargs["reason"] is reason
@@ -322,11 +341,9 @@ async def test_a_cancelled_call_still_hangs_up_and_records_its_cost():
 async def test_a_heartbeat_that_finds_access_gone_ends_the_call():
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(hold=True))
-
     hung, repo = await _run(
         socket, started, reauthorize=AsyncMock(return_value=None), heartbeat=0.01
     )
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.REVOKED
     hung.assert_awaited_once()
     assert started.runner.finish.await_args.kwargs["status"] is RunStatus.CANCELLED
@@ -336,14 +353,12 @@ async def test_a_failure_before_the_call_connects_still_closes_its_run_and_row()
     """Seeding runs after the first commit; if it fails, nothing may be left open."""
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(hold=True))
-
     hung, repo = await _run(
         socket, started, seed=AsyncMock(side_effect=RuntimeError("summary failed"))
     )
-
     assert started.runner.finish.await_args.kwargs["status"] is RunStatus.FAILED
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.ERROR
-    assert hung.await_args.args[0].provider_call_id is None  # never answered, nothing to hang up
+    assert hung.await_args.args[0].provider_call_id is None
     assert socket.sent[-1] == {"type": "ended", "reason": "error"}
 
 
@@ -362,18 +377,24 @@ async def test_a_heartbeat_rereads_the_budget_so_other_runs_spend_counts():
     realtime = FakeRealtime(hold=True)
     started = _started(realtime)
     started.prepared.built.budget.can_afford_next_request = AsyncMock(return_value=False)
-
     _, repo = await _run(socket, started, heartbeat=0.01)
-
     started.prepared.built.budget.refresh_baselines.assert_called()
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.BUDGET
 
 
-_PUBLISHER = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
-
-
+_PUBLISHER = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="viewer",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 _EMBED_AGENT = uuid4()
-"""The agent the visitors' embed in `_allowed_world` points at."""
+"The agent the visitors' embed in `_allowed_world` points at."
 
 
 def _allowed_world(monkeypatch, broken: str | None):
@@ -433,8 +454,9 @@ async def test_an_aged_token_on_a_live_session_still_allows_the_call(monkeypatch
     caller = _caller()
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
     auth.assert_awaited_once_with(ANY, "t", allow_expired=True, organization_id=ctx.organization_id)
-    # The role as it stands now, not the one the call started with.
-    assert ctx is not None and ctx.role == "member" and ctx.user_id == caller.user_id
+    assert (
+        ctx is not None and ctx.active_member_role == "member" and (ctx.user_id == caller.user_id)
+    )
 
 
 async def test_an_app_admin_revoked_mid_call_loses_the_flag_at_the_next_heartbeat(monkeypatch):
@@ -445,11 +467,9 @@ async def test_an_app_admin_revoked_mid_call_loses_the_flag_at_the_next_heartbea
 
     _allowed_world(monkeypatch, None)
     caller = _caller()
-    caller = replace(caller, ctx=replace(caller.ctx, is_app_admin=True))
-
+    caller = replace(caller, ctx=replace(caller.ctx, account_is_app_admin=True))
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
-
-    assert ctx is not None and ctx.is_app_admin is False
+    assert ctx is not None and ctx.account_is_app_admin is False
 
 
 @pytest.mark.security
@@ -466,11 +486,9 @@ async def test_a_telephone_caller_s_flag_is_read_off_the_account_at_each_heartbe
     account = AsyncMock(return_value=SimpleNamespace(is_app_admin=still_admin))
     monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
     caller = _caller()
-    caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, is_app_admin=True))
-
+    caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, account_is_app_admin=True))
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
-
-    assert ctx is not None and ctx.is_app_admin is still_admin
+    assert ctx is not None and ctx.account_is_app_admin is still_admin
     account.assert_awaited_once()
 
 
@@ -478,9 +496,7 @@ async def test_reaching_the_time_cap_speaks_a_notice_and_ends():
     socket = FakeSocket([_START])
     realtime = FakeRealtime(hold=True)
     started = _started(realtime, cap=0)
-
     _, repo = await _run(socket, started)
-
     assert realtime.sent and "time" in realtime.sent[0].lower()
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.TIME_LIMIT
 
@@ -523,13 +539,8 @@ async def test_a_refused_start_tells_the_client_why_and_holds_no_call():
         session = VoiceCallSession(socket, _caller(), sessions=_sessions)
         await asyncio.wait_for(session.run(), timeout=2)
         await session.closed()
-
     assert socket.sent == [
-        {
-            "type": "ended",
-            "reason": "no_agent",
-            "message": "Pick an agent to call.",
-        }
+        {"type": "ended", "reason": "no_agent", "message": "Pick an agent to call."}
     ]
 
 
@@ -555,9 +566,6 @@ async def test_a_visitor_refused_for_the_operators_reasons_is_not_told_them(reas
         await asyncio.wait_for(
             VoiceCallSession(socket, _visitor(), sessions=_sessions).run(), timeout=2
         )
-
-    # The code too: `budget` said the organization had run out to anyone reading
-    # the page's frames.
     assert socket.sent == [
         {"type": "ended", "reason": "unavailable", "message": "Calls are not available right now."}
     ]
@@ -593,9 +601,7 @@ async def test_frames_that_are_not_json_or_not_a_known_frame_are_ignored():
 async def test_a_relay_call_has_no_offer_to_answer_and_nothing_to_hang_up_by_id():
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True), transport="relay")
-
     hung, repo = await _run(socket, started)
-
     started.prepared.answer_offer.assert_not_awaited()
     assert [frame["type"] for frame in socket.sent][:1] == ["ready"]
     assert hung.await_args.args[0].provider_call_id is None
@@ -618,9 +624,7 @@ async def test_a_relay_call_is_not_ready_until_its_connection_opens_and_can_be_e
     """Codex on #2204: entered after `ready`, a stalled relay read as a live call nobody
     could end, with no heartbeat - the setup's watchers now guard the connection too."""
     socket = FakeSocket([_START, 0.05, json.dumps({"type": "end"})])
-
     _, repo = await _run(socket, _stalling_relay())
-
     assert "ready" not in [frame["type"] for frame in socket.sent]
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.USER
     assert socket.sent[-1]["type"] == "ended"
@@ -628,9 +632,7 @@ async def test_a_relay_call_is_not_ready_until_its_connection_opens_and_can_be_e
 
 async def test_a_relay_connection_that_never_opens_fails_the_call_at_the_deadline():
     socket = FakeSocket([_START])
-
     _, repo = await _run(socket, _stalling_relay(), connect_seconds=0.05)
-
     assert [frame["type"] for frame in socket.sent] == ["ended"]
     assert socket.sent[-1]["reason"] == "error"
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.ERROR
@@ -647,7 +649,6 @@ async def test_an_end_asked_for_before_the_call_connects_is_honoured():
         return []
 
     _, repo = await _run(socket, started, seed=AsyncMock(side_effect=seed_then_shutdown))
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.SHUTDOWN
     assert started.runner.finish.await_args.kwargs["status"] is RunStatus.CANCELLED
 
@@ -664,7 +665,6 @@ async def test_an_end_asked_for_once_ready_has_gone_is_honoured_as_the_session_o
         LIVE_CALLS.request_end_for(started.call_id, VoiceEndReason.SHUTDOWN)
 
     _, repo = await _run(socket, started, start_clock=AsyncMock(side_effect=stamp_then_shutdown))
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.SHUTDOWN
     assert [frame["type"] for frame in socket.sent][-2:] == ["ready", "ended"]
 
@@ -677,9 +677,7 @@ async def test_a_response_the_budget_cannot_follow_ends_the_call_with_a_notice()
     realtime = FakeRealtime([RealtimeTurnCompleteEvent()], hold=True)
     started = _started(realtime)
     started.prepared.built.budget.can_afford_next_request = AsyncMock(return_value=False)
-
     _, repo = await _run(socket, started)
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.BUDGET
     assert realtime.sent and "not available right now" in realtime.sent[0]
     assert started.runner.finish.await_args.kwargs["status"] is RunStatus.BUDGET_EXCEEDED
@@ -715,9 +713,7 @@ async def test_a_heartbeat_writes_the_calls_spend_onto_its_run_for_other_runs_bu
     """Baselines sum the runs' cost: a call's spend must be there while it lasts, not only after."""
     socket = FakeSocket([_START, 0.1, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
-
     _, repo = await _run(socket, started, heartbeat=0.01)
-
     assert repo.live_cost.await_args.kwargs == {
         "run_id": started.prepared.run.id,
         "cost_usd": Decimal("0.02"),
@@ -736,7 +732,7 @@ async def test_without_a_given_check_the_heartbeat_asks_the_real_one():
 async def test_a_minute_before_the_cap_the_call_view_is_warned(monkeypatch):
     monkeypatch.setattr("app.services.voice.limits.WARN_SECONDS", 1)
     socket = FakeSocket([_START])
-    started = _started(FakeRealtime(hold=True), cap=1.05)  # warned in 0.05 s
+    started = _started(FakeRealtime(hold=True), cap=1.05)
     _, repo = await _run(socket, started)
     assert {"type": "limit", "seconds_left": 1} in socket.sent
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.TIME_LIMIT
@@ -757,14 +753,12 @@ async def test_a_teardown_that_fails_at_each_step_still_reaches_the_end():
     started.writer.assistant_turn = AsyncMock(side_effect=RuntimeError("db gone"))
     started.meter.book_response = MagicMock(side_effect=RuntimeError("no usage"))
     started.runner.finish = AsyncMock(side_effect=RuntimeError("db gone"))
-
     _, repo = await _run(
         socket,
         started,
         hang=AsyncMock(side_effect=RuntimeError("network")),
         end=AsyncMock(side_effect=RuntimeError("db gone")),
     )
-
     repo.mark_hung_up.assert_not_awaited()
     assert socket.sent[-1] == {"type": "ended", "reason": "user"}
 
@@ -794,9 +788,7 @@ async def test_a_hung_up_call_whose_run_did_not_close_is_left_for_the_reaper():
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
     started.runner.finish = AsyncMock(side_effect=RuntimeError("commit failed"))
-
     _, repo = await _run(socket, started)
-
     repo.end.assert_awaited_once()
     repo.mark_hung_up.assert_not_awaited()
     assert socket.sent[-1] == {"type": "ended", "reason": "user"}
@@ -805,9 +797,7 @@ async def test_a_hung_up_call_whose_run_did_not_close_is_left_for_the_reaper():
 async def test_a_hang_up_stamp_that_cannot_be_written_still_ends_the_call():
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     mark = AsyncMock(side_effect=RuntimeError("db"))
-
     await _run(socket, _started(FakeRealtime(hold=True)), mark=mark)
-
     mark.assert_awaited_once()
     assert socket.sent[-1] == {"type": "ended", "reason": "user"}
 
@@ -828,7 +818,17 @@ async def test_a_visitor_without_a_session_token_is_checked_on_the_agent_and_the
     member = AsyncMock()
     monkeypatch.setattr(f"{_M}.member_repo.get", member)
     visitor = VoiceCaller(
-        ctx=AuthContext(user_id=None, organization_id=uuid4(), role="member"),
+        ctx=Principal(
+            user_id=None,
+            organization_id=uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         user_id=None,
         user_name=None,
         surface="embed",
@@ -838,7 +838,6 @@ async def test_a_visitor_without_a_session_token_is_checked_on_the_agent_and_the
         agent_id=uuid4(),
         conversation_id=None,
     )
-    # The publisher's role as it stands now, not the one the call started under.
     assert await still_allowed(MagicMock(), visitor, agent_id=_EMBED_AGENT) is _PUBLISHER
     auth.assert_not_awaited()
     member.assert_not_awaited()
@@ -846,7 +845,17 @@ async def test_a_visitor_without_a_session_token_is_checked_on_the_agent_and_the
 
 def _visitor() -> VoiceCaller:
     return VoiceCaller(
-        ctx=AuthContext(user_id=None, organization_id=uuid4(), role="member"),
+        ctx=Principal(
+            user_id=None,
+            organization_id=uuid4(),
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         user_id=None,
         user_name=None,
         surface="embed",
@@ -877,9 +886,7 @@ async def test_an_answer_cut_off_by_the_end_is_still_booked():
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     realtime = FakeRealtime(hold=True)
     started = _started(realtime)
-
     _, repo = await _run(socket, started)
-
     started.meter.book_response.assert_called_with(realtime.usage)
     assert repo.end.await_args.kwargs["cost_usd"] == started.meter.total_usd
 
@@ -899,23 +906,16 @@ async def test_the_budget_notice_ends_when_the_agent_has_said_it_not_at_the_time
             RealtimeTurnCompleteEvent(),
             0.05,
             RealtimeOutputSpeechStartEvent(),
-            RealtimeTurnCompleteEvent(),  # the notice's own response
+            RealtimeTurnCompleteEvent(),
             RealtimeOutputSpeechEndEvent(),
         ],
         hold=True,
     )
     started = _started(realtime)
     started.prepared.built.budget.can_afford_next_request = AsyncMock(return_value=False)
-
-    # A notice timeout far above the bound asserted below: ending at speech end
-    # takes milliseconds and waiting out the timeout takes 30 s, so a loaded
-    # runner cannot push one case into the other (it did with 4 s against 2 s).
-    # The helper's own deadline sits between the two, so a slow runner reaches
-    # the assertion and a call waiting out the notice fails there instead.
     loop = asyncio.get_running_loop()
     began = loop.time()
     _, repo = await _run(socket, started, notice_seconds=30.0, deadline=15.0)
-
     assert loop.time() - began < 10.0
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.BUDGET
     assert len(realtime.sent) == 1
@@ -927,9 +927,7 @@ async def test_a_notice_the_spent_cost_limit_refuses_ends_the_call_on_the_budget
 
     socket = FakeSocket([_START])
     realtime = FakeRealtime(hold=True, send_raises=UsageLimitExceeded("cost"))
-
     _, repo = await _run(socket, _started(realtime, cap=0))
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.BUDGET
     assert "voice_call_failed" not in caplog.text
 
@@ -938,9 +936,7 @@ async def test_a_notice_the_spent_cost_limit_refuses_ends_the_call_on_the_budget
 async def test_a_caller_who_lost_approvals_decide_stops_deciding_at_the_next_heartbeat():
     socket = FakeSocket([_START, 0.1, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
-
     await _run(socket, started, reauthorize=AsyncMock(return_value=_MEMBER_CTX), heartbeat=0.01)
-
     started.bridge.refresh_decider.assert_called_with(None)
 
 
@@ -948,9 +944,7 @@ async def test_a_caller_who_lost_approvals_decide_stops_deciding_at_the_next_hea
 async def test_a_caller_who_still_decides_keeps_deciding():
     socket = FakeSocket([_START, 0.1, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
-
     await _run(socket, started, heartbeat=0.01)
-
     started.bridge.refresh_decider.assert_called_with(_DECIDER_CTX)
 
 
@@ -965,9 +959,7 @@ async def test_a_decision_the_bridge_cannot_take_closes_the_card_and_the_call_go
     started.bridge.decide = AsyncMock(
         side_effect=[BadRequestError(message="already expired"), False]
     )
-
     _, repo = await _run(socket, started)
-
     settled = [frame for frame in socket.sent if frame["type"] == "approval_settled"]
     assert settled == [
         {"type": "approval_settled", "id": "a1", "outcome": "expired"},
@@ -982,11 +974,8 @@ async def test_answers_to_the_questions_card_reach_the_calls_questions():
     socket = FakeSocket([_START, answers, stale, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
     started.questions.answer = MagicMock(side_effect=[True, False])
-
     await _run(socket, started)
-
     assert started.questions.answer.call_args_list[0].args == ("q1", [{"selected": ["Yes"]}])
-    # A card answered aloud first, or after its wait, is closed rather than left open.
     settled = [frame for frame in socket.sent if frame["type"] == "questions_settled"]
     assert settled == [{"type": "questions_settled", "id": "q2"}]
 
@@ -996,9 +985,7 @@ async def test_the_calls_text_twin_reports_its_steps_to_the_calls_pump():
     started = _started(FakeRealtime(hold=True))
     started.prepared.hand_off = SimpleNamespace(watch=None)
     sessions: list[VoiceCallSession] = []
-
     await _run(socket, started, during_start=sessions.append)
-
     pump = sessions[0]._pump
     assert pump is not None and started.prepared.hand_off.watch == pump.worker_event
 
@@ -1007,9 +994,7 @@ async def test_the_calls_text_twin_reports_its_steps_to_the_calls_pump():
 async def test_the_teardown_expires_any_approval_the_call_left_pending():
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
-
     _, repo = await _run(socket, started)
-
     assert repo.expired.await_args.kwargs["run_id"] == started.prepared.run.id
 
 
@@ -1031,7 +1016,6 @@ async def test_the_row_ends_before_the_provider_is_hung_up():
         end=AsyncMock(side_effect=end),
         hang=AsyncMock(side_effect=hang),
     )
-
     assert order == ["end", "hang_up"]
 
 
@@ -1042,9 +1026,7 @@ async def test_a_second_limit_reached_during_a_notice_does_not_say_a_second_one(
     realtime = FakeRealtime([RealtimeTurnCompleteEvent()], hold=True)
     started = _started(realtime, cap=0)
     started.prepared.built.budget.can_afford_next_request = AsyncMock(return_value=False)
-
     await _run(socket, started)
-
     assert len(realtime.sent) == 1
     assert len([frame for frame in socket.sent if frame["type"] == "notice"]) == 1
 
@@ -1077,9 +1059,7 @@ async def test_a_relay_call_carries_audio_both_ways_and_ends_by_closing_its_sess
         hold=True,
     )
     started = _started(realtime, transport="relay")
-
     hung, repo = await _run(socket, started)
-
     started.prepared.answer_offer.assert_not_awaited()
     assert "answer" not in [frame["type"] for frame in socket.sent]
     assert realtime.audio_in == [b"\x01\x02" * 80, b"\x00" * 160]
@@ -1112,18 +1092,14 @@ async def test_a_relay_call_whose_audio_is_not_a_microphone_is_ended_and_says_wh
     )
     socket = FakeSocket([_START, {"type": "websocket.receive", "bytes": b"\x00\x00" * 80}])
     started = _started(FakeRealtime(hold=True), transport="relay")
-
     _, repo = await _run(socket, started)
-
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.ERROR
     assert socket.sent[-1] == {"type": "ended", "reason": "error", "message": FLOODED}
     assert started.runner.finish.await_args.kwargs["error"] == FLOODED
 
 
 @pytest.mark.security
-async def test_a_visitors_call_ends_when_the_publishers_role_no_longer_runs_the_agent(
-    monkeypatch,
-):
+async def test_a_visitors_call_ends_when_the_publishers_role_no_longer_runs_the_agent(monkeypatch):
     """A publisher deactivated mid-call falls back to `viewer`, which the agent may not admit."""
     from app.services.voice.session import still_allowed
 
@@ -1133,10 +1109,7 @@ async def test_a_visitors_call_ends_when_the_publishers_role_no_longer_runs_the_
 
 @pytest.mark.parametrize(
     ("reason", "why"),
-    [
-        (VoiceEndReason.TIME_LIMIT, "time limit"),
-        (VoiceEndReason.BUDGET, "not available right now"),
-    ],
+    [(VoiceEndReason.TIME_LIMIT, "time limit"), (VoiceEndReason.BUDGET, "not available right now")],
 )
 def test_a_limit_notice_asks_the_agent_to_say_why_the_call_ends(reason, why):
     """The caller heard "the call is ending now" and nothing about why."""
@@ -1210,7 +1183,7 @@ def _tool_turn():
             ],
         }
     )
-    return events, saved
+    return (events, saved)
 
 
 @pytest.mark.security
@@ -1220,9 +1193,7 @@ async def test_a_widget_visitor_never_receives_what_a_tool_was_called_with_or_re
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(events, hold=True), cap=0)
     started.writer.assistant_turn = AsyncMock(return_value=saved)
-
     await _run(socket, started, caller=_visitor())
-
     wire = json.dumps(socket.sent)
     assert "SECRET ROW" not in wire and "SECRET ARGS" not in wire
     assert {"type": "tool", "name": "find_order", "status": "done"} in socket.sent
@@ -1237,11 +1208,9 @@ async def test_a_page_showing_no_steps_never_names_a_tool_or_says_one_ran():
     started = _started(FakeRealtime(events, hold=True), cap=0)
     started.writer.assistant_turn = AsyncMock(return_value=saved)
     page = {"kind": "page", "show_tool_steps": False, "show_tool_results": True}
-
     await _run(socket, started, caller=_visitor(kind="page", config=page))
-
     wire = json.dumps(socket.sent)
-    assert "find_order" not in wire and "SECRET ROW" not in wire and "SECRET ARGS" not in wire
+    assert "find_order" not in wire and "SECRET ROW" not in wire and ("SECRET ARGS" not in wire)
     assert not [frame for frame in socket.sent if frame["type"] == "tool"]
     assert {"type": "state", "state": "tool_running"} not in socket.sent
     (turn,) = [frame["message"] for frame in socket.sent if frame["type"] == "turn_saved"]
@@ -1250,13 +1219,11 @@ async def test_a_page_showing_no_steps_never_names_a_tool_or_says_one_ran():
 
 async def test_a_members_call_carries_the_whole_saved_turn():
     events, saved = _tool_turn()
-    saved.run_id, saved.agent_id = uuid4(), uuid4()
+    saved.run_id, saved.agent_id = (uuid4(), uuid4())
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(events, hold=True), cap=0)
     started.writer.assistant_turn = AsyncMock(return_value=saved)
-
     await _run(socket, started, caller=_caller())
-
     (turn,) = [frame["message"] for frame in socket.sent if frame["type"] == "turn_saved"]
     assert turn["tool_calls"][0]["result"] == "SECRET ROW"
     assert turn["tool_calls"][0]["args"] == {"q": "SECRET ARGS"}
@@ -1278,14 +1245,12 @@ async def test_a_visitor_is_sent_only_what_their_page_draws_of_a_saved_turn(conf
     run, the agent, its version and the turn's cost are the organization's, as `ready`
     keeps the run's id from a visitor, whatever the page shows of tools."""
     events, saved = _tool_turn()
-    saved.run_id, saved.agent_id, saved.agent_version_id = uuid4(), uuid4(), uuid4()
+    saved.run_id, saved.agent_id, saved.agent_version_id = (uuid4(), uuid4(), uuid4())
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(events, hold=True), cap=0)
     started.writer.assistant_turn = AsyncMock(return_value=saved)
     caller = _visitor() if config is None else _visitor(kind="page", config=config)
-
     await _run(socket, started, caller=caller)
-
     (turn,) = [frame["message"] for frame in socket.sent if frame["type"] == "turn_saved"]
     assert turn == {
         "id": str(saved.id),
@@ -1300,13 +1265,11 @@ async def test_a_visitor_is_sent_only_what_their_page_draws_of_a_saved_turn(conf
 async def test_a_visitor_told_a_tool_needs_approval_is_not_sent_its_arguments():
     socket = FakeSocket([])
     session = VoiceCallSession(socket, _visitor(), sessions=_sessions)
-
     await session._send(
         ApprovalUnavailableFrame(
             type="approval_unavailable", tool="send_invoice", args={"to": "SECRET"}
         )
     )
-
     assert socket.sent == [{"type": "approval_unavailable", "tool": "send_invoice", "args": {}}]
 
 
@@ -1315,10 +1278,8 @@ async def test_a_visitor_is_warned_before_the_calls_own_time_limit(monkeypatch):
     visitor is told it and warned a minute ahead like anyone else."""
     monkeypatch.setattr("app.services.voice.limits.WARN_SECONDS", 1)
     socket = FakeSocket([_START])
-    started = _started(FakeRealtime(hold=True), cap=1.05)  # warned in 0.05 s
-
+    started = _started(FakeRealtime(hold=True), cap=1.05)
     _, repo = await _run(socket, started, caller=_visitor())
-
     ready = next(frame for frame in socket.sent if frame["type"] == "ready")
     assert ready["cap_seconds"] == 1
     assert {"type": "limit", "seconds_left": 1} in socket.sent
@@ -1330,11 +1291,9 @@ async def test_a_shutdown_asked_for_while_the_call_starts_opens_no_provider_call
     scope to cancel: the reason is kept, and honoured before any offer is answered."""
     socket = FakeSocket([_START])
     started = _started(FakeRealtime(hold=True))
-
     _, repo = await _run(
         socket, started, during_start=lambda s: s.request_end(VoiceEndReason.SHUTDOWN)
     )
-
     started.prepared.answer_offer.assert_not_awaited()
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.SHUTDOWN
 
@@ -1350,10 +1309,8 @@ async def test_an_offer_the_provider_never_answers_ends_the_call(monkeypatch):
         await asyncio.sleep(10)
 
     started.prepared.answer_offer = never
-
     began = time.monotonic()
     _, repo = await _run(socket, started)
-
     assert time.monotonic() - began < 2
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.ERROR
 
@@ -1380,7 +1337,6 @@ async def test_a_call_never_ends_before_its_callers_timer_reaches_the_cap():
         await asyncio.sleep(0.3)
 
     await _run(socket, started, start_clock=AsyncMock(side_effect=slow_write))
-
     assert socket.first_sent["notice"] - socket.first_sent["ready"] >= 0.6
 
 
@@ -1395,12 +1351,10 @@ async def test_time_spent_setting_a_call_up_counts_toward_neither_its_cap_nor_it
         return []
 
     _, repo = await _run(socket, started, seed=slow_seed)
-
     assert socket.first_sent["notice"] - socket.first_sent["ready"] >= 0.6
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.TIME_LIMIT
     assert repo.end.await_args.kwargs["seconds"] == 0
     assert started.meter.book_elapsed.call_args.args[0] < 1.2
-    # The row's `started_at`, which the month's minutes count from, is the same moment.
     stamped = repo.start_clock.await_args_list[-1]
     assert stamped.args[1] == started.call_id
     assert stamped.kwargs["at"] <= repo.end.await_args.kwargs["at"]
@@ -1416,11 +1370,9 @@ async def test_a_call_that_never_became_ready_lasted_no_time():
         raise RuntimeError("summary failed")
 
     _, repo = await _run(socket, started, seed=failing_seed, heartbeat=0.1)
-
     ended = repo.end.await_args.kwargs
     assert ended["reason"] is VoiceEndReason.ERROR and ended["seconds"] == 0
     assert repo.start_clock.await_args.kwargs["at"] == ended["at"]
-    # Setup's beats carried no seconds either.
     assert {beat.kwargs["seconds"] for beat in repo.heartbeat.await_args_list} == {0}
 
 
@@ -1433,7 +1385,6 @@ async def test_a_start_that_fails_on_something_other_than_a_refusal_still_answer
     with patch(f"{_M}.VoiceCallStarter.start", AsyncMock(side_effect=failed)):
         session = VoiceCallSession(socket, _caller(), sessions=_sessions)
         await asyncio.wait_for(session.run(), timeout=2)
-
     assert socket.sent == [
         {"type": "ended", "reason": "error", "message": "The call could not be started."}
     ]
@@ -1453,7 +1404,6 @@ async def test_an_approval_finish_writes_from_the_channel_is_expired_too():
         return 0
 
     await _run(socket, started, expire=AsyncMock(side_effect=expire))
-
     assert order[-2:] == ["finish", "expire"]
 
 
@@ -1471,17 +1421,15 @@ async def test_a_notice_is_not_cut_off_by_the_end_of_the_answer_before_it():
         [
             RealtimeOutputSpeechStartEvent(),
             RealtimeTurnCompleteEvent(),
-            0.05,  # the answer is still playing when the notice is asked for
+            0.05,
             RealtimeOutputSpeechEndEvent(),
         ],
         hold=True,
     )
     started = _started(realtime)
     started.prepared.built.budget.can_afford_next_request = AsyncMock(return_value=False)
-
     began = time.monotonic()
     _, repo = await _run(socket, started, notice_seconds=0.5)
-
     assert time.monotonic() - began >= 0.45
     assert repo.end.await_args.kwargs["reason"] is VoiceEndReason.BUDGET
 
@@ -1490,7 +1438,6 @@ async def test_a_call_proves_it_is_alive_while_a_slow_summary_seeds_it():
     """A long summary of the history must not leave the row looking dead to the sweep:
     the row is beaten for while the summary runs, not only once it is done. The sweep
     itself against real rows is `integration/test_voice_setup_heartbeat.py`."""
-    # The end comes once the summary is done: one during setup would cancel it.
     seeded = asyncio.Event()
     socket = FakeSocket([_START, seeded, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
@@ -1499,7 +1446,6 @@ async def test_a_call_proves_it_is_alive_while_a_slow_summary_seeds_it():
     async def slow_seed(own, *, conversation_id, context_window, summarise):
         from app.services.voice import session as module
 
-        # Held until the row has been beaten twice, however slowly the machine runs.
         beaten = asyncio.Event()
         beats = 0
 
@@ -1518,7 +1464,6 @@ async def test_a_call_proves_it_is_alive_while_a_slow_summary_seeds_it():
         return []
 
     _, repo = await _run(socket, started, heartbeat=0.1, seed=slow_seed)
-
     assert beats_while_seeding[0] >= 2
     assert all(beat.args[1] == started.call_id for beat in repo.heartbeat.await_args_list)
 
@@ -1536,7 +1481,6 @@ async def test_a_caller_gone_while_the_call_is_set_up_never_opens_the_provider_s
 ):
     """A long summary seeds the call before `ready`; an End pressed or a tab closed
     meanwhile stops it there, not after the paid provider session has been opened."""
-    # A frame that is not the caller's to send yet is read past, not obeyed.
     socket = FakeSocket([_START, 0.05, json.dumps({"type": "mute", "muted": True}), hang_up])
     started = _started(FakeRealtime(hold=True))
     opened = MagicMock()
@@ -1552,7 +1496,6 @@ async def test_a_caller_gone_while_the_call_is_set_up_never_opens_the_provider_s
         await anyio.sleep_forever()
 
     _, repo = await _run(socket, started, seed=slow_seed)
-
     opened.assert_not_called()
     started.prepared.answer_offer.assert_not_awaited()
     assert "ready" not in [frame["type"] for frame in socket.sent]
@@ -1561,9 +1504,7 @@ async def test_a_caller_gone_while_the_call_is_set_up_never_opens_the_provider_s
 
 
 @pytest.mark.parametrize(
-    "hang_up",
-    [json.dumps({"type": "end"}), WebSocketDisconnect(1001)],
-    ids=["end", "tab-closed"],
+    "hang_up", [json.dumps({"type": "end"}), WebSocketDisconnect(1001)], ids=["end", "tab-closed"]
 )
 async def test_a_caller_gone_while_the_offer_is_answered_still_has_the_provider_call_hung_up(
     hang_up,
@@ -1589,9 +1530,7 @@ async def test_a_caller_gone_while_the_offer_is_answered_still_has_the_provider_
         return SimpleNamespace(sdp="answer-sdp", session=SimpleNamespace(call_id="rtc_mid"))
 
     started.prepared.answer_offer = slow_answer
-
     hung, repo = await _run(socket, started)
-
     answered.assert_called_once()
     assert repo.set_provider_call_id.await_args.kwargs["provider_call_id"] == "rtc_mid"
     assert hung.await_args.args[0].provider_call_id == "rtc_mid"
@@ -1621,9 +1560,7 @@ async def test_every_frame_a_call_sends_matches_the_published_contract():
     started = _started(FakeRealtime(events, hold=True), cap=0)
     started.writer.assistant_turn = AsyncMock(return_value=saved)
     started.bridge.decide = AsyncMock(return_value=False)
-
     await _run(socket, started)
-
     adapter = TypeAdapter(ServerFrame)
     kinds = {adapter.validate_python(frame).type for frame in socket.sent}
     assert {"answer", "ready", "tool", "turn_saved", "notice", "approval_settled", "ended"} <= kinds
@@ -1636,9 +1573,7 @@ async def test_ready_gives_the_caller_its_resume_token_and_a_visitor_no_run_id(v
     run's id is a member's, and a public page never reads it."""
     socket = FakeSocket([_START, json.dumps({"type": "end"})])
     started = _started(FakeRealtime(hold=True))
-
     await _run(socket, started, caller=_visitor() if visitor else _caller())
-
     ready = next(frame for frame in socket.sent if frame["type"] == "ready")
     assert ready["resume_token"] == started.resume_token
     if visitor:
@@ -1665,14 +1600,13 @@ async def test_a_beat_already_writing_finishes_when_its_loop_is_cancelled(loop):
         reauthorize=AsyncMock(return_value=None),
         heartbeat_seconds=0.01,
     )
-    session._beat = slow_beat  # type: ignore[method-assign]
+    session._beat = slow_beat
     started = _started(FakeRealtime(hold=True))
     with anyio.move_on_after(0.1):
         if loop == "keep_alive":
             await session._keep_alive(started)
         else:
             await session._heartbeat(started, MagicMock(), MagicMock())
-
     assert finished == [True]
 
 
@@ -1684,7 +1618,6 @@ def test_a_visitor_is_told_a_budget_notice_as_calls_being_unavailable():
     from app.services.voice.session import VISITOR_REASON, _visible
 
     shown = _visible(NoticeFrame(type="notice", kind="budget"), frozenset())
-
     assert isinstance(shown, NoticeFrame) and shown.kind == VISITOR_REASON
     guardrail = _visible(NoticeFrame(type="notice", kind="guardrail"), frozenset())
     assert isinstance(guardrail, NoticeFrame) and guardrail.kind == "guardrail"

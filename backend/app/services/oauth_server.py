@@ -26,7 +26,7 @@ from app.core.audit import current_impersonator, record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, Perm
 from app.db.models.oauth import (
     OAuthAuthorizationCode,
     OAuthAuthorizationRequest,
@@ -45,6 +45,7 @@ from app.schemas.oauth_server import (
 )
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.security_notice import queue_security_notice
 
 ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
@@ -165,7 +166,7 @@ class OAuthServerService:
                 message="An application cannot be authorized while impersonating"
             )
 
-    async def describe(self, ctx: AuthContext, request_id: UUID) -> OAuthConsentRead:
+    async def describe(self, ctx: Principal, request_id: UUID) -> OAuthConsentRead:
         """What the consent page shows, for the person and organization signed in."""
         self._refuse_impersonation()
         request, client = await self._pending(request_id)
@@ -179,12 +180,12 @@ class OAuthServerService:
             organization_id=ctx.organization_id,
             organization_name=organization.name if organization else "",
             catalog=ApiKeyService(self.db).scope_catalog(ctx),
-            deployment_admin_available=ctx.is_app_admin,
+            deployment_admin_available=ctx.account_is_app_admin,
         )
 
     async def approve(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         request_id: UUID,
         scopes: list[Perm],
         *,
@@ -196,7 +197,7 @@ class OAuthServerService:
             BadRequestError: A permission the caller does not hold, named on the field.
         """
         self._refuse_impersonation()
-        if deployment_admin and not ctx.is_app_admin:
+        if deployment_admin and not ctx.account_is_app_admin:
             raise AuthorizationError(
                 message="Only an application administrator may grant deployment:admin"
             )
@@ -405,7 +406,7 @@ class OAuthServerService:
         if grant is not None:
             await self._revoke(grant, reason="revoked by the client")
 
-    async def list_grants(self, ctx: AuthContext) -> OAuthGrantList:
+    async def list_grants(self, ctx: Principal) -> OAuthGrantList:
         """Applications connected in this organization: everybody's with
         `api_keys:manage`, otherwise the caller's own."""
         mine_only = None if PrincipalService.holds(ctx, Perm.API_KEYS_MANAGE) else ctx.subject_id
@@ -426,7 +427,7 @@ class OAuthServerService:
         ]
         return OAuthGrantList(items=items, total=len(items))
 
-    async def disconnect(self, ctx: AuthContext, grant_id: UUID) -> None:
+    async def disconnect(self, ctx: Principal, grant_id: UUID) -> None:
         """Revoke an application's access - one's own, or anybody's with `api_keys:manage`.
 
         Raises:

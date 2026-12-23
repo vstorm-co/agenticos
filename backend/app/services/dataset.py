@@ -40,7 +40,7 @@ from app.core.exceptions import (
 )
 from app.core.exceptions import ValidationError as InvalidCaseError
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
 from app.db.models.case_generation import CaseOrigin
@@ -107,6 +107,7 @@ from app.services.authz import (
     SeeAll,
 )
 from app.services.authz.list_reach import action_for, shareable_list_reach
+from app.services.authz.types import Principal
 from app.services.improvement_data import case_partition
 
 MAX_CASES = MAX_EXPORT_ROWS
@@ -116,7 +117,7 @@ async def _authorized(db, ctx, dataset, perm) -> bool:
     action = action_for(DATASET.key, perm)
     if action is None:
         raise ValueError(f"No authz action mapped for dataset {perm}")
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal, action, DatasetTarget(dataset_id=dataset.id, row=dataset)
     )
@@ -215,7 +216,7 @@ def _refuse_past_storage(used: int, adding: int) -> None:
         )
 
 
-def proposals_hidden_from(ctx: AuthContext) -> str | None:
+def proposals_hidden_from(ctx: Principal) -> str | None:
     """The origin of the proposed cases this caller may not read, if any.
 
     A draft from chats paraphrases what somebody else asked an agent, which only
@@ -328,7 +329,7 @@ def _version_read(version: DatasetVersion) -> DatasetVersionRead:
 type RunNeed = Literal["runs:view", "datasets:run"]
 
 
-def _run_needs(ctx: AuthContext, *, may_run: bool) -> list[RunNeed]:
+def _run_needs(ctx: Principal, *, may_run: bool) -> list[RunNeed]:
     """What the caller lacks to run a dataset: starting an eval or scoring needs both."""
     needs: list[RunNeed] = []
     if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
@@ -383,7 +384,7 @@ class DatasetService:
         self.db = db
 
     async def get(
-        self, ctx: AuthContext, dataset_id: UUID, *, perm: Perm = Perm.DATASETS_VIEW
+        self, ctx: Principal, dataset_id: UUID, *, perm: Perm = Perm.DATASETS_VIEW
     ) -> Dataset:
         """One dataset the caller may exercise `perm` on.
 
@@ -398,7 +399,7 @@ class DatasetService:
         await self._require_access(ctx, dataset, perm)
         return dataset
 
-    async def _require_access(self, ctx: AuthContext, dataset: Dataset, perm: Perm) -> None:
+    async def _require_access(self, ctx: Principal, dataset: Dataset, perm: Perm) -> None:
         if not await _authorized(self.db, ctx, dataset, perm):
             if perm is not Perm.DATASETS_VIEW and await _authorized(
                 self.db, ctx, dataset, Perm.DATASETS_VIEW
@@ -408,10 +409,10 @@ class DatasetService:
                 )
             raise NotFoundError(message="Dataset not found")
 
-    async def _can_edit(self, ctx: AuthContext, dataset: Dataset) -> bool:
+    async def _can_edit(self, ctx: Principal, dataset: Dataset) -> bool:
         return await _authorized(self.db, ctx, dataset, Perm.DATASETS_EDIT)
 
-    async def _pending(self, ctx: AuthContext, dataset_ids: list[UUID]) -> dict[UUID, int]:
+    async def _pending(self, ctx: Principal, dataset_ids: list[UUID]) -> dict[UUID, int]:
         return await case_generation_repo.count_pending(
             self.db,
             dataset_ids,
@@ -419,12 +420,12 @@ class DatasetService:
             without_origin=proposals_hidden_from(ctx),
         )
 
-    async def _stats(self, ctx: AuthContext, datasets: list[Dataset]) -> dict[UUID, DatasetStats]:
+    async def _stats(self, ctx: Principal, datasets: list[Dataset]) -> dict[UUID, DatasetStats]:
         return await dataset_repo.case_stats(
             self.db, [dataset.id for dataset in datasets], organization_id=ctx.organization_id
         )
 
-    async def _judge_names(self, ctx: AuthContext, datasets: list[Dataset]) -> dict[UUID, str]:
+    async def _judge_names(self, ctx: Principal, datasets: list[Dataset]) -> dict[UUID, str]:
         """Each dataset's judge by name: the one it picked, or the seeded default.
 
         A read never seeds, so before the default judge exists a dataset that
@@ -451,7 +452,7 @@ class DatasetService:
                 names[dataset_id] = judge.name
         return names
 
-    async def read(self, ctx: AuthContext, dataset_id: UUID) -> DatasetRead:
+    async def read(self, ctx: Principal, dataset_id: UUID) -> DatasetRead:
         dataset = await self.get(ctx, dataset_id)
         can_edit = await self._can_edit(ctx, dataset)
         pending = (await self._pending(ctx, [dataset.id])).get(dataset.id, 0) if can_edit else 0
@@ -471,7 +472,7 @@ class DatasetService:
 
     async def _listing_query(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool,
         editable: bool,
@@ -486,26 +487,16 @@ class DatasetService:
         """Authorized product select for listing, or `None` when the caller lists nothing."""
         if ctx.is_anonymous:
             return None
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         shared_org_ids: list[UUID] = []
         if shared_with_me:
-            reach = await shareable_list_reach(
+            # Product narrowing: org-visible or granted, never the caller's own.
+            shared_org_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
-                principal,
-                resource_type_key=DATASET.key,
-                perm=Perm.DATASETS_VIEW,
+                organization_id=ctx.organization_id,
+                subject_user_id=ctx.subject_id,
+                resource_type=DATASET.key,
             )
-            if reach is Empty:
-                return None
-            if reach is SeeAll:
-                shared_org_ids = await resource_grant_repo.list_shared_ids(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=ctx.subject_id,
-                    resource_type=DATASET.key,
-                )
-            else:
-                shared_org_ids = list(reach)
         edit_scope = PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None
         run_scope = PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None
         edit_ids: Sequence[UUID] = ()
@@ -544,13 +535,11 @@ class DatasetService:
             asking=asking,
             sort=sort,
         )
-        if not shared_with_me:
-            q = await AuthorizationService(self.db).filter_query(principal, Action.DATASETS_VIEW, q)
-        return q
+        return await AuthorizationService(self.db).filter_query(principal, Action.DATASETS_VIEW, q)
 
     async def list_readable(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         editable: bool = False,
@@ -604,7 +593,7 @@ class DatasetService:
         if q is None:
             return DatasetList(items=[], total=0)
         items, total = await dataset_repo.page_listing(self.db, q, skip=skip, limit=limit)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         may_edit = await authz.accessible_ids(principal, Action.DATASETS_EDIT, items)
         may_run = await authz.accessible_ids(principal, Action.DATASETS_RUN, items)
@@ -626,7 +615,7 @@ class DatasetService:
             total=total,
         )
 
-    async def _question_of(self, ctx: AuthContext, run_id: UUID) -> str | None:
+    async def _question_of(self, ctx: Principal, run_id: UUID) -> str | None:
         """The question one run answered, for a caller who may read the run.
 
         None for a run of another organization, one the caller may not read -
@@ -641,19 +630,19 @@ class DatasetService:
         )
         return redact_credentials(question)[0]
 
-    async def _is_default_judge(self, ctx: AuthContext, agent_id: UUID) -> bool:
+    async def _is_default_judge(self, ctx: Principal, agent_id: UUID) -> bool:
         default = await agent_repo.get_system(
             self.db, organization_id=ctx.organization_id, key=JUDGE.key
         )
         return default is not None and default.id == agent_id
 
-    async def _refuse_taken_name(self, ctx: AuthContext, name: str) -> None:
+    async def _refuse_taken_name(self, ctx: Principal, name: str) -> None:
         if await dataset_repo.get_by_name(self.db, name, organization_id=ctx.organization_id):
             raise _name_taken(name)
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         data: DatasetCreate,
         *,
         agent_id: UUID | None = None,
@@ -695,7 +684,7 @@ class DatasetService:
         )
         return await self.read(ctx, dataset.id)
 
-    async def update(self, ctx: AuthContext, dataset_id: UUID, data: DatasetUpdate) -> DatasetRead:
+    async def update(self, ctx: Principal, dataset_id: UUID, data: DatasetUpdate) -> DatasetRead:
         """Update dataset metadata and helper settings without changing its case version."""
         changes_helpers = "helper_settings" in data.model_fields_set
         dataset = (
@@ -779,7 +768,7 @@ class DatasetService:
         )
         return await self.read(ctx, updated.id)
 
-    async def delete(self, ctx: AuthContext, dataset_id: UUID) -> None:
+    async def delete(self, ctx: Principal, dataset_id: UUID) -> None:
         """Delete a dataset with every version and case it held.
 
         Raises:
@@ -821,7 +810,7 @@ class DatasetService:
         )
 
     async def list_versions(
-        self, ctx: AuthContext, dataset_id: UUID, *, skip: int = 0, limit: int = 50
+        self, ctx: Principal, dataset_id: UUID, *, skip: int = 0, limit: int = 50
     ) -> DatasetVersionList:
         dataset = await self.get(ctx, dataset_id)
         items, total = await dataset_repo.list_versions(
@@ -830,7 +819,7 @@ class DatasetService:
         return DatasetVersionList(items=[_version_read(item) for item in items], total=total)
 
     async def _version(
-        self, ctx: AuthContext, dataset: Dataset, number: int | None
+        self, ctx: Principal, dataset: Dataset, number: int | None
     ) -> DatasetVersion | None:
         """The version asked for, the newest when none is, or `None` before any exists.
 
@@ -852,7 +841,7 @@ class DatasetService:
 
     async def list_cases(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         version: int | None = None,
@@ -894,7 +883,7 @@ class DatasetService:
         )
 
     async def case_reads(
-        self, ctx: AuthContext, cases: Sequence[DatasetCase]
+        self, ctx: Principal, cases: Sequence[DatasetCase]
     ) -> list[DatasetCaseRead]:
         """Apply conversation privacy to public case reads, including historical versions and exports.
 
@@ -917,7 +906,7 @@ class DatasetService:
             read.masked = True
         return reads
 
-    async def masked_case_ids(self, ctx: AuthContext, cases: Sequence[DatasetCase]) -> set[UUID]:
+    async def masked_case_ids(self, ctx: Principal, cases: Sequence[DatasetCase]) -> set[UUID]:
         """The revisions among `cases` this caller reads masked: taken from a conversation
         they may not open. Anything computed over case text for this caller leaves them out,
         or it would confirm what the mask hides.
@@ -943,7 +932,7 @@ class DatasetService:
             and case.source_conversation_id not in readable
         }
 
-    async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:
+    async def source_privacy(self, ctx: Principal, message_id: UUID) -> DatasetSourcePrivacy:
         """Warn before a curator copies another person's private conversation.
 
         Uses the same source access as Add to dataset, and exposes no owner metadata
@@ -983,7 +972,7 @@ class DatasetService:
 
     async def _mint(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset: Dataset,
         *,
         change: DatasetChange,
@@ -1086,7 +1075,7 @@ class DatasetService:
         )
         return version
 
-    async def _locked(self, ctx: AuthContext, dataset_id: UUID) -> Dataset:
+    async def _locked(self, ctx: Principal, dataset_id: UUID) -> Dataset:
         """The dataset locked for minting, once the caller is known to may edit it."""
         dataset = await dataset_repo.lock(self.db, dataset_id, organization_id=ctx.organization_id)
         if dataset is None:
@@ -1096,7 +1085,7 @@ class DatasetService:
 
     def _revision(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset: Dataset,
         fields: dict[str, Any],
         *,
@@ -1132,7 +1121,7 @@ class DatasetService:
 
     async def _add(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         content: DatasetCaseContent,
         *,
@@ -1167,14 +1156,14 @@ class DatasetService:
         return _case_read(case)
 
     async def add_case(
-        self, ctx: AuthContext, dataset_id: UUID, data: DatasetCaseContent
+        self, ctx: Principal, dataset_id: UUID, data: DatasetCaseContent
     ) -> DatasetCaseRead:
         """Add a case written by hand, as a new version."""
         return await self._add(ctx, dataset_id, data, source=CaseSource.MANUAL)
 
     async def add_reviewed_case(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         data: DatasetCaseContent,
         *,
@@ -1220,7 +1209,7 @@ class DatasetService:
             source_conversation_id=conversation_id,
         )
 
-    async def lock_for_edit(self, ctx: AuthContext, dataset_id: UUID) -> Dataset:
+    async def lock_for_edit(self, ctx: Principal, dataset_id: UUID) -> Dataset:
         """The dataset, locked until the transaction ends, for a caller who may edit it.
 
         For work that must read something under the same lock a version is
@@ -1231,7 +1220,7 @@ class DatasetService:
         """
         return await self._locked(ctx, dataset_id)
 
-    async def hold_generated_sources(self, ctx: AuthContext, cases: list[GeneratedCase]) -> None:
+    async def hold_generated_sources(self, ctx: Principal, cases: list[GeneratedCase]) -> None:
         """Hold source accounts and their erasure locks before claiming proposed cases.
 
         Account deletion takes user rows before personal-data locks. Use that
@@ -1258,7 +1247,7 @@ class DatasetService:
             )
 
     async def add_generated(
-        self, ctx: AuthContext, dataset: Dataset, cases: list[GeneratedCase]
+        self, ctx: Principal, dataset: Dataset, cases: list[GeneratedCase]
     ) -> DatasetVersionRead:
         """Add generated cases a person accepted, as one new version.
 
@@ -1298,7 +1287,7 @@ class DatasetService:
         )
         return _version_read(version)
 
-    async def _generated_from(self, ctx: AuthContext, case: GeneratedCase) -> Authorship:
+    async def _generated_from(self, ctx: Principal, case: GeneratedCase) -> Authorship:
         """Whose words a drafted case paraphrases: the question it was drafted from, whose
         thread its earlier turns came from, and whose comment its note repeats."""
         asked_by: UUID | None = None
@@ -1336,7 +1325,7 @@ class DatasetService:
         )
 
     async def _held_case(
-        self, ctx: AuthContext, dataset: Dataset, case_id: UUID
+        self, ctx: Principal, dataset: Dataset, case_id: UUID
     ) -> tuple[DatasetVersion, DatasetCase, int]:
         previous = await self._version(ctx, dataset, None)
         found = (
@@ -1354,7 +1343,7 @@ class DatasetService:
         return previous, found[0], found[1]
 
     async def editable_case(
-        self, ctx: AuthContext, dataset_id: UUID, case_id: UUID
+        self, ctx: Principal, dataset_id: UUID, case_id: UUID
     ) -> tuple[Dataset, DatasetCase]:
         """The dataset and its newest revision of a case, for an editor who can read its text.
 
@@ -1375,7 +1364,7 @@ class DatasetService:
         return dataset, current
 
     async def read_case(
-        self, ctx: AuthContext, dataset_id: UUID, case_id: UUID, *, version: int | None = None
+        self, ctx: Principal, dataset_id: UUID, case_id: UUID, *, version: int | None = None
     ) -> DatasetCaseRead:
         """One case as a version holds it - the newest unless one is named. Needs
         `datasets:view` on the dataset.
@@ -1390,7 +1379,7 @@ class DatasetService:
         )[0]
 
     async def case_at(
-        self, ctx: AuthContext, dataset: Dataset, case_id: UUID, *, version: int | None = None
+        self, ctx: Principal, dataset: Dataset, case_id: UUID, *, version: int | None = None
     ) -> DatasetCase:
         """The revision of a case a version holds - the newest version unless one is named.
 
@@ -1413,7 +1402,7 @@ class DatasetService:
         return found[0]
 
     async def update_case(
-        self, ctx: AuthContext, dataset_id: UUID, case_id: UUID, data: DatasetCaseUpdate
+        self, ctx: Principal, dataset_id: UUID, case_id: UUID, data: DatasetCaseUpdate
     ) -> DatasetCaseRead:
         """Edit a case. The edit is a new revision in a new version; the old one stays readable."""
         dataset = await self._locked(ctx, dataset_id)
@@ -1484,7 +1473,7 @@ class DatasetService:
         )
         return (await self.case_reads(ctx, [revision]))[0]
 
-    async def remove_case(self, ctx: AuthContext, dataset_id: UUID, case_id: UUID) -> None:
+    async def remove_case(self, ctx: Principal, dataset_id: UUID, case_id: UUID) -> None:
         """Leave a case out of a new version. The versions that held it still do."""
         dataset = await self._locked(ctx, dataset_id)
         previous, current, _ = await self._held_case(ctx, dataset, case_id)
@@ -1494,7 +1483,7 @@ class DatasetService:
 
     async def import_cases(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         content: bytes,
@@ -1537,7 +1526,7 @@ class DatasetService:
 
     async def export(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         version: int | None,
@@ -1575,7 +1564,7 @@ class DatasetService:
         )
 
     async def add_from_message(
-        self, ctx: AuthContext, dataset_id: UUID, data: DatasetCaseFromMessage
+        self, ctx: Principal, dataset_id: UUID, data: DatasetCaseFromMessage
     ) -> DatasetCaseRead:
         """Turn an agent's answer into a case: the question, the turns before it, the answer.
 
@@ -1619,7 +1608,7 @@ class DatasetService:
 
     async def _case_from_message(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset: Dataset,
         message_id: UUID,
         answer_as: AnswerAs,
@@ -1764,7 +1753,7 @@ class DatasetService:
         return speakers
 
     async def _refuse_held_answer(
-        self, ctx: AuthContext, version: DatasetVersion, message_id: UUID
+        self, ctx: Principal, version: DatasetVersion, message_id: UUID
     ) -> None:
         kept = await dataset_repo.case_from_message(
             self.db, version.id, message_id, organization_id=ctx.organization_id
@@ -1777,7 +1766,7 @@ class DatasetService:
 
     async def add_from_messages(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         message_ids: list[UUID],
         *,
@@ -1899,7 +1888,7 @@ class DatasetService:
         return _version_read(version), skipped
 
     async def _expected_calls(
-        self, ctx: AuthContext, run_id: UUID | None, reply: list[Message]
+        self, ctx: Principal, run_id: UUID | None, reply: list[Message]
     ) -> list[str]:
         """The tools a good reply called that a case should expect: those that succeeded
         and that the answering agent's spec does not declare read-only.

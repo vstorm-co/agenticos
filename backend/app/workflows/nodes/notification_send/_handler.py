@@ -30,12 +30,17 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
 from app.repositories import workflow as workflow_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+    WorkflowTarget,
+)
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
@@ -89,7 +94,7 @@ async def _member_ids(
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a recipient who is not a member of the organization."""
     if not isinstance(config, NotificationSendConfig):
@@ -116,10 +121,9 @@ async def _permitted(
     permitted: list[UUID] = []
     principals = PrincipalService(db)
     for user_id in dict.fromkeys(user_ids):
-        reach = await principals.for_member(organization_id=organization_id, user_id=user_id)
-        if reach is None:
+        principal = await principals.for_member(organization_id=organization_id, user_id=user_id)
+        if principal is None:
             continue
-        principal = PrincipalService.context_facts(reach)
         decision = await AuthorizationService(db).authorize(
             principal,
             Action.WORKFLOWS_VIEW,

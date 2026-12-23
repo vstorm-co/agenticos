@@ -18,7 +18,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, BadRequestError, NotFoundError, RateLimitError
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_eval import WorkflowEvalRun, WorkflowStepEval
 from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
@@ -36,7 +35,12 @@ from app.schemas.workflow_eval import (
 )
 from app.schemas.workflow_run import WorkflowStepTest
 from app.services import rate_limit
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.workflow_execution.facade import WorkflowExecutionService, node_run_read
 from app.workflows.graph.model import WorkflowGraph
 
@@ -113,7 +117,7 @@ class WorkflowEvalService:
         self.db = db
         self.runs = WorkflowExecutionService(db)
 
-    async def list_cases(self, ctx: AuthContext, workflow_id: UUID, node_id: UUID) -> EvalCaseList:
+    async def list_cases(self, ctx: Principal, workflow_id: UUID, node_id: UUID) -> EvalCaseList:
         """The step's cases, and how its latest try went.
 
         Raises:
@@ -129,7 +133,7 @@ class WorkflowEvalService:
         )
 
     async def create_case(
-        self, ctx: AuthContext, workflow_id: UUID, node_id: UUID, data: EvalCaseCreate
+        self, ctx: Principal, workflow_id: UUID, node_id: UUID, data: EvalCaseCreate
     ) -> EvalCaseRead:
         """A new case for the step.
 
@@ -163,7 +167,7 @@ class WorkflowEvalService:
         )
         return _case_read(case)
 
-    async def delete_case(self, ctx: AuthContext, workflow_id: UUID, case_id: UUID) -> None:
+    async def delete_case(self, ctx: Principal, workflow_id: UUID, case_id: UUID) -> None:
         """Remove a case. Tries already made keep what it said then.
 
         Raises:
@@ -179,7 +183,7 @@ class WorkflowEvalService:
 
     async def try_cases(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow_id: UUID,
         node_id: UUID,
         *,
@@ -248,7 +252,7 @@ class WorkflowEvalService:
         )
         return await self._judged(run_row)
 
-    async def get_try(self, ctx: AuthContext, workflow_id: UUID, eval_run_id: UUID) -> EvalRunRead:
+    async def get_try(self, ctx: Principal, workflow_id: UUID, eval_run_id: UUID) -> EvalRunRead:
         """A try of a step's cases, judged as its runs stand now.
 
         Raises:
@@ -343,14 +347,12 @@ class WorkflowEvalService:
         passed, actual = judge(EvalExpectation.model_validate(entry["expectation"]), output)
         return passed, actual, None
 
-    async def _workflow(
-        self, ctx: AuthContext, workflow_id: UUID, *, lock: bool = False
-    ) -> Workflow:
+    async def _workflow(self, ctx: Principal, workflow_id: UUID, *, lock: bool = False) -> Workflow:
         read = workflow_repo.get_for_update if lock else workflow_repo.get
         workflow = await read(self.db, workflow_id, organization_id=ctx.organization_id)
         if workflow is None:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         decision = await AuthorizationService(self.db).authorize(
             principal,
             Action.WORKFLOWS_EDIT,

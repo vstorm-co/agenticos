@@ -36,7 +36,7 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.background_job import BackgroundJob
@@ -52,6 +52,7 @@ from app.schemas.dataset import DatasetCreate
 from app.schemas.scoring import DatasetScoring
 from app.services import agent_test_set, change_feed
 from app.services.agent_test_set import REASONS, AgentTestSetService
+from app.services.authz.types import Principal
 from app.services.case_generation.drafts import DraftedCase, DraftedCases
 from app.services.case_generation.worker import CaseGenerationWorker
 from app.services.dataset import DatasetService
@@ -121,9 +122,7 @@ async def _world(db, *, models: int = 2):
     return org, owner, colleague, agent, profiles
 
 
-async def _rate(
-    db, org, agent, ctx: AuthContext, question: str, *, rating: int, minutes: int, **kw
-):
+async def _rate(db, org, agent, ctx: Principal, question: str, *, rating: int, minutes: int, **kw):
     person = await db.get(User, ctx.user_id)
     return await world.asked(db, org, agent, person, question, minutes=minutes, rating=rating, **kw)
 
@@ -232,7 +231,7 @@ async def test_rated_answers_get_a_test_set_on_the_explicit_parent_model(db, mon
     )
 
 
-async def _run(db, ctx: AuthContext, agent: Agent) -> AgentRun:
+async def _run(db, ctx: Principal, agent: Agent) -> AgentRun:
     run = AgentRun(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,

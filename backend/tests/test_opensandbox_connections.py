@@ -10,9 +10,11 @@ from pydantic_ai.workspaces import WorkspaceUnavailableError
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.sandbox_connection import SandboxConnection
 from app.schemas.sandbox_connection import SandboxProbeRequest
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -64,7 +66,17 @@ def test_secure_access_cannot_be_saved_on_an_unrelated_provider(kind: str) -> No
 async def test_an_opensandbox_probe_never_borrows_the_deployment_docker_token(monkeypatch) -> None:
     monkeypatch.setattr(settings, "SANDBOXD_TOKEN", "deployment-key")
     service = SandboxConnectionService(MagicMock())
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError, match="Pick the key"):
         await service._probe_token(
             ctx,
@@ -81,7 +93,17 @@ async def test_the_manual_probe_checks_the_selected_image_and_mode(
     monkeypatch, secure: bool
 ) -> None:
     service = SandboxConnectionService(MagicMock())
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(service, "_probe_token", AsyncMock(return_value="organization-key"))
     seen: list[OpenSandboxWorkspace] = []
 

@@ -20,6 +20,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import agent_workspace as workspace_repo
 from app.repositories import conversation_repo, project_repo, sandbox_connection_repo
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -421,14 +422,24 @@ async def test_project_file_users_block_transfer_registration_until_commit(db, e
     from sqlalchemy.exc import DBAPIError
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
-    from app.core.permissions import AuthContext, Perm
+    from app.core.permissions import Perm
     from app.services.project import ProjectService
 
     owner = await _user(db)
     org = await _org(db, owner=owner)
     project = await _project(db, org, owner, name="Serialized workspace", visibility="private")
     await db.commit()
-    ctx = AuthContext(user_id=owner.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as files, factory() as transfer:
         # Upload, mkdir and remove all enter with PROJECTS_USE; queuing a

@@ -16,13 +16,13 @@ import pytest
 
 from app.agents.mcp_oauth import McpOAuthPayload
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import GoogleOAuthAppSecret
 from app.core.vault import seal
 from app.db.models.mcp_connection import McpConnection
 from app.services import mcp_connection as service_module
 from app.services.authz import Decision, PrincipalService
-from app.services.authz.types import Reason
+from app.services.authz.types import Credential, Execution, Principal, Reason
 from app.services.mcp_connection import McpConnectionService, connection_scope
 from app.services.portals import google_oauth, microsoft_oauth
 
@@ -43,7 +43,17 @@ def live_source(monkeypatch):
         PrincipalService,
         "for_continuation",
         AsyncMock(
-            return_value=AuthContext(user_id=INITIATOR, organization_id=SOURCE_ORG, role="owner")
+            return_value=Principal(
+                user_id=INITIATOR,
+                organization_id=SOURCE_ORG,
+                active_member_role="owner",
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
+            )
         ),
     )
     monkeypatch.setattr(
@@ -59,8 +69,18 @@ def live_source(monkeypatch):
 
 
 @pytest.fixture
-def ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+def ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 @pytest.fixture
@@ -144,9 +164,6 @@ def _sealed(account: McpConnection, payload: McpOAuthPayload) -> str:
     ).ciphertext
 
 
-# -- connecting --------------------------------------------------------------
-
-
 @pytest.mark.parametrize("for_organization", [False, True])
 async def test_connecting_asks_google_for_every_service_with_the_orgs_client(
     ctx, repo, client, for_organization
@@ -154,10 +171,9 @@ async def test_connecting_asks_google_for_every_service_with_the_orgs_client(
     url = await McpConnectionService(AsyncMock()).account_start(
         ctx, for_organization=for_organization, browser_nonce=NONCE
     )
-
     assert url.startswith(google_oauth.AUTHORIZE_ENDPOINT)
     assert "client_id=org-client" in url and "org-secret" not in url
-    assert "drive" in url and "gmail.modify" in url and "access_type=offline" in url
+    assert "drive" in url and "gmail.modify" in url and ("access_type=offline" in url)
     create = repo.create_org_scoped if for_organization else repo.create
     written = create.await_args.kwargs
     assert written["purpose"] == "account" and written["catalog_key"] == "google"
@@ -187,7 +203,7 @@ async def test_an_impersonating_administrator_cannot_connect_as_the_member(
 @pytest.mark.parametrize("lost_grant", [False, True])
 @pytest.mark.parametrize("for_organization", [False, True])
 async def test_abandoned_account_consent_can_restart_after_its_master_key_is_removed(
-    ctx: AuthContext,
+    ctx: Principal,
     repo: MagicMock,
     client: GoogleOAuthAppSecret,
     monkeypatch: pytest.MonkeyPatch,
@@ -209,14 +225,12 @@ async def test_abandoned_account_consent_can_restart_after_its_master_key_is_rem
     repo.get_pending_account.return_value = pending
     repo.get_by_id_for_update = AsyncMock(return_value=pending)
     monkeypatch.setattr(settings, "VAULT_MASTER_KEYS", {2: "replacement-test-master-key"})
-
     url = await McpConnectionService(AsyncMock()).account_start(
         ctx,
         for_organization=for_organization,
         browser_nonce=NONCE,
         connection_id=pending.id if lost_grant else None,
     )
-
     assert url.startswith(google_oauth.AUTHORIZE_ENDPOINT)
     written = repo.update.await_args.kwargs["update_data"]
     assert written["secret_key_version"] == 2
@@ -239,15 +253,10 @@ async def test_abandoned_account_consent_can_restart_after_its_master_key_is_rem
     repo.create_org_scoped.assert_not_awaited()
 
 
-# -- the callback names the account ------------------------------------------
-
-
 async def test_a_new_account_is_named_by_its_address(repo, monkeypatch):
     monkeypatch.setattr(google_oauth, "account_email", AsyncMock(return_value="ana@acme.com"))
     account = _account()
-
     named = await McpConnectionService(AsyncMock())._name_account(account, "AT")
-
     update = repo.update.await_args.kwargs["update_data"]
     assert update == {
         "account_source_organization_id": SOURCE_ORG,
@@ -273,9 +282,7 @@ async def test_a_re_consent_folds_into_the_grant_the_address_already_has(repo, m
     fresh = _account(user_id=owner, granted_scopes=[google_oauth.DRIVE])
     fresh.oauth_payload = _sealed(fresh, _payload(refresh_token="NEW"))
     repo.list_accounts = AsyncMock(return_value=[earlier, fresh])
-
     kept = await McpConnectionService(AsyncMock())._name_account(fresh, "AT")
-
     assert kept is earlier
     update = repo.update.await_args.kwargs["update_data"]
     assert update["granted_scopes"] == [google_oauth.DRIVE] and update["last_status"] == "ok"
@@ -293,10 +300,8 @@ async def test_an_unreadable_new_grant_leaves_the_earlier_one_as_it_was(repo, mo
     )
     fresh = _account(user_id=None, scope="org", organization_id=org, oauth_payload="garbage")
     repo.list_accounts = AsyncMock(return_value=[earlier, fresh])
-
     with pytest.raises(service_module.OAuthError, match="cannot be read"):
         await McpConnectionService(AsyncMock())._name_account(fresh, "AT")
-
     repo.update.assert_not_awaited()
     assert repo.list_accounts.await_args.kwargs["organization_id"] == org
 
@@ -326,11 +331,9 @@ async def test_the_shared_callback_names_an_account_rather_than_probing_it(
     monkeypatch.setattr(McpConnectionService, "_name_account", name)
     probe = AsyncMock()
     monkeypatch.setattr(McpConnectionService, "_probe", probe)
-
     await McpConnectionService(AsyncMock()).oauth_callback(
         state="state", code="code", browser_nonce=NONCE, acting_user_id=INITIATOR
     )
-
     name.assert_awaited_once()
     assert name.await_args.args[1] == "AT"
     probe.assert_not_called()
@@ -353,9 +356,6 @@ async def test_the_shared_callback_names_an_account_rather_than_probing_it(
             IntegrationService.check_operation_scopes(pending, product, operation)
 
 
-# -- listing, disconnecting, and what a run gets ------------------------------
-
-
 @pytest.mark.parametrize("for_organization", [False, True])
 async def test_the_owner_lists_their_accounts_and_nobody_elses(ctx, repo, for_organization):
     await McpConnectionService(AsyncMock()).list_accounts(ctx, for_organization=for_organization)
@@ -370,13 +370,11 @@ async def test_an_account_is_disconnected_only_by_its_owner(ctx, repo):
     service = McpConnectionService(AsyncMock())
     mine = _account(user_id=ctx.subject_id)
     orgs = _account(user_id=None, scope="org", organization_id=ctx.organization_id)
-
     repo.get_account = AsyncMock(return_value=mine)
     await service.delete_account(ctx, mine.id, for_organization=False)
     repo.get_account = AsyncMock(return_value=orgs)
     await service.delete_account(ctx, orgs.id, for_organization=True)
     assert repo.delete.await_count == 2
-
     for account, for_organization in [
         (_account(), False),
         (mine, True),
@@ -391,11 +389,9 @@ async def test_an_account_is_disconnected_only_by_its_owner(ctx, repo):
 async def test_a_run_is_handed_the_refresh_token_and_its_client():
     account = _account(label="ana@acme.com", granted_scopes=[google_oauth.DRIVE])
     account.oauth_payload = _sealed(account, _payload())
-
     grant = await McpConnectionService(AsyncMock()).account_grant(
         account, organization_id=SOURCE_ORG
     )
-
     assert grant is not None and grant.email == "ana@acme.com"
     assert grant.client_id == "org-client" and grant.refresh_token.get_secret_value() == "RT"
     assert grant.scopes == frozenset({google_oauth.DRIVE})
@@ -414,9 +410,6 @@ async def test_a_grant_without_a_refresh_token_cannot_be_mounted():
         await McpConnectionService(AsyncMock()).account_grant(account, organization_id=SOURCE_ORG)
         is None
     )
-
-
-# -- the address, from Google ---------------------------------------------------
 
 
 def _google(handler) -> None:
@@ -458,6 +451,7 @@ async def test_the_address_is_read_from_googles_userinfo(monkeypatch, response, 
 
 
 async def test_an_unreachable_google_has_no_address(monkeypatch):
+
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
@@ -482,7 +476,6 @@ async def test_account_subject_uses_the_authenticated_provider_profile(
         return httpx.Response(200, json={"id": subject})
 
     monkeypatch.setattr(adapter.httpx, "AsyncClient", _google(handler))
-
     assert await adapter.account_subject("AT") == subject
 
 
@@ -609,7 +602,19 @@ async def test_org_consent_rechecks_current_authority_before_exchanging_a_code(
     )
     repo.get_by_oauth_state = AsyncMock(return_value=pending)
     context = (
-        None if role is None else AuthContext(user_id=INITIATOR, organization_id=org, role=role)
+        None
+        if role is None
+        else Principal(
+            user_id=INITIATOR,
+            organization_id=org,
+            active_member_role=role,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
     )
     authority = AsyncMock(return_value=context)
     monkeypatch.setattr(PrincipalService, "for_continuation", authority)
@@ -657,7 +662,6 @@ async def test_reconsent_without_a_new_refresh_token_preserves_only_a_readable_o
         fresh, _payload(provider=provider, access_token="NEW-AT", refresh_token=None)
     )
     repo.list_accounts.return_value = [earlier, fresh]
-
     assert await McpConnectionService(AsyncMock())._name_account(fresh, "NEW-AT") is earlier
     update = repo.update.await_args.kwargs["update_data"]
     recovered = McpOAuthPayload.model_validate_json(
@@ -693,10 +697,8 @@ async def test_duplicate_account_cannot_replace_the_existing_credential_source(
         fresh, _payload(bridge_url=None if old_managed else bridge_url, refresh_token="new-refresh")
     )
     repo.list_accounts.return_value = [earlier, fresh]
-
     with pytest.raises(service_module.OAuthError, match="original credential source"):
         await McpConnectionService(AsyncMock())._name_account(fresh, "AT")
-
     repo.update.assert_not_awaited()
     assert repo.delete.await_args.kwargs["db_connection"] is fresh
 
@@ -743,10 +745,8 @@ async def test_duplicate_account_keeps_its_grant_without_proof_of_token_continui
         ),
     )
     repo.list_accounts.return_value = [earlier, fresh]
-
     with pytest.raises(service_module.OAuthError, match="did not grant offline access"):
         await McpConnectionService(AsyncMock())._name_account(fresh, "replacement-access")
-
     repo.update.assert_not_awaited()
     assert repo.delete.await_args.kwargs["db_connection"] is fresh
     assert subject.await_count == {"subject": 2, "unknown": 1}.get(mismatch, 0)
@@ -760,7 +760,6 @@ async def test_callback_rechecks_that_consent_is_pending_after_obtaining_the_own
     pending.oauth_pending_payload = _sealed(pending, _payload(access_token=None))
     completed = _account(oauth_state="state", oauth_pending_payload=None)
     repo.get_by_oauth_state = AsyncMock(side_effect=[pending, None if removed else completed])
-
     with pytest.raises(NotFoundError, match="already completed"):
         await McpConnectionService(AsyncMock()).oauth_callback(
             state="state", code="code", browser_nonce=NONCE, acting_user_id=INITIATOR
@@ -883,7 +882,6 @@ async def test_native_consent_matches_the_setup_scopes_and_provider_client(
     )
     assert query["redirect_uri"] == [info.redirect_uri]
     fields = native_repo.create.await_args.kwargs
-    # A newly staged grant is created with its pending payload in one write.
     pending = _account(
         user_id=ctx.subject_id,
         catalog_key=provider,
@@ -1013,7 +1011,9 @@ async def test_application_accounts_revalidate_the_source_credential_before_mint
         connection_id=target.id if reconnect else None,
     )
     if reconnect:
-        assert row.id == target.id and row.name == "stable-account-name" and row.poll_cursor is None
+        assert (
+            row.id == target.id and row.name == "stable-account-name" and (row.poll_cursor is None)
+        )
         native_repo.create.assert_not_awaited()
         native_repo.create_org_scoped.assert_not_awaited()
     assert row.auth_type == "application" and row.account_email == subject
@@ -1200,7 +1200,6 @@ async def test_native_trigger_connection_cannot_cross_owners_or_providers(ctx, n
 async def test_native_and_legacy_trigger_accounts_resolve_their_own_authority(
     ctx, native_repo, scope, monkeypatch
 ):
-
     row = _account(
         granted_scopes=["https://www.googleapis.com/auth/gmail.readonly"],
         user_id=ctx.user_id,
@@ -1218,10 +1217,10 @@ async def test_native_and_legacy_trigger_accounts_resolve_their_own_authority(
     )
     service = McpConnectionService(AsyncMock())
     if scope == "portal":
-        row.purpose, row.portal_key = "portal", "google"
+        row.purpose, row.portal_key = ("portal", "google")
         service.get_org_portal_connection = AsyncMock(return_value=row)
     elif scope == "org":
-        row.scope, row.organization_id = "org", ctx.organization_id
+        row.scope, row.organization_id = ("org", ctx.organization_id)
         native_repo.get_account = AsyncMock(return_value=row)
     native_repo.get_by_id = AsyncMock(return_value=row)
     assert await service.get_polled_connection(ctx, row.id, portal_key="google") is row
@@ -1491,7 +1490,17 @@ async def test_viewing_an_application_credential_cannot_authorize_an_arbitrary_s
     from app.db.models.organization_secret import OrganizationSecret
     from app.services import organization_secret as secrets_module
 
-    member = AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role="member")
+    member = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     credential = OrganizationSecret(
         id=SOURCE_SECRET,
         organization_id=ctx.organization_id,
@@ -1607,7 +1616,7 @@ async def test_a_native_trigger_account_requires_current_credentials_and_product
 
 @pytest.mark.parametrize("owner", ["organization", "personal", "foreign", "missing"])
 async def test_org_account_reference_rejects_other_owners(
-    ctx: AuthContext, native_repo: MagicMock, owner: str
+    ctx: Principal, native_repo: MagicMock, owner: str
 ) -> None:
     account = McpConnection(
         id=uuid4(),
@@ -1899,11 +1908,11 @@ async def test_reconnecting_direct_accounts_keeps_the_id_and_name_and_invalidate
             service.integration_odoo_credential(saved, organization_id=ctx.organization_id)
             == credential
         )
-    assert saved is row and saved.name == "stable-alias" and saved.poll_cursor is None
+    assert saved is row and saved.name == "stable-alias" and (saved.poll_cursor is None)
     assert (
         saved.authorization_generation != generation
         and saved.last_status == "ok"
-        and saved.last_error is None
+        and (saved.last_error is None)
     )
     native_repo.create.assert_not_awaited()
     native_repo.create_org_scoped.assert_not_awaited()
@@ -1980,7 +1989,17 @@ async def test_reconnect_refuses_foreign_accounts_and_method_changes_before_open
 async def test_oauth_reconnect_preserves_the_selected_row_and_checks_identity_collisions_before_replacing_it(
     ctx, native_repo, client, monkeypatch, siblings, for_organization
 ):
-    caller = AuthContext(user_id=INITIATOR, organization_id=SOURCE_ORG, role="owner")
+    caller = Principal(
+        user_id=INITIATOR,
+        organization_id=SOURCE_ORG,
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     row = _account(
         user_id=None if for_organization else INITIATOR,
         organization_id=SOURCE_ORG if for_organization else None,
@@ -2045,7 +2064,7 @@ async def test_oauth_reconnect_preserves_the_selected_row_and_checks_identity_co
         assert (
             saved is row
             and saved.name == "stable-alias"
-            and saved.account_email == "new@example.com"
+            and (saved.account_email == "new@example.com")
         )
         assert saved.poll_cursor is None and saved.authorization_generation != old_generation
         assert not service.integration_writes_enabled(saved)
@@ -2089,18 +2108,16 @@ async def test_oauth_reconnect_without_offline_access_keeps_the_existing_grant(
         AsyncMock(
             return_value=token_type(
                 access_token="new-access", refresh_token=None, expires_in=3600, granted_scopes=[]
-            ),
+            )
         ),
     )
     monkeypatch.setattr(
         provider_adapter, "account_email", AsyncMock(return_value="replacement@example.com")
     )
-
     with pytest.raises(service_module.OAuthError, match="did not grant offline access"):
         await McpConnectionService(AsyncMock()).oauth_callback(
             state="reconnect", code="code", browser_nonce=NONCE, acting_user_id=INITIATOR
         )
-
     assert row.oauth_payload == previous_grant
     assert row.account_email == "previous@example.com"
     assert row.authorization_generation == previous_generation
@@ -2203,7 +2220,17 @@ async def test_new_oauth_consent_cannot_replace_a_non_oauth_identity(
 async def test_setup_reports_only_current_organization_client_readiness(
     monkeypatch, ctx, count, status
 ):
-    member = AuthContext(user_id=ctx.user_id, organization_id=ctx.organization_id, role="member")
+    member = Principal(
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     lookup = AsyncMock(return_value=[MagicMock() for _ in range(count)])
     monkeypatch.setattr(service_module.organization_secret_repo, "list_org_visible_by_kind", lookup)
     db = AsyncMock()

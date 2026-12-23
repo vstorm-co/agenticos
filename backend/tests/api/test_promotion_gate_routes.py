@@ -17,7 +17,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import PromotionBlockedError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.eval_suite import EvalSuiteResultRead, EvalSuiteThreshold
 from app.schemas.promotion_gate import (
@@ -26,6 +26,8 @@ from app.schemas.promotion_gate import (
     PromotionGateRunRead,
     PromotionGuardRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -96,8 +98,16 @@ def environments() -> MagicMock:
 def client(
     mock_redis: MagicMock, gate: MagicMock, environments: MagicMock
 ) -> Iterator[AsyncClient]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis

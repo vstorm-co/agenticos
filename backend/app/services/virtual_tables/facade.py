@@ -10,7 +10,7 @@ class VirtualTableService(TableOperations, RecordOperations, MediaOperations):
     """Tables, schemas and records for the caller's organization.
 
     The console, agent tools, workflow nodes and the public API all call this class
-    with an `AuthContext`; none of them reaches the repository. The organization is
+    with an `Principal`; none of them reaches the repository. The organization is
     always read from the context, never from an argument, so there is nowhere to
     ask for another tenant's table.
 

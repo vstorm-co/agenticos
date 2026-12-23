@@ -2,10 +2,10 @@
 
 from collections.abc import Collection, Sequence
 from datetime import date, datetime
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +26,6 @@ from app.db.models.workflow_run import (
     WorkflowRun,
     WorkflowRunStatus,
 )
-from app.repositories import workflow as workflow_repo
 
 OutcomeLevel = Literal["total", "step", "workflow"]
 
@@ -318,25 +317,22 @@ class OutcomeDay(NamedTuple):
     count: int
 
 
-async def outcome_figures(
-    db: AsyncSession,
+def outcome_figures_select(
     *,
     organization_id: UUID,
     since: datetime,
     until: datetime | None,
     level: OutcomeLevel,
     workflow_id: UUID | None = None,
-    visible_to_user_id: UUID | None = None,
-    shared_ids: list[UUID] | None = None,
-) -> list[OutcomeFigures]:
-    """What the requests of real runs created in `[since, until)` came to, per `level`.
+) -> Select[Any]:
+    """Product-only approval outcome aggregates for `[since, until)`.
 
     One row for the whole selection at `total`, one per approval step at `step`
     (keyed by the step's `node_instance_id`) and one per workflow at `workflow`.
-    `workflow_id` narrows to one workflow; `visible_to_user_id` narrows to the
-    workflows `workflow_repo.visible_to` lets that user see, given `shared_ids`
-    (omit it to see them all). Quantiles cannot be summed across rows, so each
-    level is its own aggregate query.
+    Always joins `Workflow` so
+    `AuthorizationService.filter_query(principal, Action.WORKFLOWS_VIEW, q)` can
+    AND workflow reach. `workflow_id` narrows to one workflow. Quantiles cannot
+    be summed across rows, so each level is its own aggregate query.
     """
     approval = WorkflowApproval
     approved = WorkflowApprovalStatus.APPROVED.value
@@ -377,6 +373,10 @@ async def outcome_figures(
         select(*figures)
         .select_from(approval)
         .join(WorkflowRun, WorkflowRun.id == approval.workflow_run_id)
+        .join(
+            Workflow,
+            (Workflow.id == approval.workflow_id) & (Workflow.organization_id == organization_id),
+        )
         .where(
             approval.organization_id == organization_id,
             WorkflowRun.organization_id == organization_id,
@@ -388,35 +388,55 @@ async def outcome_figures(
         query = query.where(approval.created_at < until)
     if workflow_id is not None:
         query = query.where(approval.workflow_id == workflow_id)
-    if visible_to_user_id is not None:
-        visible = select(Workflow.id).where(
-            Workflow.organization_id == organization_id,
-            workflow_repo.visible_to(user_id=visible_to_user_id, shared_ids=shared_ids or []),
-        )
-        query = query.where(approval.workflow_id.in_(visible))
     if level == "total":
-        rows = (await db.execute(query)).all()
+        return cast(Select[Any], query)
+    if level == "step":
+        return (
+            query.add_columns(NodeRun.node_instance_id)
+            .join(NodeRun, NodeRun.id == approval.node_run_id)
+            .group_by(NodeRun.node_instance_id)
+        )
+    return query.add_columns(approval.workflow_id, Workflow.name).group_by(
+        approval.workflow_id, Workflow.name
+    )
+
+
+async def fetch_outcome_figures(
+    db: AsyncSession, query: Select[Any], *, level: OutcomeLevel
+) -> list[OutcomeFigures]:
+    """Map an outcome-figures `Select` (after any authz filter) to typed rows."""
+    rows = [cast(tuple[Any, ...], tuple(row)) for row in (await db.execute(query)).all()]
+    if level == "total":
         return [OutcomeFigures(None, None, None, *row) for row in rows]
     if level == "step":
-        query = query.add_columns(NodeRun.node_instance_id).join(
-            NodeRun, NodeRun.id == approval.node_run_id
-        )
-        query = query.group_by(NodeRun.node_instance_id)
-        return [
-            OutcomeFigures(None, None, row[-1], *row[:-1])
-            for row in (await db.execute(query)).all()
-        ]
-    query = (
-        query.add_columns(approval.workflow_id, Workflow.name)
-        .join(
-            Workflow,
-            (Workflow.id == approval.workflow_id) & (Workflow.organization_id == organization_id),
-        )
-        .group_by(approval.workflow_id, Workflow.name)
+        return [OutcomeFigures(None, None, row[-1], *row[:-1]) for row in rows]
+    return [OutcomeFigures(row[-2], row[-1], None, *row[:-2]) for row in rows]
+
+
+async def outcome_figures(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    since: datetime,
+    until: datetime | None,
+    level: OutcomeLevel,
+    workflow_id: UUID | None = None,
+) -> list[OutcomeFigures]:
+    """Approval outcome aggregates by product filters only (no view reach).
+
+    Pair cross-workflow reads with `filter_query` on `outcome_figures_select`.
+    """
+    return await fetch_outcome_figures(
+        db,
+        outcome_figures_select(
+            organization_id=organization_id,
+            since=since,
+            until=until,
+            level=level,
+            workflow_id=workflow_id,
+        ),
+        level=level,
     )
-    return [
-        OutcomeFigures(row[-2], row[-1], None, *row[:-2]) for row in (await db.execute(query)).all()
-    ]
 
 
 async def outcome_days(

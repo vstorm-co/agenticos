@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.conversation import Message
 from app.db.models.credential import ModelProfile
 from app.schemas.agent import AgentRunRequest
@@ -25,6 +25,7 @@ from app.schemas.api_key import ApiKeyCreate
 from app.services.agent_registry import AgentRegistryService
 from app.services.api_key import ApiKeyService
 from app.services.api_runs import ApiRunService
+from app.services.authz.types import Credential, Execution, Principal
 from tests.integration._keys import provider_key
 from tests.integration.workflow_run_support import run_next_job, seed_member
 
@@ -36,7 +37,17 @@ async def test_webhook_correction_is_used_once(
     db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, another_step: bool
 ) -> None:
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     profile = ModelProfile(
         organization_id=org.id,
         label="Default",

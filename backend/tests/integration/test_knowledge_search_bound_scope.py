@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.capabilities.knowledge import _search
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.knowledge_gap import KnowledgeSearch
 from app.db.models.organization import Organization, OrganizationMember
@@ -31,6 +31,7 @@ from app.db.models.workflow_run import WorkflowRunStatus
 from app.repositories import knowledge_base_repo
 from app.repositories.knowledge_gap import DraftingRow
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.rag.config import RAGSettings
 from app.services.rag.models import Document, DocumentMetadata, DocumentPage, DocumentPageChunk
@@ -186,8 +187,16 @@ async def test_the_name_alone_resolves_to_the_sibling(world: World) -> None:
 async def test_a_gap_draft_searches_only_its_topic_s_base(
     world: World, engine: AsyncEngine
 ) -> None:
-    ctx = AuthContext(
-        user_id=world.member.id, organization_id=world.org.id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        user_id=world.member.id,
+        organization_id=world.org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     material = [
         DraftingRow(
@@ -310,8 +319,16 @@ async def test_an_agent_reads_every_same_named_base_it_is_bound_to(
     world: World, engine: AsyncEngine, knowledge_enabled: bool
 ) -> None:
     """Knowledge searches every selected base only while the capability is on."""
-    ctx = AuthContext(
-        user_id=world.member.id, organization_id=world.org.id, role=OrgRoleName.MEMBER
+    ctx = Principal(
+        user_id=world.member.id,
+        organization_id=world.org.id,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     async with async_sessionmaker(engine, expire_on_commit=False)() as db:
         bound = await AgentRunnerService(db)._bound_collections(

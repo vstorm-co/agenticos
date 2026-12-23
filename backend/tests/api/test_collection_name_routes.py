@@ -23,13 +23,15 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
 from app.db.vector_tables import MAX_COLLECTION_NAME_LENGTH
 from app.main import app
 from app.repositories import knowledge_base_repo
 from app.repositories.rag_document import DeletedDocuments
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -57,11 +59,16 @@ def caller() -> None:
     permission keeps that out of the way: a 400 here is a statement about the
     name.
     """
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=_CALLER,
         organization_id=_ORGANIZATION,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

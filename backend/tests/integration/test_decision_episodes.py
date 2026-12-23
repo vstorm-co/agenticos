@@ -9,12 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.memory_keys import person_owner_key, room_owner_key
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.dataset import DatasetCreate
 from app.schemas.decision_episode import DecisionEpisode, ImproveCaseReview
 from app.schemas.memory import MemoryClaimCorrect
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.memory import MemoryService, claims
 from tests.integration.workflow_run_support import seed_member
@@ -29,7 +30,17 @@ async def seed(db: AsyncSession):
     )
     db.add(agent)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return user, org, agent, ctx
 
 
@@ -119,7 +130,17 @@ async def test_improve_adds_only_human_reviewed_case_fields_and_refuses_foreign_
     other, other_org = await seed_member(db)
     with pytest.raises(NotFoundError):
         await service.improve_case(
-            AuthContext(user_id=other.id, organization_id=other_org.id, role="owner"),
+            Principal(
+                user_id=other.id,
+                organization_id=other_org.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             result.claim.id,
             review,
         )
@@ -234,7 +255,17 @@ async def test_an_improve_case_is_anonymised_when_its_person_is_erased(db: Async
     )
     db.add(run)
     await db.flush()
-    curator_ctx = AuthContext(user_id=curator.id, organization_id=org.id, role="owner")
+    curator_ctx = Principal(
+        user_id=curator.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     dataset = await DatasetService(db).create(curator_ctx, DatasetCreate(name="Decisions"))
     result = await claims.remember(
         db,

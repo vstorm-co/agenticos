@@ -1,5 +1,4 @@
 """`agent.run`'s handler around a stubbed runner: parking, resuming, and every ending.
-
 The real runner, model and database are `tests/integration/test_workflow_agent_node.py`'s;
 what these pin is what the handler makes of each way an agent run can end, which a
 real model would need an approval-gated tool or a spent budget to reach.
@@ -19,16 +18,16 @@ from pydantic_ai.exceptions import UnexpectedModelBehavior
 
 from app.agents.failures import OUTPUT_RETRIES
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
 from app.repositories import conversation as conversation_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, Waiting
 from app.workflows.nodes.agent_run import AgentRunConfig, AgentRunInput
 from app.workflows.nodes.agent_run import _handler as agent_node
 
 pytestmark = pytest.mark.anyio
-
 _AGENT = {"agent_id": str(uuid.uuid4()), "version_id": str(uuid.uuid4())}
 
 
@@ -50,7 +49,17 @@ def _dispatch(resumed: uuid.UUID | None = None) -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=resumed,
     )
 
@@ -84,16 +93,14 @@ async def _call(config: dict[str, Any] | None = None, *, resumed: uuid.UUID | No
             AgentRunConfig.model_validate({"agent": _AGENT, **(config or {})}),
             AgentRunInput(prompt="Score this lead"),
         )
-    return result, scope
+    return (result, scope)
 
 
 @pytest.mark.security
 async def test_an_approval_parks_the_node_on_the_agent_run(runner):
     parked = _run(RunStatus.AWAITING_APPROVAL, cost="0.01")
     runner.execute.return_value = ("", parked)
-
     result, scope = await _call()
-
     assert isinstance(result, Waiting) and result.reason == "approval"
     assert scope.waiting_agent_run_id == parked.id
     assert scope.cost == Decimal("0.01")
@@ -102,13 +109,10 @@ async def test_an_approval_parks_the_node_on_the_agent_run(runner):
 async def test_a_question_parks_the_node_and_enables_the_existing_question_tool(runner):
     parked = _run(RunStatus.AWAITING_ANSWER, cost="0.01")
     runner.execute.return_value = ("", parked)
-
     result, scope = await _call()
-
     assert isinstance(result, Waiting) and result.reason == "question"
     assert scope.waiting_agent_run_id == parked.id
     assert runner.execute.await_args.kwargs["parks_questions"] is True
-    # The person the question is put to is told the workflow waits on them (#3938).
     assert runner.notify_question.await_args.args[1] is parked
 
 
@@ -117,7 +121,6 @@ async def test_an_approval_or_an_answer_tells_nobody_about_a_question(runner):
     await _call()
     runner.execute.return_value = ("Hot lead", _run(RunStatus.COMPLETED))
     await _call()
-
     runner.notify_question.assert_not_awaited()
 
 
@@ -125,9 +128,7 @@ async def test_a_resumed_run_that_asks_again_tells_again(runner, monkeypatch):
     monkeypatch.setattr(agent_node, "_cost_so_far", AsyncMock(return_value=Decimal(0)))
     parked = _run(RunStatus.AWAITING_ANSWER)
     runner.resume.return_value = SimpleNamespace(output="", run=parked, structured=None)
-
     result, _scope = await _call(resumed=uuid.uuid4())
-
     assert isinstance(result, Waiting) and result.reason == "question"
     assert runner.notify_question.await_args.args[1] is parked
 
@@ -148,9 +149,7 @@ async def test_a_wake_collects_a_terminal_child_without_replaying_it(runner, mon
     )
     monkeypatch.setattr(agent_node, "_cost_so_far", AsyncMock(return_value=Decimal("0.01")))
     monkeypatch.setattr(agent_node.agent_run_repo, "get_run", AsyncMock(return_value=child))
-
     result, _ = await _call(resumed=uuid.uuid4())
-
     runner.execute.assert_not_awaited()
     if status is RunStatus.COMPLETED:
         assert isinstance(result, Uncertain)
@@ -167,9 +166,7 @@ async def test_a_wake_continues_the_same_run_and_books_only_what_it_added(runner
         output="Approved and sent.", run=finished, structured=None
     )
     monkeypatch.setattr(agent_node, "_cost_so_far", AsyncMock(return_value=Decimal("0.01")))
-
     result, scope = await _call(resumed=parked_id)
-
     runner.execute.assert_not_awaited()
     assert runner.resume.await_args.args[1] == parked_id
     assert isinstance(result, Completed) and result.output.text == "Approved and sent."
@@ -182,12 +179,10 @@ async def test_the_agent_step_passes_the_public_origin_on(runner, public_origin)
     """The step runs as the workflow's principal either way, so only the
     dispatch knows whether an outsider supplied the input."""
     runner.execute.return_value = ("ok", _run(RunStatus.COMPLETED))
-
     with context.dispatching_as(dataclasses.replace(_dispatch(), public_origin=public_origin)):
         await agent_node.handle(
             AgentRunConfig.model_validate({"agent": _AGENT}), AgentRunInput(prompt="Score it")
         )
-
     assert runner.execute.await_args.kwargs["public_origin"] is public_origin
 
 
@@ -201,34 +196,26 @@ async def test_the_agent_step_passes_the_public_origin_on(runner, public_origin)
 )
 async def test_an_agent_run_that_did_not_finish_fails_the_node(runner, status, code):
     runner.execute.return_value = ("", _run(status, error="stopped"))
-
     result, _scope = await _call()
-
     assert isinstance(result, Failed) and result.error.code == code
 
 
 async def test_a_partial_price_is_reported_as_a_floor(runner):
     runner.execute.return_value = ("ok", _run(RunStatus.COMPLETED, partial=True))
-
     _result, scope = await _call()
-
     assert scope.cost_is_partial is True
 
 
 async def test_a_refusal_the_runner_explains_is_passed_through(runner):
     runner.execute.side_effect = NotFoundError(message="Agent not found", details={"agent_id": "x"})
-
     result, _scope = await _call()
-
     assert isinstance(result, Failed)
     assert (result.error.code, result.error.message) == ("NOT_FOUND", "Agent not found")
 
 
 async def test_an_unexpected_error_says_nothing_of_the_provider(runner):
     runner.execute.side_effect = RuntimeError("POST https://api.example/v1?key=sk-live")
-
     result, _scope = await _call()
-
     assert isinstance(result, Failed) and result.error.code == "AGENT_RUN_FAILED"
     assert "sk-live" not in result.error.model_dump_json()
     assert "(RuntimeError)" in result.error.message
@@ -239,13 +226,11 @@ async def test_an_answer_that_never_took_its_shape_says_so(runner):
     runner.execute.side_effect = UnexpectedModelBehavior(
         f"Exceeded maximum output retries ({OUTPUT_RETRIES})"
     )
-
     result, _scope = await _call()
-
     assert isinstance(result, Failed) and result.error.code == "AGENT_RUN_FAILED"
-    assert result.error.message == (
-        f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} "
-        "retries. The run stopped without an answer."
+    assert (
+        result.error.message
+        == f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} retries. The run stopped without an answer."
     )
 
 
@@ -272,12 +257,10 @@ async def test_the_step_asks_for_its_schema_and_hands_on_the_agents_object(runne
     async def execute(*_args, structured, **kwargs):
         assert kwargs["output_schema"] == schema
         structured.append({"score": 87})
-        return '```json\n{"score": 87}\n```', _run(RunStatus.COMPLETED)
+        return ('```json\n{"score": 87}\n```', _run(RunStatus.COMPLETED))
 
     runner.execute.side_effect = execute
-
     result, _scope = await _call(config={"structured_output_schema": schema})
-
     assert isinstance(result, Completed) and result.output.structured == {"score": 87}
 
 
@@ -285,12 +268,10 @@ async def test_an_agent_with_its_own_answer_format_hands_its_object_on(runner):
     async def execute(*_args, structured, **kwargs):
         assert kwargs["output_schema"] is None
         structured.append({"tier": "warm"})
-        return "", _run(RunStatus.COMPLETED)
+        return ("", _run(RunStatus.COMPLETED))
 
     runner.execute.side_effect = execute
-
     result, _scope = await _call()
-
     assert isinstance(result, Completed) and result.output.structured == {"tier": "warm"}
 
 
@@ -300,13 +281,21 @@ async def test_an_unreachable_agent_is_a_problem_on_its_field(monkeypatch):
         side_effect=NotFoundError(message="Agent version not found")
     )
     monkeypatch.setattr(agent_node, "AgentRegistryService", lambda _db: registry)
-
     problems = await agent_node.check_resources(
         MagicMock(),
-        AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner"),
+        Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         AgentRunConfig.model_validate({"agent": _AGENT}),
     )
-
     assert problems == [("agent", "Agent version not found")]
 
 
@@ -317,14 +306,11 @@ async def test_an_object_that_breaks_the_steps_schema_fails_before_the_next_step
 
     async def execute(*_args, structured, **_kwargs):
         structured.append({"score": "high"})
-        return "", _run(RunStatus.COMPLETED)
+        return ("", _run(RunStatus.COMPLETED))
 
     runner.execute.side_effect = execute
-
     result, _scope = await _call(config={"structured_output_schema": schema})
-
     assert isinstance(result, Failed) and result.error.code == "STRUCTURED_OUTPUT_MISMATCH"
-    # Where and which rule, never the value: the value is the agent's answer.
     assert result.error.details == {"path": "score", "rule": "type"}
 
 
@@ -342,18 +328,16 @@ def test_a_step_names_one_agent_never_none_or_both():
 async def test_an_agent_configured_here_runs_the_version_of_its_spec(runner, monkeypatch):
     """The step's own agent: its spec is published (or reused) by the service, and
     the run is the runner's like any other, with the step's ceiling on it."""
-    agent_id, version_id = uuid.uuid4(), uuid.uuid4()
+    agent_id, version_id = (uuid.uuid4(), uuid.uuid4())
     service = MagicMock(version_for=AsyncMock(return_value=(agent_id, version_id)))
     monkeypatch.setattr(agent_node, "WorkflowAgentService", lambda _db: service)
     runner.execute.return_value = ("8", _run(RunStatus.COMPLETED))
     dispatch = dataclasses.replace(_dispatch(), workflow_id=uuid.uuid4())
-
     with context.dispatching_as(dispatch):
         result = await agent_node.handle(
             AgentRunConfig.model_validate({"inline": _SPEC, "max_cost_usd": 0.25}),
             AgentRunInput(prompt="Score this lead"),
         )
-
     assert isinstance(result, Completed)
     kwargs = service.version_for.await_args.kwargs
     assert (kwargs["workflow_id"], kwargs["node_id"]) == (
@@ -368,9 +352,7 @@ async def test_an_agent_configured_here_runs_the_version_of_its_spec(runner, mon
 
 async def test_a_catalog_agent_carries_no_ceiling_unless_the_step_sets_one(runner):
     runner.execute.return_value = ("ok", _run(RunStatus.COMPLETED))
-
     await _call()
-
     assert runner.execute.await_args.kwargs["run_limit_usd"] is None
 
 
@@ -379,7 +361,6 @@ async def test_an_agent_configured_here_runs_only_inside_its_workflow(runner):
         result = await agent_node.handle(
             AgentRunConfig.model_validate({"inline": _SPEC}), AgentRunInput(prompt="x")
         )
-
     assert isinstance(result, Failed)
     assert result.error.code == "AGENT_NOT_CONFIGURED"
     runner.execute.assert_not_awaited()
@@ -392,12 +373,10 @@ async def test_a_spec_the_principal_cannot_publish_fails_the_step(runner, monkey
     service = MagicMock(version_for=AsyncMock(side_effect=refusal))
     monkeypatch.setattr(agent_node, "WorkflowAgentService", lambda _db: service)
     dispatch = dataclasses.replace(_dispatch(), workflow_id=uuid.uuid4())
-
     with context.dispatching_as(dispatch):
         result = await agent_node.handle(
             AgentRunConfig.model_validate({"inline": _SPEC}), AgentRunInput(prompt="x")
         )
-
     assert isinstance(result, Failed)
     runner.execute.assert_not_awaited()
 
@@ -406,9 +385,7 @@ async def test_publishing_checks_a_spec_configured_here_as_an_agent_publish_woul
     service = MagicMock(problems=AsyncMock(return_value=["No model selected"]))
     monkeypatch.setattr(agent_node, "WorkflowAgentService", lambda _db: service)
     config = AgentRunConfig.model_validate({"inline": _SPEC})
-
     problems = await agent_node.check_resources(MagicMock(), _dispatch().auth, config)
-
     assert problems == [("inline", "No model selected")]
 
 
@@ -475,10 +452,10 @@ async def test_a_refused_chat_step_marks_only_its_admitted_source_turn(
 
     async def execute(*args, **kwargs):
         await kwargs["on_segment"](SimpleNamespace(run=finished))
-        return "", finished
+        return ("", finished)
 
     runner.execute.side_effect = execute
-    conversation_id, message_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, message_id = (uuid.uuid4(), uuid.uuid4())
     current = dataclasses.replace(
         _dispatch(),
         source_conversation_id=None if source == "api" else conversation_id,
@@ -503,7 +480,7 @@ def test_a_retry_source_comes_only_from_the_admitted_provenance(identity):
     from app.db.models.workflow_run import WorkflowRun
     from app.services.workflow_execution.dispatcher import _chat_source
 
-    conversation_id, message_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, message_id = (uuid.uuid4(), uuid.uuid4())
     run = WorkflowRun(
         input={"conversation_id": str(conversation_id), "source_message_id": str(message_id)},
         reply_conversation_id=None,
@@ -527,7 +504,7 @@ def test_a_retry_source_comes_only_from_the_admitted_provenance(identity):
 async def test_a_sibling_cannot_start_or_resume_after_the_shared_source_is_refused(
     runner, monkeypatch, resumed, late, verdict
 ):
-    read = AsyncMock(side_effect=[False, verdict] if late and not resumed else [verdict])
+    read = AsyncMock(side_effect=[False, verdict] if late and (not resumed) else [verdict])
     monkeypatch.setattr(conversation_repo, "message_refusal", read)
     monkeypatch.setattr(agent_node, "_cost_so_far", AsyncMock(return_value=Decimal(0)))
     attempted = runner.resume if resumed else runner.execute

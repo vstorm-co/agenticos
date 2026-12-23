@@ -9,12 +9,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import mcp_connection_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.mcp_connection import McpConnectionService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -109,7 +110,17 @@ async def test_setting_it_is_audited_and_scoped_to_the_organization(db: AsyncSes
     other, other_user = await _organization(db)
     mine = await _grant(db, org, user)
     theirs = await _grant(db, other, other_user)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = McpConnectionService(db)
 
     updated = await service.set_poll_interval(ctx, connection_id=mine.id, minutes=30)
@@ -143,7 +154,17 @@ async def test_a_grant_that_is_not_a_mailbox_has_no_interval(db: AsyncSession) -
     unknown = await _grant(db, org, user, portal_key="retired")
     calendar = await _grant(db, org, user, portal_key="google_calendar")
     files = await _grant(db, org, user, portal_key="google_drive")
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     for grant in (webhook, unknown, calendar, files):
         with pytest.raises(NotFoundError):

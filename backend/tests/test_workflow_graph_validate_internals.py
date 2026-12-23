@@ -13,8 +13,10 @@ from uuid import uuid4
 import pytest
 from pydantic import BaseModel, ConfigDict
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories import virtual_table_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows import _registry
 from app.workflows._registry import REGISTRY, register
 from app.workflows.contracts.definition import NodeDefinition, Port
@@ -41,8 +43,18 @@ from app.workflows.nodes import _model_step
 pytestmark = pytest.mark.anyio
 
 
-def _owner_ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+def _owner_ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _pos() -> NodePosition:
@@ -58,7 +70,7 @@ def _echo_node(**overrides: object) -> NodeInstance:
         "layout": _pos(),
     }
     defaults.update(overrides)
-    return NodeInstance(**defaults)  # type: ignore[arg-type]
+    return NodeInstance(**defaults)
 
 
 def _edge(source, source_port: str, target, target_port: str) -> Edge:
@@ -181,9 +193,7 @@ def _foreach_def(node_id: str) -> NodeDefinition:
     )
 
 
-def test_nested_scope_ownership_resolves_to_the_innermost_regardless_of_node_order(
-    registered_node,
-):
+def test_nested_scope_ownership_resolves_to_the_innermost_regardless_of_node_order(registered_node):
     """An outer scope's body holds a nested loop's body too, so both
     boundaries list the shared interior node. `node_scope_map` must resolve
     ownership to the inner loop either way, not to whichever of the two
@@ -205,11 +215,7 @@ def test_nested_scope_ownership_resolves_to_the_innermost_regardless_of_node_ord
     )
     inner_body = _echo_node(scope_id=inner.id)
     edges = (_edge(entry.id, "out", outer.id, "in"),)
-
-    for nodes in (
-        (entry, outer, inner, inner_body),
-        (entry, inner, outer, inner_body),
-    ):
+    for nodes in ((entry, outer, inner, inner_body), (entry, inner, outer, inner_body)):
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=nodes, edges=edges)
         derived = derive_scopes(graph)
         owner = node_scope_map(derived)
@@ -241,13 +247,11 @@ async def test_a_table_binding_with_no_named_columns_means_every_live_column(
     assert validated.bindings == (binding,)
 
 
-async def test_an_edge_naming_a_port_the_definition_does_not_declare_is_refused(
-    mock_db_session,
-):
+async def test_an_edge_naming_a_port_the_definition_does_not_declare_is_refused(mock_db_session):
     """An unknown port name is not "unknown shape, skip it" - the edge does
     not connect to anything real, and rule 3 refuses it rather than the
     silent no-op an unresolvable *definition* still gets."""
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "no_such_port", b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -278,7 +282,7 @@ async def test_an_unsure_edge_on_a_classifier_without_a_minimum_is_refused(
     mock_db_session, monkeypatch
 ):
     monkeypatch.setattr(_model_step, "problems", AsyncMock(return_value=[]))
-    a, b = _classifier(), _classifier()
+    a, b = (_classifier(), _classifier())
     edge = _edge(a.id, "unsure", b.id, "in")
     graph = _classified(a, b, edge)
     with pytest.raises(GraphValidationError) as excinfo:
@@ -290,7 +294,7 @@ async def test_an_unsure_edge_on_a_classifier_with_a_minimum_publishes(
     mock_db_session, monkeypatch
 ):
     monkeypatch.setattr(_model_step, "problems", AsyncMock(return_value=[]))
-    a, b = _classifier(min_confidence=0.7), _classifier()
+    a, b = (_classifier(min_confidence=0.7), _classifier())
     edge = _edge(a.id, "unsure", b.id, "in")
     graph = _classified(a, b, edge)
     validated = await validate_graph(mock_db_session, _owner_ctx(), graph)
@@ -300,7 +304,7 @@ async def test_an_unsure_edge_on_a_classifier_with_a_minimum_publishes(
 async def test_an_edge_naming_a_target_port_the_definition_does_not_declare_is_refused(
     mock_db_session,
 ):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "no_such_port")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -309,7 +313,7 @@ async def test_an_edge_naming_a_target_port_the_definition_does_not_declare_is_r
 
 
 async def test_a_binding_naming_a_node_not_in_the_graph_is_refused(mock_db_session):
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     binding = Binding(
         target_node_id=b.id,
@@ -359,9 +363,7 @@ async def test_a_binding_whose_source_node_exists_but_has_no_resolvable_definiti
     a = _echo_node().model_copy(update={"definition_id": "no.such.node"})
     b = _echo_node()
     binding = Binding(
-        target_node_id=b.id,
-        target_field="message",
-        source=NodeOutputRef(node_id=a.id, port="out"),
+        target_node_id=b.id, target_field="message", source=NodeOutputRef(node_id=a.id, port="out")
     )
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), bindings=(binding,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -389,13 +391,11 @@ async def test_an_edge_touching_a_node_whose_own_definition_is_unresolvable_is_r
 
 class _Letter(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     letter: str
 
 
 class _Number(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-
     letter: int
 
 
@@ -593,7 +593,7 @@ async def test_a_binding_crossing_out_of_a_scope_body_is_refused(mock_db_session
 def test_rule_8_reports_no_edge_count():
     """One port feeding several steps is parallel fan-out now: only a second port is refused."""
     a = _echo_node()
-    b, c = _echo_node(), _echo_node()
+    b, c = (_echo_node(), _echo_node())
     graph = WorkflowGraph(
         entry_node_id=a.id,
         nodes=(a, b, c),
@@ -616,7 +616,7 @@ async def test_an_edge_to_a_node_id_that_does_not_exist_is_refused_as_a_dangling
 async def test_a_field_path_stepping_into_a_scalar_field_is_refused(mock_db_session):
     """`echoed` is a `str`; walking a further step past it (`echoed.x`) must
     refuse rather than crash, since a `str` has no `model_fields`."""
-    a, b = _echo_node(), _echo_node()
+    a, b = (_echo_node(), _echo_node())
     edge = _edge(a.id, "out", b.id, "in")
     binding = Binding(
         target_node_id=b.id,
@@ -659,12 +659,10 @@ async def test_a_scope_with_a_cyclic_body_gets_no_dominators_for_its_members(
     loop_node = NodeInstance(
         id=uuid4(), definition_id=loop_def.id, definition_version=1, config={}, layout=_pos()
     )
-    x, y = _echo_node(), _echo_node()
+    x, y = (_echo_node(), _echo_node())
     edges = (
         _edge(entry.id, "out", loop_node.id, "in"),
         _edge(loop_node.id, "body", x.id, "in"),
-        # A cycle entirely within the body, independent of the loop-back to
-        # `loop_node` itself.
         _edge(x.id, "out", y.id, "in"),
         _edge(y.id, "out", x.id, "in"),
     )
@@ -708,7 +706,7 @@ async def test_a_merges_common_dominator_that_is_not_logic_if_is_refused(
     switch_node = NodeInstance(
         id=uuid4(), definition_id=switch.id, definition_version=1, config={}, layout=_pos()
     )
-    branch_a, branch_b = _echo_node(), _echo_node()
+    branch_a, branch_b = (_echo_node(), _echo_node())
     merge_node = NodeInstance(
         id=uuid4(), definition_id="logic.merge", definition_version=1, config={}, layout=_pos()
     )
@@ -737,15 +735,12 @@ def test_kahn_ignores_an_edge_whose_endpoint_is_outside_the_given_node_set():
     """`_kahn` is called with a pre-filtered node set (top-level nodes, or one
     scope's body); an edge reaching outside that set must not corrupt its
     in-degree bookkeeping for the nodes actually being ordered."""
-    a, b, stray = uuid4(), uuid4(), uuid4()
+    a, b, stray = (uuid4(), uuid4(), uuid4())
     edges = [_edge(a, "out", b, "in"), _edge(a, "out", stray, "in")]
     predecessors, order, cyclic = _kahn([a, b], edges)
     assert order == [a, b]
     assert cyclic == set()
     assert predecessors[b] == {a}
-
-
-# #1790: ports an instance's own config or policy decides
 
 
 def test_ports_a_definition_derives_are_asked_with_no_config_when_it_takes_none(registered_node):
@@ -776,9 +771,7 @@ def test_ports_a_definition_derives_are_asked_with_no_config_when_it_takes_none(
         id=uuid4(), definition_id=definition.id, definition_version=1, config={}, layout=_pos()
     )
     graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
-
     ports = instance_ports(graph, {node.id: definition})
-
     assert asked == [None] and [port.id for port in ports[node.id]] == ["in"]
 
 
@@ -791,9 +784,7 @@ def test_an_error_handler_whose_branches_do_not_validate_offers_only_default():
         layout=_pos(),
     )
     graph = WorkflowGraph(entry_node_id=handle.id, nodes=(handle,))
-
     ports = instance_ports(graph, {handle.id: _registry.get("error.handle", 1)})
-
     assert [port.id for port in ports[handle.id]] == ["in", "default"]
 
 
@@ -855,7 +846,7 @@ _CHOICES = [{"id": "draft", "label": "Keep a draft"}, {"id": "send_now", "label"
 
 
 async def test_an_edge_from_approved_on_a_step_with_choices_is_refused(mock_db_session):
-    a, b = _approval(choices=_CHOICES), _approval()
+    a, b = (_approval(choices=_CHOICES), _approval())
     edge = _edge(a.id, "approved", b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError) as excinfo:
@@ -865,7 +856,7 @@ async def test_an_edge_from_approved_on_a_step_with_choices_is_refused(mock_db_s
 
 @pytest.mark.parametrize("port", ["draft", "send_now", "rejected"])
 async def test_an_edge_from_a_choice_or_rejected_publishes(mock_db_session, port):
-    a, b = _approval(choices=_CHOICES), _approval()
+    a, b = (_approval(choices=_CHOICES), _approval())
     edge = _edge(a.id, port, b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     assert (await validate_graph(mock_db_session, _owner_ctx(), graph)).edges == (edge,)
@@ -873,14 +864,14 @@ async def test_an_edge_from_a_choice_or_rejected_publishes(mock_db_session, port
 
 @pytest.mark.parametrize("port", ["approved", "rejected"])
 async def test_a_step_without_choices_still_publishes_its_two_ports(mock_db_session, port):
-    a, b = _approval(), _approval()
+    a, b = (_approval(), _approval())
     edge = _edge(a.id, port, b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     assert (await validate_graph(mock_db_session, _owner_ctx(), graph)).edges == (edge,)
 
 
 async def test_an_edge_from_a_choice_on_a_step_without_it_is_refused(mock_db_session):
-    a, b = _approval(), _approval()
+    a, b = (_approval(), _approval())
     edge = _edge(a.id, "draft", b.id, "in")
     graph = WorkflowGraph(entry_node_id=a.id, nodes=(a, b), edges=(edge,))
     with pytest.raises(GraphValidationError):

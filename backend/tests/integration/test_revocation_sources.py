@@ -15,7 +15,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.models.event_source import EventDispatch, EventSource, EventSubscription
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
@@ -24,6 +23,7 @@ from app.schemas.agent_trigger import TriggerCreate
 from app.schemas.event_source import EventSourceCreate, SourceAuth, SourceCredentials
 from app.services import credential_revocation as revocation_module
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.credential_revocation import CredentialRevocationService
 from app.services.event_sources import EventSourceService
 from tests.integration.test_routine_sources import world
@@ -43,7 +43,7 @@ def _auth() -> SourceAuth:
     return SourceAuth(method="api_key", header_name="x-api-key", signature_prefix="")
 
 
-async def _source(db: AsyncSession, ctx: AuthContext, name: str, key: str) -> EventSource:
+async def _source(db: AsyncSession, ctx: Principal, name: str, key: str) -> EventSource:
     created = await EventSourceService(db).create(
         ctx,
         EventSourceCreate(
@@ -91,7 +91,17 @@ async def test_a_routine_on_somebody_elses_source_is_paused_and_their_source_lef
     await db.flush()
     theirs = await _source(
         db,
-        AuthContext(user_id=neighbour.id, organization_id=ctx.organization_id, role="admin"),
+        Principal(
+            user_id=neighbour.id,
+            organization_id=ctx.organization_id,
+            active_member_role="admin",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         "Shared events",
         "their-key",
     )

@@ -14,7 +14,6 @@ from app.core.exceptions import (
     EnvironmentCapacityError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent_run import RunSurface
 from app.db.models.conversation_environment import ConversationEnvironment
@@ -31,6 +30,7 @@ from app.schemas.conversation_environment import (
     ConversationEnvironmentState,
 )
 from app.schemas.project_context import ProjectExecutionTarget
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
@@ -63,7 +63,7 @@ def idle_until(seconds: int = 900) -> datetime:
     )
 
 
-def personal_owner(ctx: AuthContext) -> UUID:
+def personal_owner(ctx: Principal) -> UUID:
     if (
         ctx.user_id is None
         or ctx.api_key_id is not None
@@ -80,7 +80,7 @@ class ConversationEnvironmentService:
 
     async def read(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         agent_id: UUID,
         kind: ConversationEnvironmentKind,
@@ -127,7 +127,7 @@ class ConversationEnvironmentService:
 
     async def list(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         agent_id: UUID,
         execution_target: ProjectExecutionTarget = "agent",
@@ -141,7 +141,7 @@ class ConversationEnvironmentService:
 
     async def ensure(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         kind: ConversationEnvironmentKind,
         request: ConversationEnvironmentStart,
@@ -262,7 +262,7 @@ class ConversationEnvironmentService:
 
     async def end(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         agent_id: UUID,
         kind: ConversationEnvironmentKind,
@@ -581,7 +581,7 @@ class ConversationEnvironmentService:
 
     async def live(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         conversation_id: UUID,
         environment_id: UUID,
         target: ProjectExecutionTarget,

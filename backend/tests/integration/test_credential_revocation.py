@@ -20,7 +20,7 @@ from app.api import deps
 from app.api.routes.v1 import users as users_routes
 from app.core.config import settings
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.security import (
     create_access_token,
     create_password_reset_token,
@@ -37,6 +37,8 @@ from app.repositories import channel_identity_repo, oauth_repo, session_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services import credential_revocation as revocation_module
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.credential_revocation import CredentialRevocationService
 from app.services.session import hash_token
 
@@ -120,7 +122,17 @@ def _event(agent: Agent, creator: User, **overrides: object) -> AgentTrigger:
 
 
 async def _key(db: AsyncSession, organization: Organization, user: User) -> str:
-    ctx = AuthContext(user_id=user.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     created = await ApiKeyService(db).create(
         ctx, ApiKeyCreate(name="script", scopes=[Perm.AGENTS_VIEW])
     )
@@ -158,7 +170,17 @@ async def world(db: AsyncSession) -> World:
     globex_key = await _key(db, globex, person)
     bystander_key = await _key(db, globex, bystander)
     await ApiKeyService(db).issue_for_run(
-        AuthContext(user_id=person.id, organization_id=acme.id, role="owner")
+        Principal(
+            user_id=person.id,
+            organization_id=acme.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     )
 
     await oauth_repo.create_client(

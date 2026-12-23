@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """A session's proposal is recorded once, and only while its session is still going."""
 
 from decimal import Decimal
@@ -8,7 +10,6 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.authoring import SpecProposalBatch
 from app.repositories import authoring_repo
@@ -23,7 +24,7 @@ from tests.integration.test_improvement_pipeline import _until_child
 pytestmark = [pytest.mark.anyio, pytest.mark.usefixtures("_environment")]
 
 
-async def _proposing(db: AsyncSession) -> tuple[AuthContext, Agent, UUID, UUID]:
+async def _proposing(db: AsyncSession) -> tuple[Principal, Agent, UUID, UUID]:
     """A session whose proposal request waits for the improver."""
     ctx, agent, _ = await _setup(db)
     dataset = await _dataset(db, ctx, cases=5)
@@ -51,11 +52,11 @@ async def _batches(db: AsyncSession, request_id: UUID) -> int:
 class StoppedWhileProposing(Improver):
     """The session's creator stops it while the improver writes its proposal."""
 
-    def __init__(self, db: AsyncSession, ctx: AuthContext, agent: Agent, session_id: UUID) -> None:
+    def __init__(self, db: AsyncSession, ctx: Principal, agent: Agent, session_id: UUID) -> None:
         super().__init__(db)
         self.stop = (ctx, agent.id, session_id)
 
-    async def execute(self, runner: Any, ctx: AuthContext, agent_id: Any, prompt: str, **kw: Any):
+    async def execute(self, runner: Any, ctx: Principal, agent_id: Any, prompt: str, **kw: Any):
         answered = await super().execute(runner, ctx, agent_id, prompt, **kw)
         await ImprovementPipelineService(self.db).cancel(*self.stop)
         return answered

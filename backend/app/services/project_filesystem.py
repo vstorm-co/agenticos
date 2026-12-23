@@ -21,7 +21,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.sandbox._capped import CappedStateBackend, document_size
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConcurrentChangeError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.repositories import project_filesystem as repo
 from app.schemas.project_filesystem import (
     CHUNK_BYTES,
@@ -43,6 +42,7 @@ from app.schemas.project_filesystem import (
     FsTruncate,
     FsWrite,
 )
+from app.services.authz.types import Principal
 from app.services.project import project_path
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import NOT_BROWSABLE, OpenWorkspace, SandboxWorkspaceService
@@ -107,7 +107,7 @@ class ProjectFilesystemService:
 
     async def perform(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         project_id: UUID,
         expected_generation: UUID | None,
         request: FsRequest,
@@ -156,7 +156,7 @@ class ProjectFilesystemService:
 
     async def _state(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         document: CappedStateBackend,
         workspace_id: UUID,
         request: FsRequest,
@@ -431,7 +431,7 @@ class ProjectFilesystemService:
 
     async def exclusive_create_support(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         project_id: UUID,
         expected_generation: UUID | None,
         *,

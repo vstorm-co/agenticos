@@ -23,10 +23,12 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.exceptions import AlreadyExistsError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_name, hold_name_within, try_hold_name
 from app.db.models.collection_teardown import CollectionTeardown
 from app.repositories import collection_teardown_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 
 pytestmark = pytest.mark.anyio
@@ -38,11 +40,16 @@ async def test_a_reserved_name_cannot_be_reclaimed_until_it_is_released(db: Asyn
     victim's still-populated table. A mocked session cannot show the reservation
     query refusing; this drives it against the real row.
     """
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     name = f"kbnine{uuid.uuid4().hex[:12]}"
 
@@ -108,12 +115,17 @@ async def test_two_holders_of_different_names_do_not_block(engine: AsyncEngine) 
         )
 
 
-def _member() -> AuthContext:
-    return AuthContext(
+def _member() -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

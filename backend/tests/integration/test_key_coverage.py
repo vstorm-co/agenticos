@@ -22,7 +22,7 @@ from app.core.exceptions import (
     SystemAgentRunError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -44,6 +44,7 @@ from app.schemas.skill import SkillUpdate
 from app.services import key_coverage as coverage_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import KEY_GONE
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dataset import DatasetService
 from app.services.key_coverage import (
     FAILED,
@@ -79,7 +80,7 @@ async def _user(db) -> User:
     return user
 
 
-async def _owner(db) -> AuthContext:
+async def _owner(db) -> Principal:
     person = await _user(db)
     org = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=person.id
@@ -88,19 +89,37 @@ async def _owner(db) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=org.id, user_id=person.id, role="owner"))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
-
-
-async def _member(db, organization_id: uuid.UUID) -> AuthContext:
-    person = await _user(db)
-    db.add(OrganizationMember(organization_id=organization_id, user_id=person.id, role="member"))
-    await db.flush()
-    return AuthContext(
-        user_id=person.id, organization_id=organization_id, role=OrgRoleName.MEMBER.value
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
-async def _dataset(db, ctx: AuthContext, *keyed: list[dict[str, str]]) -> Dataset:
+async def _member(db, organization_id: uuid.UUID) -> Principal:
+    person = await _user(db)
+    db.add(OrganizationMember(organization_id=organization_id, user_id=person.id, role="member"))
+    await db.flush()
+    return Principal(
+        user_id=person.id,
+        organization_id=organization_id,
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+async def _dataset(db, ctx: Principal, *keyed: list[dict[str, str]]) -> Dataset:
     datasets = DatasetService(db)
     dataset = await datasets.create(ctx, DatasetCreate(name=f"invoices-{uuid.uuid4().hex[:6]}"))
     for keys in keyed:
@@ -115,7 +134,7 @@ async def _dataset(db, ctx: AuthContext, *keyed: list[dict[str, str]]) -> Datase
     return row
 
 
-async def _sources(db, ctx: AuthContext) -> dict[str, list[str]]:
+async def _sources(db, ctx: Principal) -> dict[str, list[str]]:
     org = ctx.organization_id
     bases = []
     for name, description in (("invoices", "Every invoice we issued"), ("archive", None)):
@@ -180,7 +199,7 @@ async def _sources(db, ctx: AuthContext) -> dict[str, list[str]]:
     }
 
 
-async def _agent(db, ctx: AuthContext, *, published: bool = True, **spec) -> Agent:
+async def _agent(db, ctx: Principal, *, published: bool = True, **spec) -> Agent:
     agent = Agent(
         organization_id=ctx.organization_id,
         owner_user_id=ctx.user_id,
@@ -205,7 +224,7 @@ async def _agent(db, ctx: AuthContext, *, published: bool = True, **spec) -> Age
     return agent
 
 
-async def _run(db, ctx: AuthContext, agent: Agent) -> AgentRun:
+async def _run(db, ctx: Principal, agent: Agent) -> AgentRun:
     run = AgentRun(
         organization_id=ctx.organization_id,
         agent_id=agent.id,
@@ -257,14 +276,14 @@ def searched(monkeypatch) -> AsyncMock:
     return mock
 
 
-async def _started(db, ctx: AuthContext):
+async def _started(db, ctx: Principal):
     dataset = await _dataset(db, ctx, INVOICE, TOTALS)
     agent = await _agent(db, ctx, **await _sources(db, ctx))
     report = await KeyCoverageService(db).start(ctx, dataset.id, agent.id)
     return dataset, agent, report
 
 
-async def _complete(db, ctx: AuthContext, **spec):
+async def _complete(db, ctx: Principal, **spec):
     """A report on an agent whose every source the requester can read."""
     dataset = await _dataset(db, ctx, INVOICE, TOTALS)
     agent = await _agent(db, ctx, **spec)
@@ -636,7 +655,7 @@ class TestJudging:
         assert (row.status, row.error) == ("failed", STOPPED)
 
 
-def _kb(ctx: AuthContext, name: str) -> KnowledgeBase:
+def _kb(ctx: Principal, name: str) -> KnowledgeBase:
     return KnowledgeBase(
         organization_id=ctx.organization_id,
         owner_user_id=ctx.user_id,
@@ -650,7 +669,7 @@ def _kb(ctx: AuthContext, name: str) -> KnowledgeBase:
     )
 
 
-def _document(ctx: AuthContext, kb: KnowledgeBase) -> RAGDocument:
+def _document(ctx: Principal, kb: KnowledgeBase) -> RAGDocument:
     return RAGDocument(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,

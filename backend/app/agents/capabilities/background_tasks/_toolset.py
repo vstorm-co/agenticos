@@ -61,7 +61,10 @@ def build_background_tasks_toolset(
             return "Background topics need a signed-in person's published console conversation."
         try:
             async with get_db_context() as db:
-                auth = await PrincipalService(db).for_agent_tool(deps.organization_id, deps.user_id)
+                principal = await PrincipalService(db).for_agent_tool(
+                    deps.organization_id, deps.user_id
+                )
+                auth = principal
                 if auth is None or deps.run_person != auth.subject_id:
                     return "Background topics need an active organization member."
                 task = await ConversationTaskService(db).start(
@@ -89,9 +92,10 @@ def build_background_tasks_toolset(
             return "No source conversation is available."
         try:
             async with get_db_context() as db:
-                auth = await PrincipalService(db).for_agent_tool(
+                principal = await PrincipalService(db).for_agent_tool(
                     ctx.deps.organization_id, ctx.deps.user_id
                 )
+                auth = principal
                 if auth is None:
                     return "Background topics need an active organization member."
                 tasks = await ConversationTaskService(db).list_for_member(
@@ -113,9 +117,10 @@ def build_background_tasks_toolset(
         """
         try:
             async with get_db_context() as db:
-                auth = await PrincipalService(db).for_agent_tool(
+                principal = await PrincipalService(db).for_agent_tool(
                     ctx.deps.organization_id, ctx.deps.user_id
                 )
+                auth = principal
                 if auth is None:
                     return "Background topics need an active organization member."
                 service = ConversationTaskService(db)

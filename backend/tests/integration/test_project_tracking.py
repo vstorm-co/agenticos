@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent
@@ -22,6 +21,7 @@ from app.db.models.virtual_table import VirtualTable
 from app.schemas.project import ProjectCreate
 from app.schemas.project_tracking import ProjectTrackingCreate
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.project import ProjectService
 from app.services.project_tracking import ProjectTrackingService
 from app.services.routine_sources import read_policy
@@ -30,9 +30,19 @@ from tests.integration.workflow_run_support import seed_member
 pytestmark = pytest.mark.anyio
 
 
-async def seed(db: AsyncSession) -> tuple[AuthContext, UUID, UUID, UUID]:
+async def seed(db: AsyncSession) -> tuple[Principal, UUID, UUID, UUID]:
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     sealed = seal_secret(
         ApiKeySecret(api_key="sk-test-project-tracker"), scope=VaultScope.organization(org.id)
     )
@@ -71,7 +81,7 @@ async def seed(db: AsyncSession) -> tuple[AuthContext, UUID, UUID, UUID]:
 
 
 async def request(
-    db: AsyncSession, ctx: AuthContext, project: UUID, agent: UUID, version: UUID
+    db: AsyncSession, ctx: Principal, project: UUID, agent: UUID, version: UUID
 ) -> ProjectTrackingCreate:
     offered = await ProjectTrackingService(db).review(
         ctx, project, agent_id=agent, version_id=version
@@ -183,9 +193,19 @@ async def test_preset_refuses_unattended_cross_tenant_and_unentitled_callers(
         ctx = replace(ctx, routine_id=uuid4())
     elif identity == "foreign":
         user, org = await seed_member(db)
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     else:
-        ctx = replace(ctx, role="viewer")
+        ctx = replace(ctx, active_member_role="viewer")
     with pytest.raises((AuthorizationError, NotFoundError)):
         await ProjectTrackingService(db).review(ctx, project, agent_id=agent, version_id=version)
 
@@ -291,7 +311,7 @@ async def test_lost_project_grant_refuses_the_next_routine_tool_as_authorization
     policy = read_policy(trigger.approved_sources)
     actor = replace(
         ctx,
-        role="viewer",
+        active_member_role="viewer",
         routine_id=trigger.id,
         routine_source_policy_id=policy.id,
         fired_as_creator="schedule",
@@ -324,7 +344,7 @@ async def test_project_notification_is_rechecked_after_project_access_is_revoked
     await db.flush()
     center = NotificationCenterService(db)
     assert (await center.gate_for(ctx, notification)).visible
-    viewer = replace(ctx, role="viewer")
+    viewer = replace(ctx, active_member_role="viewer")
     # A private project with another owner is no longer readable without a grant.
     project.owner_user_id = None
     await db.flush()

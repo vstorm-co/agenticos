@@ -26,11 +26,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.browser_sign_ins import SignIn
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, is_key_version_available, seal, unseal
 from app.db.models.browser_sign_in import BrowserSignIn
 from app.db.session import get_db_context
 from app.repositories import browser_sign_in as sign_in_repo
+from app.services.authz.types import Principal
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +41,13 @@ class BrowserSignInService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def mine(self, ctx: AuthContext) -> Sequence[BrowserSignIn]:
+    async def mine(self, ctx: Principal) -> Sequence[BrowserSignIn]:
         """The caller's sign-ins in this organization. No permission: they are theirs."""
         return await sign_in_repo.list_for(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
 
-    async def forget(self, ctx: AuthContext, sign_in_id: UUID) -> None:
+    async def forget(self, ctx: Principal, sign_in_id: UUID) -> None:
         """Delete one of the caller's sign-ins; the next browse starts signed out there.
 
         Raises:

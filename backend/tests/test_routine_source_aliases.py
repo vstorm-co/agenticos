@@ -6,6 +6,8 @@ import pytest
 
 from app.agents.mcp import tool_prefix
 from app.db.models.mcp_connection import McpConnection
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import reviewed_personal_sources
 
 
@@ -67,7 +69,6 @@ def test_starter_visibility_accepts_only_the_historical_presentation_hashes() ->
                 {**material, "show_starters": visible}, sort_keys=True, separators=(",", ":")
             ).encode()
         ).hexdigest()
-        # A review saved before behavior was recorded compares its spec, as a ceiling.
         assert _within_ceiling(policy, policy.model_copy(update={"spec_hash": legacy}), snapshot)
     assert spec_fingerprint(spec.model_copy(update={"show_starters": False})) == policy.spec_hash
     assert (
@@ -88,7 +89,7 @@ async def test_readiness_preserves_a_historical_review_without_writing(
     from unittest.mock import AsyncMock
 
     from app.agents.spec import AgentSpec
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.db.models.agent_trigger import AgentTrigger
     from app.services.routine_sources import (
         RoutineSourceService,
@@ -99,10 +100,7 @@ async def test_readiness_preserves_a_historical_review_without_writing(
     from tests.routine_source_support import reviewed_sources
 
     trigger = AgentTrigger(
-        id=uuid4(),
-        organization_id=uuid4(),
-        agent_id=uuid4(),
-        created_by_user_id=uuid4(),
+        id=uuid4(), organization_id=uuid4(), agent_id=uuid4(), created_by_user_id=uuid4()
     )
     spec = AgentSpec(name="Worker")
     policy = reviewed_sources(trigger, spec=spec, version_id=uuid4())
@@ -125,14 +123,20 @@ async def test_readiness_preserves_a_historical_review_without_writing(
     service = RoutineSourceService(db)
     monkeypatch.setattr(service, "_review", AsyncMock(return_value=snapshot))
     assert trigger.created_by_user_id is not None
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=trigger.created_by_user_id,
         organization_id=trigger.organization_id,
-        role=OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     admission = await service.current(ctx, trigger, expected_id=policy.id)
     current = admission.policy
-    assert admission.refreshed and not admission.expanded
+    assert admission.refreshed and (not admission.expanded)
     assert current.spec_hash == spec_fingerprint(spec)
     assert trigger.approved_sources == before
     db.flush.assert_not_awaited()
@@ -153,7 +157,6 @@ async def test_attachment_preference_does_not_change_routine_behavior(
     from unittest.mock import AsyncMock
 
     from app.agents.spec import AgentSpec
-    from app.core.permissions import AuthContext
     from app.services.context import ContextService
     from app.services.routine_sources import RoutineSourceService
     from app.services.skills import SkillService
@@ -161,10 +164,19 @@ async def test_attachment_preference_does_not_change_routine_behavior(
     monkeypatch.setattr(SkillService, "resolve_for_agent", AsyncMock(return_value=[]))
     monkeypatch.setattr(ContextService, "resolve_for_agent", AsyncMock(return_value=[]))
     service = RoutineSourceService(AsyncMock())
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     spec = AgentSpec(name="Worker", instructions="Review reports.")
     changed = spec.model_copy(update={"skip_document_text_companions": True})
-
     assert await service._behavior(ctx, [spec], ["root"]) == await service._behavior(
         ctx, [changed], ["root"]
     )

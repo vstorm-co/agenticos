@@ -21,13 +21,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import RateLimitError
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.db.session import get_worker_db_context
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.workflow_execution import context
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
@@ -93,7 +97,7 @@ def _callable_version(workflow: Workflow) -> UUID | None:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a workflow the author cannot run, or one no step can call."""
     if not isinstance(config, WorkflowRunConfig):
@@ -101,7 +105,7 @@ async def check_resources(
     workflow = await workflow_repo.get(db, config.workflow_id, organization_id=ctx.organization_id)
     if workflow is None:
         return [("workflow_id", "No workflow you can run has that id")]
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = await AuthorizationService(db).authorize(
         principal,
         Action.WORKFLOWS_RUN,
@@ -178,7 +182,7 @@ async def _call(
             "DETACHED_CALL_WITH_BUDGET",
             "Wait for the called workflow when the caller has a run budget",
         )
-    principal = PrincipalService.context_facts(current.auth)
+    principal = current.acting_principal()
     decision = await AuthorizationService(db).authorize(
         principal,
         Action.WORKFLOWS_RUN,
@@ -382,7 +386,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         )
         if workflow is None:
             return _unavailable()
-        principal = PrincipalService.context_facts(current.auth)
+        principal = current.acting_principal()
         decision = await AuthorizationService(db).authorize(
             principal,
             Action.WORKFLOWS_RUN,

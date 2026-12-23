@@ -25,7 +25,7 @@ from app.api.routes.v1 import knowledge_bases as kb_routes
 from app.api.routes.v1 import rag as rag_routes
 from app.core.background import discard_deferred
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import Organization, OrganizationMember
@@ -36,6 +36,8 @@ from app.db.models.user import User
 from app.repositories import organization_repo, sync_source_repo, user_repo
 from app.schemas.sync_source import SyncSourceUpdate
 from app.services.access import COLLECTION
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.sharing import SharingService
@@ -53,8 +55,8 @@ class _Estate:
     """Two bases of one organization, a member who writes only the first, and its source."""
 
     factory: async_sessionmaker[AsyncSession]
-    owner: AuthContext
-    member: AuthContext
+    owner: Principal
+    member: Principal
     kb_id: uuid.UUID
     collection: str
     other_collection: str
@@ -128,8 +130,19 @@ async def estate(engine: AsyncEngine) -> _Estate:
         base, other = _base(org.id, f"race_a_{suffix}"), _base(org.id, f"race_b_{suffix}")
         s.add_all([base, other])
         await s.flush()
-        owner_ctx = AuthContext(
-            user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER.value
+        owner_ctx = Principal(
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=org.id,
         )
         await SharingService(s).share(
             owner_ctx,
@@ -152,8 +165,19 @@ async def estate(engine: AsyncEngine) -> _Estate:
     return _Estate(
         factory=factory,
         owner=owner_ctx,
-        member=AuthContext(
-            user_id=member.id, organization_id=org.id, role=OrgRoleName.VIEWER.value
+        member=Principal(
+            active_member_role=OrgRoleName.VIEWER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member.id,
+            organization_id=org.id,
         ),
         kb_id=base.id,
         collection=base.collection_name,
@@ -163,7 +187,7 @@ async def estate(engine: AsyncEngine) -> _Estate:
     )
 
 
-type _Act = Callable[[_Estate, AuthContext], Awaitable[object]]
+type _Act = Callable[[_Estate, Principal], Awaitable[object]]
 
 
 async def _committed(estate: _Estate, call: Callable[[AsyncSession], Awaitable[Any]]) -> object:
@@ -183,7 +207,7 @@ def _kb_services(s: AsyncSession) -> dict[str, Any]:
     return {**_services(s), "service": KnowledgeBaseService(s)}
 
 
-async def _rag_update(estate: _Estate, ctx: AuthContext) -> object:
+async def _rag_update(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: rag_routes.update_sync_source(
@@ -195,7 +219,7 @@ async def _rag_update(estate: _Estate, ctx: AuthContext) -> object:
     )
 
 
-async def _rag_delete(estate: _Estate, ctx: AuthContext) -> object:
+async def _rag_delete(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: rag_routes.delete_sync_source(
@@ -204,7 +228,7 @@ async def _rag_delete(estate: _Estate, ctx: AuthContext) -> object:
     )
 
 
-async def _rag_trigger(estate: _Estate, ctx: AuthContext) -> object:
+async def _rag_trigger(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: rag_routes.trigger_sync_source(
@@ -213,7 +237,7 @@ async def _rag_trigger(estate: _Estate, ctx: AuthContext) -> object:
     )
 
 
-async def _kb_update(estate: _Estate, ctx: AuthContext) -> object:
+async def _kb_update(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: kb_routes.update_kb_sync_source(
@@ -226,7 +250,7 @@ async def _kb_update(estate: _Estate, ctx: AuthContext) -> object:
     )
 
 
-async def _kb_delete(estate: _Estate, ctx: AuthContext) -> object:
+async def _kb_delete(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: kb_routes.delete_kb_sync_source(
@@ -235,7 +259,7 @@ async def _kb_delete(estate: _Estate, ctx: AuthContext) -> object:
     )
 
 
-async def _kb_trigger(estate: _Estate, ctx: AuthContext) -> object:
+async def _kb_trigger(estate: _Estate, ctx: Principal) -> object:
     return await _committed(
         estate,
         lambda s: kb_routes.trigger_kb_sync_source(

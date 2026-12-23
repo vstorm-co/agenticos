@@ -22,11 +22,11 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.channel_tools._directory import ChannelDirectoryUnsupported
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.channel_bot import ChannelBot
 from app.db.session import get_worker_db_context
 from app.repositories import channel_bot as channel_bot_repo
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
 from app.services.channels.base import ChannelAdapter
@@ -86,7 +86,7 @@ def failed(code: str, message: str, **details: Any) -> Failed:
 
 
 async def _usable_bot(
-    db: AsyncSession, auth: AuthContext, bot_id: UUID, platform: Platform | None
+    db: AsyncSession, auth: Principal, bot_id: UUID, platform: Platform | None
 ) -> ChannelBot | None:
     """The bot, if `auth` may act as it and it is on and on `platform` - any, for `None`."""
     if not PrincipalService.holds(auth, Perm.CHANNELS_MANAGE):
@@ -97,7 +97,7 @@ async def _usable_bot(
 
 
 type ResourceCheck = Callable[
-    [AsyncSession, AuthContext, BaseModel], Awaitable[list[tuple[str, str]]]
+    [AsyncSession, Principal, BaseModel], Awaitable[list[tuple[str, str]]]
 ]
 
 
@@ -105,7 +105,7 @@ def check_bot_on(platform: Platform) -> ResourceCheck:
     """The publish check for one platform's steps."""
 
     async def check_bot(
-        db: AsyncSession, ctx: AuthContext, config: BaseModel
+        db: AsyncSession, ctx: Principal, config: BaseModel
     ) -> list[tuple[str, str]]:
         """Refuse a bot of another platform, one the author may not act as, or one gone or off."""
         if not isinstance(config, ChannelBotConfig) or await _usable_bot(
@@ -124,7 +124,7 @@ def check_bot_on(platform: Platform) -> ResourceCheck:
 
 
 async def check_listening_bot(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """The publish check for the Channel message trigger: a Slack, Mattermost or
     Telegram bot the author may act as - what it hears is the organization's, so

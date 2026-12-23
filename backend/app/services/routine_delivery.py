@@ -9,7 +9,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.outcome import OutcomeStatus
 from app.db.models.suggestion import SuggestionKind, SuggestionStatus
@@ -21,6 +20,7 @@ from app.schemas.routine_notifications import (
     RoutineFindingReceipt,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.change_feed import announce_conversation
 from app.services.notifications import NotificationService
@@ -88,7 +88,7 @@ class RoutineFindingService:
         self.db = db
 
     async def publish_for_run(
-        self, ctx: AuthContext, item: RoutineFindingPublish
+        self, ctx: Principal, item: RoutineFindingPublish
     ) -> RoutineFindingReceipt:
         """Only a live run credential may report to its own routine's owner.
 
@@ -250,9 +250,10 @@ class RoutineFindingService:
         from app.core.permissions import Perm
         from app.services.tasks import TaskService
 
-        owner = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=run.organization_id, user_id=user_id
         )
+        owner = principal
         if owner is not None and PrincipalService.holds(owner, Perm.TABLES_CREATE):
             from app.services.virtual_tables.exceptions import QuotaExceededError
 

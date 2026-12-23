@@ -45,7 +45,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.logging import one_line
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.vault import VaultScope, current_key_version, seal_fields, unseal
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_embed import AgentEmbed
@@ -66,6 +66,7 @@ from app.schemas.agent_embed import (
 )
 from app.services import rate_limit
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 from app.services.file_storage import IMAGE_MIME_TYPES, MAX_AVATAR_SIZE, get_file_storage
 from app.services.file_upload import FileUploadService
 from app.services.ml import MLService
@@ -171,7 +172,7 @@ class AgentEmbedService:
         self.db = db
         self.agents = AgentRegistryService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[EmbedRead]:
+    async def list_for_agent(self, ctx: Principal, agent_id: UUID) -> list[EmbedRead]:
         """Every widget publishing one agent.
 
         Needs only `agents:view`: where an agent answers is part of what it is,
@@ -184,7 +185,7 @@ class AgentEmbedService:
         )
         return [self._read(row) for row in rows]
 
-    async def create(self, ctx: AuthContext, data: EmbedCreate) -> EmbedRead:
+    async def create(self, ctx: Principal, data: EmbedCreate) -> EmbedRead:
         """Publish an agent on one public surface.
 
         Raises:
@@ -239,7 +240,7 @@ class AgentEmbedService:
         )
         return self._read(created)
 
-    async def update(self, ctx: AuthContext, embed_id: UUID, data: EmbedUpdate) -> EmbedRead:
+    async def update(self, ctx: Principal, embed_id: UUID, data: EmbedUpdate) -> EmbedRead:
         """Change a widget. The agent it points at is not changeable - see `EmbedUpdate`."""
         embed = await self._owned(ctx, embed_id)
         agent = await self.agents.get(ctx, embed.agent_id, perm=Perm.AGENTS_PUBLISH)
@@ -323,7 +324,7 @@ class AgentEmbedService:
         )
         return self._read(updated)
 
-    async def delete(self, ctx: AuthContext, embed_id: UUID) -> None:
+    async def delete(self, ctx: Principal, embed_id: UUID) -> None:
         """Take a widget down. Every page carrying its key stops working."""
         embed = await self._owned(ctx, embed_id)
         await self.agents.get(ctx, embed.agent_id, perm=Perm.AGENTS_PUBLISH)
@@ -341,7 +342,7 @@ class AgentEmbedService:
 
     async def set_page_logo(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         embed_id: UUID,
         *,
         file_data: bytes,
@@ -1122,7 +1123,7 @@ class AgentEmbedService:
         )
         return sealed["jwt_secret"].ciphertext, version
 
-    async def _owned(self, ctx: AuthContext, embed_id: UUID) -> AgentEmbed:
+    async def _owned(self, ctx: Principal, embed_id: UUID) -> AgentEmbed:
         embed = await agent_embed_repo.get(self.db, embed_id, organization_id=ctx.organization_id)
         if embed is None:
             raise NotFoundError(message="Embed not found", details={"embed_id": str(embed_id)})

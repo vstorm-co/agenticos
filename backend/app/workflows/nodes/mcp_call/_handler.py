@@ -37,12 +37,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.mcp import carries_base_exception, mcp_session, probe_error_message
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import Perm, role_has
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
 from app.repositories import workflow_approval as approval_repo
+from app.services.authz import Principal
 from app.services.mcp_connection import McpConnectionService, resolve_auth_headers
 from app.services.workflow_execution import context
 from app.services.workflow_execution.approval_audience import check_groups
@@ -185,7 +186,7 @@ def _may_have_acted(*, called: bool, keyed: bool, read_only: bool) -> bool:
 
 
 async def _connection(
-    db: AsyncSession, ctx: AuthContext, connection_id: UUID
+    db: AsyncSession, ctx: Principal, connection_id: UUID
 ) -> McpConnection | None:
     try:
         return await McpConnectionService(db).get_org_connection(ctx, connection_id)
@@ -194,7 +195,7 @@ async def _connection(
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a server that is not the organization's own, and a tool it did not offer."""
     if not isinstance(config, McpCallConfig):
@@ -223,7 +224,7 @@ async def check_resources(
 
 
 async def _approver_problems(
-    db: AsyncSession, ctx: AuthContext, config: McpCallConfig
+    db: AsyncSession, ctx: Principal, config: McpCallConfig
 ) -> list[tuple[str, str]]:
     problems: list[tuple[str, str]] = []
     for index, user_id in enumerate(config.approvers):

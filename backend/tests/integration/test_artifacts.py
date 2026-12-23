@@ -31,7 +31,7 @@ from app.agents.capabilities.artifacts._toolset import (
 )
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
@@ -53,6 +53,7 @@ from app.schemas.virtual_table import ColumnInput, OptionInput, SchemaUpdate, Ta
 from app.services import artifact as artifacts
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import check_bindings, fingerprint
+from app.services.authz.types import Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.retention import RetentionService
 from app.services.virtual_tables import TableViewService, VirtualTableService
@@ -757,7 +758,7 @@ class _Bound:
     db: AsyncSession
     organization: Organization
     owner: User
-    ctx: AuthContext
+    ctx: Principal
     agent: Agent
     tables: VirtualTableService
     table: TableRead

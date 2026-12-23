@@ -14,10 +14,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.knowledge_base import KnowledgeBaseService
@@ -34,9 +36,17 @@ GENERATION = uuid.uuid4()
 _AT = "app.services.knowledge_base"
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(
-        user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER.value, is_app_admin=False
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -92,7 +102,7 @@ def _identity(*, generation: uuid.UUID = GENERATION, **overrides: Any) -> Target
 
 
 def _token(
-    ctx: AuthContext,
+    ctx: Principal,
     kb: KnowledgeBase,
     *,
     model: str,
@@ -612,9 +622,7 @@ class TestCreatingOnACustomEndpoint:
             knowledge_base_repo, "list_by_collection_name", AsyncMock(return_value=list(rows))
         )
 
-    def _creation_token(
-        self, ctx: AuthContext, *, dim: int = 768, model: str = "corp-embed"
-    ) -> str:
+    def _creation_token(self, ctx: Principal, *, dim: int = 768, model: str = "corp-embed") -> str:
         binding = ProbeBinding.of(
             ProbePurpose.KB_CREATE,
             _identity(secret_id=None, key_generation=None),
@@ -747,7 +755,17 @@ async def test_member_can_edit_chunking_with_retained_keyed_docling_connection(
     await service.update(
         kb.id,
         KnowledgeBaseUpdate(ingestion_config=config.model_copy(update={"chunk_size": 600})),
-        ctx=AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="member"),
+        ctx=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     )
     updated.assert_awaited_once()
     visible.assert_not_awaited()

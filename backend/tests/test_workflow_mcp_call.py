@@ -18,17 +18,17 @@ from mcp.types import (
     ToolAnnotations,
 )
 
-from app.core.permissions import AuthContext
 from app.db.models.notification import NotificationEventType
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.repositories import mcp_connection_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, Uncertain, Waiting
 from app.workflows.nodes import _approvals as approvals
 from app.workflows.nodes.mcp_call import _handler as node
 
 pytestmark = pytest.mark.anyio
-
 CONNECTION = uuid.uuid4()
 APPROVER = uuid.uuid4()
 DECIDER = uuid.uuid4()
@@ -42,7 +42,17 @@ def _dispatch(idempotency_key: str = "op-key-1") -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         workflow_id=uuid.uuid4(),
         idempotency_key=idempotency_key,
@@ -84,8 +94,7 @@ class _Server:
     )
     result: Any = field(
         default_factory=lambda: CallToolResult(
-            content=[TextContent(type="text", text="Lead 42")],
-            structured_content={"id": 42},
+            content=[TextContent(type="text", text="Lead 42")], structured_content={"id": 42}
         )
     )
     failure: BaseException | None = None
@@ -178,7 +187,6 @@ def _decided(status: WorkflowApprovalStatus) -> Any:
 
 async def test_a_read_only_tool_is_called_with_its_arguments_and_answers(server):
     result = await _run(_config(), {"email": "a@b.co"})
-
     assert isinstance(result, Completed)
     assert result.output == node.McpCallOutput(
         text="Lead 42", structured={"id": 42}, is_error=False
@@ -194,7 +202,6 @@ async def test_a_read_only_tool_is_called_with_its_arguments_and_answers(server)
 @pytest.mark.parametrize("tool", ["create_lead", "unmarked"])
 async def test_a_tool_not_marked_read_only_waits_for_approval_without_being_called(server, tool):
     result = await _run(_config(tool, approvers=(APPROVER,)), {"name": "Ada"})
-
     assert isinstance(result, Waiting) and result.reason == "approval"
     assert result.effect_not_started
     assert server.calls == []
@@ -203,26 +210,20 @@ async def test_a_tool_not_marked_read_only_waits_for_approval_without_being_call
     assert '"name": "Ada"' in request["details"]
     assert request["approver_user_ids"] == [APPROVER]
     assert server.notified[0]["recipients"] == [APPROVER]
-    # Every channel each approver keeps on for workflow approvals, not the console alone (#3938).
     assert server.notified[0]["event_type"] is NotificationEventType.WORKFLOW_INPUT_REQUESTED
     assert server.notified[0]["channels"] is None
 
 
 async def test_a_server_with_no_label_is_named_by_its_name(server):
     server.connection.label = None
-
     await _run(_config("create_lead"))
-
     assert server.asked[0]["title"] == "Call create_lead on crm?"
 
 
 async def test_asking_for_every_call_asks_before_even_a_read(server):
     result = await _run(_config(approval="all"))
-
     assert isinstance(result, Waiting)
     assert server.calls == [] and server.opened_with == []
-    # Naming no approver leaves the call to anyone with `approvals:decide`, so
-    # they are the ones told.
     assert server.notified[0]["recipients"] == [DECIDER]
     assert server.notified[0]["context_url"].startswith("/runs?tab=approvals&org=")
 
@@ -230,16 +231,13 @@ async def test_asking_for_every_call_asks_before_even_a_read(server):
 async def test_never_asking_calls_a_write_straight_away(server):
     server.connection.allowed_tools = ["create_lead"]
     result = await _run(_config("create_lead", approval="none"))
-
     assert isinstance(result, Completed)
     assert server.calls == [("create_lead", {})]
 
 
 async def test_an_approved_call_is_made_without_asking_again(server):
     server.approval = _decided(WorkflowApprovalStatus.APPROVED)
-
     result = await _run(_config("create_lead"))
-
     assert isinstance(result, Completed)
     assert server.calls == [("create_lead", {})]
     assert server.asked == []
@@ -247,9 +245,7 @@ async def test_an_approved_call_is_made_without_asking_again(server):
 
 async def test_a_request_still_pending_keeps_the_step_waiting(server):
     server.approval = _decided(WorkflowApprovalStatus.PENDING)
-
     result = await _run(_config("create_lead"))
-
     assert isinstance(result, Waiting)
     assert server.calls == [] and server.asked == []
 
@@ -259,16 +255,13 @@ async def test_a_request_still_pending_keeps_the_step_waiting(server):
 )
 async def test_a_call_not_approved_fails_the_step_uncalled(server, status):
     server.approval = _decided(status)
-
     result = await _run(_config("create_lead"))
-
     assert isinstance(result, Failed) and result.error.code == "MCP_CALL_REJECTED"
     assert result.effect_not_started and server.calls == []
 
 
 async def test_a_tool_the_server_does_not_offer_fails_rather_than_asking(server):
     result = await _run(_config("drop_tables"))
-
     assert isinstance(result, Failed) and result.error.code == "MCP_TOOL_NOT_FOUND"
     assert server.asked == []
 
@@ -277,18 +270,14 @@ async def test_a_tool_the_server_does_not_offer_fails_rather_than_asking(server)
 @pytest.mark.parametrize("connection", [None, SimpleNamespace(is_enabled=False, visibility="org")])
 async def test_a_server_that_is_not_the_organizations_or_is_off_is_not_reached(server, connection):
     server.connection = connection
-
     result = await _run(_config())
-
     assert isinstance(result, Failed) and result.error.code == "MCP_SERVER_UNAVAILABLE"
     assert server.opened_with == []
 
 
 async def test_a_server_whose_credential_cannot_be_used_says_so(server):
     server.headers = None
-
     result = await _run(_config())
-
     assert isinstance(result, Failed) and result.error.code == "MCP_SERVER_UNAUTHORIZED"
     assert server.opened_with == []
 
@@ -297,10 +286,8 @@ async def test_an_error_the_tool_answers_with_fails_or_completes_as_configured(s
     server.result = CallToolResult(
         content=[TextContent(type="text", text="No such lead")], is_error=True
     )
-
     failed = await _run(_config())
     kept = await _run(_config(on_tool_error="complete"))
-
     assert isinstance(failed, Failed) and failed.error.code == "MCP_TOOL_ERROR"
     assert failed.error.message == "No such lead"
     assert isinstance(kept, Completed) and kept.output.is_error is True
@@ -324,9 +311,7 @@ def _failure(result: Any) -> Failed:
 
 async def test_a_server_that_cannot_be_reached_fails_for_a_retry(server):
     server.connect_failure = ExceptionGroup("task group", [ConnectionError("refused")])
-
     result = _failure(await _run(_config("create_lead", approval="none")))
-
     assert result.error.code == "MCP_CALL_FAILED" and result.error.retryable is True
     assert result.error.message == "refused"
     assert result.effect_not_started and server.attempted == 0
@@ -334,9 +319,7 @@ async def test_a_server_that_cannot_be_reached_fails_for_a_retry(server):
 
 async def test_an_unkeyed_write_that_breaks_mid_call_is_uncertain(server):
     server.failure = _BROKEN
-
     result = await _run(_config("create_lead", approval="none"))
-
     assert isinstance(result, Uncertain)
     assert result.detail == "The tool was called and no answer came back; it may have acted"
     assert "reset by peer" not in result.detail and server.attempted == 1
@@ -345,11 +328,9 @@ async def test_an_unkeyed_write_that_breaks_mid_call_is_uncertain(server):
 async def test_a_keyed_write_that_breaks_mid_call_fails_for_a_retry(server):
     server.failure = _BROKEN
     server.tools = [_keyed_tool()]
-
     result = _failure(
         await _run(_config("create_lead", approval="none", idempotency_key_argument="request_id"))
     )
-
     assert result.error.code == "MCP_CALL_FAILED" and result.error.retryable is True
     assert result.error.message == "reset by peer"
     assert not result.effect_not_started and server.attempted == 1
@@ -357,9 +338,7 @@ async def test_a_keyed_write_that_breaks_mid_call_fails_for_a_retry(server):
 
 async def test_a_read_only_tool_that_breaks_mid_call_fails_for_a_retry(server):
     server.failure = _BROKEN
-
     result = _failure(await _run(_config()))
-
     assert result.error.code == "MCP_CALL_FAILED" and result.error.retryable is True
     assert result.error.message == "reset by peer" and server.attempted == 1
 
@@ -367,43 +346,30 @@ async def test_a_read_only_tool_that_breaks_mid_call_fails_for_a_retry(server):
 async def test_a_tool_recorded_read_only_is_retried_without_listing(server):
     server.connection.last_tools = [{"name": "find_lead", "read_only": True}]
     server.failure = _BROKEN
-    server.tools = []  # a listing would say the tool is gone
-
+    server.tools = []
     result = _failure(await _run(_config(approval="none")))
-
     assert result.error.retryable is True and server.attempted == 1
 
 
 async def test_the_listing_is_read_before_the_recorded_mark(server):
     server.connection.last_tools = [{"name": "find_lead", "read_only": False}]
     server.failure = _BROKEN
-
-    result = _failure(await _run(_config()))  # approval "writes" lists the tools
-
+    result = _failure(await _run(_config()))
     assert result.error.retryable is True
 
 
 async def test_a_tool_recorded_read_only_but_listed_a_write_is_asked_not_called(server):
-    # The live listing wins, so an unkeyed call is never made on a stale read-only mark -
-    # and so no failure after the call can be judged retryable by it.
     server.connection.last_tools = [{"name": "create_lead", "read_only": True}]
     server.failure = _BROKEN
-
     result = await _run(_config("create_lead"))
-
     assert isinstance(result, Waiting) and server.attempted == 0
 
 
 async def test_an_approved_write_resumed_on_a_stale_read_only_record_is_still_a_write(server):
-    # The first dispatch asked because the live listing said "write". The resume
-    # does not list again, so the stale record must not turn the failure after the
-    # call into a retry - that would send the write twice.
     server.connection.last_tools = [{"name": "create_lead", "read_only": True}]
     server.failure = _BROKEN
     server.approval = _decided(WorkflowApprovalStatus.APPROVED)
-
     result = await _run(_config("create_lead"))
-
     assert isinstance(result, Uncertain) and server.attempted == 1
 
 
@@ -411,7 +377,6 @@ async def test_a_timeout_after_the_call_is_classified_like_a_break(server):
     server.delay = 5
     unkeyed = _config("create_lead", approval="none").model_copy(update={"timeout_seconds": 0.01})
     read = _config().model_copy(update={"timeout_seconds": 0.01})
-
     assert isinstance(await _run(unkeyed), Uncertain)
     failed = _failure(await _run(read))
     assert failed.error.retryable is True
@@ -420,16 +385,13 @@ async def test_a_timeout_after_the_call_is_classified_like_a_break(server):
 
 async def test_cancellation_inside_the_call_is_not_swallowed(server):
     server.failure = BaseExceptionGroup("task group", [asyncio.CancelledError()])
-
     with pytest.raises(BaseExceptionGroup):
         await _run(_config())
 
 
 async def test_a_server_asking_for_more_than_a_workflow_can_give_fails(server):
     server.result = SimpleNamespace(content=[])
-
     result = await _run(_config())
-
     assert isinstance(result, Failed) and result.error.code == "MCP_CALL_FAILED"
 
 
@@ -442,24 +404,18 @@ async def test_only_text_parts_make_the_text_and_only_an_object_is_structured(se
         ],
         structured_content=None,
     )
-
     result = await _run(_config())
-
     assert isinstance(result, Completed)
     assert result.output.text == "one\n\ntwo" and result.output.structured is None
 
 
 async def test_parts_past_the_cap_are_never_read_or_joined(server):
-    # A part built without its text raises if anything reads it: the old code joined
-    # every part before slicing, and so did.
     unread = TextContent.model_construct(type="text")
     server.result = CallToolResult(
         content=[TextContent(type="text", text="x" * (node.MAX_TEXT * 3)), unread, unread],
         structured_content=None,
     )
-
     result = await _run(_config())
-
     assert isinstance(result, Completed) and len(result.output.text) == node.MAX_TEXT
 
 
@@ -468,16 +424,13 @@ async def test_a_structured_answer_over_the_cap_fails_instead_of_being_stored(se
     server.result = CallToolResult(
         content=[TextContent(type="text", text="ok")], structured_content={"rows": "y" * 100}
     )
-
     result = await _run(_config())
-
     assert isinstance(result, Failed) and result.error.code == "MCP_RESULT_TOO_LARGE"
 
 
 async def test_a_step_with_no_config_fails():
     with context.dispatching_as(_dispatch()):
         result = await node.handle(None, None)
-
     assert isinstance(result, Failed) and result.error.code == "MCP_CALL_NOT_CONFIGURED"
 
 
@@ -512,7 +465,17 @@ class TestPublishing:
 
     async def _problems(self, config: Any) -> list[tuple[str, str]]:
         org = uuid.uuid4()
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner")
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         return await node.check_resources(MagicMock(), ctx, config)
 
     async def test_an_organization_server_offering_the_tool_publishes(self, found):
@@ -521,12 +484,10 @@ class TestPublishing:
     @pytest.mark.security
     async def test_a_server_that_is_not_the_organizations_is_refused(self, found):
         found.connection = None
-
         assert [field for field, _ in await self._problems(_config())] == ["connection_id"]
 
     async def test_a_server_turned_off_is_refused(self, found):
         found.connection.is_enabled = False
-
         assert [field for field, _ in await self._problems(_config())] == ["connection_id"]
 
     async def test_a_tool_the_last_test_did_not_list_is_refused(self, found):
@@ -534,7 +495,6 @@ class TestPublishing:
 
     async def test_a_server_never_tested_cannot_be_held_to_a_list(self, found):
         found.connection.last_tools = None
-
         assert await self._problems(_config("anything")) == []
 
     @pytest.mark.parametrize("role", ["member", "builder"])
@@ -546,9 +506,7 @@ class TestPublishing:
 
     async def test_an_approver_who_is_not_a_member_is_refused(self, found):
         stranger = uuid.uuid4()
-
         problems = await self._problems(_config(approvers=(APPROVER, stranger)))
-
         assert [field for field, _ in problems] == ["approvers.1"]
 
     async def test_another_steps_config_is_not_this_checks_business(self, found):
@@ -565,7 +523,7 @@ async def test_an_ineligible_named_approver_fails_before_parking(
     )
     result = await _run(_config("create_lead", approval=approval, approvers=(APPROVER,)))
     assert isinstance(result, Failed) and result.error.code == "APPROVER_UNAVAILABLE"
-    assert server.asked == [] and server.notified == [] and server.calls == []
+    assert server.asked == [] and server.notified == [] and (server.calls == [])
 
 
 @pytest.mark.security
@@ -663,7 +621,17 @@ async def test_a_tool_outside_the_connections_allowlist_never_unseals_credential
 @pytest.mark.security
 async def test_publish_refuses_a_cached_tool_outside_the_connections_allowlist(server):
     server.connection.allowed_tools = []
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await node.check_resources(MagicMock(), ctx, _config()) == [
         ("tool", "This tool is not allowed on this MCP connection")
     ]
@@ -678,23 +646,19 @@ class TestIdempotencyKey:
 
     async def test_a_keyed_call_sends_the_steps_key_in_the_named_argument(self, server):
         result = await _run(self._keyed(server), {"name": "Ada"}, key="op-7")
-
         assert isinstance(result, Completed)
         assert server.calls == [("create_lead", {"name": "Ada", "request_id": "op-7"})]
 
     @pytest.mark.security
     async def test_the_steps_key_wins_over_a_bound_value_of_the_same_argument(self, server):
         await _run(self._keyed(server), {"request_id": "chosen-by-a-binding"}, key="op-7")
-
         assert server.calls == [("create_lead", {"request_id": "op-7"})]
 
     async def test_a_retry_sends_the_same_key(self, server):
         config = self._keyed(server)
-
         await _run(config, key="op-7")
         await _run(config, key="op-7")
         await _run(config, key="op-8")
-
         assert [args["request_id"] for _, args in server.calls] == ["op-7", "op-7", "op-8"]
 
     @pytest.mark.parametrize(
@@ -709,13 +673,11 @@ class TestIdempotencyKey:
         self, server, schema
     ):
         server.tools = [_tool("create_lead", read_only=False, input_schema=schema)]
-
         result = _failure(
             await _run(
                 _config("create_lead", approval="none", idempotency_key_argument="request_id")
             )
         )
-
         assert result.error.code == "MCP_IDEMPOTENCY_ARGUMENT_UNDECLARED"
         assert result.error.retryable is False
         assert "op-key-1" not in result.error.model_dump_json()
@@ -724,13 +686,11 @@ class TestIdempotencyKey:
     @pytest.mark.parametrize("schema", [{"properties": ["request_id"]}, {"properties": "x"}])
     async def test_a_malformed_schema_declares_nothing_at_run_time(self, server, schema):
         server.tools = [_tool("create_lead", read_only=False, input_schema=schema)]
-
         result = _failure(
             await _run(
                 _config("create_lead", approval="none", idempotency_key_argument="request_id")
             )
         )
-
         assert result.error.code == "MCP_IDEMPOTENCY_ARGUMENT_UNDECLARED"
         assert server.attempted == 0
 
@@ -743,22 +703,18 @@ class TestIdempotencyKey:
                 input_schema={"properties": {"request_id": declared}},
             )
         ]
-
         result = await _run(
             _config("create_lead", approval="none", idempotency_key_argument="request_id")
         )
-
         assert isinstance(result, Completed)
 
     async def test_a_keyed_call_lists_the_tools_even_without_approval(self, server):
         server.tools = []
-
         result = _failure(
             await _run(
                 _config("create_lead", approval="none", idempotency_key_argument="request_id")
             )
         )
-
         assert result.error.code == "MCP_TOOL_NOT_FOUND" and server.attempted == 0
 
     @pytest.mark.security
@@ -769,7 +725,6 @@ class TestIdempotencyKey:
             {"name": "Ada"},
             key="op-secret-key",
         )
-
         assert isinstance(result, Waiting)
         assert "op-secret-key" not in server.asked[0]["details"]
         assert "request_id" not in server.asked[0]["details"]
@@ -806,7 +761,17 @@ class TestPublishingAKeyArgument:
         return state
 
     async def _problems(self, config: Any) -> list[tuple[str, str]]:
-        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         return await node.check_resources(MagicMock(), ctx, config)
 
     def _keyed(self, argument: str) -> node.McpCallConfig:

@@ -30,7 +30,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import RunStatus
 from app.db.models.organization_assistant import OrganizationAssistant
@@ -55,7 +55,7 @@ from app.schemas.assistant import (
 from app.services import agent_templates, skill_library
 from app.services.agent_registry import AgentRegistryService, slugify
 from app.services.approvals import ApprovalService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.model_profile import choosable_for_others
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.skills import LibraryRefresh, SkillService
@@ -88,7 +88,7 @@ class AssistantService:
         self.db = db
         self.registry = AgentRegistryService(db)
 
-    async def configuration(self, ctx: AuthContext) -> AssistantConfigurationRead:
+    async def configuration(self, ctx: Principal) -> AssistantConfigurationRead:
         """Read only an existing row; install and refresh are separate explicit changes."""
         if not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             raise AuthorizationError(
@@ -126,7 +126,7 @@ class AssistantService:
                     exc, "Could not install shipped agent %s in %s", key, organization_id
                 )
 
-    async def state(self, ctx: AuthContext) -> AssistantRead:
+    async def state(self, ctx: Principal) -> AssistantRead:
         """The organization's assistant as the widget needs it, installing it first.
 
         Never refuses a member: an assistant that cannot be installed - the
@@ -202,7 +202,7 @@ class AssistantService:
                 agent = await self.registry.get(installer, row.agent_id)
         return self._read(row, agent, can_use=can_use, can_configure=can_configure)
 
-    async def signals(self, ctx: AuthContext) -> AssistantSignals:
+    async def signals(self, ctx: Principal) -> AssistantSignals:
         """What the widget's bubble may speak to, read the way each listing reads it.
 
         One request on every page instead of three listings - every agent, the
@@ -234,7 +234,7 @@ class AssistantService:
             failed_run_id=failed_run_id,
         )
 
-    async def update(self, ctx: AuthContext, data: AssistantUpdate) -> AssistantRead:
+    async def update(self, ctx: Principal, data: AssistantUpdate) -> AssistantRead:
         """Change how the assistant greets people, or switch it off.
 
         Only what the organization decides about it as its assistant. Its name,
@@ -252,7 +252,7 @@ class AssistantService:
 
     async def refresh(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         dry_run: bool = False,
         replace_edited: bool = False,
@@ -361,7 +361,7 @@ class AssistantService:
         )
 
     async def _installed(
-        self, organization_id: UUID, *, installer: AuthContext | None = None
+        self, organization_id: UUID, *, installer: Principal | None = None
     ) -> tuple[OrganizationAssistant, Agent]:
         """The assistant's row and agent, installing both if this is the first look."""
         row = await organization_assistant_repo.get(self.db, organization_id)
@@ -386,7 +386,7 @@ class AssistantService:
 
     async def _refresh_workflow_support(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         draft: AgentSpec,
         published: AgentSpec | None,
@@ -436,7 +436,7 @@ class AssistantService:
             detail="workflow guidance and skills updated; other draft changes preserved",
         )
 
-    async def _install(self, installer: AuthContext) -> Agent:
+    async def _install(self, installer: Principal) -> Agent:
         template = _template()
         organization_id = installer.organization_id
         name = template.name
@@ -488,7 +488,7 @@ class AssistantService:
         )
         return agent
 
-    async def _publish_when_possible(self, installer: AuthContext, agent: Agent) -> Agent:
+    async def _publish_when_possible(self, installer: Principal, agent: Agent) -> Agent:
         """Publish the draft on the organization's first chat model, once it has one.
 
         A text-to-speech or embedding profile is not one (#2487), and neither is a
@@ -542,7 +542,7 @@ class AssistantService:
         await self.registry.publish(installer, agent.id, note="Installed")
         return await self.registry.get(installer, agent.id)
 
-    async def _installer(self, organization_id: UUID, *, lock_user: bool = False) -> AuthContext:
+    async def _installer(self, organization_id: UUID, *, lock_user: bool = False) -> Principal:
         """The organization's owner, whom the assistant is installed and published as."""
         owner_id = await member_repo.first_owner_id(
             self.db, organization_id=organization_id, lock_user=lock_user

@@ -42,7 +42,7 @@ from app.core.exceptions import (
     SystemAgentUnavailableError,
 )
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentKind
@@ -91,7 +91,6 @@ from app.schemas.scoring import (
     SkillCheckAnswer,
 )
 from app.services import rate_limit
-from app.services.access import DATASET
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import (
     Action,
@@ -99,7 +98,7 @@ from app.services.authz import (
     AuthorizationService,
     PrincipalService,
 )
-from app.services.authz.list_reach import Empty, SeeAll, shareable_list_reach
+from app.services.authz.types import Principal
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
@@ -312,7 +311,7 @@ class ScoringService:
         self.judge = SystemAgentRunner(db)
 
     async def judge_by_reference(
-        self, ctx: AuthContext, dataset_id: UUID, judge_id: UUID | None
+        self, ctx: Principal, dataset_id: UUID, judge_id: UUID | None
     ) -> DatasetRead:
         """Grade a dataset with a judge, `judge_id` or the default one: on, with a starting
         criterion unless it has one, and comparing with each case's reference answer -
@@ -330,7 +329,7 @@ class ScoringService:
         )
 
     async def set_scoring(
-        self, ctx: AuthContext, dataset_id: UUID, changes: DatasetScoringUpdate
+        self, ctx: Principal, dataset_id: UUID, changes: DatasetScoringUpdate
     ) -> DatasetRead:
         """Change how a dataset's cases are scored. Needs `datasets:edit` on it.
 
@@ -407,7 +406,7 @@ class ScoringService:
         return await self.datasets.read(ctx, dataset_id)
 
     async def create_judge(
-        self, ctx: AuthContext, dataset_id: UUID, data: JudgeCreate
+        self, ctx: Principal, dataset_id: UUID, data: JudgeCreate
     ) -> DatasetRead:
         """Create a judge of the dataset's own and make it the one grading the dataset.
 
@@ -469,7 +468,7 @@ class ScoringService:
         )
         return await self.datasets.read(ctx, dataset_id)
 
-    async def judge_template(self, ctx: AuthContext, dataset_id: UUID) -> JudgeTemplate:
+    async def judge_template(self, ctx: Principal, dataset_id: UUID) -> JudgeTemplate:
         """The prompt a judge made for this dataset starts from. Needs `datasets:edit` on it.
 
         Raises:
@@ -479,7 +478,7 @@ class ScoringService:
         return JudgeTemplate(instructions=_judge_instructions(dataset))
 
     async def score_run(
-        self, ctx: AuthContext, dataset_id: UUID, case_id: UUID, data: CaseScoreCreate
+        self, ctx: Principal, dataset_id: UUID, case_id: UUID, data: CaseScoreCreate
     ) -> CaseScoreRead:
         """Score a recorded run's answer against one case, and keep the score.
 
@@ -501,7 +500,7 @@ class ScoringService:
         )
         return (await self._reads(ctx, [score]))[0]
 
-    async def answer_of(self, ctx: AuthContext, run_id: UUID) -> ScoredAnswer:
+    async def answer_of(self, ctx: Principal, run_id: UUID) -> ScoredAnswer:
         """What a recorded run answered and called, read from its transcript.
 
         Raises:
@@ -539,9 +538,7 @@ class ScoringService:
             agent_id=run.agent_id,
         )
 
-    async def _calls_of(
-        self, ctx: AuthContext, run_id: UUID
-    ) -> tuple[tuple[ScoredCall, ...], bool]:
+    async def _calls_of(self, ctx: Principal, run_id: UUID) -> tuple[tuple[ScoredCall, ...], bool]:
         """A run's tool calls in the order it made them, with the writes it was kept from,
         and whether they are all of them (`every_call_kept`).
 
@@ -563,7 +560,7 @@ class ScoringService:
 
     async def score_case(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         dataset: Dataset,
         case: DatasetCase,
@@ -639,7 +636,7 @@ class ScoringService:
             await self.route_to_review(ctx, dataset_id=dataset.id, score_ids=[score.id])
         return score
 
-    async def rescore(self, ctx: AuthContext, dataset_id: UUID, data: RescoreRequest) -> Rescored:
+    async def rescore(self, ctx: Principal, dataset_id: UUID, data: RescoreRequest) -> Rescored:
         """Grade again the scores that reached no verdict, on the answers they graded.
 
         Needs `datasets:run` on the dataset, as scoring does. The agent is not
@@ -704,7 +701,7 @@ class ScoringService:
         )
         return Rescored(rescored=await self._reads(ctx, rescored), kept=kept)
 
-    async def _judge_unchanged(self, ctx: AuthContext, score: CaseScore) -> None:
+    async def _judge_unchanged(self, ctx: Principal, score: CaseScore) -> None:
         """Refuse to grade a score again when its judge cannot run, or an eval run's has changed.
 
         The cause a judge was skipped for - model unavailable, the judge gone or
@@ -768,7 +765,7 @@ class ScoringService:
                     details={"score_id": score.id, "judge_version_id": run.agent_version_id},
                 )
 
-    async def answer_for(self, ctx: AuthContext, score: CaseScore) -> ScoredAnswer:
+    async def answer_for(self, ctx: Principal, score: CaseScore) -> ScoredAnswer:
         """The answer a score graded, read again in full from where it is kept.
 
         An eval run's answer is kept on its attempt, because the run that gave
@@ -805,7 +802,7 @@ class ScoringService:
             )
         return await self.answer_of(ctx, score.run_id)
 
-    async def _rescore(self, ctx: AuthContext, score: CaseScore, answer: ScoredAnswer) -> CaseScore:
+    async def _rescore(self, ctx: Principal, score: CaseScore, answer: ScoredAnswer) -> CaseScore:
         """Grade the answer again, keeping the new grade unless an erasure reached the case meanwhile.
 
         The judge's run commits, so the case can be anonymised - or lose an
@@ -861,7 +858,7 @@ class ScoringService:
 
     async def evaluate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         case: CaseView,
         answer: ScoredAnswer,
         scoring: DatasetScoring,
@@ -916,7 +913,7 @@ class ScoringService:
 
     async def _judge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         case: CaseView,
         answer: ScoredAnswer,
         criteria: list[JudgeCriterion],
@@ -1002,7 +999,7 @@ class ScoringService:
             grades = [grade.model_copy(update={"knowledge": found}) for grade in grades]
         return Evaluation(grades, await self._pin(ctx, result.run, criteria, scoring))
 
-    async def _answering_bases(self, ctx: AuthContext, answer: ScoredAnswer) -> list[UUID]:
+    async def _answering_bases(self, ctx: Principal, answer: ScoredAnswer) -> list[UUID]:
         """The knowledge bases of the agent whose answer is graded, as it answered.
 
         Read from the version its run ran on, or its draft for a run of none; a
@@ -1031,7 +1028,7 @@ class ScoringService:
 
     async def _failed_pin(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run_id: UUID,
         criteria: list[JudgeCriterion],
         scoring: DatasetScoring,
@@ -1046,7 +1043,7 @@ class ScoringService:
 
     async def _pin(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         run: AgentRun,
         criteria: list[JudgeCriterion],
         scoring: DatasetScoring,
@@ -1080,7 +1077,7 @@ class ScoringService:
 
     async def list_scores(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         dataset_id: UUID,
         *,
         case_id: UUID | None = None,
@@ -1112,39 +1109,27 @@ class ScoringService:
         )
         return CaseScoreList(items=await self._reads(ctx, items), total=total)
 
-    async def review_queue(
-        self, ctx: AuthContext, *, skip: int = 0, limit: int = 50
-    ) -> ReviewQueue:
+    async def review_queue(self, ctx: Principal, *, skip: int = 0, limit: int = 50) -> ReviewQueue:
         """Scores waiting for a person, across every dataset the caller may see."""
-        principal = PrincipalService.context_facts(ctx)
-        reach = await shareable_list_reach(
-            self.db, principal, resource_type_key=DATASET.key, perm=Perm.DATASETS_VIEW
+        principal = ctx
+        authz = AuthorizationService(self.db)
+        pending_q = await authz.filter_query(
+            principal,
+            Action.DATASETS_VIEW,
+            case_score_repo.pending_select(organization_id=ctx.organization_id),
         )
-        shared: list[UUID] | None = (
-            None if reach is SeeAll else [] if reach is Empty else list(reach)
+        items, total = await case_score_repo.page_pending(
+            self.db, pending_q, skip=skip, limit=limit
         )
-        see_all, shared_ids = shared is None, [] if shared is None else shared
-        items, total = await case_score_repo.list_pending(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=shared_ids,
-            skip=skip,
-            limit=limit,
+        counts_q = await authz.filter_query(
+            principal,
+            Action.DATASETS_VIEW,
+            case_score_repo.pending_counts_select(organization_id=ctx.organization_id),
         )
-        counts = await case_score_repo.pending_counts(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=ctx.subject_id,
-            see_all=see_all,
-            shared_ids=shared_ids,
-        )
+        counts = await case_score_repo.fetch_pending_counts(self.db, counts_q)
         reads = await self._reads(ctx, [score for score, _ in items])
         held = {dataset.id: dataset for dataset, _, _ in counts}
-        editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.DATASETS_EDIT, held.values()
-        )
+        editable = await authz.accessible_ids(principal, Action.DATASETS_EDIT, held.values())
         return ReviewQueue(
             items=[
                 PendingScore(**read.model_dump(), dataset_name=name)
@@ -1154,7 +1139,7 @@ class ScoringService:
             datasets=_by_dataset(counts, editable=editable),
         )
 
-    async def judge_agreement(self, ctx: AuthContext, judge_id: UUID) -> JudgeAgreement:
+    async def judge_agreement(self, ctx: Principal, judge_id: UUID) -> JudgeAgreement:
         """How often a person's decision agreed with the judge's own verdict.
 
         The judge's verdict is read from its results alone - the rubric and the
@@ -1162,21 +1147,15 @@ class ScoringService:
         it. Only scores the judge graded to a verdict count, once somebody
         decided them, and only in the datasets the caller may see.
         """
-        principal = PrincipalService.context_facts(ctx)
-        reach = await shareable_list_reach(
-            self.db, principal, resource_type_key=DATASET.key, perm=Perm.DATASETS_VIEW
+        principal = ctx
+        decided_q = await AuthorizationService(self.db).filter_query(
+            principal,
+            Action.DATASETS_VIEW,
+            case_score_repo.decided_for_judge_select(
+                organization_id=ctx.organization_id, judge_id=judge_id
+            ),
         )
-        shared: list[UUID] | None = (
-            None if reach is SeeAll else [] if reach is Empty else list(reach)
-        )
-        rows = await case_score_repo.decided_for_judge(
-            self.db,
-            organization_id=ctx.organization_id,
-            judge_id=judge_id,
-            user_id=ctx.subject_id,
-            see_all=shared is None,
-            shared_ids=[] if shared is None else shared,
-        )
+        rows = await case_score_repo.fetch_decided_for_judge(self.db, decided_q)
         pairs = [
             (judge_verdict([ScorerResult.model_validate(r) for r in results]), human)
             for results, human in rows
@@ -1186,7 +1165,7 @@ class ScoringService:
             agreed=sum(verdict == human for verdict, human in judged), decided=len(judged)
         )
 
-    async def _reads(self, ctx: AuthContext, scores: list[CaseScore]) -> list[CaseScoreRead]:
+    async def _reads(self, ctx: Principal, scores: list[CaseScore]) -> list[CaseScoreRead]:
         """Scores as read, each with the name and version number of the agent that
         answered, and the name of the model the judge graded on.
 
@@ -1264,7 +1243,7 @@ class ScoringService:
             )
         return named
 
-    async def _answer_access(self, ctx: AuthContext, agent_ids: set[UUID | None]) -> _AnswerAccess:
+    async def _answer_access(self, ctx: Principal, agent_ids: set[UUID | None]) -> _AnswerAccess:
         agents = await agent_repo.get_many(
             self.db,
             [agent_id for agent_id in agent_ids if agent_id is not None],
@@ -1276,7 +1255,7 @@ class ScoringService:
                 for agent in agents.values()
                 if not (
                     await AuthorizationService(self.db).authorize(
-                        PrincipalService.context_facts(ctx),
+                        ctx,
                         Action.AGENTS_VIEW,
                         AgentTarget(agent_id=agent.id, row=agent),
                     )
@@ -1290,7 +1269,7 @@ class ScoringService:
             sees_every_agent=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) >= Scope.ALL,
         )
 
-    async def _require_answer_access(self, ctx: AuthContext, scores: list[CaseScore]) -> None:
+    async def _require_answer_access(self, ctx: Principal, scores: list[CaseScore]) -> None:
         """Refuse a decision on an eval run's answer that the caller may not read.
 
         A verdict or a new grade on an eval run's score moves every verdict built
@@ -1325,7 +1304,7 @@ class ScoringService:
             )
 
     async def _recompute_after_review(
-        self, ctx: AuthContext, eval_run_ids: list[UUID], *, undo: bool
+        self, ctx: Principal, eval_run_ids: list[UUID], *, undo: bool
     ) -> None:
         """Drop the eval runs' kept outcomes, and settle again what was built on them."""
         affected = await eval_run_repo.forget_outcomes(
@@ -1341,7 +1320,7 @@ class ScoringService:
 
         await SkillCheckService(self.db).recompute_after_review(ctx.organization_id, affected)
 
-    async def _score(self, ctx: AuthContext, dataset_id: UUID, score_id: UUID) -> CaseScore:
+    async def _score(self, ctx: Principal, dataset_id: UUID, score_id: UUID) -> CaseScore:
         await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
         score = await case_score_repo.get(
             self.db, score_id, organization_id=ctx.organization_id, dataset_id=dataset_id
@@ -1354,7 +1333,7 @@ class ScoringService:
         return score
 
     async def set_verdict(
-        self, ctx: AuthContext, dataset_id: UUID, score_id: UUID, data: CaseVerdict
+        self, ctx: Principal, dataset_id: UUID, score_id: UUID, data: CaseVerdict
     ) -> CaseScoreRead:
         """Record a person's verdict on a score, or withdraw it. Needs `datasets:edit`.
 
@@ -1407,7 +1386,7 @@ class ScoringService:
             return (await self._reads(ctx, [score]))[0]
 
     async def request_review(
-        self, ctx: AuthContext, dataset_id: UUID, score_id: UUID
+        self, ctx: Principal, dataset_id: UUID, score_id: UUID
     ) -> CaseScoreRead:
         """Put a score in the review queue. Needs `datasets:edit`.
 
@@ -1419,7 +1398,7 @@ class ScoringService:
         return (await self._reads(ctx, [score]))[0]
 
     async def request_reviews(
-        self, ctx: AuthContext, dataset_id: UUID, data: ReviewRequest
+        self, ctx: Principal, dataset_id: UUID, data: ReviewRequest
     ) -> ReviewRequested:
         """Put several of a dataset's scores in the review queue. Needs `datasets:edit`.
 
@@ -1436,7 +1415,7 @@ class ScoringService:
 
     async def route_to_review(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         dataset_id: UUID,
         score_ids: list[UUID],
@@ -1497,7 +1476,7 @@ class ScoringService:
         )
 
     async def withdraw_reviews(
-        self, ctx: AuthContext, dataset_id: UUID, data: ReviewRequest
+        self, ctx: Principal, dataset_id: UUID, data: ReviewRequest
     ) -> ReviewWithdrawn:
         """Take several of a dataset's scores out of the review queue, undecided.
 
@@ -1515,9 +1494,7 @@ class ScoringService:
         )
         return ReviewWithdrawn(removed=removed, kept=len(wanted) - removed)
 
-    async def _scores_of(
-        self, ctx: AuthContext, dataset_id: UUID, data: ReviewRequest
-    ) -> list[UUID]:
+    async def _scores_of(self, ctx: Principal, dataset_id: UUID, data: ReviewRequest) -> list[UUID]:
         await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
         wanted = list(dict.fromkeys(data.score_ids))
         found = await case_score_repo.existing_ids(
@@ -1533,7 +1510,7 @@ class ScoringService:
 
 
 async def readable_bases(
-    db: AsyncSession, ctx: AuthContext, reads: Iterable[CaseScoreRead]
+    db: AsyncSession, ctx: Principal, reads: Iterable[CaseScoreRead]
 ) -> set[UUID]:
     """The knowledge bases named by the scores' judge passages that the reader may read."""
     named = {

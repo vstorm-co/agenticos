@@ -17,7 +17,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.schemas.agent_environment import (
     EnvironmentConnectionWrite,
@@ -25,12 +25,11 @@ from app.schemas.agent_environment import (
     EnvironmentUpdate,
 )
 from app.services.agent_environment import AgentEnvironmentService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _CALLER = uuid.uuid4()
-
 _REPO = "app.services.agent_environment.agent_environment_repo"
 _EVALS = "app.services.agent_environment.eval_run_repo.count_live_in_environment"
 _AGENTS = "app.services.agent_environment.agent_repo"
@@ -81,8 +80,18 @@ def _no_guards(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.services.promotion_gate.PromotionGateService.enforce", AsyncMock())
 
 
-def _ctx(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=_CALLER, organization_id=_ORG, role=role)
+def _ctx(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=_CALLER,
+        organization_id=_ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _named(**attributes: object) -> MagicMock:
@@ -122,15 +131,11 @@ def _service(agent: MagicMock) -> AgentEnvironmentService:
     environments. The registry's own refusals are proven in
     `tests/test_agent_registry.py` against the real `resolve_access`."""
     db = MagicMock()
-    # Moving an environment lists the agent's channel bindings to find the public
-    # lines it would move; an agent on no bot has none.
     db.execute = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
     service = AgentEnvironmentService(db)
     service.agents = MagicMock()
     service.agents.get = AsyncMock(return_value=agent)
-    # No version here runs on a ChatGPT sign-in; `test_publish_sign_ins` has one.
     service.agents.refuse_borrowed_sign_ins = AsyncMock(return_value=None)
-    # Nor reads an archived skill fork; `test_skill_bindings` has one.
     service.agents.refuse_archived_forks = AsyncMock(return_value=None)
     return service
 
@@ -143,24 +148,19 @@ class TestListing:
         version = _version(agent_id=agent.id, number=7)
         environment.version_id = version.id
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
-                f"{_AGENTS}.get_versions_by_ids",
-                new=AsyncMock(return_value={version.id: version}),
+                f"{_AGENTS}.get_versions_by_ids", new=AsyncMock(return_value={version.id: version})
             ),
             patch(f"{_AGENTS}.count_versions", new=AsyncMock(return_value=9)),
         ):
             environments.list_for_agent = AsyncMock(return_value=[environment])
             environments.list_connections = AsyncMock(return_value=[])
             items = await service.list_for_agent(_ctx(), agent.id)
-
         assert [(item.name, item.version, item.is_default) for item in items] == [
             ("production", 7, True)
         ]
-        # Two publishes have happened since this one was promoted onto. Pinned on
-        # purpose and forgotten look identical without the number.
         assert items[0].behind_by == 2
 
     async def test_a_version_deleted_mid_listing_renders_as_zero_not_a_crash(self):
@@ -169,7 +169,6 @@ class TestListing:
         agent = _agent()
         environment = _environment(agent_id=agent.id)
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_versions_by_ids", new=AsyncMock(return_value={})),
@@ -178,7 +177,6 @@ class TestListing:
             environments.list_for_agent = AsyncMock(return_value=[environment])
             environments.list_connections = AsyncMock(return_value=[])
             items = await service.list_for_agent(_ctx(), agent.id)
-
         assert items[0].version == 0
 
 
@@ -188,17 +186,14 @@ class TestCreate:
         agent = _agent()
         agent.current_version_id = None
         service = _service(agent)
-
         with pytest.raises(BadRequestError, match="Publish"):
             await service.create(_ctx(), agent.id, EnvironmentCreate(name="dev"))
 
     async def test_a_taken_name_is_refused_before_the_constraint_sees_it(self):
         agent = _agent()
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get_by_name = AsyncMock(return_value=_environment(agent_id=agent.id))
-
             with pytest.raises(AlreadyExistsError):
                 await service.create(_ctx(), agent.id, EnvironmentCreate(name="dev"))
 
@@ -208,7 +203,6 @@ class TestCreate:
         version = _version(agent_id=agent.id)
         agent.current_version_id = version.id
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=version)) as versions,
@@ -217,7 +211,6 @@ class TestCreate:
             environments.get_by_name = AsyncMock(return_value=None)
             environments.create = AsyncMock(return_value=_environment(agent_id=agent.id))
             await service.create(_ctx(), agent.id, EnvironmentCreate(name="dev"))
-
         assert versions.call_args.args[1] == version.id
         assert environments.create.call_args.kwargs["version_id"] == version.id
 
@@ -230,7 +223,6 @@ class TestCreate:
         service.agents.refuse_borrowed_sign_ins = AsyncMock(
             side_effect=BadRequestError(message="Version 3 runs on somebody's own ChatGPT sign-in")
         )
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=version)),
@@ -240,7 +232,6 @@ class TestCreate:
             environments.get_by_name = AsyncMock(return_value=None)
             environments.create = AsyncMock()
             await service.create(_ctx(), agent.id, EnvironmentCreate(name="staging"))
-
         service.agents.refuse_borrowed_sign_ins.assert_awaited_once_with(ANY, version)
         environments.create.assert_not_awaited()
         audit.assert_not_awaited()
@@ -250,13 +241,11 @@ class TestCreate:
         agent = _agent()
         foreign = _version(agent_id=uuid.uuid4())
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=foreign)),
         ):
             environments.get_by_name = AsyncMock(return_value=None)
-
             with pytest.raises(NotFoundError, match="Version"):
                 await service.create(
                     _ctx(), agent.id, EnvironmentCreate(name="dev", version_id=foreign.id)
@@ -271,7 +260,6 @@ class TestPromoteAndRename:
         environment = _environment(agent_id=agent.id, name="production", is_default=True)
         version = _version(agent_id=agent.id, number=12)
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=version)),
@@ -283,14 +271,9 @@ class TestPromoteAndRename:
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(version_id=version.id)
             )
-
         assert environments.update.call_args.kwargs["update_data"] == {"version_id": version.id}
         assert audit.call_args.kwargs["action"] == "agent.environment_promoted"
         assert audit.call_args.kwargs["details"]["version"] == 12
-        # Promoting the default *is* the deploy, so the denormalized pointer
-        # every surface naming no environment reads has to follow it. Publish
-        # used to keep the two in step by moving both; a publish moves neither
-        # now, so this is where they stay in step.
         assert agents.await_args.kwargs["update_data"] == {
             "current_version_id": environment.version_id
         }
@@ -313,7 +296,6 @@ class TestPromoteAndRename:
             if follow
             else EnvironmentUpdate(version_id=version.id)
         )
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=version)),
@@ -325,7 +307,6 @@ class TestPromoteAndRename:
             environments.get = AsyncMock(return_value=environment)
             environments.update = AsyncMock(return_value=environment)
             await service.update(_ctx(), agent.id, environment.id, data)
-
         assert refused.value is refusal
         service.agents.refuse_borrowed_sign_ins.assert_awaited_once_with(ANY, version)
         environments.update.assert_not_awaited()
@@ -354,7 +335,6 @@ class TestPromoteAndRename:
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
                 ctx, agent, environment_ids={uuid.uuid4()}
             )
-
         assert _consent.await_args.kwargs["kept_for"] is None
 
     @pytest.mark.security
@@ -374,7 +354,6 @@ class TestPromoteAndRename:
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
                 ctx, agent, environment_ids={uuid.uuid4()}
             )
-
         assert _consent.await_args.kwargs["kept_for"] == ctx.user_id
 
     async def test_a_promotion_withdraws_other_peoples_run_as_me(self, _consent: AsyncMock):
@@ -386,7 +365,6 @@ class TestPromoteAndRename:
         service = _service(agent)
         ctx = _ctx()
         _consent.return_value = 2
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_version", new=AsyncMock(return_value=version)),
@@ -399,9 +377,6 @@ class TestPromoteAndRename:
             await service.update(
                 ctx, agent.id, environment.id, EnvironmentUpdate(version_id=version.id)
             )
-
-        # This environment's triggers alone; it is not the default, so a trigger
-        # naming no environment keeps running the version it was on (#3290).
         assert _consent.await_args.kwargs == {
             "agent_id": agent.id,
             "kept_for": ctx.user_id,
@@ -419,7 +394,6 @@ class TestPromoteAndRename:
         environment = _environment(agent_id=agent.id, name="dev")
         newest = _version(agent_id=agent.id, number=9)
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.newest_version", new=AsyncMock(return_value=newest)),
@@ -430,7 +404,6 @@ class TestPromoteAndRename:
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(tracks_latest=True)
             )
-
         assert environments.update.call_args.kwargs["update_data"] == {
             "tracks_latest": True,
             "version_id": newest.id,
@@ -444,7 +417,6 @@ class TestPromoteAndRename:
         newest = _version(agent_id=agent.id, number=9)
         newest.id = environment.version_id
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.newest_version", new=AsyncMock(return_value=newest)),
@@ -456,7 +428,6 @@ class TestPromoteAndRename:
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(tracks_latest=True)
             )
-
         assert environments.update.call_args.kwargs["update_data"] == {"tracks_latest": True}
         agents.assert_not_awaited()
 
@@ -466,7 +437,6 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="dev")
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.newest_version", new=AsyncMock(return_value=None)),
@@ -478,7 +448,6 @@ class TestPromoteAndRename:
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(tracks_latest=True)
             )
-
         assert environments.update.call_args.kwargs["update_data"] == {"tracks_latest": True}
         agents.assert_not_awaited()
 
@@ -487,10 +456,8 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id)
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="pinned"):
                 await service.update(
                     _ctx(), agent.id, environment.id, EnvironmentUpdate(version_id=None)
@@ -501,10 +468,8 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="production", is_default=True)
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="default"):
                 await service.update(
                     _ctx(), agent.id, environment.id, EnvironmentUpdate(name="prod-eu")
@@ -514,13 +479,11 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="dev")
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
             environments.get_by_name = AsyncMock(
                 return_value=_environment(agent_id=agent.id, name="staging")
             )
-
             with pytest.raises(AlreadyExistsError):
                 await service.update(
                     _ctx(), agent.id, environment.id, EnvironmentUpdate(name="staging")
@@ -530,21 +493,13 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="dev")
         service = _service(agent)
-
-        with (
-            patch(_REPO) as environments,
-            patch(_AUDIT, new=AsyncMock()) as audit,
-        ):
+        with patch(_REPO) as environments, patch(_AUDIT, new=AsyncMock()) as audit:
             environments.get = AsyncMock(return_value=environment)
             environments.get_by_name = AsyncMock(return_value=None)
             environments.update = AsyncMock(return_value=environment)
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(name="staging")
             )
-
-        # Not "renamed": the same call also switches release mode now, and an
-        # action that names one of the three things it can do is a label that
-        # lies about the other two. The fields are in the details.
         assert audit.call_args.kwargs["action"] == "agent.environment_updated"
         assert audit.call_args.kwargs["details"]["fields"] == ["name"]
 
@@ -552,10 +507,8 @@ class TestPromoteAndRename:
         agent = _agent()
         environment = _environment(agent_id=agent.id)
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="Nothing to change"):
                 await service.update(_ctx(), agent.id, environment.id, EnvironmentUpdate())
 
@@ -565,10 +518,8 @@ class TestPromoteAndRename:
         agent = _agent()
         foreign = _environment(agent_id=uuid.uuid4())
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=foreign)
-
             with pytest.raises(NotFoundError, match="Environment"):
                 await service.update(
                     _ctx(), agent.id, foreign.id, EnvironmentUpdate(name="staging")
@@ -581,7 +532,6 @@ class TestObservabilityOverride:
     async def test_a_key_the_organization_does_not_hold_is_refused(self):
         agent = _agent()
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -593,7 +543,6 @@ class TestObservabilityOverride:
             ),
         ):
             environments.get_by_name = AsyncMock(return_value=None)
-
             with pytest.raises(BadRequestError, match="vault"):
                 await service.create(
                     _ctx(),
@@ -606,7 +555,6 @@ class TestObservabilityOverride:
         agent = _agent()
         environment = _environment(agent_id=agent.id)
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -615,7 +563,6 @@ class TestObservabilityOverride:
             ),
         ):
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="not Logfire"):
                 await service.update(
                     _ctx(),
@@ -628,7 +575,6 @@ class TestObservabilityOverride:
         agent = _agent()
         secret_id = uuid.uuid4()
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -651,7 +597,6 @@ class TestObservabilityOverride:
                     service_name="acme-support",
                 ),
             )
-
         created = environments.create.call_args.kwargs
         assert created["logfire_token_secret_id"] == secret_id
         assert created["service_name"] == "acme-support"
@@ -672,7 +617,7 @@ class TestConnectionOverrides:
     async def test_the_listing_carries_each_environments_overrides(self):
         agent = _agent()
         staging = _environment(agent_id=agent.id, name="staging")
-        production_id, test_id = uuid.uuid4(), uuid.uuid4()
+        production_id, test_id = (uuid.uuid4(), uuid.uuid4())
         override = AgentEnvironmentConnection(
             environment_id=staging.id,
             kind="mcp",
@@ -680,7 +625,6 @@ class TestConnectionOverrides:
             test_connection_id=test_id,
         )
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(f"{_AGENTS}.get_versions_by_ids", new=AsyncMock(return_value={})),
@@ -689,7 +633,6 @@ class TestConnectionOverrides:
             environments.list_for_agent = AsyncMock(return_value=[staging])
             environments.list_connections = AsyncMock(return_value=[override])
             (item,) = await service.list_for_agent(_ctx(), agent.id)
-
         assert [(c.kind, c.production_id, c.test_id) for c in item.connections] == [
             ("mcp", production_id, test_id)
         ]
@@ -700,14 +643,12 @@ class TestConnectionOverrides:
         override = AgentEnvironmentConnection(
             kind="secret", production_id=uuid.uuid4(), test_secret_id=None
         )
-
         assert override.test_id is None
 
     async def test_an_mcp_override_is_written_with_the_environment(self):
         agent = _agent()
-        production, test = _named(id=uuid.uuid4()), _named(id=uuid.uuid4())
+        production, test = (_named(id=uuid.uuid4()), _named(id=uuid.uuid4()))
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -731,7 +672,6 @@ class TestConnectionOverrides:
                     ],
                 ),
             )
-
         (row,) = environments.replace_connections.call_args.kwargs["connections"]
         assert (row.kind, row.production_id, row.test_connection_id, row.test_secret_id) == (
             "mcp",
@@ -748,13 +688,11 @@ class TestConnectionOverrides:
         environment = _environment(agent_id=agent.id)
         production = _named(id=uuid.uuid4())
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={production.id: production})),
         ):
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="not shared with this organization"):
                 await service.update(
                     _ctx(),
@@ -774,10 +712,8 @@ class TestConnectionOverrides:
         environment = _environment(agent_id=agent.id)
         production_id = uuid.uuid4()
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="one test replacement"):
                 await service.update(
                     _ctx(),
@@ -800,10 +736,8 @@ class TestConnectionOverrides:
         environment = _environment(agent_id=agent.id)
         same = uuid.uuid4()
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="different"):
                 await service.update(
                     _ctx(),
@@ -824,13 +758,12 @@ class TestConnectionOverrides:
         """Miss and refusal read alike, so the vault cannot be enumerated."""
         agent = _agent()
         environment = _environment(agent_id=agent.id)
-        production, test = _secret(name="CRM"), _secret(name="CRM sandbox")
+        production, test = (_secret(name="CRM"), _secret(name="CRM sandbox"))
         found = {
             production.id: None if missing == "production" else production,
             test.id: None if missing == "test" else test,
         }
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={})),
@@ -838,7 +771,6 @@ class TestConnectionOverrides:
             patch(_ACCESS, new=AsyncMock(return_value=missing != "unreadable")),
         ):
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="vault"):
                 await service.update(
                     _ctx(),
@@ -861,7 +793,6 @@ class TestConnectionOverrides:
         test = _secret(name="Search", purpose="tavily")
         found = {production.id: production, test.id: test}
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={})),
@@ -869,7 +800,6 @@ class TestConnectionOverrides:
             patch(_ACCESS, new=AsyncMock(return_value=True)),
         ):
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="cannot stand in") as refused:
                 await service.update(
                     _ctx(),
@@ -883,17 +813,14 @@ class TestConnectionOverrides:
                         ]
                     ),
                 )
-
-        # Neither name: the caller may hold no grant on the production key.
         assert "CRM" not in refused.value.message and "Search" not in refused.value.message
 
     async def test_replacing_only_the_overrides_is_a_change_and_is_audited(self):
         agent = _agent()
         environment = _environment(agent_id=agent.id)
-        production, test = _secret(name="CRM"), _secret(name="CRM sandbox")
+        production, test = (_secret(name="CRM"), _secret(name="CRM sandbox"))
         found = {production.id: production, test.id: test}
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={})),
@@ -916,12 +843,10 @@ class TestConnectionOverrides:
                     ]
                 ),
             )
-
         environments.update.assert_not_awaited()
         (row,) = environments.replace_connections.call_args.kwargs["connections"]
         assert row.test_secret_id == test.id
         assert audit.call_args.kwargs["details"]["fields"] == ["connections"]
-        # Ids, never a value: the audit trail is not a second copy of the vault.
         assert str(test.id) not in str(audit.call_args.kwargs["details"])
 
     async def test_the_default_environment_keeps_the_specs_connections(self):
@@ -929,10 +854,8 @@ class TestConnectionOverrides:
         agent = _agent()
         default = _environment(agent_id=agent.id, name="production", is_default=True)
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=default)
-
             with pytest.raises(BadRequestError, match="named environment"):
                 await service.update(
                     _ctx(),
@@ -955,7 +878,6 @@ class TestConnectionOverrides:
         production = _named(id=uuid.uuid4())
         live_key = uuid.uuid4()
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={production.id: production})) as lookup,
@@ -979,7 +901,6 @@ class TestConnectionOverrides:
                     ]
                 ),
             )
-
         assert lookup.await_args.kwargs["connection_ids"] == [production.id]
         secrets.assert_not_awaited()
         rows = environments.replace_connections.call_args.kwargs["connections"]
@@ -989,7 +910,6 @@ class TestConnectionOverrides:
         agent = _agent()
         environment = _environment(agent_id=agent.id)
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(_MCP, new=AsyncMock(return_value={})),
@@ -1000,7 +920,6 @@ class TestConnectionOverrides:
             await service.update(
                 _ctx(), agent.id, environment.id, EnvironmentUpdate(connections=[])
             )
-
         assert environments.replace_connections.call_args.kwargs["connections"] == []
 
 
@@ -1010,10 +929,8 @@ class TestDelete:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="production", is_default=True)
         service = _service(agent)
-
         with patch(_REPO) as environments:
             environments.get = AsyncMock(return_value=environment)
-
             with pytest.raises(BadRequestError, match="default"):
                 await service.delete(_ctx(), agent.id, environment.id)
 
@@ -1024,7 +941,6 @@ class TestDelete:
         environment = _environment(agent_id=agent.id, name="staging")
         service = _service(agent)
         order: list[str] = []
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -1037,9 +953,7 @@ class TestDelete:
             environments.delete = AsyncMock()
             with pytest.raises(ConcurrentChangeError, match="2 run"):
                 await service.delete(_ctx(), agent.id, environment.id)
-
         environments.delete.assert_not_awaited()
-        # Locked before counting, so no run can start in it between the two.
         assert order == ["lock", "count"]
 
     async def test_an_environment_with_an_eval_run_waiting_is_not_removed(self):
@@ -1047,7 +961,6 @@ class TestDelete:
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="staging")
         service = _service(agent)
-
         with (
             patch(_REPO) as environments,
             patch(
@@ -1061,14 +974,12 @@ class TestDelete:
             environments.delete = AsyncMock()
             with pytest.raises(ConcurrentChangeError, match="1 eval run"):
                 await service.delete(_ctx(), agent.id, environment.id)
-
         environments.delete.assert_not_awaited()
 
     async def test_a_named_environment_is_removed_and_audited(self):
         agent = _agent()
         environment = _environment(agent_id=agent.id, name="dev")
         service = _service(agent)
-
         order: list[str] = []
         with (
             patch(_REPO) as environments,
@@ -1087,10 +998,7 @@ class TestDelete:
             environments.lock = AsyncMock()
             environments.delete = AsyncMock(side_effect=lambda *_a, **_k: order.append("delete"))
             await service.delete(_ctx(), agent.id, environment.id)
-
         environments.delete.assert_awaited_once()
-        # Its artifacts are detached first, or the foreign key would drop them into
-        # the default environment's slot of the same name.
         assert detach.await_args.kwargs == {"environment_id": environment.id}
         assert order == ["detach", "delete"]
         assert audit.call_args.kwargs["details"]["name"] == "dev"

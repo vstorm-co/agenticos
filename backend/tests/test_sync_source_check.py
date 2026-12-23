@@ -1,5 +1,4 @@
 """Testing a sync source's connection before it is saved.
-
 The service asks what create asks, then hands the unsealed credential to the
 connector's `check` and answers what it found. It stores nothing and the answer
 never carries the credential.
@@ -14,10 +13,12 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, StorableSecret
 from app.schemas.sync_source import SyncSourceCheck
 from app.services import sync_source as sync_source_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
     BaseSyncConnector,
@@ -28,7 +29,6 @@ from app.services.rag.connectors import (
 from app.services.sync_source import SyncSourceService
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid.uuid4()
 _SECRET_ID = uuid.uuid4()
 _SECRET_TEXT = "sk-never-in-an-answer"
@@ -69,8 +69,18 @@ class _NotCheckable(_Checkable):
     check = BaseSyncConnector.check
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role=OrgRoleName.OWNER.value)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _body(connector_type: str = "checkable") -> SyncSourceCheck:
@@ -97,22 +107,19 @@ def _service(
     )
     opened = AsyncMock(return_value=ApiKeySecret(api_key=_SECRET_TEXT))
     monkeypatch.setattr(
-        sync_source_module.OrganizationSecretService,
-        "connector_credential",
-        opened,
+        sync_source_module.OrganizationSecretService, "connector_credential", opened
     )
     create = AsyncMock()
     monkeypatch.setattr(sync_source_module.sync_source_repo, "create", create)
     db = MagicMock()
     db.flush = AsyncMock()
     db.add = MagicMock()
-    return SyncSourceService(db), create
+    return (SyncSourceService(db), create)
 
 
 class TestWhatACheckRefuses:
     async def test_an_unknown_connector_is_refused(self, monkeypatch: pytest.MonkeyPatch) -> None:
         service, _ = _service(monkeypatch)
-
         with pytest.raises(BadRequestError, match="Unknown connector type"):
             await service.check_connection(_body("nope"), ctx=_ctx())
 
@@ -125,10 +132,8 @@ class TestWhatACheckRefuses:
             "validate_config",
             AsyncMock(return_value=SimpleNamespace(message="Missing", field="site")),
         )
-
         with pytest.raises(BadRequestError, match="Invalid connector config"):
             await service.check_connection(_body(), ctx=_ctx())
-
         assert _Checkable.seen == []
 
     @pytest.mark.parametrize(
@@ -140,17 +145,14 @@ class TestWhatACheckRefuses:
         self, monkeypatch: pytest.MonkeyPatch, kind: str | None, visible: bool
     ) -> None:
         service, _ = _service(monkeypatch, kind=kind, visible=visible)
-
         with pytest.raises(BadRequestError):
             await service.check_connection(_body(), ctx=_ctx())
-
         assert _Checkable.seen == []
 
     async def test_a_connector_that_cannot_check_says_so(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         service, _ = _service(monkeypatch)
-
         with pytest.raises(BadRequestError, match="cannot be tested"):
             await service.check_connection(_body("not_checkable"), ctx=_ctx())
 
@@ -160,9 +162,7 @@ class TestWhatACheckDoes:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         service, _ = _service(monkeypatch)
-
         result = await service.check_connection(_body(), ctx=_ctx())
-
         assert result == ConnectionCheck(ok=True)
         assert _Checkable.events[-2:] == ["check", "close"]
         assert isinstance(_Checkable.seen[0], ApiKeySecret)
@@ -171,9 +171,7 @@ class TestWhatACheckDoes:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         service, create = _service(monkeypatch)
-
         result = await service.check_connection(_body(), ctx=_ctx())
-
         create.assert_not_awaited()
         service.db.add.assert_not_called()
         assert _SECRET_TEXT not in result.model_dump_json()
@@ -184,9 +182,7 @@ class TestWhatACheckDoes:
         service, _ = _service(monkeypatch)
         monkeypatch.setattr(sync_source_module, "_CHECK_SECONDS", 0.01)
         _Checkable.behaviour = "slow"
-
         result = await service.check_connection(_body(), ctx=_ctx())
-
         assert result.ok is False
         assert "did not finish" in result.findings[0]
         assert _Checkable.events[-2:] == ["check", "close"]
@@ -195,7 +191,6 @@ class TestWhatACheckDoes:
 class TestWhichConnectorsCanCheck:
     def test_only_a_connector_that_overrides_check_says_it_can(self) -> None:
         listed = {c.type: c.can_check for c in SyncSourceService.list_connectors().items}
-
         assert listed["sharepoint"] is True
         assert listed["gdrive"] is False
         assert listed["checkable"] is True

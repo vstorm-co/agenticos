@@ -8,13 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.mcp_connection import McpConnectionService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -22,7 +23,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 _NOW = datetime.now(UTC)
 
 
-async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _setup(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -33,8 +34,16 @@ async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

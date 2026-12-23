@@ -8,7 +8,7 @@ from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.user import User
 from app.repositories import (
     channel_bot_repo,
@@ -21,6 +21,7 @@ from app.repositories import personal_context as context_repo
 from app.schemas.personal_context import ContextPacket
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
 from app.services.tasks import TaskService
@@ -51,7 +52,7 @@ def json_record(value: object) -> dict[str, JsonValue]:
 
 
 async def current_packet(
-    db: AsyncSession, ctx: AuthContext, user: User, *, now: datetime, starter_id: UUID
+    db: AsyncSession, ctx: Principal, user: User, *, now: datetime, starter_id: UUID
 ) -> ContextPacket:
     """Read existing resources only. Missing lists remain explicitly incomplete."""
     assert ctx.user_id is not None

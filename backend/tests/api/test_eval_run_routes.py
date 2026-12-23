@@ -20,7 +20,7 @@ from app.agents.spec import AgentSpec
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import PaymentRequiredError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.eval_run import (
     LARGEST_STORED_QUOTE_USD,
@@ -32,6 +32,8 @@ from app.schemas.eval_run import (
     EvalRunList,
     EvalRunRead,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.eval_run import EvalRunService
 
 pytestmark = pytest.mark.anyio
@@ -150,8 +152,16 @@ def service() -> MagicMock:
 
 @pytest.fixture
 def client(mock_redis: MagicMock, service: MagicMock) -> Iterator[OpenClient]:
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -276,8 +286,16 @@ async def test_starting_or_pricing_an_eval_without_runs_view_answers_403_naming_
 ) -> None:
     """The service itself refuses, before it reads anything: a Member's grants on the
     agent and the dataset do not stand in for reading the run they would start."""
-    member = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+    member = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: member
     app.dependency_overrides[deps.get_eval_run_service] = lambda: EvalRunService(AsyncMock())
@@ -324,7 +342,17 @@ async def test_a_comparison_over_its_allowance_returns_retry_after(client, servi
 async def test_comparison_refuses_nonreaders_before_metering(client, service, monkeypatch, role):
     from app.services import rate_limit
 
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     consume = AsyncMock()
     claim = MagicMock()

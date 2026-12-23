@@ -11,11 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.blocking import run_blocking_settled
 from app.core.exceptions import BadRequestError, ConflictError
-from app.core.permissions import AuthContext
 from app.db.models.rag_document import DocumentStatus
 from app.repositories import rag_document_repo
 from app.repositories.rag_document import CollectionScope
 from app.schemas.resource_bundle import BundleAsset, BundleContentLayer, BundleResource
+from app.services.authz.types import Principal
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.portability.content import (
@@ -90,7 +90,7 @@ class KnowledgeTransfer:
 
     async def export(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         resource: BundleResource,
         layers: frozenset[BundleContentLayer],
         directory: Path,
@@ -272,7 +272,7 @@ class KnowledgeTransfer:
 
     async def import_documents(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         operation: UUID,
         resource: BundleResource,

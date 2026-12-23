@@ -19,7 +19,7 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.context import ContextFile
 from app.db.models.knowledge_gap import (
     KnowledgeGapClassification,
@@ -33,7 +33,8 @@ from app.repositories.authoring import EvidenceInputs
 from app.repositories.knowledge_gap import CandidateRow, DraftingRow
 from app.schemas.knowledge_gap import ClassifiedAnswer, KnowledgeGapReport
 from app.services import change_feed
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.embedding_resolution import EmbeddingKeySource
 from app.services.knowledge_gaps import (
     KnowledgeGapService,
@@ -867,8 +868,18 @@ class TestTheSessionsKnowledgeStep:
         assert group.await_args.kwargs["source_run_ids"] == answers
 
 
-def _owner() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER)
+def _owner() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 class TestTheDraftsSourceMaterial:
@@ -1031,7 +1042,17 @@ async def test_a_queued_quote_is_rechecked_before_retrieval_or_model_work(
 ) -> None:
     from app.core.exceptions import ConcurrentChangeError
 
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = KnowledgeGapService(MagicMock())
     with (
         patch.object(service, "_topic", AsyncMock(return_value=MagicMock())),
@@ -1064,7 +1085,17 @@ async def test_a_draft_quote_accepts_an_unchanged_or_lower_estimate(price: Decim
         AsyncMock(return_value=KnowledgeGapDraftEstimate(total_usd=price)),
     ):
         await service._within_quote(
-            AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="owner"),
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=ORG,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             uuid.uuid4(),
             Decimal("0.40"),
         )

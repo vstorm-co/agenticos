@@ -9,7 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.services.virtual_tables.facade import VirtualTableService
 from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Completed, NodeResult
@@ -49,7 +49,7 @@ class TableDescribeOutput(BaseModel):
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """The table, readable by the graph's author and current."""
     if not isinstance(config, TableDescribeConfig):
@@ -62,7 +62,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     if not isinstance(config, TableDescribeConfig):
         return not_configured("This step has no table")
 
-    async def work(service: VirtualTableService, auth: AuthContext) -> NodeResult:
+    async def work(service: VirtualTableService, auth: Principal) -> NodeResult:
         table = await service.describe_table(auth, config.table.table_id)
         return Completed[TableDescribeOutput](
             output=TableDescribeOutput(

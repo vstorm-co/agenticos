@@ -8,13 +8,24 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.main import app
 from app.schemas.coding_account import CodingAccountRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.coding_accounts import CodingAccountService
 
 pytestmark = pytest.mark.anyio
-CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="member",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture

@@ -10,8 +10,10 @@ import pytest
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_embedding_probe_token, verify_special_token
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.embedding_probe_token import (
     PROBE_TOKEN_TTL,
     ProbeBinding,
@@ -25,11 +27,17 @@ _ORG = uuid.uuid4()
 _KB = uuid.uuid4()
 
 
-def _ctx(*, user_id: uuid.UUID | None = None, organization_id: uuid.UUID = _ORG) -> AuthContext:
-    return AuthContext(
+def _ctx(*, user_id: uuid.UUID | None = None, organization_id: uuid.UUID = _ORG) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=organization_id,
-        role=OrgRoleName.OWNER.value,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

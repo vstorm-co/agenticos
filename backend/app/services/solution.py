@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.clients.redis import RedisClient
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.resource_grant import Visibility
 from app.repositories import solution_installation as receipts
 from app.schemas.solution import (
@@ -23,7 +23,7 @@ from app.schemas.solution import (
     SolutionResource,
 )
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.context import ContextService
 from app.services.dataset import DatasetService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -70,11 +70,11 @@ class SolutionService:
         self.db = db
 
     @staticmethod
-    def _plan_key(ctx: AuthContext, plan_id: UUID) -> str:
+    def _plan_key(ctx: Principal, plan_id: UUID) -> str:
         return f"solution-plan:{ctx.organization_id}:{ctx.subject_id}:{plan_id}"
 
     async def prepare(
-        self, ctx: AuthContext, manifest: SolutionManifest, cache: RedisClient
+        self, ctx: Principal, manifest: SolutionManifest, cache: RedisClient
     ) -> PreparedSolution:
         """Keep a private, bounded review document, not credentials or live resources.
 
@@ -100,7 +100,7 @@ class SolutionService:
         )
 
     async def install_prepared(
-        self, ctx: AuthContext, request: PreparedSolutionInstall, cache: RedisClient
+        self, ctx: Principal, request: PreparedSolutionInstall, cache: RedisClient
     ) -> SolutionReceipt:
         """Resolve only this principal's review, then use the normal atomic installer."""
         payload = await cache.get(self._plan_key(ctx, request.plan_id))
@@ -118,7 +118,7 @@ class SolutionService:
             ),
         )
 
-    async def read_installation(self, ctx: AuthContext, installation_key: str) -> SolutionReceipt:
+    async def read_installation(self, ctx: Principal, installation_key: str) -> SolutionReceipt:
         """Read this principal's historical identities, never grant access to their resources."""
         if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
             raise AuthorizationError(message="Reading an installation receipt requires agents:edit")
@@ -140,7 +140,7 @@ class SolutionService:
             replayed=True,
         )
 
-    async def install(self, ctx: AuthContext, request: SolutionInstall) -> SolutionReceipt:
+    async def install(self, ctx: Principal, request: SolutionInstall) -> SolutionReceipt:
         """Create once, replay unchanged retries, refuse changed payloads and narrower callers.
 
         Services share the request transaction. Nothing is published, executed or

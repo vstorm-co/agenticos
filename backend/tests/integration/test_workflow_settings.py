@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.cron import cron_next
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_exposure import WorkflowExposure
@@ -20,6 +20,8 @@ from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import DispatchOutbox, NodeRun, WorkflowRun, WorkflowRunMode
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish, WorkflowSettings
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowAdmissionQuotaError
 from app.services.workflow_registry import WorkflowRegistryService, WorkflowSettingsInvalidError
@@ -49,7 +51,7 @@ def _graph(definition_id: str, config: dict[str, Any] | None = None) -> Workflow
     return WorkflowGraph(entry_node_id=entry.id, nodes=(entry,))
 
 
-async def _workflow(db: AsyncSession, ctx: AuthContext, name: str = "Echo") -> Workflow:
+async def _workflow(db: AsyncSession, ctx: Principal, name: str = "Echo") -> Workflow:
     workflow = Workflow(
         id=uuid.uuid4(),
         organization_id=ctx.organization_id,
@@ -64,7 +66,7 @@ async def _workflow(db: AsyncSession, ctx: AuthContext, name: str = "Echo") -> W
     return workflow
 
 
-async def _publish(db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph):
+async def _publish(db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph):
     workflow.draft_graph = graph.model_dump(mode="json")
     await db.flush()
     return await WorkflowRegistryService(db).publish(
@@ -73,9 +75,21 @@ async def _publish(db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph
 
 
 @pytest.fixture
-async def owner(db: AsyncSession) -> AuthContext:
+async def owner(db: AsyncSession) -> Principal:
     principal, org = await seed_member(db)
-    return AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=principal.id,
+        organization_id=org.id,
+    )
 
 
 class TestSavingSettings:
@@ -135,8 +149,19 @@ class TestSavingSettings:
         assert chosen.settings.error_workflow_run_as == owner.subject_id
 
         colleague, _org = await seed_member(db)
-        other = AuthContext(
-            user_id=colleague.id, organization_id=owner.organization_id, role="owner"
+        other = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=colleague.id,
+            organization_id=owner.organization_id,
         )
         kept = await service.update_settings(
             other, workflow.id, WorkflowSettings(error_workflow_id=handler.id, timezone="UTC")
@@ -236,7 +261,20 @@ async def _failing_setup(engine: AsyncEngine, *, triggered_by: str = "api") -> t
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as db:
         principal, org = await seed_member(db)
-        ctx = AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=principal.id,
+            organization_id=org.id,
+        )
         handler = await _workflow(db, ctx, "On failure")
         await _publish(db, ctx, handler, _graph("trigger.workflow_failed"))
         await db.commit()
@@ -375,7 +413,7 @@ class TestTheErrorWorkflow:
     ):
         seeded, handler = await _failing_setup(engine)
         with patch(
-            "app.services.workflow_execution.failure.member_repo.get_active",
+            "app.services.authz.principals.member_repo.get_active",
             new=AsyncMock(return_value=None),
         ):
             await drive(seeded)
@@ -757,7 +795,19 @@ async def test_version_pages_are_bounded_and_do_not_load_frozen_graphs(db):
     from app.repositories import workflow as workflow_repo
 
     user, org = await seed_member(db)
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     workflow = await _workflow(db, ctx)
     graph = _graph("trigger.manual").model_dump(mode="json")
     for number in range(1, 54):

@@ -8,14 +8,13 @@ tests/test_org_scope_regression.py).
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.case_score import CaseScore
 from app.db.models.dataset import Dataset, DatasetCase
-from app.repositories._visibility import visible_to_caller
 from app.schemas.scoring import ScoreOutcome
 
 
@@ -215,110 +214,82 @@ async def list_for_dataset(
     return list(result.scalars().all()), total
 
 
-async def list_pending(
+def pending_select(*, organization_id: UUID) -> Select[CaseScore, str]:
+    """Product-only pending review queue `Select` (no dataset view reach).
+
+    Joins `Dataset` for `filter_query(..., Action.DATASETS_VIEW, q)`. Oldest
+    first, each row with its dataset's name.
+    """
+    return (
+        select(CaseScore, Dataset.name)
+        .join(Dataset, Dataset.id == CaseScore.dataset_id)
+        .where(
+            CaseScore.organization_id == organization_id,
+            CaseScore.review_state == "pending",
+        )
+        .order_by(CaseScore.created_at.asc(), CaseScore.id.asc())
+    )
+
+
+async def page_pending(
     db: AsyncSession,
+    query: Select[CaseScore, str],
     *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
     skip: int = 0,
     limit: int = 50,
 ) -> tuple[list[tuple[CaseScore, str]], int]:
-    """Scores waiting for a person's verdict in the datasets one member may see.
-
-    Oldest first, so the queue is worked in the order it filled, each with its
-    dataset's name. Visibility is the dataset listing's own predicate;
-    `see_all` is a role reaching every dataset, `shared_ids` those shared with
-    the member.
-    """
-    where = _pending(organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids)
-    joined = (
-        select(CaseScore, Dataset.name)
-        .join(Dataset, Dataset.id == CaseScore.dataset_id)
-        .where(*where)
-    )
-    total = await db.scalar(select(func.count()).select_from(joined.subquery())) or 0
-    result = await db.execute(
-        joined.order_by(CaseScore.created_at.asc(), CaseScore.id.asc()).offset(skip).limit(limit)
-    )
+    """Page and count an already-scoped pending-score `Select`."""
+    total = await db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
+    result = await db.execute(query.offset(skip).limit(limit))
     return [(score, name) for score, name in result.all()], total
 
 
-async def pending_counts(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-) -> list[tuple[Dataset, bool | None, int]]:
-    """How many scores wait in each dataset one member may see, by what the scorers concluded."""
-    where = _pending(organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids)
-    result = await db.execute(
+def pending_counts_select(*, organization_id: UUID) -> Select[Dataset, bool | None, int]:
+    """Product-only pending counts by dataset and scorer conclusion.
+
+    Joins `Dataset` for `filter_query(..., Action.DATASETS_VIEW, q)`.
+    """
+    return (
         select(Dataset, CaseScore.passed, func.count())
         .join(Dataset, Dataset.id == CaseScore.dataset_id)
-        .where(*where)
+        .where(
+            CaseScore.organization_id == organization_id,
+            CaseScore.review_state == "pending",
+        )
         .group_by(Dataset.id, CaseScore.passed)
     )
-    return [(row[0], row[1], row[2]) for row in result.all()]
 
 
-async def decided_for_judge(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    judge_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-) -> list[tuple[list[dict[str, Any]], bool]]:
-    """The results and the person's decision of every decided score one judge graded.
+async def fetch_pending_counts(
+    db: AsyncSession, query: Select[Dataset, bool | None, int]
+) -> list[tuple[Dataset, bool | None, int]]:
+    """Execute a pending-counts aggregate `Select` (after any authz filter)."""
+    return [(row[0], row[1], row[2]) for row in (await db.execute(query)).all()]
 
-    In the datasets one member may see; whether the judge reached a verdict of
-    its own is the caller's to read from the results.
+
+def decided_for_judge_select(
+    *, organization_id: UUID, judge_id: UUID
+) -> Select[list[dict[str, Any]], bool | None]:
+    """Product-only decided scores one judge graded (no dataset view reach).
+
+    Joins `Dataset` for `filter_query(..., Action.DATASETS_VIEW, q)`.
     """
-    where = [
-        CaseScore.organization_id == organization_id,
-        CaseScore.judge["agent_id"].astext == str(judge_id),
-        CaseScore.human_passed.is_not(None),
-    ]
-    if not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
-        )
-    rows = await db.execute(
+    return (
         select(CaseScore.results, CaseScore.human_passed)
         .join(Dataset, Dataset.id == CaseScore.dataset_id)
-        .where(*where)
-    )
-    return [(results, bool(human)) for results, human in rows.all()]
-
-
-def _pending(
-    organization_id: UUID, *, user_id: UUID, see_all: bool, shared_ids: list[UUID]
-) -> list[ColumnElement[bool]]:
-    where = [
-        CaseScore.organization_id == organization_id,
-        CaseScore.review_state == "pending",
-    ]
-    if not see_all:
-        where.append(
-            visible_to_caller(
-                Dataset.owner_user_id,
-                Dataset.visibility,
-                Dataset.id,
-                user_id=user_id,
-                shared_ids=shared_ids,
-            )
+        .where(
+            CaseScore.organization_id == organization_id,
+            CaseScore.judge["agent_id"].astext == str(judge_id),
+            CaseScore.human_passed.is_not(None),
         )
-    return where
+    )
+
+
+async def fetch_decided_for_judge(
+    db: AsyncSession, query: Select[list[dict[str, Any]], bool | None]
+) -> list[tuple[list[dict[str, Any]], bool]]:
+    """Execute a decided-for-judge `Select` (after any authz filter)."""
+    return [(results, bool(human)) for results, human in (await db.execute(query)).all()]
 
 
 async def update(db: AsyncSession, *, score: CaseScore, update_data: dict[str, Any]) -> CaseScore:

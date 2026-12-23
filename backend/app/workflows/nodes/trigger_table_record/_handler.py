@@ -11,9 +11,9 @@ starts it.
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
 from app.schemas.virtual_table import ColumnDef
+from app.services.authz import Principal
 from app.services.virtual_tables.types import COLUMN_TYPES, CellProblem, validate_filter
 from app.workflows.contracts.results import Completed, Failed, NodeResult
 from app.workflows.nodes._tables import check_table
@@ -25,7 +25,7 @@ from app.workflows.nodes._triggers import (
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """The table, readable by the graph's author and current, every filter on one of
     its live columns with an operand that suits the column's type, and every watched

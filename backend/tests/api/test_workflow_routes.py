@@ -21,7 +21,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow import WorkflowStatus
@@ -34,6 +34,7 @@ from app.schemas.workflow_stats import (
     WorkflowsSummary,
     WorkflowStats,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_registry import WorkflowRegistryService
 from app.services.workflow_triggers import SwitchedOn
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -106,7 +107,17 @@ def _db() -> MagicMock:
 
 
 def _client_for(role: str) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_registry_service] = lambda: WorkflowRegistryService(
         _db()
@@ -586,7 +597,17 @@ def stubbed() -> Iterator[tuple[MagicMock, OpenClient]]:
     for method in ("update", "update_settings", "set_active", "archive", "unarchive"):
         setattr(service, method, AsyncMock(return_value=detail))
     service.delete = AsyncMock(return_value=None)
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role="owner")
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_registry_service] = lambda: service
 

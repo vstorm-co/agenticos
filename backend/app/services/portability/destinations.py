@@ -3,7 +3,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.schemas.resource_bundle import (
     BundleDestinationList,
     BundleDestinationOption,
@@ -12,6 +12,7 @@ from app.schemas.resource_bundle import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -39,7 +40,7 @@ class BundleDestinations:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list(self, ctx: AuthContext, query: BundleDestinationQuery) -> BundleDestinationList:
+    async def list(self, ctx: Principal, query: BundleDestinationQuery) -> BundleDestinationList:
         kind = query.kind
         if (
             kind
@@ -187,6 +188,6 @@ class BundleDestinations:
         raise BadRequestError(message="This resource must be configured in its owning editor")
 
     @staticmethod
-    def _require(ctx: AuthContext, permission: Perm) -> None:
+    def _require(ctx: Principal, permission: Perm) -> None:
         if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(message="You may not list these destination resources")

@@ -28,7 +28,7 @@ from app.agents.realtime import build_realtime_model, realtime_settings
 from app.agents.voice import VoiceOptions, thinking_effort
 from app.core.config import settings
 from app.core.exceptions import AppException, AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import StorableSecret
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_embed import AgentEmbed
@@ -39,7 +39,7 @@ from app.repositories import conversation_repo, embed_visitor_repo, voice_call_r
 from app.schemas.voice import StartFrame
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, PreparedRun, VoiceRun
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_session import placement_preamble
 from app.services.organization_secret import OrganizationSecretService
@@ -63,7 +63,7 @@ logger = logging.getLogger(__name__)
 class VoiceCaller:
     """Who is on the call, as the socket that admitted them established it."""
 
-    ctx: AuthContext
+    ctx: Principal
     user_id: UUID | None
     user_name: str | None
     surface: Literal["web", "embed"]

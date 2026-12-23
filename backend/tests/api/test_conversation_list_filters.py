@@ -22,8 +22,9 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -36,8 +37,16 @@ async def _client(*, service: MagicMock, organization_id: UUID) -> AsyncIterator
         id=user_id, is_app_admin=False
     )
     app.dependency_overrides[deps.get_active_organization] = lambda: MagicMock(id=organization_id)
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=user_id, organization_id=organization_id, role="member"
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=user_id,
+        organization_id=organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_conversation_service] = lambda: service
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()

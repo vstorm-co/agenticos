@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization, OrganizationMember
@@ -42,6 +41,8 @@ from app.db.models.workflow_run import (
 )
 from app.main import app
 from app.repositories import workflow_run as workflow_run_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.background_jobs import enqueue
 from app.services.workflow_execution import WorkflowExecutionService, dispatcher
 from app.worker.jobs import WORKFLOW_DISPATCH_NODE, DispatchWorkflowNode
@@ -80,8 +81,20 @@ async def _member(db: AsyncSession, *, org: Organization, user: User, role: str)
     await db.flush()
 
 
-def _ctx(user: User, org: Organization, role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def _ctx(user: User, org: Organization, role: str = "owner") -> Principal:
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
 def _echo_graph() -> WorkflowGraph:
@@ -223,7 +236,19 @@ async def test_a_context_with_no_subject_cannot_start_a_run(db: AsyncSession):
     owner = await _user(db)
     org = await _org(db, owner=owner)
     workflow = await _workflow(db, org=org, owner=owner, visibility=Visibility.ORG)
-    nobody = AuthContext(user_id=None, organization_id=org.id, role="owner")
+    nobody = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=None,
+        organization_id=org.id,
+    )
 
     with pytest.raises(NotFoundError):
         await WorkflowExecutionService(db).start(nobody, workflow.id)
@@ -242,7 +267,7 @@ async def http(engine: AsyncEngine, mock_redis: MagicMock):
         owner = await _user(setup)
         org = await _org(setup, owner=owner)
         await setup.commit()
-    caller: list[AuthContext] = [_ctx(owner, org)]
+    caller: list[Principal] = [_ctx(owner, org)]
 
     async def session() -> AsyncGenerator[AsyncSession]:
         async with factory() as opened:
@@ -408,8 +433,17 @@ class TestWhoSeesAndStopsARun:
         child = await _run_on(
             db, child_workflow, started_by=owner, caused_by=source, public_origin=True
         )
-        ctx = AuthContext(
-            user_id=owner.id, organization_id=org.id, role="owner", api_key_id=uuid.uuid4()
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=owner.id,
+            organization_id=org.id,
+            api_key_id=uuid.uuid4(),
         )
         service = WorkflowExecutionService(db)
 

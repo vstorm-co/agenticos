@@ -23,7 +23,6 @@ from pydantic_ai.toolsets import FunctionToolset
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -42,6 +41,7 @@ from app.repositories import (
 )
 from app.repositories.conversation import PersonRequest
 from app.schemas.conversation import MessageCreate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation import ConversationService
 from app.services.proactive._nightly import NightlyLook
 from tests.history_fixtures import CHECKPOINT_PROVENANCE as _PROVENANCE
@@ -1136,7 +1136,8 @@ class TestPersonalStarters:
     async def test_they_are_kept_per_organization(self, db):
         """Codex on #2324: written from one organization's week, so another
         organization the same person belongs to offers none of them."""
-        from app.core.permissions import AuthContext, OrgRoleName
+        from app.core.permissions import OrgRoleName
+        from app.services.authz.types import Credential, Execution, Principal
         from app.services.suggestions import SuggestionService
 
         person = await _person(db)
@@ -1147,8 +1148,18 @@ class TestPersonalStarters:
 
         await member_repo.set_personal_starters(db, member, starters=["Plan my week"], at=_NOW)
 
-        def ctx(org: Organization) -> AuthContext:
-            return AuthContext(user_id=person.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+        def ctx(org: Organization) -> Principal:
+            return Principal(
+                user_id=person.id,
+                organization_id=org.id,
+                active_member_role=OrgRoleName.MEMBER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
 
         service = SuggestionService(db)
         assert await service.starters(ctx(here)) == ["Plan my week"]
@@ -1469,7 +1480,17 @@ async def test_proactive_heartbeat_and_cancelled_usage_survive_the_job_rollback(
     organization = await _organization(db, user)
     agent = await _agent(db, organization)
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
     @asynccontextmanager
@@ -1586,7 +1607,17 @@ async def test_a_failed_proactive_run_is_not_an_unknown_use_of_its_agents_skills
     assert version is not None
     version.spec = {"name": agent.name, "skill_ids": [str(skill.id)]}
     await db.commit()
-    ctx = AuthContext(user_id=user.id, organization_id=organization.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
     def broken(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         raise UnexpectedModelBehavior("The provider answered nonsense")

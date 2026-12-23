@@ -1,9 +1,14 @@
 # The catalog, the matrix, and how access resolves
 
 Source of truth: `backend/app/core/permissions.py` (catalog + role matrix) and
-`backend/app/services/access.py` (resolution). Regenerate the reader-facing version
-with the docs build — `docs/reference/permissions.md` is mkdocstrings over these
-docstrings.
+`backend/app/services/authz/` (`AuthorizationService.authorize`,
+`filter_query`, `accessible_ids`, and named policies). Regenerate the reader-facing
+version with the docs build — `docs/reference/permissions.md` is mkdocstrings over
+these docstrings.
+
+`backend/app/services/access.py` holds `ResourceType` metadata (grant lookup keys),
+minimum grant levels per permission, and unrelated helpers (`can_read_workflow_task`,
+`platform_skill_write_allowed`) — **not** row or list resolution.
 
 ## Two kinds of permission
 
@@ -64,7 +69,7 @@ The reasoning behind each row is in the matrix's own comments. Two worth knowing
 - **Operator** keeps the running system healthy — approves, watches, reruns — but
   does not build.
 
-## `resolve_access`
+## Row access — `AuthorizationService.authorize`
 
 ```
 effective = max(role scope, grant on this resource)
@@ -74,26 +79,29 @@ Better of the two, never worse. Sharing one agent with a Viewer works without
 promoting them, and a Builder's org-wide view is not taken away by the absence of a
 grant.
 
-It checks the role scope first, so the common case costs no query, then falls back to
-an explicit grant. **A grant never applies across organizations** — that check is not
-optional and is what an integration test should pin.
+Policies check tenancy and role scope first; grants widen access when scope alone does
+not reach the row. **A grant never applies across organizations.**
 
-## `visible_resource_ids`
+## List access — `AuthorizationService.filter_query`
 
-Returns the extra ids a listing must include *beyond* the scope predicate.
+Build the product query (search, sort, filters), then AND the engine predicate before
+count/pagination. Role `Scope.ALL` yields `SeeAll` (no reach AND). No subject → empty
+result, never full org.
 
-- `None` — the role already reaches everything; skip the grant lookup.
-- `[]` — nothing extra. **A context with no subject gets `[]`, never `None`.**
+`shared_with_me` narrows with grant ids in the product layer, then still runs
+`filter_query`.
 
-Confusing the two is how an API-key or embed context accidentally sees the whole
-organization.
+## UI batch — `AuthorizationService.accessible_ids`
+
+Given candidates already loaded, returns ids the principal may exercise the action on,
+using the same policy as `authorize` without N per-row calls.
 
 ## Contexts with no subject
 
 An API key, an embed session and a channel run have no `user_id`. They cannot hold
-grants, so every scope narrower than `all` resolves to nothing for them, and
-`visible_resource_ids` returns `[]`. See `docs/permissions.md` for what each surface
-is allowed to do instead.
+grants, so every scope narrower than `all` resolves to nothing for them, and listings
+return empty unless the role scope is `all` for that action. See `docs/permissions.md`
+for what each surface is allowed to do instead.
 
 
 Agent discovery is not configuration access. `use_only` is an agent-only grant

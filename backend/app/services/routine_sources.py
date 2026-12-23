@@ -19,7 +19,7 @@ from app.agents.mcp import McpSourceIdentity, tool_prefix
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.context import ContextFile
 from app.db.models.external_agent import ExternalAgent
@@ -64,6 +64,7 @@ from app.services.access import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import AuthorizationService, PrincipalService, action_for
+from app.services.authz.types import Principal
 from app.services.collection_access import readable_kb
 from app.services.mcp_connection import reviewed_personal_sources
 from app.services.project import ProjectService
@@ -420,7 +421,7 @@ class RoutineSourceService:
         self.agents = AgentRegistryService(db)
 
     @staticmethod
-    def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:
+    def _human(ctx: Principal, trigger: AgentTrigger) -> None:
         from app.services.personal_policy import is_person_for
 
         if ctx.organization_id != trigger.organization_id or not is_person_for(
@@ -430,7 +431,7 @@ class RoutineSourceService:
 
     async def _review(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         trigger: AgentTrigger,
         *,
         version_id: UUID | None = None,
@@ -845,7 +846,7 @@ class RoutineSourceService:
         )
 
     async def _behavior(
-        self, ctx: AuthContext, specs: list[AgentSpec], namespaces: list[str]
+        self, ctx: Principal, specs: list[AgentSpec], namespaces: list[str]
     ) -> tuple[dict[str, str], dict[str, frozenset[str]], dict[str, str]]:
         from app.agents.capabilities.context import context_config
         from app.agents.capabilities.subagents import SubagentsConfig
@@ -951,7 +952,7 @@ class RoutineSourceService:
         return result, compatible, aliases
 
     async def require_behavior(
-        self, ctx: AuthContext, trigger: AgentTrigger, policy: RoutineSourcePolicy
+        self, ctx: Principal, trigger: AgentTrigger, policy: RoutineSourcePolicy
     ) -> None:
         """Refuse a run whose skills or context changed since it was admitted.
 
@@ -974,7 +975,7 @@ class RoutineSourceService:
 
     async def _named(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         specs: list[AgentSpec],
         *,
         delegates: list[UUID],
@@ -1075,29 +1076,27 @@ class RoutineSourceService:
         return named
 
     async def _viewable[Row: OwnedResource](
-        self, ctx: AuthContext, rows: Mapping[UUID, Row], resource_type: ResourceType
+        self, ctx: Principal, rows: Mapping[UUID, Row], resource_type: ResourceType
     ) -> dict[UUID, Row]:
         """The rows `ctx` may view, as the resource's own page decides it."""
         action = action_for(resource_type.key, resource_type.view)
         assert action is not None
-        allowed = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), action, rows.values()
-        )
+        allowed = await AuthorizationService(self.db).accessible_ids(ctx, action, rows.values())
         return {identifier: row for identifier, row in rows.items() if row.id in allowed}
 
-    async def initial(self, ctx: AuthContext, trigger: AgentTrigger) -> RoutineSourceSnapshot:
+    async def initial(self, ctx: Principal, trigger: AgentTrigger) -> RoutineSourceSnapshot:
         """Capture available sources as a new routine's ceiling, never granting new access."""
         review = await self._review(ctx, trigger)
         require_available(review)
         return review
 
-    async def snapshot(self, ctx: AuthContext, trigger: AgentTrigger) -> RoutineSourceSnapshot:
+    async def snapshot(self, ctx: Principal, trigger: AgentTrigger) -> RoutineSourceSnapshot:
         """A single metadata snapshot for a console-owned review or preset confirmation."""
         self._human(ctx, trigger)
         return await self._review(ctx, trigger)
 
     async def require_current(
-        self, ctx: AuthContext, trigger: AgentTrigger, *, expected_id: UUID | None
+        self, ctx: Principal, trigger: AgentTrigger, *, expected_id: UUID | None
     ) -> RoutineSourcePolicy:
         """Check metadata before opening a provider, preserving the admitted review.
 
@@ -1138,7 +1137,7 @@ class RoutineSourceService:
         return admission.policy
 
     async def current(
-        self, ctx: AuthContext, trigger: AgentTrigger, *, expected_id: UUID | None
+        self, ctx: Principal, trigger: AgentTrigger, *, expected_id: UUID | None
     ) -> Admission:
         """The admitted review as a fire would use it.
 
@@ -1429,7 +1428,7 @@ def activation_intent(trigger: AgentTrigger) -> str:
 
 
 async def trust_blocked(
-    db: AsyncSession, ctx: AuthContext, trigger: AgentTrigger
+    db: AsyncSession, ctx: Principal, trigger: AgentTrigger
 ) -> TrustBlockedReason | None:
     """Why this routine may not trust its agent, as `ctx` (its creator) would run it."""
     if trigger.trigger_type != "schedule":

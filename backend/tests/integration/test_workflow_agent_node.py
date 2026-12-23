@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent
@@ -40,6 +40,8 @@ from app.db.models.user import User
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
 from app.repositories import agent_repo
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.models import SearchResult
 from app.services.workflow_agents import WorkflowAgentService
 from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
@@ -780,7 +782,20 @@ async def test_the_steps_agent_is_reached_through_its_workflow_and_changed_only_
         assert (await registry.get(seeded.ctx, agent.id, perm=Perm.AGENTS_RUN)).id == agent.id
         with pytest.raises(BadRequestError, match="configured in its workflow step"):
             await registry.get(seeded.ctx, agent.id, perm=Perm.AGENTS_EDIT)
-        stranger = AuthContext(user_id=outsider.id, organization_id=seeded.org.id, role="member")
+        stranger = Principal(
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=outsider.id,
+            organization_id=seeded.org.id,
+        )
         with pytest.raises(NotFoundError):
             await registry.get(stranger, agent.id)
 

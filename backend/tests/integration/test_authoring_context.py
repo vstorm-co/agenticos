@@ -27,7 +27,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.authoring import AuthoringRequest
 from app.db.models.context import ContextFile
@@ -43,6 +43,7 @@ from app.schemas.resource_usage import ProposalDecision
 from app.services.authoring import AuthoringService
 from app.services.authoring_worker import AuthoringWorker
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.context_proposal import ContextProposalService
 from app.services.dataset import DatasetService
@@ -66,7 +67,7 @@ from tests.integration.test_authoring import (
 pytestmark = pytest.mark.anyio
 
 
-async def _bound(db: AsyncSession) -> tuple[AuthContext, Agent, ContextFile, str]:
+async def _bound(db: AsyncSession) -> tuple[Principal, Agent, ContextFile, str]:
     """An owner, an agent whose draft and published version bind a file, and a rated run."""
     ctx = await _owner(db)
     await _improver(db, ctx)
@@ -110,7 +111,7 @@ def _proposes(db: AsyncSession, run_id: str, content: str = "Returns take 30 day
 
 
 async def _improve_context(
-    db: AsyncSession, ctx: AuthContext, file: ContextFile, model: Improver
+    db: AsyncSession, ctx: Principal, file: ContextFile, model: Improver
 ) -> Any:
     started = await AuthoringService(db).start_context(ctx, file.id, AuthoringStart())
     with _answering(model):
@@ -342,7 +343,7 @@ async def test_checking_a_context_change_needs_runs_view(db):
     body = ProposalCheck(dataset_id=dataset.id, agent_id=agent.id, proposal_id=proposal.id)
     held = PrincipalService.holds
 
-    def holds(caller: AuthContext, perm: Perm, **kwargs: object) -> bool:
+    def holds(caller: Principal, perm: Perm, **kwargs: object) -> bool:
         return perm != Perm.RUNS_VIEW and held(caller, perm, **kwargs)
 
     for start in (service.estimate_context_check, service.check_context):

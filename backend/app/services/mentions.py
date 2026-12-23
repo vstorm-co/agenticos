@@ -28,7 +28,7 @@ from app.agents.spec import (
 )
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import agent as agent_repo
 from app.repositories import context as context_repo
 from app.repositories import knowledge_base as knowledge_base_repo
@@ -36,6 +36,7 @@ from app.repositories import mcp_connection as mcp_connection_repo
 from app.repositories import skill as skill_repo
 from app.schemas.mention import Mentionable, MentionRef
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.conversation import ConversationService
 from app.services.mcp_catalog import get_entry
 
@@ -71,7 +72,7 @@ class MentionService:
         self.db = db
 
     async def available(
-        self, ctx: AuthContext, agent_id: UUID, *, draft: bool = False
+        self, ctx: Principal, agent_id: UUID, *, draft: bool = False
     ) -> list[Mentionable]:
         """Everything the person may point this agent at, servers first.
 
@@ -85,13 +86,13 @@ class MentionService:
         return await self._offered(ctx, await self._spec(ctx, agent_id, draft=draft))
 
     async def configuration_available(
-        self, ctx: AuthContext, agent_id: UUID, *, draft: bool = False
+        self, ctx: Principal, agent_id: UUID, *, draft: bool = False
     ) -> list[Mentionable]:
         """Binding inspection requires configuration access, even for a published spec."""
         await AgentRegistryService(self.db).get(ctx, agent_id)
         return await self.available(ctx, agent_id, draft=draft)
 
-    async def chat_available(self, ctx: AuthContext, agent_id: UUID) -> list[Mentionable]:
+    async def chat_available(self, ctx: Principal, agent_id: UUID) -> list[Mentionable]:
         """Only independently accessible public identities reach a chat-only picker."""
         registry = AgentRegistryService(self.db)
         agent = await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
@@ -101,7 +102,7 @@ class MentionService:
         return await self._public_chat_items(ctx, items)
 
     async def _public_chat_items(
-        self, ctx: AuthContext, items: list[Mentionable]
+        self, ctx: Principal, items: list[Mentionable]
     ) -> list[Mentionable]:
         registry = AgentRegistryService(self.db)
         public: list[Mentionable] = []
@@ -128,7 +129,7 @@ class MentionService:
 
     async def resolve(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         refs: Sequence[MentionRef],
         *,
@@ -166,7 +167,7 @@ class MentionService:
             ),
         )
 
-    async def _spec(self, ctx: AuthContext, agent_id: UUID, *, draft: bool) -> AgentSpec:
+    async def _spec(self, ctx: Principal, agent_id: UUID, *, draft: bool) -> AgentSpec:
         registry = AgentRegistryService(self.db)
         if draft:
             _agent, spec = await registry.get_draft_spec(ctx, agent_id)
@@ -174,7 +175,7 @@ class MentionService:
         _agent, spec, _version = await registry.get_runnable_spec(ctx, agent_id)
         return spec
 
-    async def _offered(self, ctx: AuthContext, spec: AgentSpec) -> list[Mentionable]:
+    async def _offered(self, ctx: Principal, spec: AgentSpec) -> list[Mentionable]:
         return [
             *await self._servers(ctx, spec),
             *(item for item, _tools in _capabilities(spec)),
@@ -183,7 +184,7 @@ class MentionService:
             *await self._conversations(ctx, spec),
         ]
 
-    async def _conversations(self, ctx: AuthContext, spec: AgentSpec) -> list[Mentionable]:
+    async def _conversations(self, ctx: Principal, spec: AgentSpec) -> list[Mentionable]:
         if not _bound(spec, "conversation_search"):
             return []
         rows, _total = await ConversationService(self.db).list_conversations(
@@ -199,7 +200,7 @@ class MentionService:
             for row in rows
         ]
 
-    async def _servers(self, ctx: AuthContext, spec: AgentSpec) -> list[Mentionable]:
+    async def _servers(self, ctx: Principal, spec: AgentSpec) -> list[Mentionable]:
         connections = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db,
             connection_ids=[
@@ -249,7 +250,7 @@ class MentionService:
                 )
         return items
 
-    async def _delegates(self, ctx: AuthContext, spec: AgentSpec) -> list[Mentionable]:
+    async def _delegates(self, ctx: Principal, spec: AgentSpec) -> list[Mentionable]:
         """Who the agent hands work to: its published delegates, then its inline specialists.
 
         Nothing where the delegation capability is off - an agent it cannot hand
@@ -293,7 +294,7 @@ class MentionService:
             ),
         ]
 
-    async def _knowledge(self, ctx: AuthContext, spec: AgentSpec) -> list[Mentionable]:
+    async def _knowledge(self, ctx: Principal, spec: AgentSpec) -> list[Mentionable]:
         """The knowledge bases, skills and context files the agent reads, where it can read them."""
         items: list[Mentionable] = []
         if _bound(spec, "knowledge"):

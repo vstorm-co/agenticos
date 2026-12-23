@@ -17,10 +17,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.rag_document import DocumentStatus, ParseState
 from app.repositories import rag_document_repo
 from app.services import rag_scratch
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.ingestion_config import IngestionConfig, IngestionConfigService
 from app.services.rag.models import (
     Document,
@@ -104,7 +105,17 @@ async def test_an_upload_not_to_be_indexed_is_stored_and_queues_nothing(
     )
 
     accepted = await RAGDocumentService(session).dispatch_upload(
-        ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        ctx=Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         collection=collection,
         file_data=b"a policy",
         filename="policy.txt",

@@ -15,6 +15,8 @@ from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import mcp_connection_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -397,7 +399,6 @@ async def test_managed_microsoft_consent_refresh_and_graph_read(
 
     from app.agents.mcp_oauth import OAuthError
     from app.core.config import settings
-    from app.core.permissions import AuthContext
     from app.core.pinned_http import PinnedAsyncClient
     from app.db.models.organization import OrganizationMember
     from app.services.integrations import AccountSelection, IntegrationService, bridge
@@ -407,7 +408,17 @@ async def test_managed_microsoft_consent_refresh_and_graph_read(
     org = await _organization(db, person)
     db.add(OrganizationMember(organization_id=org.id, user_id=person.id, role="member"))
     await db.commit()
-    ctx = AuthContext(user_id=person.id, organization_id=org.id, role="member")
+    ctx = Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     broker = "https://93.184.216.34"
     callback = broker + "/v1/oauth/callback/microsoft"
     scopes = "openid profile offline_access User.Read Mail.Read"

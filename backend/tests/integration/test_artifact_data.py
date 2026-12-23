@@ -26,7 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.organization import Organization, OrganizationMember
@@ -54,6 +53,7 @@ from app.schemas.virtual_table import (
 from app.services.access import ARTIFACT, TABLE
 from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import check_bindings, fingerprint
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableViewService, VirtualTableService
 from tests.integration.virtual_table_support import (
     cid,
@@ -96,7 +96,7 @@ class _Page:
 
     db: AsyncSession
     org: Organization
-    owner: AuthContext
+    owner: Principal
     tables: VirtualTableService
     table: TableRead
     artifact: Artifact
@@ -163,7 +163,7 @@ class _Page:
         await self.db.flush()
 
     async def data(
-        self, viewer: AuthContext | None = None, version: ArtifactVersion | None = None
+        self, viewer: Principal | None = None, version: ArtifactVersion | None = None
     ) -> ArtifactData:
         if version is None:
             version = await artifact_repo.latest_version(self.db, self.artifact.id)
@@ -178,7 +178,7 @@ class _Page:
         role: str = "member",
         page: GrantLevel | None = GrantLevel.READ,
         tables: tuple[TableRead, ...] = (),
-    ) -> AuthContext:
+    ) -> Principal:
         """Another member of the organization, holding the grants asked for."""
         user = await make_user(self.db)
         self.db.add(OrganizationMember(organization_id=self.org.id, user_id=user.id, role=role))
@@ -187,7 +187,17 @@ class _Page:
             await self._grant(user.id, ARTIFACT.key, self.artifact.id, page)
         for table in tables:
             await self._grant(user.id, TABLE.key, table.id, GrantLevel.READ)
-        return AuthContext(user_id=user.id, organization_id=self.org.id, role=role)
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     async def _grant(
         self, user_id: UUID, resource_type: str, resource_id: UUID, level: GrantLevel
@@ -201,7 +211,7 @@ class _Page:
             level=level,
         )
 
-    async def give_to(self, owner: AuthContext) -> None:
+    async def give_to(self, owner: Principal) -> None:
         self.artifact.owner_user_id = owner.user_id
         await self.db.flush()
 

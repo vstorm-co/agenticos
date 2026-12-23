@@ -29,9 +29,9 @@ from app.clients.subscription_gateway import (
 )
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConfigurationError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.repositories import member as member_repo
+from app.services.authz import Principal
 from app.services.background_jobs import enqueue
 from app.services.personal_model_key import personal_connection_owner
 from app.subscription_gateway.contracts import AccountUsage
@@ -139,30 +139,30 @@ class SubscriptionAccountService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _scope(self, ctx: AuthContext) -> str:
+    async def _scope(self, ctx: Principal) -> str:
         return await _member_scope(self.db, ctx.organization_id, personal_connection_owner(ctx))
 
-    async def accounts(self, ctx: AuthContext) -> list[GatewayAccount]:
+    async def accounts(self, ctx: Principal) -> list[GatewayAccount]:
         return await _gateway().accounts(await self._scope(ctx))
 
-    async def models(self, ctx: AuthContext) -> list[str]:
+    async def models(self, ctx: Principal) -> list[str]:
         return await _gateway().models(await self._scope(ctx))
 
-    async def account_usage(self, ctx: AuthContext, name: str) -> AccountUsage:
+    async def account_usage(self, ctx: Principal, name: str) -> AccountUsage:
         """Read limits only for an account in the caller's own scope."""
         return await _gateway().account_usage(await self._scope(ctx), name)
 
-    async def account_models(self, ctx: AuthContext, name: str) -> list[str]:
+    async def account_models(self, ctx: Principal, name: str) -> list[str]:
         """Models advertised by this account in the caller's own gateway scope."""
         return await _gateway().account_models(await self._scope(ctx), name)
 
     async def select_account_model(
-        self, ctx: AuthContext, name: str, model: str
+        self, ctx: Principal, name: str, model: str
     ) -> SelectedAccountModel:
         """Pin a model to an account owned by this caller; never select another person's account."""
         return await _gateway().select_account_model(await self._scope(ctx), name, model)
 
-    async def start_login(self, ctx: AuthContext, provider: GatewayProvider) -> LoginStarted:
+    async def start_login(self, ctx: Principal, provider: GatewayProvider) -> LoginStarted:
         started = await _gateway().start_login(await self._scope(ctx), provider)
         await record_audit(
             self.db,
@@ -174,18 +174,18 @@ class SubscriptionAccountService:
         )
         return started
 
-    async def login_status(self, ctx: AuthContext, state: str) -> LoginStatus:
+    async def login_status(self, ctx: Principal, state: str) -> LoginStatus:
         return await _gateway().login_status(await self._scope(ctx), state)
 
-    async def complete_login(self, ctx: AuthContext, state: str, redirect_url: str) -> None:
+    async def complete_login(self, ctx: Principal, state: str, redirect_url: str) -> None:
         if not redirect_url.startswith(("http://", "https://")):
             raise BadRequestError(message="Paste the whole address your browser ended on")
         await _gateway().complete_login(await self._scope(ctx), state, redirect_url)
 
-    async def cancel_login(self, ctx: AuthContext, state: str) -> None:
+    async def cancel_login(self, ctx: Principal, state: str) -> None:
         await _gateway().cancel_login(await self._scope(ctx), state)
 
-    async def remove(self, ctx: AuthContext, name: str) -> None:
+    async def remove(self, ctx: Principal, name: str) -> None:
         await _gateway().remove_account(await self._scope(ctx), name)
         await record_audit(
             self.db,

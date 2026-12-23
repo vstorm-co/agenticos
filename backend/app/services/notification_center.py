@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import ApprovalStatus
 from app.db.models.announcement import Announcement
 from app.db.models.knowledge_base import KnowledgeBase
@@ -52,6 +52,7 @@ from app.services.authz import (
     ProjectTarget,
     WorkflowTarget,
 )
+from app.services.authz.types import Principal
 from app.services.collection_access import readable_kb
 from app.services.criterion_access import criterion_source_access, readable_criterion_skill_ids
 from app.services.notification_catalog import ContentGate, content_gate_for, is_mandatory
@@ -971,7 +972,7 @@ class NotificationCenterService:
     # -- reads, all gate-aware (Decision 7) ------------------------------
 
     async def list_inbox(
-        self, ctx: AuthContext, *, after: tuple[datetime, uuid.UUID] | None, limit: int
+        self, ctx: Principal, *, after: tuple[datetime, uuid.UUID] | None, limit: int
     ) -> tuple[list[Notification], dict[uuid.UUID, _Gate], tuple[datetime, uuid.UUID] | None]:
         """A page of the inbox. Returns the visible rows, each one's `_Gate` -
         what to withhold or override when serializing it - and a resume
@@ -1011,7 +1012,7 @@ class NotificationCenterService:
 
     async def _unread_scan(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         user_id: uuid.UUID,
         *,
         after: tuple[datetime, uuid.UUID] | None = None,
@@ -1064,13 +1065,13 @@ class NotificationCenterService:
         )
         return _UnreadScan(visible=visible, truncated=bool(beyond), resume=cursor)
 
-    async def unread_count(self, ctx: AuthContext) -> UnreadCount:
+    async def unread_count(self, ctx: Principal) -> UnreadCount:
         user_id = self._require_caller(ctx)
         scan = await self._unread_scan(ctx, user_id)
         return UnreadCount(count=len(scan.visible), approximate=scan.truncated)
 
     async def mark_one_read(
-        self, ctx: AuthContext, notification_id: uuid.UUID
+        self, ctx: Principal, notification_id: uuid.UUID
     ) -> tuple[Notification, _Gate]:
         """Returns the row and its `_Gate` - the same pair `list_inbox` returns
         per row, for whichever reader marked it."""
@@ -1100,7 +1101,7 @@ class NotificationCenterService:
         await self._stop_case_calls(ctx, [notification.id])
         return notification, gate
 
-    async def _stop_case_calls(self, ctx: AuthContext, ids: list[uuid.UUID]) -> None:
+    async def _stop_case_calls(self, ctx: Principal, ids: list[uuid.UUID]) -> None:
         from app.services.telephony.cases import cancel_pending_case_calls
 
         for outcome_id in await notification_repo.outcome_ids_for_notifications(
@@ -1109,7 +1110,7 @@ class NotificationCenterService:
             await cancel_pending_case_calls(self.db, outcome_id, at=datetime.now(UTC))
 
     async def mark_all_read(
-        self, ctx: AuthContext, *, after: tuple[datetime, uuid.UUID] | None = None
+        self, ctx: Principal, *, after: tuple[datetime, uuid.UUID] | None = None
     ) -> MarkAllRead:
         """Mark the unread rows the caller can see, from `after` onwards.
 
@@ -1132,7 +1133,7 @@ class NotificationCenterService:
         await self._stop_case_calls(ctx, scan.visible)
         return MarkAllRead(marked=marked, remaining=scan.truncated, resume=scan.resume)
 
-    async def dismiss_one(self, ctx: AuthContext, notification_id: uuid.UUID) -> None:
+    async def dismiss_one(self, ctx: Principal, notification_id: uuid.UUID) -> None:
         """Clear one row out of the caller's own inbox.
 
         404s a row they may not - or may no longer - see, and a row already
@@ -1145,7 +1146,7 @@ class NotificationCenterService:
         await notification_repo.dismiss(self.db, notification, dismissed_at=datetime.now(UTC))
         await self._stop_case_calls(ctx, [notification.id])
 
-    async def clear_inbox(self, ctx: AuthContext) -> int:
+    async def clear_inbox(self, ctx: Principal) -> int:
         """Clear everything the caller can currently see, read or not.
 
         Bounded by `_DISMISS_CANDIDATE_CAP` rather than unbounded, and the
@@ -1202,7 +1203,7 @@ class NotificationCenterService:
         await self._stop_case_calls(ctx, visible_ids)
         return marked
 
-    async def _own_visible(self, ctx: AuthContext, notification_id: uuid.UUID) -> Notification:
+    async def _own_visible(self, ctx: Principal, notification_id: uuid.UUID) -> Notification:
         """One of the caller's own rows, or `NotFoundError`.
 
         Both halves of "not found" answer the same way, and that is the point:
@@ -1226,7 +1227,7 @@ class NotificationCenterService:
 
     # -- preferences (Decision 4) -----------------------------------------
 
-    async def list_preferences(self, ctx: AuthContext) -> list[PreferenceItem]:
+    async def list_preferences(self, ctx: Principal) -> list[PreferenceItem]:
         """Every `(event_type, channel)` pair this page may show a switch for.
 
         Mandatory event types (`security_event`, `configuration_changed`) and
@@ -1256,7 +1257,7 @@ class NotificationCenterService:
 
     async def update_preference(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         event_type: NotificationEventType,
         channel: NotificationChannel,
@@ -1286,7 +1287,7 @@ class NotificationCenterService:
         return PreferenceItem(event_type=event_type, channel=channel, enabled=row.enabled)
 
     @staticmethod
-    def _require_caller(ctx: AuthContext) -> uuid.UUID:
+    def _require_caller(ctx: Principal) -> uuid.UUID:
         if ctx.user_id is None:
             raise AuthorizationError(message="Notifications require a signed-in caller")
         return ctx.user_id
@@ -1294,7 +1295,7 @@ class NotificationCenterService:
     # -- the gate-aware predicate itself ---------------------------------
 
     async def _build_gate_cache(
-        self, ctx: AuthContext, notifications: list[Notification]
+        self, ctx: Principal, notifications: list[Notification]
     ) -> _GateCache:
         """Resolve every `COLLECTIONS_VIEW`/`ANNOUNCEMENT_AUDIENCE` row's
         dependency once for the whole batch, ahead of the per-row `gate_for`
@@ -1362,7 +1363,7 @@ class NotificationCenterService:
             for announcement in announcements
         }
         authz = AuthorizationService(self.db)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         artifact_visible_by_id = {
             artifact.id: (
                 await authz.authorize(
@@ -1431,7 +1432,7 @@ class NotificationCenterService:
         )
 
     async def _conversation_visibility(
-        self, ctx: AuthContext, ids: set[uuid.UUID]
+        self, ctx: Principal, ids: set[uuid.UUID]
     ) -> dict[uuid.UUID, bool]:
         # Conversation writes notify, so importing its service at module load
         # time would make the two domains cyclic.
@@ -1442,7 +1443,7 @@ class NotificationCenterService:
         visible = await ConversationService(self.db).visible_conversation_ids(ctx, ids)
         return {conversation_id: conversation_id in visible for conversation_id in ids}
 
-    async def answers_own_call(self, ctx: AuthContext, notification: Notification) -> bool:
+    async def answers_own_call(self, ctx: Principal, notification: Notification) -> bool:
         """Whether this notice offers `ctx` their own platform call that still waits.
 
         Once they have answered it, the rest of the batch is somebody else's to decide.
@@ -1477,7 +1478,7 @@ class NotificationCenterService:
         return False
 
     async def gate_for(
-        self, ctx: AuthContext, notification: Notification, cache: _GateCache | None = None
+        self, ctx: Principal, notification: Notification, cache: _GateCache | None = None
     ) -> _Gate:
         """Decision 7's recheck for one row, against `ctx`'s *current* standing.
 
@@ -1537,7 +1538,7 @@ class NotificationCenterService:
                 summary_override=presentation.summary_override,
             )
         if gate is ContentGate.ORG_ADMIN_OR_APP_ADMIN:
-            principal = PrincipalService.context_facts(ctx)
+            principal = ctx
             decision = AuthorizationService(self.db).decide(
                 principal,
                 Action.NOTIFICATION_ORG_ADMIN_CONTENT,
@@ -1563,7 +1564,7 @@ class NotificationCenterService:
         raise AssertionError(f"unhandled content gate: {gate}")  # pragma: no cover
 
     def _collections_visible(
-        self, ctx: AuthContext, notification: Notification, cache: _GateCache
+        self, ctx: Principal, notification: Notification, cache: _GateCache
     ) -> bool:
         """`render_context["collection_id"]` is this event's own contract
         (Decision 1): the knowledge base an ingestion outcome is about, read
@@ -1627,7 +1628,7 @@ class NotificationCenterService:
         return cache.kb_access_by_id.get(collection_id, False)
 
     @staticmethod
-    def _artifact_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:
+    def _artifact_visible(ctx: Principal, notification: Notification, cache: _GateCache) -> bool:
         """`render_context["artifact_id"]` is this event's own contract: the page it is
         about, rechecked against the reader's standing now - a page they may no longer
         open, or that is gone, hides the row. The page's previous owner
@@ -1642,7 +1643,7 @@ class NotificationCenterService:
         return cache.artifact_visible_by_id.get(artifact_id, False)
 
     @staticmethod
-    def _workflow_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:
+    def _workflow_visible(ctx: Principal, notification: Notification, cache: _GateCache) -> bool:
         """`render_context["workflow_id"]` is this event's own contract: the workflow it is
         about, rechecked against the reader's standing now - one they may no longer view,
         or that is gone, hides the row. An app admin was sent it as one of the `admins`
@@ -1661,7 +1662,7 @@ class NotificationCenterService:
         return cache.announcement_visible_by_id.get(notification.announcement_id, False)
 
     async def _resolve_announcement_visible(
-        self, ctx: AuthContext, announcement: Announcement
+        self, ctx: Principal, announcement: Announcement
     ) -> bool:
         """The actual audience check `_announcement_visible` used to run per
         row - now run once per distinct announcement in a batch, by

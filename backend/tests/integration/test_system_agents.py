@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.audience import RunAudience
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import RunStatus, RunSurface
@@ -26,6 +26,8 @@ from app.db.models.system_agent_profile import DAILY_BRIEFING, MEMORY_MAINTENANC
 from app.db.models.user import User
 from app.repositories import agent_run_repo, system_agent_repo
 from app.schemas.system_agent import SystemAgentUpdate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.memory import extraction
 from app.services.proactive import _thinker
 from app.services.system_agent import SystemAgentService
@@ -72,7 +74,19 @@ async def _world(db: AsyncSession, *, spec: dict | None = None):
     )
     db.add(model)
     await db.flush()
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     return user, org, agent, version, model, ctx
 
 

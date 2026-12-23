@@ -9,6 +9,8 @@ from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import BadRequestError
 from app.db.models.organization import Organization
 from app.schemas.organization import OrganizationTextToSpeech
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
 
 pytestmark = pytest.mark.anyio
@@ -230,15 +232,20 @@ async def test_a_key_without_organization_settings_authority_cannot_change_the_v
 async def test_publish_may_inherit_an_administrator_approved_shared_key_without_vault_read_scope() -> (
     None
 ):
-    from app.core.permissions import AuthContext, OrgRoleName, Perm
+    from app.core.permissions import OrgRoleName, Perm
     from app.db.models.organization_secret import OrganizationSecret
     from app.services.agent_registry import AgentRegistryService
 
-    context = AuthContext(
+    context = Principal(
         user_id=uuid4(),
         organization_id=ORG,
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_EDIT}),
+        deployment_admin_granted=False,
     )
     org = Organization(id=ORG, text_to_speech=defaults().model_dump(mode="json"))
     key = OrganizationSecret(

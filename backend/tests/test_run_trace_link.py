@@ -1,11 +1,9 @@
 """The trace id on a run, and the link into it.
-
 `AgentRunRead.logfire_trace_id` was documented as *"Deep-link into the full
 trace"* and was null on every row ever written. `finish()` took the id as a
 parameter, `finish_run` wrote it `if logfire_trace_id is not None`, and no caller
 passed one - so the guard was always false and the public API promised a
 capability it had never delivered (#206).
-
 Two halves, and they fail differently. The id is now read inside `finish`, which
 is reached from a `finally` on every surface - so the tests below care most about
 the run that *ended badly*, since that is the one somebody wants a trace for. The
@@ -25,17 +23,28 @@ from opentelemetry import trace
 from app.agents.manifest import RunRecorder
 from app.agents.observability import current_trace_id
 from app.agents.spec import AgentSpec, ObservabilitySpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import RunStatus
 from app.services.agent_runner import AdmittedAs, AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
-
 MODULE = "app.services.agent_runner"
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 class TestReadingTheTraceIdOffTheCurrentSpan:
@@ -50,8 +59,7 @@ class TestReadingTheTraceIdOffTheCurrentSpan:
         tracer = trace.get_tracer_provider().get_tracer(__name__)
         with tracer.start_as_current_span("a run"):
             recorded = current_trace_id()
-
-        if recorded is None:  # pragma: no cover - no SDK installed in this env
+        if recorded is None:
             pytest.skip("no tracer provider is recording in this environment")
         assert len(recorded) == 32
         assert recorded == recorded.lower()
@@ -66,16 +74,10 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
         prepared.workspace = None
         prepared.project_workspace = None
         prepared.built.ledger = MagicMock(
-            input_tokens=10,
-            output_tokens=2,
-            total_usd=Decimal("0.01"),
-            has_unpriced_models=False,
+            input_tokens=10, output_tokens=2, total_usd=Decimal("0.01"), has_unpriced_models=False
         )
         prepared.approvals.requested = []
         prepared.delegations = []
-        # A real recorder rather than a mock's attribute: `finish` reads it to
-        # store what the run handed its model, and an empty one is what a run
-        # that never reached a model has.
         prepared.built.recorder = RunRecorder()
         return prepared
 
@@ -90,7 +92,6 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
         ended `failed` is the one somebody opens Logfire for."""
         service = AgentRunnerService(MagicMock(commit=AsyncMock()))
         prepared = self._prepared()
-
         with (
             patch(f"{MODULE}.current_trace_id", return_value="a" * 32),
             patch(f"{MODULE}.agent_run_repo.finish_run", new=AsyncMock()) as finish,
@@ -102,7 +103,6 @@ class TestTheIdIsWrittenHoweverTheRunEnded:
             patch.object(service.workspaces, "close", new=AsyncMock()),
         ):
             await service.finish(prepared, status=status)
-
         assert finish.await_args.kwargs["logfire_trace_id"] == "a" * 32
 
 
@@ -122,26 +122,25 @@ class TestWhereTheTraceCanBeRead:
 
     async def test_the_deployments_slugs_build_the_link(self):
         service = AgentRunnerService(MagicMock())
-
         with patch(f"{MODULE}.settings") as configured:
             configured.LOGFIRE_ORGANIZATION = "vstorm"
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run())
-
-        assert url == (
-            "https://logfire-us.pydantic.dev/vstorm/agenticos?q=trace_id%3D%27" + "b" * 32 + "%27"
+        assert (
+            url
+            == "https://logfire-us.pydantic.dev/vstorm/agenticos?q=trace_id%3D%27"
+            + "b" * 32
+            + "%27"
         )
 
     async def test_a_trailing_slash_on_the_base_url_does_not_double(self):
         service = AgentRunnerService(MagicMock())
-
         with patch(f"{MODULE}.settings") as configured:
             configured.LOGFIRE_ORGANIZATION = "vstorm"
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-eu.pydantic.dev/"
             url = await service.trace_url(_ctx(), self._run())
-
         assert url is not None
         assert url.startswith("https://logfire-eu.pydantic.dev/vstorm/agenticos?")
 
@@ -150,7 +149,6 @@ class TestWhereTheTraceCanBeRead:
         deployment can trace successfully and still have nowhere to link. The id
         stays on the row: it is useful to anybody with Logfire access."""
         service = AgentRunnerService(MagicMock())
-
         with patch(f"{MODULE}.settings") as configured:
             configured.LOGFIRE_ORGANIZATION = None
             configured.LOGFIRE_PROJECT = None
@@ -158,7 +156,6 @@ class TestWhereTheTraceCanBeRead:
 
     async def test_an_organization_without_a_project_is_not_half_a_link(self):
         service = AgentRunnerService(MagicMock())
-
         with patch(f"{MODULE}.settings") as configured:
             configured.LOGFIRE_ORGANIZATION = "vstorm"
             configured.LOGFIRE_PROJECT = None
@@ -166,7 +163,6 @@ class TestWhereTheTraceCanBeRead:
 
     async def test_a_run_that_was_not_traced_has_nowhere_to_link(self):
         service = AgentRunnerService(MagicMock())
-
         with patch(f"{MODULE}.settings") as configured:
             configured.LOGFIRE_ORGANIZATION = "vstorm"
             configured.LOGFIRE_PROJECT = "agenticos"
@@ -180,7 +176,6 @@ class TestWhereTheTraceCanBeRead:
         version = self._version(
             {"observability": {"organization": "acme", "project": "assistants"}}
         )
-
         with (
             patch(f"{MODULE}.settings") as configured,
             patch(f"{MODULE}.agent_repo.get_version", new=AsyncMock(return_value=version)),
@@ -189,7 +184,6 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
-
         assert url is not None
         assert "/acme/assistants?" in url
         assert "vstorm" not in url
@@ -200,7 +194,6 @@ class TestWhereTheTraceCanBeRead:
         which is worse than no link, because it looks like it worked."""
         service = AgentRunnerService(MagicMock())
         version = self._version({"observability": {"token_secret_id": str(uuid.uuid4())}})
-
         with (
             patch(f"{MODULE}.settings") as configured,
             patch(f"{MODULE}.agent_repo.get_version", new=AsyncMock(return_value=version)),
@@ -209,8 +202,6 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
-
-        # The agent redirects nothing readable, so the deployment's slugs stand.
         assert url is not None
         assert "/vstorm/agenticos?" in url
 
@@ -221,7 +212,6 @@ class TestWhereTheTraceCanBeRead:
     )
     async def test_a_spec_with_no_readable_observability_block_falls_back(self, stored):
         service = AgentRunnerService(MagicMock())
-
         with (
             patch(f"{MODULE}.settings") as configured,
             patch(
@@ -233,7 +223,6 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
-
         assert url is not None
 
     async def test_a_spec_whose_observability_block_no_longer_validates_falls_back(self, caplog):
@@ -242,7 +231,6 @@ class TestWhereTheTraceCanBeRead:
         fail on the runs that need debugging."""
         service = AgentRunnerService(MagicMock())
         version = self._version({"observability": {"organization": "x" * 200}})
-
         with (
             patch(f"{MODULE}.settings") as configured,
             patch(f"{MODULE}.agent_repo.get_version", new=AsyncMock(return_value=version)),
@@ -251,13 +239,11 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
-
         assert url is not None
         assert "run_trace_observability_unreadable" in caplog.text
 
     async def test_a_version_that_has_been_deleted_falls_back(self):
         service = AgentRunnerService(MagicMock())
-
         with (
             patch(f"{MODULE}.settings") as configured,
             patch(f"{MODULE}.agent_repo.get_version", new=AsyncMock(return_value=None)),
@@ -266,7 +252,6 @@ class TestWhereTheTraceCanBeRead:
             configured.LOGFIRE_PROJECT = "agenticos"
             configured.LOGFIRE_BASE_URL = "https://logfire-us.pydantic.dev"
             url = await service.trace_url(_ctx(), self._run(agent_version_id=uuid.uuid4()))
-
         assert url is not None
 
 
@@ -282,7 +267,6 @@ class TestTheSpecCarriesTheSlugs:
                 "observability": {"service_name": "clerk", "environment": "production"},
             }
         )
-
         assert spec.observability is not None
         assert (spec.observability.organization, spec.observability.project) == (None, None)
 
@@ -294,5 +278,4 @@ class TestTheSpecCarriesTheSlugs:
             model_profile_id=uuid.uuid4(),
             observability=ObservabilitySpec(organization="acme", project="assistants"),
         )
-
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec

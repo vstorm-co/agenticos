@@ -11,13 +11,14 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.outcome import Outcome
 from app.db.models.suggestion import Suggestion, SuggestionStatus
 from app.db.models.user import User
 from app.repositories import suggestion_repo, watch_repo
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.suggestions import SuggestionService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -310,16 +311,22 @@ async def test_a_decision_claims_the_card_before_refresh_can_replace_it(
     started, release = asyncio.Event(), asyncio.Event()
 
     class PausingDecision(SuggestionService):
-        async def _own_open(self, ctx: AuthContext, suggestion_id: UUID) -> Suggestion:
+        async def _own_open(self, ctx: Principal, suggestion_id: UUID) -> Suggestion:
             claimed = await super()._own_open(ctx, suggestion_id)
             started.set()
             await release.wait()
             return claimed
 
-    context = AuthContext(
+    context = Principal(
         user_id=people.user_id,
         organization_id=people.organization_id,
-        role=OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     factory = async_sessionmaker(engine, expire_on_commit=False)
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "4807cd0be9a7"
+source_sha: "c184189139e4"
 ---
 
 # Permisos { #permissions }
@@ -348,7 +348,10 @@ al recurso.
 
 ## Cómo se combinan las capas { #how-the-layers-combine }
 
-Una fórmula, en `app/services/access.py`:
+Una fórmula (implementada en `AuthorizationService.authorize` / políticas bajo
+`app/services/authz/`; `app/services/access.py` conserva los metadatos de `ResourceType`,
+los mínimos del nivel de concesión y ayudantes no relacionados como `can_read_workflow_task` y
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)

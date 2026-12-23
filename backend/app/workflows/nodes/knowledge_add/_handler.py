@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.knowledge._search import get_retrieval_service
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.repositories import knowledge_base_repo
+from app.services.authz import Principal
 from app.services.collection_access import writable_kb
 from app.services.rag_document import RAGDocumentService
 from app.services.workflow_execution import context
@@ -98,7 +98,7 @@ def _filename(title: str) -> str:
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a collection the graph's author may not add to."""
     if not isinstance(config, KnowledgeAddConfig):

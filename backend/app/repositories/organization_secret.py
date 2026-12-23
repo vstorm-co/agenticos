@@ -7,7 +7,7 @@ look like an ordinary call (see tests/test_org_scope_regression.py).
 
 from uuid import UUID
 
-from sqlalchemy import Select, bindparam, false, or_, select, text
+from sqlalchemy import Select, bindparam, select, text
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -161,36 +161,21 @@ async def list_secrets(
     db: AsyncSession,
     *,
     organization_id: UUID,
-    user_id: UUID | None = None,
-    see_all: bool = True,
-    shared_ids: list[UUID] | None = None,
     purposes: list[str] | None = None,
 ) -> list[OrganizationSecret]:
-    """Every secret in one organization, before access is resolved.
+    """Every secret in one organization, before caller view reach is resolved.
 
-    `see_all` is the caller's role reaching the whole organization; when it is
-    false only the caller's own keys, the organization-wide ones and those in
-    `shared_ids` come back.
+    Whole-org vault read for internal choosers that spend a matching key. User
+    listings go through `listing_select` + `filter_query(SECRETS_VIEW)`.
 
     `purposes` narrows to the keys a particular slot can use - the Tavily keys
     for a web-search binding, the OpenRouter ones for a model picker. Filtering
     here rather than in the caller keeps "which keys exist for X" one query
     instead of a list comprehension over the whole vault.
     """
-    query = listing_select(organization_id=organization_id, purposes=purposes)
-    if not see_all:
-        # The same predicate every shared resource here uses: mine, the
-        # organization's, or one explicitly shared with me. A team-visible key
-        # nobody granted is deliberately invisible - "team" means named
-        # members, not everybody.
-        query = query.where(
-            or_(
-                OrganizationSecret.owner_user_id == user_id,
-                OrganizationSecret.visibility == Visibility.ORG.value,
-                OrganizationSecret.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
-    return await fetch_listing(db, query)
+    return await fetch_listing(
+        db, listing_select(organization_id=organization_id, purposes=purposes)
+    )
 
 
 async def create(

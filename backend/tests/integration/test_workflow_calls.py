@@ -11,13 +11,14 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_approval import WorkflowApproval
 from app.db.models.workflow_run import DispatchOutbox, NodeRunStatus, WorkflowRun
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow import WorkflowPublish
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import delivery
 from app.services.workflow_execution.exceptions import WorkflowAdmissionQuotaError
 from app.services.workflow_registry import WorkflowRegistryService
@@ -111,11 +112,24 @@ def _caller(
 
 async def _published_callee(
     engine: AsyncEngine, graph: WorkflowGraph
-) -> tuple[AuthContext, Workflow, tuple]:
+) -> tuple[Principal, Workflow, tuple]:
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as db:
         member = await seed_member(db)
-        ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=member[0].id,
+            organization_id=member[1].id,
+        )
         workflow = Workflow(
             id=uuid.uuid4(),
             organization_id=ctx.organization_id,
@@ -445,8 +459,19 @@ class TestPublishing:
 
         _ctx2, good, _member = await _published_callee(engine, _callee())
         ok, _step2 = _caller(good.id)
-        other = AuthContext(
-            user_id=_ctx2.subject_id, organization_id=_ctx2.organization_id, role="owner"
+        other = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=_ctx2.subject_id,
+            organization_id=_ctx2.organization_id,
         )
         async with async_sessionmaker(engine)() as db:
             await validate_graph(db, other, ok)
@@ -794,7 +819,7 @@ def _relay(callee_id: uuid.UUID) -> WorkflowGraph:
     )
 
 
-async def _publish_beside(engine: AsyncEngine, ctx: AuthContext, graph: WorkflowGraph) -> Workflow:
+async def _publish_beside(engine: AsyncEngine, ctx: Principal, graph: WorkflowGraph) -> Workflow:
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as db:
         workflow = Workflow(

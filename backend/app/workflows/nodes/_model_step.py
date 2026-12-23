@@ -27,11 +27,11 @@ from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, ModelSettingsSpec
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.session import get_worker_db_context
 from app.schemas.currency import NodeMonetaryConfig
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
 from app.services.workflow_agents import WorkflowAgentService
 from app.services.workflow_execution import budget, context, questions
 from app.services.workflow_execution.agent_conversations import ChatSourceGuard
@@ -101,7 +101,7 @@ def spec_for(
     )
 
 
-async def problems(db: AsyncSession, ctx: AuthContext, spec: AgentSpec) -> list[tuple[str, str]]:
+async def problems(db: AsyncSession, ctx: Principal, spec: AgentSpec) -> list[tuple[str, str]]:
     """What stops the step's author from publishing this spec, on the model field."""
     found = await WorkflowAgentService(db).problems(ctx, spec)
     return [("model_profile_id", problem) for problem in found]

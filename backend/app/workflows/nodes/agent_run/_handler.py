@@ -52,13 +52,13 @@ from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.session import get_worker_db_context
 from app.repositories import agent_run as agent_run_repo
 from app.schemas.currency import NodeMonetaryConfig
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
 from app.services.workflow_agents import WorkflowAgentService
 from app.services.workflow_execution import budget, context, questions
 from app.services.workflow_execution.agent_conversations import ChatSourceGuard, for_agent_step
@@ -173,7 +173,7 @@ class AgentRunOutput(BaseModel):
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse an agent version the graph's author cannot run, or a spec they could
     not publish."""

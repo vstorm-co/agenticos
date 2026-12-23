@@ -8,7 +8,6 @@ import pytest
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.solution_installation import SolutionInstallation
 from app.schemas.resource_bundle import (
@@ -19,6 +18,8 @@ from app.schemas.resource_bundle import (
     BundleResourceKind,
     ResourceBundle,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.content import ContextContent, McpContent
 from app.services.portability.facade import PortabilityService
 from app.services.portability.snapshots import agent_snapshot
@@ -27,8 +28,18 @@ from app.services.portability.sources import SourceDefinition
 pytestmark = pytest.mark.anyio
 
 
-def actor(role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+def actor(role: str = "owner") -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def request_for(bundle: ResourceBundle) -> BundleImportCreate:
@@ -71,7 +82,7 @@ async def test_export_enriches_only_accessible_dependencies_and_discovers_nested
     service = PortabilityService(mock_db_session)
 
     async def read(
-        auth: AuthContext, resource: BundleResource, *, with_content: bool = True
+        auth: Principal, resource: BundleResource, *, with_content: bool = True
     ) -> SourceDefinition:
         assert auth == ctx
         if resource.kind == BundleResourceKind.AGENT:
@@ -377,7 +388,7 @@ async def test_nested_agent_references_are_discovered_and_export_size_is_bounded
     service = PortabilityService(mock_db_session)
 
     async def read(
-        ctx: AuthContext, resource: BundleResource, *, with_content: bool = True
+        ctx: Principal, resource: BundleResource, *, with_content: bool = True
     ) -> SourceDefinition:
         if resource.source_id == root_id:
             return SourceDefinition(root_id, root.name, root)
@@ -542,7 +553,7 @@ async def test_export_preview_does_not_read_skill_files_or_return_linked_bodies(
     calls: list[tuple[BundleResourceKind, bool]] = []
 
     async def read(
-        ctx: AuthContext, resource: BundleResource, *, with_content: bool = True
+        ctx: Principal, resource: BundleResource, *, with_content: bool = True
     ) -> SourceDefinition:
         calls.append((resource.kind, with_content))
         if resource.kind == BundleResourceKind.AGENT:

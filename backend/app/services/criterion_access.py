@@ -4,14 +4,15 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.repositories import eval_run_repo, skill_repo
 from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 
 
 async def criterion_source_access(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     dataset_ids: set[UUID],
     skill_ids: set[UUID],
@@ -22,7 +23,7 @@ async def criterion_source_access(
     datasets = await eval_run_repo.datasets(
         db, sorted(dataset_ids), organization_id=ctx.organization_id
     )
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     visible = await AuthorizationService(db).accessible_ids(
         principal, Action.DATASETS_VIEW, list(datasets.values())
     )
@@ -32,12 +33,12 @@ async def criterion_source_access(
 
 
 async def readable_criterion_skill_ids(
-    db: AsyncSession, ctx: AuthContext, ids: set[UUID]
+    db: AsyncSession, ctx: Principal, ids: set[UUID]
 ) -> set[UUID]:
     """Exact original skill identities; a reused name never revives old evidence."""
     if not ids:
         return set()
     skills = await skill_repo.get_many(db, sorted(ids), organization_id=ctx.organization_id)
     return await AuthorizationService(db).accessible_ids(
-        PrincipalService.context_facts(ctx), Action.SKILLS_VIEW, list(skills.values())
+        ctx, Action.SKILLS_VIEW, list(skills.values())
     )

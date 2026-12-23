@@ -1,5 +1,4 @@
 """Correcting a fact the whole organization or a project reads waits for a person.
-
 `correct_memory` on somebody's own fact is theirs to make; on a fact everybody
 here reads it is one instruction away from rewriting what every agent knows. So
 such a call asks a person every time, whatever the approval mode, and the card
@@ -17,20 +16,18 @@ from pydantic_ai.tools import ToolDefinition
 
 from app.agents.capabilities import CapabilityToolInfo, load_builtins, register
 from app.agents.capabilities.approval import ApprovalGate, always_asking_checks
-from app.agents.capabilities.memory_files._approval import (
-    correction_is_wide,
-    describe_correction,
-)
+from app.agents.capabilities.memory_files._approval import correction_is_wide, describe_correction
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import ApprovalStatus
 from app.repositories.agent_run import ApprovalRow
 from app.services.agent_runner import ApprovalChannel
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
 CORRECT = "correct_memory"
 
 
@@ -91,17 +88,14 @@ class TestEveryApprovalMode:
             always_asking_checks={CORRECT: AsyncMock(return_value=True)},
         )
         asked = channel()
-
         with pytest.raises(ApprovalRequired):
             await _call(gate, asked)
-
         [parked] = asked.requested
-        assert parked.always_asks and not parked.standing, mode
+        assert parked.always_asks and (not parked.standing), mode
 
     async def test_a_correction_of_ones_own_fact_runs_as_it_did(self) -> None:
         gate = ApprovalGate(always_asking_checks={CORRECT: AsyncMock(return_value=False)})
         asked = _channel()
-
         assert await _call(gate, asked) == "corrected"
         assert asked.requested == []
 
@@ -110,14 +104,12 @@ class TestEveryApprovalMode:
             always_asking_checks={CORRECT: AsyncMock(side_effect=RuntimeError("db down"))}
         )
         asked = _channel(standing_consent_by=uuid.uuid4())
-
         with pytest.raises(ApprovalRequired):
             await _call(gate, asked)
 
     async def test_a_tool_no_capability_owns_is_never_checked(self) -> None:
         check = AsyncMock(return_value=True)
         gate = ApprovalGate(always_asking_checks={CORRECT: check})
-
         assert await _call(gate, _channel(), _tool_def(capability_id=None)) == "corrected"
         check.assert_not_awaited()
 
@@ -129,7 +121,6 @@ class TestEveryApprovalMode:
                 {"id": "context", "enabled": False},
             ],
         )
-
         assert set(always_asking_checks(spec)) == {"fix_fact"}
 
     def test_a_check_for_an_undeclared_tool_is_refused(self) -> None:
@@ -177,11 +168,8 @@ class TestWhatTheCheckAndTheCardRead:
         project_of, claim_for_approval = _reading(MagicMock(statement="Office closes at six"))
         with project_of, claim_for_approval:
             described = await describe_correction(
-                _deps(),
-                {"claim_id": str(uuid.uuid4()), "statement": "Office closes at five"},
-                None,
+                _deps(), {"claim_id": str(uuid.uuid4()), "statement": "Office closes at five"}, None
             )
-
         assert described == {"before": "Office closes at six", "after": "Office closes at five"}
 
     @pytest.mark.parametrize("allow_personal", [True, False])
@@ -202,7 +190,6 @@ class TestWhatTheCheckAndTheCardRead:
                 {"claim_id": str(uuid.uuid4())},
                 MemoryFilesConfig(allow_personal=allow_personal),
             )
-
         assert scopes.call_args.kwargs["allow_personal"] is allow_personal
 
     @pytest.mark.parametrize("scope", ["org", "project"])
@@ -220,7 +207,7 @@ class TestWhatTheCheckAndTheCardRead:
         deps.audience = RunAudience(user_id=uuid.uuid4())
         project = uuid.uuid4()
         claim_id = uuid.uuid4()
-        key = f"{scope}:{deps.organization_id if scope == 'org' else project}"
+        key = f"{scope}:{(deps.organization_id if scope == 'org' else project)}"
         claim = ClaimView(
             id=claim_id,
             statement="Office closes at six",
@@ -276,14 +263,20 @@ def _correction_row(triggered_by: uuid.UUID) -> ApprovalRow:
 async def test_a_queue_reader_who_may_not_see_the_run_reads_neither_version(
     mock_db_session,
 ) -> None:
-    reader = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER.value
+    reader = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
-
     [read] = await ApprovalService(mock_db_session).as_read_by(
         reader, [_correction_row(triggered_by=uuid.uuid4())]
     )
-
     assert read.content_hidden
     assert read.context == {}
     assert read.tool_args == {"claim_id": "c"}

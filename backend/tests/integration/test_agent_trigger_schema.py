@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.agent_trigger import AgentTrigger, EventSource
@@ -35,6 +35,7 @@ from app.schemas.agent_trigger import (
     TriggerUpdate,
 )
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -621,10 +622,16 @@ class TestACreatedTriggerSerializes:
         """
         org = await _org(db)
         agent = await _agent(db, org)
-        ctx = AuthContext(
-            user_id=org.owner_user.id,  # type: ignore[attr-defined]
+        ctx = Principal(
+            user_id=org.owner_user.id,
             organization_id=org.id,
-            role=OrgRoleName.OWNER.value,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         trigger = await AgentTriggerService(db).create(
             ctx, agent.id, TriggerCreate(prompt="summarise", interval_seconds=900)
@@ -714,10 +721,16 @@ class TestAConnectionIsResolvedForTheCallersOrgAtCreate:
         org_b = await _org(db)
         agent = await _agent(db, org_a)
         foreign = await _org_connection(db, org_b)
-        ctx = AuthContext(
-            user_id=org_a.owner_user.id,  # type: ignore[attr-defined]
+        ctx = Principal(
+            user_id=org_a.owner_user.id,
             organization_id=org_a.id,
-            role=OrgRoleName.OWNER.value,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         with pytest.raises(NotFoundError):
             await AgentTriggerService(db).create(
@@ -744,10 +757,16 @@ class TestResumingASchedule:
         """
         org = await _org(db)
         agent = await _agent(db, org)
-        ctx = AuthContext(
-            user_id=org.owner_user.id,  # type: ignore[attr-defined]
+        ctx = Principal(
+            user_id=org.owner_user.id,
             organization_id=org.id,
-            role=OrgRoleName.OWNER.value,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         service = AgentTriggerService(db)
         trigger = await service.create(

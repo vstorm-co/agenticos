@@ -14,11 +14,12 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.project import Project
 from app.schemas.project_filesystem import CHUNK_BYTES, FsRequest, FsStoredAttributes
 from app.services import project_filesystem as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project_filesystem import ProjectFilesystemService
 from app.services.sandbox_workspace import OpenWorkspace, WorkspaceFlushFailure
 
@@ -29,7 +30,17 @@ _ATTRS = TypeAdapter(dict[str, FsStoredAttributes])
 
 @pytest.fixture(params=["state", "service"])
 def fs(request, monkeypatch, tmp_path):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project = Project(id=uuid4(), organization_id=ctx.organization_id, workspace_generation=uuid4())
     guard = AsyncMock(return_value=project)
     monkeypatch.setattr(module, "project_for_workspace", guard)

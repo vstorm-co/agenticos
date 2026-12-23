@@ -17,11 +17,12 @@ import pytest
 from app.agents.capabilities import load_builtins
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import AgentStatus
 from app.schemas.agent import DelegationTree
 from app.services import agent_registry
 from app.services.agent_registry import DELEGATION_CAPABILITY_ID, AgentRegistryService
+from app.services.authz.types import Principal
 from tests.test_agent_registry import _agent, _ctx, _db, _spec, _version
 from tests.test_agent_registry_subagents import (
     _agents,
@@ -54,11 +55,11 @@ def _delegating_spec(
     )
 
 
-def _root(ctx: AuthContext, spec: AgentSpec):
+def _root(ctx: Principal, spec: AgentSpec):
     return _agent(ctx, name=spec.name, draft_spec=spec.model_dump(mode="json"))
 
 
-async def _tree(ctx: AuthContext, root) -> DelegationTree:
+async def _tree(ctx: Principal, root) -> DelegationTree:
     return await AgentRegistryService(_db()).delegation_tree(ctx, root.id)
 
 
@@ -88,9 +89,7 @@ class TestWhatResolves:
             agents=_agents(root, child, grandchild),
             versions=_versions(child_version, grandchild_version),
         )
-
         tree = await _tree(ctx, root)
-
         assert not tree.truncated
         (node,) = tree.nodes
         assert node.key == f"delegate:{child.id}:0"
@@ -110,9 +109,7 @@ class TestWhatResolves:
         child.current_version_id = uuid4()
         root = _root(ctx, _delegating_spec(subagents=[_pin(child.id, pinned.id)]))
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(pinned))
-
         tree = await _tree(ctx, root)
-
         assert tree.nodes[0].stale
 
     async def test_inline_specialists_render_at_their_level(self, monkeypatch):
@@ -135,17 +132,13 @@ class TestWhatResolves:
             ),
         )
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(child_version))
-
         tree = await _tree(ctx, root)
-
         delegate, specialist = tree.nodes
         assert specialist.key == "specialist:0"
         assert specialist.kind == "specialist"
         assert specialist.name == "summariser"
         assert specialist.mode == "async"
         assert specialist.agent_id is None
-        # max_depth 1 on the root: the child cannot delegate, so its own
-        # specialist is behind the cap rather than drawn as reachable.
         assert delegate.children == []
         assert delegate.truncated
 
@@ -155,7 +148,7 @@ class TestWhatResolves:
         shared = _published(ctx, "Editor")
         shared_version = _version(shared.id, spec=_spec(name="Editor"))
         shared.current_version_id = shared_version.id
-        first, second = _published(ctx, "Researcher"), _published(ctx, "Writer")
+        first, second = (_published(ctx, "Researcher"), _published(ctx, "Writer"))
         versions = [
             _version(
                 agent.id,
@@ -176,9 +169,7 @@ class TestWhatResolves:
         )
         agents_mock = _agents(root, first, second, shared)
         _repos(monkeypatch, agents=agents_mock, versions=_versions(*versions, shared_version))
-
         tree = await _tree(ctx, root)
-
         assert [node.children[0].name for node in tree.nodes] == ["Editor", "Editor"]
         shared_reads = [call for call in agents_mock.await_args_list if call.args[1] == shared.id]
         assert len(shared_reads) == 1
@@ -204,10 +195,8 @@ class TestWhatIsRefused:
         )
         _repos(monkeypatch, agents=_agents(root, forbidden), versions=_versions(version))
         (refused,) = (await _tree(ctx, root)).nodes
-
         _repos(monkeypatch, agents=_agents(root), versions=_versions(version))
         (absent,) = (await _tree(ctx, root)).nodes
-
         assert refused == absent
         assert refused.status == "restricted"
         assert refused.name is None
@@ -218,7 +207,6 @@ class TestWhatIsRefused:
         """Tenant isolation starts at the root: another org's id answers 404."""
         ctx = _ctx()
         _repos(monkeypatch)
-
         with pytest.raises(NotFoundError):
             await AgentRegistryService(_db()).delegation_tree(ctx, uuid4())
 
@@ -244,9 +232,7 @@ class TestWhatIsRefused:
             agents=_agents(root, child),
             versions=_versions(root_version, child_version),
         )
-
         tree = await _tree(ctx, root)
-
         (node,) = tree.nodes
         (loop,) = node.children
         assert loop.status == "cycle"
@@ -283,10 +269,8 @@ class TestWhatIsRefused:
             agents=_agents(root, child),
             versions=_versions(root_version, child_version),
         )
-
         (node,) = (await _tree(ctx, root)).nodes
         (loop,) = node.children
-
         assert loop.status == "cycle"
 
     async def test_a_delegate_archived_since_it_was_pinned_is_named_not_expanded(self, monkeypatch):
@@ -315,14 +299,9 @@ class TestWhatIsRefused:
             _delegating_spec(subagents=[_pin(child.id, child_version.id)], config={"max_depth": 3}),
         )
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(child_version))
-
         (node,) = (await _tree(ctx, root)).nodes
-
         assert node.status == "archived"
         assert node.name == "Researcher"
-        # Both the depth budget and the pin allowed the walk to carry on; it is
-        # the delegate's retirement that stops it, and "more below" would say
-        # the wrong thing about a roster nothing can reach for another reason.
         assert node.children == []
         assert not node.truncated
 
@@ -331,9 +310,7 @@ class TestWhatIsRefused:
         child = _published(ctx, "Researcher")
         root = _root(ctx, _delegating_spec(subagents=[_pin(child.id, uuid4())]))
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions())
-
         (node,) = (await _tree(ctx, root)).nodes
-
         assert node.status == "unpinned"
         assert node.name == "Researcher"
         assert node.pinned_version is None
@@ -373,12 +350,8 @@ class TestWhereItStops:
             agents=_agents(root, child, grandchild),
             versions=_versions(child_version, grandchild_version),
         )
-
         tree = await _tree(ctx, root)
-
         (node,) = tree.nodes
-        # The branch had 2 levels left but Researcher's own policy allows 1, so
-        # its roster renders and Editor's does not.
         (leaf,) = node.children
         assert leaf.name == "Editor"
         assert leaf.truncated
@@ -402,9 +375,7 @@ class TestWhereItStops:
             _delegating_spec(subagents=[_pin(child.id, child_version.id)], config={"max_depth": 3}),
         )
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(child_version))
-
         (node,) = (await _tree(ctx, root)).nodes
-
         assert node.truncated
         assert node.children == []
 
@@ -423,9 +394,7 @@ class TestWhereItStops:
             _delegating_spec(subagents=[_pin(child.id, child_version.id)], config={"max_depth": 3}),
         )
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(child_version))
-
         (node,) = (await _tree(ctx, root)).nodes
-
         assert node.status == "ok"
         assert node.truncated
         assert node.children == []
@@ -435,18 +404,14 @@ class TestWhereItStops:
         ctx = _ctx()
         child = _published(ctx, "Researcher")
         child_version = _version(
-            child.id,
-            spec=_delegating_spec(name="Researcher", subagents=[_pin(uuid4(), uuid4())]),
+            child.id, spec=_delegating_spec(name="Researcher", subagents=[_pin(uuid4(), uuid4())])
         )
         child.current_version_id = child_version.id
         root = _root(
-            ctx,
-            _delegating_spec(subagents=[_pin(child.id, child_version.id)], enabled=False),
+            ctx, _delegating_spec(subagents=[_pin(child.id, child_version.id)], enabled=False)
         )
         _repos(monkeypatch, agents=_agents(root, child), versions=_versions(child_version))
-
         (node,) = (await _tree(ctx, root)).nodes
-
         assert node.status == "ok"
         assert node.truncated
         assert node.children == []
@@ -467,8 +432,6 @@ class TestWhereItStops:
             ),
         )
         _repos(monkeypatch, agents=_agents(root, *delegates), versions=_versions(*versions))
-
         tree = await _tree(ctx, root)
-
         assert tree.truncated
         assert len(tree.nodes) == 2

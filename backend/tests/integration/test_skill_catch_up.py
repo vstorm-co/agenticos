@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentKind, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
@@ -22,6 +22,7 @@ from app.db.models.skill import Skill
 from app.repositories import agent_repo, skill_repo, skill_version_repo
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_version import ReturnToMain, SkillForkCreate, SkillVersionRestore
+from app.services.authz import Principal
 from app.services.skill_catch_up import SkillCatchUpService
 from app.services.skill_versions import SkillVersionService
 from app.services.skills import SkillService
@@ -39,7 +40,7 @@ from tests.integration.test_skill_bindings import (
 pytestmark = pytest.mark.anyio
 
 
-async def _main_moves_on(db: AsyncSession, ctx: AuthContext, skill: Skill) -> None:
+async def _main_moves_on(db: AsyncSession, ctx: Principal, skill: Skill) -> None:
     await SkillService(db).update(ctx, skill.id, SkillUpdate(content="v4 text"))
 
 

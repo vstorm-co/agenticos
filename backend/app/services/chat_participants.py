@@ -18,27 +18,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.pass_turn import Participant
 from app.agents.system_agents import refuse_system_agent
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.repositories import agent_repo, conversation_repo, organization_repo
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 
 class ChatParticipantService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _context(self, user_id: UUID, organization_id: UUID) -> AuthContext:
+    async def _context(self, user_id: UUID, organization_id: UUID) -> Principal:
         """The person's current standing in the organization they chat in.
 
         Active membership via :meth:`PrincipalService.for_member`: a deactivated
         account keeps its row, and `others` runs mid-run, after the socket
         authenticated the person.
         """
-        ctx = await PrincipalService(self.db).for_member(
+        principal = await PrincipalService(self.db).for_member(
             organization_id=organization_id, user_id=user_id
         )
+        ctx = principal
         if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
         return ctx

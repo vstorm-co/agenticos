@@ -40,7 +40,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import (
     NOT_STORED_FOR_ADDRESS,
     NOT_STORED_FOR_ADDRESS_REASON,
@@ -76,6 +76,7 @@ from app.services.authz import (
     PrincipalService,
     SecretTarget,
 )
+from app.services.authz.types import Principal
 from app.services.currency import CurrencyService
 from app.services.model_catalog import CUSTOM_LISTINGS, CatalogModel, models_for
 from app.services.model_outputs import model_outputs, not_chat_refusal
@@ -331,15 +332,15 @@ class ModelProfileService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list_profiles(self, ctx: AuthContext) -> list[ModelProfile]:
+    async def list_profiles(self, ctx: Principal) -> list[ModelProfile]:
         return await credential_repo.list_profiles(self.db, organization_id=ctx.organization_id)
 
-    async def currency_context(self, ctx: AuthContext) -> CurrencyContext:
+    async def currency_context(self, ctx: Principal) -> CurrencyContext:
         return await CurrencyService(self.db).context(ctx.organization_id)
 
     async def create_profile(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         label: str,
         provider: str,
@@ -466,7 +467,7 @@ class ModelProfileService:
 
     async def _listed_model(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         provider: str,
         model: str,
         base_url: str | None,
@@ -505,7 +506,7 @@ class ModelProfileService:
         )
         return next((entry for entry in models if entry.id == model), None)
 
-    async def _check_label_free(self, ctx: AuthContext, label: str) -> None:
+    async def _check_label_free(self, ctx: Principal, label: str) -> None:
         """Refuse a label another profile in this organization already carries."""
         if await credential_repo.get_profile_by_label(
             self.db, label, organization_id=ctx.organization_id
@@ -520,7 +521,7 @@ class ModelProfileService:
             )
 
     async def _check_key(
-        self, ctx: AuthContext, secret_id: UUID, *, provider: str, sent_to: str | None
+        self, ctx: Principal, secret_id: UUID, *, provider: str, sent_to: str | None
     ) -> None:
         """The key has to be this organization's, the caller's to lend, for this
         provider, and stored for the endpoint it will be sent to.
@@ -542,7 +543,7 @@ class ModelProfileService:
             secret is None
             or not (
                 await AuthorizationService(self.db).authorize(
-                    PrincipalService.context_facts(ctx),
+                    ctx,
                     Action.SECRETS_VIEW,
                     SecretTarget(secret_id=secret.id, row=secret),
                 )
@@ -562,7 +563,7 @@ class ModelProfileService:
                 "base_url", NOT_STORED_FOR_ADDRESS, reason=NOT_STORED_FOR_ADDRESS_REASON
             )
 
-    async def _get_profile(self, ctx: AuthContext, profile_id: UUID) -> ModelProfile:
+    async def _get_profile(self, ctx: Principal, profile_id: UUID) -> ModelProfile:
         """The profile, locked until this transaction ends: every caller writes it."""
         profile = await credential_repo.get_profile(
             self.db, profile_id, organization_id=ctx.organization_id, for_update=True
@@ -574,7 +575,7 @@ class ModelProfileService:
         return profile
 
     async def update_profile(
-        self, ctx: AuthContext, profile_id: UUID, changes: ModelProfileUpdate
+        self, ctx: Principal, profile_id: UUID, changes: ModelProfileUpdate
     ) -> ModelProfile:
         """Change a model's key, endpoint, API, settings or name, keeping its id (#2478).
 
@@ -726,7 +727,7 @@ class ModelProfileService:
         )
         return updated
 
-    async def delete_profile(self, ctx: AuthContext, profile_id: UUID) -> None:
+    async def delete_profile(self, ctx: Principal, profile_id: UUID) -> None:
         """Delete a model profile no agent uses.
 
         Refused while an agent's draft, the version it serves or a version an
@@ -754,7 +755,7 @@ class ModelProfileService:
         )
         if users:
             visible = await AuthorizationService(self.db).accessible_ids(
-                PrincipalService.context_facts(ctx), Action.AGENTS_CONFIGURATION, users
+                ctx, Action.AGENTS_CONFIGURATION, users
             )
             named = [agent for agent in users if agent.id in visible]
             hidden = len(users) - len(named)
@@ -938,7 +939,7 @@ class ModelProfileService:
 
     async def resolve(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         profile_id: UUID | None = None,
         decision: bool = False,
@@ -1161,7 +1162,7 @@ async def _may_spend(credential: ResolvedCredential, user_id: UUID | None) -> bo
     return user_id is not None and await source.visible_to(user_id)
 
 
-def sign_in_person(ctx: AuthContext) -> UUID | None:
+def sign_in_person(ctx: Principal) -> UUID | None:
     """The person whose ChatGPT sign-ins this context may reach, or None for nobody.
 
     Only somebody actually asking: a publisher standing in for a visitor, and a

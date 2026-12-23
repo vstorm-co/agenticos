@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Release boundaries preserve reviewed instructions and orphaned delivery semantics."""
 
 from datetime import UTC, datetime
@@ -6,8 +9,6 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-
-from app.core.permissions import AuthContext
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -65,7 +66,17 @@ async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(mo
 async def test_maintenance_without_an_attribution_agent_never_spends_tokens():
     from app.services.proactive._thinker import ProactiveThinker
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (
         await ProactiveThinker(AsyncMock()).think(
             ctx, feature="maintenance", output_type=str, instructions="Check", prompt="Check"
@@ -92,9 +103,19 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
     monkeypatch, same_tenant
 ):
     from app.services import task_access
-    from app.services.authz import Action, AuthorizationService, PrincipalService
+    from app.services.authz import Action, AuthorizationService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     resource = SimpleNamespace(
         id=uuid4(),
         organization_id=ctx.organization_id if same_tenant else uuid4(),
@@ -107,9 +128,7 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
     check = AsyncMock(return_value=False)
     monkeypatch.setattr(task_access, "table_access", check)
     assert (
-        await AuthorizationService(AsyncMock()).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.TABLES_VIEW, [resource]
-        )
+        await AuthorizationService(AsyncMock()).accessible_ids(ctx, Action.TABLES_VIEW, [resource])
         == set()
     )
     assert check.await_count == int(same_tenant)
@@ -166,7 +185,17 @@ async def test_resolving_a_missing_or_already_final_task_case_does_not_move_it(m
 async def test_invalid_finding_source_metadata_is_not_presented_as_a_resumable_draft(monkeypatch):
     from app.services import outcome
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(outcome.OutcomeService, "_require_private_chat", AsyncMock())
     monkeypatch.setattr(
         outcome.suggestion_repo,

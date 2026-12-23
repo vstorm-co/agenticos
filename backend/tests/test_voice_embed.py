@@ -37,7 +37,6 @@ async def test_a_page_visitor_calls_into_their_own_thread_as_an_anonymous_caller
         caller = await embed_voice_caller(
             MagicMock(), SimpleNamespace(embed=embed, visitor=None), visitor_key="v" * 32
         )
-
     assert context.await_args.kwargs["publisher_user_id"] == embed.owner_user_id
     assert claim.await_args.kwargs == {"embed_id": embed.id, "visitor_key": "v" * 32}
     assert caller.ctx is publisher
@@ -61,7 +60,6 @@ async def test_a_widget_visitor_starts_a_fresh_conversation_whatever_key_it_send
         caller = await embed_voice_caller(
             MagicMock(), SimpleNamespace(embed=embed, visitor="sub-1"), visitor_key="v" * 32
         )
-
     claim.assert_not_awaited()
     assert caller.conversation_id is None and caller.visitor_key is None
     # A `jwt` visitor's subject names the thread, as their text conversations are named.

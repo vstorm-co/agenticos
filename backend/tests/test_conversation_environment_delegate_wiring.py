@@ -7,9 +7,9 @@ import pytest
 
 from app.agents.capabilities.computer_use._backends import ComputerFactoryDecorator
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.services import agent_runner as runners
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_delegates import (
     NESTED_DESKTOP_AUTHORITY,
     NestedDesktopAuthority,
@@ -24,7 +24,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 async def test_actual_delegate_resource_filter_and_builder_use_child_specific_driver(
     monkeypatch, shared
 ):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     run = AgentRun(
         id=uuid4(),
         agent_id=uuid4(),
@@ -104,10 +114,9 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
         extra_toolsets=[],
     )()
     actual = build.call_args.kwargs["resources"]
-    assert (isinstance(actual.get("conversation_desktop"), ComputerFactoryDecorator)) is shared
+    assert isinstance(actual.get("conversation_desktop"), ComputerFactoryDecorator) is shared
     assert "conversation_browser" not in actual
     assert actual.get("conversation_desktop") is not parent_only
     assert build.call_args.args[0].capabilities[0].config["screen_width"] == 1024
     if not shared:
-        # A deeper share cannot resurrect access stripped by the immediate parent.
         assert filtered.delegated(shares_workspace=True).workspace is None

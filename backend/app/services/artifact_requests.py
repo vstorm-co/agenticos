@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import ConflictError, RateLimitError
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, Scope
+from app.core.permissions import ROLE_PERMS, Perm, Scope
 from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -44,6 +44,7 @@ from app.repositories import (
 from app.services import rate_limit
 from app.services.access import ARTIFACT
 from app.services.artifact_consent import owner_membership_id
+from app.services.authz import Principal
 from app.services.notifications import NotificationService
 from app.services.sharing import ShareChange
 
@@ -127,7 +128,7 @@ def _refuse_archived(artifact: Artifact) -> None:
         )
 
 
-async def _admit(ctx: AuthContext) -> None:
+async def _admit(ctx: Principal) -> None:
     decision = await _consume(ctx.organization_id, ctx.subject_id)
     if not decision.allowed:
         raise RateLimitError(
@@ -168,7 +169,7 @@ def _merged(
 
 async def _file(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     artifact: Artifact,
     *,
     kind: ShareRequestKind,
@@ -260,7 +261,7 @@ async def _announce(
 
 async def file_audience_request(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     artifact: Artifact,
     changes: Sequence[ShareChange],
     *,
@@ -279,7 +280,7 @@ async def file_audience_request(
 
 
 async def file_access_request(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, note: str | None
+    db: AsyncSession, ctx: Principal, artifact: Artifact, note: str | None
 ) -> ArtifactShareRequest:
     """A member who cannot open the page asking to."""
     return await _file(db, ctx, artifact, kind=ShareRequestKind.ACCESS, note=note)

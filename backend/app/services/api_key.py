@@ -26,7 +26,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -52,7 +52,7 @@ from app.services.authz import (
     AuthorizationService,
     PrincipalService,
 )
-from app.services.authz.types import Reason
+from app.services.authz.types import Principal, Reason
 from app.services.email_confirmation import require_confirmed_address
 from app.services.personal_policy import delegates_personal_mcp_for
 from app.services.security_notice import queue_security_notice
@@ -131,7 +131,7 @@ class KeyCaller:
 
     user: User
     organization: Organization
-    context: AuthContext
+    context: Principal
     api_key_id: UUID
     prefix: str
     surface: ChangeSurface = "api_key"
@@ -147,13 +147,13 @@ class ApiKeyService:
 
     def _refuse_api_key_decision(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         action: Action,
         *,
         requested_scopes: frozenset[Perm] = frozenset(),
     ) -> None:
         decision = AuthorizationService(self.db).decide(
-            PrincipalService.context_facts(ctx),
+            ctx,
             action,
             ApiKeyIssuanceTarget(
                 organization_id=ctx.organization_id,
@@ -167,7 +167,7 @@ class ApiKeyService:
                 from app.services.api_key_policy import refused_scopes
 
                 refused = refused_scopes(
-                    role=ctx.role,
+                    role=ctx.active_member_role or "",
                     requested=requested_scopes,
                     key_scopes=ctx.key_scopes,
                 )
@@ -193,13 +193,15 @@ class ApiKeyService:
                 )
 
     @staticmethod
-    def _grantable(ctx: AuthContext) -> list[Perm]:
+    def _grantable(ctx: Principal) -> list[Perm]:
         """Scopes grantable on a key — member role only, never app-admin bypass (F-901)."""
         from app.services.api_key_policy import grantable_scopes
 
-        return sorted(grantable_scopes(role=ctx.role, key_scopes=ctx.key_scopes))
+        return sorted(
+            grantable_scopes(role=ctx.active_member_role or "", key_scopes=ctx.key_scopes)
+        )
 
-    def scope_catalog(self, ctx: AuthContext) -> ApiKeyScopeCatalog:
+    def scope_catalog(self, ctx: Principal) -> ApiKeyScopeCatalog:
         """The permissions the caller may put on a key, and the presets over them.
 
         "Read-only" and "Full access" hold what the caller has of them, so a
@@ -227,7 +229,7 @@ class ApiKeyService:
             presets.append(ApiKeyPreset(id="full_access", scopes=ordinary))
         return ApiKeyScopeCatalog(scopes=[perm.value for perm in held], presets=presets)
 
-    async def create(self, ctx: AuthContext, data: ApiKeyCreate) -> ApiKeyCreated:
+    async def create(self, ctx: Principal, data: ApiKeyCreate) -> ApiKeyCreated:
         """Issue a key carrying the caller's authority, narrowed to `data.scopes`.
 
         Raises:
@@ -342,7 +344,7 @@ class ApiKeyService:
 
     async def issue_for_run(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID | None = None,
         conversation_id: UUID | None = None,
@@ -394,7 +396,7 @@ class ApiKeyService:
             await api_key_repo.update(self.db, key=_row, update_data=provenance)
         return key
 
-    async def list_keys(self, ctx: AuthContext) -> ApiKeyList:
+    async def list_keys(self, ctx: Principal) -> ApiKeyList:
         """Every key in the organization for `api_keys:manage`, otherwise the caller's own."""
         from app.services.api_key_policy import may_list_all_org_keys
 
@@ -412,7 +414,7 @@ class ApiKeyService:
         items = [_read(key, email, now) for key, email in rows]
         return ApiKeyList(items=items, total=len(items))
 
-    async def revoke(self, ctx: AuthContext, key_id: UUID) -> ApiKeyRead:
+    async def revoke(self, ctx: Principal, key_id: UUID) -> ApiKeyRead:
         """Stop a key working, at once. Revoking a revoked key changes nothing.
 
         Raises:
@@ -444,7 +446,7 @@ class ApiKeyService:
         issuer = await user_repo.get_by_id(self.db, key.user_id)
         return _read(key, issuer.email if issuer is not None else "", now)
 
-    async def run_agent_id(self, ctx: AuthContext) -> UUID | None:
+    async def run_agent_id(self, ctx: Principal) -> UUID | None:
         """The agent a platform-minted run credential was issued for, if it is in the organization.
 
         `None` for a session, a key a person issued, an OAuth token, or an agent
@@ -479,8 +481,8 @@ class ApiKeyService:
         await api_key_repo.touch(self.db, key.id, at=now, stale_before=now - _TOUCH_EVERY)
         return caller
 
-    async def context_for_key(self, api_key_id: UUID, *, organization_id: UUID) -> AuthContext:
-        """The context a key stands for *now*, for work it asked for earlier.
+    async def context_for_key(self, api_key_id: UUID, *, organization_id: UUID) -> Principal:
+        """The principal a key stands for *now*, for work it asked for earlier.
 
         An asynchronous run executes after the request that queued it, and the
         key may have been revoked, or its issuer demoted or removed, in between.
@@ -505,7 +507,7 @@ class ApiKeyService:
 
     async def personal_mcp_context(
         self, key_id: UUID, *, organization_id: UUID, user_id: UUID
-    ) -> AuthContext:
+    ) -> Principal:
         """Recheck the original credential before using delegated personal MCP.
 
         Owner and organization come from trusted run state, never tool arguments.
@@ -542,6 +544,12 @@ class ApiKeyService:
         # Deferred rebuilds (queued runs, workflow steps, jobs) carry the issuer's
         # role and key scopes, never the deployment-admin bypass (F-108).
         effective_deployment_admin = deployment_admin_granted and not started_earlier
+        principal = PrincipalService(self.db).for_api_key(
+            key,
+            issuer=issuer,
+            membership=membership,
+            deployment_admin_granted=effective_deployment_admin,
+        )
         return KeyCaller(
             user=issuer,
             organization=organization,
@@ -550,12 +558,7 @@ class ApiKeyService:
             name=key.name,
             surface="mcp" if key.oauth_grant_id else "assistant" if key.internal else "api_key",
             deployment_admin_granted=deployment_admin_granted,
-            context=PrincipalService(self.db).for_api_key(
-                key,
-                issuer=issuer,
-                membership=membership,
-                deployment_admin_granted=effective_deployment_admin,
-            ),
+            context=principal,
         )
 
 
@@ -564,7 +567,7 @@ KEY_GONE = "The API key that started this was revoked or no longer exists, so it
 
 
 async def mint_for_run(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     agent_id: UUID | None = None,
     conversation_id: UUID | None = None,

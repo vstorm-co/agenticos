@@ -1,5 +1,4 @@
 """Which skills a run used - counted from the tool calls the model really made.
-
 Guarded here: a skill counts when its model opened it or read its files, by id and
 never by a name the run was not served; a path in the workspace counts apart and
 a listing not at all; a delegate's uses land under the delegate; and the count
@@ -29,7 +28,7 @@ from app.agents.capabilities.skills import (
     tool_identities,
 )
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SkillBindingSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.skill import Skill, SkillResource
 from app.services.agent_runner import (
     RUN_SKILL_BODIES_RESOURCE,
@@ -37,9 +36,10 @@ from app.services.agent_runner import (
     PreparedRun,
     _on_line,
 )
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
-
 RUNNER = "app.services.agent_runner"
 AGENT = uuid.uuid4()
 REFUNDS = uuid.uuid4()
@@ -193,7 +193,7 @@ class TestDelegates:
     def test_the_agent_s_own_version_is_recorded_over_its_specialist_s(
         self, specialist_first: bool
     ) -> None:
-        main, pinned = uuid.uuid4(), uuid.uuid4()
+        main, pinned = (uuid.uuid4(), uuid.uuid4())
         parent = _log(refunds=ServedSkill(REFUNDS, main))
         inline = parent.for_agent(None, {"refunds": ServedSkill(REFUNDS, pinned)}, {})
         readers = [inline, parent] if specialist_first else [parent, inline]
@@ -203,7 +203,7 @@ class TestDelegates:
         assert record.skill_version_id == main
 
     def test_a_skill_only_the_specialist_reads_keeps_the_specialist_s_version(self) -> None:
-        main, pinned = uuid.uuid4(), uuid.uuid4()
+        main, pinned = (uuid.uuid4(), uuid.uuid4())
         parent = _log(refunds=ServedSkill(REFUNDS, main))
         inline = parent.for_agent(None, {"refunds": ServedSkill(REFUNDS, pinned)}, {})
         inline.observe("load_capability", {"id": "refunds"})
@@ -227,8 +227,8 @@ class TestServedSkills:
         }
 
     def test_a_stored_skill_carries_the_version_served_and_a_candidate_none(self) -> None:
-        refunds, shipping = _skill("refunds", REFUNDS), _skill("shipping", SHIPPING)
-        refunds.latest_version_id, shipping.latest_version_id = uuid.uuid4(), uuid.uuid4()
+        refunds, shipping = (_skill("refunds", REFUNDS), _skill("shipping", SHIPPING))
+        refunds.latest_version_id, shipping.latest_version_id = (uuid.uuid4(), uuid.uuid4())
         served = served_skills(
             [refunds, shipping], {REFUNDS: SkillBody(description="d", content="c")}
         )
@@ -319,20 +319,16 @@ def _savepoint_db() -> MagicMock:
 
 
 class TestTheRunnerWritesTheLog:
-    async def test_the_uses_are_written_once_under_the_run_and_it_is_marked_recorded(
-        self,
-    ) -> None:
+    async def test_the_uses_are_written_once_under_the_run_and_it_is_marked_recorded(self) -> None:
         log = _log()
         log.observe("load_capability", {"id": "refunds"})
         prepared = _prepared(log)
         service = AgentRunnerService(_savepoint_db())
-
         with (
             patch(f"{RUNNER}.skill_usage_repo.record_uses", new=AsyncMock()) as write,
             patch(f"{RUNNER}.skill_usage_repo.mark_recorded", new=AsyncMock()) as recorded,
         ):
             await service._write_skill_uses(prepared)
-
         write.assert_awaited_once()
         assert write.await_args.kwargs["run_id"] == prepared.run.id
         assert write.await_args.kwargs["organization_id"] == prepared.run.organization_id
@@ -346,13 +342,11 @@ class TestTheRunnerWritesTheLog:
 
     async def test_a_run_without_skills_is_recorded_as_using_none(self) -> None:
         service = AgentRunnerService(_savepoint_db())
-
         with (
             patch(f"{RUNNER}.skill_usage_repo.record_uses", new=AsyncMock()) as write,
             patch(f"{RUNNER}.skill_usage_repo.mark_recorded", new=AsyncMock()) as recorded,
         ):
             await service._write_skill_uses(_prepared(None))
-
         assert write.await_args.args[1] == []
         recorded.assert_awaited_once()
 
@@ -362,7 +356,6 @@ class TestTheRunnerWritesTheLog:
         log = _log()
         log.observe("load_capability", {"id": "refunds"})
         service = AgentRunnerService(_savepoint_db())
-
         with (
             patch(
                 f"{RUNNER}.skill_usage_repo.record_uses",
@@ -371,20 +364,17 @@ class TestTheRunnerWritesTheLog:
             patch(f"{RUNNER}.skill_usage_repo.mark_recorded", new=AsyncMock()) as recorded,
         ):
             await service._write_skill_uses(_prepared(log))
-
         assert "skill_uses_not_written" in caplog.text
         recorded.assert_not_awaited()
 
     async def test_a_lost_mark_is_logged_and_does_not_fail_the_run(self, caplog) -> None:
         service = AgentRunnerService(_savepoint_db())
         lost = AsyncMock(side_effect=RuntimeError("connection lost"))
-
         with (
             patch(f"{RUNNER}.skill_usage_repo.record_uses", new=lost),
             patch(f"{RUNNER}.skill_usage_repo.mark_unrecorded", new=lost),
         ):
             await service._write_skill_uses(_prepared(_log()))
-
         assert "skill_uses_not_marked" in caplog.text
 
 
@@ -395,8 +385,16 @@ class TestADelegateUsesSkillsUnderItsOwnName:
         agent_id: uuid.UUID | None,
         bindings: list[SkillBindingSpec] | None = None,
     ) -> Any:
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         service = AgentRunnerService(MagicMock())
         service.skills = MagicMock(
@@ -419,11 +417,9 @@ class TestADelegateUsesSkillsUnderItsOwnName:
         """A skill check projects the change onto the agent it runs; a specialist the
         agent defines inline is part of that agent and must read the same change."""
         body = SkillBody("Ships.", "New shipping rules.", name="shipping")
-
         resources = await self._resources(
             {RUN_SKILL_BODIES_RESOURCE: {SHIPPING: body}}, agent_id=None
         )
-
         assert resources[SKILL_BODIES_RESOURCE] == {SHIPPING: body}
         assert self.resolve.await_args.kwargs["projected"] == {SHIPPING: body}
 
@@ -443,35 +439,28 @@ class TestADelegateUsesSkillsUnderItsOwnName:
         another line would never be served it, so it answers with what it reads now."""
         body = SkillBody("Ships.", "New shipping rules.", name="shipping", fork_id=line)
         bindings = None if binding is None else [SkillBindingSpec(skill_id=SHIPPING, **binding)]
-
         resources = await self._resources(
             {RUN_SKILL_BODIES_RESOURCE: {SHIPPING: body}}, agent_id=None, bindings=bindings
         )
-
         assert (SHIPPING in resources[SKILL_BODIES_RESOURCE]) is reads
 
     async def test_a_published_delegate_reads_its_own_stored_skills(self) -> None:
         body = SkillBody("Ships.", "New shipping rules.", name="shipping")
-
         resources = await self._resources(
             {RUN_SKILL_BODIES_RESOURCE: {SHIPPING: body}}, agent_id=uuid.uuid4()
         )
-
         assert resources[SKILL_BODIES_RESOURCE] == {}
         assert self.resolve.await_args.kwargs["projected"] is None
 
     async def test_a_delegate_records_into_the_parents_log(self) -> None:
         log = _log()
         delegate = uuid.uuid4()
-
         resources = await self._resources({SKILL_USE_LOG_RESOURCE: log}, agent_id=delegate)
         resources[SKILL_USE_LOG_RESOURCE].observe("load_capability", {"id": "shipping"})
-
         assert [(r.agent_id, r.skill_id) for r in log.records()] == [(delegate, SHIPPING)]
 
     async def test_a_parent_with_no_log_gives_its_delegate_none(self) -> None:
         resources = await self._resources({}, agent_id=uuid.uuid4())
-
         assert SKILL_USE_LOG_RESOURCE not in resources
 
 
@@ -485,7 +474,6 @@ class TestTheCapabilityTakesTheRunnersLog:
                 resources={"skills": [_skill("refunds", REFUNDS)], SKILL_USE_LOG_RESOURCE: log},
             )
         )
-
         assert isinstance(built, Skills)
         assert built._log is log
 
@@ -494,8 +482,9 @@ def test_a_use_names_its_run_skill_and_whether_it_loaded() -> None:
     from app.db.models.skill_usage import RunSkillUse
 
     run = uuid.uuid4()
-    assert repr(RunSkillUse(run_id=run, skill_id=REFUNDS, loaded=True)) == (
-        f"<RunSkillUse(run={run}, skill={REFUNDS}, loaded=True)>"
+    assert (
+        repr(RunSkillUse(run_id=run, skill_id=REFUNDS, loaded=True))
+        == f"<RunSkillUse(run={run}, skill={REFUNDS}, loaded=True)>"
     )
 
 
@@ -504,10 +493,8 @@ def test_an_agent_pinned_itself_reads_its_stored_skill_while_its_specialist_read
     own pinned reading is not what applying the change would move."""
     body = SkillBody("Ships.", "New shipping rules.")
     run = {SHIPPING: body}
-
     agent = _on_line([SkillBindingSpec(skill_id=SHIPPING, version=1)], run)
     specialist = _on_line([], run)
-
     assert (agent, specialist) == ({}, {SHIPPING: body})
 
 
@@ -517,9 +504,7 @@ def test_a_body_over_the_pin_reaches_the_pinned_agent_and_not_its_pinned_special
     body = SkillBody("Ships.", "Main's newest rules.", over_pin=True)
     run = {SHIPPING: body}
     pinned = [SkillBindingSpec(skill_id=SHIPPING, version=1)]
-
     agent = _on_line(pinned, run, own=True)
     specialist = _on_line(pinned, run)
     forked = _on_line([SkillBindingSpec(skill_id=SHIPPING, fork_id=uuid.uuid4())], run, own=True)
-
     assert (agent, specialist, forked) == ({SHIPPING: body}, {}, {})

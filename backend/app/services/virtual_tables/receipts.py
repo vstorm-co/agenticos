@@ -29,9 +29,9 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
 from app.schemas.virtual_table import RecordRead
+from app.services.authz import Principal
 from app.services.virtual_tables.exceptions import (
     IdempotencyKeyReuseError,
     IdempotencyResultPurgedError,
@@ -73,7 +73,7 @@ def payload_hash(payload: dict[str, Any]) -> str:
 
 async def run_once[Outcome: BaseModel](
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     operation: str,
     operation_key: str | None,

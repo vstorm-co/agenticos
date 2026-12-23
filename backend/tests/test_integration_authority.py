@@ -7,17 +7,26 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.mcp_connection import McpConnection
-from app.services.authz import Action, Decision, PrincipalService
-from app.services.authz.types import Reason
+from app.services.authz import Action, Decision, Principal, PrincipalService
+from app.services.authz.types import Credential, Execution, Reason
 from app.services.integrations import authority
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 async def test_binding_requires_resource_access_and_accepts_an_explicit_grant(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     row = McpConnection(id=uuid4(), organization_id=ctx.organization_id, scope="org")
     access = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
     monkeypatch.setattr(authority.AuthorizationService, "authorize", access)
@@ -50,7 +59,17 @@ async def test_runtime_resolves_the_frozen_versions_author_not_the_consumer(
         AsyncMock(return_value=SimpleNamespace(published_by_user_id=author)),
     )
     member = AsyncMock(
-        return_value=AuthContext(user_id=author, organization_id=org, role="builder")
+        return_value=Principal(
+            user_id=author,
+            organization_id=org,
+            active_member_role="builder",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     )
     monkeypatch.setattr(PrincipalService, "for_deferred_member", member)
     result = await authority.run_author(
@@ -60,7 +79,7 @@ async def test_runtime_resolves_the_frozen_versions_author_not_the_consumer(
         agent_run_id=run_id if kind == "agent" else None,
         workflow_run_id=run_id if kind == "workflow" else None,
     )
-    assert result.user_id == author and result.role == "builder"
+    assert result.user_id == author and result.active_member_role == "builder"
     assert member.await_args.kwargs == {"organization_id": org, "user_id": author}
 
 
@@ -98,7 +117,19 @@ async def test_removed_run_version_or_membership_cannot_keep_a_shared_credential
 
 async def test_a_direct_internal_call_still_requires_a_live_binding_author(monkeypatch):
     org, person = uuid4(), uuid4()
-    member = AsyncMock(return_value=AuthContext(user_id=person, organization_id=org, role="owner"))
+    member = AsyncMock(
+        return_value=Principal(
+            user_id=person,
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+    )
     monkeypatch.setattr(PrincipalService, "for_deferred_member", member)
     result = await authority.run_author(
         AsyncMock(), organization_id=org, person_id=person, agent_run_id=None, workflow_run_id=None
@@ -176,7 +207,19 @@ async def test_odoo_shared_tools_use_authority_before_unsealing_the_key(monkeypa
     monkeypatch.setattr(
         authority,
         "run_author",
-        AsyncMock(return_value=AuthContext(user_id=person, organization_id=org, role="builder")),
+        AsyncMock(
+            return_value=Principal(
+                user_id=person,
+                organization_id=org,
+                active_member_role="builder",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            )
+        ),
     )
     allowed = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
     monkeypatch.setattr(authority.AuthorizationService, "authorize", allowed)
@@ -231,7 +274,17 @@ async def test_knowledge_sync_cannot_spend_unselected_default_application_roles(
         )
     opened.assert_not_awaited()
     monkeypatch.setattr(IntegrationService, "binding_account", AsyncMock(return_value=row))
-    ctx = AuthContext(user_id=person, organization_id=org, role="builder")
+    ctx = Principal(
+        user_id=person,
+        organization_id=org,
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError, match="knowledge product"):
         await SyncSourceService(AsyncMock())._checked_account(
             {"connection_id": str(identifier)}, "sharepoint", None, ctx
@@ -258,7 +311,17 @@ async def test_slack_knowledge_binding_checks_selected_histories_before_saving(m
     monkeypatch.setattr(IntegrationService, "binding_account", AsyncMock(return_value=row))
     check = AsyncMock(side_effect=BadRequestError(message="selected history requires im:history"))
     monkeypatch.setattr(IntegrationService, "validate_feed_selection", check)
-    ctx = AuthContext(user_id=person, organization_id=org, role="builder")
+    ctx = Principal(
+        user_id=person,
+        organization_id=org,
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(BadRequestError, match="im:history"):
         await SyncSourceService(AsyncMock())._checked_account(
             {"connection_id": str(identifier), "channels": ["D1"]}, "slack", None, ctx

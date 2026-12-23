@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """The runs characterization matrix, `docs/plans/authz/m0/matrices/runs.yaml`, against real rows.
 
 One test per case in the YAML, the pytest id being the case's ID. The YAML holds
@@ -34,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import SecretKind
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface, ToolApproval
@@ -1362,7 +1364,7 @@ async def _(w: World) -> Outcome:
     return got
 
 
-async def _decided_in_web_chat(w: World, ctx: AuthContext, parked: ToolApproval) -> Outcome:
+async def _decided_in_web_chat(w: World, ctx: Principal, parked: ToolApproval) -> Outcome:
     """The decision on a web chat run's last call, and whether it queued the continuation."""
     decided = await ParkedRunService(
         w.db, runner=AgentRunnerService(w.db), approvals=ApprovalService(w.db)

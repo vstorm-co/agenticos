@@ -17,11 +17,12 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.main import app
 from app.schemas.workflow_approval import WorkflowApprovalList, WorkflowApprovalRead
 from app.schemas.workflow_stats import EditRatioBucket, WorkflowApprovalsSummary
+from app.services.authz.types import Credential, Execution, Principal
 
 # Who may decide what a run waits on is a governance control, so every test here
 # is a security test.
@@ -81,7 +82,17 @@ def service() -> MagicMock:
 
 
 def _client_for(role: str, service: MagicMock) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_approval_service] = lambda: service
     app.dependency_overrides[deps.get_workflow_stats_service] = lambda: service

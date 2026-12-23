@@ -49,7 +49,6 @@ from app.agents.capabilities.budget import (
 from app.agents.failures import run_failure_summary
 from app.agents.manifest import RecordingModel, RunRecorder, as_payload, fit
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent import Agent as AgentRow
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -66,6 +65,7 @@ from app.repositories import (
     system_agent_repo,
     user_repo,
 )
+from app.services.authz.types import Principal
 from app.services.model_profile import ModelProfileService
 from app.services.run_heartbeat import run_heartbeat
 from app.services.spend import (
@@ -106,7 +106,7 @@ class ProactiveThinker:
         return agent if agent is not None and agent.current_version_id is not None else None
 
     async def allowance(
-        self, ctx: AuthContext, feature: ProactiveFeature, *, started_at: datetime | None = None
+        self, ctx: Principal, feature: ProactiveFeature, *, started_at: datetime | None = None
     ) -> UUID | None:
         """The model this person's background work may run on now, or `None` when it may not.
 
@@ -147,7 +147,7 @@ class ProactiveThinker:
         return organization.proactive_model_profile_id
 
     async def _maintenance_allowance(
-        self, organization: Organization | None, ctx: AuthContext, *, started_at: datetime | None
+        self, organization: Organization | None, ctx: Principal, *, started_at: datetime | None
     ) -> UUID | None:
         """The model memory maintenance may run on now, or `None` when it may not.
 
@@ -183,7 +183,7 @@ class ProactiveThinker:
 
     async def think[OutputT](
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         feature: ProactiveFeature,
         output_type: type[OutputT],
@@ -338,7 +338,7 @@ class ProactiveThinker:
 
     async def _limits(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         feature: ProactiveFeature,
         agent: AgentRow,
         *,
@@ -409,7 +409,7 @@ class ProactiveThinker:
 
     async def _feature_left(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         feature: ProactiveFeature,
         organization: Organization,
         *,

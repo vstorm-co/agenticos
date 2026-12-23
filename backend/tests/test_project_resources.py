@@ -6,14 +6,15 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact
 from app.db.models.project_resource import ProjectResource
 from app.db.models.project_resource import ProjectResourceKind as Kind
 from app.schemas.project_resource import ProjectResourceRef
 from app.services import project_resources as module
-from app.services.authz import Decision, Reason
+from app.services.authz import Decision, Principal, Reason
+from app.services.authz.types import Credential, Execution
 from app.services.project_resources import ProjectResourceService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -29,7 +30,17 @@ def _denied() -> Decision:
 
 @pytest.fixture
 def setup(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project_id = uuid4()
     service = ProjectResourceService(AsyncMock())
     monkeypatch.setattr(service.projects, "get", AsyncMock())
@@ -50,9 +61,6 @@ def setup(monkeypatch):
     )
     monkeypatch.setattr(
         module.AuthorizationService, "authorize", AsyncMock(return_value=_allowed())
-    )
-    monkeypatch.setattr(
-        module.PrincipalService, "context_facts", MagicMock(return_value=MagicMock())
     )
     return service, ctx, project_id, repo
 

@@ -53,11 +53,12 @@ async def revert_coding_task(payload: RevertCodingTask) -> None:
         change = await _owned(db, payload, fence=fence)
         if change is None:
             return
-        ctx = await PrincipalService(db).for_job(
+        principal = await PrincipalService(db).for_job(
             organization_id=payload.organization_id,
             user_id=payload.user_id,
             api_key_id=payload.api_key_id,
         )
+        ctx = principal
         if ctx is None:
             raise AuthorizationError(
                 message="The revert requester is no longer an active member", details={}

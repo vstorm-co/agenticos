@@ -31,7 +31,6 @@ from app.agents.capabilities.computer_use._desktop_apps import App
 from app.agents.capabilities.sandbox import WorkspaceIdentity
 from app.core.config import settings
 from app.core.exceptions import ConflictError, EnvironmentCapacityError
-from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.db.session import get_db_context
 from app.repositories import conversation_environment as environments
@@ -42,6 +41,7 @@ from app.schemas.conversation_environment import (
 from app.schemas.project_context import ProjectExecutionTarget
 from app.services import conversation_environment_runtime as runtime
 from app.services import live_browse
+from app.services.authz.types import Principal
 from app.services.conversation_environment_driver import EnvironmentDriver
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
@@ -71,7 +71,7 @@ class AgentEnvironment:
 
     def __init__(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         conversation_id: UUID,
         agent_id: UUID,

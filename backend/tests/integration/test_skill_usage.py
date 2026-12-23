@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.skills import ServedSkill, SkillUseLog
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.conversation import Conversation, Message
@@ -38,6 +38,8 @@ from app.repositories import agent_run_repo, skill_usage_repo, skill_version_rep
 from app.schemas.skill_usage import SkillUseRecord
 from app.services.agent_runner import AgentRunnerService, PreparedRun
 from app.services.authoring_evidence import EvidenceService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skills import SkillService
 
 pytestmark = pytest.mark.anyio
@@ -156,8 +158,20 @@ async def _used(
     )
 
 
-def _builder(org: Organization, user: User, **kwargs: object) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.BUILDER, **kwargs)
+def _builder(org: Organization, user: User, **kwargs: object) -> Principal:
+    return Principal(
+        active_member_role=OrgRoleName.BUILDER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
 class TestRecording:
@@ -379,7 +393,20 @@ class TestStatistics:
             started_at=datetime.now(UTC),
         )
 
-        viewer = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.VIEWER)
+        viewer = Principal(
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
         used = await SkillService(db).used_in_run(viewer, run.id)
 
         assert [(use.name, use.version, use.fork, use.loaded) for use in used] == [
@@ -463,7 +490,20 @@ class TestStatistics:
     async def test_a_caller_without_runs_view_is_refused(self, db: AsyncSession):
         org, user = await _org(db)
         skill = await _skill(db, org)
-        member = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+        member = Principal(
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
 
         with pytest.raises(AuthorizationError):
             await SkillService(db).usage(member, skill.id, days=30)
@@ -684,7 +724,20 @@ class TestEvidence:
         skill = await _skill(db, org)
         run = await _answered(db, org, desk, user)
         await _used(db, run, skill, agent=private)
-        member = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+        member = Principal(
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
 
         pack = await EvidenceService(db).for_skill(member, skill.id, window_days=30)
 
@@ -706,7 +759,20 @@ class TestEvidence:
         mine = await _answered(db, org, desk, user)
         await _used(db, mine, skill)
         # Sees the agent, may not read runs, so only conversations it may open.
-        member = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+        member = Principal(
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
 
         pack = await EvidenceService(db).for_skill(member, skill.id, window_days=30)
 
@@ -727,7 +793,20 @@ class TestEvidence:
         api = await _answered(db, org, desk, user, surface=RunSurface.API)
         await _used(db, api, skill)
         assert api.conversation_id is None
-        member = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.MEMBER)
+        member = Principal(
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
 
         [owned] = (
             await EvidenceService(db).for_skill(_builder(org, user), skill.id, window_days=30)

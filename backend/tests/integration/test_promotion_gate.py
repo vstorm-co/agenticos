@@ -33,7 +33,7 @@ from app.core.exceptions import (
     NotFoundError,
     PromotionBlockedError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.dataset import Dataset, DatasetVersion
@@ -49,6 +49,7 @@ from app.schemas.promotion_gate import PromotionGateRun
 from app.schemas.scoring import DatasetScoring, JudgeCreate
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Principal
 from app.services.dataset import DatasetService
 from app.services.eval_run import scoring_hash
 from app.services.eval_suite import EvalSuiteService
@@ -76,7 +77,7 @@ _REASON = "Hotfix for the refund outage, checked by hand."
 _BAR = EvalSuiteThreshold(min_pass_rate=0.9)
 
 
-async def _published(db: AsyncSession, ctx: AuthContext, agent: Agent) -> AgentVersion:
+async def _published(db: AsyncSession, ctx: Principal, agent: Agent) -> AgentVersion:
     """A second version, published; a pinned environment stays where it was."""
     agent.draft_spec = {**agent.draft_spec, "instructions": f"v-{uuid.uuid4().hex[:4]}"}
     await db.flush()
@@ -85,7 +86,7 @@ async def _published(db: AsyncSession, ctx: AuthContext, agent: Agent) -> AgentV
 
 async def _guarded(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     version: AgentVersion,
     dataset: Dataset,
@@ -109,12 +110,12 @@ async def _guarded(
     return staging.id, row
 
 
-async def _check(db: AsyncSession, ctx: AuthContext, agent: Agent, env_id, version: AgentVersion):
+async def _check(db: AsyncSession, ctx: Principal, agent: Agent, env_id, version: AgentVersion):
     return await PromotionGateService(db).read(ctx, agent.id, env_id, version.id)
 
 
 async def _run_guards(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, env_id, version: AgentVersion, model: Model
+    db: AsyncSession, ctx: Principal, agent: Agent, env_id, version: AgentVersion, model: Model
 ) -> None:
     gate = PromotionGateService(db)
     await gate.run(ctx, agent.id, env_id, PromotionGateRun(version_id=version.id))
@@ -124,7 +125,7 @@ async def _run_guards(
 
 async def _promote(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     agent: Agent,
     env_id,
     version: AgentVersion,
@@ -136,7 +137,7 @@ async def _promote(
     )
 
 
-async def _audit(db: AsyncSession, ctx: AuthContext, action: str) -> list[AppAdminAuditLog]:
+async def _audit(db: AsyncSession, ctx: Principal, action: str) -> list[AppAdminAuditLog]:
     return list(
         (
             await db.execute(
@@ -795,7 +796,7 @@ async def test_an_owner_overriding_their_own_failing_guard_is_not_told_of_it(db)
     assert notices.scalars().all() == []
 
 
-async def _guard_ids(db: AsyncSession, ctx: AuthContext, agent: Agent, env_id) -> list[uuid.UUID]:
+async def _guard_ids(db: AsyncSession, ctx: Principal, agent: Agent, env_id) -> list[uuid.UUID]:
     listed = await AgentEnvironmentService(db).list_for_agent(ctx, agent.id)
     return next(e.guard_suite_ids for e in listed if e.id == env_id)
 
@@ -911,7 +912,7 @@ async def test_deleting_one_agent_preserves_other_agents_and_tenants_guards(
 ) -> None:
     ctx = await _owner(db)
     outsider = await _owner(db)
-    retained: list[tuple[AuthContext, Agent, EvalSuite, uuid.UUID]] = []
+    retained: list[tuple[Principal, Agent, EvalSuite, uuid.UUID]] = []
     for authority in (ctx, ctx, outsider):
         agent, version = await _agent(db, authority)
         env_id, suite = await _guarded(db, authority, agent, version, await _dataset(db, authority))
@@ -1056,7 +1057,7 @@ async def test_nothing_of_the_gate_crosses_organizations(db) -> None:
         )
 
 
-async def _serving(db: AsyncSession, ctx: AuthContext, agent: Agent, env_id) -> int:
+async def _serving(db: AsyncSession, ctx: Principal, agent: Agent, env_id) -> int:
     listed = await AgentEnvironmentService(db).list_for_agent(ctx, agent.id)
     return next(e.version for e in listed if e.id == env_id)
 

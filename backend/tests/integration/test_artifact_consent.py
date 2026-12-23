@@ -29,7 +29,6 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.audit_log import AppAdminAuditLog
@@ -48,6 +47,7 @@ from app.services import artifact as artifacts
 from app.services.access import ARTIFACT, TABLE
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import AUTO_CONSENT_WORDING
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.virtual_tables import VirtualTableService
 from tests.integration.virtual_table_support import (
@@ -80,7 +80,7 @@ def storage(tmp_path: Path) -> Iterator[LocalFileStorage]:
 class _World:
     db: AsyncSession
     org: Organization
-    olga: AuthContext
+    olga: Principal
     agent: Agent
     table: TableRead
     page_id: uuid.UUID | None = None
@@ -95,11 +95,21 @@ class _World:
         *,
         page: GrantLevel | None = None,
         reads_table: bool = False,
-    ) -> AuthContext:
+    ) -> Principal:
         user = await make_user(self.db)
         self.db.add(OrganizationMember(organization_id=self.org.id, user_id=user.id, role=role))
         await self.db.flush()
-        ctx = AuthContext(user_id=user.id, organization_id=self.org.id, role=role)
+        ctx = Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         if page is not None:
             assert self.page_id is not None
             await self._grant(ctx, ARTIFACT.key, self.page_id, page)
@@ -108,7 +118,7 @@ class _World:
         return ctx
 
     async def _grant(
-        self, ctx: AuthContext, resource_type: str, resource_id: uuid.UUID, level: GrantLevel
+        self, ctx: Principal, resource_type: str, resource_id: uuid.UUID, level: GrantLevel
     ) -> None:
         assert ctx.user_id is not None
         await resource_grant_repo.upsert(
@@ -125,8 +135,8 @@ class _World:
         body: str,
         *,
         fields: dict[str, str] | None = CUSTOMERS,
-        by: AuthContext | None = None,
-        stand_in: AuthContext | None = None,
+        by: Principal | None = None,
+        stand_in: Principal | None = None,
         impersonated: bool = False,
     ) -> artifacts.PublishedArtifact:
         """Olga's run publishes `body`, bound to the orders table unless `fields` is None.
@@ -164,7 +174,7 @@ class _World:
         assert found is not None
         return found
 
-    async def confirm(self, ctx: AuthContext, number: int) -> None:
+    async def confirm(self, ctx: Principal, number: int) -> None:
         assert self.page_id is not None
         version = await self.version(number)
         assert version.query_fingerprint is not None
@@ -175,7 +185,7 @@ class _World:
             ArtifactConsentCreate(fingerprint=version.query_fingerprint),
         )
 
-    async def served(self, ctx: AuthContext) -> tuple[int | None, str]:
+    async def served(self, ctx: Principal) -> tuple[int | None, str]:
         """The version `ctx` opens, and what its data says: `ok` or why not."""
         assert self.page_id is not None
         try:
@@ -205,7 +215,17 @@ async def _world(db: AsyncSession) -> _World:
     olga_user = await make_user(db)
     db.add(OrganizationMember(organization_id=org.id, user_id=olga_user.id, role="member"))
     await db.flush()
-    olga = AuthContext(user_id=olga_user.id, organization_id=org.id, role="member")
+    olga = Principal(
+        user_id=olga_user.id,
+        organization_id=org.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(
         organization_id=org.id,
         name="Reporter",

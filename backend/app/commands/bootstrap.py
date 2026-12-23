@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.commands import command, info, success, warning
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -38,7 +38,7 @@ from app.schemas.user import UserCreate
 from app.services import agent_templates, mcp_audit
 from app.services.agent_registry import AgentRegistryService, slugify
 from app.services.assistant import AssistantService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.mcp_registry import seed_entries
 from app.services.model_profile import ModelProfileService
 from app.services.organization import OrganizationService
@@ -244,7 +244,7 @@ async def _resolve_organization(
 
 
 async def _resolve_model(
-    db, ctx: AuthContext, provider: str, api_key: str | None, model_id: str | None
+    db, ctx: Principal, provider: str, api_key: str | None, model_id: str | None
 ) -> uuid.UUID | None:
     """The default model profile bootstrap names, built from a supplied key.
 
@@ -302,7 +302,7 @@ async def _resolve_model(
     return profile.id
 
 
-async def _resolve_starter_agents(db, ctx: AuthContext, profile_id: uuid.UUID | None) -> None:
+async def _resolve_starter_agents(db, ctx: Principal, profile_id: uuid.UUID | None) -> None:
     """The two agents a new organization opens with: the Architect and AgenticOS.
 
     The Architect is the organization's assistant, installed the way a member's

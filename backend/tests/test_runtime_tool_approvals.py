@@ -15,20 +15,17 @@ from app.agents.runtime_questions import (
     RuntimeQuestionResponse,
 )
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.services import runtime_tool_approvals as approvals
 from app.services.agent_runner import ApprovalChannel
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
 type LiveFixture = tuple[ApprovalChannel, AsyncMock, AsyncMock, list[str]]
 
 
 @pytest.fixture
-def live(
-    monkeypatch: pytest.MonkeyPatch,
-) -> LiveFixture:
+def live(monkeypatch: pytest.MonkeyPatch) -> LiveFixture:
     channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
     events: list[str] = []
 
@@ -39,8 +36,16 @@ def live(
         events.append("commit")
 
     member = AsyncMock(
-        return_value=AuthContext(
-            user_id=uuid4(), organization_id=channel.organization_id, role="owner"
+        return_value=Principal(
+            user_id=uuid4(),
+            organization_id=channel.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
     )
     service = AsyncMock()
@@ -48,7 +53,7 @@ def live(
     monkeypatch.setattr(approvals, "get_db_context", sessions)
     monkeypatch.setattr(PrincipalService, "for_member", member)
     monkeypatch.setattr(approvals, "ApprovalService", MagicMock(return_value=service))
-    return channel, member, service, events
+    return (channel, member, service, events)
 
 
 def request(**changes: object) -> ApprovalRequest:
@@ -77,7 +82,7 @@ async def test_live_decisions_preserve_the_full_action_and_commit_before_executi
 
     result = await channel.live(request(always_asks=True), user_id=uuid4(), questions=ask)
     assert isinstance(result, ApprovalGranted if approved else ApprovalRejected)
-    assert not channel.parked and not channel.requested
+    assert not channel.parked and (not channel.requested)
     assert member.await_count == 3
     assert service.decide.call_args.kwargs == {"approved": approved}
     assert events[-1] == "commit"
@@ -105,7 +110,7 @@ async def test_abandoned_or_ambiguous_cards_expire_without_running(
     assert isinstance(result, ApprovalRejected)
     service.decide.assert_not_awaited()
     service.expire_now.assert_awaited_once()
-    assert not channel.parked and not channel.requested
+    assert not channel.parked and (not channel.requested)
 
 
 async def test_revoked_membership_before_a_decision_never_authorizes_the_action(
@@ -133,7 +138,17 @@ async def test_members_without_decision_authority_cannot_even_open_an_approval(
     member.return_value = (
         None
         if ctx is None
-        else AuthContext(user_id=uuid4(), organization_id=channel.organization_id, role=ctx)
+        else Principal(
+            user_id=uuid4(),
+            organization_id=channel.organization_id,
+            active_member_role=ctx,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     )
     with pytest.raises(AuthorizationError):
         await channel.live(request(), user_id=uuid4(), questions=AsyncMock())
@@ -164,15 +179,21 @@ async def test_a_member_answers_their_own_native_platform_call_without_the_permi
     channel, member, service, _events = live
     person = uuid4()
     _runs_for(monkeypatch, person)
-    member.return_value = AuthContext(
-        user_id=person, organization_id=channel.organization_id, role="member"
+    member.return_value = Principal(
+        user_id=person,
+        organization_id=channel.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     answer = RuntimeQuestionResponse(answers=[RuntimeAnswer(selected=["Yes"])])
-
     result = await channel.live(
         _platform_call(), user_id=person, questions=AsyncMock(return_value=answer)
     )
-
     assert isinstance(result, ApprovalGranted)
     assert service.decide.call_args.kwargs == {"approved": True}
 
@@ -184,10 +205,17 @@ async def test_a_member_without_the_permission_answers_no_other_native_call(
     channel, member, service, _events = live
     member_id = uuid4()
     _runs_for(monkeypatch, uuid4() if whose == "another person's" else member_id)
-    member.return_value = AuthContext(
-        user_id=member_id, organization_id=channel.organization_id, role="member"
+    member.return_value = Principal(
+        user_id=member_id,
+        organization_id=channel.organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
-
     with pytest.raises(AuthorizationError):
         await channel.live(
             _platform_call(platform_call=whose == "another person's"),
@@ -265,7 +293,7 @@ def test_the_live_approval_window_ends_before_desktops_bridge_gives_up() -> None
     bridge = (
         Path(__file__).resolve().parents[2] / "desktop" / "runtime" / "platform-bridge.mts"
     ).read_text()
-    timer = re.search(r"_agenticos/cancel_request[\s\S]*?\}, (\d+)\);", bridge)
+    timer = re.search("_agenticos/cancel_request[\\s\\S]*?\\}, (\\d+)\\);", bridge)
     assert timer is not None
     abandon_ms = int(timer.group(1))
     assert 60 <= LIVE_APPROVAL_SECONDS < abandon_ms / 1000

@@ -13,7 +13,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.background import drain
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db import session
 from app.db.models.event_source import EventSource
 from app.main import app
@@ -32,10 +32,22 @@ from app.schemas.event_source import (
     SourceUsageList,
 )
 from app.services import rate_limit, sharing
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.event_sources import source_acknowledgement
 
 pytestmark = pytest.mark.anyio
-CTX = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+CTX = Principal(
+    user_id=uuid4(),
+    organization_id=uuid4(),
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.fixture
@@ -146,7 +158,9 @@ async def test_credentials_are_write_only(wired):
 @pytest.mark.security
 async def test_viewer_cannot_create_a_source(wired):
     client, service, _, _ = wired
-    app.dependency_overrides[deps.get_auth_context] = lambda: replace(CTX, role="viewer")
+    app.dependency_overrides[deps.get_auth_context] = lambda: replace(
+        CTX, active_member_role="viewer"
+    )
     assert (await client.post("/api/v1/event-sources", json={"name": "Hook"})).status_code == 403
     service.create.assert_not_called()
 

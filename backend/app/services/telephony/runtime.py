@@ -13,7 +13,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, AuthorizationError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.telephony import PhoneCall
 from app.db.session import get_worker_db_context
@@ -23,7 +23,7 @@ from app.schemas.telephony import PhoneChoice
 from app.schemas.voice import ReadyFrame
 from app.services.agent_embed import Admission
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.conversation import ConversationService
 from app.services.telephony.calls import PhoneCallService
 from app.services.telephony.policy import PhonePolicyService, contact_fingerprint
@@ -46,7 +46,7 @@ from app.services.voice.transcript import SessionFactory
 logger = logging.getLogger(__name__)
 
 
-async def live_contact(db: AsyncSession, row: PhoneCall) -> AuthContext:
+async def live_contact(db: AsyncSession, row: PhoneCall) -> Principal:
     if row.user_id is None or row.contact_id is None:
         raise AuthorizationError(message="This call has no consenting member")
     policy = PhonePolicyService(db)
@@ -60,7 +60,8 @@ async def live_contact(db: AsyncSession, row: PhoneCall) -> AuthContext:
     number = await policy.available_contact(contact, mode=row.mode, reserved_call_id=row.id)
     if number != row.destination:
         raise AuthorizationError(message="The verified phone number changed")
-    ctx = await PrincipalService(db).for_agent_tool(row.organization_id, str(row.user_id))
+    principal = await PrincipalService(db).for_agent_tool(row.organization_id, str(row.user_id))
+    ctx = None if principal is None else principal
     if ctx is None:
         raise AuthorizationError(message="The call's member is no longer active")
     if row.mode == "conversation" and row.agent_id is None:
@@ -286,7 +287,7 @@ async def status_callback(db: AsyncSession, call_id: UUID, params: dict[str, str
 
 
 async def hangup(
-    db: AsyncSession, ctx: AuthContext, call_id: UUID, *, provider: PhoneProvider | None = None
+    db: AsyncSession, ctx: Principal, call_id: UUID, *, provider: PhoneProvider | None = None
 ) -> None:
     row = await PhoneCallService(db).controllable(ctx, call_id, lock=True)
     if row.status in repo.TERMINAL:
@@ -309,7 +310,7 @@ async def transfer(
     call_id: UUID,
     contact_id: UUID,
     *,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     source_run_id: UUID | None = None,
     endpoint_id: UUID | None = None,
     provider: PhoneProvider | None = None,
@@ -439,7 +440,7 @@ async def media(
         caller = await _claim_stream(call_id, sessions, provider_sid=stream.call)
         claimed = True
 
-        async def reauthorize(db: AsyncSession) -> AuthContext | None:
+        async def reauthorize(db: AsyncSession) -> Principal | None:
             try:
                 current = await repo.call(db, call_id)
                 if (
@@ -754,7 +755,7 @@ async def transfer_options(
     db: AsyncSession,
     call_id: UUID,
     *,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     source_run_id: UUID | None = None,
     endpoint_id: UUID | None = None,
 ) -> list[PhoneChoice]:

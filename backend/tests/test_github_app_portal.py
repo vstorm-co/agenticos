@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """A GitHub App instead of an OAuth App with `admin:repo_hook` (#1072).
 
 The OAuth App path works and is not going anywhere; what it costs is the reason
@@ -711,9 +714,19 @@ class TestConnectingAnInstallation:
         return McpConnectionService(session)
 
     def _ctx(self):
-        from app.core.permissions import AuthContext, OrgRoleName
+        from app.core.permissions import OrgRoleName
 
-        return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=OrgRoleName.OWNER.value)
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ORG,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
     def _secret(self):
         return GithubAppSecret(

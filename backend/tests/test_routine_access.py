@@ -16,7 +16,6 @@ from pydantic import ValidationError
 from app.agents.capabilities import get as capability
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, PlatformMcpServerRef
 from app.core.audit import set_impersonator
-from app.core.permissions import AuthContext
 from app.schemas.routine_access import (
     RoutineAccessUpdate,
     RoutineCapabilityToolOption,
@@ -34,6 +33,8 @@ from app.schemas.routine_tool_keys import (
     RoutinePlatformToolSetting,
 )
 from app.services import routine_access
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.routine_access import (
     INBOX_FINDING,
     allow_blocked,
@@ -76,8 +77,18 @@ def _option(*, effect: bool, agent: str = "free") -> RoutineCapabilityToolOption
     )
 
 
-def _ctx(role: str = "owner", **update: object) -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role, **update)
+def _ctx(role: str = "owner", **update: object) -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def test_each_kind_of_setting_and_option_names_the_same_tool() -> None:

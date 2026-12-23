@@ -42,7 +42,7 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, try_hold_name
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.repositories import virtual_table_repo
@@ -71,6 +71,7 @@ from app.schemas.virtual_table import (
     RecordUpsert,
 )
 from app.services import rate_limit
+from app.services.authz import Principal
 from app.services.task_columns import normalize_task_cells
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations, _authorized
@@ -471,7 +472,7 @@ class _BoundWalk:
     def __init__(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         columns: Sequence[ColumnDef],
         *,
@@ -604,7 +605,7 @@ class RecordOperations(Operations):
         """The knowledge base pictures this request copied into tables, read once each."""
         return PictureCopies()
 
-    async def get_record(self, ctx: AuthContext, table_id: UUID, record_id: UUID) -> RecordRead:
+    async def get_record(self, ctx: Principal, table_id: UUID, record_id: UUID) -> RecordRead:
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         record = await virtual_table_repo.get_record(
             self.db, record_id, table_id=table.id, organization_id=ctx.organization_id
@@ -614,7 +615,7 @@ class RecordOperations(Operations):
         return await self._read_through(ctx, table, RecordRead.model_validate(record))
 
     async def get_record_by_external_id(
-        self, ctx: AuthContext, table_id: UUID, external_id: str
+        self, ctx: Principal, table_id: UUID, external_id: str
     ) -> RecordRead:
         external_id = _external_id(external_id)
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -625,7 +626,7 @@ class RecordOperations(Operations):
             raise NotFoundError(message="Record not found", details={"external_id": external_id})
         return await self._read_through(ctx, table, RecordRead.model_validate(record))
 
-    async def record_exists(self, ctx: AuthContext, table_id: UUID, external_id: str) -> bool:
+    async def record_exists(self, ctx: Principal, table_id: UUID, external_id: str) -> bool:
         """Whether a record with this external id exists, without reading it."""
         external_id = _external_id(external_id)
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -634,7 +635,7 @@ class RecordOperations(Operations):
         )
 
     async def list_records(
-        self, ctx: AuthContext, table_id: UUID, query: RecordQuery | None = None
+        self, ctx: Principal, table_id: UUID, query: RecordQuery | None = None
     ) -> RecordList:
         """A page of records in a total, repeatable order.
 
@@ -695,7 +696,7 @@ class RecordOperations(Operations):
 
     async def read_bound(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         table_id: UUID,
         columns: list[ColumnDef],
@@ -811,7 +812,7 @@ class RecordOperations(Operations):
         )
 
     async def count_records(
-        self, ctx: AuthContext, table_id: UUID, query: RecordCountQuery
+        self, ctx: Principal, table_id: UUID, query: RecordCountQuery
     ) -> RecordCount:
         """How many records match the filters and search, counted up to `MAX_COUNT`.
 
@@ -832,7 +833,7 @@ class RecordOperations(Operations):
         return RecordCount(count=min(counted, MAX_COUNT), capped=counted > MAX_COUNT)
 
     async def create_records(
-        self, ctx: AuthContext, table_id: UUID, data: RecordBatchCreate
+        self, ctx: Principal, table_id: UUID, data: RecordBatchCreate
     ) -> RecordBatchResult:
         """Create each record on its own, reporting the ones refused rather than failing all.
 
@@ -926,7 +927,7 @@ class RecordOperations(Operations):
 
     async def write_batch(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         data: RecordBatchCreate,
         *,
@@ -960,7 +961,7 @@ class RecordOperations(Operations):
 
     async def _create_one(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         data: RecordCreate,
         *,
@@ -989,7 +990,7 @@ class RecordOperations(Operations):
         return True
 
     async def export_records(
-        self, ctx: AuthContext, table_id: UUID, query: RecordExportQuery
+        self, ctx: Principal, table_id: UUID, query: RecordExportQuery
     ) -> RecordExport:
         """The records a query matches, in its order, as CSV lines headed by column labels.
 
@@ -1092,7 +1093,7 @@ class RecordOperations(Operations):
 
     async def create_record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         data: RecordCreate,
         *,
@@ -1136,7 +1137,7 @@ class RecordOperations(Operations):
 
     async def update_record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         data: RecordUpdate,
@@ -1158,7 +1159,7 @@ class RecordOperations(Operations):
 
     async def update_record_cells(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         values: dict[str, CellValue],
@@ -1180,7 +1181,7 @@ class RecordOperations(Operations):
 
     async def _update(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         values: dict[str, CellValue],
@@ -1204,7 +1205,7 @@ class RecordOperations(Operations):
 
     async def upsert_record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         external_id: str,
         data: RecordUpsert,
@@ -1237,7 +1238,7 @@ class RecordOperations(Operations):
 
     async def upsert_record_cells(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         external_id: str,
         values: dict[str, CellValue],
@@ -1262,7 +1263,7 @@ class RecordOperations(Operations):
 
     async def _upsert(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         external_id: str,
         values: dict[str, CellValue],
@@ -1313,7 +1314,7 @@ class RecordOperations(Operations):
 
     async def delete_record(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         record_id: UUID,
         *,
@@ -1379,7 +1380,7 @@ class RecordOperations(Operations):
 
     async def _write(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         operation: str,
         operation_key: str | None,
@@ -1416,7 +1417,7 @@ class RecordOperations(Operations):
 
     async def _tell_triggers(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         record: VirtualTableRecord,
         event_type: str,
@@ -1455,13 +1456,13 @@ class RecordOperations(Operations):
         )
 
     async def _read_through(
-        self, ctx: AuthContext, table: VirtualTable, record: RecordRead
+        self, ctx: Principal, table: VirtualTable, record: RecordRead
     ) -> RecordRead:
         """One record with its links named and its lookups and rollups worked out."""
         return (await read_through(self.db, ctx, await self._columns(table), [record]))[0]
 
     async def _check_links(
-        self, ctx: AuthContext, columns: list[ColumnDef], submitted: dict[str, CellValue]
+        self, ctx: Principal, columns: list[ColumnDef], submitted: dict[str, CellValue]
     ) -> None:
         """Every record a submitted link names exists in the table it links to, which the
         writer can see - a link is not a way to learn which ids another table holds."""
@@ -1501,7 +1502,7 @@ class RecordOperations(Operations):
         )
 
     async def _lookup(
-        self, ctx: AuthContext, table: VirtualTable, external_id: str
+        self, ctx: Principal, table: VirtualTable, external_id: str
     ) -> VirtualTableRecord | None:
         """The record with this external id, locked for the write that follows."""
         return await virtual_table_repo.get_record_by_external_id(
@@ -1518,7 +1519,7 @@ class RecordOperations(Operations):
 
     async def _insert(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         external_id: str | None,
         values: dict[str, CellValue],
@@ -1591,7 +1592,7 @@ class RecordOperations(Operations):
         return record
 
     async def _lock_record(
-        self, ctx: AuthContext, table: VirtualTable, record_id: UUID
+        self, ctx: Principal, table: VirtualTable, record_id: UUID
     ) -> VirtualTableRecord:
         record = await virtual_table_repo.get_record(
             self.db,
@@ -1615,7 +1616,7 @@ class RecordOperations(Operations):
 
     async def _apply(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         record: VirtualTableRecord,
         values: dict[str, CellValue],

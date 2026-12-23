@@ -65,7 +65,9 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> GatewayFixture:
         user_id=rows.actor.user_id,
         project_id=None,
     )
-    member = AsyncMock(return_value=SimpleNamespace(role="member", is_app_admin=False))
+    member = AsyncMock(
+        return_value=SimpleNamespace(active_member_role="member", account_is_app_admin=False)
+    )
     guard, run = AsyncMock(return_value=project), AsyncMock(return_value=rows.run)
     leases, active = AsyncMock(return_value=rows.lease), AsyncMock(return_value=[rows.lease])
     shared, conversations = AsyncMock(return_value=False), AsyncMock(return_value=conversation)
@@ -115,7 +117,10 @@ async def test_each_read_rechecks_current_membership_before_dispatch(
     response = await read(gateway)
     assert isinstance(response, FsSuccess) and response.data == "YQ=="
     dispatched = gateway.perform.await_args
-    assert dispatched.args[0].role == "member" and not dispatched.args[0].is_app_admin
+    assert (
+        dispatched.args[0].active_member_role == "member"
+        and not dispatched.args[0].account_is_app_admin
+    )
     assert dispatched.args[1:3] == (gateway.project.id, gateway.project.workspace_generation)
     assert dispatched.args[3].path == "report.txt" and dispatched.kwargs == {"writable": True}
     gateway.member.return_value = None

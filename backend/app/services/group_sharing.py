@@ -14,7 +14,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import (
@@ -38,7 +37,8 @@ from app.services.access import (
     OwnedResource,
     ResourceType,
 )
-from app.services.authz import Action, AuthorizationService, PrincipalService, action_for
+from app.services.authz import Action, AuthorizationService, action_for
+from app.services.authz.types import Principal
 from app.services.sharing import SharingService
 
 _KINDS: dict[str, ResourceType] = {
@@ -62,7 +62,7 @@ class GroupSharingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def shareable(self, ctx: AuthContext, group_id: UUID) -> list[GroupResource]:
+    async def shareable(self, ctx: Principal, group_id: UUID) -> list[GroupResource]:
         """What the caller could share with this group that it does not have yet.
 
         Everything they may edit, of every kind - editing is what sharing takes -
@@ -76,7 +76,7 @@ class GroupSharingService:
             )
         }
         offered: list[GroupResource] = []
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         for key, rows in (await self._candidates(ctx)).items():
             kind = _KINDS[key]
@@ -94,7 +94,7 @@ class GroupSharingService:
 
     async def share(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         group_id: UUID,
         items: Sequence[GroupShareItem],
         *,
@@ -119,7 +119,7 @@ class GroupSharingService:
                 ctx, row, resource_type=_KINDS[item.kind], group_id=group.id, level=level
             )
 
-    async def _group(self, ctx: AuthContext, group_id: UUID) -> Group:
+    async def _group(self, ctx: Principal, group_id: UUID) -> Group:
         group = await group_repo.get(
             self.db, organization_id=ctx.organization_id, group_id=group_id
         )
@@ -127,13 +127,13 @@ class GroupSharingService:
             raise NotFoundError(message="Group not found", details={"group_id": group_id})
         return group
 
-    async def _candidates(self, ctx: AuthContext) -> dict[str, Sequence[OwnedResource]]:
+    async def _candidates(self, ctx: Principal) -> dict[str, Sequence[OwnedResource]]:
         """The caller's visible rows of every kind, before narrowing to what they may edit."""
         org, user_id = ctx.organization_id, ctx.user_id
         if user_id is None:
             return {}
 
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
 
         q = agent_repo.listing_select(organization_id=org, user_id=user_id)
@@ -161,9 +161,7 @@ class GroupSharingService:
             MCP_CONNECTION.key: servers,
         }
 
-    async def _load(
-        self, ctx: AuthContext, kind: str, ids: list[UUID]
-    ) -> dict[UUID, OwnedResource]:
+    async def _load(self, ctx: Principal, kind: str, ids: list[UUID]) -> dict[UUID, OwnedResource]:
         """Rows of one kind, by id, inside the caller's organization."""
         org = ctx.organization_id
         if kind == AGENT.key:

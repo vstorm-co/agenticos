@@ -23,11 +23,12 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, assignable_roles
+from app.core.permissions import ROLE_PERMS, Perm, assignable_roles
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 
 class DirectoryMappingService:
@@ -36,23 +37,21 @@ class DirectoryMappingService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def _require_members_manage(self, ctx: AuthContext) -> None:
+    def _require_members_manage(self, ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage directory mappings here")
 
-    def _require_roles_manage(self, ctx: AuthContext) -> None:
+    def _require_roles_manage(self, ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
 
     @staticmethod
-    def _role_ceiling(ctx: AuthContext) -> frozenset[str]:
+    def _role_ceiling(ctx: Principal) -> frozenset[str]:
         if PrincipalService.app_admin_bypass_for(ctx):
             return frozenset(ROLE_PERMS)
-        return assignable_roles(ctx.role)
+        return assignable_roles(ctx.active_member_role or "")
 
-    async def list_mappings(
-        self, ctx: AuthContext
-    ) -> list[tuple[DirectoryGroupMapping, str | None]]:
+    async def list_mappings(self, ctx: Principal) -> list[tuple[DirectoryGroupMapping, str | None]]:
         """Every mapping with the name of the group it places people in."""
         self._require_members_manage(ctx)
         mappings = await directory_mapping_repo.list_for_org(self.db, ctx.organization_id)
@@ -67,7 +66,7 @@ class DirectoryMappingService:
         ]
 
     async def create(
-        self, ctx: AuthContext, data: DirectoryMappingCreate
+        self, ctx: Principal, data: DirectoryMappingCreate
     ) -> tuple[DirectoryGroupMapping, str | None]:
         """Map a directory group to a role, and optionally a group, here.
 
@@ -136,7 +135,7 @@ class DirectoryMappingService:
         )
         return mapping, group_name
 
-    async def delete(self, ctx: AuthContext, mapping_id: UUID) -> None:
+    async def delete(self, ctx: Principal, mapping_id: UUID) -> None:
         """Delete a mapping.
 
         The people it placed keep their membership until their next sign-in,

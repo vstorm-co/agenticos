@@ -30,11 +30,12 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.security import create_mcp_app_view_token
 from app.db.models.agent import AgentStatus
 from app.services import mcp_app as module
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_app import McpAppService
 
 pytestmark = pytest.mark.anyio
@@ -44,8 +45,18 @@ GENERATION = "6f1c1f4e-1111-4c8a-9a54-0d1e1c1f4e11"
 HTML = "<!doctype html><title>chart</title>"
 
 
-def _ctx(user_id: Any = None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def _ctx(user_id: Any = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _record(connection_id: Any, **overrides: Any) -> dict[str, Any]:
@@ -70,7 +81,7 @@ def _record(connection_id: Any, **overrides: Any) -> dict[str, Any]:
     }
 
 
-def _connection(ctx: AuthContext, **overrides: Any) -> MagicMock:
+def _connection(ctx: Principal, **overrides: Any) -> MagicMock:
     fields: dict[str, Any] = {
         "id": uuid4(),
         "name": "charts",
@@ -256,8 +267,16 @@ class TestFrame:
             )
 
     async def test_nobody_in_particular_gets_no_page(self, world):
-        anonymous = AuthContext(
-            user_id=None, organization_id=world.ctx.organization_id, role="member"
+        anonymous = Principal(
+            user_id=None,
+            organization_id=world.ctx.organization_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         with pytest.raises(NotFoundError):
@@ -1116,7 +1135,7 @@ class TestDelegateLoans:
             return versions.get(identifier)
 
         async def allowed(
-            db: object, ctx: AuthContext, agent: Any, *args: object, **kwargs: object
+            db: object, ctx: Principal, agent: Any, *args: object, **kwargs: object
         ) -> bool:
             return agent.id == world.source_agent.id
 

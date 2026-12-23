@@ -1653,7 +1653,7 @@ class TestStillReading:
                 "app.services.agent_session.authenticate_socket_token",
                 AsyncMock(side_effect=AuthenticationError(message="Session ended")),
             ),
-            patch("app.services.agent_session.member_repo.get", member),
+            patch("app.services.authz.principals.member_repo.get_active", member),
         ):
             db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
             db_context.return_value.__aexit__ = AsyncMock(return_value=False)

@@ -8,7 +8,7 @@ organization's busiest use of its provider account was the one it could not
 see. This is the one writer all three share, so a voice note's row has the same
 shape as a dictation's and a summary can add them up.
 
-**No `AuthContext`.** The channel router has none - a voice note arrives from a
+**No `Principal`.** The channel router has none - a voice note arrives from a
 platform, not a signed-in request - so the caller states who the call is
 attributed to (`TranscriptionCall`) rather than this reading it off a context.
 

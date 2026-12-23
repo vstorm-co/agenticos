@@ -70,16 +70,15 @@ async def start_error_workflow(
         and target.current_version_id is not None
         else None
     )
-    ctx = await PrincipalService(db).for_deferred_member(
+    principal = await PrincipalService(db).for_deferred_member(
         organization_id=run.organization_id, user_id=settings.error_workflow_run_as
     )
-    if target is None or version is None or ctx is None:
+    if target is None or version is None or principal is None:
         logger.warning(
             "workflow_error_workflow_not_started",
             extra={"run_id": str(run.id), "error_workflow_id": str(settings.error_workflow_id)},
         )
         return
-    principal = PrincipalService.context_facts(ctx)
     decision = await AuthorizationService(db).authorize(
         principal,
         Action.WORKFLOWS_RUN,
@@ -117,7 +116,7 @@ async def start_error_workflow(
     try:
         async with db.begin_nested():
             await WorkflowExecutionService(db).admit_pinned(
-                ctx,
+                principal,
                 target,
                 version,
                 triggered_by=WorkflowRunTrigger.WORKFLOW_FAILED,

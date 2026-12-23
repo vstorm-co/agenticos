@@ -9,9 +9,10 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.schemas.routine_notifications import RoutineFindingPublish
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.routine_delivery import RoutineFindingService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -24,14 +25,19 @@ def item() -> RoutineFindingPublish:
     )
 
 
-def caller() -> AuthContext:
-    return AuthContext(
+def caller() -> Principal:
+    return Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
-        role="member",
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=frozenset(),
+        deployment_admin_granted=False,
         key_internal=True,
         source_run_id=uuid4(),
-        key_scopes=frozenset(),
     )
 
 
@@ -248,8 +254,7 @@ async def test_identity_free_routines_receive_only_reporting_authority(
 
     ctx = replace(caller(), routine_id=uuid4(), subject_is_publisher_fallback=fallback)
     spec = AgentSpec(
-        name="Worker",
-        mcp_servers=[PlatformMcpServerRef(account="platform")] if bound else [],
+        name="Worker", mcp_servers=[PlatformMcpServerRef(account="platform")] if bound else []
     )
     service = AgentRunnerService(AsyncMock(spec=AsyncSession))
     with (

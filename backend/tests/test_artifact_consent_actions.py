@@ -23,7 +23,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import Visibility
 from app.schemas.artifact import (
@@ -38,6 +38,7 @@ from app.services import artifact as artifacts
 from app.services.artifact import ArtifactService
 from app.services.artifact_consent import AUTO_CONSENT_TEXTS, AUTO_CONSENT_WORDING, Served
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableSource
 
 pytestmark = pytest.mark.anyio
@@ -59,14 +60,24 @@ MEMBERSHIP = uuid.uuid4()
 FINGERPRINT = "f" * 64
 TABLE = uuid.uuid4()
 STAGE = uuid.uuid4()
-GRANTEE, GONE, SALES = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+GRANTEE, GONE, SALES = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
 
 
-def _ctx(role: str = OrgRoleName.MEMBER, *, org: uuid.UUID | None = None) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=org or uuid.uuid4(), role=role)
+def _ctx(role: str = OrgRoleName.MEMBER, *, org: uuid.UUID | None = None) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=org or uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
-def _artifact(owner: AuthContext, **values: Any) -> Artifact:
+def _artifact(owner: Principal, **values: Any) -> Artifact:
     return Artifact(
         id=uuid.uuid4(),
         organization_id=owner.organization_id,
@@ -134,7 +145,7 @@ def _stubs(
     *,
     latest: ArtifactVersion | None,
     served: ArtifactVersion | None = None,
-    owner: AuthContext | None = None,
+    owner: Principal | None = None,
     owner_reads: bool = True,
     can_edit: bool = True,
     membership: uuid.UUID | None = MEMBERSHIP,
@@ -157,7 +168,7 @@ def _stubs(
             setattr(artifact, key, value)
         return artifact
 
-    async def access(_db: Any, ctx: AuthContext, row: Artifact, perm: Any, **_kw: Any) -> bool:
+    async def access(_db: Any, ctx: Principal, row: Artifact, perm: Any, **_kw: Any) -> bool:
         return perm.value == "artifacts:view" or can_edit or ctx.user_id == row.owner_user_id
 
     async def table_source(_self: Any, _ctx: Any, table_id: uuid.UUID, **_kw: Any) -> Any:
@@ -231,10 +242,8 @@ class TestConfirmingData:
         assert audit["details"] == {"version": 2, "fingerprint": FINGERPRINT, "automatic": False}
         assert detail.consent is not None
         assert (detail.consent.state, detail.consent.shared) == ("consented", True)
-        # The owner's own confirmation answers the version's pending request, if it has one.
         settled = seen["settled"].await_args
         assert (settled.args[2], settled.kwargs["by_user_id"]) == (latest, owner.user_id)
-        # Followers were not told when it was published pending: they are, now it is served.
         assert seen["told"].await_args.args[2] is latest
 
     @pytest.mark.security
@@ -300,7 +309,7 @@ class TestConfirmingData:
     async def test_a_version_no_longer_the_latest_is_a_conflict(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
-        older, latest = _version(artifact, number=1), _version(artifact, number=2)
+        older, latest = (_version(artifact, number=1), _version(artifact, number=2))
         with (
             _stubs(artifact, latest=latest, served=older, owner=owner),
             pytest.raises(ConcurrentChangeError),
@@ -312,10 +321,7 @@ class TestConfirmingData:
     async def test_a_version_not_kept_is_not_found(self) -> None:
         owner = _ctx()
         artifact = _artifact(owner)
-        with (
-            _stubs(artifact, latest=_version(artifact), owner=owner),
-            pytest.raises(NotFoundError),
-        ):
+        with _stubs(artifact, latest=_version(artifact), owner=owner), pytest.raises(NotFoundError):
             await _service().confirm_data(
                 owner, artifact.id, uuid.uuid4(), ArtifactConsentCreate(fingerprint=FINGERPRINT)
             )
@@ -706,9 +712,9 @@ class TestAPublishResult:
 
     def test_the_tool_result_names_the_owner_and_what_the_audience_still_sees(self) -> None:
         waiting = self._result(audience_version=2, owner_name="Olga Owner")
-        assert _audience_note(waiting) == (
-            "The audience still sees v2 until Olga Owner confirms this version's data in the "
-            "console."
+        assert (
+            _audience_note(waiting)
+            == "The audience still sees v2 until Olga Owner confirms this version's data in the console."
         )
         first = _audience_note(self._result(audience_version=None, owner_name=None))
         assert first is not None
@@ -776,9 +782,7 @@ class TestWhatARunReadsBack:
         assert served.version is None
 
     @pytest.mark.security
-    async def test_an_owner_who_left_is_served_what_the_audience_is_not_the_latest(
-        self,
-    ) -> None:
+    async def test_an_owner_who_left_is_served_what_the_audience_is_not_the_latest(self) -> None:
         """Owning the page lends nothing once the membership has ended (F-240)."""
         owner = _ctx()
         artifact = _artifact(owner)

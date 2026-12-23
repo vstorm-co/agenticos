@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities import REGISTRY, load_builtins
 from app.agents.capabilities.budget import price_request
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.authoring import HunkKind, HunkOrigin, SpecProposalHunk
 from app.repositories import (
     agent_repo,
@@ -38,7 +37,8 @@ from app.schemas.token_pricing import TokenPricing
 from app.services import authoring_fields
 from app.services.agent_registry import AgentRegistryService
 from app.services.authoring_evidence import EvidencePack
-from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz import Action, AuthorizationService
+from app.services.authz.types import Principal
 from app.services.context import ContextService
 from app.services.currency import CurrencyService
 from app.services.knowledge_base import KnowledgeBaseService
@@ -84,7 +84,7 @@ class ConfigurationService:
         self.db = db
         self.registry = AgentRegistryService(db)
 
-    async def describe(self, ctx: AuthContext, spec: AgentSpec) -> str:
+    async def describe(self, ctx: Principal, spec: AgentSpec) -> str:
         """The agent's configuration as changeable paths, and what the caller may add."""
         load_builtins()
         profiles = await credential_repo.list_profiles(self.db, organization_id=ctx.organization_id)
@@ -181,7 +181,7 @@ class ConfigurationService:
                     )
         return lines
 
-    async def _mcp_lines(self, ctx: AuthContext, document: dict[str, Any]) -> list[str]:
+    async def _mcp_lines(self, ctx: Principal, document: dict[str, Any]) -> list[str]:
         lines: list[str] = []
         for ref in document.get("mcp_servers", []):
             key = authoring_fields.server_key(ref)
@@ -196,7 +196,7 @@ class ConfigurationService:
             )
         return lines
 
-    async def _server_tools(self, ctx: AuthContext, ref: dict[str, Any]) -> list[dict[str, Any]]:
+    async def _server_tools(self, ctx: Principal, ref: dict[str, Any]) -> list[dict[str, Any]]:
         """The tools a binding's server offers, each saying whether it only reads.
 
         An organization's connection as it was last probed, the platform's own
@@ -218,7 +218,7 @@ class ConfigurationService:
         )
         return list(connection.last_tools or []) if connection is not None else []
 
-    async def names(self, ctx: AuthContext, hunks: Sequence[SpecProposalHunk]) -> dict[str, str]:
+    async def names(self, ctx: Principal, hunks: Sequence[SpecProposalHunk]) -> dict[str, str]:
         """What the field hunks refer to, by id, named only where the reader may see it.
 
         A model, a collection, a context file, an MCP connection or a capability a
@@ -255,39 +255,39 @@ class ConfigurationService:
         names |= await self._connection_names(ctx, wanted["mcp"])
         return names
 
-    async def _model_names(self, ctx: AuthContext, ids: set[str]) -> dict[str, str]:
+    async def _model_names(self, ctx: Principal, ids: set[str]) -> dict[str, str]:
         profiles = await credential_repo.get_profiles_by_ids(
             self.db, _uuids(ids), organization_id=ctx.organization_id
         )
         return {str(key): profile.label for key, profile in profiles.items()}
 
-    async def _collection_names(self, ctx: AuthContext, ids: set[str]) -> dict[str, str]:
+    async def _collection_names(self, ctx: Principal, ids: set[str]) -> dict[str, str]:
         if not ids:
             return {}
         readable = await KnowledgeBaseService(self.db).list_accessible(ctx)
         return {str(item.id): item.name for item in readable if str(item.id) in ids}
 
-    async def _context_names(self, ctx: AuthContext, ids: set[str]) -> dict[str, str]:
+    async def _context_names(self, ctx: Principal, ids: set[str]) -> dict[str, str]:
         files = await context_repo.get_many(
             self.db, _uuids(ids), organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.CONTEXT_VIEW, list(files.values())
+            ctx, Action.CONTEXT_VIEW, list(files.values())
         )
         return {str(key): file.name for key, file in files.items() if key in visible}
 
-    async def _connection_names(self, ctx: AuthContext, ids: set[str]) -> dict[str, str]:
+    async def _connection_names(self, ctx: Principal, ids: set[str]) -> dict[str, str]:
         connections = await mcp_connection_repo.get_org_scoped_by_ids(
             self.db, connection_ids=_uuids(ids), organization_id=ctx.organization_id
         )
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.MCP_MANAGE, list(connections.values())
+            ctx, Action.MCP_MANAGE, list(connections.values())
         )
         return {str(key): row.name for key, row in connections.items() if key in visible}
 
     async def stage(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID,
         spec: AgentSpec,
@@ -339,7 +339,7 @@ class ConfigurationService:
 
     async def _effect(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         spec: AgentSpec,
         change: FieldChange,
@@ -369,7 +369,7 @@ class ConfigurationService:
         }
 
     async def _mcp_writes(
-        self, ctx: AuthContext, spec: AgentSpec, path: str, staged: authoring_fields.Staged
+        self, ctx: Principal, spec: AgentSpec, path: str, staged: authoring_fields.Staged
     ) -> list[str]:
         """The tools a widened MCP binding newly reaches that may write.
 
@@ -389,9 +389,7 @@ class ConfigurationService:
         reads = {str(tool["name"]) for tool in tools if tool.get("read_only")}
         return sorted(reached - before - reads)
 
-    async def cost(
-        self, ctx: AuthContext, agent_id: UUID, before: Any, after: Any
-    ) -> dict[str, Any]:
+    async def cost(self, ctx: Principal, agent_id: UUID, before: Any, after: Any) -> dict[str, Any]:
         """What one of the agent's recent runs would cost on each model.
 
         Recent runs' average tokens, priced on both: a model that is not priced
@@ -409,7 +407,7 @@ class ConfigurationService:
         }
 
     async def _price(
-        self, ctx: AuthContext, profile_id: Any, usage: RunUsage, runs: int
+        self, ctx: Principal, profile_id: Any, usage: RunUsage, runs: int
     ) -> str | None:
         if profile_id is None or runs == 0:
             return None

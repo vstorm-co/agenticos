@@ -8,8 +8,9 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels.whatsapp_templates import LateTemplate
 
 pytestmark = pytest.mark.anyio
@@ -21,8 +22,16 @@ async def _get(role: str) -> tuple[int, dict, AsyncMock]:
         LateTemplate(name="late_answer", language="en_US", body="Answer: {{1}} - thanks")
     ]
     app.dependency_overrides[deps.get_org_channel_bot_service] = lambda: service
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:

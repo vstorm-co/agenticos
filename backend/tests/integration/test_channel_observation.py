@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """Opt-in channel participation owns its scope, cadence and native delivery receipts."""
 
 from datetime import UTC, datetime, timedelta
@@ -445,18 +448,45 @@ async def test_incomplete_models_never_send_a_reply(db: AsyncSession, state: str
 
 async def test_configuration_requires_a_human_channel_manager_and_valid_model(db: AsyncSession):
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.channels.observation import validate_configuration
 
     exposure, _ = await world(db)
-    owner = AuthContext(
-        user_id=exposure.observation_user_id, organization_id=exposure.organization_id, role="owner"
+    owner = Principal(
+        user_id=exposure.observation_user_id,
+        organization_id=exposure.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     disabled = ChannelObservationConfig()
     enabled = ChannelObservationConfig.model_validate(exposure.observation)
     for ctx in (
-        AuthContext(user_id=owner.user_id, organization_id=owner.organization_id, role="viewer"),
-        AuthContext(user_id=None, organization_id=owner.organization_id, role="owner"),
+        Principal(
+            user_id=owner.user_id,
+            organization_id=owner.organization_id,
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
+        Principal(
+            user_id=None,
+            organization_id=owner.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     ):
         with pytest.raises(AuthorizationError):
             await validate_configuration(db, ctx, exposure, enabled)

@@ -2,8 +2,8 @@
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunSurface
+from app.services.authz.types import Principal
 
 PERSONAL_MODEL_LIMITS = (
     "Personal model keys require a signed-in web chat with the configured model. "
@@ -51,7 +51,7 @@ def personal_model_problems(spec: AgentSpec) -> list[str]:
 
 def require_personal_model_run(
     spec: AgentSpec,
-    ctx: AuthContext,
+    ctx: Principal,
     surface: RunSurface,
     *,
     override: object = None,

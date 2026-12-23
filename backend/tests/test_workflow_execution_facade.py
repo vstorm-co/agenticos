@@ -1,5 +1,4 @@
 """`app.services.workflow_execution.facade.WorkflowExecutionService`.
-
 The repository and `AuthorizationService.authorize` are mocked at the
 database edge, matching `test_workflow_registry_service.py`'s bargain for the
 sibling service. `dispatch_queue.queue_dispatch` (the entry node's outbox row
@@ -20,7 +19,7 @@ import pytest
 from app.core.audit import set_impersonator
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.db.models.workflow_file import WorkflowFile
@@ -33,7 +32,8 @@ from app.db.models.workflow_run import (
 )
 from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowStepResolve
-from app.services.authz import SeeAll
+from app.services.authz import Principal, SeeAll
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
     WorkflowArchivedError,
@@ -57,9 +57,7 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 
 pytestmark = pytest.mark.anyio
-
 FACADE_PATH = "app.services.workflow_execution.facade"
-
 _ORGANIZATION_ID = uuid.uuid4()
 
 
@@ -72,8 +70,18 @@ def _storage_lock_at_database_edge() -> Iterator[None]:
         yield
 
 
-def _ctx(role: str = OrgRoleName.OWNER.value) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=role)
+def _ctx(role: str = OrgRoleName.OWNER.value) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _graph() -> WorkflowGraph:
@@ -190,7 +198,6 @@ class TestStart:
 
     async def test_a_real_run_of_an_archived_workflow_is_refused(self):
         """`ARCHIVED` keeps a workflow's history and its past runs but
-
         refuses new ones - an archived workflow retains its
         `current_version_id`, so without this check a real run of that
         version would still be admitted, defeating archiving as a stop
@@ -210,7 +217,6 @@ class TestStart:
 
     async def test_a_test_run_of_an_archived_workflow_is_refused(self):
         """The archived check applies before the `test`-mode draft-graph
-
         branch too - an archived workflow's draft can still parse and
         validate, so without this check a test run of it would still be
         admitted.
@@ -272,7 +278,6 @@ class TestStart:
         version = _version(budget_limit=Decimal("5.00"))
         created = _run_row(workflow_id=workflow.id, budget_limit=version.budget_limit)
         entry_node_run = MagicMock(id=uuid.uuid4())
-
         db = MagicMock()
         service = WorkflowExecutionService(db)
         with (
@@ -301,9 +306,7 @@ class TestStart:
             patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
         ):
             result = await service.start(_ctx(), workflow.id)
-
         assert result.id == created.id
-        # The entry node's dispatch is queued in the admitting transaction.
         queued.assert_awaited_once_with(db, run=created, node_run_id=entry_node_run.id)
         assert create_run.await_args.kwargs["workflow_version_id"] == version.id
         assert create_run.await_args.kwargs["budget_limit"] == version.budget_limit
@@ -314,7 +317,6 @@ class TestStart:
             workflow_id=workflow.id, mode=WorkflowRunMode.TEST.value, workflow_version_id=None
         )
         entry_node_run = MagicMock(id=uuid.uuid4())
-
         db = MagicMock()
         service = WorkflowExecutionService(db)
         with (
@@ -342,7 +344,6 @@ class TestStart:
             patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
         ):
             result = await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
-
         assert result.mode == WorkflowRunMode.TEST.value
         assert create_run.await_args.kwargs["workflow_version_id"] is None
         assert create_run.await_args.kwargs["draft_graph_snapshot"] is not None
@@ -387,7 +388,6 @@ class TestStart:
         created = _run_row(
             workflow_id=workflow.id, mode=WorkflowRunMode.TEST.value, workflow_version_id=None
         )
-
         db = MagicMock()
         service = WorkflowExecutionService(db)
         with (
@@ -417,7 +417,6 @@ class TestStart:
             await service.start(
                 _ctx(), workflow.id, mode=WorkflowRunMode.TEST, entry_node_id=webhook.id
             )
-
         snapshot = WorkflowGraph.model_validate(
             create_run.await_args.kwargs["draft_graph_snapshot"]
         )
@@ -425,11 +424,8 @@ class TestStart:
         assert {node.id for node in snapshot.nodes} == {webhook.id, after_webhook.id}
 
     async def test_a_start_over_the_admission_quota_writes_nothing(self):
-        # The quota is charged after the graph resolves but before any row is
-        # written, so a refused start leaves no run, node run or outbox behind.
         workflow = _workflow()
         version = _version()
-
         db = MagicMock()
         service = WorkflowExecutionService(db)
         with (
@@ -492,10 +488,8 @@ class TestStart:
             layout=NodePosition(x=0, y=0),
         )
         graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry,))
-        # A Manual workflow is started through the API's door too - by the console.
         workflow = _workflow(live_trigger=trigger_id)
         version = _version(graph=graph.model_dump(mode="json"))
-
         service = WorkflowExecutionService(MagicMock())
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
@@ -530,9 +524,6 @@ class TestStart:
             layout=NodePosition(x=0, y=0),
         )
         binding = Binding(target_node_id=node.id, target_field="message", source=make_source())
-        # A second, non-file/table binding alongside it: `_record_resource_refs`
-        # must skip a binding that matches neither `isinstance` check and keep
-        # going, not just handle a graph with exactly one relevant binding.
         literal_binding = Binding(
             target_node_id=node.id, target_field="other", source=LiteralValue(value="x")
         )
@@ -544,7 +535,6 @@ class TestStart:
             workflow_id=workflow.id, mode=WorkflowRunMode.TEST.value, workflow_version_id=None
         )
         entry_node_run = MagicMock(id=uuid.uuid4())
-
         db = MagicMock()
         service = WorkflowExecutionService(db)
         with (
@@ -573,23 +563,16 @@ class TestStart:
                 f"{FACADE_PATH}.workflow_run_repo.create_resource_ref", new=AsyncMock()
             ) as create_ref,
             patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
-            # This test is about `_record_resource_refs` walking the graph's
-            # bindings, not about `validate_graph`'s own rules - the second,
-            # non-file/table binding targets a field name chosen to exercise
-            # the "skip a non-matching source" branch, not to be a
-            # structurally valid graph. `validate_graph` has its own tests.
             patch(f"{FACADE_PATH}.validate_graph", new=AsyncMock(return_value=graph)),
             patch(f"{FACADE_PATH}.file_binding_problems", new=AsyncMock(return_value=[])),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
-
         create_ref.assert_awaited_once()
         assert create_ref.await_args.kwargs["kind"] == expected_kind
 
     @pytest.mark.security
     async def test_a_test_run_by_a_caller_without_edit_access_is_refused(self):
         """`workflows:run` (even as widened by a mere `USE` grant) is not
-
         enough to trigger unreviewed, unpublished draft side effects - a
         test run is held to the same `workflows:edit` bar as `publish`.
         """
@@ -613,7 +596,6 @@ class TestStart:
 
     async def test_a_structurally_invalid_draft_is_refused_with_the_publish_time_error(self):
         """A draft that parses as a `WorkflowGraph` but fails a publish-time
-
         rule (here, a binding to a field the target node does not have) is
         refused with the same `GraphValidationError` `publish` itself
         raises - not collapsed into the vaguer `WorkflowNotRunnableError` -
@@ -668,13 +650,11 @@ class TestCancel:
             pytest.raises(WorkflowRunNotFoundError),
         ):
             await service.cancel(_ctx(), run.id)
-        # Refused before any lock: an outsider cannot wait on a hidden run's lock.
         lock.assert_not_called()
 
     @pytest.mark.security
     async def test_cancelling_another_organizations_run_id_is_not_found_and_locks_nothing(self):
         """A caller-controlled run id naming another tenant's row must come
-
         back indistinguishable from a nonexistent one, before any foreign
         row is locked or inspected - the scoped lookup itself is what
         refuses it, not a permission check that runs after the row (and its
@@ -739,18 +719,14 @@ class TestCancel:
             patch(f"{FACADE_PATH}.cleanup.stop_called_runs", new=AsyncMock()) as called_stopped,
         ):
             result = await service.cancel(_ctx(), run.id)
-
         assert result.status == WorkflowRunStatus.CANCELLED.value
-        # What it called is cancelled once the run itself has ended.
         assert called_stopped.await_args.kwargs["run"] is cancelled
-        # Every live step, request, queued job and parked agent run is closed first.
         stopped.assert_awaited_once()
         assert stopped.await_args.kwargs["run"] is run
         assert (
             update_run.await_args.kwargs["update_data"]["ended_at"]
             == stopped.await_args.kwargs["now"]
         )
-        # The run's answer goes to its conversation, if it was started in one.
         delivered.assert_awaited_once_with(service.db, run=cancelled)
 
     async def test_a_run_gone_between_the_read_and_the_lock_is_not_found(self):
@@ -842,8 +818,7 @@ class TestResolveStep:
         step = self._step(run)
         patches = self._patched(run, step)
         patches[1] = patch(
-            f"{FACADE_PATH}.workflow_run_repo.get_run_for_update",
-            new=AsyncMock(return_value=None),
+            f"{FACADE_PATH}.workflow_run_repo.get_run_for_update", new=AsyncMock(return_value=None)
         )
         with pytest.raises(WorkflowRunNotFoundError):
             await self._call(run, step, patches)
@@ -879,7 +854,6 @@ class TestResolveStep:
                 ctx=ctx,
                 choice="fail_run",
             )
-
         assert result.id == run.id
         assert dispatched.await_args.kwargs["choice"] == "fail_run"
         assert dispatched.await_args.kwargs["node_run"] is step
@@ -901,8 +875,7 @@ class TestResolveStep:
         step = self._step(run)
         patches = self._patched(run, step)
         patches[4] = patch(
-            f"{FACADE_PATH}.workflow_run_repo.get_latest_attempt",
-            new=AsyncMock(return_value=None),
+            f"{FACADE_PATH}.workflow_run_repo.get_latest_attempt", new=AsyncMock(return_value=None)
         )
         with patch(f"{FACADE_PATH}.record_audit", new=AsyncMock()) as audited:
             await self._call(run, step, patches)
@@ -938,14 +911,11 @@ class TestGet:
     @pytest.mark.parametrize(
         ("role", "in_project", "own", "project_found", "may_view", "readable"),
         [
-            # A personal task's run: its principal alone.
             (OrgRoleName.MEMBER, False, True, False, False, True),
             (OrgRoleName.MEMBER, False, False, False, False, False),
-            # A Project task's run: whoever may view the Project, its principal or not.
             (OrgRoleName.MEMBER, True, False, True, True, True),
             (OrgRoleName.MEMBER, True, True, True, False, False),
             (OrgRoleName.MEMBER, True, True, False, False, False),
-            # `runs:view` reads every task's run, as it reads every agent's.
             (OrgRoleName.BUILDER, False, False, False, False, True),
             (OrgRoleName.OPERATOR, True, False, True, False, True),
         ],
@@ -978,7 +948,7 @@ class TestGet:
                 f"{FACADE_PATH}.AuthorizationService.authorize",
                 new=AsyncMock(
                     side_effect=lambda *args: SimpleNamespace(
-                        allowed=(may_view if type(args[-1]).__name__ == "ProjectTarget" else True)
+                        allowed=may_view if type(args[-1]).__name__ == "ProjectTarget" else True
                     )
                 ),
             ),
@@ -1023,7 +993,7 @@ class TestGet:
                 f"{FACADE_PATH}.workflow_file_repo.get_for_run", new=AsyncMock(return_value=file)
             ),
         ):
-            if principal_reads and producer_exists and not api_key:
+            if principal_reads and producer_exists and (not api_key):
                 assert await service.run_file(ctx, importer.id, file.id) is file
             else:
                 with pytest.raises(NotFoundError, match="File not found"):
@@ -1033,13 +1003,10 @@ class TestGet:
     @pytest.mark.parametrize(
         ("mode", "may_edit", "may_run", "starter", "expected"),
         [
-            # The starter who may run it, an editor by grant (no run permission),
-            # and a runner who is neither: what `cancel` would let each do.
             (WorkflowRunMode.REAL, False, True, True, True),
             (WorkflowRunMode.REAL, True, False, False, True),
             (WorkflowRunMode.REAL, False, True, False, False),
             (WorkflowRunMode.REAL, False, False, True, False),
-            # A test run is its editors' to resolve, whoever started it.
             (WorkflowRunMode.TEST, False, True, True, False),
             (WorkflowRunMode.TEST, True, False, False, True),
         ],
@@ -1057,10 +1024,9 @@ class TestGet:
         async def _authorize(principal: object, action: object, target: object) -> SimpleNamespace:
             from app.services.authz import Action
 
-            allowed = {
-                Action.WORKFLOWS_EDIT: may_edit,
-                Action.WORKFLOWS_RUN: may_run,
-            }.get(action, True)
+            allowed = {Action.WORKFLOWS_EDIT: may_edit, Action.WORKFLOWS_RUN: may_run}.get(
+                action, True
+            )
             return SimpleNamespace(allowed=allowed)
 
         with (
@@ -1099,8 +1065,6 @@ class TestList:
             ) as list_runs,
         ):
             result = await service.list(ctx)
-
-        # Once for the workflows it reaches, once for the Projects whose task runs it reads.
         assert visible.await_count == 2
         assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader(
             user_id=ctx.user_id, project_ids=[]
@@ -1112,7 +1076,17 @@ class TestList:
     @pytest.mark.security
     async def test_a_caller_that_is_no_person_reads_no_tasks_runs(self):
         service = WorkflowExecutionService(MagicMock())
-        ctx = AuthContext(user_id=None, organization_id=_ORGANIZATION_ID, role="member")
+        ctx = Principal(
+            user_id=None,
+            organization_id=_ORGANIZATION_ID,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         with (
             patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
             patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
@@ -1194,7 +1168,6 @@ class TestEventsSince:
             ),
         ):
             result = await service.events_since(_ctx(), run.id, after="3")
-
         assert result.items[0].seq == 5
         assert result.next_cursor == "5"
 
@@ -1214,7 +1187,6 @@ class TestEventsSince:
             ),
         ):
             result = await service.events_since(_ctx(), run.id, after="7")
-
         assert result.items == []
         assert result.next_cursor == "7"
 
@@ -1222,7 +1194,6 @@ class TestEventsSince:
 @pytest.mark.usefixtures("_no_dispatch_trigger")
 class TestThePublicOrigin:
     """Whether an outsider is behind a run's chain, stored on its row (D18a(5)).
-
     Every surface ends in `_admit`, so the flag stored there is the one a run's
     dispatch, its retries and the runs it causes all read.
     """
@@ -1275,7 +1246,6 @@ class TestThePublicOrigin:
                 run_input={},
             )
         )
-
         assert stored is True
 
     @pytest.mark.security
@@ -1297,12 +1267,10 @@ class TestThePublicOrigin:
                 ),
             )
         )
-
         assert stored is True
 
     async def test_an_api_run_is_stored_not_public(self):
         stored = await self._stored(lambda service: service.start(_ctx(), uuid.uuid4()))
-
         assert stored is False
 
     @pytest.mark.security
@@ -1313,12 +1281,10 @@ class TestThePublicOrigin:
             stored = await self._stored_row(lambda service: service.start(_ctx(), uuid.uuid4()))
         finally:
             set_impersonator(None)
-
         assert stored["impersonated"] is True
 
     async def test_an_ordinary_run_is_stored_not_impersonated(self):
         stored = await self._stored_row(lambda service: service.start(_ctx(), uuid.uuid4()))
-
         assert stored["impersonated"] is False
 
     @pytest.mark.security
@@ -1340,7 +1306,6 @@ class TestThePublicOrigin:
                 ),
             )
         )
-
         assert stored["impersonated"] is True
 
 
@@ -1386,7 +1351,6 @@ class TestTheAppDoor:
     @pytest.mark.parametrize("trigger", ["core.input", "trigger.manual"])
     async def test_it_admits_only_what_a_person_starts_by_hand(self, trigger):
         stored = await self._start(trigger)
-
         assert stored["triggered_by"] == "app"
 
     @pytest.mark.security
@@ -1404,27 +1368,22 @@ class TestTheAppDoor:
     async def test_it_refuses_every_other_trigger_and_an_entry_that_is_none(self, trigger):
         with pytest.raises(WorkflowTriggerMismatchError) as refused:
             await self._start(trigger)
-
         assert refused.value.details["door"] == "app"
 
     async def test_it_records_the_page_and_version_the_run_came_from(self):
         page = uuid.uuid4()
-
         stored = await self._start(
             "trigger.manual", source_artifact_id=page, source_version_number=4
         )
-
         assert (stored["source_artifact_id"], stored["source_version_number"]) == (page, 4)
 
     async def test_a_start_from_anywhere_else_records_no_page(self):
         stored = await self._start("trigger.manual")
-
         assert (stored["source_artifact_id"], stored["source_version_number"]) == (None, None)
 
     @pytest.mark.security
     async def test_an_app_run_is_not_stored_public(self):
         stored = await self._start("trigger.manual")
-
         assert stored["public_origin"] is False
 
 
@@ -1457,16 +1416,12 @@ class TestNodeRunRead:
             [
                 attempt(1, "failed", "FIRST", "0.10"),
                 attempt(2, "failed", "LAST", "0.05"),
-                # The dispatcher's own record of an output, not a try.
                 attempt(3, "completed", None, "0", guarantee=None),
             ],
         )
-
         assert read.attempts == 2 and read.cost == pytest.approx(0.15)
         assert read.error == {"code": "LAST", "message": "m"}
         assert node_run_read(row, []).error is None
-
-        # A step that parked and was woken tried once: the wake carries the same try on.
         parked = NodeAttempt(
             node_run_id=row.id,
             attempt_no=1,
@@ -1497,7 +1452,6 @@ class TestNodeRunRead:
             waiting_reason="approval" if status == "waiting" else None,
             waiting_agent_run_id=agent_run_id,
         )
-
         assert node_run_read(row, []).waiting_agent_run_id == (agent_run_id if shown else None)
 
     def test_a_step_needing_attention_shows_its_last_tries_status_and_a_late_output(self):
@@ -1517,9 +1471,7 @@ class TestNodeRunRead:
             late_result={"status": "completed", "output": {"sent": True}},
             cost=Decimal(0),
         )
-
         read = node_run_read(row, [uncertain])
-
         assert read.last_attempt_status == "uncertain"
         assert read.late_output == {"sent": True}
         assert node_run_read(row, []).last_attempt_status is None
@@ -1709,7 +1661,7 @@ async def test_a_child_workflow_rejects_nested_input_before_admitting_a_run() ->
             "field": "items.0.name",
             "message": "Must contain at least 2 characters",
             "type": "minLength",
-        },
+        }
     ]
     create_run.assert_not_awaited()
 

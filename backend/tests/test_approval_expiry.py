@@ -17,9 +17,10 @@ import pytest
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import CHANNEL_SURFACES, ApprovalStatus, RunStatus, RunSurface
 from app.services.approvals import ApprovalService, run_redacts_question_secrets
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channels.handback import EXPIRED_NOTICE, STRANDED_NOTICE
 from app.worker.tasks.approval_tasks import expire_approvals
 
@@ -28,7 +29,6 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture(autouse=True)
 def _outcome_projection():
-    # This file isolates expiry/run state; real case settlement is covered against Postgres.
     with patch(
         "app.services.approvals.OutcomeService.resolve_run_approvals", new=AsyncMock(return_value=0)
     ) as project:
@@ -61,19 +61,15 @@ def _approval(
 
 
 def _parked_run(
-    status: str = RunStatus.AWAITING_APPROVAL.value,
-    *,
-    paused_state: dict | None = None,
+    status: str = RunStatus.AWAITING_APPROVAL.value, *, paused_state: dict | None = None
 ) -> MagicMock:
     """A run row as it looks while it waits on a decision."""
     return MagicMock(
         id=uuid.uuid4(),
         status=status,
-        paused_state=(
-            {"messages": [], "tool_call_ids": {str(uuid.uuid4()): "call-1"}}
-            if paused_state is None
-            else paused_state
-        ),
+        paused_state={"messages": [], "tool_call_ids": {str(uuid.uuid4()): "call-1"}}
+        if paused_state is None
+        else paused_state,
         input_tokens=1200,
         output_tokens=340,
         cost_usd=Decimal("0.0210"),
@@ -184,14 +180,8 @@ class _Sweep:
             "app.services.approvals.channel_prompt_repo.settle_open", new=AsyncMock()
         )
         self.settle = self._settle.start()
-        self._post = patch(
-            "app.services.approvals.queue_notices",
-            new=AsyncMock(),
-        )
+        self._post = patch("app.services.approvals.queue_notices", new=AsyncMock())
         self.post = self._post.start()
-        # The transcript write is the service's own, so it is stubbed at the same
-        # boundary as the repository rather than left to fail into `record`'s
-        # own exception handler - which is what "passing" would have meant.
         self._transcript = patch("app.services.approvals.TranscriptService")
         self.record = self._transcript.start().return_value.record = AsyncMock()
         self.expired = await ApprovalService(_db()).expire_stale()
@@ -230,7 +220,6 @@ class TestWhichApprovalsAreSweptUp:
             before = datetime.now(UTC)
             async with _Sweep([]) as sweep:
                 after = datetime.now(UTC)
-
             cutoff = sweep.list_stale_approvals.await_args.kwargs["older_than"]
             assert before - timedelta(hours=5) <= cutoff <= after - timedelta(hours=5)
 
@@ -238,7 +227,6 @@ class TestWhichApprovalsAreSweptUp:
         """The ordinary case, hourly, for ever. It must not touch a row or a run."""
         async with _Sweep([]) as sweep:
             pass
-
         assert sweep.expired == 0
         sweep.decide_approval.assert_not_awaited()
         sweep.finish_run.assert_not_awaited()
@@ -250,10 +238,8 @@ class TestWhatAnExpiryRecords:
         """Nobody decided - that is the whole fact. Writing the run's owner here
         would record a rejection they never made."""
         approval = _approval()
-
         async with _Sweep([approval], run=_parked_run()) as sweep:
             pass
-
         written = sweep.decide_approval.await_args.kwargs
         assert written["status"] == ApprovalStatus.EXPIRED.value
         assert written["decided_by_user_id"] is None
@@ -261,11 +247,9 @@ class TestWhatAnExpiryRecords:
 
     async def test_every_expiry_reaches_the_audit_trail_in_its_own_organization(self):
         """A schedule crosses tenants to find the rows; what it writes must not."""
-        first, second = _approval(), _approval()
-
+        first, second = (_approval(), _approval())
         async with _Sweep([first, second], run=_parked_run()) as sweep:
             pass
-
         entries = {call.kwargs["target_id"]: call.kwargs for call in sweep.audit.await_args_list}
         assert set(entries) == {str(first.id), str(second.id)}
         for approval in (first, second):
@@ -283,10 +267,8 @@ class TestTheRunBehindIt:
     async def test_the_parked_run_is_ended(self):
         approval = _approval()
         run = _parked_run()
-
         async with _Sweep([approval], run=run) as sweep:
             pass
-
         ended = sweep.finish_run.await_args.kwargs
         assert ended["run"] is run
         assert ended["status"] == RunStatus.CANCELLED.value
@@ -294,10 +276,8 @@ class TestTheRunBehindIt:
 
     async def test_an_expired_chat_run_tells_its_chat_after_commit(self):
         run = _chat_run()
-
         async with _Sweep([_approval()], run=run) as sweep:
             pass
-
         sweep.post.assert_awaited_once()
         sweep.settle.assert_awaited_once_with(
             sweep.settle.await_args.args[0], run_id=run.id, by="expired"
@@ -311,7 +291,6 @@ class TestTheRunBehindIt:
     async def test_an_expired_run_outside_a_chat_posts_nothing(self):
         async with _Sweep([_approval()], run=_parked_run()) as sweep:
             pass
-
         assert not [n for n in _spawned_names(sweep.spawned) if n == "channel-expiry-notices"]
         sweep.settle.assert_not_awaited()
 
@@ -319,7 +298,6 @@ class TestTheRunBehindIt:
         """The node must see the run ended and fail, not wait on it for ever."""
         async with _Sweep([_approval()], run=_parked_run(), workflow_node_waiting=True) as sweep:
             pass
-
         sweep.spawned.assert_called_once()
         assert sweep.spawned.call_args.kwargs["name"] == "workflow-approval-wake"
 
@@ -328,7 +306,6 @@ class TestTheRunBehindIt:
         opens - is only for those a workflow node is parked on."""
         async with _Sweep([_approval()], run=_parked_run()) as sweep:
             pass
-
         sweep.spawned.assert_not_called()
 
     async def test_the_ended_run_cannot_be_resumed(self):
@@ -337,17 +314,14 @@ class TestTheRunBehindIt:
         knows its id."""
         async with _Sweep([_approval()], run=_parked_run()) as sweep:
             pass
-
         assert sweep.finish_run.await_args.kwargs["paused_state"] is None
 
     async def test_what_the_run_spent_before_it_parked_stands(self):
         """It reached a gated tool, so the model requests before it were real.
         A settle that zeroed them would take money out of the month."""
         run = _parked_run()
-
         async with _Sweep([_approval()], run=run) as sweep:
             pass
-
         ended = sweep.finish_run.await_args.kwargs
         assert (ended["input_tokens"], ended["output_tokens"]) == (1200, 340)
         assert (ended["cost_usd"], ended["cost_is_partial"]) == (Decimal("0.0210"), False)
@@ -361,11 +335,9 @@ class TestTheRunBehindIt:
         Written before `finish_run`, which clears the state the ids come from."""
         async with _Sweep([_approval()], run=_parked_run()) as sweep:
             pass
-
         written = sweep.record.await_args.kwargs
         assert list(written["settled"]) == ["call-1"]
         assert str(settings.APPROVAL_EXPIRY_HOURS) in written["settled"]["call-1"]
-        # No turn is invented for it: nothing was said and nothing was called.
         assert (written["prompt"], written["answer"]) == (None, "")
 
     async def test_a_run_parked_before_the_step_map_existed_settles_nothing(self):
@@ -374,7 +346,6 @@ class TestTheRunBehindIt:
         guess at."""
         async with _Sweep([_approval()], run=_parked_run(paused_state={"messages": []})) as sweep:
             pass
-
         assert sweep.record.await_args.kwargs["settled"] == {}
 
     async def test_a_run_with_a_second_call_still_inside_the_window_is_left_parked(self):
@@ -385,10 +356,8 @@ class TestTheRunBehindIt:
         organization_id = uuid.uuid4()
         stale = _approval(run_id=run_id, organization_id=organization_id)
         fresh = _approval(run_id=run_id, organization_id=organization_id)
-
         async with _Sweep([stale], run=_parked_run(), for_run=[stale, fresh]) as sweep:
             assert sweep.expired == 1
-
         sweep.finish_run.assert_not_awaited()
 
     async def test_a_run_that_is_no_longer_parked_is_left_alone(self):
@@ -398,7 +367,6 @@ class TestTheRunBehindIt:
             [_approval()], run=_parked_run(status=RunStatus.COMPLETED.value)
         ) as sweep:
             pass
-
         sweep.finish_run.assert_not_awaited()
 
     async def test_an_approval_whose_run_has_gone_expires_anyway(self):
@@ -406,7 +374,6 @@ class TestTheRunBehindIt:
         that answers `None` must not stop the sweep partway through a batch."""
         async with _Sweep([_approval()], run=None) as sweep:
             assert sweep.expired == 1
-
         sweep.finish_run.assert_not_awaited()
 
     async def test_two_runs_are_each_settled_once(self):
@@ -418,10 +385,8 @@ class TestTheRunBehindIt:
             _approval(run_id=shared, organization_id=organization_id),
         ]
         alone = _approval(organization_id=organization_id)
-
         async with _Sweep([*together, alone], run=_parked_run()) as sweep:
             assert sweep.expired == 3
-
         assert sweep.finish_run.await_count == 2
 
 
@@ -430,11 +395,18 @@ class TestASweptRowIsDecided:
         """The race is real: a decision arriving a second after the sweep. One
         approval, one outcome - a second decision would make the trail ambiguous
         about what authorised the action."""
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OPERATOR
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OPERATOR,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         expired = _approval(status=ApprovalStatus.EXPIRED.value)
-
         with (
             patch(
                 "app.services.approvals.agent_run_repo.get_approval",
@@ -446,7 +418,6 @@ class TestASweptRowIsDecided:
             pytest.raises(BadRequestError, match="already expired"),
         ):
             await ApprovalService(_db()).decide(ctx, expired.id, approved=True)
-
         decide.assert_not_awaited()
 
 
@@ -476,11 +447,7 @@ class TestTheScheduledSweep:
             patch("app.worker.tasks.approval_tasks.ensure_channel_adapters"),
         ):
             self._context(db_context)
-
             assert await expire_approvals() == 3
-
-        # The unanswered questions are swept in the same pass (#2064), and the
-        # three sweeps each get a transaction of their own.
         service.expire_unanswered.assert_awaited_once()
         service.end_stranded.assert_awaited_once()
         assert db_context.call_count == 3
@@ -499,7 +466,6 @@ class TestTheScheduledSweep:
         ):
             self._context(db_context)
             await expire_approvals()
-
         assert calls == ["adapters", "sweep"]
 
     async def test_a_failed_adapter_bootstrap_still_runs_the_sweeps(self, caplog):
@@ -515,7 +481,6 @@ class TestTheScheduledSweep:
         ):
             self._context(db_context)
             assert await expire_approvals() == 3
-
         service.expire_stale.assert_awaited_once()
         service.expire_unanswered.assert_awaited_once()
         service.end_stranded.assert_awaited_once()
@@ -532,7 +497,6 @@ class TestTheScheduledSweep:
         ):
             self._context(db_context)
             await expire_approvals()
-
         assert "2 run(s) ended" in caplog.text
 
 
@@ -565,10 +529,7 @@ class TestUnansweredQuestions:
                 "app.services.approvals.channel_prompt_repo.settle_open", new=AsyncMock()
             ),
             "spawn": patch("app.services.approvals.spawn_after_commit"),
-            "post": patch(
-                "app.services.approvals.queue_notices",
-                new=AsyncMock(),
-            ),
+            "post": patch("app.services.approvals.queue_notices", new=AsyncMock()),
         }
 
     async def _sweep(self, runs: list[MagicMock]) -> tuple[int, dict[str, MagicMock], list[str]]:
@@ -585,7 +546,7 @@ class TestUnansweredQuestions:
         finally:
             for p in patches.values():
                 p.stop()
-        return ended, started, order
+        return (ended, started, order)
 
     async def test_the_question_sweep_claims_each_run_before_ending_it(self):
         runs = sorted(
@@ -593,11 +554,10 @@ class TestUnansweredQuestions:
             key=lambda run: run.id,
         )
         ended, _, order = await self._sweep(list(reversed(runs)))
-
         assert ended == 2
         claims = [entry for entry in order if entry.startswith("claim")]
         assert claims == [f"claim:{run.id}" for run in runs]
-        first_finish = min(i for i, entry in enumerate(order) if entry.startswith("finish"))
+        first_finish = min((i for i, entry in enumerate(order) if entry.startswith("finish")))
         assert order.index(claims[-1]) < first_finish
 
     async def test_a_run_a_press_continued_meanwhile_is_left_alone(self):
@@ -615,7 +575,6 @@ class TestUnansweredQuestions:
         finally:
             for p in patches.values():
                 p.stop()
-
         assert ended == 0
         started["finish"].assert_not_called()
         started["spawn"].assert_not_called()
@@ -624,7 +583,6 @@ class TestUnansweredQuestions:
     async def test_an_expired_question_in_a_chat_tells_the_chat(self):
         run = _chat_run(status=RunStatus.AWAITING_ANSWER.value)
         ended, started, _ = await self._sweep([run])
-
         assert ended == 1
         started["settle"].assert_awaited_once()
         assert started["settle"].await_args.kwargs == {"run_id": run.id, "by": "expired"}
@@ -636,7 +594,6 @@ class TestUnansweredQuestions:
         run = _parked_run(status=RunStatus.AWAITING_ANSWER.value)
         run.surface = "web"
         ended, started, _ = await self._sweep([run])
-
         assert ended == 1
         started["spawn"].assert_not_called()
         started["settle"].assert_not_awaited()
@@ -645,9 +602,7 @@ class TestUnansweredQuestions:
         run = _parked_run(status=RunStatus.AWAITING_ANSWER.value)
         run.surface = "workflow"
         run.paused_state["question_results"] = {"ask-1": {"Answer": ["yes"]}}
-
         ended, started, _ = await self._sweep([run])
-
         assert ended == 0
         started["finish"].assert_not_called()
         started["spawn"].assert_not_called()
@@ -655,9 +610,7 @@ class TestUnansweredQuestions:
     async def test_a_workflow_is_woken_after_its_question_expires(self) -> None:
         run = _parked_run(status=RunStatus.AWAITING_ANSWER.value)
         run.surface = "workflow"
-
         ended, started, _ = await self._sweep([run])
-
         assert ended == 1
         assert _spawned_names(started["spawn"]) == ["workflow-question-expiry-wake"]
 
@@ -698,28 +651,21 @@ class TestStrandedRuns:
             patch("app.services.approvals.TranscriptService") as transcript,
             patch("app.services.approvals.record_audit", side_effect=record) as audit,
             patch("app.services.approvals.spawn_after_commit") as spawn,
-            patch(
-                "app.services.approvals.queue_notices",
-                new=AsyncMock(),
-            ) as post,
+            patch("app.services.approvals.queue_notices", new=AsyncMock()) as post,
         ):
             transcript.return_value.record = AsyncMock()
             ended = await ApprovalService(_db()).end_stranded()
-
         assert ended == 2
-        # The mixed park's approval step and its question step are both closed.
         for call in transcript.return_value.record.await_args_list:
             assert set(call.kwargs["settled"]) == {"call-1", "ask-1"}
-        # Every claim, and every row write, before the first audit.
         assert order[:2] == ["claim", "claim"]
-        assert order.index("record") > max(i for i, e in enumerate(order) if e == "finish")
+        assert order.index("record") > max((i for i, e in enumerate(order) if e == "finish"))
         assert order.count("record") == 2
         assert audit.call_args.kwargs["details"] == {
             "previous_status": "awaiting_approval",
             "by": "stranded",
         }
         assert audit.call_args.kwargs["actor_user_id"] is None
-        # One task for the whole sweep, posting both notices in turn.
         spawn.assert_not_called()
         post.assert_awaited_once()
         notices = post.call_args.args[1]
@@ -731,7 +677,6 @@ class TestStrandedRuns:
             [_approval(), _approval(), _approval()], runs=[_chat_run() for _ in range(3)]
         ) as sweep:
             pass
-
         sweep.post.assert_awaited_once()
         assert len(sweep.post.call_args.args[1]) == 3
 
@@ -786,13 +731,10 @@ class TestStrandedRuns:
         channels, web, keyed = (call.kwargs for call in listed.await_args_list)
         assert set(channels["surfaces"]) == {surface.value for surface in CHANNEL_SURFACES}
         assert web["surfaces"] == keyed["surfaces"] == [RunSurface.WEB.value]
-        # Filtered in the query, so parks the sweep leaves cannot fill its page.
         assert web["continued_by"] == "continue-web-chat"
         assert "continued_by" not in channels
-        # A park a key decided last on a run a person started is listed apart (F-981).
         assert keyed["decided_by_key"] is True and "continued_by" not in keyed
         assert keyed["decided_before"] == web["decided_before"]
-        # A web chat is ended sooner: its continuation is a job, and someone is watching.
         assert web["decided_before"] > channels["decided_before"]
 
     async def _end_one(
@@ -826,13 +768,16 @@ class TestStrandedRuns:
         ):
             transcript.return_value.record = AsyncMock()
             ended = await ApprovalService(_db()).end_stranded()
-        return ended, {
-            "settle": settle,
-            "finish": finish,
-            "record": transcript.return_value.record,
-            "post": post,
-            "job_active": job_active,
-        }
+        return (
+            ended,
+            {
+                "settle": settle,
+                "finish": finish,
+                "record": transcript.return_value.record,
+                "post": post,
+                "job_active": job_active,
+            },
+        )
 
     async def test_a_web_chat_run_decided_and_never_continued_ends_and_tells_the_chat(self):
         run = _web_chat_run()
@@ -840,7 +785,6 @@ class TestStrandedRuns:
         assert ended == 1
         assert mocks["finish"].call_args.kwargs["status"] == RunStatus.CANCELLED.value
         assert "15min" in mocks["finish"].call_args.kwargs["error"]
-        # The conversation says why the run stopped; there is no channel to post to.
         assert mocks["record"].call_args.kwargs["answer"] == STRANDED_NOTICE
         mocks["settle"].assert_not_called()
         assert mocks["post"].call_args.args[1] == []
@@ -864,9 +808,7 @@ class TestStrandedRuns:
             "payload_value": uuid.UUID(run.paused_state["chat_continuation_approval_id"]),
         }
 
-    async def test_a_park_no_continuation_was_queued_for_is_left_whatever_jobs_ran_before(
-        self,
-    ):
+    async def test_a_park_no_continuation_was_queued_for_is_left_whatever_jobs_ran_before(self):
         """A job that continued an earlier park of the run says nothing about this one."""
         ended, mocks = await self._end_one(
             _web_chat_run(continued=False), decided_ago=timedelta(minutes=40), continuation=False
@@ -913,8 +855,16 @@ class TestALiveCallsApproval:
 
     async def test_the_queue_refuses_an_approval_a_live_call_is_waiting_on(self):
         approval = _approval()
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=approval.organization_id,
+            active_member_role=OrgRoleName.OWNER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         with (
             patch(
@@ -931,13 +881,20 @@ class TestALiveCallsApproval:
             pytest.raises(BadRequestError, match="decided in the call"),
         ):
             await ApprovalService(_db()).decide(ctx, approval.id, approved=True)
-
         decided.assert_not_awaited()
 
     async def test_the_call_itself_may_decide_it(self):
         approval = _approval()
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=approval.organization_id,
+            active_member_role=OrgRoleName.OWNER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         with (
             patch(
@@ -958,7 +915,6 @@ class TestALiveCallsApproval:
             patch.object(ApprovalService, "_settle_outcomes", new=AsyncMock()) as settled,
         ):
             await ApprovalService(_db()).decide(ctx, approval.id, approved=True, via_call=True)
-
         live.assert_not_awaited()
         settled.assert_awaited_once()
         assert decided.await_args.kwargs["status"] == ApprovalStatus.APPROVED.value
@@ -979,7 +935,6 @@ class TestALiveCallsApproval:
             await ApprovalService(_db()).expire_now(
                 approval.id, organization_id=approval.organization_id, note="n"
             )
-
         kwargs = decided.await_args.kwargs
         assert (kwargs["status"], kwargs["decided_by_user_id"], kwargs["note"]) == (
             ApprovalStatus.EXPIRED.value,
@@ -1002,7 +957,6 @@ class TestALiveCallsApproval:
             ) as decided,
         ):
             await ApprovalService(_db()).expire_now(uuid.uuid4(), organization_id=uuid.uuid4())
-
         decided.assert_not_awaited()
 
 
@@ -1034,7 +988,7 @@ async def test_the_sweep_locks_runs_first_and_rechecks_approvals_before_expiring
     ):
         assert await ApprovalService(_db()).expire_stale() == 0
     assert events[:2] == [("run", uuid.UUID(int=1)), ("run", uuid.UUID(int=2))]
-    assert all(kind == "approval" for kind, _ in events[2:])
+    assert all((kind == "approval" for kind, _ in events[2:]))
     decide.assert_not_awaited()
 
 
@@ -1060,10 +1014,7 @@ async def test_a_sweep_never_uses_a_stale_decision_time_from_its_listing(recent_
         patch("app.services.approvals.channel_prompt_repo.settle_open", new=AsyncMock()),
         patch("app.services.approvals.TranscriptService") as transcript,
         patch("app.services.approvals.record_audit", new=AsyncMock()),
-        patch(
-            "app.services.approvals.queue_notices",
-            new=AsyncMock(),
-        ),
+        patch("app.services.approvals.queue_notices", new=AsyncMock()),
         patch("app.services.approvals.spawn_after_commit") as spawn,
     ):
         transcript.return_value.record = AsyncMock()
@@ -1089,8 +1040,16 @@ class TestARejectionsNote:
         self, run: MagicMock | None, *, approved: bool = False
     ) -> tuple[str, str]:
         approval = _approval()
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=approval.organization_id,
+            active_member_role=OrgRoleName.OWNER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         with (
             patch(
@@ -1107,22 +1066,18 @@ class TestARejectionsNote:
             await ApprovalService(_db()).decide(
                 ctx, approval.id, approved=approved, note=f"no, use {_KEY}", via_call=True
             )
-        return decided.await_args.kwargs["note"], str(audited.await_args)
+        return (decided.await_args.kwargs["note"], str(audited.await_args))
 
     @pytest.mark.security
     async def test_with_the_guardrail_a_key_is_cleared_before_it_is_kept(self):
         run = MagicMock(test_spec=_GUARDED.model_dump(mode="json"), agent_version_id=None)
-
         note, audited = await self._decided_note(run)
-
         assert note.startswith("no, use [redacted")
         assert _KEY not in audited
 
     async def test_an_approval_s_note_is_kept_as_written_because_the_model_never_reads_it(self):
         run = MagicMock(test_spec=_GUARDED.model_dump(mode="json"), agent_version_id=None)
-
         note, _ = await self._decided_note(run, approved=True)
-
         assert note == f"no, use {_KEY}"
 
     @pytest.mark.parametrize(
@@ -1132,7 +1087,6 @@ class TestARejectionsNote:
     )
     async def test_without_the_guardrail_the_note_is_kept_as_written(self, run):
         note, _ = await self._decided_note(run)
-
         assert note == f"no, use {_KEY}"
 
 
@@ -1145,7 +1099,6 @@ class TestTheSpecARunExecutes:
             "app.services.approvals.agent_repo.get_version", new=AsyncMock(return_value=version)
         ) as loaded:
             assert await run_redacts_question_secrets(_db(), run) is True
-
         assert loaded.await_args.kwargs == {"organization_id": run.organization_id}
 
     @pytest.mark.parametrize("version_id", [None, uuid.uuid4()], ids=["unstamped", "gone"])

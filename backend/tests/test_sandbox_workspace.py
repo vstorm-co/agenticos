@@ -1,8 +1,6 @@
 """The workspace an agent works in: who shares it, and what it refuses.
-
 Most of this platform's value is in what it refuses, and a workspace has three
 refusals worth more than the feature itself:
-
 * a run in one organization cannot reach another organization's files;
 * a scope the run cannot key is refused by name rather than falling back to a
   broader one, because the fallback would merge strangers' workspaces silently;
@@ -65,10 +63,12 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.sandbox_connection import SandboxConnection
 from app.repositories import agent_workspace as workspace_repo
 from app.services import sandbox_workspace
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_runtimes import CATALOG
 from app.services.sandbox_workspace import (
@@ -90,7 +90,7 @@ pytestmark = pytest.mark.anyio
 def conversation_writers(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     from app.services import workspace_turn_guard
 
-    running, pending = AsyncMock(return_value=False), AsyncMock(return_value=False)
+    running, pending = (AsyncMock(return_value=False), AsyncMock(return_value=False))
     monkeypatch.setattr(workspace_turn_guard, "try_hold_subject", AsyncMock(return_value=True))
     monkeypatch.setattr(workspace_turn_guard.run_repo, "has_running_in_conversation", running)
     monkeypatch.setattr(workspace_turn_guard.change_repo, "has_pending_revert", pending)
@@ -105,18 +105,23 @@ def no_project_recovery_copies(monkeypatch):
 @pytest.fixture
 def mock_db_session() -> AsyncMock:
     session = AsyncMock()
-    # These conversation fixtures do not belong to a project workspace.
     session.scalar = AsyncMock(return_value=None)
     session.info = {}
     session.begin_nested = MagicMock(return_value=MagicMock())
     return session
 
 
-def _ctx(organization_id: UUID | None = None) -> AuthContext:
-    return AuthContext(
+def _ctx(organization_id: UUID | None = None) -> Principal:
+    return Principal(
         user_id=uuid4(),
         organization_id=organization_id or uuid4(),
-        role=OrgRoleName.OWNER,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -128,14 +133,11 @@ def _identity(**overrides: object) -> WorkspaceIdentity:
         "conversation_id": uuid4(),
         "user_id": "user-1",
     }
-    return WorkspaceIdentity(**{**defaults, **overrides})  # type: ignore[arg-type]
+    return WorkspaceIdentity(**{**defaults, **overrides})
 
 
 def _spec(**config: object) -> AgentSpec:
-    return AgentSpec(
-        name="Analyst",
-        capabilities=[{"id": "sandbox", "config": config}],
-    )
+    return AgentSpec(name="Analyst", capabilities=[{"id": "sandbox", "config": config}])
 
 
 def _resolved(
@@ -146,7 +148,6 @@ def _resolved(
     token: str = "service-token",
 ) -> ResolvedConnection:
     """A registered connection with its credential already unsealed.
-
     Where a sandbox runs is a row now, not a setting, so every container-backed
     test resolves one. The vault half is exercised in `tests/test_secrets.py`
     and the resolution half in `tests/test_sandbox_connections.py`; here the
@@ -179,13 +180,11 @@ def _serve(monkeypatch, resolved: ResolvedConnection | Exception) -> None:
 
     monkeypatch.setattr(SandboxConnectionService, "assert_workspace_kind", AsyncMock())
     monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
-    # Teardown resolves the same connection without the switched-off check.
     monkeypatch.setattr(SandboxConnectionService, "resolve_for_teardown", _resolve)
 
 
 class _ClosesItsClient:
     """Base for the archive fakes below, giving them the method the real one has.
-
     `WorkspaceArchive` builds and owns an `httpx.Client` unless it is handed one,
     and `close()` is what releases it. Every fake here was a bare class without the
     method, so nothing in this file could tell a closed client from an abandoned
@@ -206,7 +205,6 @@ class _ClosesItsClient:
         self, session_id: str, path: str = ".", *, max_depth: int, max_entries: int
     ) -> WorkspaceTree:
         """The service's `/tree`, walked over this fake's `ls` the way it walks disk.
-
         A directory below the start that raises is left out and marks the
         listing truncated; the start's failure is raised.
         """
@@ -257,14 +255,12 @@ class TestWhoSharesAWorkspace:
         agent = uuid4()
         first = _identity(organization_id=uuid4(), agent_id=agent, conversation_id=conversation)
         second = _identity(organization_id=uuid4(), agent_id=agent, conversation_id=conversation)
-
         assert scope_key(first, "conversation", "state") != scope_key(
             second, "conversation", "state"
         )
 
     def test_the_same_conversation_returns_to_the_same_workspace(self):
         identity = _identity()
-
         assert scope_key(identity, "conversation", "state") == scope_key(
             _identity(
                 organization_id=identity.organization_id,
@@ -283,7 +279,6 @@ class TestWhoSharesAWorkspace:
             agent_id=identity.agent_id,
             conversation_id=identity.conversation_id,
         )
-
         assert scope_key(identity, "run", "state") != scope_key(next_turn, "run", "state")
 
     def test_a_user_workspace_is_per_agent(self):
@@ -291,35 +286,30 @@ class TestWhoSharesAWorkspace:
         organization = uuid4()
         first = _identity(organization_id=organization, agent_id=uuid4())
         second = _identity(organization_id=organization, agent_id=uuid4())
-
         assert scope_key(first, "user", "state") != scope_key(second, "user", "state")
 
     def test_two_user_ids_differing_only_in_punctuation_do_not_collide(self):
         """Sanitising instead of hashing mapped `a.b` and `ab` onto one workspace."""
-        agent, organization = uuid4(), uuid4()
+        agent, organization = (uuid4(), uuid4())
         dotted = _identity(organization_id=organization, agent_id=agent, user_id="a.b")
         plain = _identity(organization_id=organization, agent_id=agent, user_id="ab")
-
         assert scope_key(dotted, "user", "state") != scope_key(plain, "user", "state")
 
     def test_changing_the_backend_does_not_reattach_to_the_old_workspace(self):
         """A stored document and a container's volume are not the same thing."""
         identity = _identity()
-
         assert scope_key(identity, "conversation", "state") != scope_key(
             identity, "conversation", "service"
         )
 
     def test_changing_the_host_does_not_reattach_to_the_old_ones_workspace(self):
         """Two `sandboxd` installations are not the same thing either.
-
         Both were `service`, so both got the letter `x` and the same key -
         a moved agent found the row created for the host it had left. The run
         then wrote to the new host while every read (the file panel, the browser,
         the purge on delete) resolved the host *from that row*.
         """
         identity = _identity()
-
         assert scope_key(identity, "conversation", "service", uuid4()) != scope_key(
             identity, "conversation", "service", uuid4()
         )
@@ -328,7 +318,6 @@ class TestWhoSharesAWorkspace:
         """The point of a key is that a second turn finds the first turn's files."""
         identity = _identity()
         host = uuid4()
-
         assert scope_key(identity, "conversation", "service", host) == scope_key(
             identity, "conversation", "service", host
         )
@@ -338,7 +327,6 @@ class TestWhoSharesAWorkspace:
         old key on a new runtime attaches to a container of the old one."""
         identity = _identity()
         host = uuid4()
-
         assert scope_key(identity, "conversation", "service", host, "desktop") != scope_key(
             identity, "conversation", "service", host, "python"
         )
@@ -347,7 +335,6 @@ class TestWhoSharesAWorkspace:
         """Every workspace opened before the runtime was keyed was keyed as this."""
         identity = _identity()
         host = uuid4()
-
         assert scope_key(identity, "conversation", "service", host, None) == scope_key(
             identity, "conversation", "service", host
         )
@@ -355,7 +342,6 @@ class TestWhoSharesAWorkspace:
     def test_a_stored_workspace_keys_on_no_host_at_all(self):
         """It runs on none, so folding one in would be inventing a distinction."""
         identity = _identity()
-
         assert scope_key(identity, "conversation", "state") == scope_key(
             identity, "conversation", "state", None
         )
@@ -363,26 +349,19 @@ class TestWhoSharesAWorkspace:
     @pytest.mark.parametrize("scope", ["run", "conversation", "channel", "user", "agent"])
     def test_every_key_fits_what_the_service_accepts(self, scope: str):
         """`sandboxd` rejects an id over 64 characters, on the first tool call.
-
         60 with a host and a runtime folded in, against the 44 a stored workspace
         takes - so this is the case that has to be checked, not the shorter one.
         """
         identity = _identity(user_id="U" * 200, channel_key="C" * 200)
-
-        assert (
-            len(scope_key(identity, scope, "service", uuid4(), "r" * 64))  # type: ignore[arg-type]
-            <= MAX_SESSION_ID
-        )
+        assert len(scope_key(identity, scope, "service", uuid4(), "r" * 64)) <= MAX_SESSION_ID
 
     @pytest.mark.parametrize("scope", ["run", "conversation", "channel", "user", "agent"])
     def test_a_runtime_is_folded_in_without_cutting_the_subject(self, scope: str):
         """Truncation cuts from the end, which is the subject - the part that says
         whose workspace it is. 60 characters with a host and a runtime leaves it whole."""
         identity = _identity(user_id="U" * 200, channel_key="C" * 200)
-
-        key = scope_key(identity, scope, "service", uuid4(), "r" * 64)  # type: ignore[arg-type]
-
-        assert key.endswith(scope_key(identity, scope, "state").rsplit("-", 1)[1])  # type: ignore[arg-type]
+        key = scope_key(identity, scope, "service", uuid4(), "r" * 64)
+        assert key.endswith(scope_key(identity, scope, "state").rsplit("-", 1)[1])
 
     def test_a_conversation_scope_with_no_conversation_is_refused(self):
         with pytest.raises(WorkspaceScopeUnavailable):
@@ -398,7 +377,6 @@ class TestWhoSharesAWorkspace:
         conversation would look like it worked and quietly mean something else."""
         with pytest.raises(WorkspaceScopeUnavailable) as refused:
             scope_key(_identity(channel_key=None), "channel", "state")
-
         assert "messaging channel" in str(refused.value)
 
     def test_two_agents_in_one_channel_do_not_share_a_workspace(self):
@@ -407,13 +385,12 @@ class TestWhoSharesAWorkspace:
         organization = uuid4()
         first = _identity(organization_id=organization, agent_id=uuid4(), channel_key="C123")
         second = _identity(organization_id=organization, agent_id=uuid4(), channel_key="C123")
-
         assert scope_key(first, "channel", "state") != scope_key(second, "channel", "state")
 
     def test_threads_in_one_channel_share_it(self):
         """The reason `channel` exists: `conversation` scope on Slack is one
         workspace per thread, which is fifty containers in a busy channel."""
-        agent, organization = uuid4(), uuid4()
+        agent, organization = (uuid4(), uuid4())
         first = _identity(
             organization_id=organization,
             agent_id=agent,
@@ -426,7 +403,6 @@ class TestWhoSharesAWorkspace:
             conversation_id=uuid4(),
             channel_key="C123",
         )
-
         assert scope_key(first, "channel", "state") == scope_key(second, "channel", "state")
 
 
@@ -434,10 +410,8 @@ class TestTheStorageCeiling:
     def test_a_write_past_the_ceiling_is_refused_and_rolled_back(self):
         document = CappedStateBackend(max_bytes=400)
         document.write_bytes("/keep.txt", b"hello")
-
         with pytest.raises(OSError, match="workspace is full") as refused:
             document.write_bytes("/huge.txt", b"x" * 5000)
-
         assert refused.value.errno == errno.ENOSPC
         assert document.exists("/keep.txt")
         assert not document.exists("/huge.txt")
@@ -447,25 +421,20 @@ class TestTheStorageCeiling:
         was, or the next turn's `ls` shows empty folders for a file that never
         existed."""
         document = CappedStateBackend(max_bytes=400)
-
         with pytest.raises(OSError):
             document.write_bytes("/reports/2026/huge.txt", b"x" * 5000)
-
         assert document.directories == set()
         assert not document.exists("/reports")
 
     def test_the_advice_names_only_what_the_agent_can_actually_do(self):
         """It used to say "Delete or shorten something first".
-
         The console has no delete, so the first half of the advice sent the model
         looking for a tool that does not exist. Shortening and overwriting are the
         two moves it has.
         """
         document = CappedStateBackend(max_bytes=400)
-
         with pytest.raises(OSError) as refused:
             document.write_bytes("/huge.txt", b"x" * 5000)
-
         assert "delete" not in str(refused.value).lower()
         assert "Shorten or overwrite" in str(refused.value)
 
@@ -474,9 +443,7 @@ class TestTheStorageCeiling:
         on the resulting size, so a write that shrinks the document passes."""
         document = CappedStateBackend(max_bytes=400)
         document.write_bytes("/big.txt", b"x" * 200)
-
         document.write_bytes("/big.txt", b"small")
-
         assert document.read_bytes("/big.txt") == b"small"
 
     def test_a_document_stored_under_a_higher_ceiling_can_only_shrink(self):
@@ -485,16 +452,14 @@ class TestTheStorageCeiling:
         stored = StateBackend()
         stored.write_bytes("/big.txt", b"x" * 1000)
         document = CappedStateBackend(stored.files, max_bytes=400)
-
         with pytest.raises(OSError):
             document.write_bytes("/more.txt", b"y")
         document.write_bytes("/big.txt", b"small")
-
         assert document_size(document.files) <= 400
 
     def test_the_running_measure_is_the_stored_size(self):
         """`stored_size()` must agree with what the store is charged, byte for byte."""
-        document = CappedStateBackend(max_bytes=10_000_000)
+        document = CappedStateBackend(max_bytes=10000000)
         assert document.stored_size() == document_size(document.files, document.directories)
         document.write_bytes("/notes/żółw.md", 'zażółć gęślą jaźń\n"quoted"'.encode())
         document.write_bytes("/bin/chart.png", bytes(range(256)))
@@ -502,14 +467,13 @@ class TestTheStorageCeiling:
         document.write_bytes("/notes/żółw.md", b"shorter")
         document.remove("/bin/chart.png")
         document.make_dir("/empty")
-
         assert document.stored_size() == document_size(document.files, document.directories)
 
     def test_a_write_serialises_only_the_file_it_wrote(self, monkeypatch):
         """Dumping the whole document per write cost its size on the event loop."""
         from app.agents.capabilities.sandbox import _capped
 
-        document = CappedStateBackend(max_bytes=10_000_000)
+        document = CappedStateBackend(max_bytes=10000000)
         for index in range(20):
             document.write_bytes(f"/f{index}.txt", b"x" * 1000)
         measured: list[str] = []
@@ -521,14 +485,12 @@ class TestTheStorageCeiling:
 
         monkeypatch.setattr(_capped, "_entry_size", counted)
         document.write_bytes("/f3.txt", b"changed")
-
         assert measured == ["/f3.txt"]
 
     def test_a_failing_write_is_reported_as_itself_rather_than_measured(self):
         """A path the document rejects never reaches the ceiling check."""
         document = CappedStateBackend(max_bytes=400)
         document.make_dir("/out")
-
         with pytest.raises(IsADirectoryError):
             document.write_bytes("/out", b"x")
 
@@ -536,10 +498,8 @@ class TestTheStorageCeiling:
         """Refused on the way in, so the tool call that wrote it fails - rather
         than the flush dropping the file after the model was told it was kept."""
         workspace = document_workspace(CappedStateBackend(max_bytes=400))
-
         with pytest.raises(OSError, match="workspace is full"):
             await workspace.write_text("/huge.txt", "x" * 5000)
-
         assert not await workspace.exists("/huge.txt")
 
     def test_directories_count_against_the_ceiling(self):
@@ -547,17 +507,14 @@ class TestTheStorageCeiling:
         path nested deep enough would otherwise grow the row uncounted."""
         document = CappedStateBackend(max_bytes=4096)
         deep = "/" + "/".join(f"level{n}" for n in range(200)) + "/f.txt"
-
         with pytest.raises(OSError, match="workspace is full"):
             document.write_bytes(deep, b"x")
-
         assert document.files == {}
         assert document.directories == set()
 
     def test_size_is_measured_as_the_document_that_gets_stored(self):
         document = StateBackend()
         document.write_bytes("/a.txt", b"x")
-
         assert document_size(document.files) > 0
         assert "CappedStateBackend" in repr(CappedStateBackend(max_bytes=1))
 
@@ -570,12 +527,10 @@ class TestReadingTheSpec:
         spec = AgentSpec(
             name="Off", capabilities=[{"id": "sandbox", "config": {}, "enabled": False}]
         )
-
         assert sandbox_config(spec) is None
 
     def test_the_defaults_are_the_ones_every_deployment_can_run(self):
         config = sandbox_config(_spec())
-
         assert config == SandboxConfig(backend="state", session_scope="conversation")
 
 
@@ -594,7 +549,6 @@ class TestApprovalIsPerTool:
                 {"id": "sandbox", "config": {}, "tool_approval": {"read_file": "required"}}
             ],
         )
-
         assert "read_file" in approval_required_tools(spec)
 
     def test_renaming_a_tool_keeps_its_gate(self):
@@ -610,16 +564,13 @@ class TestApprovalIsPerTool:
                 }
             ],
         )
-
         gated = approval_required_tools(spec)
-
         assert "run_it" in gated
         assert "execute" not in gated
 
 
 def _console_tools(built: list[AbstractCapability[Any]]) -> dict[str, ToolsetTool[Any]]:
     """The tools the sandbox binding offers the model, by id.
-
     The binding is a combination - a workspace for the runs nobody opened one for,
     and the console, plus the project selection toolset. This helper selects
     only the console tools, whose descriptions share the console text contract.
@@ -636,7 +587,6 @@ class TestBuildingTheCapability:
     def test_without_a_backend_the_workspace_is_in_memory(self):
         """A preview has nowhere durable to write, which is not an error."""
         tools = _console_tools(build_capabilities([CapabilityBinding(capability_id="sandbox")]))
-
         assert "write_file" in tools
 
     def test_turning_the_shell_off_removes_it_rather_than_gating_it(self):
@@ -645,24 +595,20 @@ class TestBuildingTheCapability:
                 [CapabilityBinding(capability_id="sandbox", config={"include_execute": False})]
             )
         )
-
         assert "execute" not in tools
 
     def test_the_catalog_shows_the_first_sentence_the_model_reads(self):
         """One source, two lengths - not two copies, which drift unreported.
-
         The Builder shows `TOOL_TEXT[id].summary` beside an approval checkbox and
         the model reads that same sentence followed by the usage and the return
         shape. A paraphrase written here instead would leave the person deciding
         what to allow and the model deciding when to act reading different text.
-
         The `<summary>` opening it is pydantic-ai's own shape for a tool that
         says what it returns, which is what every docstring-built tool in this
         product already sends - `create_chart` included.
         """
         definition = get_capability("sandbox")
         tools = _console_tools(build_capabilities([CapabilityBinding(capability_id="sandbox")]))
-
         metadata = {tool.id: tool for tool in definition.tools}
         for tool_id, tool in tools.items():
             described = tool.tool_def.description
@@ -672,27 +618,22 @@ class TestBuildingTheCapability:
     def test_the_catalog_shows_a_sentence_rather_than_the_whole_prompt(self):
         """`execute` used to render 2501 characters beside a checkbox."""
         definition = get_capability("sandbox")
-
         execute = next(tool for tool in definition.tools if tool.id == "execute")
-
         assert len(execute.description) < 100
 
     def test_the_model_is_not_told_how_to_use_git_in_a_scratch_workspace(self):
         """`profile="agent"` - the workspace dies with its conversation."""
         tools = _console_tools(build_capabilities([CapabilityBinding(capability_id="sandbox")]))
-
         described = tools["execute"].tool_def.description
         assert described is not None
         assert "git add -A" not in described
 
     def test_the_background_shells_are_not_offered(self):
         tools = _console_tools(build_capabilities([CapabilityBinding(capability_id="sandbox")]))
-
         assert "run_in_background" not in tools
 
     def test_no_backend_demands_a_credential_on_the_binding(self):
         """The credential moved to the connection, and that is the point.
-
         A key on a capability binding is a key per agent; a sandbox credential
         authorises running commands on a host, which is a property of the host
         rather than of whoever happens to be pointed at it. Leaving the old
@@ -700,7 +641,6 @@ class TestBuildingTheCapability:
         no business holding.
         """
         definition = get_capability("sandbox")
-
         assert not definition.needs_secret(SandboxConfig(backend="state"))
         assert not definition.needs_secret(SandboxConfig(backend="service"))
 
@@ -708,7 +648,6 @@ class TestBuildingTheCapability:
 class TestOpeningAndClosing:
     async def test_an_agent_without_a_workspace_opens_nothing(self, mock_db_session):
         service = SandboxWorkspaceService(mock_db_session)
-
         assert await service.open(AgentSpec(name="Plain"), ctx=_ctx(), identity=_identity()) is None
 
     async def test_a_computer_workspace_with_none_chosen_is_refused_or_deferred(
@@ -717,7 +656,6 @@ class TestOpeningAndClosing:
         """Refused where nobody can be asked; deferred where the run can ask on use."""
         service = SandboxWorkspaceService(mock_db_session)
         spec = _spec(backend="local")
-
         with pytest.raises(BadRequestError, match="uses your computer"):
             await service.open(spec, ctx=_ctx(), identity=_identity())
         opened = await service.open(spec, ctx=_ctx(), identity=_identity(), defer_local=True)
@@ -727,9 +665,7 @@ class TestOpeningAndClosing:
         created = AsyncMock()
         monkeypatch.setattr(workspace_repo, "create", created)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(session_scope="run"), ctx=_ctx(), identity=_identity())
-
         assert workspace is not None
         assert workspace.row_id is None
         created.assert_not_called()
@@ -743,9 +679,7 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "get_by_key", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "touch", AsyncMock(return_value=row))
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
-
         assert workspace is not None
         assert "the numbers" in await workspace.workspace.read_text("/report.md")
 
@@ -757,12 +691,10 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text("/notes.txt", "kept")
         await service.close(workspace)
-
         assert "/notes.txt" in saved.await_args.kwargs["files"]
         assert saved.await_args.kwargs["bytes_total"] > 0
 
@@ -778,14 +710,11 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.make_dir("/out")
         await WorkspaceOverflowStore(workspace.workspace).write("run-1/call-1.0", b"y")
         await service.close(workspace)
-
-        # The spill's directories go with the spill.
         assert saved.await_args.kwargs["directories"] == ["/out"]
 
     async def test_a_stored_directory_comes_back_on_the_next_turn(
@@ -795,9 +724,7 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "get_by_key", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "touch", AsyncMock(return_value=row))
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
-
         assert workspace is not None
         [entry] = await workspace.workspace.list_dir("/")
         assert (entry.name, entry.is_dir) == ("out", True)
@@ -809,7 +736,6 @@ class TestOpeningAndClosing:
         self, monkeypatch, mock_db_session
     ):
         """#803: a `tool_output_limits` spill is a within-run artefact.
-
         On a longer-scoped state workspace it would otherwise accumulate every run
         and count against the byte cap until the agent's own writes are refused, so
         the flush strips the reserved prefix - the agent's file is kept, the spill
@@ -822,17 +748,14 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(session_scope="user"), ctx=_ctx(), identity=_identity()
         )
         assert workspace is not None
         await workspace.workspace.write_text("/report.md", "the agent's own work")
         store = WorkspaceOverflowStore(workspace.workspace)
-        await store.write("run-1/call-1.0", b"y" * 5_000)
-
+        await store.write("run-1/call-1.0", b"y" * 5000)
         await service.close(workspace)
-
         persisted = saved.await_args.kwargs["files"]
         assert "/report.md" in persisted
         assert not [
@@ -851,7 +774,6 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(session_scope="user"), ctx=_ctx(), identity=_identity()
         )
@@ -859,9 +781,7 @@ class TestOpeningAndClosing:
         handle = await WorkspaceOverflowStore(workspace.workspace).write(
             "run-1/call-1.0", b"y" * 50
         )
-
         await service.close(workspace, keep_spills=True)
-
         assert handle in saved.await_args.kwargs["files"]
 
     async def test_a_flush_overtaken_by_another_run_keeps_what_that_run_stored(
@@ -876,22 +796,18 @@ class TestOpeningAndClosing:
         saved = AsyncMock(return_value=opened)
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(session_scope="agent"), ctx=_ctx(), identity=_identity()
         )
         assert workspace is not None
         await workspace.workspace.write_text("/mine.txt", "this run's work")
-        # Somebody else finished in between, with a file this run never saw.
         overtaken = _row(
             version=5,
             files={"/shared.txt": {"content": ["v1"]}, "/theirs.txt": {"content": ["kept"]}},
         )
         mock_db_session.get = AsyncMock(return_value=overtaken)
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         stored = saved.await_args.kwargs["files"]
         assert set(stored) == {"/mine.txt", "/shared.txt", "/theirs.txt"}
         assert stored["/theirs.txt"] == {"content": ["kept"]}
@@ -920,7 +836,6 @@ class TestOpeningAndClosing:
         saved = AsyncMock(return_value=opened)
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(session_scope="agent"), ctx=_ctx(), identity=_identity()
         )
@@ -944,12 +859,9 @@ class TestOpeningAndClosing:
                 },
             )
         )
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         stored = saved.await_args.kwargs["files"]
-        # The later write wins where both wrote; a removal this run made holds.
         assert set(stored) == {"/plan.md"} and stored["/plan.md"]["content"] == ["mine"]
         [record] = [r for r in caplog.records if r.message == "workspace_flush_conflict"]
         assert (record.opened_version, record.found_version) == (4, 5)
@@ -965,14 +877,11 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", AsyncMock(return_value=row))
         mock_db_session.get = AsyncMock(return_value=_row(version=4))
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text("/mine.txt", "work")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         assert not [r for r in caplog.records if r.message == "workspace_flush_conflict"]
 
     async def test_the_committed_row_is_read_rather_than_the_one_already_loaded(
@@ -986,14 +895,11 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", AsyncMock(return_value=row))
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace.document is not None
         workspace.document.write_bytes("/workspace/out.txt", b"written")
         await service.close(workspace)
-
         assert mock_db_session.get.await_args.kwargs["populate_existing"] is True
-        # Held to the commit, so a second flush waits and merges onto this one.
         assert mock_db_session.get.await_args.kwargs["with_for_update"] == {"key_share": True}
 
     async def test_a_turn_that_wrote_nothing_stores_nothing(self, monkeypatch, mock_db_session):
@@ -1007,30 +913,20 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "mark_used", used)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         await service.close(workspace)
-
         saved.assert_not_awaited()
-        # Not even read back: that alone loads the whole document.
         mock_db_session.get.assert_not_awaited()
         used.assert_awaited_once_with(mock_db_session, workspace_id=row.id)
 
     @pytest.mark.parametrize(
-        ("rewrite", "stored"),
-        [
-            # A skill written again with the same text: only `modified_at` moved.
-            (b"same", False),
-            (b"different", True),
-            (b"\xff\xfe", True),
-        ],
+        ("rewrite", "stored"), [(b"same", False), (b"different", True), (b"\xff\xfe", True)]
     )
     async def test_a_rewrite_counts_only_when_the_content_changed(
         self, monkeypatch, mock_db_session, rewrite, stored
     ):
         original = StateBackend()
         original.write_bytes("/workspace/skills/a/SKILL.md", b"same")
-        # And a file nobody touched, which is compared by identity alone.
         original.write_bytes("/workspace/notes.md", b"untouched")
         row = _row(version=1)
         row.files = dict(original.files)
@@ -1042,12 +938,10 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "mark_used", AsyncMock())
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace.document is not None
         workspace.document.write_bytes("/workspace/skills/a/SKILL.md", rewrite)
         await service.close(workspace)
-
         assert saved.await_count == (1 if stored else 0)
 
     async def test_a_removed_file_is_a_change(self, monkeypatch, mock_db_session):
@@ -1062,12 +956,10 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace.document is not None
         workspace.document.remove("/workspace/gone.txt")
         await service.close(workspace)
-
         saved.assert_awaited_once()
 
     async def test_the_skills_tree_from_before_the_move_is_not_persisted_again(
@@ -1085,7 +977,6 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text(
@@ -1096,7 +987,6 @@ class TestOpeningAndClosing:
         )
         await workspace.workspace.write_text("/report.csv", "the agent's own work")
         await service.close(workspace)
-
         kept = saved.await_args.kwargs["files"]
         assert sorted(kept) == ["/report.csv", "/workspace/skills/refunds/SKILL.md"]
 
@@ -1106,12 +996,10 @@ class TestOpeningAndClosing:
         saved = AsyncMock()
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(session_scope="run"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text("/scratch.txt", "gone after this")
         await service.close(workspace)
-
         saved.assert_not_called()
 
     async def test_a_conversation_deleted_mid_run_loses_its_files(
@@ -1125,10 +1013,8 @@ class TestOpeningAndClosing:
         monkeypatch.setattr(workspace_repo, "save_files", saved)
         mock_db_session.get = AsyncMock(return_value=None)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
         await service.close(workspace)
-
         saved.assert_not_called()
 
     async def test_a_storage_failure_does_not_replace_the_run_s_own_outcome(
@@ -1143,22 +1029,17 @@ class TestOpeningAndClosing:
         )
         mock_db_session.get = AsyncMock(return_value=row)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(), ctx=_ctx(), identity=_identity())
-        # A change to store, or the flush is skipped and never reaches the failure.
         assert workspace is not None and workspace.document is not None
         workspace.document.write_bytes("/workspace/out.txt", b"kept")
-
         await service.close(workspace)
 
     async def test_a_scope_this_run_cannot_key_is_refused_by_name(self, mock_db_session):
         service = SandboxWorkspaceService(mock_db_session)
-
         with pytest.raises(BadRequestError) as exc:
             await service.open(
                 _spec(session_scope="user"), ctx=_ctx(), identity=_identity(user_id=None)
             )
-
         assert "no signed-in user" in exc.value.message
 
     async def test_a_connection_that_no_longer_resolves_is_refused_where_it_is_read(
@@ -1169,10 +1050,8 @@ class TestOpeningAndClosing:
         reader here is a user in a conversation and the fix is elsewhere."""
         _serve(monkeypatch, BadRequestError(message="The sandbox connection 'Big box' is gone"))
         service = SandboxWorkspaceService(mock_db_session)
-
         with pytest.raises(BadRequestError) as exc:
             await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
-
         assert "Big box" in exc.value.message
 
 
@@ -1184,9 +1063,19 @@ def _no_conversations(monkeypatch) -> None:
     monkeypatch.setattr(conversation_repo, "count_by_agent", AsyncMock(return_value={}))
 
 
-def _member_ctx() -> AuthContext:
+def _member_ctx() -> Principal:
     """A caller who holds no `connections:manage`, which is most people."""
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _row(**overrides: object):
@@ -1210,7 +1099,6 @@ def _row(**overrides: object):
 
 class TestWorkspacesAreScopedToTheirReader:
     """Who sees which workspace, and why the route carries no gate.
-
     The gate this replaced refused a member outright, which made a listing of a
     person's *own* files an operator screen. The narrowing moved into the query, so
     what is worth proving here is that it is applied - to the listing, and to a
@@ -1226,9 +1114,7 @@ class TestWorkspacesAreScopedToTheirReader:
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
-
         await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert listed.await_args.kwargs["see_all"] is True
 
     async def test_a_member_sees_only_what_they_are_part_of(self, monkeypatch, mock_db_session):
@@ -1240,9 +1126,7 @@ class TestWorkspacesAreScopedToTheirReader:
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         ctx = _member_ctx()
-
         await SandboxWorkspaceService(mock_db_session).visible_to(ctx)
-
         assert listed.await_args.kwargs == {
             "organization_id": ctx.organization_id,
             "user_id": ctx.user_id,
@@ -1257,7 +1141,6 @@ class TestWorkspacesAreScopedToTheirReader:
         row = _row()
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[]))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).files_of(_member_ctx(), row.id)
 
@@ -1265,11 +1148,9 @@ class TestWorkspacesAreScopedToTheirReader:
         row = _row(files={})
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
-
         found, _entries = await SandboxWorkspaceService(mock_db_session).files_of(
             _member_ctx(), row.id
         )
-
         assert found is row
 
     async def test_an_operator_is_not_asked_a_second_question(self, monkeypatch, mock_db_session):
@@ -1279,9 +1160,7 @@ class TestWorkspacesAreScopedToTheirReader:
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
-
         await SandboxWorkspaceService(mock_db_session).files_of(_ctx(), row.id)
-
         listed.assert_not_called()
 
     @pytest.mark.security
@@ -1292,14 +1171,12 @@ class TestWorkspacesAreScopedToTheirReader:
         who may; `connections:manage` is not a way around it."""
         row = _row(files={}, scope="project", project_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).files_of(_ctx(), row.id)
 
 
 class TestListingAStoredWorkspace:
     """What "what the agent is keeping" has to include.
-
     `glob_info("**/*")` does not match a name beginning with a dot, so every listing
     on this branch quietly omitted `.env` and `.gitignore` while `read` served them.
     A listing that claims to be the whole workspace cannot drop a class of filename.
@@ -1311,7 +1188,6 @@ class TestListingAStoredWorkspace:
         stored = StateBackend()
         stored.write_bytes("/.env", b"A=1")
         stored.write_bytes("/notes.md", b"x")
-
         assert [str(entry["path"]) for entry in stored_entries(dict(stored.files))] == [
             "/.env",
             "/notes.md",
@@ -1322,7 +1198,6 @@ class TestListingAStoredWorkspace:
 
         stored = StateBackend()
         stored.write_bytes("/workspace/skills/refunds/.keep", b"")
-
         assert [str(entry["path"]) for entry in stored_entries(dict(stored.files))] == [
             "/workspace/skills/refunds/.keep"
         ]
@@ -1332,7 +1207,6 @@ class TestListingAStoredWorkspace:
 
         stored = StateBackend()
         stored.write_bytes("/report.csv", b"a,b")
-
         assert len(stored_entries(dict(stored.files))) == 1
 
     def test_a_file_inside_a_dot_directory_stays_out(self):
@@ -1343,7 +1217,6 @@ class TestListingAStoredWorkspace:
         stored = StateBackend()
         stored.write_bytes("/.git/config", b"[core]")
         stored.write_bytes("/notes.md", b"x")
-
         assert [str(entry["path"]) for entry in stored_entries(dict(stored.files))] == ["/notes.md"]
 
     def test_a_stored_file_reports_when_it_was_modified(self):
@@ -1353,19 +1226,15 @@ class TestListingAStoredWorkspace:
 
         stored = StateBackend()
         stored.write_bytes("/report.md", b"# findings")
-
         (entry,) = stored_entries(dict(stored.files))
-
         assert entry.get("modified_at") == stored.files["/report.md"]["modified_at"]
 
 
 class TestServingAFileAsBytes:
     """Downloads and image previews, and why text is not enough.
-
     A chart is the commonest thing a workspace holds that nobody can read as a
     string, and a PNG decoded as UTF-8 and re-encoded is a corrupt PNG that
     downloads successfully - the worst of the three outcomes.
-
     Both backends serve any file now. A container-backed one used to serve text and
     refuse the rest by suffix, because `WorkspaceArchive` could only `read` - which
     left the backend you would use for real work as the one whose outputs could not
@@ -1380,11 +1249,9 @@ class TestServingAFileAsBytes:
         stored.write_bytes("/report.csv", b"month,total")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
             _ctx(), row.id, path="/report.csv"
         )
-
         assert data == b"month,total"
 
     async def test_a_path_that_is_not_there_is_missing_rather_than_empty(
@@ -1392,7 +1259,6 @@ class TestServingAFileAsBytes:
     ):
         row = _row(files={})
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).read_bytes_of(
                 _ctx(), row.id, path="/nope.png"
@@ -1415,11 +1281,9 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
             _ctx(), row.id, path="/run.py"
         )
-
         assert data == b"print(1)"
 
     async def test_a_binary_on_a_container_host_is_served_byte_for_byte(
@@ -1448,11 +1312,9 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
             _ctx(), row.id, path="/chart.png"
         )
-
         assert data == png
 
     async def test_reading_one_file_draws_no_thumbnails(self, monkeypatch, mock_db_session):
@@ -1483,9 +1345,7 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         await SandboxWorkspaceService(mock_db_session).read_bytes_of(_ctx(), row.id, path="/b.png")
-
         assert reads == ["/b.png"]
 
     async def test_a_text_file_a_container_host_does_not_have_is_missing(
@@ -1493,7 +1353,6 @@ class TestServingAFileAsBytes:
     ):
         row = _row(backend="service", session_id="dc-1", connection_id=None)
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).read_bytes_of(
                 _ctx(), row.id, path="/run.py"
@@ -1507,7 +1366,6 @@ class TestServingAFileAsBytes:
         row = _row(files={})
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[]))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).read_bytes_of(
                 _member_ctx(), row.id, path="/a.txt"
@@ -1535,7 +1393,6 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).read_bytes_of(
                 _ctx(), row.id, path="/typo.py"
@@ -1562,12 +1419,10 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         with pytest.raises(BadRequestError) as refused:
             await SandboxWorkspaceService(mock_db_session).read_bytes_of(
                 _ctx(), row.id, path="/run.py"
             )
-
         assert "could not be read" in refused.value.message
 
     async def test_a_dotfile_is_readable_even_though_no_pattern_lists_it(
@@ -1580,11 +1435,9 @@ class TestServingAFileAsBytes:
         stored.write_bytes("/.env", b"OPENAI_API_KEY=sk-x")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
             _ctx(), row.id, path="/.env"
         )
-
         assert data == b"OPENAI_API_KEY=sk-x"
 
     async def test_a_file_with_no_suffix_is_served_like_any_other(
@@ -1609,17 +1462,14 @@ class TestServingAFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes_of(
             _ctx(), row.id, path="/Makefile"
         )
-
         assert data.startswith(b"all:")
 
 
 class TestServingAConversationsFileAsBytes:
     """The same bytes, addressed through the chat rather than the workspace row.
-
     Both entry points exist because they admit different callers: this one is reached
     after the conversation has been fetched, which somebody the chat was *shared*
     with passes, and `read_bytes_of` matches the workspaces a caller owns. Everything
@@ -1632,11 +1482,9 @@ class TestServingAConversationsFileAsBytes:
         stored.write_bytes("/report.csv", b"month,total")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes(
             _ctx(), conversation_id=uuid4(), path="/report.csv"
         )
-
         assert data == b"month,total"
 
     async def test_a_chat_with_no_workspace_is_missing_rather_than_empty_bytes(
@@ -1645,9 +1493,7 @@ class TestServingAConversationsFileAsBytes:
         """An empty body would be indistinguishable from a file the agent wrote and
         left empty."""
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[]))
-        # Not in a project either, so there is no project's to fall back on.
         mock_db_session.scalar = AsyncMock(return_value=None)
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).read_bytes(
                 _ctx(), conversation_id=uuid4(), path="/report.csv"
@@ -1675,11 +1521,9 @@ class TestServingAConversationsFileAsBytes:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         data = await SandboxWorkspaceService(mock_db_session).read_bytes(
             _ctx(), conversation_id=uuid4(), path="/chart.png"
         )
-
         assert data == png
 
 
@@ -1703,11 +1547,9 @@ class TestDownloadingAFolderAsAZip:
         stored.write_bytes("/notes.txt", b"elsewhere")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         folder = await SandboxWorkspaceService(mock_db_session).folder_zip(
             _ctx(), conversation_id=uuid4(), folder="/uploads/ab12-repo"
         )
-
         assert folder.name == "ab12-repo.zip"
         assert await _unzipped(folder) == {
             "ab12-repo/": b"",
@@ -1725,12 +1567,10 @@ class TestDownloadingAFolderAsAZip:
         )
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
         service = SandboxWorkspaceService(mock_db_session)
-
         whole = await service.folder_zip(_ctx(), conversation_id=uuid4(), folder="uploads/repo")
         empty = await service.folder_zip(
             _ctx(), conversation_id=uuid4(), folder="/uploads/repo/empty"
         )
-
         assert await _unzipped(whole) == {"repo/": b"", "repo/a.py": b"a", "repo/empty/": b""}
         assert empty.name == "empty.zip"
         assert await _unzipped(empty) == {"empty/": b""}
@@ -1741,7 +1581,6 @@ class TestDownloadingAFolderAsAZip:
     ):
         row = _row(files={}, directories=["/uploads/repo/node_modules"])
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder=folder
@@ -1768,10 +1607,8 @@ class TestDownloadingAFolderAsAZip:
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
         service = SandboxWorkspaceService(mock_db_session)
-
         whole = await service.folder_zip(_ctx(), conversation_id=uuid4(), folder="repo")
         empty = await service.folder_zip(_ctx(), conversation_id=uuid4(), folder="repo/empty")
-
         assert await _unzipped(whole) == {"repo/": b"", "repo/empty/": b""}
         assert await _unzipped(empty) == {"empty/": b""}
 
@@ -1795,8 +1632,7 @@ class TestDownloadingAFolderAsAZip:
             return real(*args, **kwargs)
 
         monkeypatch.setattr(sandbox_workspace, "StateBackend", counting)
-
-        assert len(await _unzipped(folder)) == 6  # five files and their folder
+        assert len(await _unzipped(folder)) == 6
         assert len(built) == 1
 
     async def test_a_container_folder_is_listed_deep_and_read_through_one_client(
@@ -1829,20 +1665,15 @@ class TestDownloadingAFolderAsAZip:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         folder = await SandboxWorkspaceService(mock_db_session).folder_zip(
             _ctx(), conversation_id=uuid4(), folder="out"
         )
-
         assert await _unzipped(folder) == {
             "out/": b"",
             "out/a.py": b"out/a.py",
             "out/deep/b.py": b"out/deep/b.py",
         }
-        # Deep, and as many entries as the host will list: tooling folders are
-        # walked too, and must not be what refuses the download.
-        assert asked == [("out", 64, 100_000)]
-        # One for the listing, one shared by every read.
+        assert asked == [("out", 64, 100000)]
         assert len(made) == 2
         assert all(archive.closed for archive in made)
 
@@ -1869,7 +1700,6 @@ class TestDownloadingAFolderAsAZip:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder=folder
@@ -1902,7 +1732,6 @@ class TestDownloadingAFolderAsAZip:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(NotFoundError, match="No files in this folder"):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder="/workspace/proj"
@@ -1925,7 +1754,6 @@ class TestDownloadingAFolderAsAZip:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(ExportTooLargeError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder=""
@@ -1945,7 +1773,6 @@ class TestDownloadingAFolderAsAZip:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(BadRequestError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder="out"
@@ -1954,7 +1781,6 @@ class TestDownloadingAFolderAsAZip:
     async def test_a_workspace_with_no_host_left_has_no_files(self, monkeypatch, mock_db_session):
         row = _row(backend="service", session_id="dc-1", connection_id=None)
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         with pytest.raises(NotFoundError, match="No files"):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder=""
@@ -1985,18 +1811,13 @@ class TestDownloadingAFolderAsAZip:
         folder = await SandboxWorkspaceService(mock_db_session).folder_zip(
             _ctx(), conversation_id=uuid4(), folder=""
         )
-
         assert await _unzipped(folder) == {
             "workspace/": b"",
-            "workspace/NOT-INCLUDED.txt": (
-                b"These files could not be read, and are not in this zip:\n\n"
-                b"workspace/a: No such file\n"
-            ),
+            "workspace/NOT-INCLUDED.txt": b"These files could not be read, and are not in this zip:\n\nworkspace/a: No such file\n",
         }
 
     @pytest.mark.parametrize(
-        ("status", "named"),
-        [(400, True), (404, True), (None, False), (502, False)],
+        ("status", "named"), [(400, True), (404, True), (None, False), (502, False)]
     )
     async def test_only_a_refusal_of_one_file_is_skipped(
         self, monkeypatch, mock_db_session, status, named
@@ -2032,7 +1853,6 @@ class TestDownloadingAFolderAsAZip:
         folder = await SandboxWorkspaceService(mock_db_session).folder_zip(
             _ctx(), conversation_id=uuid4(), folder=""
         )
-
         if named:
             note = (await _unzipped(folder))["workspace/NOT-INCLUDED.txt"]
             assert b"workspace/a:" in note and b"over the read limit" in note
@@ -2045,7 +1865,6 @@ class TestDownloadingAFolderAsAZip:
     async def test_a_chat_with_no_workspace_has_nothing_to_zip(self, monkeypatch, mock_db_session):
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[]))
         mock_db_session.scalar = AsyncMock(return_value=None)
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder=""
@@ -2057,7 +1876,6 @@ class TestDownloadingAFolderAsAZip:
     ):
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(workspace_repo, "list_for_conversation", listed)
-
         with pytest.raises(BadRequestError):
             await SandboxWorkspaceService(mock_db_session).folder_zip(
                 _ctx(), conversation_id=uuid4(), folder="../other-conversation"
@@ -2067,7 +1885,6 @@ class TestDownloadingAFolderAsAZip:
 
 class TestOneFlatListOfFiles:
     """The "which agent is holding a copy of that CSV" view.
-
     What it owes a reader is that a short answer is never mistaken for a small
     number of files: it is bounded, one host can fail, and both of those are in the
     answer rather than in a log line.
@@ -2089,9 +1906,7 @@ class TestOneFlatListOfFiles:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert sorted(str(file.info.get("path")) for file in listing.files) == [
             "/notes.md",
             "/report.csv",
@@ -2131,9 +1946,7 @@ class TestOneFlatListOfFiles:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert all(not file.info.get("is_dir") for file in listing.files)
 
     async def test_a_partial_answer_says_it_is_partial(self, monkeypatch, mock_db_session):
@@ -2149,9 +1962,7 @@ class TestOneFlatListOfFiles:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx(), limit=2)
-
         assert listing.truncated is True
         assert listing.workspaces_read == 2
 
@@ -2170,9 +1981,7 @@ class TestOneFlatListOfFiles:
         service.connections = MagicMock(
             resolve=AsyncMock(side_effect=RuntimeError("the host is down"))
         )
-
         listing = await service.flat_files(_ctx())
-
         assert [str(file.info.get("path")) for file in listing.files] == ["/report.csv"]
         assert listing.unreadable == 1
         assert listing.workspaces_read == 1
@@ -2206,9 +2015,7 @@ class TestOneFlatListOfFiles:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.unreadable == 0
         assert [str(file.info.get("path")) for file in listing.files] == [
             "/xc-0.csv",
@@ -2241,9 +2048,7 @@ class TestOneFlatListOfFiles:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert timeouts == [_BROWSE_TIMEOUT_SECONDS]
         assert _BROWSE_TIMEOUT_SECONDS < 60
 
@@ -2275,7 +2080,6 @@ class TestOneFlatListOfFiles:
             nonlocal in_progress, most
             in_progress += 1
             most = max(most, in_progress)
-            # Yield to the loop so an unserialised second resolve would start here.
             await asyncio.sleep(0.01)
             in_progress -= 1
             resolved.append(connection_id)
@@ -2291,9 +2095,7 @@ class TestOneFlatListOfFiles:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.unreadable == 0
         assert most == 1
         assert resolved.count(shared) == 1
@@ -2312,9 +2114,7 @@ class TestOneFlatListOfFiles:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={row.agent_id: agent}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         [file] = listing.files
         assert file.overview.agent_name == "Analyst"
         assert file.overview.access_label == "Everybody who talks to this agent"
@@ -2335,9 +2135,7 @@ class TestOneFlatListOfFiles:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         [file] = listing.files
         preview = file.preview
         assert preview is not None
@@ -2350,7 +2148,6 @@ class TestOneFlatListOfFiles:
 
         stored = StateBackend()
         stored.write_bytes("/empty.txt", b"")
-
         assert stored_preview(dict(stored.files["/empty.txt"])) is None
 
     async def test_binary_content_previews_as_nothing_rather_than_noise(
@@ -2367,9 +2164,7 @@ class TestOneFlatListOfFiles:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         [file] = listing.files
         assert file.preview is None
 
@@ -2387,7 +2182,6 @@ def _png(size: tuple[int, int] = (600, 400)) -> bytes:
 
 def _png_declaring(size: tuple[int, int]) -> bytes:
     """A PNG whose header claims `size` while its pixels are one red dot.
-
     A decompression bomb in miniature. What the header declares is what a decoder
     would allocate, and it is all this needs, because the point of the test is that
     nothing ever reaches the pixels.
@@ -2410,7 +2204,7 @@ def _rotated_jpeg() -> bytes:
 
     image = Image.new("RGB", (600, 400), "red")
     exif = Image.Exif()
-    exif[0x0112] = 6
+    exif[274] = 6
     buffer = BytesIO()
     image.save(buffer, format="JPEG", exif=exif)
     return buffer.getvalue()
@@ -2429,7 +2223,6 @@ def _transparent_png() -> bytes:
 
 class TestATileDrawsAStoredImage:
     """An image used to be listed under the same grey glyph as a `.parquet` (#827).
-
     The bytes are base64 in the document the listing already read for the preview,
     so the picture costs a scale rather than a request - which is the constraint
     `FileCard` was written to: a grid of thirty tiles must not be thirty requests.
@@ -2440,9 +2233,7 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/chart.png", _png())
-
         uri = stored_thumbnail("/chart.png", dict(stored.files["/chart.png"]))
-
         assert uri is not None
         assert uri.startswith("data:image/webp;base64,")
         drawn = _decoded(uri)
@@ -2455,7 +2246,6 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/report.md", b"# Findings")
-
         assert stored_thumbnail("/report.md", dict(stored.files["/report.md"])) is None
 
     def test_a_host_backed_file_has_no_thumbnail(self):
@@ -2471,7 +2261,6 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/archive.zip", _png())
-
         assert stored_thumbnail("/archive.zip", dict(stored.files["/archive.zip"])) is None
 
     def test_an_image_too_large_to_scale_keeps_its_mark(self, monkeypatch):
@@ -2480,7 +2269,6 @@ class TestATileDrawsAStoredImage:
         stored = StateBackend()
         stored.write_bytes("/photo.png", _png())
         monkeypatch.setattr(sandbox_workspace, "THUMBNAIL_SOURCE_LIMIT", 8)
-
         assert (
             sandbox_workspace.stored_thumbnail("/photo.png", dict(stored.files["/photo.png"]))
             is None
@@ -2498,10 +2286,8 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/bomb.png", _png_declaring((8000, 8000)))
-
         with caplog.at_level(logging.WARNING):
             assert stored_thumbnail("/bomb.png", dict(stored.files["/bomb.png"])) is None
-
         assert "workspace_thumbnail_failed" not in caplog.text
 
     def test_a_photograph_is_turned_upright_before_it_is_scaled(self):
@@ -2511,9 +2297,7 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/holiday.jpg", _rotated_jpeg())
-
         uri = stored_thumbnail("/holiday.jpg", dict(stored.files["/holiday.jpg"]))
-
         assert uri is not None
         drawn = _decoded(uri)
         assert drawn.height > drawn.width
@@ -2525,9 +2309,7 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/logo.png", _transparent_png())
-
         uri = stored_thumbnail("/logo.png", dict(stored.files["/logo.png"]))
-
         assert uri is not None
         drawn = _decoded(uri)
         assert drawn.mode == "RGBA"
@@ -2540,10 +2322,8 @@ class TestATileDrawsAStoredImage:
 
         stored = StateBackend()
         stored.write_bytes("/chart.png", b"\x89PNG\r\n\x1a\n....")
-
         with caplog.at_level(logging.WARNING):
             assert stored_thumbnail("/chart.png", dict(stored.files["/chart.png"])) is None
-
         assert "workspace_thumbnail_failed" in caplog.text
 
     def test_content_that_is_not_base64_is_logged_and_drawn_as_a_mark(self, caplog):
@@ -2553,7 +2333,6 @@ class TestATileDrawsAStoredImage:
             assert (
                 stored_thumbnail("/chart.png", {"encoding": "base64", "content": ["!!!"]}) is None
             )
-
         assert "workspace_thumbnail_undecodable" in caplog.text
 
     async def test_the_listing_carries_the_thumbnail(self, monkeypatch, mock_db_session):
@@ -2568,9 +2347,7 @@ class TestATileDrawsAStoredImage:
         )
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         [file] = listing.files
         assert file.preview is None
         assert file.thumbnail is not None
@@ -2588,7 +2365,6 @@ def _decoded(uri: str):
 
 class TestWhatReadingAHostCosts:
     """The resources a read acquires, and that it gives them back.
-
     Neither of these is visible from the answer a caller gets, which is why they
     went unnoticed: the archive fakes were instant and had no client to leak, so
     every one of these paths was covered and neither defect was reachable by a
@@ -2610,8 +2386,6 @@ class TestWhatReadingAHostCosts:
                     raise RuntimeError("This service keeps no workspaces on disk.")
                 return [{"path": "/run.py", "size": 8, "is_dir": False}]
 
-            # Both, because the two reads are for two readers: `read_bytes` serves
-            # the viewer its own text, `read` numbers the lines for a model.
             def read_bytes(self, session_id, path):
                 return b"print(1)"
 
@@ -2628,9 +2402,7 @@ class TestWhatReadingAHostCosts:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         await SandboxWorkspaceService(mock_db_session).listing(_ctx(), conversation_id=uuid4())
-
         assert [archive.closed for archive in made] == [True]
 
     async def test_a_host_that_raises_still_has_its_client_closed(
@@ -2642,11 +2414,9 @@ class TestWhatReadingAHostCosts:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         assert found[1].unreadable_reason is not None
         assert [archive.closed for archive in made] == [True]
@@ -2657,9 +2427,7 @@ class TestWhatReadingAHostCosts:
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
-
         await SandboxWorkspaceService(mock_db_session).read_file_of(_ctx(), row.id, path="/run.py")
-
         assert made
         assert all(archive.closed for archive in made)
 
@@ -2672,7 +2440,7 @@ class TestWhatReadingAHostCosts:
         from app.repositories import agent as agent_repo
 
         made = self._archive_recording(monkeypatch)
-        first, second = uuid4(), uuid4()
+        first, second = (uuid4(), uuid4())
         _serve(monkeypatch, _resolved())
         rows = [
             *(_row(backend="service", session_id=f"a-{n}", connection_id=first) for n in range(3)),
@@ -2681,9 +2449,7 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.workspaces_read == 4
         assert sorted(asked for archive in made for asked in archive.trees_asked) == [
             ["a-0", "a-1", "a-2"],
@@ -2708,11 +2474,13 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.workspaces_read == 5
-        assert sorted(len(asked) for archive in made for asked in archive.trees_asked) == [1, 2, 2]
+        assert sorted(len(asked) for archive in made for asked in archive.trees_asked) == [
+            1,
+            2,
+            2,
+        ]
         assert len(made) == 1
 
     async def test_one_workspace_the_host_cannot_list_is_unreadable_alone(
@@ -2741,9 +2509,7 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert (listing.workspaces_read, listing.unreadable) == (1, 1)
         assert [file.overview.row.session_id for file in listing.files] == ["kept"]
 
@@ -2771,10 +2537,8 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         with caplog.at_level(logging.WARNING, logger="app.services.sandbox_workspace"):
             listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert (listing.workspaces_read, listing.unreadable) == (0, 3)
         assert [r.message for r in caplog.records].count("workspace_listing_failed") == 1
 
@@ -2797,10 +2561,8 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         with caplog.at_level(logging.WARNING, logger="app.services.sandbox_workspace"):
             listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert [file.info["path"] for file in listing.files] == ["/a.txt"]
         assert "workspace_listing_truncated" in [r.message for r in caplog.records]
 
@@ -2816,9 +2578,7 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert (listing.workspaces_read, listing.unreadable, listing.files) == (1, 0, [])
 
     async def test_one_host_is_resolved_once_however_many_workspaces_it_holds(
@@ -2846,9 +2606,7 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.workspaces_read == 4
         assert resolves == 1
 
@@ -2865,7 +2623,7 @@ class TestWhatReadingAHostCosts:
             return _resolved()
 
         monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
-        first, second = uuid4(), uuid4()
+        first, second = (uuid4(), uuid4())
         rows = [
             _row(backend="service", session_id="dc-1", connection_id=first),
             _row(backend="service", session_id="dc-2", connection_id=second),
@@ -2873,15 +2631,12 @@ class TestWhatReadingAHostCosts:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert sorted(map(str, seen)) == sorted(map(str, [first, second]))
 
 
 class _Sandboxes:
     """Every sandbox the service asked a provider for, each a real directory with a real shell.
-
     Stands in for `SandboxdWorkspace` and `DaytonaWorkspace` at the one place the
     service builds them: a test reads what was asked of the provider - which
     session, which runtime, whose key - and the commands the service runs reach
@@ -2896,9 +2651,9 @@ class _Sandboxes:
         self.failing: CommandResult | None = None
         self.unreachable: Exception | None = None
         self.attached: list[WorkspaceRef | None] = []
-        """The ref each backend was asked for: `None` opens by name, a ref only attaches."""
+        "The ref each backend was asked for: `None` opens by name, a ref only attaches."
         self.gone = False
-        """Whether the session a ref names was purged on the host."""
+        "Whether the session a ref names was purged on the host."
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from app.services import sandbox_workspace
@@ -2914,8 +2669,6 @@ class _Sandboxes:
 
             @property
             def ref(self) -> WorkspaceRef | None:
-                # As a provider's backend: a ref it was given from the start, one
-                # it opens by name only after the first operation.
                 return self._named if self._opened else None
 
             async def working_dir(self) -> str:
@@ -3080,9 +2833,9 @@ class TestRecordedTaskWorkspace:
         elif reason == "other-conversation":
             row.conversation_id = uuid4()
         elif reason == "other-user":
-            row.scope, row.owner_ref = "user", "someone-else"
+            row.scope, row.owner_ref = ("user", "someone-else")
         elif reason == "no-agent":
-            row.scope, row.agent_id = "agent", None
+            row.scope, row.agent_id = ("agent", None)
         elif reason == "run-scope":
             row.scope = "run"
         elif reason == "provider":
@@ -3179,11 +2932,9 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, resolved)
         created = _a_row_is_created(monkeypatch)
         identity = _identity()
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service", runtime="python"), ctx=_ctx(), identity=identity
         )
-
         assert workspace is not None
         assert workspace.kind == "service"
         [made] = sandboxes.made
@@ -3192,13 +2943,8 @@ class TestContainerBackedWorkspaces:
         assert made["tenant"] == str(identity.organization_id)
         assert made["runtime"] == "python"
         assert made["session_name"] == workspace.scope_key
-        # One provider name per connection, so a ref from one host is never
-        # read as a session on another.
         assert made["provider"] == f"sandboxd:{resolved.row.id}"
-        # Opened by name: nothing has been opened for this scope yet.
         assert sandboxes.attached == [None]
-        # The row records the connection: deleting the conversation purges the
-        # sandbox through it, and nothing later has the spec.
         assert created.await_args.kwargs["connection_id"] == resolved.row.id
 
     async def test_what_the_agent_does_there_is_recorded(
@@ -3207,11 +2953,9 @@ class TestContainerBackedWorkspaces:
         """#1061: the service's own log is a ring buffer gone on restart."""
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert workspace is not None
         assert isinstance(workspace.workspace, RecordingWorkspace)
         await workspace.workspace.write_text("notes.txt", "kept")
@@ -3221,27 +2965,23 @@ class TestContainerBackedWorkspaces:
         self, monkeypatch, mock_db_session, sandboxes
     ):
         """The row records which host holds the files, and every read trusts it.
-
         `touch` only moves `last_used_at`, so reattaching kept the old
         `connection_id` - the run wrote to the new host while the file panel, the
         browser and the purge on delete all resolved the old one. Since the key
         now carries the host, the two no longer collide and there is nothing to
         re-point.
-
         `connection_id=None` means "the organization's default", so this is
         reached by marking a second connection default, without editing a spec.
         """
         _a_row_is_created(monkeypatch)
         identity = _identity()
         service = SandboxWorkspaceService(mock_db_session)
-
         _serve(monkeypatch, _resolved())
         first = await service.open(_spec(backend="service"), ctx=_ctx(), identity=identity)
         _serve(monkeypatch, _resolved(base_url="http://sandboxd-two:8080"))
         second = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=identity
         )
-
         assert first is not None and second is not None
         assert first.scope_key != second.scope_key
 
@@ -3252,7 +2992,6 @@ class TestContainerBackedWorkspaces:
         a host it would not have used - and pays a query and a vault unwrap first."""
         _serve(monkeypatch, RuntimeError("the connection should not have been resolved"))
         service = SandboxWorkspaceService(mock_db_session)
-
         with pytest.raises(BadRequestError):
             await service.open(
                 _spec(backend="service", session_scope="user"),
@@ -3267,12 +3006,10 @@ class TestContainerBackedWorkspaces:
         whatever a relative URL resolves to."""
         _serve(monkeypatch, _resolved(base_url=None))
         _a_row_is_created(monkeypatch)
-
         with pytest.raises(BadRequestError, match="no address"):
             await SandboxWorkspaceService(mock_db_session).open(
                 _spec(backend="service"), ctx=_ctx(), identity=_identity()
             )
-
         assert sandboxes.made == []
 
     async def test_the_connections_runtime_is_used_when_the_spec_names_none(
@@ -3282,11 +3019,9 @@ class TestContainerBackedWorkspaces:
         needs, what this host prefers, and what exists at all."""
         _serve(monkeypatch, _resolved(default_runtime="data-science"))
         _a_row_is_created(monkeypatch)
-
         await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert sandboxes.made[0]["runtime"] == "data-science"
 
     async def test_a_container_workspace_carries_what_is_installed_in_it(
@@ -3297,11 +3032,9 @@ class TestContainerBackedWorkspaces:
         that would have read the file."""
         _serve(monkeypatch, _resolved(default_runtime="workbench"))
         _a_row_is_created(monkeypatch)
-
         opened = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert opened is not None
         assert opened.briefing is not None
         assert "liteparse" in opened.briefing
@@ -3313,11 +3046,9 @@ class TestContainerBackedWorkspaces:
         package list for one of its images would be a prompt that lies."""
         _serve(monkeypatch, _resolved(default_runtime="their-own-image"))
         _a_row_is_created(monkeypatch)
-
         opened = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert opened is not None
         assert opened.briefing is None
 
@@ -3331,11 +3062,9 @@ class TestContainerBackedWorkspaces:
         monkeypatch.setenv("DAYTONA_API_KEY", "the-deployments-own-key")
         _serve(monkeypatch, _resolved(kind="daytona", base_url=None, token="dtn-live-key"))
         _a_row_is_created(monkeypatch)
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert workspace is not None
         [made] = sandboxes.made
         assert made["config"].api_key == "dtn-live-key"
@@ -3356,11 +3085,9 @@ class TestContainerBackedWorkspaces:
         monkeypatch.setattr(SandboxConnectionService, "resolve", _resolve)
         _a_row_is_created(monkeypatch)
         named = uuid4()
-
         await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service", connection_id=str(named)), ctx=_ctx(), identity=_identity()
         )
-
         assert asked == [named]
 
     @pytest.mark.parametrize("kind", ["docker", "daytona"])
@@ -3372,14 +3099,12 @@ class TestContainerBackedWorkspaces:
         the call has to land for both."""
         _serve(monkeypatch, _resolved(kind=kind))
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(backend="service", session_scope="run"), ctx=_ctx(), identity=_identity()
         )
         assert workspace is not None
         await workspace.workspace.write_text("notes.txt", "this run's")
         await service.close(workspace)
-
         assert sandboxes.destroyed == [workspace.workspace.ref]
         assert sandboxes.destroyed[0].id == workspace.scope_key
 
@@ -3391,12 +3116,10 @@ class TestContainerBackedWorkspaces:
         or, on Daytona, a lookup - for nothing."""
         _serve(monkeypatch, _resolved())
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(
             _spec(backend="service", session_scope="run"), ctx=_ctx(), identity=_identity()
         )
         await service.close(workspace)
-
         assert sandboxes.destroyed == []
 
     async def test_a_conversation_scoped_sandbox_outlives_the_run(
@@ -3406,10 +3129,8 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         await service.close(workspace)
-
         assert sandboxes.destroyed == []
 
     async def test_a_runs_spills_are_pruned_off_a_workspace_that_outlives_it(
@@ -3423,14 +3144,12 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         workspace.spills.extend(
             ["/workspace/tool_output/run-1/call-1.0", "tool_output/run-1/call-2.0"]
         )
         await service.close(workspace)
-
         removed, emptied = sandboxes.commands
         assert removed == [
             "rm",
@@ -3447,14 +3166,8 @@ class TestContainerBackedWorkspaces:
     @pytest.mark.parametrize(
         ("spill", "keep_spills"),
         [
-            # A parked run's history still names its spills.
             ("/workspace/tool_output/run-1/call-1.0", True),
-            # Only the overflow store appends to the log, but the delete is a
-            # command - so every path is checked against the invariant that
-            # makes it safe.
             ("/workspace/report.md", False),
-            # `PurePosixPath` does not resolve `..`, so this would pass an
-            # ancestor check while naming a file outside the spill directory.
             ("/workspace/tool_output/../../etc/passwd", False),
             (None, False),
         ],
@@ -3466,13 +3179,11 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         if spill is not None:
             workspace.spills.append(spill)
         await service.close(workspace, keep_spills=keep_spills)
-
         assert sandboxes.commands == []
 
     async def test_a_failed_prune_is_logged_rather_than_raised(
@@ -3484,14 +3195,11 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         workspace.spills.append("/workspace/tool_output/run-1/call-1.0")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         [record] = [r for r in caplog.records if r.message == "workspace_spill_prune_failed"]
         assert record.handles == 1
         assert "read-only" in record.output
@@ -3505,17 +3213,14 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         spill_dir = sandboxes.root / "tool_output" / "run-1"
         spill_dir.mkdir(parents=True)
         (spill_dir / "call-1.0").write_text("payload")
         workspace.spills.append("tool_output/run-1/call-1.0")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         assert not (sandboxes.root / "tool_output").exists()
         assert not [r for r in caplog.records if r.message == "workspace_spill_prune_failed"]
 
@@ -3527,7 +3232,6 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         (sandboxes.root / "tool_output" / "run-1").mkdir(parents=True)
@@ -3535,10 +3239,8 @@ class TestContainerBackedWorkspaces:
         (sandboxes.root / "tool_output" / "run-2").mkdir()
         (sandboxes.root / "tool_output" / "run-2" / "call-1.0").write_text("theirs")
         workspace.spills.append("tool_output/run-1/call-1.0")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         assert not (sandboxes.root / "tool_output" / "run-1").exists()
         assert (sandboxes.root / "tool_output" / "run-2" / "call-1.0").read_text() == "theirs"
         assert not [r for r in caplog.records if r.message == "workspace_spill_prune_failed"]
@@ -3552,7 +3254,6 @@ class TestContainerBackedWorkspaces:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         locked = sandboxes.root / "tool_output" / "run-1"
@@ -3560,14 +3261,12 @@ class TestContainerBackedWorkspaces:
         spill = locked / "call-1.0"
         spill.write_text("payload")
         workspace.spills.append("tool_output/run-1/call-1.0")
-        locked.chmod(0o555)
-
+        locked.chmod(365)
         try:
             with caplog.at_level(logging.WARNING):
                 await service.close(workspace)
         finally:
-            locked.chmod(0o755)
-
+            locked.chmod(493)
         assert spill.exists()
         [record] = [r for r in caplog.records if r.message == "workspace_spill_prune_failed"]
         assert record.handles == 1
@@ -3576,7 +3275,6 @@ class TestContainerBackedWorkspaces:
 
 class TestASessionAcrossRuns:
     """A session is opened once, by name, and only ever attached to after.
-
     So a session purged on the host - its files swept by a TTL, the host
     rebuilt - is reported to the run that finds it gone, rather than replaced
     by an empty one under the same name that the agent would carry on in.
@@ -3597,12 +3295,10 @@ class TestASessionAcrossRuns:
         _serve(monkeypatch, _resolved())
         recorded = self._row_with(monkeypatch, mock_db_session, None)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text("notes.txt", "kept")
         await service.close(workspace)
-
         assert recorded.await_args.kwargs["session_id"] == workspace.scope_key
 
     async def test_a_run_that_opened_nothing_records_nothing(
@@ -3613,10 +3309,8 @@ class TestASessionAcrossRuns:
         _serve(monkeypatch, _resolved())
         recorded = self._row_with(monkeypatch, mock_db_session, None)
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         await service.close(workspace)
-
         recorded.assert_not_awaited()
 
     async def test_a_recorded_session_is_attached_to_rather_than_opened(
@@ -3625,11 +3319,9 @@ class TestASessionAcrossRuns:
         resolved = _resolved()
         _serve(monkeypatch, resolved)
         self._row_with(monkeypatch, mock_db_session, "xc-recorded")
-
         await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert sandboxes.attached == [
             WorkspaceRef(provider=f"sandboxd:{resolved.row.id}", id="xc-recorded")
         ]
@@ -3652,16 +3344,13 @@ class TestASessionAcrossRuns:
         monkeypatch.setattr(workspace_repo, "touch", AsyncMock(return_value=recorded))
         monkeypatch.setattr(workspace_repo, "create", AsyncMock(return_value=_row()))
         service = SandboxWorkspaceService(mock_db_session)
-
         before = await service.open(_spec(backend="service"), ctx=_ctx(), identity=identity)
         after = await service.open(
             _spec(backend="service", runtime="desktop"), ctx=_ctx(), identity=identity
         )
-
         assert before is not None and after is not None
         assert before.scope_key == old_key
         assert after.scope_key != old_key
-        # The first attaches to the recorded session; the second opens one.
         assert sandboxes.attached == [
             WorkspaceRef(provider=f"sandboxd:{resolved.row.id}", id=old_key),
             None,
@@ -3686,11 +3375,9 @@ class TestASessionAcrossRuns:
         _serve(monkeypatch, resolved)
         self._row_with(monkeypatch, mock_db_session, None)
         identity = _identity()
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service", runtime=runtime), ctx=_ctx(), identity=identity
         )
-
         assert workspace is not None
         assert workspace.scope_key == scope_key(
             identity, "conversation", "service", resolved.row.id
@@ -3704,11 +3391,9 @@ class TestASessionAcrossRuns:
         _serve(monkeypatch, resolved)
         self._row_with(monkeypatch, mock_db_session, None)
         identity = _identity()
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=identity
         )
-
         assert workspace is not None
         assert workspace.scope_key == scope_key(
             identity, "conversation", "service", resolved.row.id, "desktop"
@@ -3732,11 +3417,9 @@ class TestASessionAcrossRuns:
         sandboxes.gone = True
         _serve(monkeypatch, _resolved())
         self._row_with(monkeypatch, mock_db_session, "xc-recorded")
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert workspace is not None
         with pytest.raises(WorkspaceUnavailableError):
             await workspace.workspace.write_text("notes.txt", "into an empty directory")
@@ -3759,9 +3442,7 @@ class TestASessionAcrossRuns:
         _serve(monkeypatch, _resolved())
         recorded = self._row_with(monkeypatch, mock_db_session, "xc-recorded")
         service = SandboxWorkspaceService(mock_db_session)
-
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
-
         assert workspace is not None
         assert isinstance(workspace.workspace, RecordingWorkspace)
         with pytest.raises(SandboxdVersionMismatchError):
@@ -3769,9 +3450,7 @@ class TestASessionAcrossRuns:
         assert explain.await_args.kwargs["base_url"] == "http://sandboxd:8080"
         assert not workspace.workspace.lost
         assert workspace.workspace.mismatched
-
         await service.close(workspace)
-
         assert recorded.await_args.kwargs["session_id"] is None
 
     async def test_a_daytona_sandbox_found_gone_is_not_asked_about_a_version(
@@ -3785,11 +3464,9 @@ class TestASessionAcrossRuns:
         monkeypatch.setattr(sandbox_workspace, "explain_unavailable", explain)
         _serve(monkeypatch, _resolved(kind="daytona", base_url=None, token="dtn-live-key"))
         self._row_with(monkeypatch, mock_db_session, "dt-recorded")
-
         workspace = await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert workspace is not None
         assert isinstance(workspace.workspace, RecordingWorkspace)
         with pytest.raises(WorkspaceUnavailableError):
@@ -3821,7 +3498,6 @@ class TestASessionAcrossRuns:
         await Agent(
             FunctionModel(model), capabilities=[build_workspace(include_execute=False)]
         ).run("what is there?", workspace=workspace.workspace)
-
         [listing] = answered
         assert "no longer exists" in listing
 
@@ -3836,9 +3512,7 @@ class TestASessionAcrossRuns:
         workspace = await service.open(_spec(backend="service"), ctx=_ctx(), identity=_identity())
         assert workspace is not None
         await workspace.workspace.write_text("notes.txt", "kept")
-
         await service.close(workspace)
-
         recorded.assert_not_awaited()
 
     async def test_a_lost_session_is_forgotten_so_the_next_run_starts_afresh(
@@ -3855,10 +3529,8 @@ class TestASessionAcrossRuns:
         workspace.spills.append("tool_output/run-1/call-1.0")
         with pytest.raises(WorkspaceUnavailableError):
             await workspace.workspace.read_text("notes.txt")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         assert recorded.await_args.kwargs["session_id"] is None
         assert sandboxes.commands == []
         assert sandboxes.destroyed == []
@@ -3877,9 +3549,7 @@ class TestASessionAcrossRuns:
         assert workspace is not None
         with pytest.raises(WorkspaceUnavailableError):
             await workspace.workspace.read_text("notes.txt")
-
         await service.close(workspace)
-
         assert sandboxes.destroyed == [WorkspaceRef(provider="daytona", id="dt-recorded")]
 
     async def test_a_lost_daytona_sandbox_that_cannot_be_deleted_is_logged(
@@ -3894,23 +3564,20 @@ class TestASessionAcrossRuns:
         assert workspace is not None
         with pytest.raises(WorkspaceUnavailableError):
             await workspace.workspace.read_text("notes.txt")
-
         with caplog.at_level(logging.WARNING):
             await service.close(workspace)
-
         assert recorded.await_args.kwargs["session_id"] is None
         assert [r for r in caplog.records if r.message == "workspace_lost_sandbox_not_deleted"]
 
 
 async def _committed(session: object) -> None:
     """What the request's session does after its commit: start what it deferred."""
-    background.start_deferred(session)  # ty: ignore[invalid-argument-type]
+    background.start_deferred(session)
     await background.drain()
 
 
 class _Tombstones:
     """The tombstone repository and the session `_destroy_and_forget` opens, faked.
-
     Every purge writes a tombstone now (#2209), and a destroy that succeeds opens
     a session of its own to remove it. Faked for the whole module, so no purge
     test reaches for a real database from a background task, where a failure is
@@ -3968,11 +3635,9 @@ def _conversation_holds(monkeypatch: pytest.MonkeyPatch, *rows: object) -> Async
 class TestDeletingAConversation:
     async def test_every_workspace_of_the_conversation_goes(self, monkeypatch, mock_db_session):
         deleted = _conversation_holds(monkeypatch, _row(), _row())
-
         count = await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-
         assert count == 2
         assert deleted.await_count == 2
 
@@ -3985,15 +3650,11 @@ class TestDeletingAConversation:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-        # Nothing is destroyed until the deletion has committed.
         assert sandboxes.destroyed == []
         await _committed(mock_db_session)
-
-        # By the session the row recorded, on the connection's own provider name.
         assert sandboxes.destroyed == [
             WorkspaceRef(provider=f"sandboxd:{resolved.row.id}", id="dc-1")
         ]
@@ -4002,22 +3663,18 @@ class TestDeletingAConversation:
         self, monkeypatch, mock_db_session, sandboxes
     ):
         """It is billed to the organization and nothing else will end it.
-
         A container has `sandboxd`'s TTL under it; a cloud sandbox has only this.
         """
         _serve(monkeypatch, _resolved(kind="daytona", base_url=None, token="dtn-live-key"))
         deleted = _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dt-1", connection_id=uuid4())
         )
-
         count = await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-
         assert count == 1
         deleted.assert_awaited_once()
         await _committed(mock_db_session)
-        # The organization's own key, and the sandbox the row recorded.
         assert sandboxes.made[0]["config"].api_key == "dtn-live-key"
         assert sandboxes.destroyed == [WorkspaceRef(provider="daytona", id="dt-1")]
 
@@ -4033,13 +3690,11 @@ class TestDeletingAConversation:
         deleted = _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         count = await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
         with caplog.at_level(logging.WARNING):
             await _committed(mock_db_session)
-
         assert count == 1
         deleted.assert_awaited_once()
         assert [r for r in caplog.records if r.message == "workspace_purge_failed"]
@@ -4053,13 +3708,11 @@ class TestDeletingAConversation:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
         background.discard_deferred(mock_db_session)
         await background.drain()
-
         assert sandboxes.destroyed == []
 
     async def test_a_connection_deleted_since_does_not_stop_the_deletion(
@@ -4071,11 +3724,9 @@ class TestDeletingAConversation:
         deleted = _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         count = await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-
         assert count == 1
         deleted.assert_awaited_once()
 
@@ -4089,11 +3740,9 @@ class TestDeletingAConversation:
         deleted = _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         count = await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-
         assert count == 1
         deleted.assert_awaited_once()
         assert sandboxes.made == []
@@ -4102,7 +3751,6 @@ class TestDeletingAConversation:
         self, monkeypatch, mock_db_session, sandboxes
     ):
         _conversation_holds(monkeypatch, _row())
-
         assert (
             await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
                 _ctx(), conversation_id=uuid4()
@@ -4118,7 +3766,6 @@ class TestDeletingAConversation:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=None)
         )
-
         assert (
             await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
                 _ctx(), conversation_id=uuid4()
@@ -4130,7 +3777,6 @@ class TestDeletingAConversation:
 
 class TestShowingTheFilesToAPerson:
     """Listing and reading, which the conversation routes proxy.
-
     No sandbox is started for a container-backed workspace: the files are read
     off the volume the service keeps, which is what makes a conversation from
     last week list its files at all after its session was reaped.
@@ -4140,7 +3786,6 @@ class TestShowingTheFilesToAPerson:
         self, monkeypatch, mock_db_session
     ):
         """The viewer gets the file. The backend's `read` gets a model.
-
         `StateBackend.read` numbers every line - "read a slice of a file with line
         numbers", six columns and a tab - and caps at two thousand with
         "... (N more lines)" after them. That is for an agent citing a line it wants
@@ -4154,11 +3799,9 @@ class TestShowingTheFilesToAPerson:
         row = _row(backend="state", files={"/uploads/mockup.html": {"content": lines}})
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
-
         text = await SandboxWorkspaceService(mock_db_session).read_file_of(
             _ctx(), row.id, path="/uploads/mockup.html"
         )
-
         assert text == page
         assert "\t" not in (text or "")
 
@@ -4172,7 +3815,6 @@ class TestShowingTheFilesToAPerson:
         monkeypatch.setattr(
             SandboxWorkspaceService, "_state_bytes", staticmethod(lambda row, path: b"\xff\xfe\x00")
         )
-
         with pytest.raises(BadRequestError, match="not text"):
             await SandboxWorkspaceService(mock_db_session).read_file_of(
                 _ctx(), row.id, path="/uploads/x.txt"
@@ -4182,13 +3824,10 @@ class TestShowingTheFilesToAPerson:
         self, monkeypatch, mock_db_session
     ):
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[]))
-        # Not in a project either, so there is no project's to fall back on.
         mock_db_session.scalar = AsyncMock(return_value=None)
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is None
 
     async def test_a_state_workspace_lists_what_it_holds(self, monkeypatch, mock_db_session):
@@ -4199,11 +3838,9 @@ class TestShowingTheFilesToAPerson:
             "list_for_conversation",
             AsyncMock(return_value=[_row(files=dict(stored.files))]),
         )
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert [entry["path"] for entry in contents.entries] == ["/uploads/report.csv"]
@@ -4217,11 +3854,9 @@ class TestShowingTheFilesToAPerson:
             "list_for_conversation",
             AsyncMock(return_value=[_row(files=dict(stored.files))]),
         )
-
         text = await SandboxWorkspaceService(mock_db_session).read_text(
             _ctx(), conversation_id=uuid4(), path="/uploads/report.csv"
         )
-
         assert text is not None
         assert "month,total" in text
 
@@ -4246,7 +3881,6 @@ class TestShowingTheFilesToAPerson:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="dc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         assert (
             await SandboxWorkspaceService(mock_db_session).read_file_of(
                 _ctx(), row.id, path="/typo.py"
@@ -4258,7 +3892,6 @@ class TestShowingTheFilesToAPerson:
         monkeypatch.setattr(
             workspace_repo, "list_for_conversation", AsyncMock(return_value=[_row(files={})])
         )
-
         assert (
             await SandboxWorkspaceService(mock_db_session).read_text(
                 _ctx(), conversation_id=uuid4(), path="/nope.txt"
@@ -4270,9 +3903,7 @@ class TestShowingTheFilesToAPerson:
         self, monkeypatch, mock_db_session
     ):
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[]))
-        # Not in a project either, so there is no project's to fall back on.
         mock_db_session.scalar = AsyncMock(return_value=None)
-
         assert (
             await SandboxWorkspaceService(mock_db_session).read_text(
                 _ctx(), conversation_id=uuid4(), path="/a.txt"
@@ -4292,8 +3923,6 @@ class TestShowingTheFilesToAPerson:
             def ls(self, session_id, path="."):
                 return [{"path": "/workspace/run.py", "size": 12, "is_dir": False}]
 
-            # `read_bytes`, not `read`: the viewer is served the file's own text,
-            # decoded from bytes. `read` numbers the lines for a model.
             def read_bytes(self, session_id, path):
                 return b"print(1)"
 
@@ -4307,10 +3936,8 @@ class TestShowingTheFilesToAPerson:
             ),
         )
         service = SandboxWorkspaceService(mock_db_session)
-
         found = await service.listing(_ctx(), conversation_id=uuid4())
         text = await service.read_text(_ctx(), conversation_id=uuid4(), path="/workspace/run.py")
-
         assert found is not None
         assert found[1].entries[0]["path"] == "/workspace/run.py"
         assert text == "print(1)"
@@ -4341,16 +3968,12 @@ class TestShowingTheFilesToAPerson:
                 return_value=[_row(backend="service", session_id="dc-1", connection_id=uuid4())]
             ),
         )
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert contents.entries == []
-        # The service's own detail is kept: it names the setting, which is the
-        # difference between an operator fixing this and filing a bug against us.
         assert "keeps no workspaces on disk" in (contents.unreadable_reason or "")
 
     async def test_a_file_on_a_host_that_cannot_be_read_is_refused_not_reported_missing(
@@ -4378,12 +4001,10 @@ class TestShowingTheFilesToAPerson:
                 return_value=[_row(backend="service", session_id="dc-1", connection_id=uuid4())]
             ),
         )
-
         with pytest.raises(BadRequestError) as refused:
             await SandboxWorkspaceService(mock_db_session).read_text(
                 _ctx(), conversation_id=uuid4(), path="/workspace/run.py"
             )
-
         assert "could not be read" in refused.value.message
 
     async def test_a_daytona_workspace_keeps_no_volume_of_ours_to_list(
@@ -4400,9 +4021,7 @@ class TestShowingTheFilesToAPerson:
             ),
         )
         service = SandboxWorkspaceService(mock_db_session)
-
         found = await service.listing(_ctx(), conversation_id=uuid4())
-
         assert found is not None
         assert found[1].entries == []
         assert found[1].unreadable_reason is None
@@ -4421,9 +4040,7 @@ class TestShowingTheFilesToAPerson:
             ),
         )
         service = SandboxWorkspaceService(mock_db_session)
-
         found = await service.listing(_ctx(), conversation_id=uuid4())
-
         assert found is not None
         assert found[1].entries == []
         assert found[1].unreadable_reason is None
@@ -4432,7 +4049,6 @@ class TestShowingTheFilesToAPerson:
 
 class TestBrowsingEveryWorkspace:
     """The operator view, which addresses a workspace by its own id.
-
     Not through a conversation, because two of the four scopes have none to be
     addressed through: a `run` workspace never had one and an `agent` one belongs
     to every conversation the agent ever answered.
@@ -4449,9 +4065,7 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={row.agent_id: agent}))
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.row is row
         assert overview.agent_name == "Analyst"
 
@@ -4464,9 +4078,7 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[_row()]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.agent_name == "a deleted agent"
 
     async def test_an_organization_with_no_workspaces_asks_for_no_agents(
@@ -4477,7 +4089,6 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[]))
         looked_up = AsyncMock()
         monkeypatch.setattr(agent_repo, "get_many", looked_up)
-
         assert await SandboxWorkspaceService(mock_db_session).visible_to(_ctx()) == []
         looked_up.assert_not_called()
 
@@ -4493,14 +4104,10 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         monkeypatch.setattr(
-            member_repo,
-            "get_emails_for_users",
-            AsyncMock(return_value={owner: "nina@example.com"}),
+            member_repo, "get_emails_for_users", AsyncMock(return_value={owner: "nina@example.com"})
         )
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.owner_name == "nina@example.com"
 
     async def test_an_owner_with_no_account_here_is_named_by_their_platform_id(
@@ -4518,11 +4125,8 @@ class TestBrowsingEveryWorkspace:
         asked = AsyncMock(return_value={})
         monkeypatch.setattr(member_repo, "get_emails_for_users", asked)
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.owner_name == "slack:U024BE7LH"
-        # Nothing to look up: the ref is not an id, so no user ids are asked for.
         assert asked.await_args.kwargs["user_ids"] == []
 
     async def test_an_id_nobody_in_this_organization_holds_names_nobody(
@@ -4538,9 +4142,7 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         monkeypatch.setattr(member_repo, "get_emails_for_users", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.owner_name is None
 
     async def test_a_workspace_nobody_owns_asks_for_no_emails(self, monkeypatch, mock_db_session):
@@ -4554,9 +4156,7 @@ class TestBrowsingEveryWorkspace:
         asked = AsyncMock(return_value={})
         monkeypatch.setattr(member_repo, "get_emails_for_users", asked)
         _no_conversations(monkeypatch)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.owner_name is None
         asked.assert_not_called()
 
@@ -4581,9 +4181,7 @@ class TestBrowsingEveryWorkspace:
             ),
         )
         monkeypatch.setattr(conversation_repo, "count_by_agent", AsyncMock(return_value={}))
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.conversation_title == "Refund policy"
         assert overview.conversations == 1
 
@@ -4612,10 +4210,8 @@ class TestBrowsingEveryWorkspace:
             ),
         )
         monkeypatch.setattr(conversation_repo, "count_by_agent", AsyncMock(return_value={}))
-
         [mine] = await SandboxWorkspaceService(mock_db_session).visible_to(owner)
         [theirs] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert mine.conversation_is_callers is True
         assert theirs.conversation_is_callers is False
 
@@ -4639,9 +4235,7 @@ class TestBrowsingEveryWorkspace:
         )
         monkeypatch.setattr(conversation_repo, "titles_for", AsyncMock(return_value={}))
         monkeypatch.setattr(conversation_repo, "count_by_agent", AsyncMock(return_value={}))
-
         [first, second] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert first.agent_has_avatar is True
         assert second.agent_has_avatar is False
         assert second.agent_name == "a deleted agent"
@@ -4661,9 +4255,7 @@ class TestBrowsingEveryWorkspace:
         monkeypatch.setattr(conversation_repo, "titles_for", AsyncMock(return_value={}))
         counted = AsyncMock(return_value={row.agent_id: 12})
         monkeypatch.setattr(conversation_repo, "count_by_agent", counted)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.conversations == 12
         assert overview.access_label == "Everybody who talks to this agent"
 
@@ -4683,9 +4275,7 @@ class TestBrowsingEveryWorkspace:
         counted = AsyncMock(return_value={})
         monkeypatch.setattr(conversation_repo, "titles_for", AsyncMock(return_value={}))
         monkeypatch.setattr(conversation_repo, "count_by_agent", counted)
-
         [overview] = await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-
         assert overview.conversations == 0
         counted.assert_not_called()
 
@@ -4696,9 +4286,7 @@ class TestBrowsingEveryWorkspace:
         stored.write_bytes("/uploads/report.csv", b"month,total")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         found, contents = await SandboxWorkspaceService(mock_db_session).files_of(_ctx(), row.id)
-
         assert found is row
         assert [entry["path"] for entry in contents.entries] == ["/uploads/report.csv"]
 
@@ -4708,7 +4296,6 @@ class TestBrowsingEveryWorkspace:
         """Not "forbidden": a probeable id is how somebody maps which workspaces
         exist in the organizations they are not in."""
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=None))
-
         with pytest.raises(NotFoundError):
             await SandboxWorkspaceService(mock_db_session).files_of(_ctx(), uuid4())
 
@@ -4717,18 +4304,15 @@ class TestBrowsingEveryWorkspace:
         stored.write_bytes("/uploads/report.csv", b"month,total")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         text = await SandboxWorkspaceService(mock_db_session).read_file_of(
             _ctx(), row.id, path="/uploads/report.csv"
         )
-
         assert text is not None
         assert "month,total" in text
 
     async def test_a_path_that_is_not_in_it_reads_as_nothing(self, monkeypatch, mock_db_session):
         row = _row(files={})
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
-
         assert (
             await SandboxWorkspaceService(mock_db_session).read_file_of(
                 _ctx(), row.id, path="/nope.txt"
@@ -4775,7 +4359,6 @@ class TestWhoseWorkspaceItIs:
 
 class TestCountingTheFilesInEachWorkspace:
     """What a listing can say about size without paying for every host.
-
     A stored workspace's files are a column of the row the listing already read, so
     counting them is arithmetic. A container's are on its host, and reading them is
     a round trip *per workspace* - which is why the default listing counts the first
@@ -4795,10 +4378,8 @@ class TestCountingTheFilesInEachWorkspace:
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         overviews = await service.visible_to(_ctx())
         counted = await service.measured(_ctx(), overviews, hosts=False)
-
         files, size = counted.counts[row.id]
         assert files == 2
         assert size > 0
@@ -4818,10 +4399,8 @@ class TestCountingTheFilesInEachWorkspace:
         service.connections = MagicMock(
             resolve=AsyncMock(side_effect=AssertionError("the host must not be asked"))
         )
-
         overviews = await service.visible_to(_ctx())
         counted = await service.measured(_ctx(), overviews, hosts=False)
-
         assert counted.counts == {}
         assert counted.measured == 0
 
@@ -4840,10 +4419,8 @@ class TestCountingTheFilesInEachWorkspace:
         service.connections = MagicMock(
             resolve=AsyncMock(side_effect=RuntimeError("the host is down"))
         )
-
         overviews = await service.visible_to(_ctx())
         counted = await service.measured(_ctx(), overviews, hosts=True)
-
         assert counted.counts == {}
         assert counted.unreadable == 1
 
@@ -4858,17 +4435,14 @@ class TestCountingTheFilesInEachWorkspace:
         _no_conversations(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
         service.connections = MagicMock(resolve=AsyncMock(side_effect=RuntimeError("down")))
-
         overviews = await service.visible_to(_ctx())
         counted = await service.measured(_ctx(), overviews, hosts=True, limit=2)
-
         assert counted.unreadable == 2
         assert counted.truncated is True
 
 
 class TestWalkingAHostsDirectories:
     """The listing reads every level, not only the root.
-
     The archive's `ls` lists *one* directory, and it was called once - so a
     workspace whose files are all under `uploads/` reported a single directory entry
     and nothing else. The folder opened empty in the browser, the file count read
@@ -4905,11 +4479,9 @@ class TestWalkingAHostsDirectories:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="xc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert [str(entry.get("path")) for entry in contents.entries] == [
@@ -4935,15 +4507,10 @@ class TestWalkingAHostsDirectories:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="xc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert len(asked) == 6
-        # The sixth level holds a directory this will not open, so what is on the
-        # page is not what the workspace holds - and the page has to be able to
-        # say so.
         assert found is not None
         assert found[1].truncated is True
 
@@ -4965,17 +4532,12 @@ class TestWalkingAHostsDirectories:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="xc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert len(contents.entries) == _MAX_LISTED_ENTRIES
-        # And it says so, twice over: to the reader of the page, and to whoever
-        # reads the logs. A cap nothing records is a list somebody takes for the
-        # whole of what the workspace holds.
         assert contents.truncated is True
         assert "workspace_listing_truncated" in caplog.text
 
@@ -4983,7 +4545,6 @@ class TestWalkingAHostsDirectories:
         self, monkeypatch, mock_db_session
     ):
         """A subdirectory that refuses is skipped; the root's refusal is the host's.
-
         Walking every level made every level able to fail the whole listing, so a
         single directory the agent chmod'ed away would report a workspace nobody
         can read - where before the walk it reported the root's files. What it
@@ -5014,11 +4575,9 @@ class TestWalkingAHostsDirectories:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="xc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert contents.unreadable_reason is None
@@ -5044,11 +4603,9 @@ class TestWalkingAHostsDirectories:
         _serve(monkeypatch, _resolved())
         row = _row(backend="service", session_id="xc-1", connection_id=uuid4())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert contents.entries == []
@@ -5081,7 +4638,6 @@ class TestAHostsReasonReadsAsASentence:
 
 class TestDrawingAHostsImages:
     """A container-backed image is a picture on its tile, not a grey glyph.
-
     A stored image arrives base64 in the document the listing already read, so
     drawing it costs nothing. A host's is a `read_bytes` for that one file, which
     is why this is bounded and why the size is checked before the fetch.
@@ -5133,9 +4689,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         [file] = listing.files
         assert file.thumbnail is not None
         assert file.thumbnail.startswith("data:image/webp;base64,")
@@ -5158,9 +4712,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.files[0].thumbnail is None
         assert read == []
 
@@ -5183,9 +4735,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.files[0].thumbnail is None
         assert read == []
 
@@ -5206,11 +4756,9 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert len(read) == THUMBNAIL_BUDGET
-        assert sum(1 for file in listing.files if file.thumbnail is not None) == (THUMBNAIL_BUDGET)
+        assert sum(1 for file in listing.files if file.thumbnail is not None) == THUMBNAIL_BUDGET
 
     async def test_the_budget_goes_to_the_first_workspaces_listed(
         self, monkeypatch, mock_db_session
@@ -5257,9 +4805,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         drawn = [str(file.info.get("path")) for file in listing.files if file.thumbnail]
         assert sum(path.startswith("slow-") for path in drawn) == first
         assert sum(path.startswith("quick-") for path in drawn) == 4
@@ -5328,14 +4874,12 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=rows))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listings = await asyncio.gather(
             SandboxWorkspaceService(mock_db_session).flat_files(_ctx()),
             SandboxWorkspaceService(mock_db_session).flat_files(_ctx()),
         )
-
         for listing in listings:
-            assert sum(file.thumbnail is not None for file in listing.files) == (THUMBNAIL_BUDGET)
+            assert sum(file.thumbnail is not None for file in listing.files) == THUMBNAIL_BUDGET
         assert 1 < most <= _HOST_CALLS_AT_ONCE
         assert threads and all(name.startswith("workspace-host") for name in threads)
 
@@ -5370,9 +4914,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert [str(file.info.get("path")) for file in listing.files] == ["gone.png"]
         assert listing.files[0].thumbnail is None
         assert listing.unreadable == 0
@@ -5409,9 +4951,7 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert listing.files[0].thumbnail is None
 
     async def test_a_png_that_is_not_a_png_draws_nothing(self, monkeypatch, mock_db_session):
@@ -5431,16 +4971,13 @@ class TestDrawingAHostsImages:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert read == ["liar.png"]
         assert listing.files[0].thumbnail is None
 
 
 class TestWhatTheBrowserDoesNotShow:
     """Skills and spills are on disk and out of the listings.
-
     Both are the platform's own writing rather than an agent's work for a person,
     and both are needed where they are: a skill's resource is a script the shell
     runs and `collect_changes` diffs, and a spill is where a tool's overflowing
@@ -5456,11 +4993,9 @@ class TestWhatTheBrowserDoesNotShow:
         stored.write_bytes("/report.csv", b"c")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert sorted(str(entry.get("path")) for entry in contents.entries) == [
@@ -5480,11 +5015,9 @@ class TestWhatTheBrowserDoesNotShow:
         stored.write_bytes("/report.csv", b"b")
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         _, contents = found
         assert [str(entry.get("path")) for entry in contents.entries] == ["/report.csv"]
@@ -5498,7 +5031,6 @@ class TestWhatTheBrowserDoesNotShow:
             {"name": "skillset.md", "path": "/skillset.md", "is_dir": False},
             {"name": "w", "path": "/workspace/w", "is_dir": True},
         ]
-
         assert [entry["path"] for entry in browsable(entries)] == ["/skillset.md", "/workspace/w"]
 
     @pytest.mark.parametrize(
@@ -5540,9 +5072,7 @@ class TestWhatTheBrowserDoesNotShow:
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
-
         listing = await SandboxWorkspaceService(mock_db_session).flat_files(_ctx())
-
         assert [str(file.info.get("path")) for file in listing.files] == ["/summary.md"]
 
     async def test_they_are_not_counted_against_a_workspace_either(
@@ -5560,16 +5090,13 @@ class TestWhatTheBrowserDoesNotShow:
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         _no_conversations(monkeypatch)
         service = SandboxWorkspaceService(mock_db_session)
-
         overviews = await service.visible_to(_ctx())
         counted = await service.measured(_ctx(), overviews, hosts=False)
-
         assert counted.counts[row.id][0] == 1
 
 
 class TestAListingCarriesWhatEachTileDraws:
     """The chat's Files panel and a workspace's own listing peek like All files does.
-
     Before, only the flat view carried a preview and a thumbnail, so the same CSV
     was its first lines on one screen and a grey glyph on the next.
     """
@@ -5586,11 +5113,9 @@ class TestAListingCarriesWhatEachTileDraws:
     ):
         row = _row(files=self._stored())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         contents = found[1]
         assert contents.previews == {"/uploads/sales.csv": "region,value\nEU,41200\n"}
@@ -5603,9 +5128,7 @@ class TestAListingCarriesWhatEachTileDraws:
         row = _row(files=self._stored())
         monkeypatch.setattr(workspace_repo, "get", AsyncMock(return_value=row))
         monkeypatch.setattr(workspace_repo, "list_for_reader", AsyncMock(return_value=[row]))
-
         _found, contents = await SandboxWorkspaceService(mock_db_session).files_of(_ctx(), row.id)
-
         assert {entry["path"] for entry in contents.entries} >= {
             "/uploads/sales.csv",
             "/out/chart.png",
@@ -5625,11 +5148,9 @@ class TestAListingCarriesWhatEachTileDraws:
             stored.write_bytes(f"/out/shot-{n:02}.png", _png((8, 8)))
         row = _row(files=dict(stored.files))
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         assert len(found[1].thumbnails) == THUMBNAIL_BUDGET
 
@@ -5649,11 +5170,9 @@ class TestAListingCarriesWhatEachTileDraws:
         monkeypatch.setattr(module, "stored_thumbnail", _recording)
         row = _row(files=self._stored())
         monkeypatch.setattr(workspace_repo, "list_for_conversation", AsyncMock(return_value=[row]))
-
         found = await SandboxWorkspaceService(mock_db_session).listing(
             _ctx(), conversation_id=uuid4()
         )
-
         assert found is not None
         assert set(found[1].thumbnails) == {"/out/chart.png"}
         assert decoded_on and all(name.startswith("file-io") for name in decoded_on)
@@ -5686,9 +5205,7 @@ class TestAListingCarriesWhatEachTileDraws:
         monkeypatch.setattr(service, "_host_trees", _host_trees)
         fetched = AsyncMock(return_value={})
         monkeypatch.setattr(service, "_host_thumbnails", fetched)
-
         listing = await service.flat_files(_ctx())
-
         assert sum(file.thumbnail is not None for file in listing.files) == THUMBNAIL_BUDGET
         assert fetched.await_args.args[2] == []
 
@@ -5703,19 +5220,14 @@ class TestAListingCarriesWhatEachTileDraws:
             {"path": "/out", "size": None, "is_dir": True},
         ]
         monkeypatch.setattr(
-            service,
-            "_entries",
-            AsyncMock(return_value=WorkspaceContents(entries=entries)),
+            service, "_entries", AsyncMock(return_value=WorkspaceContents(entries=entries))
         )
         drawn = AsyncMock(return_value={"/out/chart.png": "data:image/webp;base64,AA"})
         monkeypatch.setattr(service, "_host_thumbnails", drawn)
-
         found = await service.listing(_ctx(), conversation_id=uuid4())
-
         assert found is not None
         assert found[1].previews == {}
         assert found[1].thumbnails == {"/out/chart.png": "data:image/webp;base64,AA"}
-        # A directory is never fetched as an image.
         assert drawn.await_args.args[2] == ["/out/chart.png"]
 
 
@@ -5731,11 +5243,9 @@ class TestADestroyThatFailsIsRetried:
         connection_id = uuid4()
         row = _row(backend="service", session_id="dc-1", connection_id=connection_id)
         _conversation_holds(monkeypatch, row)
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
-
         assert tombstones.added == [
             {
                 "organization_id": row.organization_id,
@@ -5752,12 +5262,10 @@ class TestADestroyThatFailsIsRetried:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
         await _committed(mock_db_session)
-
         assert len(sandboxes.destroyed) == 1
         assert len(tombstones.removed) == 1
 
@@ -5769,12 +5277,10 @@ class TestADestroyThatFailsIsRetried:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dt-1", connection_id=uuid4())
         )
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
         await _committed(mock_db_session)
-
         assert len(tombstones.added) == 1
         assert tombstones.removed == []
 
@@ -5786,12 +5292,10 @@ class TestADestroyThatFailsIsRetried:
         _conversation_holds(
             monkeypatch, _row(backend="service", session_id="dc-1", connection_id=uuid4())
         )
-
         await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
             _ctx(), conversation_id=uuid4()
         )
         await _committed(mock_db_session)
-
         assert len(tombstones.added) == 1
         assert sandboxes.destroyed == []
 
@@ -5809,9 +5313,7 @@ class TestADestroyThatFailsIsRetried:
             attempts=2,
         )
         tombstones.due = [pending]
-
         assert await retry_pending_destroys() == 1
-
         assert sandboxes.destroyed == [
             WorkspaceRef(provider=f"sandboxd:{resolved.row.id}", id="dc-1")
         ]
@@ -5841,10 +5343,8 @@ class TestADestroyThatFailsIsRetried:
             attempts=3,
         )
         tombstones.due = [first, second]
-
         with caplog.at_level(logging.WARNING):
             assert await retry_pending_destroys() == 0
-
         assert [(pid, attempts) for pid, attempts, _ in tombstones.postponed] == [
             (first.id, 1),
             (second.id, 4),
@@ -5854,7 +5354,6 @@ class TestADestroyThatFailsIsRetried:
 
     def test_the_pause_doubles_up_to_six_hours(self):
         now = datetime(2026, 10, 19, tzinfo=UTC)
-
         assert next_destroy_attempt(1, now) - now == timedelta(minutes=2)
         assert next_destroy_attempt(3, now) - now == timedelta(minutes=8)
         assert next_destroy_attempt(20, now) - now == RETRY_CAP
@@ -5862,9 +5361,8 @@ class TestADestroyThatFailsIsRetried:
     def test_a_row_failing_for_weeks_is_still_postponed(self):
         """#2250: from about 41 attempts the uncapped power overflowed `timedelta`."""
         now = datetime(2026, 10, 19, tzinfo=UTC)
-
         assert next_destroy_attempt(41, now) - now == RETRY_CAP
-        assert next_destroy_attempt(10_000, now) - now == RETRY_CAP
+        assert next_destroy_attempt(10000, now) - now == RETRY_CAP
 
 
 class TestTheWaitSink:
@@ -5876,34 +5374,28 @@ class TestTheWaitSink:
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
         heard = AsyncMock()
-
         await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity(), on_wait=heard
         )
         await sandboxes.made[0]["on_wait"]()
-
         heard.assert_awaited_once_with(True)
 
     async def test_the_end_of_the_open_is_said_once_and_only_after_a_wait(self):
         heard = AsyncMock()
         notice = sandbox_workspace._OpeningNotice(heard)
-
         await notice.settled()
         assert heard.await_count == 0
         await notice.waiting()
         await notice.settled()
         await notice.settled()
-
         assert [call.args for call in heard.await_args_list] == [(True,), (False,)]
 
     async def test_with_no_surface_there_is_no_sink(self, monkeypatch, mock_db_session, sandboxes):
         _serve(monkeypatch, _resolved())
         _a_row_is_created(monkeypatch)
-
         await SandboxWorkspaceService(mock_db_session).open(
             _spec(backend="service"), ctx=_ctx(), identity=_identity()
         )
-
         assert sandboxes.made[0]["on_wait"] is None
 
 
@@ -5915,10 +5407,8 @@ async def test_the_real_client_is_handed_the_notice_and_the_shared_client():
     notice = AsyncMock()
     made = SandboxWorkspaceService._service_capability(_resolved(), "sc-1", on_wait=notice)
     again = SandboxWorkspaceService._service_capability(_resolved(), "sc-2")
-
     assert isinstance(made, RealSandboxd)
     assert made.on_wait is notice
-    # One pool for every workspace in the process, not a connection per request.
     assert made.client is not None
     assert made.client is again.client
     await sandbox_workspace.close_sandboxd_client()
@@ -5934,7 +5424,6 @@ class TestTheSharedSandboxdClient:
 
         first = asyncio.run(take())
         second = asyncio.run(take())
-
         assert first is not second
         asyncio.run(sandbox_workspace.close_sandboxd_client())
 
@@ -5943,23 +5432,19 @@ class TestTheSharedSandboxdClient:
 
         async def warm() -> None:
             client = sandbox_workspace._sandboxd_http()
-            # What `aclose` says for connections whose loop has gone.
             monkeypatch.setattr(
                 client, "aclose", AsyncMock(side_effect=RuntimeError("Event loop is closed"))
             )
 
         asyncio.run(warm())
         asyncio.run(sandbox_workspace.close_sandboxd_client())
-
         assert sandbox_workspace._sandboxd_client is None
 
     async def test_a_closed_client_is_rebuilt(self):
         first = sandbox_workspace._sandboxd_http()
         await first.aclose()
-
         assert sandbox_workspace._sandboxd_http() is not first
         await sandbox_workspace.close_sandboxd_client()
-        # Closing twice is a shutdown that found nothing to close.
         await sandbox_workspace.close_sandboxd_client()
 
 
@@ -5999,7 +5484,6 @@ class TestLocalDeviceSelection:
         assert result is not None and result.local
         assert result.row_id is None
         assert result.workspace.backend.session_id == session
-        # The run's agent rides along: the app may hold consent for that agent.
         assert result.workspace.backend._agent_id == identity.agent_id
         wait.assert_awaited_once_with(ctx.user_id, session, timeout=0)
         assert "/approved" in result.briefing
@@ -6100,7 +5584,17 @@ async def test_discard_cannot_target_an_unadmitted_or_foreign_personal_workspace
     from app.services.sandbox_workspace import SandboxWorkspaceService
 
     org = uuid4()
-    ctx = AuthContext(user_id=uuid4(), organization_id=org, role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=org,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     for row in (
         AgentWorkspace(organization_id=org, coding_account_id=None),
         AgentWorkspace(organization_id=uuid4(), coding_account_id=uuid4()),
@@ -6255,10 +5749,7 @@ async def test_creating_a_file_materializes_the_session_and_makes_the_archive_br
 
 @pytest.mark.parametrize("scope", ["run", "conversation"])
 async def test_private_docker_workspace_receives_only_its_immutable_mount_credential(
-    monkeypatch: pytest.MonkeyPatch,
-    mock_db_session: AsyncMock,
-    sandboxes: _Sandboxes,
-    scope: str,
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock, sandboxes: _Sandboxes, scope: str
 ) -> None:
     from pydantic import SecretStr
 
@@ -6353,9 +5844,7 @@ async def test_enabling_mounts_preserves_retained_ordinary_sessions_and_their_fi
 
 @pytest.mark.security
 async def test_invalid_retained_mount_binding_is_not_downgraded_to_an_ordinary_workspace(
-    monkeypatch: pytest.MonkeyPatch,
-    mock_db_session: AsyncMock,
-    sandboxes: _Sandboxes,
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock, sandboxes: _Sandboxes
 ) -> None:
     from app.core.exceptions import AuthorizationError
     from app.db.models.project_filesystem import ProjectFilesystemBinding

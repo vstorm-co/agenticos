@@ -27,7 +27,7 @@ from app.core.audit import current_impersonator, record_audit
 from app.core.background import spawn_after_commit
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, PromotionBlockedError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult, EvalSuiteResultStatus
@@ -53,6 +53,7 @@ from app.schemas.promotion_gate import (
 )
 from app.services import change_feed
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 if TYPE_CHECKING:
     from app.db.models.promotion_gate import PromotionOverride
@@ -132,7 +133,7 @@ class PromotionGateService:
         self.db = db
 
     async def read(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID, version_id: UUID
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID, version_id: UUID
     ) -> PromotionGateRead:
         """The gate for promoting this version onto this environment.
 
@@ -145,7 +146,7 @@ class PromotionGateService:
 
     async def check(
         self,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         *,
         agent: Agent,
         environment: AgentEnvironment,
@@ -228,7 +229,7 @@ class PromotionGateService:
 
     async def enforce(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         environment: AgentEnvironment,
@@ -273,7 +274,7 @@ class PromotionGateService:
 
     async def set_guards(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         environment: AgentEnvironment,
@@ -381,7 +382,7 @@ class PromotionGateService:
                 await unpin(self.db, suite)
 
     async def estimate(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID, version_id: UUID
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID, version_id: UUID
     ) -> PromotionGateEstimate:
         """The most running the version's missing guards would spend now. Gated as
         :meth:`run` is, so a caller who could not run them cannot price them either."""
@@ -393,7 +394,7 @@ class PromotionGateService:
         return PromotionGateEstimate(total_usd=total, suite_ids=due)
 
     async def run(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID, data: PromotionGateRun
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID, data: PromotionGateRun
     ) -> PromotionGateRunRead:
         """Run each guard that has not passed and is not already checking, on the
         version, beside the one the environment serves now.
@@ -437,7 +438,7 @@ class PromotionGateService:
         )
 
     async def _target(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID, version_id: UUID
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID, version_id: UUID
     ) -> tuple[Agent, AgentEnvironment, AgentVersion]:
         agent, environment = await self._environment(ctx, agent_id, environment_id)
         return agent, environment, await self._version(ctx, agent, version_id)
@@ -450,7 +451,7 @@ class PromotionGateService:
 
     async def _price(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         version: AgentVersion,
         due: list[UUID],
@@ -584,7 +585,7 @@ class PromotionGateService:
         return True
 
     async def overrides(
-        self, ctx: AuthContext, version_ids: list[UUID]
+        self, ctx: Principal, version_ids: list[UUID]
     ) -> dict[UUID, list[PromotionOverrideRead]]:
         """The overrides made on each of these versions, as the history shows them."""
         rows = await promotion_gate_repo.overrides_for_versions(
@@ -616,7 +617,7 @@ class PromotionGateService:
 
     async def _override(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent: Agent,
         environment: AgentEnvironment,
@@ -680,7 +681,7 @@ class PromotionGateService:
         )
 
     @staticmethod
-    def may_override(ctx: AuthContext) -> bool:
+    def may_override(ctx: Principal) -> bool:
         """An override is a person's decision: signed in as themselves, holding the permission."""
         return (
             ctx.user_id is not None
@@ -690,13 +691,13 @@ class PromotionGateService:
         )
 
     async def _environment(
-        self, ctx: AuthContext, agent_id: UUID, environment_id: UUID
+        self, ctx: Principal, agent_id: UUID, environment_id: UUID
     ) -> tuple[Agent, AgentEnvironment]:
         from app.services.agent_environment import AgentEnvironmentService
 
         return await AgentEnvironmentService(self.db).get_environment(ctx, agent_id, environment_id)
 
-    async def _version(self, ctx: AuthContext, agent: Agent, version_id: UUID) -> AgentVersion:
+    async def _version(self, ctx: Principal, agent: Agent, version_id: UUID) -> AgentVersion:
         from app.services.agent_environment import AgentEnvironmentService
 
         return await AgentEnvironmentService(self.db).version_of(ctx, agent, version_id)

@@ -74,7 +74,7 @@ async def test_settings_omit_non_voice_and_inaccessible_exposures_but_preserve_f
     monkeypatch,
 ):
     contact, _, ctx = contact_and_call()
-    ctx = replace(ctx, role="owner")
+    ctx = replace(ctx, active_member_role="owner")
     denied, allowed = uuid4(), uuid4()
     monkeypatch.setattr(policy.channel_identity_repo, "list_for_user", AsyncMock(return_value=[]))
     monkeypatch.setattr(policy.repo, "contact", AsyncMock(return_value=None))
@@ -143,7 +143,7 @@ async def test_phone_routing_refuses_unmanageable_accounts_or_transfer_targets(m
     from app.schemas.telephony import PhoneEndpointConfig
 
     contact, _, ctx = contact_and_call()
-    ctx = replace(ctx, role="member" if change == "role" else "owner")
+    ctx = replace(ctx, active_member_role="member" if change == "role" else "owner")
     contact.allow_transfers = change != "unconsented_target"
     bot = MagicMock(platform="telegram" if change == "wrong_platform" else "sms")
     monkeypatch.setattr(policy, "hold_subject", AsyncMock())
@@ -229,7 +229,7 @@ async def test_route_loading_requires_the_current_sms_account(monkeypatch, chang
 
 async def test_settings_hide_retired_endpoints_non_sms_identities_and_removed_people(monkeypatch):
     contact, _, ctx = contact_and_call()
-    ctx = replace(ctx, role="owner")
+    ctx = replace(ctx, active_member_role="owner")
     monkeypatch.setattr(
         policy.channel_identity_repo,
         "list_for_user",

@@ -20,7 +20,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.eval_run import ArmRole, ArmSource, EvalRun, EvalRunArm, EvalRunStatus
@@ -29,6 +28,7 @@ from app.db.models.skill_proposal import SkillProposal
 from app.db.models.skill_usage import RunSkillUse
 from app.db.models.skill_version import SkillFile, SkillVersion
 from app.repositories import dataset_repo, skill_proposal_repo
+from app.services.authz import Principal
 from tests.integration.test_authoring import _owner, _published
 from tests.integration.test_skill_bindings import _fork
 from tests.integration.test_skill_bindings import _skill as _bound_skill
@@ -154,7 +154,7 @@ async def test_the_downgrade_takes_the_binding_out_of_every_stored_spec(db: Asyn
 
 
 async def _test_run(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, spec: dict[str, Any]
+    db: AsyncSession, ctx: Principal, agent: Agent, spec: dict[str, Any]
 ) -> AgentRun:
     """A test-panel run, which keeps the whole draft spec it ran."""
     run = AgentRun(
@@ -171,9 +171,7 @@ async def _test_run(
     return run
 
 
-async def _arm(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, spec: dict[str, Any]
-) -> EvalRunArm:
+async def _arm(db: AsyncSession, ctx: Principal, agent: Agent, spec: dict[str, Any]) -> EvalRunArm:
     """An eval arm, which keeps the whole spec it answered with."""
     dataset = await _dataset(db, ctx, "arm")
     version = await dataset_repo.create_version(
@@ -232,7 +230,7 @@ async def test_a_downgrade_discards_a_change_waiting_for_a_fork(db: AsyncSession
 
 
 async def _pending(
-    db: AsyncSession, ctx: AuthContext, skill_id: uuid.UUID, *, fork_id: uuid.UUID | None
+    db: AsyncSession, ctx: Principal, skill_id: uuid.UUID, *, fork_id: uuid.UUID | None
 ) -> SkillProposal:
     return await skill_proposal_repo.create(
         db,

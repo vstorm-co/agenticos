@@ -1,10 +1,10 @@
 """Durable project workspace transfers and cleanup of private failed copies."""
 
 from app.agents.capabilities.sandbox._identity import WorkspaceIdentity, scope_key
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.repositories import project_repo
 from app.schemas.project import ProjectWorkspaceProgress
+from app.services.authz.types import Principal
 from app.services.project_workspace_transfer import ProjectWorkspaceTransferService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 from app.worker.attempt import current_attempt_number
@@ -39,7 +39,7 @@ async def settle_project_copies(payload: MoveProjectWorkspacePayload, _why: str)
         )
         service = SandboxWorkspaceService(db)
         # Tenant-only teardown: no manufactured owner principal (M4/M6).
-        ctx = AuthContext.anonymous(payload.organization_id)
+        ctx = Principal.anonymous(payload.organization_id)
         for attempt in range(1, MOVE_PROJECT_WORKSPACE.max_attempts + 1):
             generation = project_move_generation(payload.transfer_id, attempt)
             if project is not None and project.workspace_generation == generation:

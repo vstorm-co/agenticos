@@ -3,7 +3,7 @@
 **Full coverage** = every tenant **data access** is one of: `authorize` | `filter_query` | `accessible_ids` | Postgres RLS | **allowlisted non-authz** (attribution/audit stamps, etc.).
 Then constructor/`org:act` door may be peeled. M7 F5 did **not** claim this.
 
-Grounded in worktree `authz-principals-m5` (`rg` / small scripts, 2026-12-17).
+Grounded in worktree `authz-principals-m5` (`rg` / small scripts, 2026-12-21).
 
 [M8: Retire the three legacy access helpers](../AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md#m8-retire-the-three-legacy-access-helpers)
 targets row, list and batch migration. Passing its deletion check does not establish full tenant coverage.
@@ -14,9 +14,9 @@ targets row, list and batch migration. Passing its deletion check does not estab
 |---|---|---|
 | **Door HTTP/WS** | `get_active_organization` membership; `get_path_org_context` admits non-member app admin (`role=""`) | Inventory green → optional peel; path-org admin product rule stays unless redesigned |
 | **Door deferred** | Only `for_trigger_fire` + `for_workflow_dispatch` call `Action.ORG_ACT` (2 sites) | Peel those calls only after every data access is gated |
-| **List engine** | `LISTABLE` = **12** view/run actions; **18** `await …filter_query(` in services | No list reads tenant rows without `filter_query` (or RLS) |
-| **List shims** | **15** files still take `see_all=` (services: trigger, facade, conversation, scoring, workflow_stats, artifact, sandbox_workspace + matching repos) | Each → product `Select` + `filter_query`; delete kwargs — tracked as **[M9](../AGENTICOS_AUTHZ_CENTRALIZATION_PLAN.md#m9-retire-list-reach-kwargs)** |
-| **`shared_with_me`** | Agents/skills/artifacts/context/datasets/KB skip `filter_query` on this branch | Keep product narrowing and apply engine reach |
+| **List engine** | `LISTABLE` = **12** view/run actions; **32** `await …filter_query(` in `backend/app/services` | No list reads tenant rows without `filter_query` (or RLS) |
+| **List shims** | **M9 landed 2026-12-21** — no `see_all=` / `see_all_org` in `backend/app`; reach encoding retired | Repo reach kwargs gone; `shareable_list_reach` / `collections_view_reach` stay in `authz/` only |
+| **`shared_with_me`** | Product grant-id narrowing, then `filter_query` on agents/skills/artifacts/context/datasets/KB | Do not skip engine reach on this branch |
 | **Row engine** | **9** `AuthorizationService.authorize` / `authz.authorize` call sites (shareable detail + approvals/gaps + 2× `org:act`) | All row gates go through `authorize` (includes `_admitted` on migrated shareable/KB) |
 | **Row legacy** | **191** awaited `resolve_access` calls across **92** files, including engine and KB policy | Zero dependencies; function deletable |
 | **UI batch** | **100** calls to `access.accessible_ids` across **41** files; **30** `(type,perm)` → engine via `ACTION_FOR_PERM` | All callers use engine `accessible_ids`; old wrapper and fallback deletable |

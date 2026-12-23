@@ -27,7 +27,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.repositories import agent_presence_repo, agent_repo, conversation_repo
@@ -43,6 +43,7 @@ from app.schemas.agent_presence import (
 from app.services import live_browse
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 
 ACTIVE = (
     RunStatus.RUNNING.value,
@@ -174,11 +175,11 @@ class AgentPresenceService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def _visible(self, ctx: AuthContext, agent_ids: list[UUID]) -> dict[UUID, Agent]:
+    async def _visible(self, ctx: Principal, agent_ids: list[UUID]) -> dict[UUID, Agent]:
         """Those of `agent_ids` this person may see now, by the agent listing's own rule."""
         if not agent_ids:
             return {}
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
@@ -189,7 +190,7 @@ class AgentPresenceService:
         )
         return {agent.id: agent for agent in agents}
 
-    async def for_person(self, ctx: AuthContext) -> AgentPresenceList:
+    async def for_person(self, ctx: Principal) -> AgentPresenceList:
         """The caller's agents: busy or unopened ones first, then pinned, then recent."""
         now = datetime.now(UTC)
         rows = await agent_presence_repo.presence_runs(
@@ -268,7 +269,7 @@ class AgentPresenceService:
         return AgentPresenceList(items=items, total=len(items))
 
     async def _settled(
-        self, ctx: AuthContext, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
+        self, ctx: Principal, run: PresenceRun, row: AgentRun, heads: dict[UUID, str]
     ) -> PresenceRun:
         """`run` with what it asks of the person, its open screen, or what came of it."""
         if row.status in ACTIVE:
@@ -285,7 +286,7 @@ class AgentPresenceService:
             return run.model_copy(update={"headline": _headline(heads.get(run.run_id))})
         return run
 
-    async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
+    async def set_pin(self, ctx: Principal, agent_id: UUID, *, pinned: bool) -> None:
         """Pin a visible agent or remove the caller's own pin, even after losing access."""
         if not PrincipalService.key_allows(ctx, Perm.AGENTS_VIEW):
             raise AuthorizationError(
@@ -297,7 +298,7 @@ class AgentPresenceService:
             if agent is None:
                 raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
             decision = await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_VIEW,
                 AgentTarget(agent_id=agent.id, row=agent),
             )

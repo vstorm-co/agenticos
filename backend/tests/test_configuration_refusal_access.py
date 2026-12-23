@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InUseError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import Visibility
@@ -23,6 +23,7 @@ from app.repositories import (
     skill_version_repo,
 )
 from app.services import model_profile
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.model_profile import ModelProfileService
 from app.services.skill_check import SkillCheckService
 
@@ -30,8 +31,18 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture
-def references(monkeypatch: pytest.MonkeyPatch) -> tuple[AuthContext, Agent, Agent]:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def references(monkeypatch: pytest.MonkeyPatch) -> tuple[Principal, Agent, Agent]:
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     agents = [
         Agent(
             id=uuid4(),
@@ -45,14 +56,12 @@ def references(monkeypatch: pytest.MonkeyPatch) -> tuple[AuthContext, Agent, Age
         for owner, name in [(ctx.user_id, "own-agent"), (uuid4(), "hidden-binding")]
     ]
     monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
-    return ctx, agents[0], agents[1]
+    return (ctx, agents[0], agents[1])
 
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_model_delete_refusal_preserves_total_without_disclosing_hidden_binding(
-    monkeypatch: pytest.MonkeyPatch,
-    references: tuple[AuthContext, Agent, Agent],
-    configuration: bool,
+    monkeypatch: pytest.MonkeyPatch, references: tuple[Principal, Agent, Agent], configuration: bool
 ) -> None:
     ctx, own, hidden = references
     if configuration:
@@ -73,9 +82,7 @@ async def test_model_delete_refusal_preserves_total_without_disclosing_hidden_bi
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_skill_line_drift_refusal_hides_private_agent_relations(
-    monkeypatch: pytest.MonkeyPatch,
-    references: tuple[AuthContext, Agent, Agent],
-    configuration: bool,
+    monkeypatch: pytest.MonkeyPatch, references: tuple[Principal, Agent, Agent], configuration: bool
 ) -> None:
     ctx, own, hidden = references
     if configuration:

@@ -25,9 +25,9 @@ from app.agents.capabilities.channel_tools._directory import (
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.channel_bot import ChannelBot
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channel_actions import (
     ChannelActionService,
     grant_fingerprint,
@@ -42,7 +42,17 @@ pytestmark = pytest.mark.anyio
 @pytest.fixture
 def setup():
     db = AsyncMock(spec=AsyncSession)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     agent_id = uuid4()
     bot = ChannelBot(
         id=uuid4(),
@@ -94,7 +104,7 @@ def setup():
         patch("app.services.channel_actions.get_adapter", return_value=adapter),
         patch("app.services.channel_actions.unseal_bot_token", return_value="private-token"),
     ):
-        yield db, ctx, agent_id, bot, exposure, adapter, member, agent, bindings
+        yield (db, ctx, agent_id, bot, exposure, adapter, member, agent, bindings)
 
 
 @pytest.mark.security
@@ -156,13 +166,29 @@ async def test_routine_tools_are_limited_to_the_exact_reviewed_connection_grants
 async def test_an_unidentified_or_revoked_actor_never_reaches_the_bot(setup, who):
     _, ctx, agent_id, bot, _, adapter, member, agent, _ = setup
     if who == "anonymous":
-        ctx = AuthContext(user_id=None, organization_id=ctx.organization_id, role="viewer")
+        ctx = Principal(
+            user_id=None,
+            organization_id=ctx.organization_id,
+            active_member_role="viewer",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
     if who == "fallback":
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=ctx.user_id,
             organization_id=ctx.organization_id,
-            role="owner",
+            active_member_role="owner",
             subject_is_publisher_fallback=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
     if who == "removed":
         member.return_value = None
@@ -260,14 +286,12 @@ def test_sending_a_chat_message_asks_in_a_chat_run():
 
     load_builtins()
     granted = frozenset({"find_chat_channels", "send_chat_message"})
-
     asked = approval_required_tools(
         with_actions(AgentSpec(name="Example"), granted, ask_before_sending=True)
     )
     reviewed = approval_required_tools(
         with_actions(AgentSpec(name="Example"), granted, ask_before_sending=False)
     )
-
     assert "send_chat_message" in asked and "find_chat_channels" not in asked
     assert "send_chat_message" not in reviewed
 
@@ -386,10 +410,7 @@ async def test_current_thread_is_disclosed_and_oversized_lookups_are_refused(set
         ctx,
         agent_id,
         destination=ChannelDestination(
-            bot_id=bot.id,
-            platform_chat_id="room:thread",
-            private_chat=False,
-            message_id="question",
+            bot_id=bot.id, platform_chat_id="room:thread", private_chat=False, message_id="question"
         ),
     )
     current = json.loads(await service.connections())["current_conversation"]
@@ -658,7 +679,7 @@ def matrix(setup):
     db, ctx, agent_id, bot, exposure, adapter, *_ = setup
     bot.platform = exposure.surface = adapter.platform = "matrix"
     adapter.react_to_message = AsyncMock()
-    return db, ctx, agent_id, bot, adapter
+    return (db, ctx, agent_id, bot, adapter)
 
 
 async def test_a_matrix_binding_grants_every_action_on_its_native_ids(matrix):

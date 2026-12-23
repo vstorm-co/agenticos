@@ -12,11 +12,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.exceptions import ExternalServiceError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.reply_expectation import ReplyDraftSelection, ReplyMailboxSelection
 from app.schemas.workflow import WorkflowCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portals.reply_metadata import ReplyMessage
 from app.services.workflow_registry import WorkflowRegistryService
 from tests.integration.test_workflow_agent_node import _Model, _profile, _tenant
@@ -47,7 +48,20 @@ async def test_only_a_successfully_checked_deadline_prepares_one_draft(
         db.add(grant)
         await db.flush()
         registry = WorkflowRegistryService(db)
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=user.id,
+            organization_id=org.id,
+        )
         created = await registry.create(
             ctx,
             WorkflowCreate(

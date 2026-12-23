@@ -25,7 +25,7 @@ def _principal(
     app_admin: bool = False,
 ) -> Principal:
     return Principal(
-        subject_id=_USER,
+        user_id=_USER,
         organization_id=_ORG,
         active_member_role=role,
         account_is_app_admin=app_admin,

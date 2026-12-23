@@ -17,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName
+from app.core.permissions import ROLE_PERMS, OrgRoleName
 from app.db.models.case_score import CaseScore
 from app.db.models.eval_run import EvalRun, EvalRunCase
 from app.db.models.organization import Organization, OrganizationMember
@@ -26,6 +26,7 @@ from app.schemas.api_key import ApiKeyCreate
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
 from app.services.knowledge_gaps import KnowledgeGapService
@@ -41,7 +42,7 @@ _NO_LONGER_RUNS = "Whoever started this eval may no longer run its agent or its 
 _WITHDRAWN = "The knowledge draft is no longer available"
 
 
-async def _work(db: AsyncSession, ctx: AuthContext, run_id, *, during=None, fails=False) -> list:
+async def _work(db: AsyncSession, ctx: Principal, run_id, *, during=None, fails=False) -> list:
     """Run the check to its end; `during` acts after the first answer, `fails` makes it fail."""
     model = Model(db)
     asked: list[bool] = []
@@ -82,7 +83,7 @@ async def _knowledge(db: AsyncSession, run_id, **changes: Any) -> None:
     await db.flush()
 
 
-async def _demote(db: AsyncSession, ctx: AuthContext) -> None:
+async def _demote(db: AsyncSession, ctx: Principal) -> None:
     member = (
         await db.execute(
             select(OrganizationMember).where(

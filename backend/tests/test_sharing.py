@@ -1,5 +1,4 @@
 """Tests for the sharing service - changing who reaches a resource.
-
 Sharing is an edit: only someone who can already change the resource may change
 who else can. Every change is audited, which is what makes "who gave whom
 access" answerable after the fact.
@@ -11,10 +10,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services import access, sharing
 from app.services.access import COLLECTION
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sharing import (
     _GUARDS,
     Deferred,
@@ -24,11 +25,17 @@ from app.services.sharing import (
 )
 
 
-def _ctx(role: str, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str, org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=role,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -52,14 +59,12 @@ class TestGetSharing:
     @pytest.mark.anyio
     async def test_a_member_who_cannot_see_the_resource_is_told_it_does_not_exist(self):
         """Anything else turns the share list into a way to confirm ids exist.
-
         Refusing with "forbidden" would answer the only question the caller
         actually had, so the refusal has to look like an absence - and it must
         happen before the grant rows are read, not after.
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -71,7 +76,6 @@ class TestGetSharing:
             pytest.raises(NotFoundError) as refused,
         ):
             await SharingService(_db()).get_sharing(ctx, resource, resource_type=COLLECTION)
-
         assert refused.value.details == {"resource_id": str(resource.id)}
         assert listed.await_count == 0
 
@@ -86,7 +90,6 @@ class TestGetSharing:
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
         subject = uuid.uuid4()
         grant = MagicMock(subject_user_id=subject, subject_group_id=None)
-
         with (
             patch(
                 "app.services.sharing.resource_grant_repo.list_for_resource",
@@ -99,7 +102,6 @@ class TestGetSharing:
             patch("app.services.sharing.group_repo.get_names", new=AsyncMock(return_value={})),
         ):
             state = await SharingService(_db()).get_sharing(ctx, resource, resource_type=COLLECTION)
-
         assert state.grants == [grant]
         assert state.emails == {subject: "colleague@example.com"}
         assert listed.call_args.kwargs["organization_id"] == ctx.organization_id
@@ -115,7 +117,6 @@ class TestGetSharing:
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
         group_id = uuid.uuid4()
         grant = MagicMock(subject_user_id=None, subject_group_id=group_id)
-
         with (
             patch(
                 "app.services.sharing.resource_grant_repo.list_for_resource",
@@ -131,13 +132,11 @@ class TestGetSharing:
             ) as names,
         ):
             state = await SharingService(_db()).get_sharing(ctx, resource, resource_type=COLLECTION)
-
         assert state.group_names == {group_id: "Finance"}
         assert names.call_args.kwargs == {
             "organization_id": ctx.organization_id,
             "group_ids": [group_id],
         }
-        # A group grant has no person to look an address up for.
         assert emails.call_args.kwargs["user_ids"] == []
 
 
@@ -147,7 +146,6 @@ class TestShare:
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
         subject = uuid.uuid4()
-
         with (
             patch("app.services.sharing.member_repo.get", new=AsyncMock(return_value=MagicMock())),
             patch(
@@ -163,7 +161,6 @@ class TestShare:
                 subject_user_id=subject,
                 level=GrantLevel.EDIT,
             )
-
         assert upsert.call_args.kwargs["subject_user_id"] == subject
         assert upsert.call_args.kwargs["level"] is GrantLevel.EDIT
         assert audit.call_args.kwargs["action"] == "resource.share"
@@ -172,7 +169,6 @@ class TestShare:
     async def test_member_cannot_share_someone_elses_resource(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -193,7 +189,6 @@ class TestShare:
         """A grant pointing at a non-member would be a hole waiting to open."""
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with (
             patch("app.services.sharing.member_repo.get", new=AsyncMock(return_value=None)),
             pytest.raises(BadRequestError),
@@ -213,7 +208,6 @@ class TestShareWithGroup:
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
         group = MagicMock(id=uuid.uuid4())
-
         with (
             patch(
                 "app.services.sharing.group_repo.get", new=AsyncMock(return_value=group)
@@ -223,17 +217,11 @@ class TestShareWithGroup:
                 new=AsyncMock(return_value=MagicMock()),
             ) as upsert,
             patch("app.services.sharing.record_audit", new=AsyncMock()) as audit,
-            # Who is told is `test_group_leads_and_shares`'s, over a real database.
             patch.object(SharingService, "_tell_the_group", new=AsyncMock()),
         ):
             await SharingService(_db()).share_with_group(
-                ctx,
-                resource,
-                resource_type=COLLECTION,
-                group_id=group.id,
-                level=GrantLevel.USE,
+                ctx, resource, resource_type=COLLECTION, group_id=group.id, level=GrantLevel.USE
             )
-
         assert found.call_args.kwargs["organization_id"] == ctx.organization_id
         assert upsert.call_args.kwargs["subject_group_id"] == group.id
         assert upsert.call_args.kwargs["level"] is GrantLevel.USE
@@ -249,7 +237,6 @@ class TestShareWithGroup:
         """The lookup is scoped to the caller's tenant, so a foreign group id is absent."""
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with (
             patch("app.services.sharing.group_repo.get", new=AsyncMock(return_value=None)),
             patch(
@@ -264,7 +251,6 @@ class TestShareWithGroup:
                 group_id=uuid.uuid4(),
                 level=GrantLevel.READ,
             )
-
         assert upsert.await_count == 0
 
     @pytest.mark.anyio
@@ -272,7 +258,6 @@ class TestShareWithGroup:
     async def test_a_member_who_cannot_edit_cannot_share_with_a_group(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -288,7 +273,6 @@ class TestShareWithGroup:
                 group_id=uuid.uuid4(),
                 level=GrantLevel.READ,
             )
-
         assert found.await_count == 0
 
     @pytest.mark.anyio
@@ -296,7 +280,6 @@ class TestShareWithGroup:
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
         group_id = uuid.uuid4()
-
         with (
             patch(
                 "app.services.sharing.resource_grant_repo.revoke_for_group",
@@ -307,7 +290,6 @@ class TestShareWithGroup:
             await SharingService(_db()).revoke_group(
                 ctx, resource, resource_type=COLLECTION, group_id=group_id
             )
-
         assert revoked.call_args.kwargs["subject_group_id"] == group_id
         assert audit.call_args.kwargs["action"] == "resource.unshare"
         assert audit.call_args.kwargs["details"] == {"subject_group_id": str(group_id)}
@@ -316,7 +298,6 @@ class TestShareWithGroup:
     async def test_revoking_a_group_share_that_does_not_exist_is_not_found(self):
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with (
             patch(
                 "app.services.sharing.resource_grant_repo.revoke_for_group",
@@ -334,11 +315,9 @@ class TestRevoke:
     async def test_revoking_a_missing_share_is_not_found(self):
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with (
             patch(
-                "app.services.sharing.resource_grant_repo.revoke",
-                new=AsyncMock(return_value=False),
+                "app.services.sharing.resource_grant_repo.revoke", new=AsyncMock(return_value=False)
             ),
             pytest.raises(NotFoundError),
         ):
@@ -350,18 +329,15 @@ class TestRevoke:
     async def test_revoke_is_audited(self):
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with (
             patch(
-                "app.services.sharing.resource_grant_repo.revoke",
-                new=AsyncMock(return_value=True),
+                "app.services.sharing.resource_grant_repo.revoke", new=AsyncMock(return_value=True)
             ),
             patch("app.services.sharing.record_audit", new=AsyncMock()) as audit,
         ):
             await SharingService(_db()).revoke(
                 ctx, resource, resource_type=COLLECTION, subject_user_id=uuid.uuid4()
             )
-
         assert audit.call_args.kwargs["action"] == "resource.unshare"
 
 
@@ -370,12 +346,10 @@ class TestVisibility:
     async def test_visibility_change_records_both_ends(self):
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-
         with patch("app.services.sharing.record_audit", new=AsyncMock()) as audit:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.ORG
             )
-
         assert resource.visibility == Visibility.ORG.value
         assert audit.call_args.kwargs["details"] == {"from": "private", "to": "org"}
 
@@ -383,7 +357,6 @@ class TestVisibility:
     async def test_viewer_cannot_publish_a_resource_to_the_org(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -400,7 +373,6 @@ class TestVisibility:
         """Private to whom? An organization-wide vault secret has no owner, and
         an unowned private row is one nobody can see and nobody can delete -
         which the database refuses outright, arriving as a 500.
-
         The caller becomes the owner rather than being told to "transfer it
         first", because nothing in this product transfers ownership: that
         instruction has no way to be followed. It gives away nothing either -
@@ -408,16 +380,12 @@ class TestVisibility:
         includes rotating and deleting it."""
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=None, visibility=Visibility.ORG)
-
         with patch("app.services.sharing.record_audit", new=AsyncMock()) as audit:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.PRIVATE
             )
-
         assert resource.owner_user_id == ctx.user_id
         assert resource.visibility == Visibility.PRIVATE.value
-        # Its own entry: "who owns this now" is not a question a visibility
-        # change should answer quietly.
         assert [call.kwargs["action"] for call in audit.call_args_list] == [
             "resource.owner_claimed",
             "resource.visibility_changed",
@@ -430,12 +398,10 @@ class TestVisibility:
         ctx = _ctx(OrgRoleName.OWNER)
         owner = uuid.uuid4()
         resource = _resource(ctx.organization_id, owner_user_id=owner, visibility=Visibility.ORG)
-
         with patch("app.services.sharing.record_audit", new=AsyncMock()) as audit:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.PRIVATE
             )
-
         assert resource.owner_user_id == owner
         assert [call.kwargs["action"] for call in audit.call_args_list] == [
             "resource.visibility_changed"
@@ -461,7 +427,6 @@ class TestSharingGuard:
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=None, visibility=Visibility.ORG)
         guard = self._guard(refuse=True)
-
         with (
             patch.dict("app.services.sharing._GUARDS", {COLLECTION.key: guard}),
             pytest.raises(AuthorizationError),
@@ -469,7 +434,6 @@ class TestSharingGuard:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.PRIVATE
             )
-
         guard.before_visibility.assert_awaited_once()
         guard.adopt.assert_not_awaited()
         assert resource.visibility == Visibility.ORG.value
@@ -480,7 +444,6 @@ class TestSharingGuard:
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=None, visibility=Visibility.ORG)
         guard = self._guard()
-
         with (
             patch.dict("app.services.sharing._GUARDS", {COLLECTION.key: guard}),
             patch("app.services.sharing.record_audit", new=AsyncMock()) as audit,
@@ -488,9 +451,8 @@ class TestSharingGuard:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.PRIVATE
             )
-
         guard.adopt.assert_awaited_once()
-        assert resource.owner_user_id is None  # the guard's `adopt` sets it, not the service
+        assert resource.owner_user_id is None
         assert [call.kwargs["action"] for call in audit.call_args_list] == [
             "resource.visibility_changed"
         ]
@@ -502,7 +464,6 @@ class TestSharingGuard:
             ctx.organization_id, owner_user_id=uuid.uuid4(), visibility=Visibility.ORG
         )
         guard = self._guard()
-
         with (
             patch.dict("app.services.sharing._GUARDS", {COLLECTION.key: guard}),
             patch("app.services.sharing.record_audit", new=AsyncMock()),
@@ -510,18 +471,16 @@ class TestSharingGuard:
             await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.PRIVATE
             )
-
         guard.adopt.assert_not_awaited()
 
     @pytest.mark.anyio
     async def test_a_guard_that_defers_a_grant_stops_it_being_applied(self):
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-        subject, group = uuid.uuid4(), uuid.uuid4()
+        subject, group = (uuid.uuid4(), uuid.uuid4())
         guard = self._guard()
         deferred = Deferred(request_id=uuid.uuid4(), waiting_for=None)
         guard.before_share = AsyncMock(return_value=deferred)
-
         with (
             patch.dict("app.services.sharing._GUARDS", {COLLECTION.key: guard}),
             patch("app.services.sharing.member_repo.get", new=AsyncMock(return_value=object())),
@@ -542,7 +501,6 @@ class TestSharingGuard:
             with_group = await SharingService(_db()).share_with_group(
                 ctx, resource, resource_type=COLLECTION, group_id=group, level=GrantLevel.EDIT
             )
-
         assert shared is deferred and with_group is deferred
         asked = [call.args[3] for call in guard.before_share.await_args_list]
         assert asked[0] == ShareChange(subject_user_id=subject, level=GrantLevel.READ)
@@ -556,7 +514,6 @@ class TestSharingGuard:
         guard = self._guard()
         deferred = Deferred(request_id=uuid.uuid4(), waiting_for=None)
         guard.before_share = AsyncMock(return_value=deferred)
-
         with (
             patch.dict("app.services.sharing._GUARDS", {COLLECTION.key: guard}),
             patch("app.services.sharing.record_audit", new=AsyncMock()) as audit,
@@ -564,7 +521,6 @@ class TestSharingGuard:
             changed = await SharingService(_db()).set_visibility(
                 ctx, resource, resource_type=COLLECTION, visibility=Visibility.ORG
             )
-
         assert changed is deferred
         assert resource.visibility == Visibility.PRIVATE.value
         assert audit.await_count == 0
@@ -579,8 +535,6 @@ class TestSharingGuard:
 
 @pytest.mark.parametrize(
     "resource_type",
-    # Every kind `access` defines, so the next one added is checked without a
-    # second list to remember.
     [kind for kind in vars(access).values() if isinstance(kind, access.ResourceType)],
     ids=lambda kind: kind.key,
 )
@@ -595,12 +549,11 @@ def test_every_shareable_kind_has_a_page_a_share_notification_opens(resource_typ
 @pytest.mark.security
 @pytest.mark.parametrize("group", [False, True])
 async def test_chat_only_agent_grant_is_refused_for_a_knowledge_collection(
-    monkeypatch: pytest.MonkeyPatch,
-    group: bool,
+    monkeypatch: pytest.MonkeyPatch, group: bool
 ) -> None:
     ctx = _ctx(OrgRoleName.OWNER)
     collection = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
-    member_lookup, group_lookup, write = AsyncMock(), AsyncMock(), AsyncMock()
+    member_lookup, group_lookup, write = (AsyncMock(), AsyncMock(), AsyncMock())
     monkeypatch.setattr(sharing.member_repo, "get", member_lookup)
     monkeypatch.setattr(sharing.group_repo, "get", group_lookup)
     monkeypatch.setattr(sharing.resource_grant_repo, "upsert", write)

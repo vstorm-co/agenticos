@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.agents.spec import AgentSpec
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent_run import AgentRun
@@ -60,7 +60,8 @@ from app.schemas.virtual_table import ColumnInput, ColumnTypeName, TableCreate, 
 from app.schemas.workflow import WorkflowCreate, WorkflowDraftUpdate, WorkflowPublish
 from app.services.agent_registry import AgentRegistryService
 from app.services.api_key import ApiKeyService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.file_storage import LocalFileStorage
 from app.services.rag.models import SearchResult
 from app.services.virtual_tables.facade import VirtualTableService
@@ -160,8 +161,21 @@ class _World:
     profile_id: uuid.UUID
 
     @property
-    def ctx(self) -> AuthContext:
-        return AuthContext(user_id=self.owner.id, organization_id=self.org.id, role="owner")
+    def ctx(self) -> Principal:
+        return Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=self.owner.id,
+            organization_id=self.org.id,
+        )
 
     async def agent(self, instructions: str, **spec: Any) -> dict[str, str]:
         """A published agent's pin, as `agent.run`'s config names it."""

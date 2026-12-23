@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.repositories import agent_environment_repo, agent_repo, group_repo, resource_grant_repo
 from app.repositories.agent import BoundResourceField
@@ -25,11 +25,12 @@ from app.schemas.eval_suite import DependencyKind
 from app.schemas.resource_usage import AgentUsage
 from app.services.access import ResourceType
 from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 
 
 async def agents_using(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     field: BoundResourceField,
     resource_ids: Collection[UUID],
@@ -66,7 +67,7 @@ _KIND_OF_FIELD: dict[BoundResourceField, DependencyKind] = {
 
 
 async def agents_using_mcp(
-    db: AsyncSession, ctx: AuthContext, connection_ids: Collection[UUID]
+    db: AsyncSession, ctx: Principal, connection_ids: Collection[UUID]
 ) -> dict[UUID, list[AgentUsage]]:
     """For each organization MCP connection, the agents binding it that the caller may see."""
     found = await agent_repo.binding_mcp_connections(
@@ -76,11 +77,11 @@ async def agents_using_mcp(
 
 
 async def _visible_usage(
-    db: AsyncSession, ctx: AuthContext, found: dict[UUID, list[Agent]]
+    db: AsyncSession, ctx: Principal, found: dict[UUID, list[Agent]]
 ) -> dict[UUID, list[AgentUsage]]:
     agents = {agent.id: agent for bound in found.values() for agent in bound}
     visible = await AuthorizationService(db).accessible_ids(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.AGENTS_CONFIGURATION,
         list(agents.values()),
     )
@@ -102,7 +103,7 @@ def _usage(agent: Agent) -> AgentUsage:
 
 async def groups_sharing(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     resource_type: ResourceType,
     resource_ids: Collection[UUID],
@@ -133,7 +134,7 @@ async def groups_sharing(
 
 
 async def shared_with_group(
-    db: AsyncSession, ctx: AuthContext, *, resource_type: ResourceType, group_id: UUID | None
+    db: AsyncSession, ctx: Principal, *, resource_type: ResourceType, group_id: UUID | None
 ) -> list[UUID] | None:
     """The resources of one type shared with a group, or None for no narrowing.
 
@@ -238,7 +239,7 @@ class SkillBindings:
 
 
 async def skill_bindings(
-    db: AsyncSession, ctx: AuthContext, *, skill_ids: Collection[UUID]
+    db: AsyncSession, ctx: Principal, *, skill_ids: Collection[UUID]
 ) -> SkillBindings:
     """Across a whole library: which agents serve each skill, and whose draft binds it.
 
@@ -269,7 +270,7 @@ async def skill_bindings(
         if (bound := _bound_skills(agent.draft_spec) & wanted)
     }
     visible = await AuthorizationService(db).accessible_ids(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.AGENTS_CONFIGURATION,
         [live[agent_id] for agent_id in serving.keys() | drafting.keys()],
     )
@@ -299,7 +300,7 @@ def _bound(spec: object, kind: DependencyKind) -> set[UUID]:
 
 
 async def agents_drafting_skills(
-    db: AsyncSession, ctx: AuthContext, *, skill_ids: Collection[UUID]
+    db: AsyncSession, ctx: Principal, *, skill_ids: Collection[UUID]
 ) -> dict[UUID, list[AgentUsage]]:
     """For each skill, the live agents whose draft binds it, that the caller may see.
 
@@ -322,7 +323,7 @@ async def agents_drafting_skills(
 
 
 async def agents_serving_skills(
-    db: AsyncSession, ctx: AuthContext, *, skill_ids: Collection[UUID]
+    db: AsyncSession, ctx: Principal, *, skill_ids: Collection[UUID]
 ) -> dict[UUID, list[AgentUsage]]:
     """For each skill, the agents a served version of which binds it, that the caller may see.
 

@@ -1,7 +1,7 @@
 """The one global privilege, and the surfaces that must not be able to grant it.
 
-`is_app_admin` reaches every organization on the deployment: `AuthContext`
-returns every permission at `Scope.ALL` for whoever holds it. It is granted from
+`account_is_app_admin` reaches every organization on the deployment: the
+engine returns every permission at `Scope.ALL` for whoever holds the bypass. It is granted from
 the CLI (`agenticos cmd create-app-admin`) and from `bootstrap`, and by nothing
 that speaks HTTP.
 

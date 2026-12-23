@@ -14,9 +14,10 @@ from httpx import AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.service_connection import ServiceConnection
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.service_connection import ServiceConnectionService
 
 pytestmark = pytest.mark.anyio
@@ -28,11 +29,16 @@ _REPO = "app.services.service_connection.service_connection_repo"
 
 @pytest.fixture(autouse=True)
 def caller() -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
         user_id=uuid.uuid4(),
         organization_id=_ORG,
-        role=OrgRoleName.OWNER.value,
-        is_app_admin=False,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_service_connection_service] = lambda: (
         ServiceConnectionService(MagicMock())
@@ -184,8 +190,16 @@ _PROBE = "app.services.service_connection.docling.probe"
 
 
 def _as(role: str) -> None:
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORG, role=role, is_app_admin=False
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 

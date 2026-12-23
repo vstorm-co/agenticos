@@ -9,14 +9,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.task_board import TaskBoard, TaskLink
 from app.db.models.user import User
 from app.schemas.task import BoardEnsure, TaskCreate, TaskUpdate
 from app.schemas.virtual_table import ColumnInput, RecordUpdate, SchemaUpdate, TableUpdate
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.task_execution import TaskExecution
 from app.services.tasks import TaskLifecycle, TaskService
 from app.services.virtual_tables import VirtualTableService
@@ -29,7 +30,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 class World:
     org: Organization
     users: list[User]
-    contexts: list[AuthContext]
+    contexts: list[Principal]
 
 
 async def world(db: AsyncSession) -> World:
@@ -53,7 +54,20 @@ async def world(db: AsyncSession) -> World:
         org,
         users,
         [
-            AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+            Principal(
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.NONE
+                if Execution.REQUEST
+                in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+                else Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+                user_id=user.id,
+                organization_id=org.id,
+            )
             for user in users
         ],
     )
@@ -409,7 +423,7 @@ async def test_overlapping_members_get_one_group_board(db: AsyncSession) -> None
     await db.commit()
     sessions = async_sessionmaker(db.bind, expire_on_commit=False)
 
-    async def open_board(ctx: AuthContext):
+    async def open_board(ctx: Principal):
         async with sessions() as session, session.begin():
             return await TaskService(session).ensure_board(
                 ctx, BoardEnsure(scope="group", scope_id=group.id)
@@ -637,8 +651,18 @@ async def test_group_membership_does_not_grant_a_viewer_table_writes(db: AsyncSe
     task = await service.create(
         data.contexts[0], TaskCreate(title="Review", scope="group", scope_id=group.id)
     )
-    viewer = AuthContext(
-        user_id=data.users[1].id, organization_id=data.org.id, role=OrgRoleName.VIEWER
+    viewer = Principal(
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=data.users[1].id,
+        organization_id=data.org.id,
     )
     tables = VirtualTableService(db)
     board = await db.get(TaskBoard, task.board_id)
@@ -752,8 +776,18 @@ async def test_project_use_does_not_grant_operator_table_edits(db: AsyncSession)
     task = await service.create(
         data.contexts[0], TaskCreate(scope="project", scope_id=project.id, title="Review")
     )
-    operator = AuthContext(
-        user_id=data.users[1].id, organization_id=data.org.id, role=OrgRoleName.OPERATOR
+    operator = Principal(
+        active_member_role=OrgRoleName.OPERATOR,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=data.users[1].id,
+        organization_id=data.org.id,
     )
     assert PrincipalService.holds(operator, Perm.PROJECTS_USE) and not PrincipalService.holds(
         operator, Perm.TABLES_EDIT
@@ -1554,14 +1588,26 @@ async def test_concurrently_removed_board_cannot_update_or_purge_an_unrelated_ta
     purge.assert_not_awaited()
 
 
-async def _as_member(db: AsyncSession, data: World) -> AuthContext:
+async def _as_member(db: AsyncSession, data: World) -> Principal:
     member = await db.scalar(
         select(OrganizationMember).where(OrganizationMember.user_id == data.users[1].id)
     )
     assert member is not None
     member.role = "member"
     await db.flush()
-    return AuthContext(user_id=data.users[1].id, organization_id=data.org.id, role="member")
+    return Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=data.users[1].id,
+        organization_id=data.org.id,
+    )
 
 
 async def test_a_member_works_on_the_organizations_board_but_cannot_change_it(
@@ -1687,7 +1733,19 @@ async def test_a_group_lead_changes_the_board_default_view_someone_else_saved(
         ]
     )
     await db.flush()
-    saver_ctx = AuthContext(user_id=saver.id, organization_id=data.org.id, role="member")
+    saver_ctx = Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=saver.id,
+        organization_id=data.org.id,
+    )
     board = await TaskService(db).open_board(
         saver_ctx, BoardEnsure(scope="group", scope_id=group.id)
     )
@@ -1732,7 +1790,19 @@ async def test_a_group_lead_is_told_the_board_default_view_uses_a_column_they_ar
         ]
     )
     await db.flush()
-    saver_ctx = AuthContext(user_id=saver.id, organization_id=data.org.id, role="member")
+    saver_ctx = Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=saver.id,
+        organization_id=data.org.id,
+    )
     board = await TaskService(db).open_board(
         saver_ctx, BoardEnsure(scope="group", scope_id=group.id)
     )
@@ -1789,7 +1859,19 @@ async def test_a_member_who_sees_a_board_default_view_is_refused_it_not_told_it_
     await db.flush()
     db.add(OrganizationMember(organization_id=data.org.id, user_id=other.id, role="member"))
     await db.flush()
-    other_ctx = AuthContext(user_id=other.id, organization_id=data.org.id, role="member")
+    other_ctx = Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=other.id,
+        organization_id=data.org.id,
+    )
     board = await TaskService(db).open_board(saver, BoardEnsure(scope="organization"))
     table = await VirtualTableService(db).describe_table(other_ctx, board.table_id)
     assert table.default_view_id is not None
@@ -1950,7 +2032,7 @@ async def test_agent_board_reuses_its_table_and_tracks_live_agent_access(db: Asy
     assert (await service.boards(data.contexts[0]))[0].scope_name == agent.name
     assert await board_manages(db, data.contexts[0], board)
     tables = VirtualTableService(db)
-    viewer = replace(data.contexts[1], role=OrgRoleName.MEMBER)
+    viewer = replace(data.contexts[1], active_member_role=OrgRoleName.MEMBER)
     assert (await tables.list_tables(viewer)).items == []
     with pytest.raises(NotFoundError):
         await tables.describe_table(viewer, board.table_id)

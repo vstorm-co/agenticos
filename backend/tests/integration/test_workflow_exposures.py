@@ -38,7 +38,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.channel_bot import ChannelBot
@@ -77,7 +77,8 @@ from app.schemas.workflow_exposure import (
 )
 from app.schemas.workflow_run import WorkflowStepTest
 from app.services.api_key import ApiKeyService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.channels.base import IncomingMessage
 from app.services.event_source_samples import EventSourceSampleService
 from app.services.event_sources import EventSourceService
@@ -141,8 +142,20 @@ async def _org(db: AsyncSession, *, owner: User) -> Organization:
     return org
 
 
-def _ctx(user: User, org: Organization, role: str = "owner") -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def _ctx(user: User, org: Organization, role: str = "owner") -> Principal:
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
 
 
 def _graph(definition_id: str = "core.input", config: dict | None = None) -> WorkflowGraph:
@@ -161,7 +174,7 @@ HOURLY = {"schedule_kind": "interval", "interval_seconds": 3600}
 
 
 async def _publish(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph
 ) -> WorkflowPublished:
     """Make `graph` the draft and publish it, as a member does in the editor."""
     workflow.draft_graph = graph.model_dump(mode="json")
@@ -208,7 +221,7 @@ def _signed(secret: str, body: bytes, delivery: str | None = "d-1") -> dict[str,
 
 
 async def _webhook(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph | None = None
 ) -> tuple[uuid.UUID, str]:
     published = await _publish(db, ctx, workflow, graph or _graph("trigger.webhook"))
     assert published.exposure is not None and published.webhook_secret is not None
@@ -216,7 +229,7 @@ async def _webhook(
 
 
 async def _schedule(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, **config: object
+    db: AsyncSession, ctx: Principal, workflow: Workflow, **config: object
 ) -> uuid.UUID:
     published = await _publish(db, ctx, workflow, _graph("trigger.schedule", {**HOURLY, **config}))
     assert published.exposure is not None
@@ -1814,7 +1827,7 @@ class _Redis:
 
 
 async def _listening(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, graph: WorkflowGraph | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, graph: WorkflowGraph | None = None
 ) -> tuple[WorkflowWebhookTestService, str, _Redis]:
     workflow.draft_graph = (graph or _graph("trigger.webhook")).model_dump(mode="json")
     await db.flush()
@@ -1955,7 +1968,7 @@ FORM = {
 
 
 async def _form(
-    db: AsyncSession, ctx: AuthContext, workflow: Workflow, config: dict | None = None
+    db: AsyncSession, ctx: Principal, workflow: Workflow, config: dict | None = None
 ) -> WorkflowPublished:
     published = await _publish(db, ctx, workflow, _graph("trigger.form", config or FORM))
     assert published.exposure is not None and published.exposure.form_token is not None
@@ -3840,19 +3853,31 @@ async def test_background_exposure_rechecks_current_app_admin_authority(db, tena
         )
     ).scalar_one()
     member.role = "viewer"
-    admin = AuthContext(user_id=owner.id, organization_id=org.id, role="viewer", is_app_admin=True)
+    admin = Principal(
+        active_member_role="viewer",
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
     exposure_id = await _schedule(db, admin, workflow)
     exposure = await db.get(WorkflowExposure, exposure_id)
     assert exposure is not None
     service = WorkflowExposureService(db)
     allowed = await service._fire_context(exposure)
-    assert allowed is not None and allowed[0].is_app_admin
+    assert allowed is not None and allowed[0].account_is_app_admin
     owner.is_app_admin = False
     await db.flush()
     assert await service._fire_context(exposure) is None
 
 
-async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> AuthContext:
+async def _workflow_key(db: AsyncSession, owner: User, org: Organization) -> Principal:
     created = await ApiKeyService(db).create(
         _ctx(owner, org),
         ApiKeyCreate(

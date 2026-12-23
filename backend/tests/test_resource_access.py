@@ -10,12 +10,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services.access import AGENT, COLLECTION, TABLE
 from app.services.authz import (
     AuthorizationService,
     Empty,
+    Principal,
     PrincipalService,
     SeeAll,
     action_and_target,
@@ -23,15 +24,22 @@ from app.services.authz import (
 )
 from app.services.authz.list_reach import shareable_list_reach
 from app.services.authz.shareable import agent_allows, allows_shareable
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.security
 
 
-def _ctx(role: str, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str, org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=role,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -65,19 +73,19 @@ def _shared_ids(ids):
     )
 
 
-async def _allows(ctx: AuthContext, resource, perm: Perm, *, resource_type=COLLECTION) -> bool:
+async def _allows(ctx: Principal, resource, perm: Perm, *, resource_type=COLLECTION) -> bool:
     """Row check via the engine for members; agent grants via shareable predicates."""
     if ctx.user_id is None:
         return await allows_shareable(MagicMock(), ctx, resource, perm, resource_type=resource_type)
     action = action_for(resource_type.key, perm)
     if action is None:
         return await allows_shareable(MagicMock(), ctx, resource, perm, resource_type=resource_type)
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     _, target = action_and_target(resource_type.key, resource, perm)
     return (await AuthorizationService(MagicMock()).authorize(principal, action, target)).allowed
 
 
-async def _accessible(ctx: AuthContext, resources, perm: Perm, *, resource_type=COLLECTION) -> set:
+async def _accessible(ctx: Principal, resources, perm: Perm, *, resource_type=COLLECTION) -> set:
     resources = list(resources)
     if ctx.user_id is None:
         return {
@@ -88,14 +96,14 @@ async def _accessible(ctx: AuthContext, resources, perm: Perm, *, resource_type=
     action = action_for(resource_type.key, perm)
     if action is None:
         return set()
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     return await AuthorizationService(MagicMock()).accessible_ids(principal, action, resources)
 
 
-async def _list_reach(ctx: AuthContext, *, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW):
+async def _list_reach(ctx: Principal, *, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW):
     if ctx.user_id is None:
         return Empty
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     return await shareable_list_reach(
         MagicMock(), principal, resource_type_key=resource_type.key, perm=perm
     )
@@ -232,11 +240,16 @@ class TestAKeyIsNotWidenedByAGrant:
 
     @pytest.mark.anyio
     async def test_an_edit_grant_does_not_let_a_read_only_key_edit(self):
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.VIEWER,
+            active_member_role=OrgRoleName.VIEWER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.COLLECTIONS_VIEW}),
+            deployment_admin_granted=False,
         )
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
 
@@ -247,11 +260,16 @@ class TestAKeyIsNotWidenedByAGrant:
 
     @pytest.mark.anyio
     async def test_a_listing_through_grants_is_empty_for_a_key_without_the_permission(self):
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.MEMBER,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
             key_scopes=frozenset({Perm.AGENTS_VIEW}),
+            deployment_admin_granted=False,
         )
         with patch(
             "app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=AsyncMock()
@@ -387,7 +405,17 @@ class TestAccessibleIdsBatch:
 
     @pytest.mark.anyio
     async def test_a_subjectless_context_admits_nothing_without_a_query(self):
-        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         row = _resource(ctx.organization_id, owner_user_id=None, visibility=Visibility.ORG)
 
         with patch(
@@ -444,7 +472,17 @@ class TestARunWithNobodyBehindIt:
         has to hold whatever the role says.
         """
         org_id = uuid.uuid4()
-        ctx = AuthContext(user_id=None, organization_id=org_id, role=role.value)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org_id,
+            active_member_role=role.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         resource = _resource(org_id, owner_user_id=None, visibility=Visibility.ORG)
 
         with _grant(GrantLevel.EDIT):
@@ -459,7 +497,17 @@ class TestARunWithNobodyBehindIt:
         inherited by every anonymous visitor at once.
         """
         org_id = uuid.uuid4()
-        ctx = AuthContext(user_id=None, organization_id=org_id, role=OrgRoleName.MEMBER.value)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org_id,
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         resource = _resource(org_id, owner_user_id=None)
         lookup = AsyncMock(return_value=None)
 
@@ -477,7 +525,17 @@ class TestARunWithNobodyBehindIt:
         otherwise belong to every anonymous visitor.
         """
         org_id = uuid.uuid4()
-        ctx = AuthContext(user_id=None, organization_id=org_id, role=OrgRoleName.MEMBER.value)
+        ctx = Principal(
+            user_id=None,
+            organization_id=org_id,
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         orphaned = _resource(org_id, owner_user_id=None)
 
         with _no_grant():
@@ -491,7 +549,17 @@ class TestARunWithNobodyBehindIt:
         whole organization - the opposite of the intent - so `Empty` is the only
         safe answer, and it is reached without a query.
         """
-        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value)
+        ctx = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         lookup = AsyncMock(return_value=[uuid.uuid4()])
 
         with patch("app.services.authz.list_reach.resource_grant_repo.list_shared_ids", new=lookup):
@@ -505,24 +573,24 @@ class TestTheAnonymousContext:
     """The one way to build a context with no subject, so it is greppable."""
 
     def test_it_holds_no_permission_at_all(self):
-        ctx = AuthContext.anonymous(uuid.uuid4())
+        ctx = Principal.anonymous(uuid.uuid4())
 
         assert not any(PrincipalService.holds(ctx, perm) for perm in Perm)
 
     def test_its_role_names_no_real_role(self):
         """Otherwise a future edit to ROLE_PERMS could hand it permissions."""
-        assert AuthContext.anonymous(uuid.uuid4()).role not in ROLE_PERMS
+        assert Principal.anonymous(uuid.uuid4()).active_member_role not in ROLE_PERMS
 
     def test_it_says_it_has_no_subject(self):
         """Read by the code that has to behave differently, rather than `is None`."""
-        anonymous = AuthContext.anonymous(uuid.uuid4())
+        anonymous = Principal.anonymous(uuid.uuid4())
         somebody = _ctx(OrgRoleName.MEMBER)
 
         assert (anonymous.is_anonymous, somebody.is_anonymous) == (True, False)
 
     def test_it_is_not_an_app_admin(self):
         """`is_app_admin` short-circuits to every permission at Scope.ALL."""
-        assert AuthContext.anonymous(uuid.uuid4()).is_app_admin is False
+        assert Principal.anonymous(uuid.uuid4()).account_is_app_admin is False
 
 
 class TestOperationsThatNeedAPerson:
@@ -548,7 +616,7 @@ class TestOperationsThatNeedAPerson:
 
     def test_it_refuses_rather_than_letting_the_absence_travel(self):
         with pytest.raises(AuthorizationError) as refused:
-            _ = AuthContext.anonymous(uuid.uuid4()).subject_id
+            _ = Principal.anonymous(uuid.uuid4()).subject_id
 
         assert "signed-in subject" in refused.value.message
 
@@ -557,7 +625,7 @@ class TestOperationsThatNeedAPerson:
         org_id = uuid.uuid4()
 
         with pytest.raises(AuthorizationError) as refused:
-            _ = AuthContext.anonymous(org_id).subject_id
+            _ = Principal.anonymous(org_id).subject_id
 
         assert refused.value.details == {"org_id": str(org_id)}
 
@@ -609,7 +677,7 @@ class TestWhatAnAnonymousSurfaceRunsAs:
                 organization_id=organization, publisher_user_id=publisher
             )
 
-        assert (ctx.role, ctx.user_id, ctx.organization_id) == (
+        assert (ctx.active_member_role, ctx.user_id, ctx.organization_id) == (
             OrgRoleName.BUILDER.value,
             publisher,
             organization,
@@ -630,7 +698,7 @@ class TestWhatAnAnonymousSurfaceRunsAs:
                 organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
             )
 
-        assert ctx.role == OrgRoleName.VIEWER.value
+        assert ctx.active_member_role == OrgRoleName.VIEWER.value
 
     @pytest.mark.anyio
     async def test_the_role_is_read_off_a_membership_that_can_still_sign_in(self):
@@ -653,7 +721,7 @@ class TestWhatAnAnonymousSurfaceRunsAs:
                 organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
             )
 
-        assert ctx.role == OrgRoleName.VIEWER.value
+        assert ctx.active_member_role == OrgRoleName.VIEWER.value
         read.assert_awaited_once()
 
     @pytest.mark.anyio
@@ -667,7 +735,7 @@ class TestWhatAnAnonymousSurfaceRunsAs:
                 organization_id=uuid.uuid4(), publisher_user_id=None
             )
 
-        assert (ctx.role, ctx.user_id) == (OrgRoleName.VIEWER.value, None)
+        assert (ctx.active_member_role, ctx.user_id) == (OrgRoleName.VIEWER.value, None)
         read.assert_not_awaited()
 
     @pytest.mark.anyio
@@ -718,7 +786,7 @@ async def test_for_member_reads_the_current_role_and_refuses_a_deactivated_membe
         )
 
     assert ctx is not None
-    assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
+    assert (ctx.user_id, ctx.organization_id, ctx.active_member_role, ctx.account_is_app_admin) == (
         person,
         organization,
         OrgRoleName.BUILDER.value,
@@ -772,10 +840,16 @@ class TestAnAgentPrincipal:
         shared_id = uuid.uuid4()
         agent = _resource(org)
         agent.id = shared_id
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=None,
             organization_id=org,
-            role="anonymous",
+            active_member_role=None,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             principal_agent_id=uuid.uuid4(),
             agent_grants=frozenset({("table", shared_id, "edit")}),
         )
@@ -801,8 +875,8 @@ class TestAnAgentPrincipal:
 
         assert ctx.acts_as_agent is True
         assert ctx.is_anonymous is True
-        assert ctx.role == AuthContext.anonymous(ctx.organization_id).role
-        assert ctx.role not in ROLE_PERMS
+        assert ctx.active_member_role == Principal.anonymous(ctx.organization_id).active_member_role
+        assert ctx.active_member_role not in ROLE_PERMS
         assert PrincipalService.effective_permissions(ctx) == {}
         assert PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE) is False
         assert ctx.subject_is_publisher_fallback is True
@@ -813,10 +887,16 @@ class TestAnAgentPrincipal:
     async def test_a_subject_less_context_without_a_principal_still_reaches_nothing(self):
         org = uuid.uuid4()
         agent = _resource(org)
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=None,
             organization_id=org,
-            role="owner",
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             agent_grants=frozenset({("agent", agent.id, "use")}),
         )
 

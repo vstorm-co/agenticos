@@ -13,7 +13,6 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.artifact import ArtifactBinding, BindingReach
 from app.schemas.virtual_table import ColumnDef, OptionDef, RecordFilter, RecordRead, RecordSort
 from app.services.artifact_bindings import (
@@ -24,6 +23,7 @@ from app.services.artifact_bindings import (
     page_source,
     shape_for,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.virtual_tables import TableSource
 
 
@@ -37,7 +37,7 @@ def _people() -> tuple[TableSource, dict[str, uuid.UUID]]:
             id=ids["Pay band"], label="Pay band", type="formula", formula="{Salary} * {Level}"
         ),
     ]
-    return TableSource(id=uuid.uuid4(), name="People", archived=False, columns=columns), ids
+    return (TableSource(id=uuid.uuid4(), name="People", archived=False, columns=columns), ids)
 
 
 def _binding(source: TableSource, ids: dict[str, uuid.UUID], sort: RecordSort) -> ArtifactBinding:
@@ -54,28 +54,22 @@ def _binding(source: TableSource, ids: dict[str, uuid.UUID], sort: RecordSort) -
 def test_an_order_by_a_worked_out_column_says_what_it_reads():
     source, ids = _people()
     binding = _binding(source, ids, RecordSort(by=str(ids["Pay band"]), direction="desc"))
-
     said = disclose(binding, {source.id: source})
-
     assert said.sort == "Pay band (formula over Salary, Level), descending"
     assert said.fields == {"name": "Name (text)"}
 
 
 def test_an_order_by_a_column_of_values_names_only_the_column():
     source, ids = _people()
-
     said = disclose(_binding(source, ids, RecordSort(by=str(ids["Salary"]))), {source.id: source})
-
     assert said.sort == "Salary, ascending"
 
 
 def test_an_order_by_a_record_time_says_which():
     source, ids = _people()
-
     said = disclose(
         _binding(source, ids, RecordSort(by="updated_at", direction="desc")), {source.id: source}
     )
-
     assert said.sort == "when last changed, descending"
 
 
@@ -85,7 +79,7 @@ def _deals() -> tuple[TableSource, TableSource, ArtifactBinding]:
         label: uuid.uuid4()
         for label in ("Stage", "Customer", "Name", "Region", "Amount", "Open", "Total", "Count")
     }
-    won, lost = uuid.uuid4(), uuid.uuid4()
+    won, lost = (uuid.uuid4(), uuid.uuid4())
     customers = TableSource(
         id=uuid.uuid4(),
         name="Customers",
@@ -156,16 +150,14 @@ def _deals() -> tuple[TableSource, TableSource, ArtifactBinding]:
             named_by={customers.id: ids["Name"]},
         ),
     )
-    return deals, customers, binding
+    return (deals, customers, binding)
 
 
 def test_a_query_is_described_in_parts_and_worded_from_them():
     deals, customers, binding = _deals()
     sources = {deals.id: deals, customers.id: customers}
-
     parts = describe(binding, sources)
     said = disclose(binding, sources)
-
     assert (parts.table, parts.limit, parts.linked) == ("Deals", 50, ["Customers"])
     assert [(item.column, item.op, item.value) for item in parts.filters] == [
         ("Stage", "in", ["Won", "Lost"]),
@@ -199,9 +191,9 @@ def test_a_link_labelled_by_nothing_says_record_ids_and_a_formula_without_inputs
     deals, customers, binding = _deals()
     bare = binding.model_copy(update={"reach": BindingReach(tables=binding.reach.tables)})
     sources = {deals.id: deals, customers.id: customers}
-
-    assert disclose(bare, sources).fields["customer"] == (
-        "Customer: link, labels from Customers -> record ids"
+    assert (
+        disclose(bare, sources).fields["customer"]
+        == "Customer: link, labels from Customers -> record ids"
     )
     source, ids = _people()
     lonely = source.columns[3].model_copy(update={"formula": "1 + 1"})
@@ -228,22 +220,18 @@ def test_a_field_whose_column_is_archived_or_gone_reads_nothing():
     archived = ColumnDef(id=uuid.uuid4(), label="Old", type="text", archived=True)
     gone = uuid.uuid4()
     record = _record({str(kept.id): "Ada", str(archived.id): "kept in storage"})
-
     shaped = shape_for([kept, archived], {"name": kept.id, "old": archived.id, "gone": gone})(
         record
     )
-
     assert shaped == {"id": str(record.id), "name": "Ada", "old": None, "gone": None}
 
 
 def test_a_bound_field_says_when_its_column_is_archived_or_missing():
     kept = ColumnDef(id=uuid.uuid4(), label="Name", type="text")
     archived = ColumnDef(id=uuid.uuid4(), label="Old", type="text", archived=True)
-
     described = bound_fields(
         [kept, archived], {"name": kept.id, "old": archived.id, "gone": uuid.uuid4()}
     )
-
     assert {field: (item.label, item.type, item.state) for field, item in described.items()} == {
         "name": ("Name", "text", "ok"),
         "old": ("Old", "text", "archived"),
@@ -255,16 +243,27 @@ def test_a_bound_field_says_when_its_column_is_archived_or_missing():
 class TestThePageSource:
     """The binding's table as its owner reads it now, or the one reason it reads nothing."""
 
-    OWNER = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    OWNER = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
     def _bound(self) -> tuple[ArtifactBinding, dict[uuid.UUID, TableSource]]:
         source, ids = _people()
-        return _binding(source, ids, RecordSort(by="created_at")), {source.id: source}
+        return (_binding(source, ids, RecordSort(by="created_at")), {source.id: source})
 
     async def _read(
         self, binding: ArtifactBinding, sources: dict[uuid.UUID, TableSource]
     ) -> TableSource | Unavailable:
-        async def table_source(_person: AuthContext, table_id: uuid.UUID, **_kw: object):
+
+        async def table_source(_person: Principal, table_id: uuid.UUID, **_kw: object):
             if table_id not in sources:
                 raise NotFoundError(message="Table not found")
             return sources[table_id]
@@ -279,24 +278,20 @@ class TestThePageSource:
             column for column in sources[binding.table_id].columns if column.label == "Name"
         )
         binding.reach.named_by[binding.table_id] = name.id
-
         assert await self._read(binding, sources) == sources[binding.table_id]
 
     async def test_a_table_the_owner_cannot_read_serves_nothing(self):
         binding, _sources = self._bound()
-
         assert await self._read(binding, {}) == Unavailable("creator_lost_access")
 
     async def test_an_archived_table_names_itself(self):
         binding, sources = self._bound()
         sources[binding.table_id] = replace(sources[binding.table_id], archived=True)
-
         assert await self._read(binding, sources) == Unavailable("source_changed", "People")
 
     async def test_a_reached_column_that_is_gone_names_the_table(self):
         binding, sources = self._bound()
         binding.reach.tables[binding.table_id][uuid.uuid4()] = 0
-
         assert await self._read(binding, sources) == Unavailable("source_changed", "People")
 
     @pytest.mark.parametrize("change", ["archived", "revision"])
@@ -312,12 +307,10 @@ class TestThePageSource:
             for column in source.columns
         ]
         sources[binding.table_id] = replace(source, columns=columns)
-
         assert await self._read(binding, sources) == Unavailable("source_changed", "Salary")
 
     @pytest.mark.parametrize("stored", [uuid.uuid4(), None])
     async def test_a_table_naming_its_records_by_another_column_names_the_table(self, stored):
         binding, sources = self._bound()
         binding.reach.named_by[binding.table_id] = stored
-
         assert await self._read(binding, sources) == Unavailable("source_changed", "People")

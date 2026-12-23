@@ -1,8 +1,7 @@
 """Artifact repository (PostgreSQL async).
 
-Listing is scoped the way every shared resource is: `list_visible` takes the
-predicate pieces the access layer resolved rather than re-deriving them, the
-shape `context_repo` and `skill_repo` use.
+Listing builds a product `Select`; view reach is applied by
+`AuthorizationService.filter_query`.
 """
 
 from collections.abc import Collection, Sequence
@@ -166,8 +165,8 @@ def _listing_product_clauses(
 ) -> list[Any]:
     """Product filters for artifact listing — no role scope or grant authz.
 
-    Pair with `AuthorizationService.filter_query` and `Action.ARTIFACTS_VIEW`;
-    on `shared_with_me`, the product clause alone encodes share semantics.
+    Pair with `AuthorizationService.filter_query` and `Action.ARTIFACTS_VIEW`.
+    `shared_with_me` is a product narrowing; grant ids feed that clause only.
     """
     where: list[Any] = [Artifact.organization_id == organization_id]
     if not include_archived:
@@ -249,130 +248,18 @@ async def page_listing(
     return list(result.scalars().all()), total
 
 
-def _visible(
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool,
-    include_archived: bool = False,
-    archived_reach: ColumnElement[bool] = false(),
-) -> list[Any]:
-    """Legacy visibility predicate for callers not yet on `filter_query`."""
-    where = _listing_product_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        shared_with_me=shared_with_me,
-        shared_ids=shared_ids,
-        include_archived=include_archived,
-        archived_reach=archived_reach,
-    )
-    if shared_with_me:
-        return where
-    if not see_all:
-        where.append(
-            or_(
-                Artifact.owner_user_id == user_id,
-                Artifact.visibility == Visibility.ORG.value,
-                Artifact.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
-    return where
-
-
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    include_archived: bool = False,
-    edit_scope: Scope = Scope.NONE,
-    edit_ids: list[UUID] | None = None,
-    search: str | None = None,
-    agent_id: UUID | None = None,
-    only_ids: Sequence[UUID] | None = None,
-    project_id: UUID | None = None,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Artifact], int]:
-    """The artifacts one member may see, newest publication first, with the total.
-
-    Args:
-        see_all: True when the caller's role reaches the whole organization.
-        shared_ids: Artifact ids explicitly shared with this member.
-        shared_with_me: Narrow to rows shared with the caller and not their own.
-        include_archived: List archived pages too; they are left out otherwise.
-        edit_scope: The scope of the caller's `artifacts:edit`, and `edit_ids` the pages
-            an edit grant gives them: of the archived pages only those they may edit are
-            listed.
-        agent_id: Narrow to one agent's pages, on top of the visibility rules.
-        only_ids: Narrow to these rows - the pages shared with one group.
-        project_id: Narrow to the pages a run in one of this project's chats
-            published a version of, on top of the visibility rules.
-    """
-    where = _visible(
-        organization_id=organization_id,
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        include_archived=include_archived,
-        archived_reach=_editable(user_id=user_id, scope=edit_scope, grant_ids=edit_ids or []),
-    )
-    if search:
-        where.append(or_(contains_ci(Artifact.title, search), contains_ci(Artifact.name, search)))
-    if agent_id is not None:
-        where.append(Artifact.agent_id == agent_id)
-    if only_ids is not None:
-        where.append(Artifact.id.in_(only_ids))
-    if project_id is not None:
-        where.append(
-            Artifact.id.in_(
-                select(ArtifactVersion.artifact_id)
-                .join(AgentRun, AgentRun.id == ArtifactVersion.run_id)
-                .join(Conversation, Conversation.id == AgentRun.conversation_id)
-                .where(Conversation.project_id == project_id)
-            )
-        )
-    items = await db.execute(
-        select(Artifact)
-        .where(*where)
-        .order_by(Artifact.published_at.desc(), Artifact.name.asc())
-        .offset(skip)
-        .limit(limit)
-    )
-    total = await db.scalar(select(func.count(Artifact.id)).where(*where))
-    return list(items.scalars().all()), total or 0
-
-
-async def list_for_agent(
-    db: AsyncSession,
+def for_agent_select(
     *,
     organization_id: UUID,
     agent_id: UUID,
     environment_id: UUID | None,
-    reader_id: UUID,
     room: bool,
-    see_all: bool,
-    shared_ids: list[UUID],
-    limit: int,
-) -> tuple[list[Artifact], int]:
-    """One agent's pages in one environment that a run's reader may see, newest first.
+) -> Select[Artifact]:
+    """Product-only `Select` for one agent's pages in one environment.
 
-    The reader is an active member; the service lists nothing for anyone else.
-
-    Args:
-        room: The run is read by a group chat, so only what the whole
-            organization may see is listed: organization-wide pages. Never the
-            reader's private or team pages, nor one shared with the reader alone.
-        see_all: The reader's role reaches every page. Ignored in a room.
-        shared_ids: Pages explicitly shared with the reader. Ignored in a room.
-
-    An archived page is never listed: to a run it is not there.
+    Pair with `AuthorizationService.filter_query(principal, Action.ARTIFACTS_VIEW, q)`
+    outside a room. A room forces organization-wide pages only and skips
+    `filter_query` deliberately — never private, team, or personally granted rows.
     """
     where: list[Any] = [
         Artifact.organization_id == organization_id,
@@ -382,51 +269,46 @@ async def list_for_agent(
         if environment_id is None
         else Artifact.environment_id == environment_id,
     ]
-    own = Artifact.owner_user_id == reader_id
-    org_wide = Artifact.visibility == Visibility.ORG.value
-    shared = Artifact.id.in_(shared_ids) if shared_ids else false()
     if room:
-        where.append(org_wide)
-    elif not see_all:
-        where.append(or_(own, org_wide, shared))
-    items = await db.execute(
-        select(Artifact)
-        .where(*where)
-        .order_by(Artifact.published_at.desc(), Artifact.name.asc())
-        .limit(limit)
+        where.append(Artifact.visibility == Visibility.ORG.value)
+    return (
+        select(Artifact).where(*where).order_by(Artifact.published_at.desc(), Artifact.name.asc())
     )
-    total = await db.scalar(select(func.count(Artifact.id)).where(*where))
-    return list(items.scalars().all()), total or 0
 
 
-async def publishing_agents(
+async def list_for_agent(
     db: AsyncSession,
+    query: Select[Artifact],
     *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-) -> list[Agent]:
-    """The agents behind the artifacts one member may see, by name - an agent filter's options.
+    limit: int,
+) -> tuple[list[Artifact], int]:
+    """Page an already-scoped agent-run artifact `Select`, newest first."""
+    total = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+    result = await db.execute(query.limit(limit))
+    return list(result.scalars().all()), total
 
-    Named through the artifacts rather than the agents the member may open: a page
-    shared with somebody shows who published it, and the filter offers exactly the
-    publishers the list can contain.
+
+def publishing_agents_select(*, organization_id: UUID) -> Select[Agent]:
+    """Product-only `Select` of agents that published non-archived artifacts here.
+
+    Pair with `filter_query(principal, Action.ARTIFACTS_VIEW, q)` so Artifact
+    columns stay in scope for the reach predicate.
     """
-    where = _visible(
-        organization_id=organization_id,
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=False,
-    )
-    result = await db.execute(
+    return (
         select(Agent)
         .join(Artifact, Artifact.agent_id == Agent.id)
-        .where(*where)
+        .where(
+            Artifact.organization_id == organization_id,
+            Artifact.archived_at.is_(None),
+        )
         .distinct()
         .order_by(Agent.name.asc(), Agent.id.asc())
     )
+
+
+async def publishing_agents(db: AsyncSession, query: Select[Agent]) -> list[Agent]:
+    """Execute an already-authorized publishing-agents `Select`."""
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 

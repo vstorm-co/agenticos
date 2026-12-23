@@ -8,12 +8,13 @@ from pydantic_ai.messages import ModelMessagesTypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.ephemeral_media import dump_messages
-from app.core.permissions import AuthContext
 from app.db.models.conversation import ToolCall
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
 from app.repositories import conversation_repo
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from tests.history_fixtures import stored_checkpoint as _checkpoint
 from tests.integration.test_conversation_fork import _messages, _source, _turn, _user
@@ -90,7 +91,17 @@ async def test_reads_and_real_forks_do_not_copy_a_shared_sources_hidden_tool_evi
         message_id=answer.id,
         organization_id=source.organization_id,
         user_id=owner_id,
-        ctx=AuthContext(user_id=owner_id, organization_id=source.organization_id, role="owner"),
+        ctx=Principal(
+            user_id=owner_id,
+            organization_id=source.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     )
     assert (fork.summary_messages is not None) is (scope == "private")
     assert (fork.summary_ordinal is not None) is (scope == "private")
@@ -164,7 +175,17 @@ async def test_a_room_checkpoint_cannot_be_replayed_or_forked_through_the_consol
         message_id=answer.id,
         organization_id=source.organization_id,
         user_id=owner_id,
-        ctx=AuthContext(user_id=owner_id, organization_id=source.organization_id, role="owner"),
+        ctx=Principal(
+            user_id=owner_id,
+            organization_id=source.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
     )
     assert (fork.summary_messages is not None) is private
     replayed = ModelMessagesTypeAdapter.dump_json(

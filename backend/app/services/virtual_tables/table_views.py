@@ -33,7 +33,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import field_details
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.db.models.table_view import TableView
 from app.db.models.virtual_table import VirtualTable
 from app.db.updates import writable
@@ -48,7 +48,7 @@ from app.schemas.table_view import (
     ViewVisibility,
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordSort
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.virtual_tables._base import Operations, _authorized
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
@@ -88,7 +88,7 @@ async def table_view_dependents(
     organization_id: UUID,
     table_id: UUID,
     column_ids: frozenset[UUID] | None,
-    caller: AuthContext,
+    caller: Principal,
 ) -> list[Dependent]:
     """Every saved view `caller` can both see and change that depends on one of `column_ids`.
 
@@ -126,7 +126,7 @@ async def table_view_dependents(
 register_dependency_checker(table_view_dependents)
 
 
-def _may_manage(ctx: AuthContext, view: TableView) -> bool:
+def _may_manage(ctx: Principal, view: TableView) -> bool:
     """Whether `ctx` is the one who may change or delete `view`: its owner, or a `tables:edit` `ALL` scope."""
     return (
         view.owner_user_id == ctx.subject_id
@@ -222,7 +222,7 @@ class TableViewOperations(Operations):
 
     async def list_views(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table_id: UUID,
         *,
         kind: ViewKind | None = None,
@@ -265,7 +265,7 @@ class TableViewOperations(Operations):
         )
 
     async def create_view(
-        self, ctx: AuthContext, table_id: UUID, data: TableViewCreate
+        self, ctx: Principal, table_id: UUID, data: TableViewCreate
     ) -> TableViewRead:
         """Save a view. Creating one is a table-edit action, not a per-view one."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
@@ -305,7 +305,7 @@ class TableViewOperations(Operations):
             ) from exc
         return self._to_read(ctx, view, await self._live_columns(table), edits_table=True)
 
-    async def get_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> TableViewRead:
+    async def get_view(self, ctx: Principal, table_id: UUID, view_id: UUID) -> TableViewRead:
         """One view, if the caller may see the table and either owns it or it is shared."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         view = await self._visible_view(ctx, table_id, view_id)
@@ -320,7 +320,7 @@ class TableViewOperations(Operations):
         )
 
     async def update_view(
-        self, ctx: AuthContext, table_id: UUID, view_id: UUID, data: TableViewUpdate
+        self, ctx: Principal, table_id: UUID, view_id: UUID, data: TableViewUpdate
     ) -> TableViewRead:
         """Rename, reconfigure or reshare a view.
 
@@ -405,7 +405,7 @@ class TableViewOperations(Operations):
             board_default=board_default,
         )
 
-    async def delete_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> None:
+    async def delete_view(self, ctx: Principal, table_id: UUID, view_id: UUID) -> None:
         """Delete a view. Refused (404) to anyone but its owner or a caller with `tables:edit` `ALL`.
 
         Needs only `tables:view` on the table, unlike changing one: an owner who lost
@@ -417,7 +417,7 @@ class TableViewOperations(Operations):
         await table_view_repo.delete(self.db, view=view)
 
     async def find_view(
-        self, ctx: AuthContext, view_id: UUID, *, deadline: ReadDeadline | None = None
+        self, ctx: Principal, view_id: UUID, *, deadline: ReadDeadline | None = None
     ) -> BoundView:
         """A view by id alone, if `ctx` may see its table and either owns it or it is shared.
 
@@ -465,7 +465,7 @@ class TableViewOperations(Operations):
             filters_dropped=len(stored.filters) > len(config.filters),
         )
 
-    async def _visible_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> TableView:
+    async def _visible_view(self, ctx: Principal, table_id: UUID, view_id: UUID) -> TableView:
         view = await table_view_repo.get(
             self.db, organization_id=ctx.organization_id, view_id=view_id
         )
@@ -476,7 +476,7 @@ class TableViewOperations(Operations):
         return view
 
     async def _changeable_view(
-        self, ctx: AuthContext, table: VirtualTable, view_id: UUID
+        self, ctx: Principal, table: VirtualTable, view_id: UUID
     ) -> tuple[TableView, bool | None]:
         """The view `ctx` may change or delete, and whether it is a task board's default.
 
@@ -499,7 +499,7 @@ class TableViewOperations(Operations):
             await self._ensure_manages_board(ctx, table)
         return view, board
 
-    async def _manageable_view(self, ctx: AuthContext, table_id: UUID, view_id: UUID) -> TableView:
+    async def _manageable_view(self, ctx: Principal, table_id: UUID, view_id: UUID) -> TableView:
         """A view the caller may change or delete - its owner, or a `tables:edit` `ALL` scope.
 
         A view the caller may only *see* (shared, someone else's) answers the same 404 a
@@ -522,19 +522,19 @@ class TableViewOperations(Operations):
         return view
 
     @staticmethod
-    def _visible_to(ctx: AuthContext, view: TableView) -> bool:
+    def _visible_to(ctx: Principal, view: TableView) -> bool:
         return view.visibility == "shared" or view.owner_user_id == ctx.subject_id
 
     async def _live_columns(self, table: VirtualTable) -> list[ColumnDef]:
         return [column for column in await self._columns(table) if not column.archived]
 
-    async def _edits_table(self, ctx: AuthContext, table: VirtualTable) -> bool:
+    async def _edits_table(self, ctx: Principal, table: VirtualTable) -> bool:
         """Whether the caller holds `tables:edit` on the table - what changing a view needs."""
         return await _authorized(self.db, ctx, table, Perm.TABLES_EDIT)
 
     @staticmethod
     def _to_read(
-        ctx: AuthContext,
+        ctx: Principal,
         view: TableView,
         live: list[ColumnDef],
         *,

@@ -1,5 +1,4 @@
 """A table trigger's filter evaluator, and the reads the end-to-end suite leaves (#1785).
-
 `holds` has to say of a record what the record query's SQL says of the same row,
 or a trigger and a filtered view disagree about which records match; each case
 here is one branch of `_predicate` in `app/repositories/virtual_table.py`.
@@ -12,9 +11,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.schemas.virtual_table import ColumnDef, ColumnTypeName, FilterOp, RecordFilter
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables.triggers import TableTriggerService, _checked_filters, holds
 
 pytestmark = pytest.mark.anyio
@@ -49,7 +49,7 @@ def _case(type_: ColumnTypeName, op: FilterOp, operand: Any, cell: Any) -> bool:
         ("integer", "gte", 90, 90, True),
         ("integer", "lt", 80, 90, False),
         ("integer", "lte", 90, 90, True),
-        ("number", "eq", 1.5, 1.50, True),
+        ("number", "eq", 1.5, 1.5, True),
         ("number", "in", [1, 2.5], 2.5, True),
         ("date", "lt", "2026-09-30", "2026-09-29", True),
         ("date", "gt", "2026-09-30", "2026-09-29", False),
@@ -70,7 +70,6 @@ async def test_the_admissions_page_counts_and_lists() -> None:
     result = MagicMock()
     result.scalars.return_value.all.return_value = [row]
     db = MagicMock(scalar=AsyncMock(return_value=3), execute=AsyncMock(return_value=result))
-
     assert await trigger_repo.list_admissions(db, trigger_id=uuid.uuid4(), skip=0, limit=10) == (
         [row],
         3,
@@ -78,7 +77,17 @@ async def test_the_admissions_page_counts_and_lists() -> None:
 
 
 async def test_the_service_reads_a_triggers_admissions_through_its_table() -> None:
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = TableTriggerService(MagicMock())
     trigger = MagicMock(id=uuid.uuid4())
     with (
@@ -89,7 +98,6 @@ async def test_the_service_reads_a_triggers_admissions_through_its_table() -> No
         ) as listed,
     ):
         page = await service.admissions(ctx, uuid.uuid4(), trigger.id, skip=5, limit=10)
-
     assert (page.items, page.total) == ([], 0)
     listed.assert_awaited_once_with(service.db, trigger_id=trigger.id, skip=5, limit=10)
 

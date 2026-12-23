@@ -75,7 +75,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext
 from app.repositories import virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
@@ -85,7 +84,7 @@ from app.services.access import can_read_workflow_task
 from app.services.authz import (
     Action,
     AuthorizationService,
-    PrincipalService,
+    Principal,
     TableTarget,
     WorkflowTarget,
 )
@@ -168,7 +167,7 @@ def graph_size_problems(graph: WorkflowGraph) -> Problems:
     return problems
 
 
-async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph) -> WorkflowGraph:
+async def validate_graph(db: AsyncSession, ctx: Principal, graph: WorkflowGraph) -> WorkflowGraph:
     """Check every publish-time rule and return the graph with derived scopes.
 
     Raises:
@@ -632,7 +631,7 @@ def _error_port_clash_problems(graph: WorkflowGraph, definitions: DefinitionMap)
 
 
 async def _resource_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph, definitions: DefinitionMap
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph, definitions: DefinitionMap
 ) -> Problems:
     """What each node's config names, checked against the graph's author.
 
@@ -661,7 +660,7 @@ async def _resource_problems(
 
 
 async def _table_binding_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph
 ) -> Problems:
     problems: Problems = []
     for field, ref in graph_table_refs(graph):
@@ -696,9 +695,7 @@ def graph_file_refs(graph: WorkflowGraph) -> Iterator[tuple[str, FileRef]]:
                 yield f"nodes.{node.id}.pinned_output", ref
 
 
-async def file_binding_problems(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
-) -> Problems:
+async def file_binding_problems(db: AsyncSession, ctx: Principal, graph: WorkflowGraph) -> Problems:
     """Whether each `FileRef` a binding names is a file its author may hand a run.
 
     A file belongs to its producing run. The author needs access to its workflow
@@ -731,7 +728,7 @@ async def file_binding_problems(
         if workflow is not None:
             workflow_ok = (
                 await AuthorizationService(db).authorize(
-                    PrincipalService.context_facts(ctx),
+                    ctx,
                     Action.WORKFLOWS_VIEW,
                     WorkflowTarget(workflow_id=workflow.id, row=workflow),
                 )
@@ -748,7 +745,7 @@ async def file_binding_problems(
 
 
 async def table_ref_problems(
-    db: AsyncSession, ctx: AuthContext, ref: TableIORef, *, field: str
+    db: AsyncSession, ctx: Principal, ref: TableIORef, *, field: str
 ) -> Problems:
     """Whether `ref` still names a table `ctx` can read, at a schema that fits it.
 
@@ -763,7 +760,7 @@ async def table_ref_problems(
     if table is not None:
         table_ok = (
             await AuthorizationService(db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.TABLES_VIEW,
                 TableTarget(table_id=table.id, row=table),
             )

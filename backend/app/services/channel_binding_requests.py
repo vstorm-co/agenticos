@@ -31,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import ROLE_PERMS, Perm
 from app.db.models.channel_binding_request import (
     BindingRequestKind,
     BindingRequestStatus,
@@ -53,6 +53,7 @@ from app.schemas.channel_binding_request import ChannelBindingRequestRead
 from app.services import rate_limit
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.notifications import NotificationService
 
 CHANNELS_MANAGE_ROLES: tuple[str, ...] = tuple(
@@ -74,7 +75,7 @@ async def _name_of(db: AsyncSession, user_id: UUID) -> str:
     return user.full_name or user.email
 
 
-async def _admit(ctx: AuthContext) -> None:
+async def _admit(ctx: Principal) -> None:
     """One request against the member's hourly allowance of requests."""
     decision = await rate_limit.consume_with_local_floor(
         surface="channel_binding_request",
@@ -107,7 +108,7 @@ def _not_found(what: str, **details: object) -> NotFoundError:
 
 async def file_request(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     bot_id: UUID,
     agent_id: UUID,
@@ -253,7 +254,7 @@ class ChannelBindingRequestService:
         self.db = db
 
     @staticmethod
-    def _require_manager(ctx: AuthContext) -> None:
+    def _require_manager(ctx: Principal) -> None:
         if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             raise AuthorizationError(
                 message="Only someone who manages channels can decide this request.",
@@ -287,7 +288,7 @@ class ChannelBindingRequestService:
         return (await self._reads([request]))[0]
 
     async def list_pending(
-        self, ctx: AuthContext, skip: int, limit: int
+        self, ctx: Principal, skip: int, limit: int
     ) -> tuple[list[ChannelBindingRequestRead], int]:
         """The organization's pending requests, newest first, with the total.
 
@@ -301,7 +302,7 @@ class ChannelBindingRequestService:
         return await self._reads(pending), total
 
     async def list_for_agent(
-        self, ctx: AuthContext, agent_id: UUID
+        self, ctx: Principal, agent_id: UUID
     ) -> list[ChannelBindingRequestRead]:
         """The pending requests that name an agent the caller may see: all of them for a
         holder of `channels:manage`, the caller's own for anyone else.
@@ -320,7 +321,7 @@ class ChannelBindingRequestService:
         )
         return await self._reads(pending)
 
-    async def approve(self, ctx: AuthContext, request_id: UUID) -> ChannelBindingRequestRead:
+    async def approve(self, ctx: Principal, request_id: UUID) -> ChannelBindingRequestRead:
         """Apply what a pending request asks, as the approver, and tell the requester.
 
         Raises:
@@ -340,7 +341,7 @@ class ChannelBindingRequestService:
         # the request is locked and was checked pending, so settling it ends it approved.
         return await self._reads_one(await self._decide(ctx, bot, request, approved=True))
 
-    async def decline(self, ctx: AuthContext, request_id: UUID) -> ChannelBindingRequestRead:
+    async def decline(self, ctx: Principal, request_id: UUID) -> ChannelBindingRequestRead:
         """Decline a pending request. Nothing is applied.
 
         Raises:
@@ -352,7 +353,7 @@ class ChannelBindingRequestService:
         return await self._reads_one(await self._decide(ctx, bot, request, approved=False))
 
     async def _pending(
-        self, ctx: AuthContext, request_id: UUID
+        self, ctx: Principal, request_id: UUID
     ) -> tuple[ChannelBot, ChannelBindingRequest]:
         """The bot and one of its requests, still pending, for a caller who may decide it.
 
@@ -422,7 +423,7 @@ class ChannelBindingRequestService:
             details={"request_id": request.id},
         )
 
-    async def _apply(self, ctx: AuthContext, request: ChannelBindingRequest) -> None:
+    async def _apply(self, ctx: Principal, request: ChannelBindingRequest) -> None:
         """Do what the request asks, as the approver, through the service that owns
         bindings and its checks."""
         # Imported here: the exposure service files requests through this module.
@@ -452,7 +453,7 @@ class ChannelBindingRequestService:
 
     async def _decide(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         bot: ChannelBot,
         request: ChannelBindingRequest,
         *,

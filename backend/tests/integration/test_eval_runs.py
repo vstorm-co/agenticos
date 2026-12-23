@@ -43,7 +43,7 @@ from app.core.exceptions import (
     NothingToScoreError,
     PaymentRequiredError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.api_key import ApiKey
@@ -88,6 +88,8 @@ from app.services.agent_registry import (
 )
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import KEY_GONE, ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
@@ -119,7 +121,7 @@ async def _user(db: AsyncSession) -> User:
     return user
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = await _user(db)
     org = Organization(
         id=uuid.uuid4(),
@@ -133,10 +135,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         OrganizationMember(id=uuid.uuid4(), organization_id=org.id, user_id=user.id, role="owner")
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _member(db: AsyncSession, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
+async def _member(db: AsyncSession, ctx: Principal, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(
@@ -144,10 +156,20 @@ async def _member(db: AsyncSession, ctx: AuthContext, role: OrgRoleName) -> Auth
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=ctx.organization_id, role=role.value)
+    return Principal(
+        user_id=user.id,
+        organization_id=ctx.organization_id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _agent(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, dict[int, AgentVersion]]:
+async def _agent(db: AsyncSession, ctx: Principal) -> tuple[Agent, dict[int, AgentVersion]]:
     """An agent published twice - v6 and v7 - visible to the organization."""
     agent = Agent(
         id=uuid.uuid4(),
@@ -177,7 +199,7 @@ async def _agent(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, dict[int, A
     return agent, versions
 
 
-async def _dataset(db: AsyncSession, ctx: AuthContext, *, cases: int) -> Dataset:
+async def _dataset(db: AsyncSession, ctx: Principal, *, cases: int) -> Dataset:
     service = DatasetService(db)
     dataset = await service.create(ctx, DatasetCreate(name=f"refunds-{uuid.uuid4().hex[:6]}"))
     for index in range(cases):
@@ -195,7 +217,7 @@ async def _dataset(db: AsyncSession, ctx: AuthContext, *, cases: int) -> Dataset
     return stored
 
 
-async def _profile(db: AsyncSession, ctx: AuthContext, label: str) -> ModelProfile:
+async def _profile(db: AsyncSession, ctx: Principal, label: str) -> ModelProfile:
     profile = ModelProfile(
         organization_id=ctx.organization_id, label=label, provider="openai", model=label
     )
@@ -247,7 +269,7 @@ class Model:
         self.error = error
         self.calls: list[dict[str, Any]] = []
 
-    async def execute(self, runner: AgentRunnerService, ctx: AuthContext, agent_id, prompt, **kw):
+    async def execute(self, runner: AgentRunnerService, ctx: Principal, agent_id, prompt, **kw):
         call = len(self.calls)
         self.calls.append({"prompt": prompt, "ctx": ctx, **kw})
         if self.before is not None:
@@ -362,7 +384,7 @@ def _environment():
         yield
 
 
-async def _run_to_end(db: AsyncSession, model: Model, run_id, ctx: AuthContext) -> None:
+async def _run_to_end(db: AsyncSession, model: Model, run_id, ctx: Principal) -> None:
     async def execute(runner, *args, **kwargs):
         return await model.execute(runner, *args, **kwargs)
 
@@ -545,7 +567,7 @@ async def test_a_case_that_runs_out_of_budget_stops_the_run(db) -> None:
 
 
 async def _quoted(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, request: EvalRunRequest
+    db: AsyncSession, ctx: Principal, agent: Agent, request: EvalRunRequest
 ) -> tuple[EvalRunRead, Decimal]:
     """A run started at the price its estimate asked a person to accept."""
     service = EvalRunService(db)
@@ -620,7 +642,7 @@ async def test_a_run_started_without_a_price_answers_every_case_whatever_they_co
     assert run is not None and run.quoted_usd is None
 
 
-async def _judged(db: AsyncSession, ctx: AuthContext, *, cases: int) -> Dataset:
+async def _judged(db: AsyncSession, ctx: Principal, *, cases: int) -> Dataset:
     await _assist(db, ctx, on=True)
     dataset = await _dataset(db, ctx, cases=cases)
     dataset.scoring = {
@@ -1936,7 +1958,7 @@ async def test_a_flip_against_a_baseline_in_the_same_run_reruns_both_sides(db) -
     assert mixed.invalid_reason_code == "judge_changed_mid_run"
 
 
-async def _with_checks(db: AsyncSession, ctx: AuthContext, cases: int) -> Dataset:
+async def _with_checks(db: AsyncSession, ctx: Principal, cases: int) -> Dataset:
     """Cases that fail on both sides on "receipt", so no case flips; their "30 days"
     checks are one family, and that family is what moves."""
     dataset = await _dataset(db, ctx, cases=cases)
@@ -1957,7 +1979,7 @@ async def _with_checks(db: AsyncSession, ctx: AuthContext, cases: int) -> Datase
 
 
 async def _run_paired(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, dataset: Dataset
+    db: AsyncSession, ctx: Principal, agent: Agent, dataset: Dataset
 ) -> tuple[EvalComparisonRead, Model]:
     service = EvalRunService(db)
     started = await service.start(
@@ -2237,7 +2259,7 @@ async def test_with_no_history_an_answer_with_tools_is_priced_as_several_request
     assert (arm.basis, arm.cost_per_case_usd) == ("fallback", Decimal("0.00108"))
 
 
-async def _assist(db: AsyncSession, ctx: AuthContext, *, on: bool) -> None:
+async def _assist(db: AsyncSession, ctx: Principal, *, on: bool) -> None:
     org = await db.get(Organization, ctx.organization_id)
     assert org is not None
     org.ai_assistance_enabled = on
@@ -2730,7 +2752,7 @@ async def test_a_finished_run_keeps_its_verdict_until_a_person_decides_a_score(d
 
 
 async def _skill_check_stage(
-    db: AsyncSession, ctx: AuthContext, agent: Agent
+    db: AsyncSession, ctx: Principal, agent: Agent
 ) -> tuple[SkillCheck, ProposalCheckRecord]:
     """A running skill check of `agent`, and the record its stage's eval run carries."""
     skill = await _a_skill(db, ctx)
@@ -2758,7 +2780,7 @@ async def _skill_check_stage(
 
 
 async def _checked_run(
-    db: AsyncSession, ctx: AuthContext, agent: Agent | None = None, dataset: Dataset | None = None
+    db: AsyncSession, ctx: Principal, agent: Agent | None = None, dataset: Dataset | None = None
 ):
     """v7 asked a dataset as a skill check's stage, beside v6 in the same run, breaking a
     question v6 answers."""
@@ -3136,8 +3158,16 @@ async def test_a_datasets_runs_are_read_over_the_agents_and_dataset_the_reader_m
             )
         )
         await db.flush()
-        analyst = AuthContext(
-            user_id=user.id, organization_id=owner.organization_id, role="analyst"
+        analyst = Principal(
+            user_id=user.id,
+            organization_id=owner.organization_id,
+            active_member_role="analyst",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         # The dataset is its owner's alone until it is shared.
         with pytest.raises(NotFoundError):
@@ -4410,7 +4440,7 @@ async def test_who_may_publish_an_agent_is_read_per_agent_not_off_the_role(db) -
     assert await registry.may_edit(member, own) is True
 
 
-async def _key(db: AsyncSession, ctx: AuthContext, *scopes: Perm) -> uuid.UUID:
+async def _key(db: AsyncSession, ctx: Principal, *scopes: Perm) -> uuid.UUID:
     created = await ApiKeyService(db).create(ctx, ApiKeyCreate(name="ci", scopes=list(scopes)))
     return created.id
 
@@ -4442,7 +4472,7 @@ class TestAnEvalStartedWithAnApiKey:
         )
         return ctx, key_id, started
 
-    async def _worked(self, db: AsyncSession, ctx: AuthContext, run_id: uuid.UUID) -> EvalRun:
+    async def _worked(self, db: AsyncSession, ctx: Principal, run_id: uuid.UUID) -> EvalRun:
         await EvalRunWorker(
             run_id, ctx.organization_id, sessions=_sessions(db), sleep=AsyncMock()
         ).run()

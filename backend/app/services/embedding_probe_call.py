@@ -12,22 +12,22 @@ from app.agents.capabilities.budget import (
     record_ambient_cost,
 )
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.session import get_independent_db_context
 from app.repositories import ingestion_spend_repo, organization_repo
 from app.services.api_key import ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.embedding_resolution import TargetIdentity
 from app.services.rag.embeddings import EmbeddingProbeError, embedding_price_is_known
 from app.services.spend import assert_organization_within_budget
 
-AuthorizeProbe = Callable[[AsyncSession, AuthContext], Awaitable[None]]
+AuthorizeProbe = Callable[[AsyncSession, Principal], Awaitable[None]]
 ProbeRequest = Callable[[], Awaitable[list[float]]]
 CALL_SETTLEMENT_SECONDS = 35
 RECEIPT_SECONDS = 10
 
 
-async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> AuthContext:
+async def current_probe_context(db: AsyncSession, admitted: Principal) -> Principal:
     """Refresh the issuer without widening the credential admitted to this request."""
     if admitted.user_id is None or admitted.subject_is_publisher_fallback:
         raise AuthorizationError(
@@ -50,28 +50,31 @@ async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> Auth
         )
         return replace(
             admitted,
-            role=current.role,
-            is_app_admin=admitted.is_app_admin and current.is_app_admin,
+            active_member_role=current.active_member_role,
+            account_is_app_admin=admitted.account_is_app_admin and current.account_is_app_admin,
             key_scopes=scopes,
             key_internal=admitted.key_internal or current.key_internal,
         )
     # Live HTTP Test: always refresh as a request member. Deferred would set
     # execution=job and strip app-admin bypass for an in-progress probe.
-    current = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=admitted.organization_id, user_id=admitted.user_id
     )
+    current = principal
     if current is None:
         raise AuthorizationError(
             message="Your organization membership is no longer active", details={}
         )
     return replace(
-        admitted, role=current.role, is_app_admin=admitted.is_app_admin and current.is_app_admin
+        admitted,
+        active_member_role=current.active_member_role,
+        account_is_app_admin=admitted.account_is_app_admin and current.account_is_app_admin,
     )
 
 
 async def run_probe_call(
     *,
-    actor: AuthContext,
+    actor: Principal,
     identity: TargetIdentity,
     model: str,
     authorize: AuthorizeProbe,

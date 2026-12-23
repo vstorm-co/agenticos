@@ -9,9 +9,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.channel_binding_request import BindingDeferred, ChannelBindingRequestRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -54,8 +56,16 @@ async def _call(
     exposures.update.return_value = BindingDeferred(request_id=request.id, waiting_for=None)
     app.dependency_overrides[deps.get_channel_binding_request_service] = lambda: requests
     app.dependency_overrides[deps.get_agent_exposure_service] = lambda: exposures
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:
@@ -174,8 +184,16 @@ async def test_a_created_binding_answers_201() -> None:
     exposures.create.return_value = MagicMock()
     exposures.list_for_agent.return_value = [read]
     app.dependency_overrides[deps.get_agent_exposure_service] = lambda: exposures
-    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER
+    app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as http:

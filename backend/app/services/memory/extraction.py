@@ -379,9 +379,10 @@ async def extract(
     personal = audience is None or audience.room_key is None
     if binding is None or (personal and not _allows_personal(binding)):
         return 0
-    ctx = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=organization_id, user_id=run.user_id
     )
+    ctx = principal
     if ctx is None or await _erased_since(db, run) or (personal and await _read_by_others(db, run)):
         return 0
     # The maintenance run is dated from before the transcript is read, so an erasure

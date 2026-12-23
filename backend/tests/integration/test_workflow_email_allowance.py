@@ -8,7 +8,8 @@ import pytest
 
 from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows.nodes.email_send import _handler as email_node
 from app.workflows.nodes.email_send._handler import _reserve_deliveries
 
@@ -35,8 +36,20 @@ async def counters(monkeypatch) -> AsyncGenerator[RedisClient]:
         await client.close()
 
 
-def _member() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+def _member() -> Principal:
+    return Principal(
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=uuid4(),
+        organization_id=uuid4(),
+    )
 
 
 @pytest.mark.security

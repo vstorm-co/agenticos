@@ -1,3 +1,5 @@
+from app.services.authz import Principal
+
 """Requests to bind an agent to a public line, on real rows (#2076).
 
 A Builder who may publish an agent cannot decide who answers customers of a bot that
@@ -29,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_exposure import AgentExposure
 from app.db.models.audit_log import AppAdminAuditLog
@@ -78,14 +80,14 @@ class World:
 
     db: AsyncSession
     tenant: Tenant
-    admin: AuthContext
-    builder: AuthContext
-    other_builder: AuthContext
+    admin: Principal
+    builder: Principal
+    other_builder: Principal
     bot: ChannelBot
     agent: Agent
 
     @property
-    def owner(self) -> AuthContext:
+    def owner(self) -> Principal:
         return self.tenant.ctx
 
     @property
@@ -94,7 +96,7 @@ class World:
 
     async def file(
         self,
-        who: AuthContext | None = None,
+        who: Principal | None = None,
         *,
         kind: BindingRequestKind = BindingRequestKind.BIND,
         exposure_id: uuid.UUID | None = None,
@@ -615,7 +617,7 @@ class TestApprovingAtOnce:
                 await asyncio.sleep(0.3)
             return found
 
-        async def approve(who: AuthContext):
+        async def approve(who: Principal):
             async with factory() as session:
                 try:
                     settled = await ChannelBindingRequestService(session).approve(who, request.id)

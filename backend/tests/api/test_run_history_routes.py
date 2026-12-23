@@ -23,11 +23,12 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_run import AgentRun
 from app.main import app
 from app.schemas.agent_run import RunOriginRead, RunSkillUseRead
 from app.schemas.eval_run import EvalCaseLinkRead
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -40,8 +41,16 @@ _SKILL_ID = uuid4()
 
 @asynccontextmanager
 async def _client(service: MagicMock) -> AsyncIterator[AsyncClient]:
-    context = AuthContext(
-        user_id=uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER.value
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER.value,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_agent_runner_service] = lambda: service

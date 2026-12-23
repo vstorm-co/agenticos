@@ -12,18 +12,19 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm, Scope
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.skill_proposal import SkillProposal
 from app.schemas.resource_usage import ProposalDecision
+from app.services.authz import Principal
 from app.services.skill_proposal import SkillProposalService
 from tests.integration.test_authoring import _member, _owner
 
 pytestmark = pytest.mark.anyio
 
 
-async def _skill_with_change(db: AsyncSession, owner: AuthContext, name: str) -> SkillProposal:
+async def _skill_with_change(db: AsyncSession, owner: Principal, name: str) -> SkillProposal:
     skill = Skill(
         organization_id=owner.organization_id,
         owner_user_id=owner.user_id,

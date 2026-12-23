@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import ArtifactMediaType
@@ -38,6 +37,7 @@ from app.services.artifact_actions import (
     NO_PERSON,
     clean_label,
 )
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from tests.integration.virtual_table_support import make_org, make_user
 
@@ -58,8 +58,8 @@ def storage(tmp_path: Path) -> Iterator[LocalFileStorage]:
 class _World:
     db: AsyncSession
     org: Organization
-    boss: AuthContext
-    olga: AuthContext
+    boss: Principal
+    olga: Principal
     agent: Agent
     workflows: list[Workflow] = field(default_factory=list)
     page_id: uuid.UUID | None = None
@@ -117,10 +117,10 @@ class _World:
         *,
         actions: list[ActionRequest] | None = None,
         allowed: tuple[Workflow, ...] | None = None,
-        by: AuthContext | str | None = "olga",
+        by: Principal | str | None = "olga",
     ) -> artifacts.PublishedArtifact:
         person = self.olga if by == "olga" else by
-        assert person is None or isinstance(person, AuthContext)
+        assert person is None or isinstance(person, Principal)
         published = await artifacts.publish_with(
             self.db,
             organization_id=self.org.id,
@@ -155,11 +155,31 @@ def _ask(workflow: Workflow | str, label: str | None = None) -> ActionRequest:
 async def _world(db: AsyncSession) -> _World:
     boss_user = await make_user(db)
     org = await make_org(db, owner=boss_user)
-    boss = AuthContext(user_id=boss_user.id, organization_id=org.id, role="owner")
+    boss = Principal(
+        user_id=boss_user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     olga_user = await make_user(db)
     db.add(OrganizationMember(organization_id=org.id, user_id=olga_user.id, role="member"))
     await db.flush()
-    olga = AuthContext(user_id=olga_user.id, organization_id=org.id, role="member")
+    olga = Principal(
+        user_id=olga_user.id,
+        organization_id=org.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     agent = Agent(
         organization_id=org.id,
         name="Reporter",

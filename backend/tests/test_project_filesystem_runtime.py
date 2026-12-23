@@ -11,7 +11,6 @@ import pytest
 
 from app.agents.audience import RunAudience
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, ExternalServiceError
-from app.core.permissions import AuthContext
 from app.schemas.project_filesystem import FsFailure, FsSuccess
 from app.schemas.project_filesystem_authority import (
     ProjectFilesystemAuthority,
@@ -19,13 +18,25 @@ from app.schemas.project_filesystem_authority import (
 )
 from app.services import project_filesystem_runtime as module
 from app.services import run_project_workspace
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
 def runtime(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     authority = ProjectFilesystemAuthority(
         actor=ctx,
         audience=RunAudience(user_id=ctx.user_id),

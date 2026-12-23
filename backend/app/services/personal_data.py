@@ -305,9 +305,10 @@ class PersonalDataService:
 
         result: list[dict[str, JsonValue]] = []
         for row in await context_repo.for_user(self.db, user_id=user_id):
-            ctx = await PrincipalService(self.db).for_member(
+            principal = await PrincipalService(self.db).for_member(
                 organization_id=row.organization_id, user_id=user_id
             )
+            ctx = principal
             if ctx is None:
                 continue
             if row.source_key.startswith(("conversation:", "part:")):

@@ -39,7 +39,7 @@ from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.retention import (
     AUDIT,
     DEFAULT_AUDIT_FLOOR_DAYS,
@@ -59,6 +59,7 @@ from app.repositories import (
 from app.repositories import rag_document_picture as document_picture_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
 if TYPE_CHECKING:
@@ -192,7 +193,7 @@ class RetentionService:
         organization_id: UUID,
         *,
         requester_id: UUID,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> RetentionRead:
         """The requested, effective and allowed periods for one organization.
 
@@ -212,7 +213,7 @@ class RetentionService:
         data: RetentionUpdate,
         *,
         actor_user_id: UUID,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> RetentionRead:
         """Set what this organization asks to keep, within what the deployment allows.
 
@@ -446,7 +447,7 @@ class RetentionService:
                 self.db, organization_id=organization_id, storage_paths=paths
             )
             workspaces = SandboxWorkspaceService(self.db)
-            ctx = AuthContext.anonymous(organization_id)
+            ctx = Principal.anonymous(organization_id)
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
             return await retention_repo.delete_conversations(
@@ -469,7 +470,7 @@ class RetentionService:
             coding = await retention_repo.lock_expiring_coding_workspaces(self.db, **scope)
             if coding:
                 workspaces = SandboxWorkspaceService(self.db)
-                ctx = AuthContext.anonymous(organization_id)
+                ctx = Principal.anonymous(organization_id)
                 for row in coding:
                     await workspaces.discard_personal_coding(ctx, row)
             return len(coding) + await retention_repo.delete_workspaces(
@@ -591,7 +592,7 @@ class RetentionService:
         organization_id: UUID,
         requester_id: UUID,
         *,
-        authority: AuthContext | None = None,
+        authority: Principal | None = None,
     ) -> Organization:
         """The organization, if this member may see and set its settings.
 
@@ -608,7 +609,9 @@ class RetentionService:
             organization_id, requester_id
         )
         if authority is not None:
-            bag = replace(authority, role=membership.role, organization_id=organization_id)
+            bag = replace(
+                authority, active_member_role=membership.role, organization_id=organization_id
+            )
         else:
             bag = PrincipalService(self.db).for_membership_role(
                 user_id=requester_id,

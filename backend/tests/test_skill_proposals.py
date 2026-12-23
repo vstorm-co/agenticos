@@ -1,17 +1,12 @@
 """Deciding what an agent wrote to a skill.
-
 The refusals carry the feature.
-
 *A change is never applied by the agent that wrote it.* A skill is instructions
 every bound agent follows on every run, so an agent editing one directly would be
 an agent rewriting what another agent does inside a conversation nobody reviewed.
-
 *A decision is final.* Applying twice bumps a version against a body already
 stored; discarding something applied tells a reader it never landed.
-
 *Recording never breaks a run.* It happens in the same `finally` that records what
 the run cost, so a name taken since must not replace the run's own outcome.
-
 *One edit session is one proposal.* Three turns refining a checklist should leave
 a reviewer one decision, not three copies of it.
 """
@@ -30,7 +25,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillVersionSource
 from app.repositories import skill_proposal_repo, skill_repo, skill_version_repo
@@ -38,23 +33,32 @@ from app.schemas.resource_usage import ProposalDecision
 from app.services import proposal_reach
 from app.services import skill_proposal as skill_proposal_module
 from app.services import skill_proposal as skill_proposals
-from app.services.authz import Action, Decision
-from app.services.authz.types import Reason
+from app.services.authz import Action, Decision, Principal
+from app.services.authz.types import Credential, Execution, Reason
 from app.services.skill_check import SkillCheckService
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_versions import SkillVersionService
 from app.services.skill_workspace import SkillChange
 
 pytestmark = pytest.mark.anyio
-
 _DECISION = ProposalDecision(revision=1)
 _V3 = uuid.uuid4()
-"""The id of the version the skill is at in these tests, v3, and the proposals' base."""
+"The id of the version the skill is at in these tests, v3, and the proposals' base."
 _ROWS: dict[uuid.UUID, MagicMock] = {}
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _proposal(**overrides: object) -> MagicMock:
@@ -90,15 +94,13 @@ def _change(**overrides: object) -> SkillChange:
         "content": "Ask for the receipt.",
         "resources": {},
     }
-    return SkillChange(**{**fields, **overrides})  # type: ignore[arg-type]
+    return SkillChange(**{**fields, **overrides})
 
 
 def _service(monkeypatch) -> SkillProposalService:
     """A service whose skill writes succeed, so the tests are about the decision."""
     db = MagicMock()
     db.flush = AsyncMock()
-    # `record_audit` reads the chain head and takes the per-org lock, both via
-    # `execute`; the mock must await and answer the head read with an empty chain.
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     service = SkillProposalService(db)
@@ -115,7 +117,6 @@ def _service(monkeypatch) -> SkillProposalService:
     monkeypatch.setattr(skill_repo, "lock", AsyncMock())
     monkeypatch.setattr(skill_proposal_repo, "decide_if", AsyncMock(side_effect=_decided))
     monkeypatch.setattr(skill_version_repo, "get_versions", AsyncMock(return_value={}))
-    # Who may decide a proposal is the integration tests' question; here everybody may.
     monkeypatch.setattr(skill_repo, "get", AsyncMock(return_value=MagicMock()))
     monkeypatch.setattr(skill_repo, "get_many", AsyncMock(return_value={}))
     monkeypatch.setattr(
@@ -124,9 +125,7 @@ def _service(monkeypatch) -> SkillProposalService:
         AsyncMock(return_value=Decision(Reason.ALLOWED)),
     )
     monkeypatch.setattr(
-        skill_proposal_module.AuthorizationService,
-        "accessible_ids",
-        AsyncMock(return_value=set()),
+        skill_proposal_module.AuthorizationService, "accessible_ids", AsyncMock(return_value=set())
     )
     monkeypatch.setattr(
         proposal_reach,
@@ -158,11 +157,9 @@ class TestRecordingWhatARunWrote:
         )
         created = AsyncMock(return_value=_proposal())
         monkeypatch.setattr(skill_proposal_repo, "create", created)
-
         recorded = await service.record(
             _ctx(), [_change()], agent_id=uuid.uuid4(), conversation_id=uuid.uuid4()
         )
-
         assert len(recorded) == 1
         assert created.call_args.kwargs["base_version"] == 3
         assert created.call_args.kwargs["base_version_id"] == _V3
@@ -185,9 +182,7 @@ class TestRecordingWhatARunWrote:
         )
         created = AsyncMock(return_value=_proposal())
         monkeypatch.setattr(skill_proposal_repo, "create", created)
-
         await service.record(_ctx(), [_change()], agent_id=uuid.uuid4(), conversation_id=None)
-
         assert created.call_args.kwargs["fork_id"] == fork_id
 
     async def test_a_change_from_a_fork_with_no_versions_yet_is_for_that_fork(self, monkeypatch):
@@ -205,7 +200,6 @@ class TestRecordingWhatARunWrote:
         )
         created = AsyncMock(return_value=_proposal())
         monkeypatch.setattr(skill_proposal_repo, "create", created)
-
         await service.record(
             _ctx(),
             [change],
@@ -213,7 +207,6 @@ class TestRecordingWhatARunWrote:
             conversation_id=None,
             forks={change.skill_id: fork_id},
         )
-
         assert created.call_args.kwargs["fork_id"] == fork_id
 
     async def test_a_second_turn_replaces_the_pending_proposal(self, monkeypatch):
@@ -228,11 +221,9 @@ class TestRecordingWhatARunWrote:
         monkeypatch.setattr(skill_proposal_repo, "replace_body", replaced)
         created = AsyncMock()
         monkeypatch.setattr(skill_proposal_repo, "create", created)
-
         await service.record(
             _ctx(), [_change(base_version=5)], agent_id=uuid.uuid4(), conversation_id=None
         )
-
         replaced.assert_awaited_once()
         assert replaced.call_args.kwargs["base_version"] == 5
         assert replaced.call_args.kwargs["base_version_id"] == _V3
@@ -243,19 +234,15 @@ class TestRecordingWhatARunWrote:
         rewriting it keeps its record; the turn becomes a proposal of its own."""
         service = _service(monkeypatch)
         monkeypatch.setattr(
-            skill_proposal_repo,
-            "get_pending_for_skill",
-            AsyncMock(side_effect=[_proposal(), None]),
+            skill_proposal_repo, "get_pending_for_skill", AsyncMock(side_effect=[_proposal(), None])
         )
         monkeypatch.setattr(skill_proposal_repo, "replace_body", AsyncMock(return_value=None))
         fresh = _proposal()
         created = AsyncMock(return_value=fresh)
         monkeypatch.setattr(skill_proposal_repo, "create", created)
-
         recorded = await service.record(
             _ctx(), [_change()], agent_id=uuid.uuid4(), conversation_id=None
         )
-
         assert recorded == [fresh]
         created.assert_awaited_once()
 
@@ -263,7 +250,6 @@ class TestRecordingWhatARunWrote:
         """A run that changed nothing should be indistinguishable from one that
         has no skills, in the log as everywhere else."""
         service = _service(monkeypatch)
-
         assert await service.record(_ctx(), [], agent_id=uuid.uuid4(), conversation_id=None) == []
 
 
@@ -272,9 +258,7 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         decided = await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_awaited_once()
         assert decided.status == ProposalStatus.APPLIED.value
 
@@ -282,9 +266,7 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(skill_id=None)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.create.assert_awaited_once()
         service.skills.update.assert_not_called()
 
@@ -294,9 +276,7 @@ class TestApplying:
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         service.skills.get = AsyncMock(return_value=MagicMock(version=3, latest_version_id=_V3))
         monkeypatch.setattr(skill_repo, "lock", AsyncMock())
-
         decided = await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert decided.status == ProposalStatus.APPLIED.value
 
     async def test_a_proposal_for_an_older_version_refuses_to_overwrite(self, monkeypatch):
@@ -308,10 +288,8 @@ class TestApplying:
             return_value=MagicMock(version=4, latest_version_id=uuid.uuid4())
         )
         monkeypatch.setattr(skill_repo, "lock", AsyncMock())
-
         with pytest.raises(ConcurrentChangeError, match="changed since"):
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
         assert proposal.status == ProposalStatus.PENDING.value
 
@@ -329,10 +307,8 @@ class TestApplying:
             return skill
 
         monkeypatch.setattr(skill_repo, "lock", edited_meanwhile)
-
         with pytest.raises(ConcurrentChangeError, match="now v4"):
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
 
     async def test_a_change_without_a_version_refuses_once_the_skill_was_written_since(
@@ -345,10 +321,8 @@ class TestApplying:
         service.skills.get = AsyncMock(
             return_value=MagicMock(version=7, updated_at=datetime(2026, 10, 2, tzinfo=UTC))
         )
-
         with pytest.raises(ConcurrentChangeError, match="changed since"):
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
 
     async def test_a_change_without_a_version_applies_onto_a_skill_untouched_since(
@@ -360,9 +334,7 @@ class TestApplying:
         service.skills.get = AsyncMock(
             return_value=MagicMock(version=7, updated_at=datetime(2026, 9, 30, tzinfo=UTC))
         )
-
         decided = await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert decided.status == ProposalStatus.APPLIED.value
 
     async def test_a_proposal_from_before_versions_at_an_old_number_is_refused(self, monkeypatch):
@@ -372,10 +344,8 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(base_version=3, base_version_id=None)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         with pytest.raises(ConcurrentChangeError, match="changed since"):
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
 
     @pytest.mark.parametrize(
@@ -394,9 +364,7 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(authoring_request_id=request_id, source=recorded)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert service.skills.update.await_args.kwargs == {
             "source": source,
             "proposal_id": proposal.id,
@@ -407,9 +375,7 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(resources={"reconcile.py": "print(1)"})
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert service.skills.update.await_args.kwargs["source"] is None
         assert service.skills.put_resources.await_args.kwargs == {
             "source": SkillVersionSource.WORKSPACE,
@@ -438,9 +404,7 @@ class TestApplying:
         monkeypatch.setattr(skill_version_repo, "put_files", AsyncMock())
         record_fork = AsyncMock()
         monkeypatch.setattr(SkillVersionService, "record_fork", record_fork)
-
         await service.apply(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
         service.skills.put_resources.assert_not_called()
         written = record_fork.await_args.kwargs
@@ -457,10 +421,8 @@ class TestApplying:
         proposal = _proposal(fork_id=fork.id)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         monkeypatch.setattr(skill_version_repo, "get_fork", AsyncMock(return_value=fork))
-
         with pytest.raises(ConflictError, match="archived"):
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert proposal.status == ProposalStatus.PENDING.value
 
     async def test_the_resources_are_written_too(self, monkeypatch):
@@ -469,9 +431,7 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(resources={"reconcile.py": "print(1)"})
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         await service.apply(_ctx(), proposal.id, _DECISION)
-
         files = service.skills.put_resources.await_args.args[2]
         assert files == [("reconcile.py", b"print(1)")]
 
@@ -483,7 +443,6 @@ class TestApplying:
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         service.skills.update = AsyncMock(side_effect=RuntimeError("gone"))
-
         with pytest.raises(RuntimeError):
             await service.apply(_ctx(), proposal.id, _DECISION)
 
@@ -491,17 +450,14 @@ class TestApplying:
         service = _service(monkeypatch)
         proposal = _proposal(status=ProposalStatus.APPLIED.value)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         with pytest.raises(AlreadyExistsError) as refused:
             await service.apply(_ctx(), proposal.id, _DECISION)
-
         assert "already applied" in refused.value.message
 
     async def test_another_organizations_proposal_reads_as_missing(self, monkeypatch):
         """Not "forbidden": a probeable id is how a tenant boundary gets mapped."""
         service = _service(monkeypatch)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=None))
-
         with pytest.raises(NotFoundError):
             await service.apply(_ctx(), uuid.uuid4(), _DECISION)
 
@@ -514,9 +470,7 @@ class TestDiscarding:
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         monkeypatch.setattr(SkillCheckService, "stop_for_proposal", AsyncMock())
-
         decided = await service.discard(_ctx(), proposal.id, _DECISION)
-
         assert decided.status == ProposalStatus.DISCARDED.value
         service.skills.update.assert_not_called()
 
@@ -524,7 +478,6 @@ class TestDiscarding:
         service = _service(monkeypatch)
         proposal = _proposal(status=ProposalStatus.DISCARDED.value)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         with pytest.raises(AlreadyExistsError):
             await service.discard(_ctx(), proposal.id, _DECISION)
 
@@ -534,9 +487,7 @@ class TestDiscarding:
         service = _service(monkeypatch)
         proposal = _proposal(skill_id=None)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         decided = await service.discard(_ctx(), proposal.id, _DECISION)
-
         assert decided.status == ProposalStatus.DISCARDED.value
 
 
@@ -546,14 +497,10 @@ class TestListing:
         listed = AsyncMock(return_value=[])
         monkeypatch.setattr(skill_proposal_repo, "list_for_organization", listed)
         monkeypatch.setattr(
-            skill_proposals.AuthorizationService,
-            "accessible_ids",
-            AsyncMock(return_value=set()),
+            skill_proposals.AuthorizationService, "accessible_ids", AsyncMock(return_value=set())
         )
         ctx = _ctx()
-
         await service.list_proposals(ctx, status="pending")
-
         assert listed.await_args.kwargs == {
             "organization_id": ctx.organization_id,
             "status": "pending",
@@ -565,7 +512,6 @@ class TestListing:
         got = AsyncMock(return_value=proposal)
         monkeypatch.setattr(skill_proposal_repo, "get", got)
         ctx = _ctx()
-
         assert await service.get(ctx, proposal.id) is proposal
         assert got.await_args.kwargs["organization_id"] == ctx.organization_id
 
@@ -595,15 +541,21 @@ class TestReading:
         monkeypatch.setattr(
             skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
         )
-        member = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER.value
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
-
         with pytest.raises(AuthorizationError, match="runs:view"):
             await service.read(member, proposal.id)
         assert await service.list_read(member) == []
         shown = await service.list_read(_ctx())
-
         assert shown[0].evidence == [{"run_id": "run-1", "quote": "Thirty days"}]
 
     @pytest.mark.parametrize("has_request", [True, False])
@@ -619,8 +571,16 @@ class TestReading:
         monkeypatch.setattr(
             skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
         )
-        member = AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER.value
+        member = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         with pytest.raises(AuthorizationError, match="runs:view"):
             await service.read(member, proposal.id)
@@ -638,11 +598,9 @@ class TestRevision:
         service = _service(monkeypatch)
         proposal = _proposal(revision=3)
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
         for decide in (service.apply, service.discard):
             with pytest.raises(ConcurrentChangeError, match="changed since you opened it"):
                 await decide(_ctx(), proposal.id, ProposalDecision(revision=2))
-
         service.skills.update.assert_not_called()
         assert proposal.status == ProposalStatus.PENDING.value
 
@@ -651,19 +609,17 @@ class TestRevision:
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         monkeypatch.setattr(skill_proposal_repo, "decide_if", AsyncMock(return_value=None))
-
         with pytest.raises(ConcurrentChangeError, match="Review the new version"):
             await service.apply(_ctx(), proposal.id, _DECISION)
         with pytest.raises(ConcurrentChangeError, match="Review the new version"):
             await service.discard(_ctx(), proposal.id, _DECISION)
-
         service.skills.update.assert_not_called()
 
     async def test_only_proposals_the_caller_may_decide_are_listed(self, monkeypatch):
         """A proposal for a skill the caller may not edit is somebody else's decision,
         and its body somebody else's draft (#2422); a new skill's is anyone's here."""
         service = _service(monkeypatch)
-        mine, theirs, new = _proposal(), _proposal(), _proposal(skill_id=None)
+        mine, theirs, new = (_proposal(), _proposal(), _proposal(skill_id=None))
         monkeypatch.setattr(
             skill_proposal_repo,
             "list_for_organization",
@@ -675,10 +631,8 @@ class TestRevision:
         editable = AsyncMock(return_value={mine.skill_id})
         monkeypatch.setattr(skill_proposals.AuthorizationService, "accessible_ids", editable)
         ctx = _ctx()
-
         assert await service.list_proposals(ctx) == [mine, new]
         assert sorted(got_many.await_args.args[1]) == sorted(skills)
-        # accessible_ids(principal, action, resources) — AsyncMock is unbound.
         assert list(editable.await_args.args[2]) == list(skills.values())
         assert editable.await_args.args[1] is Action.SKILLS_EDIT
 
@@ -692,7 +646,6 @@ class TestRevision:
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         resolve = AsyncMock(return_value=Decision(Reason.NOT_ADMITTED))
         monkeypatch.setattr(skill_proposals.AuthorizationService, "authorize", resolve)
-
         with pytest.raises(NotFoundError) as refused:
             if action == "get":
                 await service.get(_ctx(), proposal.id)
@@ -701,7 +654,6 @@ class TestRevision:
             else:
                 await service.discard(_ctx(), proposal.id, _DECISION)
         assert refused.value.details == {"proposal_id": str(proposal.id)}
-
         assert resolve.await_args.args[1] is Action.SKILLS_EDIT
         service.skills.update.assert_not_called()
 
@@ -710,6 +662,5 @@ class TestRevision:
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
         monkeypatch.setattr(skill_repo, "get", AsyncMock(return_value=None))
-
         with pytest.raises(NotFoundError):
             await service.get(_ctx(), proposal.id)

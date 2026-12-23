@@ -10,15 +10,16 @@ from sqlalchemy import select
 
 from app.core import background
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.vector_tables import VectorScope
 from app.repositories import knowledge_base_repo
 from app.repositories.rag_document import CollectionCounts, CollectionScope, DeletedDocuments
 from app.schemas.knowledge_base import KnowledgeBaseCreate, KnowledgeBaseUpdate
-from app.services.authz import Action
+from app.services.authz import Action, Principal
 from app.services.authz.engine import AuthorizationService
+from app.services.authz.types import Credential, Execution
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.ingestion_config import deployment_defaults
@@ -97,12 +98,17 @@ def _ctx(
     user_id: uuid.UUID | None = None,
     role: str = OrgRoleName.OWNER.value,
     app_admin: bool = False,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=organization_id or uuid.uuid4(),
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -128,7 +134,7 @@ def _service_connection(
     return row
 
 
-def _probe_token_for(ctx: AuthContext, row: MagicMock | None, *, model: str, dim: int) -> str:
+def _probe_token_for(ctx: Principal, row: MagicMock | None, *, model: str, dim: int) -> str:
     """The proof a passing test of this keyless connection and model would have left."""
     identity = TargetIdentity(
         provider="openai_compatible",

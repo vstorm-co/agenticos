@@ -11,7 +11,6 @@ from pydantic import SecretStr
 
 from app.agents.audience import RunAudience
 from app.core.exceptions import AlreadyExistsError, AuthenticationError, AuthorizationError
-from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.agent_run import AgentRun
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
@@ -21,6 +20,8 @@ from app.schemas.project_filesystem_authority import (
     ProjectFilesystemLeaseRead,
 )
 from app.services import project_filesystem_bindings as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project_filesystem_bindings import ProjectFilesystemBindingService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -29,7 +30,7 @@ TOKEN = "synthetic-workspace-binding-token"
 
 @dataclass
 class MountRows:
-    actor: AuthContext
+    actor: Principal
     authority: ProjectFilesystemAuthority
     binding: ProjectFilesystemBinding
     connection: SandboxConnection
@@ -39,7 +40,17 @@ class MountRows:
 
 def mount_rows() -> MountRows:
     now = datetime.now(UTC)
-    actor = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    actor = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     conversation_id, project_id = uuid4(), uuid4()
     authority = ProjectFilesystemAuthority(
         actor=actor,

@@ -10,16 +10,16 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.repositories import agent_repo, conversation_repo, primary_conversation_repo
-from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz import Action, AgentTarget, AuthorizationService
+from app.services.authz.types import Principal
 
 
 class PrimaryConversationService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def open(self, ctx: AuthContext, agent_id: UUID) -> UUID:
+    async def open(self, ctx: Principal, agent_id: UUID) -> UUID:
         """The caller's conversation with this agent, created on first use.
 
         Raises:
@@ -29,7 +29,7 @@ class PrimaryConversationService:
         if agent is None:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent_id})
         decision = await AuthorizationService(self.db).authorize(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_VIEW,
             AgentTarget(agent_id=agent.id, row=agent),
         )

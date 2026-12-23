@@ -10,12 +10,13 @@ from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_exposure import WorkflowExposure
 from app.schemas.workflow import WorkflowPublish
 from app.schemas.workflow_exposure import WebhookAdmitted, WebhookSkipped, WorkflowExposureUpdate
 from app.services import workflow_exposure as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_exposure import WorkflowExposureService
 from app.services.workflow_registry import WorkflowRegistryService
 from app.workflows.graph.errors import GraphValidationError
@@ -62,7 +63,17 @@ def source_api(monkeypatch):
 
 @pytest.fixture
 def publisher(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     workflow = Workflow(id=uuid4(), organization_id=ctx.organization_id, status="published")
     entry = _node("trigger.webhook", {"source_id": str(uuid4())})
     graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry,))
@@ -94,7 +105,7 @@ def publisher(monkeypatch):
     monkeypatch.setattr(
         module.workflow_exposure_repo, "get_for_workflow", AsyncMock(return_value=exposure)
     )
-    return ctx, workflow, version, exposure
+    return (ctx, workflow, version, exposure)
 
 
 def test_old_webhook_config_stays_dedicated_and_credentials_never_enter_config():
@@ -106,7 +117,7 @@ def test_old_webhook_config_stays_dedicated_and_credentials_never_enter_config()
 @pytest.mark.security
 @pytest.mark.parametrize("api_prefix", ["/api/v1", "/custom/v2"])
 async def test_publish_reuses_source_and_returns_its_url_without_a_secret(
-    publisher: tuple[AuthContext, Workflow, WorkflowVersion, WorkflowExposure],
+    publisher: tuple[Principal, Workflow, WorkflowVersion, WorkflowExposure],
     source_api: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
     api_prefix: str,
@@ -119,8 +130,9 @@ async def test_publish_reuses_source_and_returns_its_url_without_a_secret(
     )
     assert secret is None
     assert read.source_id == exposure.source_id
-    assert read.webhook_url == (
-        f"{settings.PUBLIC_BASE_URL.rstrip('/')}{settings.API_V1_STR}/webhooks/{exposure.source_id}"
+    assert (
+        read.webhook_url
+        == f"{settings.PUBLIC_BASE_URL.rstrip('/')}{settings.API_V1_STR}/webhooks/{exposure.source_id}"
     )
     assert read.execution_principal_user_id == ctx.user_id
     assert read.workflow_version_id == version.id
@@ -256,7 +268,7 @@ async def test_queued_source_work_rechecks_its_target_before_admission(
     publisher, source_api, monkeypatch, changed
 ):
     ctx, _, _, exposure = publisher
-    organization_id, source_id = ctx.organization_id, exposure.source_id
+    organization_id, source_id = (ctx.organization_id, exposure.source_id)
     if changed == "tenant":
         organization_id = uuid4()
     elif changed == "source":
@@ -424,9 +436,7 @@ async def test_shared_response_validation_follows_the_selected_branch(publisher,
     manual = _node("trigger.manual")
     respond = _node("webhook.respond")
     graph = WorkflowGraph(
-        entry_node_id=manual.id,
-        nodes=(manual, source, respond),
-        edges=(_edge(manual, respond),),
+        entry_node_id=manual.id, nodes=(manual, source, respond), edges=(_edge(manual, respond),)
     )
     await validate_graph(MagicMock(), ctx, graph)
     reachable = graph.model_copy(update={"edges": (_edge(source, respond),)})

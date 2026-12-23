@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 """A chart the agent drew, delivered to a chat (#157).
 
 `create_chart` returns a spec and never a picture: the web chat renders it with
@@ -26,6 +28,22 @@ from app.services.channels.mentions import ChannelAgentRouter, drawn_chart
 from app.services.transcript import RecordedToolCall
 
 ROWS = [{"x": "Jan", "revenue": 120}, {"x": "Feb", "revenue": 150}, {"x": "Mar", "revenue": 90}]
+
+
+@pytest.fixture(autouse=True)
+def _rebuilt_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Principal rebuilds load the user row; unit tests mock the session."""
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=__import__("uuid").uuid4(),
+                is_active=True,
+                is_app_admin=False,
+                email="member@example.com",
+            )
+        ),
+    )
 
 
 def _spec(chart_type: str = "bar", **overrides) -> ChartSpec:
@@ -265,7 +283,7 @@ class TestTheReplyAChannelTurnBuilds:
             return "The diagram is ready.", MagicMock()
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -306,7 +324,7 @@ class TestTheReplyAChannelTurnBuilds:
     @pytest.mark.anyio
     async def test_a_mention_that_drew_a_chart_answers_with_the_picture(self):
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -334,7 +352,7 @@ class TestTheReplyAChannelTurnBuilds:
         """`answer_default` is the ordinary path on a direct-message bot, and it
         passes its own lists - a fix applied to `answer` alone leaves it out."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -378,7 +396,7 @@ class TestTheReplyAChannelTurnBuilds:
         membership = AsyncMock(return_value=MagicMock(role=OrgRoleName.MEMBER))
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,

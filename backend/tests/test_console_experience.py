@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
@@ -19,6 +19,7 @@ from app.schemas.console_experience import (
     resolve_chat_home,
 )
 from app.schemas.organization import OrganizationUpdate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.console_experience import ConsoleExperienceService
 from app.services.organization import OrganizationService
 
@@ -27,7 +28,7 @@ pytestmark = pytest.mark.anyio
 
 @dataclass
 class ExperienceFixture:
-    ctx: AuthContext
+    ctx: Principal
     member: OrganizationMember
     org: Organization
     deployment: DeploymentSettings
@@ -37,7 +38,17 @@ class ExperienceFixture:
 
 @pytest.fixture
 def experience(monkeypatch: pytest.MonkeyPatch) -> ExperienceFixture:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     member = OrganizationMember(
         user_id=ctx.subject_id, organization_id=ctx.organization_id, role="member"
     )
@@ -59,6 +70,7 @@ def experience(monkeypatch: pytest.MonkeyPatch) -> ExperienceFixture:
 def test_hierarchy_keeps_only_deployment_as_a_hard_ceiling(
     ceiling: bool | None, default: bool | None, personal: bool | None
 ) -> None:
+
     def choices(value: bool | None) -> ChatHomeOverrides:
         return ChatHomeOverrides(inbox=value, starters=value, greeting=value, feature_hints=value)
 
@@ -115,11 +127,17 @@ async def test_member_can_override_org_defaults_but_not_a_disabled_deployment_it
 async def test_no_subject_or_publisher_standin_cannot_read_personal_preferences(
     experience: ExperienceFixture, fallback: bool
 ) -> None:
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=experience.ctx.user_id if fallback else None,
         organization_id=experience.ctx.organization_id,
-        role="member",
+        active_member_role="member",
         subject_is_publisher_fallback=fallback,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     with pytest.raises(AuthorizationError):
         await experience.service.read(ctx)

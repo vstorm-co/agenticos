@@ -1,5 +1,4 @@
 """Which scorers a dataset's configuration turns on, without a database.
-
 The integration suite scores with every scorer on; these are the switches that
 leave one out.
 """
@@ -11,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.case_score import CaseScore
 from app.repositories import agent_repo
 from app.schemas.scoring import (
@@ -23,6 +22,8 @@ from app.schemas.scoring import (
     TrajectoryScorer,
 )
 from app.services import scoring
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.scorers import (
     JUDGE_PROMPT_VERSION,
     CaseView,
@@ -33,7 +34,6 @@ from app.services.scorers import (
 from app.services.scoring import Evaluation, ScoringService
 
 pytestmark = pytest.mark.anyio
-
 CASE = CaseView(
     input="Refund window?",
     history=[],
@@ -46,15 +46,24 @@ CASE = CaseView(
 ANSWER = ScoredAnswer(text="thirty days", calls=(ScoredCall(tool="search_kb", args={}),))
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_switched_off_scorers_leave_no_result() -> None:
     scoring = DatasetScoring(
         checks=ChecksScorer(enabled=False), trajectory=TrajectoryScorer(enabled=False)
     )
-
     assert await ScoringService(AsyncMock()).evaluate(_ctx(), CASE, ANSWER, scoring) == Evaluation(
         []
     )
@@ -62,7 +71,6 @@ async def test_switched_off_scorers_leave_no_result() -> None:
 
 async def test_a_case_with_no_expected_calls_has_no_trajectory_to_score() -> None:
     case = CaseView(**{**CASE.__dict__, "expected_tool_calls": [], "checks": []})
-
     assert await ScoringService(AsyncMock()).evaluate(
         _ctx(), case, ANSWER, DatasetScoring()
     ) == Evaluation([])
@@ -78,18 +86,16 @@ async def test_rule_based_checks_run_off_the_event_loop(monkeypatch) -> None:
 
     monkeypatch.setattr(scoring, "run_checks", recorded)
     case = CaseView(**{**CASE.__dict__, "expected_tool_calls": []})
-
     evaluation = await ScoringService(AsyncMock()).evaluate(_ctx(), case, ANSWER, DatasetScoring())
-
     assert [result.name for result in evaluation.results] == ["contains 'days'"]
     assert threads and threads[0] != threading.get_ident()
 
 
 def test_a_score_names_its_case_and_run() -> None:
-    case_id, run_id = uuid.uuid4(), uuid.uuid4()
-
-    assert repr(CaseScore(case_id=case_id, run_id=run_id, passed=True)) == (
-        f"<CaseScore(case={case_id}, run={run_id}, passed=True)>"
+    case_id, run_id = (uuid.uuid4(), uuid.uuid4())
+    assert (
+        repr(CaseScore(case_id=case_id, run_id=run_id, passed=True))
+        == f"<CaseScore(case={case_id}, run={run_id}, passed=True)>"
     )
 
 
@@ -113,9 +119,7 @@ class TestJudgePin:
                 "judge": self.SCORING.judge.model_copy(update={"model_profile_id": uuid.uuid4()})
             }
         )
-
         pin = await self._pin(MagicMock(agent_id=uuid.uuid4(), agent_version_id=None), scoring)
-
         assert (pin.model_profile_id, pin.agent_version_id, pin.spec_version) == (
             scoring.judge.model_profile_id,
             None,
@@ -126,9 +130,7 @@ class TestJudgePin:
     async def test_a_version_no_longer_readable_pins_only_its_id(self, monkeypatch) -> None:
         monkeypatch.setattr(agent_repo, "get_version", AsyncMock(return_value=None))
         version_id = uuid.uuid4()
-
         pin = await self._pin(MagicMock(agent_id=None, agent_version_id=version_id))
-
         assert (pin.model_profile_id, pin.agent_version_id, pin.spec_version) == (
             None,
             version_id,
@@ -142,14 +144,12 @@ async def test_a_long_run_is_scored_on_its_last_answer(monkeypatch) -> None:
     turns = [MagicMock(role="assistant", content=f"answer {n}") for n in range(150)]
 
     async def transcript(self, ctx, run_id, *, skip=0, limit=100):
-        return run, turns[skip : skip + limit], len(turns)
+        return (run, turns[skip : skip + limit], len(turns))
 
     monkeypatch.setattr(scoring.AgentRunnerService, "get_run_transcript", transcript)
     service = ScoringService(AsyncMock())
     monkeypatch.setattr(service, "_calls_of", AsyncMock(return_value=((), True)))
-
     answer = await service.answer_of(_ctx(), run.id)
-
     assert answer.text == "answer 149"
 
 
@@ -157,10 +157,17 @@ async def test_a_role_that_may_not_create_agents_cannot_create_a_judge() -> None
     """A dataset shared for editing does not make a Viewer someone who creates agents."""
     service = ScoringService(AsyncMock())
     service.datasets.get = AsyncMock(return_value=MagicMock(name="refunds"))
-    viewer = AuthContext(
-        user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.VIEWER
+    viewer = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.VIEWER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
-
     with pytest.raises(AuthorizationError):
         await service.create_judge(
             viewer, uuid.uuid4(), JudgeCreate(name="Refunds judge", instructions="Be strict.")
@@ -171,9 +178,7 @@ async def test_a_score_no_judge_graded_is_scored_again_without_asking_the_judge(
     service = ScoringService(AsyncMock())
     service.judge = MagicMock(require_runnable=AsyncMock())
     score = MagicMock(results=[{"scorer": "check", "status": "error"}])
-
     await service._judge_unchanged(_ctx(), score)
-
     service.judge.require_runnable.assert_not_awaited()
 
 
@@ -190,10 +195,8 @@ async def test_an_eval_runs_score_graded_from_another_prompt_is_not_graded_again
         eval_run_id=uuid.uuid4(),
         judge={"prompt_version": pinned},
     )
-
     with pytest.raises(BadRequestError, match="asked differently") as refused:
         await service._judge_unchanged(_ctx(), score)
-
     assert refused.value.details["prompt_version"] == pinned
 
 
@@ -209,7 +212,6 @@ async def test_an_eval_runs_score_its_judge_ran_on_without_a_pin_is_not_graded_a
         eval_run_id=uuid.uuid4(),
         judge=None,
     )
-
     with pytest.raises(BadRequestError, match="asked differently"):
         await service._judge_unchanged(_ctx(), score)
 
@@ -224,9 +226,7 @@ async def test_an_eval_runs_score_its_judge_never_ran_on_is_graded_again(monkeyp
         eval_run_id=uuid.uuid4(),
         judge=None,
     )
-
     await service._judge_unchanged(_ctx(), score)
-
     service.judge.require_runnable.assert_awaited_once()
 
 
@@ -261,7 +261,7 @@ async def test_a_refused_eval_verdict_does_not_write_or_invalidate_results(monke
     from app.schemas.scoring import CaseVerdict
 
     ctx = _ctx()
-    dataset_id, score_id = uuid.uuid4(), uuid.uuid4()
+    dataset_id, score_id = (uuid.uuid4(), uuid.uuid4())
     row = CaseScore(id=score_id, eval_run_id=uuid.uuid4(), human_passed=None)
     service = ScoringService(AsyncMock())
     service.datasets.get = AsyncMock()
@@ -276,10 +276,8 @@ async def test_a_refused_eval_verdict_does_not_write_or_invalidate_results(monke
         "consume_with_local_floor",
         AsyncMock(return_value=scoring.rate_limit.Decision(False, 17)),
     )
-
     with pytest.raises(RateLimitError) as refused:
         await service.set_verdict(ctx, dataset_id, score_id, CaseVerdict(passed=False))
-
     assert refused.value.details == {"retry_after_seconds": 17}
     assert row.human_passed is None
     write.assert_not_awaited()
@@ -327,9 +325,7 @@ async def test_a_code_mode_runs_calls_are_read_as_what_its_script_called(monkeyp
         "list_for_run",
         AsyncMock(return_value=[MagicMock(tool_call_id="c9__1", outcome="blocked")]),
     )
-
     calls, kept = await ScoringService(AsyncMock())._calls_of(_ctx(), uuid.uuid4())
-
     assert calls == (ScoredCall(tool="send_email", args={"to": "ada@example.com"}, blocked=True),)
     assert kept
 
@@ -361,9 +357,7 @@ async def test_an_eval_answer_graded_again_reads_a_scripts_calls_in_its_place(mo
     )
     monkeypatch.setattr(scoring.eval_run_repo, "case_of_score", AsyncMock(return_value=attempt))
     score = MagicMock(eval_run_id=uuid.uuid4(), id=uuid.uuid4())
-
     answer = await ScoringService(AsyncMock()).answer_for(_ctx(), score)
-
     assert answer.calls == (
         ScoredCall(tool="lookup", args={"q": 1}),
         ScoredCall(tool="send_email", args={}, blocked=True),

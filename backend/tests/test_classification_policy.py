@@ -7,19 +7,29 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthenticationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.user import User
 from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget, PrincipalService
-from app.services.authz.types import Credential, Execution, Reason
+from app.services.authz.types import Credential, Execution, Principal, Reason
 
 pytestmark = pytest.mark.anyio
 
 
-def _session() -> tuple[User, AuthContext]:
+def _session() -> tuple[User, Principal]:
     user = User(id=uuid4(), is_app_admin=True)
-    admitted = AuthContext(user_id=user.id, organization_id=uuid4(), role="viewer")
-    return user, admitted
+    admitted = Principal(
+        user_id=user.id,
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
+    return (user, admitted)
 
 
 @pytest.mark.parametrize(
@@ -62,7 +72,7 @@ async def test_job_cannot_authorize_submission_even_when_role_reaches_all_runs()
     user, admitted = _session()
     facts = PrincipalService.request_facts(
         user=user,
-        admitted=replace(admitted, role="owner"),
+        admitted=replace(admitted, active_member_role="owner"),
         deployment_admin_granted=False,
         impersonator_id=None,
     )
@@ -77,7 +87,7 @@ async def test_a_target_must_be_the_named_row_in_the_subjects_organization() -> 
     user, admitted = _session()
     principal = PrincipalService.request_facts(
         user=user,
-        admitted=replace(admitted, role="owner"),
+        admitted=replace(admitted, active_member_role="owner"),
         deployment_admin_granted=False,
         impersonator_id=None,
     )

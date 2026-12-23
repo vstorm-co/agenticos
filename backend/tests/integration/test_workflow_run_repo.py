@@ -40,6 +40,8 @@ from app.db.models.workflow_run import (
 from app.repositories import background_task_kind as kind_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_run import TaskWorkReader
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
 
@@ -1656,10 +1658,22 @@ class TestLoopScopes:
         )
         assert selected_total == 1 and [row.id for row in selected] == [first.id]
         from app.api.routes.v1.workflow_runs import list_workflow_run_nodes
-        from app.core.permissions import AuthContext
         from app.services.workflow_execution.facade import WorkflowExecutionService
 
-        ctx = AuthContext(user_id=org.created_by_user_id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=org.created_by_user_id,
+            organization_id=org.id,
+        )
         details = await list_workflow_run_nodes(
             run.id, WorkflowExecutionService(db), ctx, node_run_id=first.id, skip=0, limit=1
         )

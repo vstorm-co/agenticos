@@ -55,7 +55,6 @@ from app.core.config import settings
 from app.core.exceptions import AppException, AuthenticationError, AuthorizationError
 from app.core.field_errors import refused_field
 from app.core.hidden_text import Proposed, holds_refused
-from app.core.permissions import AuthContext
 from app.core.redaction import redact_secrets
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import RunStatus, RunSurface
@@ -98,6 +97,7 @@ from app.schemas.scoring import DatasetScoring, ScorerResult
 from app.services.agent_registry import Candidate, UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.eval_run import EvalRunService, scoring_hash, spec_hash
 from app.services.eval_run_worker import held_back
@@ -328,7 +328,7 @@ class _Question:
 
 @dataclass(frozen=True)
 class _Score:
-    ctx: AuthContext
+    ctx: Principal
     run_id: UUID
     agent_id: UUID
     iteration_id: UUID
@@ -346,7 +346,7 @@ class _Score:
 
 @dataclass(frozen=True)
 class _Propose:
-    ctx: AuthContext
+    ctx: Principal
     run_id: UUID
     iteration_id: UUID
     generation: int
@@ -707,13 +707,13 @@ class SearchSubject[
 
     @abstractmethod
     async def prepare(
-        self, db: AsyncSession, ctx: AuthContext, run: R, progress: SearchProgress
+        self, db: AsyncSession, ctx: Principal, run: R, progress: SearchProgress
     ) -> Answerer | None:
         """What answers a variant now, or `None` when what the session pinned has changed."""
 
     @abstractmethod
     async def may_go_on(
-        self, db: AsyncSession, ctx: AuthContext, run: R, progress: SearchProgress
+        self, db: AsyncSession, ctx: Principal, run: R, progress: SearchProgress
     ) -> bool:
         """Whether the actor still holds what the session's advance asks of them, before a
         unit reads the training questions or pays for a model call as them."""
@@ -864,12 +864,12 @@ class AgentInstructionsSubject(SearchSubject[ImprovementRun, ImprovementIteratio
         """An agent session's runs carry the session, so its spend already counts them."""
 
     async def may_go_on(
-        self, db: AsyncSession, ctx: AuthContext, run: ImprovementRun, progress: SearchProgress
+        self, db: AsyncSession, ctx: Principal, run: ImprovementRun, progress: SearchProgress
     ) -> bool:
         return await _may_go_on(db, ctx, run)
 
     async def prepare(
-        self, db: AsyncSession, ctx: AuthContext, run: ImprovementRun, progress: SearchProgress
+        self, db: AsyncSession, ctx: Principal, run: ImprovementRun, progress: SearchProgress
     ) -> Answerer | None:
         agent = await agent_repo.get(db, run.agent_id, organization_id=self.organization_id)
         if agent is None or not await _pinned(db, run, agent):
@@ -956,13 +956,14 @@ class SearchLoop[
                 return None
             run, attempt, progress = found
             try:
-                ctx = await PrincipalService(db).for_job(
+                principal = await PrincipalService(db).for_job(
                     organization_id=self.organization_id,
                     user_id=run.actor_user_id or run.created_by_user_id,
                     api_key_id=run.actor_api_key_id
                     if run.actor_user_id is not None
                     else run.created_by_api_key_id,
                 )
+                ctx = principal
             except AuthenticationError:
                 ctx = None
             answerer = None if ctx is None else await self.subject.prepare(db, ctx, run, progress)
@@ -986,7 +987,7 @@ class SearchLoop[
     async def _claim_score(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         run: R,
         attempt: A,
         progress: SearchProgress,
@@ -1078,7 +1079,7 @@ class SearchLoop[
     async def _claim_proposal(
         self,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         run: R,
         attempt: A,
         progress: SearchProgress,
@@ -1554,7 +1555,7 @@ def _kept_answers(
     }
 
 
-async def _may_go_on(db: AsyncSession, ctx: AuthContext, run: ImprovementRun) -> bool:
+async def _may_go_on(db: AsyncSession, ctx: Principal, run: ImprovementRun) -> bool:
     """Whether the actor still holds what the session's advance asks of them - edit access
     to the agent, `runs:view` and the right to run the dataset - before a unit reads the
     training questions or pays for a model call as them."""
@@ -1751,7 +1752,7 @@ async def _prompt(
 
 
 async def _longer_instructions_usd(
-    db: AsyncSession, ctx: AuthContext, spec: AgentSpec, instructions: str
+    db: AsyncSession, ctx: Principal, spec: AgentSpec, instructions: str
 ) -> Decimal:
     """What a variant's instructions cost an answer beyond the draft's, which the agent's
     past answers already include: the extra length read once, at the agent's model price."""
@@ -1779,7 +1780,7 @@ async def _longer_instructions_usd(
 
 async def _proposal_price(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     model_profile_id: UUID | None,
     prompt: str,
     *,

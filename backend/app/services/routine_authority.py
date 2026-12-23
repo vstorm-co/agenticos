@@ -35,7 +35,6 @@ from app.agents.mcp import (
 from app.agents.routine_actions import RoutineToolDecision, RoutineToolsOff
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -64,6 +63,7 @@ from app.schemas.routine_tool_keys import (
 )
 from app.schemas.watch_sources import WatchSources
 from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.project import ProjectService
 from app.services.routine_access import (
     allow_holds,
@@ -246,7 +246,7 @@ class RoutineAuthority:
     async def capture(
         cls,
         db: AsyncSession,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         agent_id: UUID,
         run: AgentRun | None,
@@ -352,7 +352,7 @@ class RoutineAuthority:
         member = await member_repo.get_active(
             db, organization_id=ctx.organization_id, user_id=person
         )
-        if member is None or (run is None and member.role != ctx.role):
+        if member is None or (run is None and member.role != ctx.active_member_role):
             raise _refused()
         authority = cls(
             routine_id=origin,
@@ -388,10 +388,11 @@ class RoutineAuthority:
             assert self.source_policy is not None
             from app.services.authz import PrincipalService
 
-            actor = await PrincipalService(db).for_deferred_member(
+            principal = await PrincipalService(db).for_deferred_member(
                 organization_id=self.organization_id, user_id=self.user_id
             )
-            if actor is None or actor.role != self.role:
+            actor = principal
+            if actor is None or actor.active_member_role != self.role:
                 raise _refused()
             if self.source_policy.mode == "trust_agent":
                 reason = await trust_blocked(db, actor, trigger)
@@ -408,9 +409,10 @@ class RoutineAuthority:
             from app.services.authz import PrincipalService
             from app.services.task_access import execution_allows
 
-            ctx = await PrincipalService(db).for_member(
+            principal = await PrincipalService(db).for_member(
                 organization_id=self.organization_id, user_id=self.user_id
             )
+            ctx = principal
             if ctx is None or not await execution_allows(db, ctx, trigger.id):
                 raise _refused()
         assert self.source_policy is not None
@@ -430,14 +432,14 @@ class RoutineAuthority:
                 raise _refused()
         return trigger
 
-    def local_context(self, ctx: AuthContext, *, public_origin: bool) -> AuthContext:
+    def local_context(self, ctx: Principal, *, public_origin: bool) -> Principal:
         """A resumed workspace belongs to the original routine owner, never its approver."""
         if not self.acts_as_creator or ctx.organization_id != self.organization_id:
             raise _refused()
         return replace(
             ctx,
             user_id=self.user_id,
-            role=self.role,
+            active_member_role=self.role,
             api_key_id=None,
             source_conversation_id=None,
             subject_is_publisher_fallback=False,
@@ -542,10 +544,11 @@ class RoutineAuthority:
 
     async def _actor_in(self, db: AsyncSession, agent_id: UUID) -> None:
 
-        current = await PrincipalService(db).for_deferred_member(
+        principal = await PrincipalService(db).for_deferred_member(
             organization_id=self.organization_id, user_id=self.user_id
         )
-        if current is None or current.role != self.role:
+        current = principal
+        if current is None or current.active_member_role != self.role:
             raise _refused()
         if self.source_policy is not None and self.source_policy.project_id is not None:
             try:
@@ -560,7 +563,7 @@ class RoutineAuthority:
             # does. Requiring a new direct grant would change that contract.
             if identifier == self.root_agent_id:
                 decision = await AuthorizationService(db).authorize(
-                    PrincipalService.context_facts(current),
+                    current,
                     Action.AGENTS_RUN,
                     AgentTarget(agent_id=agent.id, row=agent),
                 )

@@ -16,7 +16,7 @@ import pytest
 from app.agents.factory import build_agent
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, RunReviewerSpec
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import OpenAICodexSecret, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.credential import ModelProfile
@@ -26,6 +26,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from tests.integration._keys import provider_key
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -71,9 +73,18 @@ class _Org:
 
     def ctx(
         self, user: User, role: OrgRoleName, *, api_key_id: uuid.UUID | None = None
-    ) -> AuthContext:
-        return AuthContext(
-            user_id=user.id, organization_id=self.org.id, role=role, api_key_id=api_key_id
+    ) -> Principal:
+        return Principal(
+            user_id=user.id,
+            organization_id=self.org.id,
+            active_member_role=role,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            api_key_id=api_key_id,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def _user(self) -> User:
@@ -121,7 +132,7 @@ class _Org:
         return profile
 
     async def published(
-        self, publisher: AuthContext, model: ModelProfile, *, reviewer: ModelProfile | None = None
+        self, publisher: Principal, model: ModelProfile, *, reviewer: ModelProfile | None = None
     ) -> uuid.UUID:
         """An agent on `model` that may invent specialists, published by `publisher`."""
         spec = AgentSpec(
@@ -149,7 +160,7 @@ class _Org:
         return agent.id
 
 
-async def _catalog(db, ctx: AuthContext, agent_id: uuid.UUID) -> tuple[str, ...]:
+async def _catalog(db, ctx: Principal, agent_id: uuid.UUID) -> tuple[str, ...]:
     """Prepare a run of the agent and say which models its model may invent on."""
     with patch("app.services.agent_runner.build_agent", wraps=build_agent) as build:
         await AgentRunnerService(db).prepare(ctx, agent_id)

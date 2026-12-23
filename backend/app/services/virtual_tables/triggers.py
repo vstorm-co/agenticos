@@ -33,7 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.virtual_table import (
     VirtualTable,
@@ -63,6 +63,7 @@ from app.schemas.virtual_table_trigger import (
 from app.services.authz import (
     Action,
     AuthorizationService,
+    Principal,
     PrincipalService,
     TableTarget,
     WorkflowTarget,
@@ -152,7 +153,7 @@ def holds(column: ColumnDef, condition: RecordFilter, values: dict[str, Any]) ->
 class TableTriggerService(Operations):
     """Create, change, remove and read a table's triggers and what they decided."""
 
-    async def list_for_table(self, ctx: AuthContext, table_id: UUID) -> TableTriggerList:
+    async def list_for_table(self, ctx: Principal, table_id: UUID) -> TableTriggerList:
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         triggers = await trigger_repo.list_for_table(
             self.db, table_id=table.id, organization_id=ctx.organization_id
@@ -161,7 +162,7 @@ class TableTriggerService(Operations):
 
     async def switch_on(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         workflow: Workflow,
         version: WorkflowVersion,
         node_id: UUID,
@@ -231,7 +232,7 @@ class TableTriggerService(Operations):
         await self._audit(ctx, trigger, "table.trigger_updated")
         return trigger
 
-    async def switch_off(self, ctx: AuthContext, workflow: Workflow) -> None:
+    async def switch_off(self, ctx: Principal, workflow: Workflow) -> None:
         """Remove the workflow's table trigger: its live version starts some other way.
 
         Runs it already started keep going.
@@ -243,7 +244,7 @@ class TableTriggerService(Operations):
             await self._remove(ctx, trigger)
 
     async def set_active(
-        self, ctx: AuthContext, table_id: UUID, trigger_id: UUID, data: TableTriggerUpdate
+        self, ctx: Principal, table_id: UUID, trigger_id: UUID, data: TableTriggerUpdate
     ) -> TableTriggerRead:
         """Pause or resume a trigger; it keeps running as whoever published it.
 
@@ -279,7 +280,7 @@ class TableTriggerService(Operations):
         )
         return await self._trigger_read(trigger)
 
-    async def _may_resume(self, ctx: AuthContext, trigger: VirtualTableTrigger) -> None:
+    async def _may_resume(self, ctx: Principal, trigger: VirtualTableTrigger) -> None:
         """Lock the trigger's workflow and refuse resuming what the workflow's switch would.
 
         The locks are the ones the workflow's own archive and switch take, in their order -
@@ -295,7 +296,7 @@ class TableTriggerService(Operations):
             raise NotFoundError(
                 message="Workflow not found", details={"workflow_id": trigger.workflow_id}
             )
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         edit = await authz.authorize(
             principal,
@@ -323,7 +324,7 @@ class TableTriggerService(Operations):
             )
 
     async def set_active_for_workflow(
-        self, ctx: AuthContext, workflow: Workflow, active: bool
+        self, ctx: Principal, workflow: Workflow, active: bool
     ) -> bool | None:
         """Pause or resume the workflow's table trigger; `None` when it has none.
 
@@ -358,7 +359,7 @@ class TableTriggerService(Operations):
         return active
 
     async def admissions(
-        self, ctx: AuthContext, table_id: UUID, trigger_id: UUID, *, skip: int, limit: int
+        self, ctx: Principal, table_id: UUID, trigger_id: UUID, *, skip: int, limit: int
     ) -> TableTriggerAdmissionList:
         """What the trigger decided about each added record, newest first."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -371,7 +372,7 @@ class TableTriggerService(Operations):
         )
 
     async def _trigger(
-        self, ctx: AuthContext, table_id: UUID, trigger_id: UUID
+        self, ctx: Principal, table_id: UUID, trigger_id: UUID
     ) -> VirtualTableTrigger:
         trigger = await trigger_repo.get(
             self.db, trigger_id, organization_id=ctx.organization_id, table_id=table_id
@@ -382,7 +383,7 @@ class TableTriggerService(Operations):
             )
         return trigger
 
-    async def _remove(self, ctx: AuthContext, trigger: VirtualTableTrigger) -> None:
+    async def _remove(self, ctx: Principal, trigger: VirtualTableTrigger) -> None:
         await self._audit(ctx, trigger, "table.trigger_deleted")
         await trigger_repo.delete(self.db, trigger=trigger)
 
@@ -413,7 +414,7 @@ class TableTriggerService(Operations):
         )
 
     async def _audit(
-        self, ctx: AuthContext, trigger: VirtualTableTrigger, action: str, **details: Any
+        self, ctx: Principal, trigger: VirtualTableTrigger, action: str, **details: Any
     ) -> None:
         await record_audit(
             self.db,
@@ -725,7 +726,7 @@ class TableTriggerConsumer:
 
     async def _fire_context(
         self, trigger: VirtualTableTrigger, table: VirtualTable
-    ) -> tuple[AuthContext, Workflow, WorkflowVersion] | None:
+    ) -> tuple[Principal, Workflow, WorkflowVersion] | None:
         """The member it runs as, the workflow and its pinned version - or None when
         that member can no longer read the table or run the workflow."""
         if trigger.execution_principal_user_id is None:
@@ -734,10 +735,11 @@ class TableTriggerConsumer:
         if user is None or not user.is_active:
             return None
         # Deferred fire: for_deferred_member never carries app-admin bypass (F-107).
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=trigger.organization_id,
             user_id=trigger.execution_principal_user_id,
         )
+        ctx = None if principal is None else principal
         if ctx is None:
             return None
         workflow = await workflow_repo.get(
@@ -745,7 +747,7 @@ class TableTriggerConsumer:
         )
         if workflow is None or workflow.status == WorkflowStatus.ARCHIVED.value:
             return None
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         authz = AuthorizationService(self.db)
         table_view = await authz.authorize(
             principal, Action.TABLES_VIEW, TableTarget(table_id=table.id, row=table)

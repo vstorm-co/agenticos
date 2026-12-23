@@ -27,9 +27,11 @@ from app.agents.capabilities.knowledge._toolset import build_knowledge_toolset
 from app.agents.deps import AgentDeps
 from app.agents.isolation import RunIsolation
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.vector_tables import VectorScope
 from app.services.agent_runner import AgentRunnerService, PreparedRun
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.models import SearchResult
 from app.services.rag.retrieval import RetrievalService
 
@@ -221,8 +223,18 @@ class TestTheToolRecords:
         assert built.search_log is log
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _prepared(

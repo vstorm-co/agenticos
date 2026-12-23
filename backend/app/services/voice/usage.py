@@ -7,8 +7,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ValidationError
-from app.core.permissions import AuthContext
 from app.repositories import voice_call_repo
+from app.services.authz import Principal
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ class VoiceUsageService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def usage(self, ctx: AuthContext, *, start: datetime, end: datetime) -> VoiceUsage:
+    async def usage(self, ctx: Principal, *, start: datetime, end: datetime) -> VoiceUsage:
         """Calls started in `[start, end)` in the caller's organization, by agent.
 
         Raises:

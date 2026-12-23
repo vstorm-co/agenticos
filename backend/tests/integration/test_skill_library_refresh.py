@@ -13,7 +13,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.skill import Skill
@@ -21,6 +21,8 @@ from app.db.models.user import User
 from app.repositories import skill_repo
 from app.schemas.skill import SkillUpdate
 from app.services import skill_library
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skills import LibraryRefresh, SkillService, _fingerprint_of
 
 pytestmark = pytest.mark.anyio
@@ -28,7 +30,7 @@ pytestmark = pytest.mark.anyio
 KEY = "code-review"
 
 
-async def _owner_ctx(db) -> AuthContext:
+async def _owner_ctx(db) -> Principal:
     owner = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -54,10 +56,22 @@ async def _owner_ctx(db) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER)
+    return Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=owner.id,
+        organization_id=org.id,
+    )
 
 
-async def _copy(db, ctx: AuthContext) -> Skill:
+async def _copy(db, ctx: Principal) -> Skill:
     bundled = skill_library.get(KEY)
     assert bundled is not None
     row = await skill_repo.get_by_name(db, bundled.name, organization_id=ctx.organization_id)
@@ -66,7 +80,7 @@ async def _copy(db, ctx: AuthContext) -> Skill:
     return row
 
 
-async def _as_an_earlier_release(db, ctx: AuthContext) -> Skill:
+async def _as_an_earlier_release(db, ctx: Principal) -> Skill:
     """Install the skill, then make the copy look seeded from an older folder.
 
     An older bundled version is what the copy said when it was seeded and what
@@ -211,7 +225,7 @@ async def test_the_decision_is_made_on_the_row_as_it_is_now(db, monkeypatch) -> 
     service = SkillService(db)
     looked_up = service._library_pair
 
-    async def lookup_then_somebody_edits(context: AuthContext, key: str):
+    async def lookup_then_somebody_edits(context: Principal, key: str):
         bundled, existing = await looked_up(context, key)
         assert existing is not None
         # A member's edit, committed through its own statement between the lookup

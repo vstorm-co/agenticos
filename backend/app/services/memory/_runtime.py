@@ -46,7 +46,7 @@ async def _authorized(
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.PROJECTS_EDIT,
         ProjectTarget(project_id=project.id, row=project),
     )
@@ -179,9 +179,10 @@ async def _may_write_wide(
     """
     if not scope_key.startswith((PROJECT_PREFIX, ORGANIZATION_PREFIX)):
         return
-    member = await PrincipalService(db).for_agent_tool(
+    principal = await PrincipalService(db).for_agent_tool(
         organization_id, str(run_person) if run_person else None
     )
+    member = principal
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
     if scope_key.startswith(ORGANIZATION_PREFIX):

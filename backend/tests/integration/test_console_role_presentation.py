@@ -5,12 +5,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
 from app.schemas.console_experience import ConsoleExperienceUpdate
 from app.schemas.console_presentation import ConsolePreferences
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.console_experience import ConsoleExperienceService
 
 pytestmark = pytest.mark.anyio
@@ -44,8 +45,28 @@ async def test_role_and_personal_choices_patch_and_reset_in_their_own_scope(
         "builder": {"navigation": ["agents"]},
     }
     service = ConsoleExperienceService(db)
-    ctx = AuthContext(user_id=user.id, organization_id=first.id, role="member")
-    second = AuthContext(user_id=user.id, organization_id=other.id, role="member")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=first.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    second = Principal(
+        user_id=user.id,
+        organization_id=other.id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert (await service.read(ctx)).presentation.navigation == ["chat", "inbox"]
     await service.update(
         ctx,

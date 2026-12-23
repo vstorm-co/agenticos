@@ -28,7 +28,7 @@ from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.system_agents import JUDGE, SEARCH_STEPS, SYSTEM_AGENTS, SystemAgentDef
 from app.core.exceptions import SystemAgentRunError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.credential import ModelProfile
@@ -38,6 +38,8 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.schemas.scoring import DatasetScoring, KnowledgeFinding
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.rag.models import SearchResult
 from app.services.scorers import CaseView, ScoredAnswer
 from app.services.scoring import ScoringService
@@ -157,7 +159,7 @@ async def _elsewhere(db) -> KnowledgeBase:
     return await _base(db, other.id, visibility=Visibility.ORG.value)
 
 
-async def _member(db, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
+async def _member(db, ctx: Principal, role: OrgRoleName) -> Principal:
     user = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x")
     db.add(user)
     await db.flush()
@@ -167,12 +169,24 @@ async def _member(db, ctx: AuthContext, role: OrgRoleName) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=ctx.organization_id, role=role)
+    return Principal(
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=ctx.organization_id,
+    )
 
 
 async def _published(
     db,
-    ctx: AuthContext,
+    ctx: Principal,
     definition: SystemAgentDef,
     *,
     searches: bool,

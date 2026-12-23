@@ -7,7 +7,7 @@ need the same people, agents, conversations and collections.
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.case_generation import CaseGeneration, CaseOrigin, CaseProposal
@@ -20,6 +20,7 @@ from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.user import User
 from app.repositories import case_generation_repo
 from app.schemas.dataset import DatasetRead
+from app.services.authz.types import Credential, Execution, Principal
 
 START = datetime(2026, 10, 1, 9, 0, tzinfo=UTC)
 
@@ -208,9 +209,7 @@ async def proposals(
     return generation, proposals
 
 
-async def member(
-    db, org: Organization, role: OrgRoleName, person: User | None = None
-) -> AuthContext:
+async def member(db, org: Organization, role: OrgRoleName, person: User | None = None) -> Principal:
     """`person` (a new one by default) holding `role` in `org`, as a caller."""
     person = person or await user(db)
     db.add(
@@ -219,7 +218,17 @@ async def member(
         )
     )
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=org.id, role=role.value)
+    return Principal(
+        user_id=person.id,
+        organization_id=org.id,
+        active_member_role=role.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def publish(db, agent_row: Agent, spec: dict) -> AgentVersion:

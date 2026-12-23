@@ -22,7 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import ConcurrentChangeError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
@@ -65,6 +65,8 @@ from app.schemas.dataset import (
 )
 from app.schemas.improvement import SearchChoice
 from app.services.authoring import AuthoringService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.dataset import DatasetService
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.personal_data import ANONYMISED_CASE_INPUT, PersonalDataService
@@ -109,8 +111,16 @@ class _World:
         db.add(org)
         await db.flush()
         db.add(OrganizationMember(organization_id=org.id, user_id=owner.id, role="owner"))
-        self.ctx = AuthContext(
-            user_id=owner.id, organization_id=org.id, role=OrgRoleName.OWNER.value
+        self.ctx = Principal(
+            user_id=owner.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         self.agent = Agent(
             organization_id=org.id, slug=f"clerk-{uuid4().hex[:8]}", name="Clerk", draft_spec={}
@@ -839,8 +849,16 @@ class TestInEveryOrganization:
         for person, role in ((world.colleague, "owner"), (world.person, "member")):
             db.add(OrganizationMember(organization_id=other.id, user_id=person.id, role=role))
         await db.flush()
-        globex = AuthContext(
-            user_id=world.colleague.id, organization_id=other.id, role=OrgRoleName.OWNER.value
+        globex = Principal(
+            user_id=world.colleague.id,
+            organization_id=other.id,
+            active_member_role=OrgRoleName.OWNER.value,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         datasets = DatasetService(db)
         dataset = await datasets.create(globex, DatasetCreate(name="globex"))

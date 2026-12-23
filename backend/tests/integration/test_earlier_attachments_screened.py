@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.agent_workspace import AgentWorkspace
@@ -38,6 +38,8 @@ from app.services import attachments as attachments_module
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.attachments import workspace_path
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from app.services.file_storage import LocalFileStorage
 from tests.integration._keys import provider_key
@@ -48,7 +50,7 @@ BLOCKED = "XYZZY"
 BRIEFING = "stopped before it finished"
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -74,12 +76,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(
-        user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
-async def _guarded_agent(db: AsyncSession, ctx: AuthContext) -> Agent:
+async def _guarded_agent(db: AsyncSession, ctx: Principal) -> Agent:
     """An agent with a conversation-scoped `state` workspace and an input edge."""
     profile = ModelProfile(
         id=uuid.uuid4(),
@@ -108,7 +118,7 @@ async def _guarded_agent(db: AsyncSession, ctx: AuthContext) -> Agent:
 
 
 async def _failed_turn(
-    db: AsyncSession, ctx: AuthContext, agent: Agent, chat: Conversation
+    db: AsyncSession, ctx: Principal, agent: Agent, chat: Conversation
 ) -> Message:
     """A turn of this agent that ended `failed` before its files reached the workspace."""
     started = datetime.now(UTC) - timedelta(hours=1)
@@ -140,7 +150,7 @@ async def _failed_turn(
 async def _attached(
     db: AsyncSession,
     storage: LocalFileStorage,
-    ctx: AuthContext,
+    ctx: Principal,
     message: Message,
     *,
     filename: str,
@@ -212,7 +222,7 @@ def model_calls(monkeypatch: pytest.MonkeyPatch) -> list[list[ModelMessage]]:
     return calls
 
 
-async def _next_turn(db: AsyncSession, ctx: AuthContext, agent: Agent, chat: Conversation):
+async def _next_turn(db: AsyncSession, ctx: Principal, agent: Agent, chat: Conversation):
     _, run = await AgentRunnerService(db).execute(
         ctx,
         agent.id,

@@ -33,7 +33,7 @@ from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME
 from app.core.exceptions import AppException, AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.tool_identity import ToolIdentity
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.models.channel_bot import ChannelBot
@@ -47,7 +47,7 @@ from app.repositories import (
 )
 from app.services.agent_runner import AgentRunnerService, PausedRunState, RunSegment
 from app.services.approvals import ApprovalService, may_decide
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.authz.types import Execution
 from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
@@ -155,7 +155,7 @@ _WRITTEN_OUT = frozenset("`<>")
 
 async def linked_member(
     db: AsyncSession, bot: ChannelBot, platform: str, platform_user_id: str
-) -> AuthContext | None:
+) -> Principal | None:
     """A chat user, as a member acting with their own role, or `None` if unlinked."""
     identity = await channel_identity_repo.get_by_platform_user(
         db, platform, platform_user_id, **identity_scope(bot)
@@ -167,15 +167,16 @@ async def linked_member(
     ):
         return None
     # Linked chat approval: channel execution, never the app admin bypass (F-646).
-    member = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=bot.organization_id, user_id=identity.user_id
     )
+    member = principal
     if member is None:
         return None
     return replace(
         member,
         channel_identity_id=identity.id,
-        execution=Execution.CHANNEL.value,
+        execution=Execution.CHANNEL,
     )
 
 
@@ -661,7 +662,7 @@ class ChannelPrompts:
         press: IncomingPress,
         choice: int | None,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         token: str,
     ) -> None:
         """Settle the prompt by the press, take its buttons off, and continue the run."""
@@ -853,7 +854,7 @@ class ChannelPrompts:
 
     async def _settle(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         prompt: ChannelPrompt,
         choice: int | None,
         *,
@@ -893,7 +894,7 @@ class ChannelPrompts:
             segment = self.with_inherited(segment, previous_calls)
         return segment
 
-    async def _close_if_decided_elsewhere(self, ctx: AuthContext, prompt: ChannelPrompt) -> None:
+    async def _close_if_decided_elsewhere(self, ctx: Principal, prompt: ChannelPrompt) -> None:
         """Mark the prompt answered when its request was settled outside this press.
 
         `settle_open` skips a row a press holds, so a console decision that lands
@@ -958,7 +959,7 @@ class ChannelPrompts:
         return segment
 
     async def _decide(
-        self, ctx: AuthContext, prompt: ChannelPrompt, choice: int | None
+        self, ctx: Principal, prompt: ChannelPrompt, choice: int | None
     ) -> RunSegment | None:
         """Record the decision; continue the run once nothing else is pending."""
         if prompt.approval_id is None:  # pragma: no cover - the table's check constraint
@@ -975,7 +976,7 @@ class ChannelPrompts:
             return None
         return await self.runner.resume(ctx, prompt.run_id)
 
-    async def _may_decide(self, ctx: AuthContext, approval_id: UUID, run_id: UUID) -> bool:
+    async def _may_decide(self, ctx: Principal, approval_id: UUID, run_id: UUID) -> bool:
         """`approvals:decide`, or the run's own person pressing on their own platform call."""
         if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             return True
@@ -995,7 +996,7 @@ class ChannelPrompts:
         )
 
     async def _answer(
-        self, ctx: AuthContext, prompt: ChannelPrompt, choice: int | None, typed: str | None
+        self, ctx: Principal, prompt: ChannelPrompt, choice: int | None, typed: str | None
     ) -> RunSegment | None:
         """Record the pick, or the typed answer; answer the call once every one of its questions is.
 
@@ -1035,7 +1036,7 @@ class ChannelPrompts:
                 responses[tool_call_id] = [row.answer or {} for row in asked]
         return await self.runner.answer(ctx, prompt.run_id, responses)
 
-    async def _require_asked(self, ctx: AuthContext, prompt: ChannelPrompt) -> None:
+    async def _require_asked(self, ctx: Principal, prompt: ChannelPrompt) -> None:
         """Refuse anybody but the person the run asked, before anything is written."""
         run = await agent_run_repo.get_run(
             self.db, prompt.run_id, organization_id=ctx.organization_id
@@ -1043,7 +1044,7 @@ class ChannelPrompts:
         if run is None or run.user_id != ctx.user_id:
             raise AuthorizationError(message=NOT_ASKED)
 
-    async def _toggle(self, ctx: AuthContext, prompt: ChannelPrompt, choice: int) -> list[str]:
+    async def _toggle(self, ctx: Principal, prompt: ChannelPrompt, choice: int) -> list[str]:
         """Add or remove one choice of a multi-select question; it stays open."""
         await self._require_asked(ctx, prompt)
         label = prompt.choices[choice]

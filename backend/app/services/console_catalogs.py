@@ -5,7 +5,7 @@ from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
 from app.schemas.console_catalogs import CatalogPolicy
 from app.schemas.console_presentation import (
@@ -14,6 +14,7 @@ from app.schemas.console_presentation import (
     stored_role_defaults,
 )
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 CatalogKind = Literal["mcp_gallery", "skill_gallery"]
 
@@ -30,7 +31,7 @@ class ConsoleCatalogService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def policies(self, ctx: AuthContext, kind: CatalogKind) -> tuple[CatalogPolicy, ...]:
+    async def policies(self, ctx: Principal, kind: CatalogKind) -> tuple[CatalogPolicy, ...]:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if organization is None:
             raise NotFoundError(message="Organization not found", details={})
@@ -39,7 +40,7 @@ class ConsoleCatalogService:
             deployment.console_availability or {} if deployment else {}
         )
         role = stored_role_defaults(organization.console_role_defaults).get(
-            ctx.role, StoredRoleConsole()
+            ctx.active_member_role, StoredRoleConsole()
         )
         member = (
             await member_repo.get_active(

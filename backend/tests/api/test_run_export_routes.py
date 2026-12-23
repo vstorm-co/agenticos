@@ -19,8 +19,9 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.exceptions import ExportTooLargeError, ValidationError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_export import ExportResult
 
 pytestmark = pytest.mark.anyio
@@ -42,7 +43,17 @@ def _service() -> MagicMock:
 
 @asynccontextmanager
 async def _client(role: str, service: MagicMock) -> AsyncIterator[AsyncClient]:
-    context = AuthContext(user_id=uuid4(), organization_id=_ORG, role=role)
+    context = Principal(
+        user_id=uuid4(),
+        organization_id=_ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_run_export_service] = lambda: service
     try:

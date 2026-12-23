@@ -1,8 +1,7 @@
 """Agent registry repositories (PostgreSQL async).
 
-Listing an agent is not a plain org filter: what a member sees depends on their
-role scope and on what was shared with them, so `list_visible` takes the
-predicate pieces the access layer resolved rather than re-deriving them here.
+Listing builds a product `Select`; view reach is applied by
+`AuthorizationService.filter_query`.
 """
 
 from collections.abc import Collection, Sequence
@@ -40,7 +39,6 @@ from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.context import ContextFile
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.project import Project
-from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
 from app.repositories._visibility import shared_with_caller
 from app.schemas.agent import PublishedCodingAgent
@@ -281,8 +279,8 @@ def _listing_product_clauses(
 ) -> list[ColumnElement[bool]]:
     """Product filters for agent listing — no role scope or grant authz.
 
-    Pair with `AuthorizationService.filter_query` and `Action.AGENTS_VIEW`;
-    on `shared_with_me`, the product clause alone encodes share semantics.
+    Pair with `AuthorizationService.filter_query` and `Action.AGENTS_VIEW`.
+    `shared_with_me` is a product narrowing; grant ids feed that clause only.
     """
     # A workflow step's own agent is configured in its workflow, not the catalog.
     where: list[ColumnElement[bool]] = [
@@ -339,42 +337,6 @@ def listing_select(
     )
 
 
-def _visible_clauses(
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool,
-    include_archived: bool,
-    kind: AgentKind,
-    archive_shared_ids: Sequence[UUID] | None = None,
-    archive_owner: bool = True,
-) -> list[ColumnElement[bool]]:
-    """Legacy visibility predicate for callers not yet on `filter_query`."""
-    where = _listing_product_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        shared_with_me=shared_with_me,
-        shared_ids=shared_ids,
-        include_archived=include_archived,
-        archive_shared_ids=archive_shared_ids,
-        archive_owner=archive_owner,
-        kind=kind,
-    )
-    if shared_with_me:
-        return where
-    if not see_all:
-        where.append(
-            or_(
-                Agent.owner_user_id == user_id,
-                Agent.visibility == Visibility.ORG.value,
-                Agent.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
-    return where
-
-
 async def paginate_listing(
     db: AsyncSession,
     query: Select[Agent],
@@ -413,113 +375,6 @@ async def listing_labels(
         return list(result.scalars().all())
 
     return await distinct("categories"), await distinct("tags")
-
-
-async def list_visible(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    include_archived: bool = False,
-    archive_shared_ids: Sequence[UUID] | None = None,
-    archive_owner: bool = True,
-    kind: AgentKind = AgentKind.AGENT,
-    categories: Sequence[str] = (),
-    tags: Sequence[str] = (),
-    only_ids: Sequence[UUID] | None = None,
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[Agent], int]:
-    """Agents this member may see, with a total count.
-
-    Args:
-        see_all: True when the role reaches the whole organization; the
-            ownership predicate is then skipped entirely.
-        shared_ids: Agent ids explicitly shared with this member.
-        shared_with_me: Narrow to rows deliberately shared with the caller -
-            org-visible or explicitly granted, and not their own. Applied
-            whatever the role's scope: for a role that already sees
-            everything, "shared with me" is still a question about grants
-            and visibility, not reach.
-        categories: Discovery filter - keep rows whose categories overlap this
-            list (`&&`). Already normalized and bounded by the caller; an empty
-            list applies no predicate. OR within the facet, AND across facets.
-        tags: The same overlap filter over the tags column.
-
-    The category/tag predicates are additional `AND` clauses on both the data and
-    the count query. They can only narrow an already org- and grant-scoped set,
-    never widen it, so a filter cannot surface an agent the caller could not see.
-    """
-    where = _visible_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        include_archived=include_archived,
-        archive_shared_ids=archive_shared_ids,
-        archive_owner=archive_owner,
-        kind=kind,
-    )
-    # Guard on the (already-normalized) list being non-empty: a blank param that
-    # normalized to `[]` upstream must apply no predicate rather than match `{}`.
-    if categories:
-        where.append(Agent.categories.overlap(list(categories)))
-    if tags:
-        where.append(Agent.tags.overlap(list(tags)))
-
-    if only_ids is not None:
-        where.append(Agent.id.in_(only_ids))
-    query = select(Agent).where(*where)
-    count_query = select(func.count(Agent.id)).where(*where)
-    query = query.order_by(Agent.created_at.desc()).offset(skip).limit(limit)
-    items = list((await db.execute(query)).scalars().all())
-    total = (await db.execute(count_query)).scalar() or 0
-    return items, total
-
-
-async def list_visible_labels(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    shared_with_me: bool = False,
-    include_archived: bool = False,
-    archive_shared_ids: Sequence[UUID] | None = None,
-    archive_owner: bool = True,
-    kind: AgentKind = AgentKind.AGENT,
-) -> tuple[list[str], list[str]]:
-    """Every distinct category and tag on the agents this member may list.
-
-    The discovery filter's choices, sorted. Drawn from the same visibility as
-    `list_visible` but independent of the filter and paging: a choice that
-    vanished once picked, or with the page that showed it, would strand
-    whoever picked it. A private agent the caller cannot see contributes
-    nothing, so its labels are not disclosed through the menu.
-    """
-    where = _visible_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=shared_with_me,
-        include_archived=include_archived,
-        archive_shared_ids=archive_shared_ids,
-        archive_owner=archive_owner,
-        kind=kind,
-    )
-
-    async def distinct(column: InstrumentedAttribute[list[str]]) -> list[str]:
-        labels = select(func.unnest(column).label("label")).where(*where).subquery()
-        result = await db.execute(select(labels.c.label).distinct().order_by(labels.c.label.asc()))
-        return list(result.scalars().all())
-
-    return await distinct(Agent.categories), await distinct(Agent.tags)
 
 
 async def published_budget_caps(
@@ -1520,33 +1375,6 @@ async def mutable_instruction_material(
                 }
             )
     return material
-
-
-async def delegation_candidates(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID,
-    see_all: bool,
-    shared_ids: list[UUID],
-    after: UUID | None,
-    limit: int = 100,
-) -> list[Agent]:
-    where = _visible_clauses(
-        organization_id=organization_id,
-        user_id=user_id,
-        see_all=see_all,
-        shared_ids=shared_ids,
-        shared_with_me=False,
-        include_archived=False,
-        kind=AgentKind.AGENT,
-    )
-    where.extend(
-        [Agent.status == AgentStatus.PUBLISHED.value, Agent.current_version_id.is_not(None)]
-    )
-    if after is not None:
-        where.append(Agent.id > after)
-    return list(await db.scalars(select(Agent).where(*where).order_by(Agent.id).limit(limit)))
 
 
 async def fence_deletion(db: AsyncSession, agent_id: UUID, *, organization_id: UUID) -> None:

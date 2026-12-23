@@ -10,7 +10,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.db.models.dataset import DatasetCase
 from app.schemas.dataset import (
@@ -24,6 +23,7 @@ from app.schemas.eval_run import EvalRunRequest, ProposalCheckRecord
 from app.schemas.improvement import ImprovementStart
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
 from app.services.dataset import DatasetService, GeneratedCase
 from app.services.eval_run import EvalRunService
 from app.services.eval_run_worker import EvalRunWorker
@@ -70,7 +70,7 @@ class Answers(Model):
     async def execute(
         self,
         runner: AgentRunnerService,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         prompt: str,
         **kw: object,

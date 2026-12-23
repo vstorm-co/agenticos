@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization import Organization, OrganizationMember
@@ -15,6 +15,8 @@ from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.user import User
 from app.schemas.group import GroupShareItem
 from app.schemas.skill import SkillCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.group import GroupService
 from app.services.group_sharing import GroupSharingService
 from app.services.skills import SkillService
@@ -29,14 +31,24 @@ async def _person(db: AsyncSession) -> User:
     return user
 
 
-async def _member(db: AsyncSession, organization: Organization, role: str) -> AuthContext:
+async def _member(db: AsyncSession, organization: Organization, role: str) -> Principal:
     person = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=person.id, role=role))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=organization.id, role=role)
+    return Principal(
+        user_id=person.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _setup(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = await _person(db)
     organization = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
@@ -45,12 +57,20 @@ async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
-async def _department(db: AsyncSession, organization: Organization, *people: AuthContext) -> Group:
+async def _department(db: AsyncSession, organization: Organization, *people: Principal) -> Group:
     group = Group(organization_id=organization.id, name=f"Dept {uuid.uuid4().hex[:6]}")
     db.add(group)
     await db.flush()
@@ -61,7 +81,7 @@ async def _department(db: AsyncSession, organization: Organization, *people: Aut
     return group
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext, name: str, **fields: object):
+async def _skill(db: AsyncSession, ctx: Principal, name: str, **fields: object):
     data = SkillCreate(name=name, description="x", **fields)
     return await SkillService(db).create(
         ctx,

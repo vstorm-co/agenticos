@@ -7,6 +7,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.schemas.resource_bundle import BundleResourceKind
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.workflows import WorkflowContent, workflow_omissions, workflow_pins
 from app.workflows.contracts.io import Binding, FileRef, TableIORef
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -23,7 +25,7 @@ def node(kind: str, config: dict[str, object]) -> NodeInstance:
 
 
 def test_catalog_agent_pin_keeps_its_owner_and_published_version() -> None:
-    agent, version = uuid4(), uuid4()
+    agent, version = (uuid4(), uuid4())
     step = node("agent.run", {"agent": {"agent_id": str(agent), "version_id": str(version)}})
     content = WorkflowContent(
         name="Review", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
@@ -37,7 +39,7 @@ def test_catalog_agent_pin_keeps_its_owner_and_published_version() -> None:
 
 
 def test_inline_specs_and_table_bindings_have_owned_references() -> None:
-    context, table = uuid4(), uuid4()
+    context, table = (uuid4(), uuid4())
     step = node(
         "agent.run",
         {
@@ -171,7 +173,7 @@ def test_reused_table_binding_tracks_the_destination_schema_and_skips_as_a_whole
     from app.services.portability.contracts import references_for
     from app.services.portability.mapping import rebind_definition
 
-    source, target = uuid4(), uuid4()
+    source, target = (uuid4(), uuid4())
     step = node("core.output", {})
     binding = Binding(
         target_node_id=step.id,
@@ -187,7 +189,7 @@ def test_reused_table_binding_tracks_the_destination_schema_and_skips_as_a_whole
         name="Table",
         definition=content.model_dump(mode="json"),
         included=frozenset({BundleContentLayer.DEFINITION}),
-        references=tuple(ref for ref, _ in references_for(content)),
+        references=tuple((ref for ref, _ in references_for(content))),
     )
     key = f"table/{source}"
     rebound = rebind_definition(
@@ -201,7 +203,7 @@ def test_reused_table_binding_tracks_the_destination_schema_and_skips_as_a_whole
     assert (
         isinstance(selected, TableIORef)
         and selected.table_id == target
-        and selected.schema_version == 7
+        and (selected.schema_version == 7)
     )
     removed = WorkflowContent.model_validate(
         rebind_definition(resource, {key: None}, omit=workflow_omissions(content)).definition
@@ -211,12 +213,10 @@ def test_reused_table_binding_tracks_the_destination_schema_and_skips_as_a_whole
 
 @pytest.mark.anyio
 async def test_workflow_entrypoints_refuse_agent_roots_and_keep_imports_reviewed(
-    mock_db_session: AsyncMock,
-    monkeypatch: pytest.MonkeyPatch,
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.agents.spec import AgentSpec
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.schemas.resource_bundle import (
         BundleImportChoice,
         BundleImportCreate,
@@ -229,7 +229,17 @@ async def test_workflow_entrypoints_refuse_agent_roots_and_keep_imports_reviewed
     from app.services.portability.documents import document_bytes
     from app.services.portability.snapshots import agent_snapshot
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = PortabilityService(mock_db_session)
     root = BundleResource(key="workflow/root", kind=BundleResourceKind.WORKFLOW, name="Workflow")
     bundle = ResourceBundle(roots=(root.key,), resources=(root,))
@@ -262,7 +272,7 @@ def test_table_action_config_has_owned_table_and_version_references(kind: str) -
     from app.services.portability.contracts import references_for
     from app.services.portability.mapping import rebind_definition
 
-    source, target = uuid4(), uuid4()
+    source, target = (uuid4(), uuid4())
     step = node(kind, {"table": {"table_id": str(source), "schema_version": 2}})
     content = WorkflowContent(
         name="Table action", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
@@ -279,7 +289,7 @@ def test_table_action_config_has_owned_table_and_version_references(kind: str) -
         name="Table action",
         definition=content.model_dump(mode="json"),
         included=frozenset({BundleContentLayer.DEFINITION}),
-        references=tuple(ref for ref, _ in references_for(content)),
+        references=tuple((ref for ref, _ in references_for(content))),
     )
     key = f"table/{source}"
     imported = rebind_definition(
@@ -305,7 +315,7 @@ def test_python_action_bindings_use_their_owned_schemas_for_mapping_and_omission
     from app.services.portability.contracts import references_for
     from app.services.portability.mapping import rebind_definition
 
-    table, connection, knowledge, literal = uuid4(), uuid4(), uuid4(), uuid4()
+    table, connection, knowledge, literal = (uuid4(), uuid4(), uuid4(), uuid4())
     step = node(
         "code.python.actions",
         {
@@ -350,9 +360,9 @@ def test_python_action_bindings_use_their_owned_schemas_for_mapping_and_omission
         name="Python actions",
         definition=content.model_dump(mode="json"),
         included=frozenset({BundleContentLayer.DEFINITION}),
-        references=tuple(ref for ref, _ in references_for(content)),
+        references=tuple((ref for ref, _ in references_for(content))),
     )
-    target_table, target_connection, target_knowledge = uuid4(), uuid4(), uuid4()
+    target_table, target_connection, target_knowledge = (uuid4(), uuid4(), uuid4())
     rebound = rebind_definition(
         resource,
         {
@@ -486,7 +496,7 @@ def test_a_table_version_reference_cannot_choose_an_unrelated_resource() -> None
 async def test_workflow_download_uses_the_reviewed_workflow_selection(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, file_format: str
 ) -> None:
-    from app.core.permissions import AuthContext
+
     from app.schemas.resource_bundle import BundleDownloadCreate, BundleResource, ResourceBundle
     from app.services.portability import PortabilityService
     from app.services.portability.documents import document_bytes
@@ -496,10 +506,19 @@ async def test_workflow_download_uses_the_reviewed_workflow_selection(
     service = PortabilityService(mock_db_session)
     selected = AsyncMock(return_value=(bundle, {}))
     monkeypatch.setattr(service, "selected_agent", selected)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     identity = uuid4()
     selection = BundleDownloadCreate.model_validate({"resources": {}, "file_format": file_format})
-
     assert await service.download_workflow(ctx, identity, selection) == document_bytes(
         bundle, selection.file_format
     )
@@ -514,7 +533,6 @@ async def test_an_unsupported_export_root_is_refused_before_reading_source_data(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.core.exceptions import BadRequestError
-    from app.core.permissions import AuthContext
     from app.services.portability import PortabilityService
 
     service = PortabilityService(mock_db_session)
@@ -522,7 +540,17 @@ async def test_an_unsupported_export_root_is_refused_before_reading_source_data(
     monkeypatch.setattr(service.sources, "read", read)
     with pytest.raises(BadRequestError, match="agent or workflow root"):
         await service.export_resource(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             BundleResourceKind.TABLE,
             uuid4(),
         )

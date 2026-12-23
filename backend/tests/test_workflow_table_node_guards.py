@@ -1,5 +1,4 @@
 """The refusals the table nodes make before they reach the table service (#1784).
-
 A published graph never hands these nodes another node's config or an unbound
 input - the dispatcher validates both against the node's own schemas first - so
 the guards are proved here directly, as `test_workflow_node_guards.py` does for
@@ -14,7 +13,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.virtual_tables.exceptions import InvalidSchemaError
 from app.services.virtual_tables.tables import _checked_key
 from app.services.workflow_registry import _table_references
@@ -30,7 +30,6 @@ from app.workflows.nodes.table_record_update import _handler as record_update
 from app.workflows.nodes.table_record_upsert import _handler as record_upsert
 
 pytestmark = pytest.mark.anyio
-
 HANDLERS = [
     table_create,
     record_create,
@@ -47,8 +46,18 @@ class _Other(BaseModel):
     """Some other node's config - what a guard is there to turn away."""
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.mark.parametrize("module", HANDLERS, ids=IDS)
@@ -94,7 +103,7 @@ async def test_a_table_the_author_may_read_but_not_edit_cannot_be_written_to():
 
 
 async def test_a_delete_at_a_bound_revision_does_not_read_the_record_first():
-    table_id, record_id = uuid.uuid4(), uuid.uuid4()
+    table_id, record_id = (uuid.uuid4(), uuid.uuid4())
     service = MagicMock(get_record=AsyncMock(), delete_record=AsyncMock())
 
     async def run(work):
@@ -110,7 +119,6 @@ async def test_a_delete_at_a_bound_revision_does_not_read_the_record_first():
             ),
             record_delete.TableRecordDeleteInput(record_id=record_id, expected_revision=4),
         )
-
     assert isinstance(result, Completed)
     service.get_record.assert_not_awaited()
     assert service.delete_record.await_args.kwargs["expected_revision"] == 4

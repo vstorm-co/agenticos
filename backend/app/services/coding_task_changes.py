@@ -16,12 +16,12 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.coding_task_change import CodingTaskChange
 from app.repositories import background_job as job_repo
 from app.repositories import coding_task_change as change_repo
 from app.schemas.coding_task_change import ChangeSet, CodingTaskChangeRead
 from app.services import _coding_task_revert
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
 from app.services.sandbox_workspace import SandboxWorkspaceService
@@ -63,7 +63,7 @@ class CodingTaskChangeService:
             snapshot_isolated=snapshot_isolated,
         )
 
-    async def get(self, ctx: AuthContext, change_id: UUID) -> CodingTaskChange:
+    async def get(self, ctx: Principal, change_id: UUID) -> CodingTaskChange:
         """One task's change set, for somebody who may read the conversation it ran in.
 
         The same reader check the transcript route makes - an owner, a participant,
@@ -96,7 +96,7 @@ class CodingTaskChangeService:
             raise missing from None
         return change
 
-    async def read(self, ctx: AuthContext, change_id: UUID) -> CodingTaskChangeRead:
+    async def read(self, ctx: Principal, change_id: UUID) -> CodingTaskChangeRead:
         """A task's diff and whether this reader may currently revert it."""
         change = await self.get(ctx, change_id)
         readable = CodingTaskChangeRead.model_validate(change)
@@ -136,7 +136,7 @@ class CodingTaskChangeService:
             return readable
         return readable.model_copy(update={"can_revert": True})
 
-    async def _job_authority(self, ctx: AuthContext) -> AuthContext | None:
+    async def _job_authority(self, ctx: Principal) -> Principal | None:
         """Authority the revert worker will rebuild: membership role, never app-admin bypass."""
         from app.services.authz import PrincipalService
 
@@ -146,7 +146,7 @@ class CodingTaskChangeService:
             api_key_id=ctx.api_key_id,
         )
 
-    async def revert(self, ctx: AuthContext, change_id: UUID) -> CodingTaskChangeRead:
+    async def revert(self, ctx: Principal, change_id: UUID) -> CodingTaskChangeRead:
         """Queue a recoverable undo in an isolated conversation workspace.
 
         Requires a person with edit access to the conversation and its workspace.

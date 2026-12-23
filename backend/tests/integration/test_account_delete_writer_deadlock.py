@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.agents.spec import AgentSpec
 from app.core.background import discard_deferred
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_name
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.knowledge_base import KnowledgeBase
@@ -39,6 +38,7 @@ from app.schemas.assistant import AssistantRead
 from app.services import rag_document as rag_document_service
 from app.services.agent_registry import AgentRegistryService
 from app.services.assistant import AssistantService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.rag_document import RAGDocumentService
 from app.services.user import UserService
 from tests.integration.test_assistant import _model
@@ -181,8 +181,16 @@ async def test_opening_the_assistant_serializes_with_account_deletion(
     account: _Account, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The widget's refresh writes inside the personal organization it is reading."""
-    ctx = AuthContext(
-        user_id=account.user_id, organization_id=account.organization_id, role="owner"
+    ctx = Principal(
+        user_id=account.user_id,
+        organization_id=account.organization_id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     async with account.factory() as setup:
         await AssistantService(setup).state(ctx)
@@ -202,7 +210,7 @@ async def test_opening_the_assistant_serializes_with_account_deletion(
     assert await account.gone()
 
 
-async def _shared_assistant(account: _Account) -> tuple[AuthContext, uuid.UUID]:
+async def _shared_assistant(account: _Account) -> tuple[Principal, uuid.UUID]:
     async with account.factory() as setup:
         installer = await setup.get(User, account.user_id)
         assert installer is not None
@@ -212,7 +220,17 @@ async def _shared_assistant(account: _Account) -> tuple[AuthContext, uuid.UUID]:
         setup.add(viewer)
         await setup.flush()
         await _member(setup, org.id, viewer.id, "owner")
-        ctx = AuthContext(user_id=viewer.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            user_id=viewer.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         draft = await AssistantService(setup).state(ctx)
         assert draft.agent_id is not None and draft.status == "needs_model"
         await _model(setup, org)
@@ -229,7 +247,7 @@ async def test_opening_a_shared_assistant_serializes_with_its_installers_deletio
 
     async def freeze(
         registry: AgentRegistryService,
-        publisher: AuthContext,
+        publisher: Principal,
         agent: Agent,
         spec: AgentSpec,
         *,
@@ -273,8 +291,16 @@ async def test_opening_the_assistant_after_its_installer_delete_began(
     if shared:
         ctx, agent_id = await _shared_assistant(account)
     else:
-        ctx = AuthContext(
-            user_id=account.user_id, organization_id=account.organization_id, role="owner"
+        ctx = Principal(
+            user_id=account.user_id,
+            organization_id=account.organization_id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         agent_id = None
 

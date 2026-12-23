@@ -10,7 +10,6 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
@@ -18,6 +17,7 @@ from app.db.models.organization import Organization
 from app.db.models.system_agent_profile import DAILY_BRIEFING, MEMORY_MAINTENANCE
 from app.db.models.user import User
 from app.repositories import agent_run_repo, conversation_repo, member_repo
+from app.services.authz.types import Principal
 from app.services.proactive._nightly import NightlyLook, NightlyReading
 from tests.integration.test_proactivity import _agent, _organization, _person, _turn
 
@@ -58,7 +58,7 @@ async def _background(
 
 
 def _thinker(db: AsyncSession, org: Organization, person: User, agent: Agent) -> MagicMock:
-    async def think(ctx: AuthContext, **options: object) -> NightlyReading:
+    async def think(ctx: Principal, **options: object) -> NightlyReading:
         assert ctx.user_id == person.id and ctx.organization_id == org.id
         at = options["started_at"]
         assert isinstance(at, datetime)
@@ -285,7 +285,7 @@ async def test_a_failed_look_keeps_its_inputs_unread_for_the_next_due_attempt(
     look.thinker = thinker = _thinker(db, org, person, agent)
     successful = thinker.think.side_effect
 
-    async def fail_once(ctx: AuthContext, **options: object) -> NightlyReading | None:
+    async def fail_once(ctx: Principal, **options: object) -> NightlyReading | None:
         if thinker.think.await_count == 1:
             attempt = await _background(db, org, person, agent, _NOW, role=DAILY_BRIEFING)
             attempt.status = RunStatus.FAILED.value
@@ -312,7 +312,7 @@ async def test_a_message_changed_during_the_model_call_remains_unread(db: AsyncS
     look.thinker = thinker = _thinker(db, org, person, agent)
     successful = thinker.think.side_effect
 
-    async def edit_once(ctx: AuthContext, **options: object) -> NightlyReading:
+    async def edit_once(ctx: Principal, **options: object) -> NightlyReading:
         result = await successful(ctx, **options)
         if thinker.think.await_count == 1:
             message.content = "Prepare the revised report"

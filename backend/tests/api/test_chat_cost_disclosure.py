@@ -12,13 +12,14 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.api.routes.v1 import runs
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
 from app.repositories import deployment_settings_repo, member_repo, organization_repo
 from app.schemas.agent import AgentRunResult
 from app.schemas.conversation import ConversationCost, ConversationReadWithMessages, MessageRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
 
@@ -38,7 +39,17 @@ async def test_chat_responses_obey_the_readers_policy(
         created_by_user_id=user.id,
         chat_cost_visibility="everyone" if allowed else "nobody",
     )
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     member = OrganizationMember(user_id=user.id, organization_id=org.id, role="owner")
     now = datetime.now(UTC)
     conversation_id = uuid4()

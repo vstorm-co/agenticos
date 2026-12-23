@@ -7,8 +7,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.schemas.solution import SolutionInstall, SolutionManifest
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.solution import SolutionService, plan_solution
 
 pytestmark = pytest.mark.anyio
@@ -39,7 +40,7 @@ def test_hash_covers_content_and_is_stable() -> None:
     changed = original.model_copy(deep=True)
     changed.contexts[0].data.content = "Ask the owner."
     assert plan_solution(original).manifest_hash != plan_solution(changed).manifest_hash
-    assert not plan_solution(original).publishes and not plan_solution(original).executes
+    assert not plan_solution(original).publishes and (not plan_solution(original).executes)
 
 
 @pytest.mark.parametrize(
@@ -77,7 +78,18 @@ async def test_changed_review_is_refused_before_writing(mock_db_session: AsyncMo
     )
     with pytest.raises(ConflictError, match="changed since review"):
         await SolutionService(mock_db_session).install(
-            AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"), request
+            Principal(
+                user_id=uuid4(),
+                organization_id=uuid4(),
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            request,
         )
     mock_db_session.execute.assert_not_called()
 
@@ -92,8 +104,16 @@ async def test_missing_authority_is_refused_before_writing(
         expected_manifest_hash=plan_solution(manifest()).manifest_hash,
         manifest=manifest(),
     )
-    context = AuthContext(
-        user_id=uuid4() if subject else None, organization_id=uuid4(), role="viewer"
+    context = Principal(
+        user_id=uuid4() if subject else None,
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with pytest.raises(AuthorizationError):
         await SolutionService(mock_db_session).install(context, request)
@@ -109,7 +129,17 @@ async def test_preparation_is_bounded_private_and_has_automatic_expiry(
 
     cache = MagicMock(spec=RedisClient)
     cache.set = AsyncMock(return_value=True)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     prepared = await SolutionService(mock_db_session).prepare(ctx, manifest(), cache)
     key, body = cache.set.call_args.args
     assert key == f"solution-plan:{ctx.organization_id}:{ctx.subject_id}:{prepared.plan_id}"
@@ -128,7 +158,17 @@ async def test_a_viewer_cannot_prepare_a_review(mock_db_session: AsyncMock) -> N
     from app.clients.redis import RedisClient
 
     cache = MagicMock(spec=RedisClient)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError):
         await SolutionService(mock_db_session).prepare(ctx, manifest(), cache)
     cache.set.assert_not_called()
@@ -144,7 +184,17 @@ async def test_oversized_review_and_cache_collision_are_explicit_refusals(
 
     cache = MagicMock(spec=RedisClient)
     cache.set = AsyncMock(return_value=False)
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     oversized = manifest()
     oversized.contexts[0].data.content = "x" * (1024 * 1024)
     with pytest.raises(BadRequestError, match="1 MiB"):
@@ -161,7 +211,17 @@ async def test_a_review_needs_a_principal_even_for_an_owner(mock_db_session: Asy
     from app.clients.redis import RedisClient
 
     cache = MagicMock(spec=RedisClient)
-    ctx = AuthContext(user_id=None, organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=None,
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     from app.schemas.solution import PreparedSolutionInstall
 
     request = PreparedSolutionInstall(
@@ -186,7 +246,17 @@ async def test_expired_review_requires_preparation_again_without_writing(
     request = PreparedSolutionInstall(
         plan_id=uuid4(), installation_key="same-key", expected_manifest_hash="0" * 64
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(NotFoundError, match="expired"):
         await SolutionService(mock_db_session).install_prepared(ctx, request, cache)
     mock_db_session.execute.assert_not_called()
@@ -205,7 +275,17 @@ async def test_prepared_install_still_refuses_a_changed_review_hash(
     request = PreparedSolutionInstall(
         plan_id=uuid4(), installation_key="same-key", expected_manifest_hash="0" * 64
     )
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(ConflictError, match="changed since review"):
         await SolutionService(mock_db_session).install_prepared(ctx, request, cache)
     mock_db_session.execute.assert_not_called()
@@ -215,7 +295,17 @@ async def test_prepared_install_still_refuses_a_changed_review_hash(
 async def test_receipt_history_requires_current_builder_authority(
     mock_db_session: AsyncMock,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="viewer",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError, match="agents:edit"):
         await SolutionService(mock_db_session).read_installation(ctx, "same-key")
     mock_db_session.execute.assert_not_called()

@@ -38,7 +38,6 @@ from pydantic_ai.tools import (
 
 from app.agents.approval import ApprovalGranted
 from app.agents.deps import AgentDeps
-from app.core.permissions import AuthContext
 from app.schemas.voice import (
     ApprovalRequiredFrame,
     ApprovalSettledFrame,
@@ -47,6 +46,7 @@ from app.schemas.voice import (
 )
 from app.services.agent_runner import ApprovalChannel, ParkedApproval
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
 from app.services.voice.transcript import SessionFactory
 
 APPROVAL_TIMEOUT_SECONDS = 60
@@ -91,7 +91,7 @@ class VoiceApprovalBridge:
         self,
         *,
         sessions: SessionFactory,
-        decider: AuthContext | None,
+        decider: Principal | None,
         send: SendFrame,
         heard: Callable[[], str | None],
         timeout: float = APPROVAL_TIMEOUT_SECONDS,
@@ -104,7 +104,7 @@ class VoiceApprovalBridge:
         self._channel: ApprovalChannel | None = None
         self._waiting: dict[str, _Waiting] = {}
 
-    def refresh_decider(self, decider: AuthContext | None) -> None:
+    def refresh_decider(self, decider: Principal | None) -> None:
         """Who may decide from now on, as the heartbeat last read it: a lost
         `approvals:decide` stops the caller deciding mid-call."""
         self._decider = decider

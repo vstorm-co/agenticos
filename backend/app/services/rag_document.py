@@ -23,7 +23,6 @@ from PIL import Image, UnidentifiedImageError
 
 from app.core.config import settings
 from app.core.exceptions import AlreadyExistsError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
@@ -65,6 +64,7 @@ from app.schemas.rag import (
 from app.schemas.sync_source import blank_is_absent
 from app.services.file_storage import get_file_storage, sniff_image_header
 from app.services.background_jobs import enqueue
+from app.services.authz.types import Principal
 from app.services.collection_access import readable_kb
 from app.services import rag_scratch
 from app.services.notifications import NotificationService
@@ -447,7 +447,7 @@ class RAGDocumentService:
     async def dispatch_upload(
         self,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         collection: KnowledgeBase,
         file_data: bytes,
         filename: str,
@@ -834,7 +834,7 @@ class RAGDocumentService:
             )
         return picture.storage_path, picture.mime_type
 
-    async def readable_picture(self, ctx: AuthContext, picture_id: UUID) -> tuple[bytes, str]:
+    async def readable_picture(self, ctx: Principal, picture_id: UUID) -> tuple[bytes, str]:
         """A stored document picture this caller may read, read whole, and its media type.
 
         For a caller that copies it somewhere bounded; a route streams it from
@@ -846,7 +846,7 @@ class RAGDocumentService:
         storage_path, mime_type = await self.readable_picture_file(ctx, picture_id)
         return await get_file_storage().load(storage_path), mime_type
 
-    async def readable_picture_file(self, ctx: AuthContext, picture_id: UUID) -> tuple[str, str]:
+    async def readable_picture_file(self, ctx: Principal, picture_id: UUID) -> tuple[str, str]:
         """Where a stored document picture this caller may read is kept, and its media type.
 
         Found by the id its description tag names, and held to the rule the

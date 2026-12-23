@@ -92,7 +92,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import field_problems, refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
@@ -174,6 +174,7 @@ from app.services.authz import (
     ContextTarget,
     KnowledgeBaseTarget,
     McpConnectionTarget,
+    Principal,
     PrincipalService,
     SecretTarget,
     SkillTarget,
@@ -223,13 +224,12 @@ logger = logging.getLogger(__name__)
 
 async def _agent_share_grant_ids(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     perm: Perm,
 ) -> list[UUID] | None:
     """Grant-id reach twin of the old `visible_resource_ids` for agent listing repos."""
-    principal = PrincipalService.context_facts(ctx)
-    reach = await shareable_list_reach(db, principal, resource_type_key=AGENT.key, perm=perm)
+    reach = await shareable_list_reach(db, ctx, resource_type_key=AGENT.key, perm=perm)
     if reach is SeeAll:
         return None
     if reach is Empty:
@@ -338,7 +338,7 @@ def _copy_name(base: str, attempt: int) -> str:
     return f"{base[: _NAME_LIMIT - len(suffix)].rstrip()}{suffix}"
 
 
-async def _sandbox_problems(db: AsyncSession, ctx: AuthContext, spec: AgentSpec) -> list[str]:
+async def _sandbox_problems(db: AsyncSession, ctx: Principal, spec: AgentSpec) -> list[str]:
     """Workspace configurations this organization cannot honour.
 
     Every one of these fails at run time otherwise, and by then the author is not
@@ -404,7 +404,7 @@ async def _sandbox_problems(db: AsyncSession, ctx: AuthContext, spec: AgentSpec)
 
 
 async def _sandbox_connection(
-    db: AsyncSession, ctx: AuthContext, config: SandboxConfig
+    db: AsyncSession, ctx: Principal, config: SandboxConfig
 ) -> SandboxConnection | None:
     """The connection a container-backed workspace would open on, if there is one."""
     if config.connection_id is not None:
@@ -455,7 +455,7 @@ def _coding_agent_problems(spec: AgentSpec) -> list[str]:
 
 
 async def _computer_use_sandbox_problems(
-    db: AsyncSession, ctx: AuthContext, spec: AgentSpec
+    db: AsyncSession, ctx: Principal, spec: AgentSpec
 ) -> list[str]:
     """A desktop in the sandbox, on an agent with no desktop sandbox to put it in.
 
@@ -533,7 +533,7 @@ _READ_PERMS = frozenset({Perm.AGENTS_VIEW, Perm.AGENTS_CONFIGURATION, Perm.AGENT
 """What `get` may be asked for on the assistant, or a system agent, by anyone who reaches it."""
 
 
-def _may_change_system_agent(ctx: AuthContext, agent: Agent) -> bool:
+def _may_change_system_agent(ctx: Principal, agent: Agent) -> bool:
     """Whether the caller may change this agent as far as being a system agent goes.
 
     A system agent grades, drafts or proposes for everyone who uses what it
@@ -1491,40 +1491,36 @@ class AgentRegistryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def _agent_authorized(self, ctx: AuthContext, agent: Agent, perm: Perm) -> bool:
+    async def _agent_authorized(self, ctx: Principal, agent: Agent, perm: Perm) -> bool:
         action = _AGENT_PERM_ACTION.get(perm) or action_for(AGENT.key, perm)
         if action is None:
             return False
-        principal = PrincipalService.context_facts(ctx)
         decision = await AuthorizationService(self.db).authorize(
-            principal, action, AgentTarget(agent_id=agent.id, row=agent)
+            ctx, action, AgentTarget(agent_id=agent.id, row=agent)
         )
         return decision.allowed
 
-    async def _workflow_authorized(self, ctx: AuthContext, workflow: Workflow, perm: Perm) -> bool:
+    async def _workflow_authorized(self, ctx: Principal, workflow: Workflow, perm: Perm) -> bool:
         action = _WORKFLOW_PERM_ACTION.get(perm) or action_for(WORKFLOW.key, perm)
         if action is None:
             return False
-        principal = PrincipalService.context_facts(ctx)
         decision = await AuthorizationService(self.db).authorize(
-            principal, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
+            ctx, action, WorkflowTarget(workflow_id=workflow.id, row=workflow)
         )
         return decision.allowed
 
-    async def _authorized(self, ctx: AuthContext, action: Action, target: Target) -> bool:
-        principal = PrincipalService.context_facts(ctx)
-        decision = await AuthorizationService(self.db).authorize(principal, action, target)
+    async def _authorized(self, ctx: Principal, action: Action, target: Target) -> bool:
+        decision = await AuthorizationService(self.db).authorize(ctx, action, target)
         return decision.allowed
 
     async def _accessible(
-        self, ctx: AuthContext, action: Action, resources: Sequence[Any]
+        self, ctx: Principal, action: Action, resources: Sequence[Any]
     ) -> set[UUID]:
-        principal = PrincipalService.context_facts(ctx)
-        return await AuthorizationService(self.db).accessible_ids(principal, action, resources)
+        return await AuthorizationService(self.db).accessible_ids(ctx, action, resources)
 
     async def get(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         perm: Perm = Perm.AGENTS_CONFIGURATION,
@@ -1558,7 +1554,7 @@ class AgentRegistryService:
         return agent
 
     async def _workflow_allows(
-        self, ctx: AuthContext, agent: Agent, workflow_id: UUID, perm: Perm
+        self, ctx: Principal, agent: Agent, workflow_id: UUID, perm: Perm
     ) -> bool:
         """Whether the caller may do `perm` to an agent a workflow step configures.
 
@@ -1602,7 +1598,7 @@ class AgentRegistryService:
                 details={"agent_id": agent.id, "reason": "architect_admin_only"},
             )
 
-    async def may_view_configuration(self, ctx: AuthContext, agent: Agent) -> bool:
+    async def may_view_configuration(self, ctx: Principal, agent: Agent) -> bool:
         """Configuration authority is independent of permission to chat."""
         if agent.workflow_id is not None:
             return await self._workflow_allows(
@@ -1610,7 +1606,7 @@ class AgentRegistryService:
             )
         return await self._agent_authorized(ctx, agent, Perm.AGENTS_CONFIGURATION)
 
-    async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
+    async def card(self, ctx: Principal, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
         if agent.status == AgentStatus.ARCHIVED.value and not await self.may_view_configuration(
@@ -1647,7 +1643,7 @@ class AgentRegistryService:
             starters=starters.get(agent.current_version_id, []) if agent.current_version_id else [],
         )
 
-    async def may_run(self, ctx: AuthContext, agent: Agent) -> bool:
+    async def may_run(self, ctx: Principal, agent: Agent) -> bool:
         """Whether this caller may run this agent - the floor to create a trigger on it.
 
         The per-resource counterpart to the `can_run` the listing fills in batch:
@@ -1659,7 +1655,7 @@ class AgentRegistryService:
         """
         return await self._agent_authorized(ctx, agent, Perm.AGENTS_RUN)
 
-    async def _may_change_assistant(self, ctx: AuthContext, agent: Agent) -> bool:
+    async def _may_change_assistant(self, ctx: Principal, agent: Agent) -> bool:
         """Whether the caller may change the org assistant (needs `org:settings`).
 
         Same rule as `_refuse_the_assistant` on write paths (F-211): affordances
@@ -1669,7 +1665,7 @@ class AgentRegistryService:
             return True
         return await organization_assistant_repo.for_agent(self.db, agent.id) is None
 
-    async def may_edit(self, ctx: AuthContext, agent: Agent) -> bool:
+    async def may_edit(self, ctx: Principal, agent: Agent) -> bool:
         """Whether this caller may edit this agent - `may_run`'s counterpart for edit."""
         return (
             _may_change_system_agent(ctx, agent)
@@ -1677,7 +1673,7 @@ class AgentRegistryService:
             and await self._agent_authorized(ctx, agent, Perm.AGENTS_EDIT)
         )
 
-    async def may_publish(self, ctx: AuthContext, agent: Agent) -> bool:
+    async def may_publish(self, ctx: Principal, agent: Agent) -> bool:
         """Whether this caller may publish this agent - `may_run`'s counterpart for publish."""
         return (
             _may_change_system_agent(ctx, agent)
@@ -1685,7 +1681,7 @@ class AgentRegistryService:
             and await self._agent_authorized(ctx, agent, Perm.AGENTS_PUBLISH)
         )
 
-    async def detail_for(self, ctx: AuthContext, agent: Agent) -> AgentDetail:
+    async def detail_for(self, ctx: Principal, agent: Agent) -> AgentDetail:
         """Add the caller's effective permissions to an already-authorized agent response."""
         # ShippedAgentService composes this registry, so resolve it after module loading.
         from app.services.shipped_agents import ShippedAgentService
@@ -1706,7 +1702,7 @@ class AgentRegistryService:
 
     async def _agents_listing_query(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool,
         include_archived: bool,
@@ -1717,54 +1713,31 @@ class AgentRegistryService:
         """Authorized product select for listing, or `None` when the caller lists nothing."""
         if ctx.is_anonymous:
             return None
-        principal = PrincipalService.context_facts(ctx)
         authz = AuthorizationService(self.db)
-        grant_ids: list[UUID]
+        grant_ids: Sequence[UUID] = ()
         if shared_with_me:
-            reach = await shareable_list_reach(
+            # Product narrowing: org-visible or granted, never the caller's own.
+            # Reach still comes from `filter_query` after that clause.
+            grant_ids = await resource_grant_repo.list_shared_ids(
                 self.db,
-                principal,
-                resource_type_key=AGENT.key,
-                perm=Perm.AGENTS_VIEW,
-            )
-            if reach is Empty:
-                return None
-            if reach is SeeAll:
-                # A role that reaches everything never looks its grants up - but
-                # "shared with me" is a question about grants and visibility, not
-                # reach, and without them the answer would degenerate into "the
-                # whole organization minus mine".
-                grant_ids = await resource_grant_repo.list_shared_ids(
-                    self.db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=ctx.subject_id,
-                    resource_type=AGENT.key,
-                    minimum_level=GrantLevel.USE_ONLY,
-                )
-            else:
-                grant_ids = list(reach)
-            # Product `shared_with_caller` already encodes share authz; filter_query would drop org rows on Empty→non-org.
-            return agent_repo.listing_select(
                 organization_id=ctx.organization_id,
-                user_id=ctx.subject_id,
-                shared_with_me=True,
-                shared_ids=grant_ids,
-                include_archived=include_archived,
-                archive_shared_ids=archive_shared_ids,
-                archive_owner=archive_owner,
-                kind=kind,
+                subject_user_id=ctx.subject_id,
+                resource_type=AGENT.key,
+                minimum_level=GrantLevel.USE_ONLY,
             )
         q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
+            shared_with_me=shared_with_me,
+            shared_ids=grant_ids,
             include_archived=include_archived,
             archive_shared_ids=archive_shared_ids,
             archive_owner=archive_owner,
             kind=kind,
         )
-        return await authz.filter_query(principal, Action.AGENTS_VIEW, q)
+        return await authz.filter_query(ctx, Action.AGENTS_VIEW, q)
 
-    async def any_visible(self, ctx: AuthContext) -> bool:
+    async def any_visible(self, ctx: Principal) -> bool:
         """Whether the caller sees at least one agent: the listing's own scope, one row of it."""
         q = await self._agents_listing_query(
             ctx,
@@ -1780,7 +1753,7 @@ class AgentRegistryService:
         return bool(agents)
 
     async def accessible_delegates(
-        self, ctx: AuthContext, *, exclude: frozenset[UUID]
+        self, ctx: Principal, *, exclude: frozenset[UUID]
     ) -> list[SubagentRef]:
         """Current published pins for a caller-opted-in delegation catalog.
 
@@ -1790,7 +1763,6 @@ class AgentRegistryService:
         """
         if not ctx.runs_for_member:
             return []
-        principal = PrincipalService.context_facts(ctx)
         authz = AuthorizationService(self.db)
         q = agent_repo.listing_select(
             organization_id=ctx.organization_id,
@@ -1798,7 +1770,7 @@ class AgentRegistryService:
             include_archived=False,
             kind=AgentKind.AGENT,
         )
-        q = await authz.filter_query(principal, Action.AGENTS_RUN, q)
+        q = await authz.filter_query(ctx, Action.AGENTS_RUN, q)
         q = q.where(
             Agent.status == AgentStatus.PUBLISHED.value,
             Agent.current_version_id.is_not(None),
@@ -1831,7 +1803,7 @@ class AgentRegistryService:
 
     async def list_labels(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         include_archived: bool = False,
@@ -1860,7 +1832,7 @@ class AgentRegistryService:
 
     async def list_agents(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         shared_with_me: bool = False,
         include_archived: bool = False,
@@ -1879,14 +1851,14 @@ class AgentRegistryService:
 
         `categories`/`tags` are the raw discovery-filter query params. They are
         folded once here with the tolerant query normalizer (over-length items
-        dropped, capped per facet, never raising) and threaded to `list_visible`,
+        dropped, capped per facet, never raising) and threaded to `paginate_listing`,
         which overlaps them against the row - a narrowing on top of the isolation
         the query already enforces.
 
         A facet where every supplied value was invalid (too long, once folded)
         normalizes to `None`, not `[]`: it must not fall back to "no predicate"
         and broaden into an unfiltered listing, so that case returns empty here
-        rather than reaching `list_visible` at all.
+        rather than reaching the listing query at all.
         """
         norm_categories = normalize_labels_query(list(categories), max_items=MAX_CATEGORIES)
         norm_tags = normalize_labels_query(list(tags), max_items=MAX_TAGS)
@@ -2100,7 +2072,7 @@ class AgentRegistryService:
             return template.name
         return await DeploymentSettingsService(self.db).app_name_or(template.name)
 
-    async def templates(self, ctx: AuthContext) -> AgentTemplateCatalog:
+    async def templates(self, ctx: Principal) -> AgentTemplateCatalog:
         """The shipped agent templates, with what this organization already has.
 
         `installed` is a slug match, because the slug is what an install would
@@ -2146,7 +2118,7 @@ class AgentRegistryService:
 
     async def template_skills(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         template: agent_templates.AgentTemplate,
         *,
         install_missing: bool = True,
@@ -2201,7 +2173,7 @@ class AgentRegistryService:
             skills.append(row)
         return skills
 
-    async def _from_the_starter(self, ctx: AuthContext, spec: AgentSpec) -> AgentSpec:
+    async def _from_the_starter(self, ctx: Principal, spec: AgentSpec) -> AgentSpec:
         """A new agent made what the starter agent is, for the console's New agent (#2301).
 
         It starts as the organization's own AgenticOS agent does: its
@@ -2243,7 +2215,7 @@ class AgentRegistryService:
         return AgentSpec.model_validate({**spec.model_dump(), **update})
 
     async def install_template(
-        self, ctx: AuthContext, key: str, *, visibility: Visibility = Visibility.ORG
+        self, ctx: Principal, key: str, *, visibility: Visibility = Visibility.ORG
     ) -> TemplateInstallResult:
         """Create a draft agent from a shipped template, with its skills.
 
@@ -2322,7 +2294,7 @@ class AgentRegistryService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         # The least-exposing value, deliberately. `org` is what a person picks in
@@ -2443,7 +2415,7 @@ class AgentRegistryService:
             )
         return agent
 
-    async def _only_model(self, ctx: AuthContext) -> UUID | None:
+    async def _only_model(self, ctx: Principal) -> UUID | None:
         """The model a new agent starts on, when the organization has only one (#2483).
 
         Only one: with two, which of them an agent runs on is a choice about cost
@@ -2482,7 +2454,7 @@ class AgentRegistryService:
             return None
         return only.id
 
-    async def clone(self, ctx: AuthContext, agent_id: UUID, *, name: str | None = None) -> Agent:
+    async def clone(self, ctx: Principal, agent_id: UUID, *, name: str | None = None) -> Agent:
         """Copy an agent's draft into a new agent, in draft.
 
         What is copied is the draft spec and nothing else. The copy starts with
@@ -2523,7 +2495,7 @@ class AgentRegistryService:
 
     async def promote_specialist(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         specialist: SpecialistSpec,
         *,
         fallback_model_profile_id: UUID | None,
@@ -2563,7 +2535,7 @@ class AgentRegistryService:
         )
         return agent
 
-    async def _free_copy_name(self, ctx: AuthContext, base: str) -> str:
+    async def _free_copy_name(self, ctx: Principal, base: str) -> str:
         """A "(copy)" name whose handle nobody has taken yet.
 
         Cloning twice is ordinary, and the second one has no name field to
@@ -2581,7 +2553,7 @@ class AgentRegistryService:
                 return candidate
         return _copy_name(base, _MAX_COPIES)
 
-    async def draft_revision(self, ctx: AuthContext, agent_id: UUID) -> AgentDraftRevision:
+    async def draft_revision(self, ctx: Principal, agent_id: UUID) -> AgentDraftRevision:
         """Expose a base token without requiring read authority or returning draft content."""
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         return AgentDraftRevision(
@@ -2590,7 +2562,7 @@ class AgentRegistryService:
 
     async def save_draft(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         spec: AgentSpec,
         *,
@@ -2644,7 +2616,7 @@ class AgentRegistryService:
 
     async def discard_draft(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         expected_revision: str,
@@ -2712,7 +2684,7 @@ class AgentRegistryService:
         return updated
 
     async def import_spec(
-        self, ctx: AuthContext, agent_id: UUID, text: str, *, expected_revision: str | None = None
+        self, ctx: Principal, agent_id: UUID, text: str, *, expected_revision: str | None = None
     ) -> Agent:
         """Replace the draft with a spec exported into a client's own repository.
 
@@ -2731,7 +2703,7 @@ class AgentRegistryService:
 
     async def validate_spec(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         agent_id: UUID | None = None,
@@ -2889,7 +2861,7 @@ class AgentRegistryService:
                 details["fixes"] = problems.fixes
             raise BadRequestError(message="This agent cannot be published yet", details=details)
 
-    async def _narrowly_shared(self, ctx: AuthContext, spec: AgentSpec) -> list[SpecPart]:
+    async def _narrowly_shared(self, ctx: Principal, spec: AgentSpec) -> list[SpecPart]:
         """A system agent's context files and skills not shared with the whole organization.
 
         What it reads can reach whoever reads what it answers - a dataset's
@@ -2913,7 +2885,7 @@ class AgentRegistryService:
         ]
 
     async def reference_problems(
-        self, ctx: AuthContext, spec: AgentSpec, *, path: str, op: str
+        self, ctx: Principal, spec: AgentSpec, *, path: str, op: str
     ) -> list[str]:
         """What a proposed change to `path` adds that the caller may not grant.
 
@@ -2950,7 +2922,7 @@ class AgentRegistryService:
         return []
 
     async def _binding_problems(
-        self, ctx: AuthContext, binding: CapabilityBindingSpec
+        self, ctx: Principal, binding: CapabilityBindingSpec
     ) -> _SpecProblems:
         """Everything wrong with one capability binding.
 
@@ -3055,7 +3027,7 @@ class AgentRegistryService:
             problems.add(await self._secret_problems(ctx, binding, definition))
         return problems
 
-    async def _mirage_problems(self, ctx: AuthContext, config: MirageConfig) -> list[str]:
+    async def _mirage_problems(self, ctx: Principal, config: MirageConfig) -> list[str]:
         """What a virtual terminal's folders point at that this publisher cannot lend.
 
         The config itself validated already - known services, the right credential
@@ -3115,7 +3087,7 @@ class AgentRegistryService:
         return problems
 
     async def model_profile_problems(
-        self, ctx: AuthContext, profile_id: UUID, *, decision: bool = False, personal: bool = False
+        self, ctx: Principal, profile_id: UUID, *, decision: bool = False, personal: bool = False
     ) -> list[str]:
         """Whether a named model profile is still this organization's to run on.
 
@@ -3190,7 +3162,7 @@ class AgentRegistryService:
                 )
         return problems
 
-    async def _sign_in_problems(self, ctx: AuthContext, spec: AgentSpec) -> _SpecProblems:
+    async def _sign_in_problems(self, ctx: Principal, spec: AgentSpec) -> _SpecProblems:
         """Models the spec runs on through a ChatGPT sign-in the publisher may not use (#2546).
 
         A sign-in is one person's subscription, and a run reaches it only for
@@ -3280,7 +3252,7 @@ class AgentRegistryService:
                     )
         return problems
 
-    async def require_organization_spec(self, ctx: AuthContext, spec: AgentSpec) -> None:
+    async def require_organization_spec(self, ctx: Principal, spec: AgentSpec) -> None:
         """Non-interactive surfaces cannot reach any personal model in a pinned tree."""
         require_organization_model(spec)
         if problems := await self.personal_delegation_problems(ctx, spec):
@@ -3290,7 +3262,7 @@ class AgentRegistryService:
                 code="PERSONAL_MODEL_SURFACE",
             )
 
-    async def personal_delegation_problems(self, ctx: AuthContext, spec: AgentSpec) -> list[str]:
+    async def personal_delegation_problems(self, ctx: Principal, spec: AgentSpec) -> list[str]:
         """Refuse personal spending outside the root chat's explicitly chosen model.
 
         Follow frozen pins only while the runtime can reach them. The same check
@@ -3334,7 +3306,7 @@ class AgentRegistryService:
                     stack.append((pinned.spec, remaining))
         return problems
 
-    async def _pinned_model_refs(self, ctx: AuthContext, spec: AgentSpec) -> list[_ModelRef]:
+    async def _pinned_model_refs(self, ctx: Principal, spec: AgentSpec) -> list[_ModelRef]:
         """The models a run of this spec reaches through the delegates it pins (#2546).
 
         The runner resolves a pinned delegate's model for the run's own caller
@@ -3398,7 +3370,7 @@ class AgentRegistryService:
                     refs.append(_ModelRef(field, says, profile_id, pinned=True))
         return refs
 
-    async def refuse_borrowed_sign_ins(self, ctx: AuthContext, version: AgentVersion) -> None:
+    async def refuse_borrowed_sign_ins(self, ctx: Principal, version: AgentVersion) -> None:
         """Refuse to put a version in front of people on a sign-in the caller cannot use.
 
         Promotion's half of `_sign_in_problems`: moving an environment onto a
@@ -3431,7 +3403,7 @@ class AgentRegistryService:
                 details={"problems": problems.messages, "version_id": version.id},
             )
 
-    async def refuse_archived_forks(self, ctx: AuthContext, version: AgentVersion) -> None:
+    async def refuse_archived_forks(self, ctx: Principal, version: AgentVersion) -> None:
         """Refuse to put a version in front of people that reads a skill fork archived since.
 
         An archived fork takes no fixes, and archiving one is refused only while an
@@ -3468,7 +3440,7 @@ class AgentRegistryService:
             )
 
     async def _collection_problems(
-        self, ctx: AuthContext, collection_ids: Sequence[UUID]
+        self, ctx: Principal, collection_ids: Sequence[UUID]
     ) -> list[str]:
         """Knowledge collections the publisher cannot lend out.
 
@@ -3484,16 +3456,22 @@ class AgentRegistryService:
         problems: list[str] = []
         for collection_id in collection_ids:
             collection = found.get(collection_id)
-            reachable = collection is not None and await self._authorized(
-                ctx,
-                Action.COLLECTIONS_VIEW,
-                KnowledgeBaseTarget(knowledge_base_id=collection.id, row=collection),
+            # App-scoped bases belong to no organization, so no publisher can lend
+            # them through an agent even though collections:view may still open them.
+            reachable = (
+                collection is not None
+                and collection.scope != "app"
+                and await self._authorized(
+                    ctx,
+                    Action.COLLECTIONS_VIEW,
+                    KnowledgeBaseTarget(knowledge_base_id=collection.id, row=collection),
+                )
             )
             if not reachable:
                 problems.append(f"Collection not found: {collection_id}")
         return problems
 
-    async def _table_problems(self, ctx: AuthContext, table_ids: Sequence[UUID]) -> list[str]:
+    async def _table_problems(self, ctx: Principal, table_ids: Sequence[UUID]) -> list[str]:
         """Validate tables lent through app bindings against the publisher's access.
 
         Missing, cross-organization and inaccessible tables have the same refusal
@@ -3514,7 +3492,7 @@ class AgentRegistryService:
 
     async def skill_problems(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         skill_ids: Sequence[UUID],
         bindings: Sequence[SkillBindingSpec] = (),
     ) -> list[str]:
@@ -3594,7 +3572,7 @@ class AgentRegistryService:
         return problems
 
     async def _mcp_problems(
-        self, ctx: AuthContext, refs: Sequence[McpServerRef], *, taken: Mapping[str, str]
+        self, ctx: Principal, refs: Sequence[McpServerRef], *, taken: Mapping[str, str]
     ) -> list[str]:
         """Every way a set of MCP bindings can be unpublishable.
 
@@ -3692,7 +3670,7 @@ class AgentRegistryService:
         )
         return problems
 
-    async def _context_problems(self, ctx: AuthContext, context_ids: Sequence[UUID]) -> list[str]:
+    async def _context_problems(self, ctx: Principal, context_ids: Sequence[UUID]) -> list[str]:
         """Context files the publisher cannot lend out.
 
         The same rule as a skill, for the same reason: a bound context file
@@ -3725,7 +3703,7 @@ class AgentRegistryService:
 
     async def _secret_problems(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         binding: CapabilityBindingSpec,
         definition: CapabilityDef,
     ) -> list[str]:
@@ -3822,7 +3800,7 @@ class AgentRegistryService:
             ]
         return []
 
-    async def _observability_problems(self, ctx: AuthContext, spec: AgentSpec) -> list[str]:
+    async def _observability_problems(self, ctx: Principal, spec: AgentSpec) -> list[str]:
         """Whether the token an agent redirects its traces with is publishable.
 
         `factory._instrument` says publishing is where a missing tracing secret
@@ -3858,7 +3836,7 @@ class AgentRegistryService:
         return []
 
     async def _speech_to_text_problems(
-        self, ctx: AuthContext, override: SpeechToTextSpec | None
+        self, ctx: Principal, override: SpeechToTextSpec | None
     ) -> list[str]:
         """Everything wrong with an agent's speech-to-text override.
 
@@ -3910,7 +3888,7 @@ class AgentRegistryService:
             )
         return problems
 
-    async def _voice_problems(self, ctx: AuthContext, voice: VoiceSpec | None) -> list[str]:
+    async def _voice_problems(self, ctx: Principal, voice: VoiceSpec | None) -> list[str]:
         """Everything wrong with an agent's Voice conversations section (#54).
 
         Refused at publish so a broken voice section is a red field, never a
@@ -3959,7 +3937,7 @@ class AgentRegistryService:
         return problems
 
     async def _delegation_problems(
-        self, ctx: AuthContext, spec: AgentSpec, *, agent_id: UUID | None
+        self, ctx: Principal, spec: AgentSpec, *, agent_id: UUID | None
     ) -> _SpecProblems:
         """Everything wrong with what this agent delegates to.
 
@@ -4061,7 +4039,7 @@ class AgentRegistryService:
         return problems
 
     async def _external_agent_problems(
-        self, ctx: AuthContext, spec: AgentSpec
+        self, ctx: Principal, spec: AgentSpec
     ) -> tuple[list[str], list[str]]:
         """Remote agents named that this organization has not registered, and the
         handles of those it has - which share the namespace delegates are called in."""
@@ -4095,7 +4073,7 @@ class AgentRegistryService:
 
     async def _specialist_problems(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         specialist: SpecialistSpec,
         *,
         shared: list[CapabilityBindingSpec],
@@ -4152,7 +4130,7 @@ class AgentRegistryService:
         problems.add(_rename_clash_problems(_inheriting(as_agent, shared)))
         return problems.within_specialist(specialist.name)
 
-    async def _resolve_pins(self, ctx: AuthContext, refs: Sequence[SubagentRef]) -> _ResolvedPins:
+    async def _resolve_pins(self, ctx: Principal, refs: Sequence[SubagentRef]) -> _ResolvedPins:
         """Every way a pin to a published delegate can be wrong.
 
         A delegate runs inside this agent's run, for everyone who can run this
@@ -4207,7 +4185,7 @@ class AgentRegistryService:
             handles.append(delegate.slug)
         return _ResolvedPins(delegates=delegates, handles=handles, problems=problems)
 
-    async def _resolve_pin(self, ctx: AuthContext, ref: SubagentRef) -> _PinnedDelegate | None:
+    async def _resolve_pin(self, ctx: Principal, ref: SubagentRef) -> _PinnedDelegate | None:
         """The version a pin names, if it exists and belongs to the agent named.
 
         Answers `None` rather than raising, so the same lookup serves the pin
@@ -4231,7 +4209,7 @@ class AgentRegistryService:
 
     async def _cycle_problems(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         pinned: Sequence[_PinnedDelegate],
         *,
         agent_id: UUID | None,
@@ -4295,7 +4273,7 @@ class AgentRegistryService:
         return problems
 
     async def publish_starter_for_model(
-        self, ctx: AuthContext, agent_id: UUID, model_profile_id: UUID
+        self, ctx: Principal, agent_id: UUID, model_profile_id: UUID
     ) -> bool:
         """Bootstrap only the installed starter's canonical, model-independent version.
 
@@ -4362,7 +4340,7 @@ class AgentRegistryService:
         return True
 
     async def publish(
-        self, ctx: AuthContext, agent_id: UUID, *, note: str | None = None
+        self, ctx: Principal, agent_id: UUID, *, note: str | None = None
     ) -> AgentVersion:
         """Validate and freeze one locked draft; saves and promotions wait for its commit.
 
@@ -4384,7 +4362,7 @@ class AgentRegistryService:
 
     async def publish_spec(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         spec: AgentSpec,
         *,
@@ -4417,7 +4395,7 @@ class AgentRegistryService:
         await self.validate_spec(ctx, spec, agent_id=agent.id)
         return await self._freeze(ctx, agent, spec, note=note, draft=draft)
 
-    async def callers(self, ctx: AuthContext, agent_id: UUID) -> AgentCallerList:
+    async def callers(self, ctx: Principal, agent_id: UUID) -> AgentCallerList:
         """Published agents pinning this agent, with pins visible to configuration readers.
 
         What the publish dialog offers to move along with a publish. A caller the
@@ -4459,7 +4437,7 @@ class AgentRegistryService:
             )
         return AgentCallerList(items=items, hidden=len(pairs) - len(items))
 
-    async def _visible_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+    async def _visible_callers(self, ctx: Principal, callers: Sequence[Agent]) -> set[UUID]:
         visible = await self._accessible(
             ctx,
             Action.AGENTS_CONFIGURATION,
@@ -4477,7 +4455,7 @@ class AgentRegistryService:
             )
         return visible
 
-    async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:
+    async def _publishable_callers(self, ctx: Principal, callers: Sequence[Agent]) -> set[UUID]:
         publishable = await self._accessible(
             ctx,
             Action.AGENTS_PUBLISH,
@@ -4495,7 +4473,7 @@ class AgentRegistryService:
 
     async def publish_with_callers(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         note: str | None,
@@ -4539,7 +4517,7 @@ class AgentRegistryService:
 
     async def _check_caller_pins(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         delegate: Agent,
         wanted: Sequence[UUID],
         candidates: Sequence[Agent],
@@ -4582,7 +4560,7 @@ class AgentRegistryService:
 
     async def _move_callers(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         delegate: Agent,
         version: AgentVersion,
         callers: Sequence[Agent],
@@ -4616,7 +4594,7 @@ class AgentRegistryService:
 
     async def _freeze(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent: Agent,
         spec: AgentSpec,
         *,
@@ -4685,7 +4663,7 @@ class AgentRegistryService:
         return version
 
     async def _audit_shared_workspace(
-        self, ctx: AuthContext, *, agent: Agent, spec: AgentSpec, version: int
+        self, ctx: Principal, *, agent: Agent, spec: AgentSpec, version: int
     ) -> None:
         """Record that this agent's workspace is now shared between people.
 
@@ -4714,7 +4692,7 @@ class AgentRegistryService:
         )
 
     async def withdraw_creator_consent(
-        self, ctx: AuthContext, agent: Agent, *, environment_ids: Collection[UUID]
+        self, ctx: Principal, agent: Agent, *, environment_ids: Collection[UUID]
     ) -> None:
         """Switch "run as me" off on the triggers somebody else made, as the code they run changes.
 
@@ -4760,7 +4738,7 @@ class AgentRegistryService:
             )
 
     async def _move_environments_that_follow(
-        self, ctx: AuthContext, *, agent: Agent, version: AgentVersion
+        self, ctx: Principal, *, agent: Agent, version: AgentVersion
     ) -> set[UUID]:
         """Repoint the environments that asked to follow publishes, and no others.
 
@@ -4839,7 +4817,7 @@ class AgentRegistryService:
         return headed
 
     async def rollback(
-        self, ctx: AuthContext, agent_id: UUID, *, to_version_id: UUID
+        self, ctx: Principal, agent_id: UUID, *, to_version_id: UUID
     ) -> AgentVersion:
         """Republish an earlier spec as a new version.
 
@@ -4907,7 +4885,7 @@ class AgentRegistryService:
         )
         return version
 
-    async def archive(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def archive(self, ctx: Principal, agent_id: UUID) -> Agent:
         """Retire an agent, keeping its history and its runs.
 
         What people mean by "delete an agent" is almost always this: stop it,
@@ -4936,7 +4914,7 @@ class AgentRegistryService:
         return updated
 
     async def _refuse_retiring_system_agent(
-        self, ctx: AuthContext, agent: Agent, *, action: str
+        self, ctx: Principal, agent: Agent, *, action: str
     ) -> None:
         """Refuse archiving or deleting a system agent something still runs on.
 
@@ -4970,7 +4948,7 @@ class AgentRegistryService:
                 details={"agent_id": agent.id, "uses": uses},
             )
 
-    async def unarchive(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def unarchive(self, ctx: Principal, agent_id: UUID) -> Agent:
         """Bring a retired agent back.
 
         It returns to what it was, which is decided by whether it has a version
@@ -5011,7 +4989,7 @@ class AgentRegistryService:
 
     async def set_avatar(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         *,
         file_data: bytes,
@@ -5042,9 +5020,7 @@ class AgentRegistryService:
         )
         return await agent_repo.update(self.db, agent=agent, update_data={"avatar_url": path})
 
-    async def set_avatar_color(
-        self, ctx: AuthContext, agent_id: UUID, *, color: int | None
-    ) -> Agent:
+    async def set_avatar_color(self, ctx: Principal, agent_id: UUID, *, color: int | None) -> Agent:
         """Choose the agent's default-avatar colour, or null to reset to auto.
 
         A column like the picture, not the spec: editing it takes the same
@@ -5054,7 +5030,7 @@ class AgentRegistryService:
         return await agent_repo.update(self.db, agent=agent, update_data={"avatar_color": color})
 
     async def set_metadata(
-        self, ctx: AuthContext, agent_id: UUID, *, categories: list[str], tags: list[str]
+        self, ctx: Principal, agent_id: UUID, *, categories: list[str], tags: list[str]
     ) -> Agent:
         """Set the agent's discovery categories and tags, or clear them with [].
 
@@ -5069,7 +5045,7 @@ class AgentRegistryService:
             self.db, agent=agent, update_data={"categories": categories, "tags": tags}
         )
 
-    async def set_a2a(self, ctx: AuthContext, agent_id: UUID, *, enabled: bool) -> Agent:
+    async def set_a2a(self, ctx: Principal, agent_id: UUID, *, enabled: bool) -> Agent:
         """Serve this agent over A2A, or stop (#2092).
 
         A publishing decision rather than an edit: turning it on makes the agent's
@@ -5107,7 +5083,7 @@ class AgentRegistryService:
         )
         return updated
 
-    async def avatar_path(self, ctx: AuthContext, agent_id: UUID) -> str:
+    async def avatar_path(self, ctx: Principal, agent_id: UUID) -> str:
         """The storage path of the agent's picture, for the route that streams it.
 
         The path the storage backend wrote, not a path on this host: an object
@@ -5133,7 +5109,7 @@ class AgentRegistryService:
             )
         return agent.avatar_url
 
-    async def delete(self, ctx: AuthContext, agent_id: UUID, *, draft_only: bool = False) -> None:
+    async def delete(self, ctx: Principal, agent_id: UUID, *, draft_only: bool = False) -> None:
         """Permanently remove an agent, its versions and its shares.
 
         `draft_only` is the undo of a draft made by mistake: the agent must be the
@@ -5192,7 +5168,7 @@ class AgentRegistryService:
             target_id=str(agent_id),
         )
 
-    async def get_version(self, ctx: AuthContext, agent_id: UUID, version_id: UUID) -> AgentVersion:
+    async def get_version(self, ctx: Principal, agent_id: UUID, version_id: UUID) -> AgentVersion:
         """One published version of one agent.
 
         Checked against the agent rather than the version alone: a version id is
@@ -5214,7 +5190,7 @@ class AgentRegistryService:
         return version
 
     async def list_versions(
-        self, ctx: AuthContext, agent_id: UUID, *, skip: int = 0, limit: int = 25
+        self, ctx: Principal, agent_id: UUID, *, skip: int = 0, limit: int = 25
     ) -> tuple[list[AgentVersionRead], int]:
         """One page of the timeline, with who published each entry, and the total.
 
@@ -5261,7 +5237,7 @@ class AgentRegistryService:
             for version in versions
         ], total
 
-    async def delegation_tree(self, ctx: AuthContext, agent_id: UUID) -> DelegationTree:
+    async def delegation_tree(self, ctx: Principal, agent_id: UUID) -> DelegationTree:
         """The delegation tree under this agent's draft, in one response (#276).
 
         The map used to walk this one hop at a time - a delegate's page, then its
@@ -5300,7 +5276,7 @@ class AgentRegistryService:
 
     async def _tree_level(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         spec: AgentSpec,
         *,
         budget: int,
@@ -5333,7 +5309,7 @@ class AgentRegistryService:
 
     async def _tree_delegate(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         ref: SubagentRef,
         *,
         index: int,
@@ -5413,7 +5389,7 @@ class AgentRegistryService:
             children=children,
         )
 
-    async def _tree_row(self, ctx: AuthContext, agent_id: UUID, walk: _TreeWalk) -> Agent | None:
+    async def _tree_row(self, ctx: Principal, agent_id: UUID, walk: _TreeWalk) -> Agent | None:
         """The delegate's row, when this caller may see it - cached per walk.
 
         A row the caller may not view is answered as absent, so the two are
@@ -5427,7 +5403,7 @@ class AgentRegistryService:
         return walk.rows[agent_id]
 
     async def _tree_pin(
-        self, ctx: AuthContext, ref: SubagentRef, walk: _TreeWalk
+        self, ctx: Principal, ref: SubagentRef, walk: _TreeWalk
     ) -> _PinnedDelegate | None:
         """`_resolve_pin`, cached per walk so a diamond costs one version read."""
         cache_key = (ref.agent_id, ref.agent_version_id)
@@ -5435,7 +5411,7 @@ class AgentRegistryService:
             walk.pins[cache_key] = await self._resolve_pin(ctx, ref)
         return walk.pins[cache_key]
 
-    async def ceiling(self, ctx: AuthContext) -> AgentCeiling:
+    async def ceiling(self, ctx: Principal) -> AgentCeiling:
         """The organization's agent limit, and whether a create would be refused for it.
 
         Counted as `_refuse_past_the_ceiling` counts, but without its lock - a
@@ -5459,7 +5435,7 @@ class AgentRegistryService:
             limit=limit, held=held if sees_every_agent else None, at_limit=held >= limit
         )
 
-    async def _refuse_past_the_ceiling(self, ctx: AuthContext) -> None:
+    async def _refuse_past_the_ceiling(self, ctx: Principal) -> None:
         """Refuse a transition that would put this organization over the limit.
 
         Archived agents are not counted: archiving is how an agent is retired,
@@ -5494,7 +5470,7 @@ class AgentRegistryService:
             )
 
     async def get_pinned_spec(
-        self, ctx: AuthContext, agent_id: UUID, version_id: UUID
+        self, ctx: Principal, agent_id: UUID, version_id: UUID
     ) -> tuple[Agent, AgentSpec, UUID]:
         """The spec of one named published version, for a caller that pins it.
 
@@ -5585,7 +5561,7 @@ class AgentRegistryService:
                 details={"agent_id": str(agent_id)},
             )
 
-    async def get_draft_spec(self, ctx: AuthContext, agent_id: UUID) -> tuple[Agent, AgentSpec]:
+    async def get_draft_spec(self, ctx: Principal, agent_id: UUID) -> tuple[Agent, AgentSpec]:
         """The draft as it stands, for the Builder's test panel to run (#2074).
 
         Whoever may edit the agent may try what they are editing - nothing is
@@ -5607,7 +5583,7 @@ class AgentRegistryService:
         return agent, spec
 
     async def enable_capability(
-        self, ctx: AuthContext, agent_id: UUID, capability_id: str
+        self, ctx: Principal, agent_id: UUID, capability_id: str
     ) -> CapabilityEnabled:
         """Switch a capability on from the card an agent showed for it (#2301).
 
@@ -5666,7 +5642,7 @@ class AgentRegistryService:
         return version is not None and version.spec == agent.draft_spec
 
     async def ask_for_capability(
-        self, ctx: AuthContext, agent_id: UUID, capability_id: str, *, reason: str
+        self, ctx: Principal, agent_id: UUID, capability_id: str, *, reason: str
     ) -> None:
         """Ask an agent's owner to switch a capability on, from its card (#2301).
 
@@ -5702,7 +5678,7 @@ class AgentRegistryService:
         )
 
     async def get_runnable_spec(
-        self, ctx: AuthContext, agent_id: UUID, *, environment_id: UUID | None = None
+        self, ctx: Principal, agent_id: UUID, *, environment_id: UUID | None = None
     ) -> tuple[Agent, AgentSpec, UUID]:
         """The published spec for a run, and the version id it was resolved to.
 
@@ -5742,7 +5718,7 @@ class AgentRegistryService:
 
     async def get_candidate_spec(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         agent_id: UUID,
         candidate: Candidate,
         *,
@@ -5837,7 +5813,7 @@ class AgentRegistryService:
             spec = spec.model_copy(update={"instructions": candidate.instructions})
         return agent, spec, version.id
 
-    async def _runnable(self, ctx: AuthContext, agent_id: UUID) -> Agent:
+    async def _runnable(self, ctx: Principal, agent_id: UUID) -> Agent:
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
         await self.refuse_a_switched_off_assistant(agent.id)
         if agent.status == AgentStatus.ARCHIVED.value:
@@ -5847,7 +5823,7 @@ class AgentRegistryService:
         return agent
 
     async def _environment_of(
-        self, ctx: AuthContext, agent: Agent, environment_id: UUID
+        self, ctx: Principal, agent: Agent, environment_id: UUID
     ) -> AgentEnvironment:
         environment = await agent_environment_repo.get(
             self.db, environment_id, organization_id=ctx.organization_id

@@ -11,9 +11,10 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, ConcurrentChangeError, RateLimitError
-from app.core.permissions import ROLE_PERMS, AuthContext, OrgRoleName, Perm
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm
 from app.db.models.channel_binding_request import BindingRequestKind
 from app.services import channel_binding_requests as requests_module
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.channel_binding_requests import (
     CHANNELS_MANAGE_ROLES,
     ChannelBindingRequestService,
@@ -24,8 +25,18 @@ from app.services.rate_limit import Decision
 pytestmark = pytest.mark.anyio
 
 
-def _ctx(role: OrgRoleName) -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role.value)
+def _ctx(role: OrgRoleName) -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role.value,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 def _untouched_db() -> MagicMock:
@@ -50,14 +61,12 @@ class TestWhoDecides:
         db = _untouched_db()
         service = ChannelBindingRequestService(db)
         ctx = _ctx(role)
-
         with pytest.raises(AuthorizationError):
             await service.approve(ctx, uuid4())
         with pytest.raises(AuthorizationError):
             await service.decline(ctx, uuid4())
         with pytest.raises(AuthorizationError):
             await service.list_pending(ctx, 0, 50)
-
         db.execute.assert_not_called()
 
 
@@ -81,7 +90,6 @@ class TestTheHourlyAllowance:
                 agent_id=uuid4(),
                 kind=BindingRequestKind.BIND,
             )
-
         assert error.value.details == {"retry_after_seconds": 120}
         assert consume.await_args.kwargs["surface"] == "channel_binding_request"
         db.execute.assert_not_called()
@@ -104,7 +112,6 @@ async def test_a_request_whose_source_disappears_before_decision_is_a_concurrent
         agents.get = AsyncMock(return_value=None if removed == "agent" else MagicMock())
         bots.get_for_org = AsyncMock(return_value=None if removed == "bot" else MagicMock())
         exposures.get = AsyncMock(return_value=None if removed == "exposure" else MagicMock())
-
         with pytest.raises(ConcurrentChangeError):
             await ChannelBindingRequestService(MagicMock()).approve(
                 _ctx(OrgRoleName.OWNER), uuid4()

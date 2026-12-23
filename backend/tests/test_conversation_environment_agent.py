@@ -11,13 +11,11 @@ from app.agents.capabilities.browser_use._loop import PageSession
 from app.agents.capabilities.computer_use._actions import TypeText
 from app.agents.capabilities.computer_use._backends import Computer, ComputerError
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.services import conversation_environment_agent as adapter
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_driver import EnvironmentDriver
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
-
 ELEMENT = Element(index=0, role="textbox", label="Draft", path="#draft")
 PAGE_OPERATIONS = [
     ("snapshot", ()),
@@ -46,7 +44,7 @@ PAGE_OPERATIONS = [
 @pytest.mark.parametrize("method,args", PAGE_OPERATIONS)
 async def test_lost_physical_driver_blocks_every_page_operation_before_provider_io(method, args):
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = None, False
+    page.native_id, page.streaming = (None, False)
     driver = AsyncMock(spec=EnvironmentDriver)
     driver.require.side_effect = AuthorizationError(message="Access revoked")
     wrapped = adapter.DrivenPage(page, driver, uuid4())
@@ -57,7 +55,7 @@ async def test_lost_physical_driver_blocks_every_page_operation_before_provider_
 
 async def test_page_adoption_keeps_native_identity_and_does_not_copy_or_transform_actions():
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = "actual-target", True
+    page.native_id, page.streaming = ("actual-target", True)
     driver = AsyncMock(spec=EnvironmentDriver)
     wrapped = adapter.DrivenPage(page, driver, uuid4())
     assert wrapped.native_id == "actual-target" and wrapped.streaming
@@ -69,8 +67,8 @@ async def test_page_adoption_keeps_native_identity_and_does_not_copy_or_transfor
 
 async def test_page_stream_checks_control_before_attaching_and_detaches_only_its_view():
     page = AsyncMock(spec=PageSession)
-    page.native_id, page.streaming = None, False
-    delivered, closed = [], []
+    page.native_id, page.streaming = (None, False)
+    delivered, closed = ([], [])
 
     @asynccontextmanager
     async def frames(send):
@@ -132,7 +130,17 @@ async def test_desktop_detach_failure_still_releases_run_driver():
 
 
 async def test_desktop_wrapper_does_not_create_a_replacement_when_recheck_fails():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     owner = adapter.AgentEnvironment(
         ctx,
         conversation_id=uuid4(),
@@ -153,7 +161,17 @@ async def test_desktop_wrapper_does_not_create_a_replacement_when_recheck_fails(
 
 
 async def test_a_closed_run_adapter_cannot_be_reused_by_a_later_run():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     owner = adapter.AgentEnvironment(
         ctx,
         conversation_id=uuid4(),
@@ -174,7 +192,17 @@ async def test_owned_page_relays_real_pointer_with_exact_lease_and_tab(monkeypat
     page = AsyncMock(spec=PageSession)
     page.native_id = None
     driver = AsyncMock(spec=EnvironmentDriver)
-    driver.ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    driver.ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     driver.token = uuid4()
     environment = uuid4()
     observed = AsyncMock()

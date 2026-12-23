@@ -18,25 +18,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.mcp import AuthorityChecked, McpServerSpec, ToolOrigins
 from app.agents.spec import OrgMcpServerRef
 from app.core.exceptions import AuthenticationError, AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.mcp_connection import McpConnection
 from app.schemas.api_key import ApiKeyCreate
 from app.services.agent_runner import AdmittedAs, _personal_mcp_check
 from app.services.api_key import ApiKeyService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import _delegated_source_check, build_toolsets_for_agent
 from app.services.personal_policy import delegates_personal_mcp_for
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def caller() -> AuthContext:
-    return AuthContext(
+def caller() -> Principal:
+    return Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role="member",
-        api_key_id=uuid.uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.API_KEY,
+        impersonator_id=None,
         key_scopes=frozenset({Perm.AGENTS_RUN, Perm.MCP_PERSONAL_USE}),
+        deployment_admin_granted=False,
+        api_key_id=uuid.uuid4(),
     )
 
 
@@ -471,7 +478,7 @@ async def test_personal_tool_guard_rechecks_discovered_access_as_the_original_ke
     async def session() -> AsyncIterator[AsyncSession]:
         yield MagicMock()
 
-    async def get(ctx: AuthContext, agent_id: uuid.UUID, *, perm: Perm) -> MagicMock:
+    async def get(ctx: Principal, agent_id: uuid.UUID, *, perm: Perm) -> MagicMock:
         assert ctx == owner
         assert perm == Perm.AGENTS_RUN
         if agent_id == (root_id if target == "root" else delegate_id) and changed:

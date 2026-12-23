@@ -13,10 +13,10 @@ from app.agents.browser_events import OwnedEnvironmentView
 from app.agents.capabilities.computer_use._actions import TypeText
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, ConflictError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret
 from app.services import conversation_environment_delegates as delegates
 from app.services import conversation_environment_driver as drivers
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.run_project_workspace import RunProjectWorkspace
 from tests.workspaces import document_workspace
 
@@ -25,9 +25,19 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def case(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     parent = delegates.NestedDesktopAuthority(ctx, uuid4(), uuid4(), uuid4(), uuid4(), "agent")
-    child_id, version_id, secret_id = uuid4(), uuid4(), uuid4()
+    child_id, version_id, secret_id = (uuid4(), uuid4(), uuid4())
     binding = CapabilityBindingSpec(
         id="computer_use", secret_id=secret_id, config={"desktop": "sandbox"}
     )
@@ -222,7 +232,7 @@ async def test_actual_project_selector_uses_selected_executor_without_ref_or_pro
         audience=RunAudience(user_id=case.ctx.user_id),
         granted_scopes=frozenset({"projects:read", "projects:write"}),
     )
-    workspace.project_id, workspace.project_generation = uuid4(), uuid4()
+    workspace.project_id, workspace.project_generation = (uuid4(), uuid4())
     workspace.execution_target = "project"
     assert workspace.ref is None
     view = await case.decorator.wrap(case.factory)(workspace)

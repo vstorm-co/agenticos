@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clients.redis import RedisClient
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import OpenAIChatGPTSecret, SecretKind, seal_secret, unseal_kind
 from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
@@ -39,6 +39,7 @@ from app.repositories import member_repo, organization_secret_repo
 from app.services.authz import (
     Action,
     AuthorizationService,
+    Principal,
     PrincipalService,
     SecretTarget,
 )
@@ -54,14 +55,14 @@ PURPOSE = "openai_chatgpt"
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm,
     **_: object,
 ) -> bool:
     action = Action.SECRETS_EDIT if perm is Perm.SECRETS_EDIT else Action.SECRETS_VIEW
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         action,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -123,7 +124,7 @@ class ChatGPTPlanService:
     def __init__(self, db: AsyncSession, redis: RedisClient) -> None:
         self.db, self.redis = db, redis
 
-    async def start_sign_in(self, ctx: AuthContext) -> str:
+    async def start_sign_in(self, ctx: Principal) -> str:
         host_id = require_enabled()
         owner = personal_connection_owner(ctx)
         row = await registrations.start(
@@ -158,7 +159,7 @@ class ChatGPTPlanService:
 
     async def _finish(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         callback_url: str,
         store: Callable[[OpenAIChatGPTSecret], Awaitable[OrganizationSecret]],
     ) -> ConnectedChatGPT:
@@ -247,7 +248,7 @@ class ChatGPTPlanService:
 
     async def create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         callback_url: str,
         name: str,
@@ -272,7 +273,7 @@ class ChatGPTPlanService:
         return await self._finish(ctx, callback_url, store)
 
     async def reconnect(
-        self, ctx: AuthContext, secret_id: UUID, *, callback_url: str
+        self, ctx: Principal, secret_id: UUID, *, callback_url: str
     ) -> ConnectedChatGPT:
         row = await OrganizationSecretService(self.db).get_usable(
             ctx, secret_id, kind=SecretKind.OPENAI_CHATGPT
@@ -338,9 +339,10 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
                 or row.authorization_generation != self.generation
             ):
                 return False
-            ctx = await PrincipalService(db).for_member(
+            principal = await PrincipalService(db).for_member(
                 organization_id=self.organization_id, user_id=user_id
             )
+            ctx = principal
             if ctx is None:
                 return False
             return await _authorized(db, ctx, row, Perm.SECRETS_VIEW)
@@ -407,7 +409,7 @@ class _Catalog(BaseModel):
     models: list[_CatalogEntry]
 
 
-async def account_models(db: AsyncSession, ctx: AuthContext, secret_id: UUID) -> list[CatalogModel]:
+async def account_models(db: AsyncSession, ctx: Principal, secret_id: UUID) -> list[CatalogModel]:
     """An uncached, bounded catalog under the exact selected grant, never an API key."""
     from openai import OpenAIError
     from pydantic import ValidationError

@@ -22,12 +22,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import deps
 from app.core.audit import set_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.oauth import OAuthGrant
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.main import app
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.oauth_server import OAuthServerService
 from app.services.platform_mcp import serve_platform_mcp
 
@@ -52,7 +53,7 @@ def _http() -> httpx2.AsyncClient:
     return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url="http://test")
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     owner = User(email=f"{uuid.uuid4()}@example.com", hashed_password="x", is_active=True)
     db.add(owner)
     await db.flush()
@@ -63,7 +64,17 @@ async def _owner(db: AsyncSession) -> AuthContext:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.commit()
-    return AuthContext(user_id=owner.id, organization_id=organization.id, role="owner")
+    return Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _pkce() -> tuple[str, str]:
@@ -101,7 +112,7 @@ async def _authorize(http: httpx2.AsyncClient, client_id: str, challenge: str) -
     return uuid.UUID(parse_qs(location.query)["request"][0])
 
 
-async def _consent(db: AsyncSession, ctx: AuthContext, request_id: uuid.UUID, *scopes: Perm) -> str:
+async def _consent(db: AsyncSession, ctx: Principal, request_id: uuid.UUID, *scopes: Perm) -> str:
     answer = await OAuthServerService(db).approve(ctx, request_id, list(scopes))
     await db.commit()
     query = parse_qs(urlparse(answer.redirect_to).query)
@@ -149,7 +160,7 @@ async def _whoami(token: str) -> httpx2.Response:
         )
 
 
-async def _connected(db: AsyncSession, *scopes: Perm) -> tuple[AuthContext, str, dict[str, Any]]:
+async def _connected(db: AsyncSession, *scopes: Perm) -> tuple[Principal, str, dict[str, Any]]:
     ctx = await _owner(db)
     verifier, challenge = _pkce()
     async with _http() as http:
@@ -375,8 +386,16 @@ class TestTheConsoleHalf:
         self, db: AsyncSession, served: None
     ) -> None:
         ctx = await _owner(db)
-        member = AuthContext(
-            user_id=ctx.user_id, organization_id=ctx.organization_id, role="viewer"
+        member = Principal(
+            user_id=ctx.user_id,
+            organization_id=ctx.organization_id,
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         _verifier, challenge = _pkce()
         async with _http() as http:
@@ -416,8 +435,16 @@ class TestTheConsoleHalf:
     ) -> None:
         ctx, _client_id, _tokens = await _connected(db, Perm.AGENTS_VIEW)
         grant = (await db.execute(select(OAuthGrant))).scalar_one()
-        stranger = AuthContext(
-            user_id=uuid.uuid4(), organization_id=ctx.organization_id, role="member"
+        stranger = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=ctx.organization_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         with pytest.raises(NotFoundError):
@@ -850,9 +877,9 @@ async def test_global_administration_requires_explicit_oauth_consent_and_a_live_
     ctx = await _owner(db)
     owner = await db.get(User, ctx.subject_id)
     assert owner is not None
-    owner.is_app_admin = True
+    owner.account_is_app_admin = True
     await db.commit()
-    admin = replace(ctx, is_app_admin=True)
+    admin = replace(ctx, account_is_app_admin=True)
     service = OAuthServerService(db)
     verifier, challenge = _pkce()
     async with _http() as http:
@@ -902,7 +929,7 @@ async def test_global_administration_requires_explicit_oauth_consent_and_a_live_
         refreshed = await _refresh(http, client["client_id"], tokens["refresh_token"])
         assert refreshed.status_code == 200
         assert refreshed.json()["scope"] == DEPLOYMENT_ADMIN_SCOPE
-        owner.is_app_admin = False
+        owner.account_is_app_admin = False
         await db.commit()
         refused = await http.patch(
             "/api/v1/admin/settings",
@@ -928,9 +955,9 @@ async def test_an_app_admins_org_permission_grant_does_not_implicitly_gain_globa
     ctx = await _owner(db)
     owner = await db.get(User, ctx.subject_id)
     assert owner is not None
-    owner.is_app_admin = True
+    owner.account_is_app_admin = True
     await db.commit()
-    admin = replace(ctx, is_app_admin=True)
+    admin = replace(ctx, account_is_app_admin=True)
     verifier, challenge = _pkce()
     async with _http() as http:
         client = await _register(http)

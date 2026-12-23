@@ -8,12 +8,13 @@ import pytest
 from sqlalchemy import select
 
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.services.agent_runner import AdmittedAs, AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.skill_workspace import SkillChange
 
 pytestmark = pytest.mark.anyio
@@ -37,7 +38,19 @@ async def test_failed_proposal_flush_leaves_terminal_run_and_session_usable(db):
     db.add(run)
     await db.flush()
     run_id = run.id
-    ctx = AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+    ctx = Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=org.id,
+    )
     prepared = SimpleNamespace(
         workspace=MagicMock(),
         project_workspace=None,

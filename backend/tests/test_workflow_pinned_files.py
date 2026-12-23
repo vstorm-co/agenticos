@@ -7,12 +7,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.models.project import Project
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun
 from app.services import access
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.workflows.contracts.io import Binding, FileRef
 from app.workflows.graph import validate as graph_validation
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -57,7 +58,17 @@ async def test_implicit_imports_cannot_exceed_the_binding_allowance_before_datab
     monkeypatch.setattr(settings, "WORKFLOW_GRAPH_MAX_BINDINGS", 1)
     graph = _graph([_ref(), _ref()])
     db = AsyncMock()
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await file_binding_problems(db, ctx, graph) == [
         ("files", "A graph imports at most 1 unique files")
     ]
@@ -106,11 +117,30 @@ async def test_graph_file_authorization_requires_app_task_access(
         return ctx.user_id == principal
 
     monkeypatch.setattr(graph_validation, "can_read_workflow_task", task_access)
-
     graph = _graph([ref])
     db = AsyncMock()
-    reader = AuthContext(user_id=uuid.uuid4(), organization_id=organization_id, role="member")
-    owner = AuthContext(user_id=principal, organization_id=organization_id, role="member")
+    reader = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+    owner = Principal(
+        user_id=principal,
+        organization_id=organization_id,
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await file_binding_problems(db, reader, graph) == [
         (
             f"nodes.{graph.entry_node_id}.pinned_output",

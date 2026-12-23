@@ -9,8 +9,9 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.services import portals
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.mcp_connection import McpConnectionService
 from app.services.portals import AttachmentTooLarge, PortalUnreachable
 from app.services.workflow_execution import context
@@ -23,7 +24,6 @@ from app.workflows.nodes.trigger_gmail._handler import handle as gmail
 from app.workflows.nodes.trigger_outlook._handler import handle as outlook
 
 pytestmark = pytest.mark.anyio
-
 TOKEN = "ya29.fixture-mailbox-token-5521"
 PDF = b"%PDF-1.4 fixture invoice bytes"
 TEXT = b"plain fixture notes"
@@ -37,7 +37,17 @@ def _dispatch(run_input: dict[str, Any], triggered_by: str = "gmail") -> context
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         run_input=run_input,
         triggered_by=triggered_by,
@@ -150,10 +160,9 @@ async def test_two_attachments_are_stored_and_handed_on_as_files(store, monkeypa
     )
     assert isinstance(result, Completed)
     first, second = result.output.attachments
-    assert first.stored and first.reason is None and first.file is not None
+    assert first.stored and first.reason is None and (first.file is not None)
     assert first.file.byte_size == len(PDF) and first.file.content_type == "application/pdf"
     assert first.content_type == "application/pdf"
-    # The stored type is what the bytes say; the sender's declared type stays on the entry.
     assert second.file is not None and second.file.content_type == "text/plain"
     assert second.content_type == "application/octet-stream"
     assert [(d, n) for d, _, n in store.saved] == [(PDF, "invoice.pdf"), (TEXT, "notes.txt")]
@@ -224,7 +233,6 @@ async def test_the_message_total_stops_at_twenty_five_megabytes(store, monkeypat
     _adapter(monkeypatch, a1=TEXT, a2=TEXT, a3=b"tiny")
     items = [_item(f"a{i}", name=f"n{i}.txt", content_type="text/plain") for i in (1, 2, 3)]
     result = await _run(_message(*items))
-    # The second would pass the total; the third is smaller and still fits.
     assert _reasons(result) == [None, "too_large", None]
 
 
@@ -266,16 +274,10 @@ async def test_a_provider_outage_fails_the_step_for_a_retry_and_keeps_no_file(
     store, monkeypatch, status
 ):
     _adapter(monkeypatch, a1=TEXT, a2=_unreachable(status))
-    result = await _run(
-        _message(
-            _item("a1", name="n.txt", content_type="text/plain"),
-            _item("a2"),
-        )
-    )
+    result = await _run(_message(_item("a1", name="n.txt", content_type="text/plain"), _item("a2")))
     assert isinstance(result, Failed)
     assert result.error.code == "MAIL_ATTACHMENT_UNREACHABLE" and result.error.retryable
     assert result.error.details == {"portal_key": "google", "status": status}
-    # The file stored before the outage is discarded with the attempt.
     assert store.discarded == [store.refs[0].file_id]
 
 
@@ -284,7 +286,7 @@ async def test_a_test_run_reads_nothing_from_the_mailbox(store, monkeypatch, tri
     adapter = _adapter(monkeypatch)
     result = await _run(_message(_item("a1"), _item("a2")), triggered_by)
     assert _reasons(result) == ["not_fetched", "not_fetched"]
-    assert adapter.asked == [] and store.token.await_count == 0 and store.saved == []
+    assert adapter.asked == [] and store.token.await_count == 0 and (store.saved == [])
 
 
 async def test_a_message_without_attachments_asks_for_no_token(store, monkeypatch):
@@ -351,8 +353,6 @@ async def test_attachments_the_admission_left_unstored_are_not_read_again(store,
     message = _message(
         {**_item("a1"), "reason": "not_fetched"}, {**_item("a2"), "reason": "not_fetched"}
     )
-
     result = await _run(message)
-
     assert _reasons(result) == ["not_fetched", "not_fetched"]
-    assert adapter.asked == [] and store.token.await_count == 0 and store.saved == []
+    assert adapter.asked == [] and store.token.await_count == 0 and (store.saved == [])

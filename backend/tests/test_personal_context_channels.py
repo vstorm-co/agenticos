@@ -7,10 +7,11 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.conversation import Conversation
 from app.services import channels
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.channels import membership
 from app.services.channels.mattermost import MattermostAdapter
 from app.services.channels.slack import SlackAdapter
@@ -42,7 +43,17 @@ async def test_worker_personal_context_confirms_channel_membership(
         return ([conversation], 1) if allowed else ([], 0)
 
     monkeypatch.setattr(ConversationService, "list_conversations", visible)
-    ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     look = PersonalLook(MagicMock(spec=AsyncSession))
     expected = [conversation] if access == "member" else []
     assert await look._conversations(ctx) == expected

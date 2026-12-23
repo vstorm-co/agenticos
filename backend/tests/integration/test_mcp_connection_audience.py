@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.group import Group, GroupMember
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
@@ -27,6 +27,7 @@ from app.schemas.mcp_connection import OrgMcpConnectionCreate, OrgMcpConnectionU
 from app.schemas.resource_grant import AudienceChoice
 from app.services import mcp_connection as mcp_connection_module
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.group import GroupService
 from app.services.knowledge_reach import KnowledgeReachService
 from app.services.mcp_connection import McpConnectionService
@@ -44,14 +45,24 @@ async def _person(db: AsyncSession) -> User:
     return user
 
 
-async def _member(db: AsyncSession, organization: Organization, role: str) -> AuthContext:
+async def _member(db: AsyncSession, organization: Organization, role: str) -> Principal:
     person = await _person(db)
     db.add(OrganizationMember(organization_id=organization.id, user_id=person.id, role=role))
     await db.flush()
-    return AuthContext(user_id=person.id, organization_id=organization.id, role=role)
+    return Principal(
+        user_id=person.id,
+        organization_id=organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
-async def _department(db: AsyncSession, organization: Organization, *people: AuthContext) -> Group:
+async def _department(db: AsyncSession, organization: Organization, *people: Principal) -> Group:
     group = Group(organization_id=organization.id, name=f"Dept {uuid.uuid4().hex[:6]}")
     db.add(group)
     await db.flush()
@@ -62,7 +73,7 @@ async def _department(db: AsyncSession, organization: Organization, *people: Aut
     return group
 
 
-async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
+async def _setup(db: AsyncSession) -> tuple[Organization, Principal]:
     owner = await _person(db)
     organization = Organization(
         name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
@@ -71,8 +82,16 @@ async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
     await db.flush()
     db.add(OrganizationMember(organization_id=organization.id, user_id=owner.id, role="owner"))
     await db.flush()
-    return organization, AuthContext(
-        user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER
+    return organization, Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -86,14 +105,14 @@ def _any_url(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def _server(
-    db: AsyncSession, ctx: AuthContext, name: str, **audience: list[uuid.UUID]
+    db: AsyncSession, ctx: Principal, name: str, **audience: list[uuid.UUID]
 ) -> McpConnection:
     return await McpConnectionService(db).create_for_org(
         ctx, OrgMcpConnectionCreate(name=name, url=f"https://{name}.example/mcp", **audience)
     )
 
 
-async def _listed(db: AsyncSession, ctx: AuthContext) -> list[str]:
+async def _listed(db: AsyncSession, ctx: Principal) -> list[str]:
     rows, total = await McpConnectionService(db).list_for_org(ctx)
     assert total == len(rows)
     return [row.name for row in rows]
@@ -294,7 +313,7 @@ async def test_a_department_page_names_its_server_and_deleting_it_drops_the_gran
 
 
 async def _refused_workflow_call(
-    db: AsyncSession, ctx: AuthContext, connection: McpConnection, monkeypatch: pytest.MonkeyPatch
+    db: AsyncSession, ctx: Principal, connection: McpConnection, monkeypatch: pytest.MonkeyPatch
 ) -> Failed:
     @asynccontextmanager
     async def session() -> AsyncGenerator[AsyncSession]:

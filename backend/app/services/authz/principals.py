@@ -1,12 +1,11 @@
-"""Principal resolution: the `AuthContext` each identity origin acts with.
+"""Principal resolution: the `Principal` each identity origin acts with.
 
 One public method per origin - a request, an API key, a member, a socket member,
 an agent-tool member, a deferred member, a job, a trigger fire, a workflow step,
 a public surface, a continuation, an agent acting as itself, first-owner
 provisioning, notification visibility, channel prompt readers. Origins differ on
 purpose (which membership read, whether the app admin bypass is carried, what
-refuses), so each method states its own recipe and every context is built through
-`_context`, the one place account-admin facts are set.
+refuses), so each method states its own recipe. Callers pass the resolved `Principal`.
 
 The refusals here are today's rules, moved word for word from the constructors
 they replace; they leave for the decision engine in later milestones
@@ -21,7 +20,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.api_key import ApiKey
 from app.db.models.organization import OrganizationMember
@@ -47,8 +46,8 @@ class PrincipalService:
 
     def from_request(
         self, *, user: User, membership: OrganizationMember | None, organization_id: UUID
-    ) -> AuthContext:
-        """A signed-in person's context in `organization_id`, for a console request.
+    ) -> Principal:
+        """A signed-in person's facts in `organization_id`, for a console request.
 
         Takes the user and membership the request already resolved, so reading them,
         MFA and attribution stay in `app.api.deps`. An app admin who is no member is
@@ -58,16 +57,23 @@ class PrincipalService:
             NotFoundError: Not a member, and not an app admin - the same answer as an
                 organization that does not exist, so an id cannot be probed.
         """
+        from app.core.audit import current_impersonator
+
         if membership is None and not user.is_app_admin:
             raise NotFoundError(
                 message="Organization not found or access denied",
                 details={"org_id": organization_id},
             )
-        return self._context(
+        return Principal(
             user_id=user.id,
             organization_id=organization_id,
-            role=membership.role if membership else "",
+            active_member_role=membership.role if membership else None,
             account_is_app_admin=user.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=current_impersonator(),
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_membership_role(
@@ -77,18 +83,23 @@ class PrincipalService:
         organization_id: UUID,
         role: str,
         account_is_app_admin: bool = False,
-    ) -> AuthContext:
-        """A bag from an already-resolved membership role (no user re-read).
+    ) -> Principal:
+        """Facts from an already-resolved membership role (no user re-read).
 
         Used when a service nests permission checks after `get_for_user` and the
-        route did not pass its `AuthContext`. Defaults the account-admin fact
+        route did not pass its `Principal`. Defaults the account-admin fact
         off; pass `authority=` from the route for bypass-aware holds.
         """
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=role,
+            active_member_role=role or None,
             account_is_app_admin=account_is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_api_key(
@@ -98,7 +109,7 @@ class PrincipalService:
         issuer: User,
         membership: OrganizationMember,
         deployment_admin_granted: bool,
-    ) -> AuthContext:
+    ) -> Principal:
         """What a key's caller may do: its issuer's current role, narrowed to its scopes.
 
         Authentication - the key's status, and loading and refusing its issuer,
@@ -106,22 +117,23 @@ class PrincipalService:
         reads nothing. Account admin and `deployment:admin` are facts; the engine's
         `app_admin_bypass` decides whether bypass applies.
         """
-        return replace(
-            self._context(
-                user_id=key.user_id,
-                organization_id=key.organization_id,
-                role=membership.role,
-                account_is_app_admin=issuer.is_app_admin,
-                deployment_admin_granted=deployment_admin_granted,
-            ),
-            api_key_id=key.id,
+        return Principal(
+            user_id=key.user_id,
+            organization_id=key.organization_id,
+            active_member_role=membership.role or None,
+            account_is_app_admin=issuer.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.API_KEY,
+            impersonator_id=None,
             key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),
+            deployment_admin_granted=deployment_admin_granted,
+            api_key_id=key.id,
             key_internal=key.internal,
             source_run_id=key.source_run_id if key.internal else None,
             source_conversation_id=key.source_conversation_id if key.internal else None,
         )
 
-    async def for_member(self, *, organization_id: UUID, user_id: UUID) -> AuthContext | None:
+    async def for_member(self, *, organization_id: UUID, user_id: UUID) -> Principal | None:
         """`user_id` as the member they are now, or `None` when they are not an active one.
 
         For a run acting for a member: what it does in the organization is done with the
@@ -130,6 +142,10 @@ class PrincipalService:
         at once. Read through `member_repo.get_active` for the reason
         `for_public_surface` gives. Unlike that method this never stands anyone in: no
         member, no context.
+
+        Today's `_context` defaults this origin to request execution and a session
+        credential, so a live app admin keeps `app_admin_bypass`. Callers that
+        rebuild a channel turn overwrite execution after the projection.
         """
         member = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id
@@ -137,16 +153,21 @@ class PrincipalService:
         user = await user_repo.get_by_id(self.db, user_id) if member is not None else None
         if member is None or user is None:
             return None
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=member.role,
+            active_member_role=member.role,
             account_is_app_admin=user.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def for_agent_tool(
         self, organization_id: UUID | None, user_id: str | None
-    ) -> AuthContext | None:
+    ) -> Principal | None:
         """The member a run acts for, with the role they hold now - or `None` when the run
         acts for no member, or they are no longer an active one.
 
@@ -165,7 +186,7 @@ class PrincipalService:
 
     async def for_deferred_member(
         self, *, organization_id: UUID, user_id: UUID
-    ) -> AuthContext | None:
+    ) -> Principal | None:
         """`user_id` as the member they are now, for deferred work with nobody at the keyboard.
 
         Same membership read as :meth:`for_member`. Account admin is a fact;
@@ -177,15 +198,20 @@ class PrincipalService:
         user = await user_repo.get_by_id(self.db, user_id) if member is not None else None
         if member is None or user is None:
             return None
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=member.role,
+            active_member_role=member.role,
             account_is_app_admin=user.is_app_admin,
             execution=Execution.JOB,
+            # Job execution presents no credential.
+            credential=Credential.NONE,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
-    async def for_socket_member(self, *, organization_id: UUID, user: User) -> AuthContext | None:
+    async def for_socket_member(self, *, organization_id: UUID, user: User) -> Principal | None:
         """Live chat/socket membership: active member only, `execution=socket`.
 
         `get_active` so a deactivated account stops acting the moment the row
@@ -197,15 +223,19 @@ class PrincipalService:
         )
         if member is None:
             return None
-        return self._context(
+        return Principal(
             user_id=user.id,
             organization_id=organization_id,
-            role=member.role,
+            active_member_role=member.role,
             account_is_app_admin=user.is_app_admin,
             execution=Execution.SOCKET,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
-    async def for_tool_member(self, *, organization_id: UUID, user_id: UUID) -> AuthContext | None:
+    async def for_tool_member(self, *, organization_id: UUID, user_id: UUID) -> Principal | None:
         """Member context for agent tools and non-keyboard reads (Q7-A).
 
         Active membership only; account-admin fact is forced off so tool paths
@@ -218,16 +248,21 @@ class PrincipalService:
         )
         if member is None:
             return None
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=member.role,
+            active_member_role=member.role,
             account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     async def for_deferred_agent_tool(
         self, organization_id: UUID | None, user_id: str | None
-    ) -> AuthContext | None:
+    ) -> Principal | None:
         """Like :meth:`for_agent_tool` for jobs and other deferred member-backed work."""
         if organization_id is None or user_id is None:
             return None
@@ -243,7 +278,7 @@ class PrincipalService:
         organization_id: UUID,
         user_id: UUID | None,
         api_key_id: UUID | None,
-    ) -> AuthContext | None:
+    ) -> Principal | None:
         """The authority background work runs with, rebuilt when the work starts.
 
         Work queued by a request runs later, under a context it rebuilds rather
@@ -255,7 +290,7 @@ class PrincipalService:
         personal memory.
 
         Returns:
-            The context, or `None` when the starter is no longer an active member.
+            The principal, or `None` when the starter is no longer an active member.
 
         Raises:
             AuthenticationError: Started with a key that is now revoked, gone or in
@@ -269,13 +304,18 @@ class PrincipalService:
 
         if api_key_id is not None:
             try:
-                ctx = await ApiKeyService(self.db).context_for_key(
+                principal = await ApiKeyService(self.db).context_for_key(
                     api_key_id, organization_id=organization_id
                 )
             except AuthenticationError:
                 raise AuthenticationError(message=KEY_GONE) from None
             # Key facts stay; job execution refuses the live bypass (F-107).
-            return replace(ctx, subject_is_publisher_fallback=True, execution=Execution.JOB.value)
+            return replace(
+                principal,
+                execution=Execution.JOB,
+                impersonator_id=None,
+                subject_is_publisher_fallback=True,
+            )
         membership = (
             None
             if user_id is None
@@ -286,19 +326,21 @@ class PrincipalService:
         user = None if user_id is None else await user_repo.get_by_id(self.db, user_id)
         if user_id is None or membership is None or user is None:
             return None
-        return replace(
-            self._context(
-                user_id=user_id,
-                organization_id=organization_id,
-                role=membership.role,
-                account_is_app_admin=user.is_app_admin,
-                execution=Execution.JOB,
-            ),
+        return Principal(
+            user_id=user_id,
+            organization_id=organization_id,
+            active_member_role=membership.role,
+            account_is_app_admin=user.is_app_admin,
+            execution=Execution.JOB,
+            credential=Credential.NONE,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             subject_is_publisher_fallback=True,
         )
 
-    async def for_trigger_fire(self, trigger: AgentTrigger) -> AuthContext | None:
-        """The creator's current authorization context, or None if they are gone.
+    async def for_trigger_fire(self, trigger: AgentTrigger) -> Principal | None:
+        """The creator's current principal, or None if they are gone.
 
         Re-resolved every fire, never cached on the row: authority is whatever the
         creator's membership says *now*, so a role changed yesterday takes effect
@@ -325,28 +367,9 @@ class PrincipalService:
         if not decision.allowed:
             return None
         assert facts.active_member_role is not None
-        return replace(
-            self._context(
-                user_id=trigger.created_by_user_id,
-                organization_id=trigger.organization_id,
-                role=facts.active_member_role,
-                account_is_app_admin=facts.account_is_app_admin,
-                execution=Execution.TRIGGER_FIRE,
-            ),
-            routine_id=trigger.id,
-            # The creator is the authority a fire runs under, not a memory end-user:
-            # an unattended run reaches no person's store or connections - unless the
-            # creator let this trigger act as them (#2027), and then on the terms
-            # `fired_as_creator` carries to the run.
-            subject_is_publisher_fallback=not trigger.runs_as_creator,
-            fired_as_creator=(
-                cast(Literal["schedule", "event"], trigger.trigger_type)
-                if trigger.runs_as_creator
-                else None
-            ),
-        )
+        return facts
 
-    async def for_workflow_dispatch(self, run: WorkflowRun) -> AuthContext:
+    async def for_workflow_dispatch(self, run: WorkflowRun) -> Principal:
         """Who a workflow run's node acts as, checked again at this dispatch.
 
         Built from the principal pinned at admission, never from a request that no
@@ -365,7 +388,7 @@ class PrincipalService:
         was admitted with.
 
         A run with no principal acts as nobody and is refused. Every route that
-        admits a run requires a signed-in subject (`AuthContext.subject_id`), so the
+        admits a run requires a signed-in subject (`Principal.subject_id`), so the
         only way to get here without one is the account having been deleted since
         (`execution_principal_user_id` is `SET NULL`).
 
@@ -390,31 +413,33 @@ class PrincipalService:
         if not decision.allowed:
             raise PrincipalRevokedError()
         user_id = facts.subject_id
-        assert facts.active_member_role is not None
-        # Deferred dispatch: account facts stay; execution refuses live bypass (F-107/F-108).
-        auth = self._context(
-            user_id=user_id,
-            organization_id=run.organization_id,
-            role=facts.active_member_role,
-            account_is_app_admin=facts.account_is_app_admin,
-            execution=Execution.WORKFLOW_DISPATCH,
-        )
+        principal = facts
         if run.execution_api_key_id is not None:
             try:
-                auth = await ApiKeyService(self.db).context_for_key(
+                keyed = await ApiKeyService(self.db).context_for_key(
                     run.execution_api_key_id, organization_id=run.organization_id
                 )
             except AuthenticationError as exc:
                 raise PrincipalRevokedError() from exc
-            if auth.user_id != user_id:
+            if keyed.user_id != user_id:
                 raise PrincipalRevokedError()
-            auth = replace(auth, execution=Execution.WORKFLOW_DISPATCH.value)
+            # Live key facts replace membership facts. Deferred dispatch never
+            # carries the deployment-admin bypass (F-108).
+            principal = replace(
+                keyed,
+                execution=Execution.WORKFLOW_DISPATCH,
+                impersonator_id=None,
+                deployment_admin_granted=False,
+            )
         if run.key_scopes is not None:
             ceiling = frozenset(Perm(scope) for scope in run.key_scopes if scope in Perm)
-            auth = replace(
-                auth, key_scopes=ceiling if auth.key_scopes is None else ceiling & auth.key_scopes
+            principal = replace(
+                principal,
+                key_scopes=(
+                    ceiling if principal.key_scopes is None else ceiling & principal.key_scopes
+                ),
             )
-        return auth
+        return principal
 
     async def for_public_surface(
         self,
@@ -422,7 +447,7 @@ class PrincipalService:
         organization_id: UUID,
         publisher_user_id: UUID | None,
         channel_identity_id: UUID | None = None,
-    ) -> AuthContext:
+    ) -> Principal:
         """The role a turn nobody can name runs under: whoever published the surface.
 
         A widget on somebody's site, a hosted page behind a link, an agent bound to a
@@ -463,21 +488,24 @@ class PrincipalService:
         if publisher_user_id is not None:
             publisher = await user_repo.get_by_id(self.db, publisher_user_id)
             account_admin = publisher is not None and publisher.is_app_admin
-        return replace(
-            self._context(
-                user_id=publisher_user_id,
-                organization_id=organization_id,
-                role=role,
-                account_is_app_admin=account_admin,
-                execution=Execution.CHANNEL,
-            ),
+        return Principal(
+            user_id=publisher_user_id,
+            organization_id=organization_id,
+            active_member_role=role,
+            account_is_app_admin=account_admin,
+            execution=Execution.CHANNEL,
+            # Channel execution presents a session credential.
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             channel_identity_id=channel_identity_id,
             # `user_id` is the publisher standing in for an asker nobody signed in as, so
             # per-user memory must refuse rather than attribute their note to the owner (#788).
             subject_is_publisher_fallback=True,
         )
 
-    async def for_continuation(self, *, organization_id: UUID, user_id: UUID) -> AuthContext | None:
+    async def for_continuation(self, *, organization_id: UUID, user_id: UUID) -> Principal | None:
         """`user_id` as their own request was, for work done on their behalf afterwards.
 
         Rebuilt the way :meth:`from_request` builds a console request's context: the
@@ -495,11 +523,16 @@ class PrincipalService:
         )
         if membership is None and not user.is_app_admin:
             return None
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=membership.role if membership else "",
+            active_member_role=membership.role if membership else None,
             account_is_app_admin=user.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_provisioning_owner(
@@ -508,20 +541,25 @@ class PrincipalService:
         organization_id: UUID,
         owner_id: UUID,
         account_is_app_admin: bool = False,
-    ) -> AuthContext:
+    ) -> Principal:
         """Setup/seed acting as a named first owner (bootstrap, seed, shipped agents).
 
         The caller already resolved `owner_id` as that owner. This does **not**
         look up membership or grant `OWNER` to an arbitrary user - the role is
-        the provisioning fact. Prefer this over hand-built ``AuthContext(…,
+        the provisioning fact. Prefer this over hand-built ``Principal(…,
         role=OWNER)`; never expose a helper that takes any `user_id`` and
         elevates them.
         """
-        return self._context(
+        return Principal(
             user_id=owner_id,
             organization_id=organization_id,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER.value,
             account_is_app_admin=account_is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_notification_visibility(
@@ -530,7 +568,7 @@ class PrincipalService:
         recipient: User,
         organization_id: UUID,
         role: str,
-    ) -> AuthContext:
+    ) -> Principal:
         """Recipient standing for a delivery content gate only - not act-as.
 
         The worker rechecks whether the event is still visible to this person;
@@ -538,11 +576,16 @@ class PrincipalService:
         """
         # execution stays REQUEST so app_admin_bypass matches the prior hand-built
         # bag; this context is only for gate_for, never for acting as the recipient.
-        return self._context(
+        return Principal(
             user_id=recipient.id,
             organization_id=organization_id,
-            role=role,
+            active_member_role=role or None,
             account_is_app_admin=recipient.is_app_admin,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_channel_prompt_reader(
@@ -550,14 +593,18 @@ class PrincipalService:
         *,
         organization_id: UUID,
         user_id: UUID,
-    ) -> AuthContext:
+    ) -> Principal:
         """Synthetic viewer used only to re-read parked prompts for a channel offer."""
-        return self._context(
+        return Principal(
             user_id=user_id,
             organization_id=organization_id,
-            role=OrgRoleName.VIEWER,
+            active_member_role=OrgRoleName.VIEWER.value,
             account_is_app_admin=False,
             execution=Execution.CHANNEL,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     def for_agent_identity(
@@ -567,7 +614,7 @@ class PrincipalService:
         agent_id: UUID,
         channel_identity_id: UUID | None = None,
         grants: Iterable[tuple[ResourceType, UUID, GrantLevel]] = (),
-    ) -> AuthContext:
+    ) -> Principal:
         """A context for a run that is the agent itself, acting as no member.
 
         It has no subject and no role, so it holds no permission: it reaches exactly
@@ -585,8 +632,16 @@ class PrincipalService:
             (resource_type.key, resource_id, level.value)
             for resource_type, resource_id, level in grants
         )
-        return replace(
-            AuthContext.anonymous(organization_id),
+        return Principal(
+            user_id=None,
+            organization_id=organization_id,
+            active_member_role=None,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
             channel_identity_id=channel_identity_id,
             subject_is_publisher_fallback=True,
             principal_agent_id=agent_id,
@@ -594,104 +649,75 @@ class PrincipalService:
         )
 
     @staticmethod
-    def _context(
-        *,
-        user_id: UUID | None,
-        organization_id: UUID,
-        role: str,
-        account_is_app_admin: bool,
-        deployment_admin_granted: bool = False,
-        execution: Execution = Execution.REQUEST,
-    ) -> AuthContext:
-        """The one place a person's context is built from facts (M6).
-
-        Does **not** set an effective bypass flag. `account_is_app_admin`,
-        `deployment_admin_granted` and `execution` are facts;
-        `app_admin_bypass` decides.
-        """
-        return AuthContext(
-            user_id=user_id,
-            organization_id=organization_id,
-            role=role,
-            is_app_admin=account_is_app_admin,
-            deployment_admin_granted=deployment_admin_granted,
-            execution=execution.value,  # type: ignore[arg-type]
-        )
-
-    @staticmethod
     def request_facts(
         *,
         user: User,
-        admitted: AuthContext,
+        admitted: Principal,
         impersonator_id: UUID | None,
         deployment_admin_granted: bool,
     ) -> Principal:
         """Facts from this authenticated request; admission, MFA and attribution already ran."""
         if admitted.subject_id != user.id:
             raise AuthenticationError(message="The authenticated user does not match the subject")
+        role = admitted.active_member_role
         return Principal(
-            subject_id=user.id,
+            user_id=user.id,
             organization_id=admitted.organization_id,
-            active_member_role=admitted.role or None,
+            active_member_role=role or None,
             account_is_app_admin=user.is_app_admin,
             execution=Execution.REQUEST,
             credential=Credential.SESSION if admitted.api_key_id is None else Credential.API_KEY,
             impersonator_id=impersonator_id,
             key_scopes=admitted.key_scopes,
             deployment_admin_granted=deployment_admin_granted,
+            principal_agent_id=admitted.principal_agent_id,
+            agent_grants=admitted.agent_grants,
+            api_key_id=admitted.api_key_id,
+            key_internal=admitted.key_internal,
+            channel_identity_id=admitted.channel_identity_id,
+            subject_is_publisher_fallback=admitted.subject_is_publisher_fallback,
+            fired_as_creator=admitted.fired_as_creator,
+            source_run_id=admitted.source_run_id,
+            source_conversation_id=admitted.source_conversation_id,
+            routine_id=admitted.routine_id,
+            routine_source_policy_id=admitted.routine_source_policy_id,
+            routine_dispatch_id=admitted.routine_dispatch_id,
+            routine_activation_id=admitted.routine_activation_id,
+            routine_kind=admitted.routine_kind,
         )
 
     @staticmethod
-    def context_facts(
-        ctx: AuthContext,
+    def _with_overrides(
+        ctx: Principal,
         *,
-        impersonator_id: UUID | None = None,
         execution: Execution | None = None,
         account_is_app_admin: bool | None = None,
     ) -> Principal:
-        """Facts already carried on a live `AuthContext` (decide paths that still hold one).
-
-        When `impersonator_id` is omitted, the request-scoped impersonator is read.
-        `is_app_admin` on the context is the *account* fact; `deployment_admin_granted`
-        and `execution` are carried on the bag (M6). Prefer :meth:`request_facts` when
-        a `User` is available.
-        """
-        from app.core.audit import current_impersonator
-
-        if impersonator_id is None:
-            impersonator_id = current_impersonator()
-        account_admin = ctx.is_app_admin if account_is_app_admin is None else account_is_app_admin
-        resolved_execution = execution if execution is not None else Execution(ctx.execution)
-        return Principal(
-            subject_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            active_member_role=ctx.role or None,
-            account_is_app_admin=account_admin,
-            execution=resolved_execution,
-            credential=(Credential.API_KEY if ctx.api_key_id is not None else Credential.SESSION),
-            impersonator_id=impersonator_id,
-            key_scopes=ctx.key_scopes,
-            deployment_admin_granted=ctx.deployment_admin_granted,
-        )
+        updates: dict[str, object] = {}
+        if execution is not None:
+            updates["execution"] = execution
+        if account_is_app_admin is not None:
+            updates["account_is_app_admin"] = account_is_app_admin
+        return replace(ctx, **updates) if updates else ctx
 
     @staticmethod
     def holds(
-        ctx: AuthContext,
+        ctx: Principal,
         perm: Perm,
         *,
         execution: Execution | None = None,
         account_is_app_admin: bool | None = None,
     ) -> bool:
-        """Pure permission look-up via engine helpers for a live `AuthContext` (M6).
+        """Pure permission look-up via engine helpers for a resolved principal.
 
-        Anonymous contexts hold nothing. Execution defaults from `ctx.execution`.
+        Anonymous principals hold nothing. Execution defaults from the bag.
         """
         if ctx.is_anonymous:
             return False
         from app.services.authz.policies import holds_permission
 
         return holds_permission(
-            PrincipalService.context_facts(
+            PrincipalService._with_overrides(
                 ctx, execution=execution, account_is_app_admin=account_is_app_admin
             ),
             perm,
@@ -699,61 +725,60 @@ class PrincipalService:
 
     @staticmethod
     def app_admin_bypass_for(
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         execution: Execution | None = None,
         account_is_app_admin: bool | None = None,
     ) -> bool:
-        """Whether `app_admin_bypass` applies for facts carried on `ctx` (M6)."""
+        """Whether `app_admin_bypass` applies for facts carried on `ctx`."""
         if ctx.is_anonymous:
             return False
         from app.services.authz.policies import app_admin_bypass
 
         return app_admin_bypass(
-            PrincipalService.context_facts(
+            PrincipalService._with_overrides(
                 ctx, execution=execution, account_is_app_admin=account_is_app_admin
             )
         )
 
     @staticmethod
     def scope_for(
-        ctx: AuthContext,
+        ctx: Principal,
         perm: Perm,
         *,
         execution: Execution | None = None,
         account_is_app_admin: bool | None = None,
     ) -> Scope:
-        """How far `perm` reaches via engine helpers (M6)."""
+        """How far `perm` reaches via engine helpers."""
         if ctx.is_anonymous:
             return Scope.NONE
         from app.services.authz.policies import current_scope
 
         return current_scope(
-            PrincipalService.context_facts(
+            PrincipalService._with_overrides(
                 ctx, execution=execution, account_is_app_admin=account_is_app_admin
             ),
             perm,
         )
 
     @staticmethod
-    def key_allows(ctx: AuthContext, perm: Perm) -> bool:
-        """Whether the credential on `ctx` was issued for `perm` (M6)."""
+    def key_allows(ctx: Principal, perm: Perm) -> bool:
+        """Whether the credential on `ctx` was issued for `perm`."""
         from app.services.authz.policies import key_allows as _key_allows
 
         return _key_allows(ctx.key_scopes, perm)
 
     @staticmethod
-    def effective_permissions(ctx: AuthContext) -> dict[Perm, Scope]:
-        """Role + key ceiling + bypass for a live context (M6; replaces `ctx.permissions`)."""
+    def effective_permissions(ctx: Principal) -> dict[Perm, Scope]:
+        """Role + key ceiling + bypass for a resolved principal."""
         if ctx.is_anonymous:
             return {}
         from app.services.authz.policies import app_admin_bypass, effective_permissions
 
-        principal = PrincipalService.context_facts(ctx)
         return effective_permissions(
-            role=ctx.role,
+            role=ctx.active_member_role or "",
             key_scopes=ctx.key_scopes,
-            bypass=app_admin_bypass(principal),
+            bypass=app_admin_bypass(ctx),
         )
 
     async def direct_job_facts(self, *, organization_id: UUID, user_id: UUID) -> Principal:
@@ -771,7 +796,7 @@ class PrincipalService:
         )
         user = await user_repo.get_by_id(self.db, user_id)
         return Principal(
-            subject_id=user_id,
+            user_id=user_id,
             organization_id=organization_id,
             active_member_role=membership.role
             if membership is not None and user is not None
@@ -782,6 +807,9 @@ class PrincipalService:
             impersonator_id=None,
             key_scopes=None,
             deployment_admin_granted=False,
+            # A job is not the starter talking, so it reads and writes none of
+            # their personal memory (`for_job`).
+            subject_is_publisher_fallback=True,
         )
 
     async def trigger_fire_facts(self, trigger: AgentTrigger) -> Principal | None:
@@ -798,7 +826,7 @@ class PrincipalService:
             else None
         )
         return Principal(
-            subject_id=trigger.created_by_user_id,
+            user_id=trigger.created_by_user_id,
             organization_id=trigger.organization_id,
             active_member_role=membership.role if membership is not None else None,
             account_is_app_admin=user is not None and user.is_app_admin,
@@ -807,6 +835,17 @@ class PrincipalService:
             impersonator_id=None,
             key_scopes=None,
             deployment_admin_granted=False,
+            routine_id=trigger.id,
+            # The creator is the authority a fire runs under, not a memory end-user:
+            # an unattended run reaches no person's store or connections - unless the
+            # creator let this trigger act as them (#2027), and then on the terms
+            # `fired_as_creator` carries to the run.
+            subject_is_publisher_fallback=not trigger.runs_as_creator,
+            fired_as_creator=(
+                cast(Literal["schedule", "event"], trigger.trigger_type)
+                if trigger.runs_as_creator
+                else None
+            ),
         )
 
     async def workflow_dispatch_facts(self, run: WorkflowRun) -> Principal:
@@ -828,7 +867,7 @@ class PrincipalService:
         # context_for_key; facts here only mark that a key was the admission credential.
         # Deferred work never carries deployment-admin bypass (F-108).
         return Principal(
-            subject_id=user_id,
+            user_id=user_id,
             organization_id=run.organization_id,
             active_member_role=member.role,
             account_is_app_admin=user.is_app_admin,
@@ -852,7 +891,7 @@ class PrincipalService:
         organization_id: UUID,
     ) -> Principal:
         return Principal(
-            subject_id=user.id,
+            user_id=user.id,
             organization_id=organization_id,
             active_member_role=membership.role if membership is not None else None,
             account_is_app_admin=user.is_app_admin,
@@ -873,7 +912,7 @@ class PrincipalService:
         if membership is None or user is None or not user.is_active:
             return None
         return Principal(
-            subject_id=user_id,
+            user_id=user_id,
             organization_id=organization_id,
             active_member_role=membership.role,
             account_is_app_admin=user.is_app_admin,

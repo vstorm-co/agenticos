@@ -11,33 +11,18 @@ import pytest
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, SpecialistSpec, SubagentRef
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.organization import Organization
 from app.schemas.organization import OrganizationTextToSpeech
 from app.services.agent_runner import AgentRunnerService
-from tests.test_agent_runner import (
-    _ctx,
-    _db,
-    _parked_run,
-    _resolved_model,
-)
-from tests.test_agent_runner import (
-    _in_no_group as _in_no_group,
-)
-from tests.test_agent_runner import (
-    _no_connected_chat_bindings as _no_connected_chat_bindings,
-)
-from tests.test_agent_runner import (
-    _no_conversation_shares as _no_conversation_shares,
-)
-from tests.test_agent_runner import (
-    _no_current_cap as _no_current_cap,
-)
-from tests.test_agent_runner import (
-    _nobody_the_account_describes as _nobody_the_account_describes,
-)
+from app.services.authz import Principal
+from tests.test_agent_runner import _ctx, _db, _parked_run, _resolved_model
+from tests.test_agent_runner import _in_no_group as _in_no_group
+from tests.test_agent_runner import _no_connected_chat_bindings as _no_connected_chat_bindings
+from tests.test_agent_runner import _no_conversation_shares as _no_conversation_shares
+from tests.test_agent_runner import _no_current_cap as _no_current_cap
+from tests.test_agent_runner import _nobody_the_account_describes as _nobody_the_account_describes
 
 pytestmark = pytest.mark.anyio
 RUNNER = "app.services.agent_runner"
@@ -46,7 +31,7 @@ RUNNER = "app.services.agent_runner"
 @dataclass
 class SpeechRun:
     service: AgentRunnerService
-    ctx: AuthContext
+    ctx: Principal
     agent: Agent
     spec: AgentSpec
     org: Organization

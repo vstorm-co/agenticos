@@ -55,7 +55,7 @@ from app.agents.capabilities.memory_files._toolset import _NO_STORE, _READ_ONLY,
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
@@ -78,7 +78,7 @@ from app.services import routine_authority as routine_authority_module
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
 from app.services.api_key import ApiKeyService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.event_sources import EventSourceService
 from app.services.routine_access import RoutineAccessService
 from app.services.routine_authority import RoutineAuthority
@@ -142,7 +142,7 @@ class _RunReached(BaseException):
     rolls the session back, never sees it.
     """
 
-    ctx: AuthContext
+    ctx: Principal
     agent_id: UUID
     options: dict[str, Any]
 
@@ -150,7 +150,7 @@ class _RunReached(BaseException):
 @contextmanager
 def _stopped_at_run() -> Generator[None]:
     async def execute(
-        self: AgentRunnerService, ctx: AuthContext, agent_id: UUID, prompt: str, **options: Any
+        self: AgentRunnerService, ctx: Principal, agent_id: UUID, prompt: str, **options: Any
     ) -> None:
         raise _RunReached(ctx, agent_id, options)
 
@@ -179,7 +179,7 @@ def _traced(trace: _Trace) -> Generator[None]:
     real_context = PrincipalService.for_trigger_fire
 
     async def require_current(
-        self: RoutineSourceService, ctx: AuthContext, trigger: AgentTrigger, **kwargs: Any
+        self: RoutineSourceService, ctx: Principal, trigger: AgentTrigger, **kwargs: Any
     ) -> Any:
         trace.review_checked = True
         try:
@@ -188,7 +188,7 @@ def _traced(trace: _Trace) -> Generator[None]:
             trace.review_refusal = type(refusal).__name__
             raise
 
-    async def creator_context(self: PrincipalService, trigger: AgentTrigger) -> AuthContext | None:
+    async def creator_context(self: PrincipalService, trigger: AgentTrigger) -> Principal | None:
         ctx = await real_context(self, trigger)
         trace.creator_context_built = ctx is not None
         return ctx
@@ -342,7 +342,7 @@ WRITE = RoutineCapabilityToolKey(capability_id="sandbox", tool_id="execute")
 
 async def _consent_routine(
     w: World, creator: str
-) -> tuple[AuthContext, Agent, AgentTrigger, AgentSpec]:
+) -> tuple[Principal, Agent, AgentTrigger, AgentSpec]:
     """A routine of `creator`'s on an agent whose spec has a tool that asks first (sandbox execute).
 
     The organization lets standing consent be given. `creator`'s context is a setup one;
@@ -361,7 +361,7 @@ async def _consent_routine(
 
 
 async def _give_consent(
-    w: World, ctx: AuthContext, trigger: AgentTrigger, *, check_review: bool = False
+    w: World, ctx: Principal, trigger: AgentTrigger, *, check_review: bool = False
 ) -> Outcome:
     """The owner of `trigger` lets the sandbox's execute run without asking, as the console does."""
     service = RoutineAccessService(w.db)
@@ -775,7 +775,7 @@ async def _(w: World) -> Outcome:
         ctx = reached.ctx
         # The creator's current role, as a stand-in that reaches no personal store.
         assert ctx.user_id == w.users["P-MEMBER"].id
-        assert (ctx.role, ctx.is_app_admin) == (OrgRoleName.MEMBER, False)
+        assert (ctx.active_member_role, ctx.account_is_app_admin) == (OrgRoleName.MEMBER, False)
         assert (ctx.subject_is_publisher_fallback, ctx.fired_as_creator) == (True, None)
         assert ctx.routine_id == trigger.id
     return answer

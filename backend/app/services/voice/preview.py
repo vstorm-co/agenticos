@@ -29,9 +29,9 @@ from app.agents.spec import VoiceSpec
 from app.clients.redis import RedisClient
 from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext
 from app.schemas.user import ConsoleLocale as PreviewLocale
 from app.services import provider_keys, realtime_models, speech_to_text
+from app.services.authz import Principal
 from app.services.organization_secret import OrganizationSecretService
 from app.services.voice.settings import resolve_voice
 
@@ -102,7 +102,7 @@ class VoicePreviewService:
         self.redis = redis
         self._speak = speak
 
-    async def preview(self, ctx: AuthContext, block: VoiceSpec, *, locale: PreviewLocale) -> bytes:
+    async def preview(self, ctx: Principal, block: VoiceSpec, *, locale: PreviewLocale) -> bytes:
         """The voice saying the preview sentence.
 
         In the section's own language where a sentence is written in it, and in

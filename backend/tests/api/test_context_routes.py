@@ -23,10 +23,12 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.context import ContextFile
 from app.db.models.resource_grant import Visibility
 from app.main import app
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.context import ContextService
 
 pytestmark = pytest.mark.anyio
@@ -70,8 +72,16 @@ def _row(name: str, *, mode: str = "inject") -> ContextFile:
 def client(mock_redis: MagicMock) -> Iterator[OpenClient]:
     # An Owner reaches every file, so resolve_access passes on role scope alone
     # and no grant lookup touches the stubbed session.
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis

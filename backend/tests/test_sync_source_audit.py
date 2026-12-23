@@ -1,5 +1,4 @@
 """A sync source's life is recorded, because the row *is* an access decision.
-
 #983. A source binds a credential to a collection, and access to what it
 ingests is decided at the collection - so the row decides who ends up able to
 read whatever that credential can reach
@@ -7,10 +6,8 @@ read whatever that credential can reach
 Nothing wrote an audit entry for creating, repointing or deleting one, so a
 broad credential pointed at an `org` collection weeks ago had no answer to who
 did it, when, or whether it had originally been pointed somewhere narrower.
-
 Two things every test here holds shut, and the second is why the first is not
 enough:
-
 * **The entry exists**, on all four paths that write such a row - create,
   clone, update, delete.
 * **`details` carries the decision and not the payload.** The connector, the
@@ -25,27 +22,34 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.schemas.sync_source import SyncSourceClone, SyncSourceCreate, SyncSourceUpdate
 from app.services import sync_source as sync_source_module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sync_source import SyncSourceService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
-
 _ORG = uuid.uuid4()
 _CALLER = uuid.uuid4()
 _SECRET = uuid.uuid4()
-
-# The value a reader of the trail must never be handed back: `config` is what a
-# connector needs to *find* the documents, and the field names in it have held a
-# credential within this repository's memory.
 _CONFIG = {"folder_id": "1AbC_-secret-looking-folder"}
 
 
-def _ctx(*, anonymous: bool = False) -> AuthContext:
+def _ctx(*, anonymous: bool = False) -> Principal:
     if anonymous:
-        return AuthContext.anonymous(_ORG)
-    return AuthContext(user_id=_CALLER, organization_id=_ORG, role=OrgRoleName.OWNER.value)
+        return Principal.anonymous(_ORG)
+    return Principal(
+        user_id=_CALLER,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _row(**overrides) -> SimpleNamespace:
@@ -74,7 +78,6 @@ def _row(**overrides) -> SimpleNamespace:
 
 def _service(monkeypatch: pytest.MonkeyPatch, *, stored=None, updated=None) -> AsyncMock:
     """The real service with its repositories and its checks mocked at the edge.
-
     Returns the `record_audit` mock, because that is what every test here reads.
     The credential check is `_authorized`, which has its own tests and needs a
     real grant table; what matters here is only that a source reaches the trail.
@@ -108,7 +111,6 @@ def _service(monkeypatch: pytest.MonkeyPatch, *, stored=None, updated=None) -> A
         sync_source_module.sync_source_repo, "update", AsyncMock(return_value=updated)
     )
     monkeypatch.setattr(sync_source_module.sync_source_repo, "delete", AsyncMock())
-    # The base a source records is held and read again (`SyncSourceService._target`).
     monkeypatch.setattr(sync_source_module, "hold_name", AsyncMock())
     monkeypatch.setattr(
         sync_source_module.knowledge_base_repo, "hold_key_share", AsyncMock(return_value=True)
@@ -146,13 +148,10 @@ class TestEveryWritePathLeavesAnEntry:
         self, monkeypatch
     ):
         audit = _service(monkeypatch)
-
         base = _base("legal")
-
         await SyncSourceService(MagicMock()).create_source(
             _create(), ctx=_ctx(), knowledge_base=base
         )
-
         entry = _entry(audit)
         assert entry["action"] == "sync_source.created"
         assert entry["details"]["knowledge_base_id"] == str(base.id)
@@ -170,14 +169,12 @@ class TestEveryWritePathLeavesAnEntry:
         without touching the credential at all."""
         stored = _row()
         audit = _service(monkeypatch, stored=stored)
-
         await SyncSourceService(MagicMock()).clone_source(
             str(stored.id),
             SyncSourceClone(collection_name="everyone"),
             ctx=_ctx(),
             knowledge_base=_base("everyone"),
         )
-
         entry = _entry(audit)
         assert entry["action"] == "sync_source.created"
         assert entry["details"]["cloned_from"] == str(stored.id)
@@ -189,11 +186,9 @@ class TestEveryWritePathLeavesAnEntry:
         audit = _service(
             monkeypatch, stored=stored, updated=_row(id=stored.id, sync_mode="update_only")
         )
-
         await SyncSourceService(MagicMock()).update_source(
             str(stored.id), SyncSourceUpdate(sync_mode="update_only"), ctx=_ctx()
         )
-
         entry = _entry(audit)
         assert entry["action"] == "sync_source.updated"
         assert entry["details"]["fields"] == ["sync_mode"]
@@ -206,14 +201,12 @@ class TestEveryWritePathLeavesAnEntry:
         audit = _service(
             monkeypatch, stored=stored, updated=_row(id=stored.id, collection_name="everyone")
         )
-
         await SyncSourceService(MagicMock()).update_source(
             str(stored.id),
             SyncSourceUpdate(collection_name="everyone"),
             ctx=_ctx(),
             knowledge_base=_base("everyone"),
         )
-
         entry = _entry(audit)
         assert entry["details"]["previous_collection_name"] == "my_notes"
         assert entry["details"]["collection_name"] == "everyone"
@@ -223,19 +216,15 @@ class TestEveryWritePathLeavesAnEntry:
         audit = _service(
             monkeypatch, stored=stored, updated=_row(id=stored.id, name="Legal docs (EU)")
         )
-
         await SyncSourceService(MagicMock()).update_source(
             str(stored.id), SyncSourceUpdate(name="Legal docs (EU)"), ctx=_ctx()
         )
-
         assert "previous_collection_name" not in _entry(audit)["details"]
 
     async def test_deleting_a_source_records_what_was_deleted(self, monkeypatch):
         stored = _row()
         audit = _service(monkeypatch, stored=stored)
-
         await SyncSourceService(MagicMock()).delete_source(str(stored.id), ctx=_ctx())
-
         entry = _entry(audit)
         assert entry["action"] == "sync_source.deleted"
         assert entry["target_id"] == str(stored.id)
@@ -244,10 +233,8 @@ class TestEveryWritePathLeavesAnEntry:
 
     async def test_a_source_that_does_not_exist_leaves_no_entry(self, monkeypatch):
         audit = _service(monkeypatch, stored=None)
-
         with pytest.raises(sync_source_module.NotFoundError):
             await SyncSourceService(MagicMock()).delete_source(str(uuid.uuid4()), ctx=_ctx())
-
         assert audit.await_count == 0
 
 
@@ -268,7 +255,6 @@ class TestWhatMayNotReachTheTrail:
         stored = _row()
         audit = _service(monkeypatch, stored=stored, updated=_row(id=stored.id))
         service = SyncSourceService(MagicMock())
-
         if act == "create":
             await service.create_source(_create(), ctx=_ctx(), knowledge_base=_base("legal"))
         elif act == "clone":
@@ -284,7 +270,6 @@ class TestWhatMayNotReachTheTrail:
             )
         else:
             await service.delete_source(str(stored.id), ctx=_ctx())
-
         written = json.dumps(_entry(audit)["details"])
         assert _CONFIG["folder_id"] not in written
         assert "folder_id" not in written
@@ -302,9 +287,7 @@ class TestAnOperatorCommandStillLeavesOne:
         approval expiry sweep, the only other writer that names nobody."""
         stored = _row()
         audit = _service(monkeypatch, stored=stored)
-
         await SyncSourceService(MagicMock()).delete_source(str(stored.id), ctx=_ctx(anonymous=True))
-
         entry = _entry(audit)
         assert entry["actor_user_id"] is None
         assert entry["action"] == "sync_source.deleted"

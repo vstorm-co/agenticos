@@ -11,7 +11,7 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.vault import VaultScope, seal
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.event_source import (
@@ -23,6 +23,8 @@ from app.db.models.event_source import (
 )
 from app.schemas.event_source import EventSourceCreate, SourceAuth, SourceCredentials
 from app.services import event_sources as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.event_sources import EventSourceService, credential_json
 from app.services.routine_sources import source_scope
 from app.services.workflow_execution.exceptions import WorkflowAdmissionQuotaError
@@ -33,7 +35,17 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def ctx():
-    return AuthContext(organization_id=uuid4(), user_id=uuid4(), role=OrgRoleName.MEMBER)
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture
@@ -502,7 +514,7 @@ async def test_a_filtered_routine_marks_its_dispatch_skipped(db, source, repos):
 @pytest.mark.usefixtures("repos")
 async def test_source_read_uses_the_public_api_prefix_without_a_double_slash(
     db: AsyncMock,
-    ctx: AuthContext,
+    ctx: Principal,
     source: EventSource,
     monkeypatch: pytest.MonkeyPatch,
     api_prefix: str,

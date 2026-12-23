@@ -22,7 +22,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
@@ -30,6 +30,7 @@ from app.main import app
 from app.repositories.workflow_approval import StepDecision
 from app.schemas.reply_expectation import ReplyExpectation
 from app.services.authz import SeeAll
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_execution.facade import WorkflowExecutionService, _read
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 
@@ -114,7 +115,17 @@ def _db() -> MagicMock:
 
 
 def _client_for(role: str) -> Iterator[OpenClient]:
-    context = AuthContext(user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=role)
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_workflow_execution_service] = lambda: (
         WorkflowExecutionService(_db())
@@ -839,11 +850,17 @@ class TestResolveStepRoute:
     async def test_a_key_cannot_resolve_a_step_of_a_run_it_cannot_read(self, owner_client):
         run = _run_row(public_origin=False)
         step = self._step(run)
-        app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
+        app.dependency_overrides[deps.get_auth_context] = lambda: Principal(
             user_id=uuid.uuid4(),
             organization_id=_ORGANIZATION_ID,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             api_key_id=uuid.uuid4(),
+            credential=Credential.API_KEY,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         response = await self._post(owner_client, run, step, self._patches(run, step))
         assert response.status_code == 404
@@ -1024,11 +1041,16 @@ class TestGraphRoute:
             decided_at=decided_at,
             decided_by_name="Ola Nowak",
         )
-        context = AuthContext(
+        context = Principal(
             user_id=uuid.uuid4(),
             organization_id=_ORGANIZATION_ID,
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             key_scopes=frozenset({Perm.WORKFLOWS_VIEW}),
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         app.dependency_overrides[deps.get_auth_context] = lambda: context
         app.dependency_overrides[deps.get_workflow_execution_service] = lambda: (

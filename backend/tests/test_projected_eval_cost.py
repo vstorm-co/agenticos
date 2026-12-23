@@ -10,15 +10,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.skills import SkillBody
 from app.agents.spec import AgentSpec
-from app.core.permissions import AuthContext
 from app.db.models.eval_run import ArmRole, ArmSource
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.eval_run import ArmPlan, EvalRunService
 
 pytestmark = pytest.mark.anyio
 
 
 async def test_a_projected_body_is_priced_as_additional_input_on_its_actual_model():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = EvalRunService(AsyncMock(spec=AsyncSession))
     profile = uuid4()
     arm = ArmPlan(
@@ -55,7 +66,17 @@ async def test_a_projected_body_is_priced_as_additional_input_on_its_actual_mode
 
 
 async def test_no_projection_adds_no_cost_and_an_unprofiled_body_uses_the_fallback():
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = EvalRunService(AsyncMock(spec=AsyncSession))
     arm = ArmPlan(
         role=ArmRole.CANDIDATE,

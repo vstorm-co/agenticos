@@ -1,3 +1,6 @@
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
+
 """The runtime/eval pipeline gates source identity, attribution and independent verification."""
 
 from datetime import UTC, datetime
@@ -418,12 +421,22 @@ async def test_conversation_inventory_pages_every_visible_source(
     from unittest.mock import AsyncMock
     from uuid import uuid4
 
-    from app.core.permissions import AuthContext, OrgRoleName
+    from app.core.permissions import OrgRoleName
     from app.db.models.conversation import Conversation
     from app.services.conversation import ConversationService
     from app.services.proactive._personal import PersonalLook
 
-    ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     rows = [
         Conversation(id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id)
         for _ in range(101)

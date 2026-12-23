@@ -12,13 +12,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.db.models.virtual_table import VirtualTableReceipt
 from app.schemas.virtual_table import TableCreate
+from app.services.authz import Principal
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.exceptions import IdempotencyKeyReuseError
 from app.services.virtual_tables.receipts import payload_hash
@@ -34,7 +34,7 @@ async def _member(db: AsyncSession, org: Organization) -> User:
     return user
 
 
-async def _names(db: AsyncSession, ctx: AuthContext) -> list[str]:
+async def _names(db: AsyncSession, ctx: Principal) -> list[str]:
     listed = await VirtualTableService(db).list_tables(ctx)
     return [item.name for item in listed.items]
 

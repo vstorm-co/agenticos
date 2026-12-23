@@ -19,12 +19,13 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import NodeAttempt, WorkflowRun, WorkflowRunMode
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.workflow_eval import EvalCaseCreate, EvalExpectation
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_evals import WorkflowEvalService, judge
 from app.services.workflow_execution.exceptions import WorkflowBudgetReachedError
 from app.workflows.graph.model import (
@@ -77,13 +78,25 @@ def _graph() -> WorkflowGraph:
 
 
 @pytest.fixture
-async def owner(db: AsyncSession) -> AuthContext:
+async def owner(db: AsyncSession) -> Principal:
     principal, org = await seed_member(db)
-    return AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+    return Principal(
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=principal.id,
+        organization_id=org.id,
+    )
 
 
 @pytest.fixture
-async def workflow(db: AsyncSession, owner: AuthContext) -> Workflow:
+async def workflow(db: AsyncSession, owner: Principal) -> Workflow:
     row = Workflow(
         id=uuid.uuid4(),
         organization_id=owner.organization_id,
@@ -109,7 +122,7 @@ def _case(name: str = "Refund", kind: str = "equals", value: str = "billing", **
     )
 
 
-async def _run(db: AsyncSession, ctx: AuthContext, workflow: Workflow) -> WorkflowRun:
+async def _run(db: AsyncSession, ctx: Principal, workflow: Workflow) -> WorkflowRun:
     """A test run of the step, as `start` would have admitted it."""
     return await workflow_run_repo.create_run(
         db,
@@ -215,7 +228,20 @@ class TestCases:
     @pytest.mark.security
     async def test_another_organization_reaches_no_case(self, db, owner, workflow):
         stranger, elsewhere = await seed_member(db)
-        other = AuthContext(user_id=stranger.id, organization_id=elsewhere.id, role="owner")
+        other = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=stranger.id,
+            organization_id=elsewhere.id,
+        )
         with pytest.raises(NotFoundError):
             await WorkflowEvalService(db).list_cases(other, workflow.id, ASK)
 
@@ -412,7 +438,20 @@ async def test_concurrent_case_creators_share_the_case_ceiling(engine, monkeypat
     monkeypatch.setattr("app.services.workflow_evals.MAX_CASES", 1)
     async with factory() as db:
         principal, org = await seed_member(db)
-        ctx = AuthContext(user_id=principal.id, organization_id=org.id, role="owner")
+        ctx = Principal(
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.NONE
+            if Execution.REQUEST
+            in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+            else Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            user_id=principal.id,
+            organization_id=org.id,
+        )
         workflow = Workflow(
             id=uuid.uuid4(),
             organization_id=org.id,

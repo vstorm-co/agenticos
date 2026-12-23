@@ -13,7 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 from app.workflows import files
 from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Completed, NodeResult
@@ -118,7 +118,7 @@ class JavaScriptSandboxOutput(BaseModel):
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a sandbox host the graph's author cannot use, or one that is not `sandboxd`."""
     if not isinstance(config, JavaScriptSandboxConfig):

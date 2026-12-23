@@ -31,7 +31,7 @@ import pytest
 from app.agents.capabilities import REGISTRY, load_builtins, register
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import AgentStatus
 from app.db.models.resource_grant import Visibility
 from app.services import agent_registry
@@ -41,10 +41,10 @@ from app.services.agent_registry import (
     AgentRegistryService,
     slugify,
 )
+from app.services.authz.types import Principal
 from tests.test_agent_registry import _agent, _batch, _ctx, _db, _skill, _spec, _version
 
 pytestmark = pytest.mark.anyio
-
 DELEGATE_SCOPE = "agents:delegate"
 
 
@@ -66,8 +66,7 @@ def no_model_runs_on_a_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
         AsyncMock(return_value={}),
     )
     monkeypatch.setattr(
-        "app.services.agent_registry.organization_secret_repo.get_many",
-        AsyncMock(return_value={}),
+        "app.services.agent_registry.organization_secret_repo.get_many", AsyncMock(return_value={})
     )
 
 
@@ -90,10 +89,7 @@ def _delegating(
     return AgentSpec(
         name=name,
         model_profile_id=uuid4(),
-        capabilities=[
-            {"id": DELEGATION_CAPABILITY_ID, "config": config},
-            *(capabilities or []),
-        ],
+        capabilities=[{"id": DELEGATION_CAPABILITY_ID, "config": config}, *(capabilities or [])],
         subagents=subagents or [],
     )
 
@@ -127,7 +123,7 @@ def _specialist(name: str = "summariser", **overrides: Any) -> dict[str, Any]:
     }
 
 
-def _published(ctx: AuthContext, name: str, *, slug: str | None = None) -> Any:
+def _published(ctx: Principal, name: str, *, slug: str | None = None) -> Any:
     """A published agent, with the handle its row would actually carry.
 
     The slug matters here rather than being scenery: it is what the parent's model
@@ -149,7 +145,7 @@ def _agents(*agents: Any) -> AsyncMock:
         return rows.get(agent_id)
 
     mock = AsyncMock(side_effect=get)
-    mock._rows = rows  # so `_repos` can build the matching `get_many`
+    mock._rows = rows
     return mock
 
 
@@ -176,7 +172,7 @@ def _repos(monkeypatch, *, agents: AsyncMock | None = None, versions: AsyncMock 
 
 
 async def _problems(
-    ctx: AuthContext, spec: AgentSpec, *, agent_id: UUID | None = None, db: Any = None
+    ctx: Principal, spec: AgentSpec, *, agent_id: UUID | None = None, db: Any = None
 ) -> list[str]:
     """The problems publishing this spec would report."""
     with pytest.raises(BadRequestError) as refused:
@@ -202,16 +198,11 @@ class TestTheDelegationScope:
         self, monkeypatch
     ):
         monkeypatch.setattr(
-            agent_registry,
-            "DEFAULT_GRANTED_SCOPES",
-            DEFAULT_GRANTED_SCOPES - {DELEGATE_SCOPE},
+            agent_registry, "DEFAULT_GRANTED_SCOPES", DEFAULT_GRANTED_SCOPES - {DELEGATE_SCOPE}
         )
-
         problems = await _problems(_ctx(), _delegating({}))
-
         assert problems == [
-            f"Capability '{DELEGATION_CAPABILITY_ID}' needs scopes not granted here: "
-            f"{DELEGATE_SCOPE}"
+            f"Capability '{DELEGATION_CAPABILITY_ID}' needs scopes not granted here: {DELEGATE_SCOPE}"
         ]
 
 
@@ -266,12 +257,9 @@ class TestInlineSpecialists:
         monkeypatch.setattr(
             "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
         )
-
         problems = await _problems(
-            ctx,
-            _delegating({"inline": [_specialist(collection_ids=[str(collection_id)])]}),
+            ctx, _delegating({"inline": [_specialist(collection_ids=[str(collection_id)])]})
         )
-
         assert problems == [f"Specialist 'summariser': Collection not found: {collection_id}"]
 
     async def test_a_specialist_cannot_read_a_skill_its_publisher_cannot(self, monkeypatch):
@@ -291,11 +279,9 @@ class TestInlineSpecialists:
         monkeypatch.setattr(
             "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
         )
-
         problems = await _problems(
             ctx, _delegating({"inline": [_specialist(skill_ids=[str(private.id)])]})
         )
-
         assert problems == [f"Specialist 'summariser': Skill not found: {private.id}"]
 
     @pytest.mark.security
@@ -322,7 +308,6 @@ class TestInlineSpecialists:
         monkeypatch.setattr(
             "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
         )
-
         problems = await _problems(
             ctx,
             _delegating(
@@ -341,10 +326,8 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'web_research' points at a secret this "
-            f"organization does not have: {secret_id}"
+            f"Specialist 'summariser': Capability 'web_research' points at a secret this organization does not have: {secret_id}"
         ]
 
     async def test_a_specialist_cannot_bind_a_capability_the_deployment_has_not_granted(
@@ -354,17 +337,14 @@ class TestInlineSpecialists:
             _ctx(),
             _delegating({"inline": [_specialist(capabilities=[{"id": ungranted_capability}])]}),
         )
-
         assert problems == [
-            f"Specialist 'summariser': Capability '{ungranted_capability}' needs scopes "
-            "not granted here: email:send"
+            f"Specialist 'summariser': Capability '{ungranted_capability}' needs scopes not granted here: email:send"
         ]
 
     async def test_a_specialist_binding_a_capability_that_does_not_exist_is_refused(self):
         problems = await _problems(
             _ctx(), _delegating({"inline": [_specialist(capabilities=[{"id": "no_such_thing"}])]})
         )
-
         assert problems == ["Specialist 'summariser': Unknown capability: no_such_thing"]
 
     async def test_a_specialist_whose_capability_config_does_not_parse_is_refused(self):
@@ -382,10 +362,8 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'knowledge': Invalid configuration for "
-            "capability 'knowledge'"
+            "Specialist 'summariser': Capability 'knowledge': Invalid configuration for capability 'knowledge'"
         ]
 
     async def test_a_specialist_gating_a_tool_that_does_not_exist_is_refused(self):
@@ -409,10 +387,8 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'skills' has no tool named load_skil "
-            "to set approval for"
+            "Specialist 'summariser': Capability 'skills' has no tool named load_skil to set approval for"
         ]
 
     async def test_a_specialist_renaming_a_tool_onto_its_sibling_is_refused(self):
@@ -433,7 +409,6 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
             "Specialist 'summariser': Capability 'context' would offer two tools called list_context"
         ]
@@ -460,10 +435,8 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'context' renames a tool to load_capability, "
-            "which the framework provides itself - two tools of that name abort the turn"
+            "Specialist 'summariser': Capability 'context' renames a tool to load_capability, which the framework provides itself - two tools of that name abort the turn"
         ]
 
     async def test_a_specialist_renaming_a_tool_onto_another_capability_s_is_refused(self):
@@ -487,10 +460,8 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'charts' renames a tool to web_fetch, which "
-            "capability 'web_fetch' also offers - two tools of that name abort the turn"
+            "Specialist 'summariser': Capability 'charts' renames a tool to web_fetch, which capability 'web_fetch' also offers - two tools of that name abort the turn"
         ]
 
     async def test_a_specialist_renaming_onto_a_tool_its_parent_shares_is_refused(self):
@@ -514,10 +485,8 @@ class TestInlineSpecialists:
                 capabilities=[{"id": "web_fetch"}],
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Capability 'charts' renames a tool to web_fetch, which "
-            "capability 'web_fetch' also offers - two tools of that name abort the turn"
+            "Specialist 'summariser': Capability 'charts' renames a tool to web_fetch, which capability 'web_fetch' also offers - two tools of that name abort the turn"
         ]
 
     async def test_a_specialist_naming_a_model_profile_that_is_gone_is_refused(self, monkeypatch):
@@ -529,12 +498,9 @@ class TestInlineSpecialists:
         monkeypatch.setattr(
             agent_registry.credential_repo, "get_profile", AsyncMock(return_value=None)
         )
-
         problems = await _problems(
-            _ctx(),
-            _delegating({"inline": [_specialist(model_profile_id=str(uuid4()))]}),
+            _ctx(), _delegating({"inline": [_specialist(model_profile_id=str(uuid4()))]})
         )
-
         assert problems == [
             "The selected model profile no longer exists",
             "Specialist 'summariser': The selected model profile no longer exists",
@@ -558,7 +524,6 @@ class TestInlineSpecialists:
                 }
             ],
         )
-
         await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
 
     async def test_a_specialists_desktop_with_no_sandbox_to_run_in_is_refused(self):
@@ -575,16 +540,13 @@ class TestInlineSpecialists:
                 }
             ),
         )
-
         assert problems == [
-            "Specialist 'summariser': Computer use's desktop runs in the agent's sandbox, so it "
-            "needs the Sandbox capability on a sandbox connection, on the 'desktop' runtime."
+            "Specialist 'summariser': Computer use's desktop runs in the agent's sandbox, so it needs the Sandbox capability on a sandbox connection, on the 'desktop' runtime."
         ]
 
     async def test_a_specialist_can_work_a_desktop_in_the_sandbox_its_parent_shares(
         self, monkeypatch
     ):
-        # The parent's connection is not the subject; `_sandbox_problems` has its own tests.
         monkeypatch.setattr(agent_registry, "_sandbox_problems", AsyncMock(return_value=[]))
         _a_docker_connection(monkeypatch)
         sandbox = _desktop_sandbox()
@@ -599,7 +561,6 @@ class TestInlineSpecialists:
             },
             capabilities=[sandbox],
         )
-
         await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
 
     async def test_a_specialist_with_a_sandbox_of_its_own_on_another_runtime_is_refused(
@@ -620,26 +581,19 @@ class TestInlineSpecialists:
             },
             capabilities=[_desktop_sandbox()],
         )
-
         assert await _problems(_ctx(), spec) == [
-            "Specialist 'summariser': Computer use's desktop needs the sandbox's 'desktop' "
-            "runtime, and this agent's sandbox would run on the 'workbench' runtime. Set the "
-            "Sandbox capability's runtime to 'desktop'."
+            "Specialist 'summariser': Computer use's desktop needs the sandbox's 'desktop' runtime, and this agent's sandbox would run on the 'workbench' runtime. Set the Sandbox capability's runtime to 'desktop'."
         ]
 
     @pytest.mark.parametrize(
         ("share", "runtime", "refused"),
         [
             (["computer_use"], "desktop", []),
-            # The parent is refused for its own desktop as well; the delegate's is the
-            # sentence that says what lending it would have done.
             (
                 ["computer_use", "sandbox"],
                 "workbench",
                 [
-                    "Computer use's desktop needs the sandbox's 'desktop' runtime, and this "
-                    "agent's sandbox would run on the 'workbench' runtime. Set the Sandbox "
-                    "capability's runtime to 'desktop'."
+                    "Computer use's desktop needs the sandbox's 'desktop' runtime, and this agent's sandbox would run on the 'workbench' runtime. Set the Sandbox capability's runtime to 'desktop'."
                 ],
             ),
             (["computer_use", "sandbox"], "desktop", None),
@@ -664,15 +618,12 @@ class TestInlineSpecialists:
             ],
         )
         service = AgentRegistryService(_db())
-
         if refused is None:
             await service.validate_spec(ctx, spec)
             return
         assert await _problems(ctx, spec) == [
             *refused,
-            "Delegate 'Tester' would be lent computer use's desktop in the sandbox but no "
-            "desktop sandbox to run it in. Share a 'sandbox' on the 'desktop' runtime with "
-            "delegates too, or stop sharing 'computer_use'.",
+            "Delegate 'Tester' would be lent computer use's desktop in the sandbox but no desktop sandbox to run it in. Share a 'sandbox' on the 'desktop' runtime with delegates too, or stop sharing 'computer_use'.",
         ]
 
     async def test_a_pinned_delegate_lent_a_tool_its_own_rename_takes_is_refused(self, monkeypatch):
@@ -690,7 +641,6 @@ class TestInlineSpecialists:
             ),
         )
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(version))
-
         problems = await _problems(
             ctx,
             _delegating(
@@ -699,11 +649,8 @@ class TestInlineSpecialists:
                 capabilities=[{"id": "web_fetch"}],
             ),
         )
-
         assert problems == [
-            "Delegate 'Tester', with what this agent shares: Capability 'charts' renames a "
-            "tool to web_fetch, which capability 'web_fetch' also offers - two tools of that "
-            "name abort the turn"
+            "Delegate 'Tester', with what this agent shares: Capability 'charts' renames a tool to web_fetch, which capability 'web_fetch' also offers - two tools of that name abort the turn"
         ]
 
     async def test_a_pinned_delegate_s_own_clash_is_left_to_its_author(self, monkeypatch):
@@ -722,7 +669,6 @@ class TestInlineSpecialists:
             ),
         )
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(version))
-
         await AgentRegistryService(_db()).validate_spec(
             ctx, _delegating({}, subagents=[_pin(delegate.id, version.id)])
         )
@@ -730,12 +676,9 @@ class TestInlineSpecialists:
     async def test_a_delegation_config_that_does_not_parse_is_reported_once(self):
         """The binding check has already said so; a second guess adds nothing."""
         spec = _delegating({"max_depth": 99})
-
         problems = await _problems(_ctx(), spec)
-
         assert problems == [
-            f"Capability '{DELEGATION_CAPABILITY_ID}': Invalid configuration for capability "
-            f"'{DELEGATION_CAPABILITY_ID}'"
+            f"Capability '{DELEGATION_CAPABILITY_ID}': Invalid configuration for capability '{DELEGATION_CAPABILITY_ID}'"
         ]
 
 
@@ -749,10 +692,8 @@ class TestSharedCapabilities:
         problems = await _problems(
             _ctx(), _delegating({"share_with_delegates": ["knowledge", "charts"]})
         )
-
         assert problems == [
-            "Delegation shares capabilities this agent is not bound to: charts, knowledge. "
-            "Bind them here first, or drop them from the list."
+            "Delegation shares capabilities this agent is not bound to: charts, knowledge. Bind them here first, or drop them from the list."
         ]
 
     async def test_sharing_a_capability_this_agent_has_switched_off_is_refused(self):
@@ -764,10 +705,8 @@ class TestSharedCapabilities:
                 capabilities=[{"id": "clock", "enabled": False}],
             ),
         )
-
         assert problems == [
-            "Delegation shares capabilities this agent is not bound to: clock. "
-            "Bind them here first, or drop them from the list."
+            "Delegation shares capabilities this agent is not bound to: clock. Bind them here first, or drop them from the list."
         ]
 
     async def test_sharing_the_delegation_capability_itself_is_refused(self):
@@ -784,12 +723,8 @@ class TestSharedCapabilities:
         problems = await _problems(
             _ctx(), _delegating({"share_with_delegates": [DELEGATION_CAPABILITY_ID]})
         )
-
         assert problems == [
-            "Delegation cannot share 'subagents' with its delegates: a delegate would "
-            "inherit this agent's specialists, its depth and fan-out caps and this "
-            "list, none of which its own author wrote. Whether a delegate may "
-            "delegate is a question its own spec answers."
+            "Delegation cannot share 'subagents' with its delegates: a delegate would inherit this agent's specialists, its depth and fan-out caps and this list, none of which its own author wrote. Whether a delegate may delegate is a question its own spec answers."
         ]
 
     async def test_a_share_list_can_be_wrong_in_both_ways_at_once(self):
@@ -797,10 +732,8 @@ class TestSharedCapabilities:
         error per publish is the difference between a tool people use and one they
         avoid."""
         problems = await _problems(
-            _ctx(),
-            _delegating({"share_with_delegates": [DELEGATION_CAPABILITY_ID, "knowledge"]}),
+            _ctx(), _delegating({"share_with_delegates": [DELEGATION_CAPABILITY_ID, "knowledge"]})
         )
-
         assert len(problems) == 2
         assert problems[0].startswith("Delegation shares capabilities this agent is not bound to")
         assert problems[1].startswith("Delegation cannot share 'subagents'")
@@ -825,13 +758,10 @@ class TestDelegatePins:
         monkeypatch.setattr(
             "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
         )
-
         _repos(monkeypatch, agents=_agents(forbidden), versions=_versions(version))
         refused = await _problems(ctx, _delegating({}, subagents=[_pin(forbidden.id, version.id)]))
-
         _repos(monkeypatch, agents=_agents(), versions=_versions(version))
         absent = await _problems(ctx, _delegating({}, subagents=[_pin(forbidden.id, version.id)]))
-
         assert refused == absent == [f"Agent not found: {forbidden.id}"]
 
     async def test_a_delegate_in_another_organization_is_not_found(self, monkeypatch):
@@ -839,9 +769,7 @@ class TestDelegatePins:
         ctx = _ctx()
         elsewhere = uuid4()
         _repos(monkeypatch)
-
         problems = await _problems(ctx, _delegating({}, subagents=[_pin(elsewhere, uuid4())]))
-
         assert problems == [f"Agent not found: {elsewhere}"]
 
     async def test_an_archived_delegate_is_refused(self, monkeypatch):
@@ -861,9 +789,7 @@ class TestDelegatePins:
         retired = _agent(ctx, name="Researcher", status=AgentStatus.ARCHIVED.value)
         version = _version(retired.id)
         _repos(monkeypatch, agents=_agents(retired), versions=_versions(version))
-
         problems = await _problems(ctx, _delegating({}, subagents=[_pin(retired.id, version.id)]))
-
         assert problems == ["Agent 'Researcher' is archived, so nothing can delegate to it"]
 
     async def test_a_version_belonging_to_another_agent_is_refused(self, monkeypatch):
@@ -877,11 +803,9 @@ class TestDelegatePins:
         delegate = _published(ctx, "Researcher")
         somebody_else = _version(uuid4())
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(somebody_else))
-
         problems = await _problems(
             ctx, _delegating({}, subagents=[_pin(delegate.id, somebody_else.id)])
         )
-
         assert problems == [
             f"Agent 'Researcher' has no published version {somebody_else.id} to pin"
         ]
@@ -891,9 +815,7 @@ class TestDelegatePins:
         delegate = _published(ctx, "Researcher")
         deleted = uuid4()
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions())
-
         problems = await _problems(ctx, _delegating({}, subagents=[_pin(delegate.id, deleted)]))
-
         assert problems == [f"Agent 'Researcher' has no published version {deleted} to pin"]
 
     async def test_delegates_named_without_the_capability_enabled_are_refused(self, monkeypatch):
@@ -907,15 +829,11 @@ class TestDelegatePins:
         delegate = _published(ctx, "Researcher")
         version = _version(delegate.id)
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(version))
-
         problems = await _problems(
-            ctx,
-            _spec(model_profile_id=uuid4(), subagents=[_pin(delegate.id, version.id)]),
+            ctx, _spec(model_profile_id=uuid4(), subagents=[_pin(delegate.id, version.id)])
         )
-
         assert problems == [
-            "This agent names delegates, but its delegation capability is not enabled - "
-            "nothing would ever call them. Enable it, or remove them."
+            "This agent names delegates, but its delegation capability is not enabled - nothing would ever call them. Enable it, or remove them."
         ]
 
 
@@ -941,18 +859,14 @@ class TestNameCollisions:
         delegate = _published(ctx, "Research Bot")
         version = _version(delegate.id, spec=_spec(name="Old Research Bot"))
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(version))
-
         problems = await _problems(
             ctx,
             _delegating(
-                {"inline": [_specialist("research-bot")]},
-                subagents=[_pin(delegate.id, version.id)],
+                {"inline": [_specialist("research-bot")]}, subagents=[_pin(delegate.id, version.id)]
             ),
         )
-
         assert problems == [
-            "More than one delegate is called 'research-bot', so the model has no way "
-            "to say which it means"
+            "More than one delegate is called 'research-bot', so the model has no way to say which it means"
         ]
 
     async def test_two_specialists_called_the_same_thing_are_refused(self):
@@ -963,13 +877,10 @@ class TestNameCollisions:
         first with nothing said.
         """
         problems = await _problems(
-            _ctx(),
-            _delegating({"inline": [_specialist("summariser"), _specialist("summariser")]}),
+            _ctx(), _delegating({"inline": [_specialist("summariser"), _specialist("summariser")]})
         )
-
         assert problems == [
-            "More than one delegate is called 'summariser', so the model has no way "
-            "to say which it means"
+            "More than one delegate is called 'summariser', so the model has no way to say which it means"
         ]
 
 
@@ -987,13 +898,9 @@ class TestDelegationCycles:
         itself = _published(ctx, "Support")
         version = _version(itself.id, spec=_spec(name="Support"))
         _repos(monkeypatch, agents=_agents(itself), versions=_versions(version))
-
         problems = await _problems(
-            ctx,
-            _delegating({}, subagents=[_pin(itself.id, version.id)]),
-            agent_id=itself.id,
+            ctx, _delegating({}, subagents=[_pin(itself.id, version.id)]), agent_id=itself.id
         )
-
         assert problems == ["Delegation comes back to where it started: Support -> Support"]
 
     async def test_a_chain_that_returns_to_the_agent_being_published_is_refused(self, monkeypatch):
@@ -1004,7 +911,7 @@ class TestDelegationCycles:
         checking.
         """
         ctx = _ctx()
-        parent, delegate = _published(ctx, "Support"), _published(ctx, "Researcher")
+        parent, delegate = (_published(ctx, "Support"), _published(ctx, "Researcher"))
         parent_version = _version(parent.id, spec=_spec(name="Support"))
         delegate_version = _version(
             delegate.id,
@@ -1015,13 +922,11 @@ class TestDelegationCycles:
             agents=_agents(parent, delegate),
             versions=_versions(parent_version, delegate_version),
         )
-
         problems = await _problems(
             ctx,
             _delegating({}, subagents=[_pin(delegate.id, delegate_version.id)]),
             agent_id=parent.id,
         )
-
         assert problems == [
             "Delegation comes back to where it started: Support -> Researcher -> Support"
         ]
@@ -1036,16 +941,14 @@ class TestDelegationCycles:
         publish is the last point at which it can be.
         """
         ctx = _ctx()
-        b, c = _published(ctx, "B"), _published(ctx, "C")
+        b, c = (_published(ctx, "B"), _published(ctx, "C"))
         b_version = _version(b.id)
         c_version = _version(c.id, spec=_spec(name="C", subagents=[_pin(b.id, b_version.id)]))
         b_version.spec = _spec(name="B", subagents=[_pin(c.id, c_version.id)]).model_dump(
             mode="json"
         )
         _repos(monkeypatch, agents=_agents(b, c), versions=_versions(b_version, c_version))
-
         problems = await _problems(ctx, _delegating({}, subagents=[_pin(b.id, b_version.id)]))
-
         assert problems == ["Delegation comes back to where it started: Support -> B -> C -> B"]
 
     async def test_two_delegates_reaching_one_shared_specialist_is_not_a_cycle(self, monkeypatch):
@@ -1053,7 +956,7 @@ class TestDelegationCycles:
         ctx = _ctx()
         shared = _published(ctx, "Editor")
         shared_version = _version(shared.id, spec=_spec(name="Editor"))
-        first, second = _published(ctx, "Researcher"), _published(ctx, "Writer")
+        first, second = (_published(ctx, "Researcher"), _published(ctx, "Writer"))
         versions = [
             _version(
                 agent.id,
@@ -1066,7 +969,6 @@ class TestDelegationCycles:
             agents=_agents(first, second, shared),
             versions=_versions(*versions, shared_version),
         )
-
         await AgentRegistryService(_db()).validate_spec(
             ctx,
             _delegating(
@@ -1087,7 +989,6 @@ class TestDelegationCycles:
             delegate.id, spec=_spec(name="Researcher", subagents=[_pin(uuid4(), uuid4())])
         )
         _repos(monkeypatch, agents=_agents(delegate), versions=_versions(version))
-
         await AgentRegistryService(_db()).validate_spec(
             ctx, _delegating({}, subagents=[_pin(delegate.id, version.id)]), agent_id=uuid4()
         )
@@ -1103,10 +1004,9 @@ class TestDelegationCycles:
         """
         monkeypatch.setattr(agent_registry, "_MAX_DELEGATION_NODES", 1)
         ctx = _ctx()
-        first, second = _published(ctx, "Researcher"), _published(ctx, "Writer")
+        first, second = (_published(ctx, "Researcher"), _published(ctx, "Writer"))
         versions = [_version(agent.id, spec=_spec(name=agent.name)) for agent in (first, second)]
         _repos(monkeypatch, agents=_agents(first, second), versions=_versions(*versions))
-
         problems = await _problems(
             ctx,
             _delegating(
@@ -1114,11 +1014,10 @@ class TestDelegationCycles:
             ),
             agent_id=uuid4(),
         )
-
         assert (
-            "This agent reaches more than 1 pinned delegate versions, which is more than "
-            "publish can check. Delegate to fewer agents."
-        ) in problems
+            "This agent reaches more than 1 pinned delegate versions, which is more than publish can check. Delegate to fewer agents."
+            in problems
+        )
 
 
 class TestAnAgentThatDoesNotDelegate:
@@ -1129,11 +1028,9 @@ class TestAnAgentThatDoesNotDelegate:
         fails the test rather than passing quietly on a mock.
         """
         _repos(monkeypatch)
-
         await AgentRegistryService(_db()).validate_spec(
             _ctx(), _spec(model_profile_id=uuid4(), capabilities=[{"id": "clock"}])
         )
-
         assert agent_registry.agent_repo.get_many.await_count == 0
         assert agent_registry.agent_repo.get_version.await_count == 0
 
@@ -1150,7 +1047,6 @@ class TestAnAgentThatDoesNotDelegate:
             "get_by_ids",
             _batch(MagicMock(organization_id=ctx.organization_id)),
         )
-
         await AgentRegistryService(_db()).validate_spec(
             ctx,
             _delegating(
@@ -1174,8 +1070,7 @@ class TestAnAgentThatDoesNotDelegate:
 @pytest.mark.security
 @pytest.mark.parametrize("separate_model", [False, True])
 async def test_personal_inline_specialists_validate_their_own_profile_without_an_org_key(
-    monkeypatch: pytest.MonkeyPatch,
-    separate_model: bool,
+    monkeypatch: pytest.MonkeyPatch, separate_model: bool
 ) -> None:
     from unittest.mock import patch
 
@@ -1205,7 +1100,7 @@ async def test_personal_inline_specialists_validate_their_own_profile_without_an
         problems = await AgentRegistryService(_db())._delegation_problems(
             _ctx(), chosen, agent_id=None
         )
-    key.assert_not_awaited()  # Publishing never asks for the publisher's private key.
+    key.assert_not_awaited()
     if separate_model:
         assert any("separate capability models" in message for message in problems.messages)
     else:
@@ -1234,14 +1129,11 @@ async def test_sharing_a_separate_step_model_with_a_personal_delegate_is_refused
 @pytest.mark.parametrize("same_profile", [False, True])
 @pytest.mark.parametrize("nested", [False, True])
 async def test_publish_checks_personal_consent_across_the_reachable_pinned_tree(
-    monkeypatch: pytest.MonkeyPatch,
-    personal_root: bool,
-    same_profile: bool,
-    nested: bool,
+    monkeypatch: pytest.MonkeyPatch, personal_root: bool, same_profile: bool, nested: bool
 ) -> None:
     ctx = _ctx()
     profile = uuid4()
-    leaf_id, middle_id = uuid4(), uuid4()
+    leaf_id, middle_id = (uuid4(), uuid4())
     leaf = _version(
         leaf_id,
         spec=_spec(
@@ -1252,11 +1144,7 @@ async def test_publish_checks_personal_consent_across_the_reachable_pinned_tree(
     )
     middle = _version(
         middle_id,
-        spec=_delegating(
-            {},
-            subagents=[_pin(leaf_id, leaf.id)],
-            name="Organization middle",
-        ),
+        spec=_delegating({}, subagents=[_pin(leaf_id, leaf.id)], name="Organization middle"),
     )
     _repos(monkeypatch, versions=_versions(leaf, middle))
     root = _delegating(
@@ -1284,7 +1172,7 @@ async def test_personal_consent_walk_handles_repeated_and_missing_pins(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     ctx = _ctx()
-    leaf_id, middle_id = uuid4(), uuid4()
+    leaf_id, middle_id = (uuid4(), uuid4())
     leaf = _version(leaf_id, spec=_spec(name="Leaf"))
     pin = _pin(leaf_id, leaf.id)
     middle = _version(middle_id, spec=_delegating({}, subagents=[pin]))

@@ -18,7 +18,7 @@ from app.core.exceptions import (
     SystemAgentRestrictedError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent, AgentKind
@@ -37,13 +37,15 @@ from app.services.agent_exposure import AgentExposureService
 from app.services.agent_registry import DELEGATION_CAPABILITY_ID, AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.system_agent_runner import SystemAgentRunner
 from app.services.system_agents import SystemAgentService
 
 pytestmark = pytest.mark.anyio
 
 
-async def _owner(db) -> AuthContext:
+async def _owner(db) -> Principal:
     """An organization with AI assistance on, its owner, and a model with a key."""
     user = User(
         id=uuid.uuid4(),
@@ -96,10 +98,22 @@ async def _owner(db) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    return Principal(
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.NONE
+        if Execution.REQUEST in (Execution.JOB, Execution.TRIGGER_FIRE, Execution.WORKFLOW_DISPATCH)
+        else Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        user_id=user.id,
+        organization_id=organization.id,
+    )
 
 
-async def _judge(db, ctx: AuthContext) -> Agent:
+async def _judge(db, ctx: Principal) -> Agent:
     return await SystemAgentService(db).ensure(organization_id=ctx.organization_id, key=JUDGE.key)
 
 

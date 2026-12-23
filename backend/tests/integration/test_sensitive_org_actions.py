@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.security import create_access_token, get_password_hash
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import Organization, OrganizationMember
@@ -27,6 +27,7 @@ from app.main import app
 from app.repositories import member_repo, organization_repo, session_repo
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.invitation import InvitationService
 from app.services.session import hash_token
 
@@ -146,7 +147,17 @@ class TestARecentSignInIsNeeded:
     async def test_an_api_key_cannot_hand_the_organization_over_or_delete_it(
         self, db: AsyncSession, api: AsyncClient, org: _Org
     ) -> None:
-        ctx = AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner")
+        ctx = Principal(
+            user_id=org.owner.id,
+            organization_id=org.organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         key = (
             await ApiKeyService(db).create(
                 ctx,
@@ -182,7 +193,17 @@ class TestAKeyMintedForARun:
     ) -> None:
         """A run's key carries the session that started the run, which may not have
         confirmed anything - unlike a key a person issued."""
-        ctx = AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner")
+        ctx = Principal(
+            user_id=org.owner.id,
+            organization_id=org.organization.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         key = await ApiKeyService(db).issue_for_run(ctx)
         assert key is not None
         headers = {"Authorization": f"Bearer {key}"}
@@ -282,7 +303,17 @@ class TestWhatTheTrailRecords:
             org.organization.id,
             newcomer.email,
             "member",
-            AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner"),
+            Principal(
+                user_id=org.owner.id,
+                organization_id=org.organization.id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
         )
 
         await InvitationService(db).revoke(invite.token, newcomer.id)

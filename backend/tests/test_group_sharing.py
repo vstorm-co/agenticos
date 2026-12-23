@@ -6,14 +6,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.group_sharing import GroupSharingService, _name
 
 pytestmark = pytest.mark.anyio
 
 MODULE = "app.services.group_sharing"
 ORG = uuid.uuid4()
-CTX = AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role="owner")
+CTX = Principal(
+    user_id=uuid.uuid4(),
+    organization_id=ORG,
+    active_member_role="owner",
+    account_is_app_admin=False,
+    execution=Execution.REQUEST,
+    credential=Credential.SESSION,
+    impersonator_id=None,
+    key_scopes=None,
+    deployment_admin_granted=False,
+)
 
 
 @pytest.mark.parametrize(
@@ -48,7 +59,17 @@ async def test_a_knowledge_base_from_another_organization_is_not_found() -> None
 
 
 async def test_a_caller_with_no_person_behind_it_is_offered_nothing() -> None:
-    nobody = AuthContext(user_id=None, organization_id=ORG, role="owner")
+    nobody = Principal(
+        user_id=None,
+        organization_id=ORG,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await GroupSharingService(MagicMock())._candidates(nobody) == {}
 
 

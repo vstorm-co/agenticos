@@ -13,10 +13,10 @@ from fastapi import WebSocket, WebSocketDisconnect
 from starlette.websockets import WebSocketState
 
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.schemas.conversation_environment import ConversationEnvironmentRead
 from app.services import conversation_environment_stream as stream
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_resources import DesktopEnvironmentResource
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -36,7 +36,17 @@ def case(monkeypatch):
         resource_key="physical-screen",
         resource_ciphertext="sealed-handle",
     )
-    ctx = AuthContext(user_id=owner, organization_id=org, role="member")
+    ctx = Principal(
+        user_id=owner,
+        organization_id=org,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     read = ConversationEnvironmentRead(
         id=identity,
         kind="desktop",
@@ -134,6 +144,7 @@ async def run(case):
 
 
 async def test_read_only_view_emits_stable_environment_id_and_disconnect_only_detaches(case):
+
     async def receive():
         await anyio.sleep_forever()
 
@@ -143,7 +154,7 @@ async def test_read_only_view_emits_stable_environment_id_and_disconnect_only_de
         if frame["type"] == "browser_event" and frame["data"]["kind"] == "browser_frame":
             raise WebSocketDisconnect()
 
-    case.socket.receive_text.side_effect, case.socket.send_text.side_effect = receive, send
+    case.socket.receive_text.side_effect, case.socket.send_text.side_effect = (receive, send)
     await run(case)
     assert case.closed == [True]
     events = [frame["data"] for frame in case.frames if frame["type"] == "browser_event"]
@@ -163,7 +174,7 @@ async def test_api_key_cannot_reuse_issuer_identity_after_successful_handshake(c
     case.socket.close.assert_awaited_once_with(
         code=4403, reason="Access to this environment is no longer allowed"
     )
-    assert not case.frames and not case.closed
+    assert not case.frames and (not case.closed)
 
 
 async def test_organization_mfa_is_checked_before_streaming(case):
@@ -180,7 +191,7 @@ async def test_organization_mfa_is_checked_before_streaming(case):
 async def test_unknown_environment_is_refused_without_opening_provider(case):
     stream.environments.for_socket.return_value = None
     await run(case)
-    assert not case.closed and not case.frames
+    assert not case.closed and (not case.frames)
     assert case.socket.close.await_args.kwargs["code"] == 4404
 
 
@@ -223,7 +234,7 @@ def clock_case(case, monkeypatch):
     now = datetime(2026, 11, 27, tzinfo=UTC)
     clock = SimpleNamespace(now=now, touches=[], driver=None)
     case.row.expires_at = now + timedelta(seconds=60)
-    case.read.expires_at, case.read.idle_seconds = case.row.expires_at, 60
+    case.read.expires_at, case.read.idle_seconds = (case.row.expires_at, 60)
 
     async def live(_ctx, _conversation, _environment, _target, *, lock=False, touch=False):
         if clock.now >= case.row.expires_at:
@@ -233,7 +244,7 @@ def clock_case(case, monkeypatch):
             clock.touches.append(clock.now)
             case.row.expires_at = clock.now + timedelta(seconds=60)
             case.read.expires_at = case.row.expires_at
-        return case.row, case.resolved, case.resource
+        return (case.row, case.resolved, case.resource)
 
     monkeypatch.setattr(stream.ConversationEnvironmentService, "live", AsyncMock(side_effect=live))
 
@@ -254,7 +265,7 @@ def clock_case(case, monkeypatch):
             self.closed += 1
 
     monkeypatch.setattr(stream, "EnvironmentDriver", Driver)
-    return case, clock
+    return (case, clock)
 
 
 async def test_human_control_heartbeats_cannot_prolong_idle_paid_resources(clock_case):
@@ -775,7 +786,7 @@ async def test_managed_socket_forwards_real_pointer_and_explicitly_clears_expire
         if (
             frame["type"] == "browser_event"
             and frame["data"]["kind"] == "browser_pointer"
-            and frame["data"]["x"] is None
+            and (frame["data"]["x"] is None)
         ):
             raise WebSocketDisconnect()
 

@@ -21,7 +21,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.base import Base
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -52,6 +52,7 @@ from app.schemas.sync_source import (
     SyncSourceUpdate,
 )
 from app.worker.jobs import SYNC_SOURCE, Priority, SyncConnectorSource, sync_source_key
+from app.services.authz import Principal
 
 # `is_active` is how an operator pauses a source; a run refuses a paused one
 # whoever asked for it, and the scheduler already never selects one.
@@ -70,13 +71,13 @@ _RETIRED_CREDENTIAL_FIELDS = frozenset(
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -297,7 +298,7 @@ class SyncSourceService:
         self,
         data: SyncSourceCreate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base: KnowledgeBase | None = None,
     ) -> SyncSourceRead:
         """Create a new sync source.
@@ -368,7 +369,7 @@ class SyncSourceService:
         await self._record(source, "created", ctx=ctx)
         return self._to_read(source, secret_hint=hint)
 
-    async def check_connection(self, data: SyncSourceCheck, *, ctx: AuthContext) -> ConnectionCheck:
+    async def check_connection(self, data: SyncSourceCheck, *, ctx: Principal) -> ConnectionCheck:
         """Test a connection the way a sync would reach it, storing nothing.
 
         The refusals are create's: an unknown connector, a credential in the
@@ -410,7 +411,7 @@ class SyncSourceService:
         return result
 
     async def _target(
-        self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: AuthContext
+        self, collection_name: str | None, knowledge_base: KnowledgeBase | None, ctx: Principal
     ) -> UUID | None:
         """The base a source naming `collection_name` records: the one its caller resolved.
 
@@ -470,7 +471,7 @@ class SyncSourceService:
         source: SyncSource,
         event: str,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         extra: dict[str, object] | None = None,
     ) -> None:
         """Leave a trail for the decision this row *is*.
@@ -520,7 +521,7 @@ class SyncSourceService:
         config: dict[str, object],
         connector_type: str,
         secret_id: UUID | None,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         connection = config.get("connection_id")
         if connection is None:
@@ -578,7 +579,7 @@ class SyncSourceService:
             )
 
     async def _checked_secret(
-        self, secret_id: UUID | None, connector_type: str, ctx: AuthContext
+        self, secret_id: UUID | None, connector_type: str, ctx: Principal
     ) -> str | None:
         """The credential's hint, having checked it is one this caller may bind.
 
@@ -636,7 +637,7 @@ class SyncSourceService:
         source_id: str,
         data: SyncSourceClone,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         knowledge_base: KnowledgeBase,
     ) -> SyncSourceRead:
         """Clone an existing integration into a different knowledge base.
@@ -687,7 +688,7 @@ class SyncSourceService:
         return self._to_read(source)
 
     async def _checked_update(
-        self, existing: SyncSource, data: SyncSourceUpdate, ctx: AuthContext
+        self, existing: SyncSource, data: SyncSourceUpdate, ctx: Principal
     ) -> tuple[SyncSourceUpdate, str | None]:
         if (
             existing.collection_name is None
@@ -733,7 +734,7 @@ class SyncSourceService:
         return data.model_copy(update=updates), hint
 
     async def prepare_update(
-        self, source_id: str, data: SyncSourceUpdate, *, ctx: AuthContext
+        self, source_id: str, data: SyncSourceUpdate, *, ctx: Principal
     ) -> PreparedSourceUpdate:
         """Validate without mutation locks; the eventual write checks this snapshot."""
         source = await self.get_source(source_id)
@@ -753,7 +754,7 @@ class SyncSourceService:
         source_id: str,
         data: SyncSourceUpdate,
         *,
-        ctx: AuthContext,
+        ctx: Principal,
         prepared: PreparedSourceUpdate | None = None,
         knowledge_base: KnowledgeBase | None = None,
     ) -> SyncSourceRead:
@@ -820,7 +821,7 @@ class SyncSourceService:
         existing: SyncSource,
         updates: dict[str, object],
         knowledge_base: KnowledgeBase | None,
-        ctx: AuthContext,
+        ctx: Principal,
     ) -> None:
         """Turn a patched `collection_name` into the base the source records, in `updates`.
 
@@ -849,7 +850,7 @@ class SyncSourceService:
                 sync_state=None, last_sync_at=None, last_sync_status=None, last_error=None
             )
 
-    async def delete_source(self, source_id: str, *, ctx: AuthContext) -> None:
+    async def delete_source(self, source_id: str, *, ctx: Principal) -> None:
         """Delete a sync source.
 
         Raises:

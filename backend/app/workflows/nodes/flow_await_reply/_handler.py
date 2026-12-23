@@ -8,12 +8,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, mo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ExternalServiceError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.workflow_run import WorkflowRunStatus
 from app.db.session import get_worker_db_context
 from app.repositories import workflow_run as workflow_run_repo
 from app.schemas.reply_expectation import ReplyExpectation, ReplyExpectationInput
+from app.services.authz import Principal
 from app.services.mcp_connection import McpConnectionService
 from app.services.portals.reply_metadata import MailProvider, MailReplyMetadataClient
 from app.services.reply_expectation import match_reply, store_expectation
@@ -65,7 +65,7 @@ class AwaitReplyInput(BaseModel):
 
 
 async def resource_check(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     if not isinstance(config, AwaitReplyConfig):
         return []

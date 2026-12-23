@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.core.exceptions import AppException, AuthenticationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_run import RunStatus
 from app.db.models.organization import Organization
 from app.db.models.user import User
@@ -63,7 +63,13 @@ from app.schemas.voice import (
     ToolFrame,
     TurnSavedFrame,
 )
-from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+)
 from app.services.conversation import check_history_snapshot
 from app.services.embed_session import visible_frames
 from app.services.message_history import ModelHistory
@@ -83,7 +89,7 @@ from app.services.ws_auth import authenticate_socket_token
 
 logger = logging.getLogger(__name__)
 
-Reauthorize = Callable[[AsyncSession], Awaitable[AuthContext | None]]
+Reauthorize = Callable[[AsyncSession], Awaitable[Principal | None]]
 """A heartbeat's re-check: the caller's context as it stands now, or `None` to end the call."""
 
 _FRAMES: TypeAdapter[ClientFrame] = TypeAdapter(ClientFrame)
@@ -138,7 +144,7 @@ _STATUS = {
 
 async def still_allowed(
     db: AsyncSession, caller: VoiceCaller, *, agent_id: UUID
-) -> AuthContext | None:
+) -> Principal | None:
     """The caller's context as it stands now, or `None` when the call may not go on (amendment 11).
 
     Re-read on every heartbeat rather than trusted from the start: the session
@@ -181,7 +187,7 @@ async def still_allowed(
             PrincipalService(db).from_request(
                 user=user, membership=membership, organization_id=organization_id
             ),
-            execution=Execution.SOCKET.value,
+            execution=Execution.SOCKET,
         )
     if caller.embed_id is not None:
         embed = await agent_embed_repo.get(db, caller.embed_id, organization_id=organization_id)
@@ -195,14 +201,15 @@ async def still_allowed(
             return None
         # Re-derived as a text turn derives it, so a publisher deactivated or
         # demoted mid-call stops lending the call their role.
-        ctx = await PrincipalService(db).for_public_surface(
+        principal = await PrincipalService(db).for_public_surface(
             organization_id=organization_id, publisher_user_id=embed.owner_user_id
         )
+        ctx = principal
     agent = await agent_repo.get(db, agent_id, organization_id=organization_id)
     if agent is None or not agent_takes_calls(agent):
         return None
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.AGENTS_RUN,
         AgentTarget(agent_id=agent.id, row=agent),
     )
@@ -742,7 +749,7 @@ class VoiceCallSession:
         return 0.0 if self._started_at is None else time.monotonic() - self._started_at
 
     def _default_reauthorize(self, started: StartedCall) -> Reauthorize:
-        async def check(db: AsyncSession) -> AuthContext | None:
+        async def check(db: AsyncSession) -> Principal | None:
             return await still_allowed(db, self._caller, agent_id=started.prepared.agent.id)
 
         return check

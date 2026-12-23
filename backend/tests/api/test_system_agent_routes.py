@@ -11,9 +11,10 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.system_agent import SystemAgentList, SystemAgentRead
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -27,7 +28,17 @@ def _read(role: str = "memory_maintenance") -> SystemAgentRead:
 
 @asynccontextmanager
 async def _client(role: OrgRoleName) -> AsyncIterator[AsyncClient]:
-    ctx = AuthContext(user_id=PERSON, organization_id=ORG, role=role)
+    ctx = Principal(
+        user_id=PERSON,
+        organization_id=ORG,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
     try:

@@ -15,11 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import onboarding_repo
 from app.schemas.onboarding import OnboardingScopeUpdate
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.onboarding import OnboardingService
 
 pytestmark = pytest.mark.anyio
@@ -113,7 +113,17 @@ async def test_organization_completion_is_shared_with_other_admins_not_other_ten
         assert member.onboarding_completed_at is None
     reader = OnboardingService(db)
     for person in people:
-        ctx = AuthContext(user_id=person.id, organization_id=orgs[0].id, role="admin")
+        ctx = Principal(
+            user_id=person.id,
+            organization_id=orgs[0].id,
+            active_member_role="admin",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         member = next(
             item
             for item in members
@@ -126,7 +136,17 @@ async def test_organization_completion_is_shared_with_other_admins_not_other_ten
 @pytest.mark.security
 async def test_stale_administrator_context_cannot_complete_after_membership_demotion(db):
     people, orgs, members = await seed(db)
-    ctx = AuthContext(user_id=people[0].id, organization_id=orgs[0].id, role="admin")
+    ctx = Principal(
+        user_id=people[0].id,
+        organization_id=orgs[0].id,
+        active_member_role="admin",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     members[0].role = "member"
     await db.flush()
     with pytest.raises(AuthorizationError):
@@ -145,7 +165,17 @@ async def test_organization_selection_cannot_borrow_membership_from_another_tena
     await db.flush()
     with pytest.raises(NotFoundError):
         await OnboardingService(db).update_scope(
-            AuthContext(user_id=people[0].id, organization_id=orgs[1].id, role="owner"),
+            Principal(
+                user_id=people[0].id,
+                organization_id=orgs[1].id,
+                active_member_role="owner",
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
             "organization",
             OnboardingScopeUpdate(completed=True),
         )
@@ -225,11 +255,31 @@ async def test_real_service_completion_reaches_coadmin_and_no_organization_start
     monkeypatch.setattr(OnboardingService, "_agents", AsyncMock(return_value=[]))
     monkeypatch.setattr(OnboardingService, "_setup_agent", AsyncMock(return_value=None))
     service = OnboardingService(db)
-    ctx = AuthContext(user_id=people[0].id, organization_id=orgs[0].id, role="admin")
+    ctx = Principal(
+        user_id=people[0].id,
+        organization_id=orgs[0].id,
+        active_member_role="admin",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     result = await service.update_scope(ctx, "organization", OnboardingScopeUpdate(completed=True))
     assert result.scopes[1].completed
     other = await service.state(
-        AuthContext(user_id=people[1].id, organization_id=orgs[0].id, role="admin")
+        Principal(
+            user_id=people[1].id,
+            organization_id=orgs[0].id,
+            active_member_role="admin",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     )
     assert other.scopes[1].completed_at == result.scopes[1].completed_at
     people[0].is_app_admin = people[1].is_app_admin = True

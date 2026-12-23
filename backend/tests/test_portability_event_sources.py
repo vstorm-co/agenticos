@@ -7,7 +7,6 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import (
     BundleContentLayer,
     BundleResource,
@@ -15,6 +14,8 @@ from app.schemas.resource_bundle import (
     ResourceBundle,
 )
 from app.schemas.workflow import StoredWorkflowSettings
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.portability.facade import PortabilityService
 from app.services.portability.sources import BundleSources
 from app.services.portability.workflows import WorkflowContent, workflow_pins
@@ -83,7 +84,17 @@ async def test_export_removes_source_without_mutating_live_workflow(
         ),
     )
     source = await BundleSources(mock_db_session).read(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         BundleResource(
             key="workflow/root",
             kind=BundleResourceKind.WORKFLOW,
@@ -136,7 +147,17 @@ async def test_import_preview_shows_reconnect_before_any_import_write(
         service.sources, "read", AsyncMock(side_effect=NotFoundError(message="No source here"))
     )
     preview = await service.preview_import(
-        AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+        Principal(
+            user_id=uuid4(),
+            organization_id=uuid4(),
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         ResourceBundle(roots=(resource.key,), resources=(resource,)),
     )
     definition = preview.bundle.resources[0].definition

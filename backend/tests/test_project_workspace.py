@@ -20,10 +20,12 @@ from app.agents.capabilities.sandbox._identity import (
 )
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent_workspace import AgentWorkspace
 from app.repositories import agent_workspace as workspace_repo
 from app.services.agent_runner import _in_project
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.sandbox_workspace import (
     SandboxWorkspaceService,
     WorkspaceContents,
@@ -34,8 +36,18 @@ from app.services.sandbox_workspace import (
 pytestmark = pytest.mark.anyio
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _project(**overrides: object) -> SimpleNamespace:

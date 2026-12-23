@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.artifact import (
     Artifact,
     ArtifactFollower,
@@ -19,10 +19,10 @@ from app.db.models.artifact import (
 from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.resource_grant import Visibility
 from app.services import artifact as artifacts
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.notification_center import NotificationCenterService
 
 pytestmark = pytest.mark.anyio
-
 PATH = "app.services.artifact"
 CENTER = "app.services.notification_center"
 
@@ -89,7 +89,6 @@ class TestWhoIsTold:
             await artifacts._notify_followers(
                 MagicMock(), artifact, _version(artifact, number=4), actor_user_id=actor
             )
-
         kwargs = told.await_args.kwargs
         assert kwargs["recipients"] == [reader, other_reader]
         assert kwargs["version_number"] == 4
@@ -111,7 +110,6 @@ class TestWhoIsTold:
                 version_number=7,
                 actor_user_id=None,
             )
-
         kwargs = write.await_args.kwargs
         assert kwargs["event_type"] is NotificationEventType.ARTIFACT_VERSION_PUBLISHED
         assert kwargs["occurrence_id"] == f"{artifact.id}:7"
@@ -132,7 +130,6 @@ class TestWhoIsTold:
                 version_number=1,
                 actor_user_id=None,
             )
-
         write.assert_not_called()
 
 
@@ -178,7 +175,6 @@ class TestWhatIsANewVersion:
     async def test_a_republish_with_new_bytes_tells_the_followers(self) -> None:
         artifact = _artifact()
         told = await self._publish(artifact, latest=_version(artifact), data=b"<p>new</p>")
-
         told.assert_awaited_once()
         assert told.await_args.kwargs["version_number"] == 2
 
@@ -191,9 +187,7 @@ class TestWhatIsANewVersion:
         data = b"<p>same</p>"
         latest = _version(artifact)
         latest.sha256 = hashlib.sha256(data).hexdigest()
-
         told = await self._publish(artifact, latest=latest, data=data)
-
         told.assert_not_called()
 
 
@@ -213,9 +207,17 @@ class TestTheInboxChecksAgain:
     """Following grants nothing: the notice is the page's title and link, so a
     reader who can no longer open the page no longer sees it."""
 
-    def _ctx(self) -> AuthContext:
-        return AuthContext(
-            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER
+    def _ctx(self) -> Principal:
+        return Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
 
     async def _visible(
@@ -251,10 +253,8 @@ class TestTheInboxChecksAgain:
 
 
 def test_a_follower_row_names_the_page_and_the_person() -> None:
-    artifact_id, user_id = uuid.uuid4(), uuid.uuid4()
-
+    artifact_id, user_id = (uuid.uuid4(), uuid.uuid4())
     shown = repr(ArtifactFollower(artifact_id=artifact_id, user_id=user_id))
-
     assert str(artifact_id) in shown and str(user_id) in shown
 
 
@@ -265,22 +265,25 @@ async def test_a_key_changes_nobody_s_follows(change: str) -> None:
     """A read-only key could otherwise subscribe or unsubscribe its issuer (Codex review of #2062)."""
     from app.core.exceptions import AuthorizationError
 
-    key = AuthContext(
+    key = Principal(
         user_id=uuid.uuid4(),
         organization_id=uuid.uuid4(),
-        role=OrgRoleName.MEMBER,
+        active_member_role=OrgRoleName.MEMBER,
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset({Perm.ARTIFACTS_VIEW}),
+        credential=Credential.API_KEY,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     service = artifacts.ArtifactService(MagicMock())
-
     with (
         patch.object(artifacts.artifact_repo, "follow", new=AsyncMock()) as follow,
         patch.object(artifacts.artifact_repo, "unfollow", new=AsyncMock()) as unfollow,
         pytest.raises(AuthorizationError),
     ):
         await getattr(service, change)(key, uuid.uuid4())
-
     follow.assert_not_awaited()
     unfollow.assert_not_awaited()
 
@@ -313,5 +316,4 @@ class TestAVersionWaitingForConsent:
                 consent=MagicMock(),
                 actor_user_id=None,
             )
-
         told.assert_not_called()

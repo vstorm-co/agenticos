@@ -11,12 +11,13 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.services.assistant import AssistantService
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -96,8 +97,18 @@ async def _parked(db, org: Organization, run: AgentRun) -> None:
     await db.flush()
 
 
-def _ctx(org: Organization, user: User, role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role=role)
+def _ctx(org: Organization, user: User, role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def test_an_empty_organization_raises_nothing_but_its_emptiness(db) -> None:

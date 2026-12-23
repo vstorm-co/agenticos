@@ -20,7 +20,7 @@ from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.project import Project
 from app.db.session import get_worker_db_context
 from app.repositories import agent_workspace_repo, project_repo
@@ -32,6 +32,7 @@ from app.schemas.project import (
 )
 from app.services.api_key import ApiKeyService
 from app.services.authz import Action, AuthorizationService, PrincipalService, ProjectTarget
+from app.services.authz.types import Principal
 from app.services.background_jobs import enqueue
 from app.services.project import ProjectService, _in_platform_folder
 from app.services.project_workspace_guard import workspace_move_read
@@ -50,13 +51,13 @@ MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     project: Project,
     perm: Perm = Perm.PROJECTS_EDIT,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         Action.PROJECTS_EDIT,
         ProjectTarget(project_id=project.id, row=project),
     )
@@ -119,7 +120,7 @@ class ProjectWorkspaceTransferService:
         self.db = db
 
     async def queue(
-        self, ctx: AuthContext, project_id: UUID, data: ProjectWorkspaceMoveRequest
+        self, ctx: Principal, project_id: UUID, data: ProjectWorkspaceMoveRequest
     ) -> ProjectWorkspaceMoveRead:
         project = await ProjectService(self.db).get(ctx, project_id, perm=Perm.PROJECTS_EDIT)
         if await project_repo.has_active_runs(
@@ -193,14 +194,15 @@ class ProjectWorkspaceTransferService:
         await self.db.flush()
         return ProjectWorkspaceMoveRead(job_id=job_id, status="queued", target_name=name)
 
-    async def context(self, payload: MoveProjectWorkspacePayload) -> AuthContext:
+    async def context(self, payload: MoveProjectWorkspacePayload) -> Principal:
         if payload.api_key_id is not None:
             return await ApiKeyService(self.db).context_for_key(
                 payload.api_key_id, organization_id=payload.organization_id
             )
-        ctx = await PrincipalService(self.db).for_deferred_member(
+        principal = await PrincipalService(self.db).for_deferred_member(
             organization_id=payload.organization_id, user_id=payload.user_id
         )
+        ctx = principal
         if ctx is None:
             raise AuthenticationError(
                 message="The person who requested the transfer no longer has access"

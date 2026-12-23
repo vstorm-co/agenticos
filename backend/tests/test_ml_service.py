@@ -24,8 +24,10 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.repositories.ml_service_call import CallFilters
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.ml import parsing
 from app.services.ml import pcm_wav as pcm
 from app.services.ml.facade import (
@@ -53,9 +55,17 @@ def _heard(text: str, seconds: float | None = None) -> TranscriptionResult:
     return TranscriptionResult(text=text, audio_seconds=seconds)
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(
-        user_id=_CALLER, organization_id=_ORG, role=OrgRoleName.OWNER.value, is_app_admin=False
+def _ctx() -> Principal:
+    return Principal(
+        user_id=_CALLER,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -1848,8 +1858,16 @@ async def test_filtering_by_attribution_without_runs_view_is_refused(
 ) -> None:
     """A Member holds `ml:invoke` and not `runs:view`: the per-agent count the
     summary refuses them is not theirs one filter at a time either."""
-    member = AuthContext(
-        user_id=_CALLER, organization_id=_ORG, role=OrgRoleName.MEMBER.value, is_app_admin=False
+    member = Principal(
+        user_id=_CALLER,
+        organization_id=_ORG,
+        active_member_role=OrgRoleName.MEMBER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     with (
         patch(f"{_REPO}.list_for", new=AsyncMock()) as listed,

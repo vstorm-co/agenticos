@@ -26,12 +26,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.config import settings
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.virtual_table import VirtualTable
 from app.db.session import get_worker_db_context
 from app.repositories import virtual_table_repo
 from app.schemas.virtual_table import CellValue
+from app.services.authz import Principal
 from app.services.virtual_tables.exceptions import Quota, QuotaExceededError
 
 
@@ -88,7 +88,7 @@ def _audit_gate() -> asyncio.Semaphore:
 
 
 async def refuse(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     quota: Quota,
     limit: int,
@@ -123,7 +123,7 @@ async def refuse(
 
 
 async def enforce_record_size(
-    ctx: AuthContext, table: VirtualTable, values: dict[str, CellValue]
+    ctx: Principal, table: VirtualTable, values: dict[str, CellValue]
 ) -> None:
     """Refuse a record whose values are larger than the deployment allows."""
     limit = settings.TABLES_MAX_RECORD_BYTES
@@ -137,12 +137,12 @@ async def enforce_record_size(
         )
 
 
-async def lock_storage(db: AsyncSession, ctx: AuthContext) -> None:
+async def lock_storage(db: AsyncSession, ctx: Principal) -> None:
     """Serialize record mutations before their row/count locks, through commit."""
     await hold_subject(db, LockScope.VIRTUAL_TABLE_STORAGE_PER_ORG, ctx.organization_id)
 
 
-async def enforce_storage(db: AsyncSession, ctx: AuthContext, table: VirtualTable) -> None:
+async def enforce_storage(db: AsyncSession, ctx: Principal, table: VirtualTable) -> None:
     """Refuse the whole mutation if its uncommitted rows exceed the tenant ceiling.
 
     Called inside the mutation's savepoint, after all copies (including the receipt
@@ -160,7 +160,7 @@ async def enforce_storage(db: AsyncSession, ctx: AuthContext, table: VirtualTabl
         )
 
 
-async def enforce_table_count(db: AsyncSession, ctx: AuthContext) -> None:
+async def enforce_table_count(db: AsyncSession, ctx: Principal) -> None:
     """Refuse a new table when the organization already has as many as it may.
 
     Called with the organization's table-name lock held, which is what makes the count
@@ -188,7 +188,7 @@ async def lock_record_count(db: AsyncSession, table: VirtualTable) -> None:
     await hold_subject(db, LockScope.VIRTUAL_TABLE_RECORD_COUNT, table.id)
 
 
-async def enforce_record_count(db: AsyncSession, ctx: AuthContext, table: VirtualTable) -> None:
+async def enforce_record_count(db: AsyncSession, ctx: Principal, table: VirtualTable) -> None:
     """Refuse a new record when the table already holds as many as it may."""
     limit = settings.TABLES_MAX_RECORDS_PER_TABLE
     await lock_record_count(db, table)

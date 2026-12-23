@@ -23,7 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
+from app.services.authz import Principal
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition
 from app.workflows.contracts.payload import PayloadTooLarge, json_byte_size
@@ -293,7 +294,7 @@ def _unique_names(
 
 
 async def resolve_workflow_tools(
-    db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph
+    db: AsyncSession, ctx: Principal, graph: WorkflowGraph
 ) -> WorkflowGraph:
     """Freeze the author's available toolset for a published version or draft test."""
     scripts = {
@@ -391,7 +392,7 @@ async def resolve_workflow_tools(
 
 
 async def action_resource_problems(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Apply the same deployment scopes and publisher access checks as a direct step."""
     # Lazy as in graph.validate: the agent registry indirectly imports workflow validation.

@@ -30,7 +30,6 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_share_request import (
     ArtifactShareRequest,
@@ -54,6 +53,7 @@ from app.schemas.artifact_share_request import ArtifactAccessRequestCreate, Arti
 from app.services.access import ARTIFACT
 from app.services.artifact_request_service import ArtifactRequestService
 from app.services.artifact_requests import file_access_request
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.file_storage import LocalFileStorage
 from app.services.notification_center import NotificationCenterService
 from app.services.sharing import Deferred, SharingService
@@ -111,7 +111,7 @@ async def _told(db: AsyncSession, page: Artifact) -> dict[uuid.UUID, str]:
     return dict(rows.all())
 
 
-async def _bound_and_shared(world: _World) -> AuthContext:
+async def _bound_and_shared(world: _World) -> Principal:
     """Olga's page, bound, confirmed and open to the whole organization; Bea edits it."""
     await world.publish("<p>v1</p>")
     await world.confirm(world.olga, 1)
@@ -664,9 +664,7 @@ class TestARequestMadeUnderAnEndedMembership:
 
 
 class TestApprovingAnAudienceRequest:
-    async def _asked(
-        self, world: _World, bea: AuthContext, who: AuthContext
-    ) -> ArtifactShareRequest:
+    async def _asked(self, world: _World, bea: Principal, who: Principal) -> ArtifactShareRequest:
         page = await _page(world)
         sharing = SharingService(world.db)
         await sharing.share(
@@ -830,7 +828,7 @@ class TestApprovingAnAudienceRequest:
             await _requests(world).decline(bea, world.page_id, request.id)
 
 
-async def _email(db: AsyncSession, who: AuthContext) -> str:
+async def _email(db: AsyncSession, who: Principal) -> str:
     from app.db.models.user import User
 
     user = await db.get(User, who.user_id)
@@ -1114,10 +1112,40 @@ class TestRequestingAccess:
         await world.publish("<p>v1</p>")
         stranger = await make_user(db)
         other = await make_org(db, owner=stranger)
-        outsider = AuthContext(user_id=stranger.id, organization_id=other.id, role="owner")
+        outsider = Principal(
+            user_id=stranger.id,
+            organization_id=other.id,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         carl = await world.member(role="viewer")
-        nobody = AuthContext(user_id=None, organization_id=world.org.id, role="viewer")
-        removed = AuthContext(user_id=uuid.uuid4(), organization_id=world.org.id, role="viewer")
+        nobody = Principal(
+            user_id=None,
+            organization_id=world.org.id,
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        removed = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=world.org.id,
+            active_member_role="viewer",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
 
         for caller in (outsider, nobody, removed):
             with pytest.raises(NotFoundError) as refused:

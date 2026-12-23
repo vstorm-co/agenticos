@@ -16,12 +16,13 @@ from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.background_job import BackgroundJob
 from app.db.models.project import Project
 from app.schemas.project import ProjectWorkspaceMoveRequest
 from app.services import project_workspace_guard as guard
 from app.services import project_workspace_transfer as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project_workspace_transfer import ProjectWorkspaceTransferService, manifest
 from app.worker.attempt import Attempt, current_attempt_number, running
 from app.worker.jobs import (
@@ -42,7 +43,17 @@ def workspace() -> Workspace:
 
 @pytest.fixture
 async def transfer(monkeypatch):
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project = Project(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -282,7 +293,17 @@ async def test_queue_refusals(transfer, monkeypatch, reason):
     if reason == "inactive":
         module.SandboxConnectionService.get.return_value.is_active = False
     if reason == "permission":
-        ctx = AuthContext(user_id=uuid4(), organization_id=ctx.organization_id, role="member")
+        ctx = Principal(
+            user_id=uuid4(),
+            organization_id=ctx.organization_id,
+            active_member_role="member",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
     with pytest.raises((BadRequestError, AlreadyExistsError, AuthorizationError)):
         await transfer.service.queue(ctx, transfer.project.id, data)
 

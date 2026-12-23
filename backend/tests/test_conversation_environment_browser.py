@@ -14,11 +14,11 @@ from app.agents.capabilities.browser_use import WebBrowserConfig
 from app.agents.capabilities.browser_use._page import BrowserTarget
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_environment import ConversationEnvironment
 from app.services import conversation_environment_browser as browser
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.conversation_environment_policy import (
     BrowserEnvironmentSettings,
     EnvironmentAuthority,
@@ -33,7 +33,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 def case(monkeypatch):
     from types import SimpleNamespace
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     conversation = Conversation(
         id=uuid4(), organization_id=ctx.organization_id, user_id=ctx.user_id
     )
@@ -114,7 +124,7 @@ def case(monkeypatch):
 async def test_ready_target_stays_guarded_after_provision_returns_and_ends_on_owner_exit(
     case, monkeypatch
 ):
-    entered, detached, stop = anyio.Event(), anyio.Event(), anyio.Event()
+    entered, detached, stop = (anyio.Event(), anyio.Event(), anyio.Event())
 
     @asynccontextmanager
     async def page(**options):
@@ -139,12 +149,12 @@ async def test_ready_target_stays_guarded_after_provision_returns_and_ends_on_ow
     stop.set()
     with anyio.fail_after(2):
         await detached.wait()
-    # Settle the tracked task, not just its transport.
     await anyio.lowlevel.checkpoint()
     assert browser.ConversationEnvironmentService.expire.await_count == 1
 
 
 async def test_failed_creation_propagates_without_claiming_a_live_resource(case, monkeypatch):
+
     @asynccontextmanager
     async def page(**_options):
         raise OSError("provider refused creation")
@@ -157,7 +167,7 @@ async def test_failed_creation_propagates_without_claiming_a_live_resource(case,
 
 
 async def test_caller_cancellation_before_ready_cancels_and_joins_the_owner(case, monkeypatch):
-    opening, closed = anyio.Event(), anyio.Event()
+    opening, closed = (anyio.Event(), anyio.Event())
 
     @asynccontextmanager
     async def page(**_options):

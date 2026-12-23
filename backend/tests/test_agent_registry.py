@@ -41,7 +41,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -56,6 +56,7 @@ from app.services.agent_registry import (
     _tool_override_problems,
     slugify,
 )
+from app.services.authz.types import Credential, Execution, Principal
 
 REGISTRY_PATH = "app.services.agent_registry"
 
@@ -125,8 +126,7 @@ def _no_model_runs_on_a_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
         AsyncMock(return_value={}),
     )
     monkeypatch.setattr(
-        "app.services.agent_registry.organization_secret_repo.get_many",
-        AsyncMock(return_value={}),
+        "app.services.agent_registry.organization_secret_repo.get_many", AsyncMock(return_value={})
     )
 
 
@@ -165,11 +165,17 @@ def ungranted_capability():
     REGISTRY.pop(capability_id)
 
 
-def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> AuthContext:
-    return AuthContext(
+def _ctx(role: str = OrgRoleName.OWNER, *, org_id=None, user_id=None) -> Principal:
+    return Principal(
         user_id=user_id or uuid.uuid4(),
         organization_id=org_id or uuid.uuid4(),
-        role=role,
+        active_member_role=role,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
 
 
@@ -188,12 +194,8 @@ def _db():
     db.add = MagicMock()
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
-    # `record_audit` reads the chain head and takes the per-org lock, both via
-    # `execute`; the mount must await and answer the head read with an empty chain.
     db.execute = AsyncMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
-    # Publish lists the agent's channel bindings to find the public lines a new
-    # version would move; an agent on no bot has none.
     db.execute.return_value.all = MagicMock(return_value=[])
     return db
 
@@ -223,7 +225,7 @@ def _spec(name: str = "Support", **overrides) -> AgentSpec:
     return AgentSpec(name=name, **overrides)
 
 
-def _agent(ctx: AuthContext, **overrides):
+def _agent(ctx: Principal, **overrides):
     """An agent row owned by the caller, so role scope alone reaches it."""
     agent = MagicMock()
     agent.id = uuid.uuid4()
@@ -235,15 +237,12 @@ def _agent(ctx: AuthContext, **overrides):
     agent.name = "Support"
     agent.description = None
     agent.has_avatar = False
-    # Real list[str] columns, not the MagicMocks a bare attribute would be, so the
-    # hand-built AgentRead in list_agents validates them.
     agent.categories = []
     agent.tags = []
     agent.draft_spec = _spec().model_dump(mode="json")
     agent.current_version_id = None
     agent.system_key = None
     agent.kind = "agent"
-    # A catalog agent: no workflow step owns it.
     agent.workflow_id = None
     agent.created_at = None
     agent.updated_at = None
@@ -252,7 +251,7 @@ def _agent(ctx: AuthContext, **overrides):
     return agent
 
 
-def _skill(ctx: AuthContext, *, owner_user_id=None):
+def _skill(ctx: Principal, *, owner_user_id=None):
     """A private skill row in the caller's organization.
 
     Owned by the caller unless `owner_user_id` says otherwise, so role scope
@@ -267,7 +266,7 @@ def _skill(ctx: AuthContext, *, owner_user_id=None):
     )
 
 
-def _context_file(ctx: AuthContext, *, owner_user_id=None):
+def _context_file(ctx: Principal, *, owner_user_id=None):
     """A private context-file row in the caller's organization - same shape as `_skill`."""
     return MagicMock(
         id=uuid.uuid4(),
@@ -336,7 +335,6 @@ class TestGet:
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         forbidden = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
@@ -346,13 +344,11 @@ class TestGet:
             pytest.raises(NotFoundError) as refused,
         ):
             await AgentRegistryService(_db()).get(ctx, forbidden.id)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=None)),
             pytest.raises(NotFoundError) as absent,
         ):
             await AgentRegistryService(_db()).get(ctx, forbidden.id)
-
         assert refused.value.message == absent.value.message
         assert refused.value.details == absent.value.details == {"agent_id": str(forbidden.id)}
 
@@ -361,7 +357,6 @@ class TestGet:
         """Sharing one agent with a Member has to work without promoting them."""
         ctx = _ctx(OrgRoleName.MEMBER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -370,7 +365,6 @@ class TestGet:
             ),
         ):
             found = await AgentRegistryService(_db()).get(ctx, agent.id)
-
         assert found is agent
 
 
@@ -380,7 +374,6 @@ class TestMetadata:
         """The write goes through the grant-aware AGENTS_EDIT check, then updates."""
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -394,7 +387,6 @@ class TestMetadata:
             result = await AgentRegistryService(_db()).set_metadata(
                 ctx, agent.id, categories=["sales"], tags=["eu", "vip"]
             )
-
         assert result is agent
         assert update.call_args.kwargs["update_data"] == {
             "categories": ["sales"],
@@ -406,7 +398,6 @@ class TestMetadata:
         """A caller the resource check refuses never reaches the update."""
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -417,7 +408,6 @@ class TestMetadata:
             pytest.raises(NotFoundError),
         ):
             await AgentRegistryService(_db()).set_metadata(ctx, agent.id, categories=[], tags=[])
-
         assert update.await_count == 0
 
     @pytest.mark.anyio
@@ -425,7 +415,6 @@ class TestMetadata:
         """A grant widens edit access to one agent without promoting the Viewer."""
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -439,7 +428,6 @@ class TestMetadata:
             await AgentRegistryService(_db()).set_metadata(
                 ctx, agent.id, categories=["ops"], tags=[]
             )
-
         assert update.call_args.kwargs["update_data"] == {"categories": ["ops"], "tags": []}
 
     @pytest.mark.anyio
@@ -451,19 +439,14 @@ class TestMetadata:
         something the caller never typed.
         """
         ctx = _ctx(OrgRoleName.OWNER)
-
-        with (
-            patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
-            ) as list_visible,
-        ):
+        with patch(
+            f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
+        ) as list_visible:
             await AgentRegistryService(_db()).list_agents(
                 ctx,
                 categories=["Sales", "sales", "  ", "x" * 40],
                 tags=[f"t{i}" for i in range(30)],
             )
-
         assert list_visible.call_args.kwargs["categories"] == ["sales"]
         assert len(list_visible.call_args.kwargs["tags"]) == 20
 
@@ -476,15 +459,11 @@ class TestMetadata:
         "no predicate" and returning every agent the caller can see.
         """
         ctx = _ctx(OrgRoleName.OWNER)
-
-        with (
-            patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([_agent(ctx)], 1)),
-            ) as list_visible,
-        ):
+        with patch(
+            f"{REGISTRY_PATH}.agent_repo.list_visible",
+            new=AsyncMock(return_value=([_agent(ctx)], 1)),
+        ) as list_visible:
             rows, total = await AgentRegistryService(_db()).list_agents(ctx, categories=["x" * 40])
-
         assert rows == []
         assert total == 0
         assert list_visible.await_count == 0
@@ -493,15 +472,11 @@ class TestMetadata:
     async def test_list_agents_returns_nothing_when_every_tag_is_invalid(self):
         """The same guard applies to the tags facet, independently of categories."""
         ctx = _ctx(OrgRoleName.OWNER)
-
-        with (
-            patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([_agent(ctx)], 1)),
-            ) as list_visible,
-        ):
+        with patch(
+            f"{REGISTRY_PATH}.agent_repo.list_visible",
+            new=AsyncMock(return_value=([_agent(ctx)], 1)),
+        ) as list_visible:
             rows, total = await AgentRegistryService(_db()).list_agents(ctx, tags=["y" * 40])
-
         assert rows == []
         assert total == 0
         assert list_visible.await_count == 0
@@ -511,7 +486,6 @@ class TestMetadata:
         """The hand-built list row reads the columns, not a false empty list."""
         ctx = _ctx(OrgRoleName.OWNER)
         listed = _agent(ctx, categories=["sales"], tags=["eu", "vip"])
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -531,7 +505,6 @@ class TestMetadata:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].categories == ["sales"]
         assert rows[0].tags == ["eu", "vip"]
 
@@ -586,7 +559,6 @@ class TestList:
         version_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
         draft = _agent(ctx, shipped_template={"key": template} if template else None)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.organization_assistant_repo.get",
@@ -605,8 +577,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -652,7 +623,6 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].local_coding_agent == LocalCodingAgent(harness="codex", access="edit")
         assert rows[1].local_coding_agent is None
         assert rows[0].local_workspace is True
@@ -701,7 +671,6 @@ class TestList:
             current_version_id=uuid.uuid4(),
         )
         architect.status = AgentStatus.PUBLISHED.value
-
         with (
             patch(
                 f"{REGISTRY_PATH}.organization_assistant_repo.get",
@@ -720,8 +689,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -741,9 +709,7 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].setup_required is required
-        # A published Architect is never a setup candidate: it names its own model.
         assert rows[1].setup_required is False
         assert rows[0].published_model is None
 
@@ -751,18 +717,15 @@ class TestList:
     async def test_a_role_that_sees_everything_never_looks_up_grants(self):
         """A query per listing, on every page, for a set that cannot narrow anything."""
         ctx = _ctx(OrgRoleName.OWNER)
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(ctx)
-
         assert shared_ids.await_count == 0
         assert list_visible.call_args.kwargs["see_all"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == []
@@ -840,21 +803,18 @@ class TestList:
     async def test_a_narrower_role_lists_what_was_shared_with_them_too(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         shared = uuid.uuid4()
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[shared]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(
                 ctx, include_archived=True, skip=10, limit=5
             )
-
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
         assert list_visible.call_args.kwargs["see_all"] is False
         assert list_visible.call_args.kwargs["shared_ids"] == [shared]
@@ -874,19 +834,16 @@ class TestList:
         """
         ctx = _ctx(OrgRoleName.OWNER)
         granted = uuid.uuid4()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
-
         assert shared_ids.await_count == 1
         assert list_visible.call_args.kwargs["see_all"] is True
         assert list_visible.call_args.kwargs["shared_with_me"] is True
@@ -897,19 +854,16 @@ class TestList:
         """One grants query per listing, not two."""
         ctx = _ctx(OrgRoleName.MEMBER)
         granted = uuid.uuid4()
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([], 0)),
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
-
         assert shared_ids.await_count == 1
         assert list_visible.call_args.kwargs["see_all"] is False
         assert list_visible.call_args.kwargs["shared_with_me"] is True
@@ -920,7 +874,6 @@ class TestList:
         """A narrow role's choices come from what it may see, never the whole org."""
         ctx = _ctx(OrgRoleName.MEMBER)
         granted = uuid.uuid4()
-
         with (
             patch(
                 "app.services.access.resource_grant_repo.list_shared_ids",
@@ -932,7 +885,6 @@ class TestList:
             ) as list_labels,
         ):
             labels = await AgentRegistryService(_db()).list_labels(ctx, include_archived=True)
-
         assert labels == (["sales"], ["eu"])
         assert list_labels.call_args.kwargs["organization_id"] == ctx.organization_id
         assert list_labels.call_args.kwargs["user_id"] == ctx.subject_id
@@ -945,7 +897,6 @@ class TestList:
     async def test_the_filter_choices_for_shared_with_me_look_up_grants(self):
         ctx = _ctx(OrgRoleName.OWNER)
         granted = uuid.uuid4()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.resource_grant_repo.list_shared_ids",
@@ -957,7 +908,6 @@ class TestList:
             ) as list_labels,
         ):
             await AgentRegistryService(_db()).list_labels(ctx, shared_with_me=True)
-
         assert list_labels.call_args.kwargs["see_all"] is True
         assert list_labels.call_args.kwargs["shared_with_me"] is True
         assert list_labels.call_args.kwargs["shared_ids"] == [granted]
@@ -972,7 +922,6 @@ class TestList:
         ctx = _ctx(OrgRoleName.OWNER)
         listed = _agent(ctx)
         lonely = _agent(ctx)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -988,7 +937,6 @@ class TestList:
             ) as surfaces,
         ):
             rows, total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert total == 2
         assert (rows[0].shared_user_count, rows[0].channels) == (3, ["slack", "telegram"])
         assert (rows[1].shared_user_count, rows[1].channels) == (0, [])
@@ -1003,7 +951,6 @@ class TestList:
         version_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
         draft = _agent(ctx)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1031,7 +978,6 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert caps.call_args.kwargs["version_ids"] == [version_id]
         assert rows[0].budget_monthly_usd == 60.0
         assert rows[1].budget_monthly_usd is None
@@ -1046,7 +992,6 @@ class TestList:
         profile_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
         draft = _agent(ctx)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1061,8 +1006,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -1081,14 +1025,13 @@ class TestList:
                             provider="anthropic",
                             model="claude-sonnet-4-5",
                             label="Claude Sonnet",
-                            context_length=200_000,
+                            context_length=200000,
                         )
                     }
                 ),
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].published_model is not None
         assert rows[0].published_model.profile_id == profile_id
         assert rows[0].published_model.provider == "anthropic"
@@ -1097,7 +1040,7 @@ class TestList:
         assert rows[1].published_model is None
 
     @pytest.mark.anyio
-    @pytest.mark.parametrize("override", [None, 200_000])
+    @pytest.mark.parametrize("override", [None, 200000])
     async def test_the_window_a_listed_agents_model_accepts_rides_along(
         self, override: int | None
     ) -> None:
@@ -1111,7 +1054,6 @@ class TestList:
         version_id = uuid.uuid4()
         profile_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1126,8 +1068,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -1144,7 +1085,7 @@ class TestList:
                         profile_id: MagicMock(
                             id=profile_id,
                             label="GPT-4o",
-                            context_length=128_000,
+                            context_length=128000,
                             provider="openai",
                             model="gpt-4o",
                         )
@@ -1153,8 +1094,7 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
-        assert rows[0].context_window_tokens == (override or 128_000)
+        assert rows[0].context_window_tokens == (override or 128000)
         assert rows[0].compaction_window_override == override
 
     @pytest.mark.anyio
@@ -1166,7 +1106,6 @@ class TestList:
         version_id = uuid.uuid4()
         profile_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1181,8 +1120,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -1208,8 +1146,7 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
-        assert rows[0].context_window_tokens == 128_000
+        assert rows[0].context_window_tokens == 128000
 
     @pytest.mark.anyio
     async def test_a_model_nothing_can_size_reports_no_window_rather_than_a_guess(self):
@@ -1220,7 +1157,6 @@ class TestList:
         version_id = uuid.uuid4()
         profile_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1235,8 +1171,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -1262,7 +1197,6 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].context_window_tokens is None
 
     @pytest.mark.anyio
@@ -1280,7 +1214,6 @@ class TestList:
         version_id = uuid.uuid4()
         profile_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1295,12 +1228,11 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
-                new=AsyncMock(return_value={version_id: 5_000}),
+                new=AsyncMock(return_value={version_id: 5000}),
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
@@ -1313,7 +1245,7 @@ class TestList:
                         profile_id: MagicMock(
                             id=profile_id,
                             label="GPT-5.5",
-                            context_length=1_050_000,
+                            context_length=1050000,
                             provider="openrouter",
                             model="openai/gpt-5.5",
                         )
@@ -1322,8 +1254,7 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
-        assert rows[0].context_window_tokens == 5_000
+        assert rows[0].context_window_tokens == 5000
 
     @pytest.mark.anyio
     async def test_a_deleted_profile_leaves_the_window_unknown(self):
@@ -1333,7 +1264,6 @@ class TestList:
         ctx = _ctx(OrgRoleName.OWNER)
         version_id = uuid.uuid4()
         published = _agent(ctx, current_version_id=version_id)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1348,8 +1278,7 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
-                new=AsyncMock(return_value={}),
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps", new=AsyncMock(return_value={})
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
@@ -1365,10 +1294,7 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert rows[0].context_window_tokens is None
-        # Same gap seen by the picker: a spec that names a deleted profile prefills
-        # from nothing rather than from a model the profile no longer is.
         assert rows[0].published_model is None
 
     @pytest.mark.anyio
@@ -1376,7 +1302,6 @@ class TestList:
         """The total is the page count, not the page size - pagination depends on it."""
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1392,7 +1317,6 @@ class TestList:
             ),
         ):
             agents, total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert ([row.id for row in agents], total) == ([agent.id], 37)
 
     @pytest.mark.anyio
@@ -1406,7 +1330,6 @@ class TestList:
         ctx = _ctx(OrgRoleName.VIEWER)
         granted = _agent(ctx, owner_user_id=uuid.uuid4())
         ungranted = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_visible",
@@ -1426,7 +1349,6 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         by_id = {row.id: row.can_run for row in rows}
         assert by_id == {granted.id: True, ungranted.id: False}
 
@@ -1435,11 +1357,9 @@ class TestList:
         """`agents:run` at `Scope.ALL` lights every card without a grant lookup."""
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx)
-
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
-                new=AsyncMock(return_value=([agent], 1)),
+                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([agent], 1))
             ),
             patch(
                 "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
@@ -1454,7 +1374,6 @@ class TestList:
             ),
         ):
             rows, _total = await AgentRegistryService(_db()).list_agents(ctx)
-
         assert (rows[0].can_run, rows[0].can_edit, rows[0].can_publish) == (True, True, True)
         shared_ids.assert_not_awaited()
 
@@ -1464,7 +1383,6 @@ class TestMayEdit:
     async def test_an_owner_may_edit_without_a_grant(self):
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch("app.services.access.resource_grant_repo.get_level", new=AsyncMock()) as level:
             assert await AgentRegistryService(_db()).may_edit(ctx, agent) is True
         level.assert_not_awaited()
@@ -1473,7 +1391,6 @@ class TestMayEdit:
     async def test_an_edit_grant_lets_a_viewer_edit_that_agent(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch(
             "app.services.access.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
@@ -1484,7 +1401,6 @@ class TestMayEdit:
     async def test_a_read_or_use_grant_does_not(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         for level in (GrantLevel.READ, GrantLevel.USE):
             with patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -1498,7 +1414,6 @@ class TestMayPublish:
     async def test_an_owner_may_publish_without_a_grant(self):
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch("app.services.access.resource_grant_repo.get_level", new=AsyncMock()) as level:
             assert await AgentRegistryService(_db()).may_publish(ctx, agent) is True
         level.assert_not_awaited()
@@ -1509,7 +1424,6 @@ class TestMayPublish:
         ctx = _ctx(OrgRoleName.MEMBER)
         agent = _agent(ctx)
         registry = AgentRegistryService(_db())
-
         with patch(
             "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
         ):
@@ -1520,7 +1434,6 @@ class TestMayPublish:
     async def test_an_edit_grant_lets_a_viewer_publish_that_agent(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch(
             "app.services.access.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
@@ -1531,7 +1444,6 @@ class TestMayPublish:
     async def test_a_read_or_use_grant_does_not(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         for level in (GrantLevel.READ, GrantLevel.USE):
             with patch(
                 "app.services.access.resource_grant_repo.get_level",
@@ -1546,7 +1458,6 @@ class TestMayRun:
         """The per-resource `can_run` the detail route reads for one loaded agent."""
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch(
             "app.services.access.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.USE),
@@ -1557,10 +1468,8 @@ class TestMayRun:
     async def test_it_refuses_when_neither_role_nor_grant_reaches_the_agent(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with patch(
-            "app.services.access.resource_grant_repo.get_level",
-            new=AsyncMock(return_value=None),
+            "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
         ):
             assert await AgentRegistryService(_db()).may_run(ctx, agent) is False
 
@@ -1579,7 +1488,6 @@ class TestCreate:
         spec = _spec(
             "Support Bot", description="Answers customers", instructions="Answer customers."
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(
@@ -1588,13 +1496,10 @@ class TestCreate:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
         ):
             await AgentRegistryService(_db()).create(ctx, spec)
-
         written = create.call_args.kwargs
         assert written["slug"] == "support-bot"
         assert written["name"] == "Support Bot"
         assert written["description"] == "Answers customers"
-        # The submitted spec as it was: one with no instructions is made the
-        # starter agent, which `TestWhatANewAgentOpensWith` pins.
         assert written["draft_spec"] == spec.model_dump(mode="json")
         assert written["owner_user_id"] == ctx.user_id
         assert audit.call_args.kwargs["action"] == "agent.created"
@@ -1603,7 +1508,6 @@ class TestCreate:
     async def test_a_handle_given_by_the_caller_is_kept_whatever_the_name(self):
         """A starter installed under a deployment's own name keeps the handle it ships with."""
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(
@@ -1612,7 +1516,6 @@ class TestCreate:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).create(ctx, _spec("Acme AI"), slug="agenticos")
-
         written = create.call_args.kwargs
         assert (written["slug"], written["name"]) == ("agenticos", "Acme AI")
 
@@ -1624,22 +1527,15 @@ class TestCreate:
         which of the two they had just talked to.
         """
         ctx = _ctx()
-
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.get_by_slug",
-                new=AsyncMock(return_value=_agent(ctx)),
+                f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=_agent(ctx))
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
             pytest.raises(AlreadyExistsError) as refused,
         ):
             await AgentRegistryService(_db()).create(ctx, _spec("Support!"))
-
         assert refused.value.details == {"slug": "support"}
-        # The message has to tell them what to change. They typed a *name*; the
-        # thing that collided is the handle derived from it, and a refusal that
-        # only states the collision leaves them staring at an input that looks
-        # fine.
         assert "@support" in refused.value.message
         assert "different handle" in refused.value.message
         assert create.await_count == 0
@@ -1657,7 +1553,6 @@ class TestCreate:
         ctx = _ctx()
         submitted = AgentCreate(spec=_spec("Support"))
         assert submitted.visibility is Visibility.ORG
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
@@ -1666,7 +1561,6 @@ class TestCreate:
             await AgentRegistryService(_db()).create(
                 ctx, submitted.spec, visibility=submitted.visibility
             )
-
         assert create.await_args.kwargs["visibility"] == "org"
 
     @pytest.mark.anyio
@@ -1679,14 +1573,12 @@ class TestCreate:
         colleague could then read its instructions out of `GET /agents/{id}`.
         """
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).create(ctx, _spec("Support"))
-
         assert create.await_args.kwargs["visibility"] == "private"
 
     @pytest.mark.anyio
@@ -1694,7 +1586,6 @@ class TestCreate:
         """The copy inherits no audience, and least of all one nobody gave it."""
         ctx = _ctx()
         source = _agent(ctx, draft_spec=_spec("Support").model_dump(mode="json"))
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
@@ -1704,15 +1595,11 @@ class TestCreate:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         assert create.call_args.kwargs["visibility"] == "private"
 
     @pytest.mark.anyio
     async def test_the_labels_it_was_created_with_are_written(self):
-        # Discovery metadata, not spec - the catalog a new agent joins is the
-        # moment somebody knows what to call it.
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
@@ -1721,15 +1608,12 @@ class TestCreate:
             await AgentRegistryService(_db()).create(
                 ctx, _spec("Support"), categories=["support"], tags=["billing"]
             )
-
         assert create.await_args.kwargs["categories"] == ["support"]
         assert create.await_args.kwargs["tags"] == ["billing"]
 
     @pytest.mark.anyio
     async def test_an_agent_asked_for_privately_stays_private(self):
-        # The exception is still available, and it is the caller's to ask for.
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
@@ -1738,7 +1622,6 @@ class TestCreate:
             await AgentRegistryService(_db()).create(
                 ctx, _spec("Support"), visibility=Visibility.PRIVATE
             )
-
         assert create.await_args.kwargs["visibility"] == "private"
 
 
@@ -1760,7 +1643,6 @@ class TestPromoteSpecialist:
             instructions="You read invoices and return their line items as JSON.",
             model_profile_id=uuid4(),
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(
@@ -1771,16 +1653,11 @@ class TestPromoteSpecialist:
             await AgentRegistryService(_db()).promote_specialist(
                 ctx, specialist, fallback_model_profile_id=None
             )
-
         written = create.call_args.kwargs
         assert written["slug"] == "invoice-parser"
         assert written["name"] == "invoice-parser"
-        # The specialist's own instructions and model reach the draft verbatim - a
-        # draft that publishes and runs the same is the whole point.
         assert written["draft_spec"]["instructions"] == specialist.instructions
         assert written["draft_spec"]["model_profile_id"] == str(specialist.model_profile_id)
-        # Owned by the promoter, because `create` is - a specialist created inside
-        # someone else's run does not become their agent without this.
         assert written["owner_user_id"] == ctx.user_id
         assert {call.kwargs["action"] for call in audit.await_args_list} == {
             "agent.created",
@@ -1800,7 +1677,6 @@ class TestPromoteSpecialist:
             instructions="Summarise the input in exactly three bullets.",
             model_profile_id=None,
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(
@@ -1811,7 +1687,6 @@ class TestPromoteSpecialist:
             await AgentRegistryService(_db()).promote_specialist(
                 ctx, specialist, fallback_model_profile_id=parent_profile
             )
-
         assert create.call_args.kwargs["draft_spec"]["model_profile_id"] == str(parent_profile)
 
     @pytest.mark.anyio
@@ -1828,7 +1703,6 @@ class TestPromoteSpecialist:
             model_profile_id=uuid4(),
             capabilities=[CapabilityBindingSpec(id="web_search")],
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(
@@ -1839,11 +1713,8 @@ class TestPromoteSpecialist:
             await AgentRegistryService(_db()).promote_specialist(
                 ctx, specialist, fallback_model_profile_id=None
             )
-
         draft = create.call_args.kwargs["draft_spec"]
         assert draft["subagents"] == []
-        # The specialist's own capabilities do come across - a researcher that
-        # cannot search is not the researcher that ran.
         assert [binding["id"] for binding in draft["capabilities"]] == ["web_search"]
 
 
@@ -1860,14 +1731,10 @@ class TestSaveDraft:
         agent = _agent(ctx)
         broken = _spec(
             "Half Done",
-            capabilities=[
-                {"id": "no_such_capability"},
-                {"id": ungranted_capability, "config": {}},
-            ],
+            capabilities=[{"id": "no_such_capability"}, {"id": ungranted_capability, "config": {}}],
             collection_ids=[uuid.uuid4()],
             model_profile_id=uuid.uuid4(),
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -1875,7 +1742,6 @@ class TestSaveDraft:
             ) as update,
         ):
             await AgentRegistryService(_db()).save_draft(ctx, agent.id, broken)
-
         assert update.call_args.kwargs["update_data"] == {
             "draft_spec": broken.model_dump(mode="json"),
             "name": "Half Done",
@@ -1892,7 +1758,6 @@ class TestImportSpec:
         ctx = _ctx()
         agent = _agent(ctx)
         spec = _spec("Support", description="Answers billing questions")
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -1900,7 +1765,6 @@ class TestImportSpec:
             ) as update,
         ):
             await AgentRegistryService(_db()).import_spec(ctx, agent.id, spec.to_yaml())
-
         assert update.call_args.kwargs["update_data"] == {
             "draft_spec": spec.model_dump(mode="json"),
             "name": "Support",
@@ -1920,7 +1784,6 @@ class TestImportSpec:
             await AgentRegistryService(_db()).import_spec(
                 _ctx(), uuid.uuid4(), "name: x\ninstrucitons: typo\n"
             )
-
         assert refused.value.details["fields"][0]["field"] == "yaml.instrucitons"
         fetched.assert_not_called()
         update.assert_not_called()
@@ -1936,21 +1799,16 @@ class TestValidateSpec:
         """
         ctx = _ctx()
         spec = _spec(
-            capabilities=[
-                {"id": "no_such_capability"},
-                {"id": ungranted_capability, "config": {}},
-            ],
+            capabilities=[{"id": "no_such_capability"}, {"id": ungranted_capability, "config": {}}],
             collection_ids=[uuid.uuid4()],
             model_profile_id=uuid.uuid4(),
         )
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids", new=_batch(None)),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(ctx, spec)
-
         problems = refused.value.details["problems"]
         assert len(problems) == 5
         assert "Unknown capability: no_such_capability" in problems
@@ -1964,7 +1822,6 @@ class TestValidateSpec:
         """A row added in the Builder starts without a model or a focus; the draft
         keeps it, and publishing says what is missing (#2106)."""
         spec = _spec(model_profile_id=uuid.uuid4(), reviewers=[{"name": "sources"}])
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -1973,7 +1830,6 @@ class TestValidateSpec:
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert refused.value.details["problems"] == [
             "Reviewer 'sources': pick the model it reviews with",
             "Reviewer 'sources': say what it looks for",
@@ -1989,13 +1845,11 @@ class TestValidateSpec:
             ],
         )
         found = AsyncMock(side_effect=[MagicMock(), None])
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=found),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert refused.value.details["problems"] == ["The selected model profile no longer exists"]
 
     @pytest.mark.anyio
@@ -2006,13 +1860,11 @@ class TestValidateSpec:
             model_profile_id=uuid.uuid4(),
         )
         found = AsyncMock(side_effect=[MagicMock(), None])
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=found),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert refused.value.details["problems"] == ["The selected model profile no longer exists"]
 
     @pytest.mark.anyio
@@ -2033,13 +1885,11 @@ class TestValidateSpec:
             model_profile_id=uuid.uuid4(),
         )
         found = AsyncMock(side_effect=[MagicMock(), None])
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=found),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert refused.value.details["problems"] == ["The selected model profile no longer exists"]
 
     @pytest.mark.anyio
@@ -2057,10 +1907,8 @@ class TestValidateSpec:
             capabilities=[{"id": "knowledge", "config": {"default_top_k": 999}}],
             model_profile_id=None,
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert refused.value.details["fields"] == [
             {
                 "field": "capabilities.knowledge.config.default_top_k",
@@ -2068,8 +1916,6 @@ class TestValidateSpec:
             },
             {"field": "model_profile_id", "message": NO_MODEL},
         ]
-        # And still as a line, because a form that does not render this field
-        # has to say something.
         assert any(
             "Invalid configuration" in problem for problem in refused.value.details["problems"]
         )
@@ -2099,10 +1945,8 @@ class TestValidateSpec:
             ],
             model_profile_id=None,
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert [problem["field"] for problem in refused.value.details["fields"]] == [
             "model_profile_id",
             "specialists.researcher.capabilities.knowledge.config.default_top_k",
@@ -2128,10 +1972,8 @@ class TestValidateSpec:
             ],
             model_profile_id=None,
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert {
             "field": "specialists.researcher.instructions",
             "message": ANY,
@@ -2149,7 +1991,6 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details == {
             "reason": "does_not_publish",
             "problems": ["The selected model profile no longer exists"],
@@ -2164,12 +2005,9 @@ class TestValidateSpec:
         it, so the absence is refused outright.
         """
         ctx = _ctx()
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(ctx, _spec())
-
         assert refused.value.details["problems"] == [NO_MODEL]
-        # Marked on the field too, so the console can take its reader to Model.
         assert refused.value.details["fields"] == [
             {"field": "model_profile_id", "message": NO_MODEL}
         ]
@@ -2186,21 +2024,17 @@ class TestValidateSpec:
             model="gpt-4o-mini-tts",
             base_url=None,
         )
-
         with (
             patch(
-                f"{REGISTRY_PATH}.credential_repo.get_profile",
-                new=AsyncMock(return_value=speech),
+                f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=speech)
             ),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [
-            "Model 'OpenAI · gpt-4o-mini-tts' (gpt-4o-mini-tts) is a text-to-speech model, "
-            "not a chat model - an agent cannot run on it. Pick a chat model"
+            "Model 'OpenAI · gpt-4o-mini-tts' (gpt-4o-mini-tts) is a text-to-speech model, not a chat model - an agent cannot run on it. Pick a chat model"
         ]
 
     @pytest.mark.anyio
@@ -2215,21 +2049,17 @@ class TestValidateSpec:
             secret_id=None,
             runs_without_key=False,
         )
-
         with (
             patch(
-                f"{REGISTRY_PATH}.credential_repo.get_profile",
-                new=AsyncMock(return_value=keyless),
+                f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=keyless)
             ),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [
-            "Model 'OpenAI · gpt-4.1' has no key - its key was deleted or never set. "
-            "Choose a key for it in the model panel"
+            "Model 'OpenAI · gpt-4.1' has no key - its key was deleted or never set. Choose a key for it in the model panel"
         ]
 
     @pytest.mark.anyio
@@ -2262,7 +2092,6 @@ class TestValidateSpec:
             base_url=None,
             fallback_profile_ids=[str(local.id), str(lost.id)],
         )
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=chat)),
             patch(
@@ -2274,10 +2103,8 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [
-            "Model 'Chat' falls back to 'Backup', which has no key - give it a key or remove "
-            "it from the fallbacks"
+            "Model 'Chat' falls back to 'Backup', which has no key - give it a key or remove it from the fallbacks"
         ]
 
     @pytest.mark.anyio
@@ -2307,7 +2134,6 @@ class TestValidateSpec:
             base_url=None,
             fallback_profile_ids=[str(uuid.uuid4()), str(custom.id), str(speech.id)],
         )
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=chat)),
             patch(
@@ -2319,10 +2145,8 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [
-            "Model 'Chat' falls back to 'Voice' (gpt-4o-mini-tts), which is a text-to-speech "
-            "model, not a chat model - remove it from the fallbacks"
+            "Model 'Chat' falls back to 'Voice' (gpt-4o-mini-tts), which is a text-to-speech model, not a chat model - remove it from the fallbacks"
         ]
 
     @pytest.mark.anyio
@@ -2349,7 +2173,6 @@ class TestValidateSpec:
             base_url=None,
             fallback_profile_ids=[str(custom.id), str(custom.id), str(custom.id), str(speech.id)],
         )
-
         with (
             patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=chat)),
             patch(
@@ -2360,8 +2183,6 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 _ctx(), _spec(model_profile_id=uuid.uuid4())
             )
-
-        # The profile check's fetch; the sign-in check reads the same chain after it.
         fetched = counted.await_args_list[0].args[1]
         assert fetched == [custom.id, custom.id, custom.id]
 
@@ -2376,7 +2197,6 @@ class TestValidateSpec:
             base_url="http://vllm:8000/v1",
             fallback_profile_ids=[],
         )
-
         with patch(
             f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=custom)
         ):
@@ -2386,8 +2206,7 @@ class TestValidateSpec:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        "where",
-        ["reviewer", "specialist", "browser step model", "follow-ups model"],
+        "where", ["reviewer", "specialist", "browser step model", "follow-ups model"]
     )
     async def test_every_model_a_spec_names_is_refused_on_a_text_to_speech_model(
         self, where: str, monkeypatch: pytest.MonkeyPatch
@@ -2446,7 +2265,6 @@ class TestValidateSpec:
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert [
             problem
             for problem in refused.value.details["problems"]
@@ -2455,18 +2273,12 @@ class TestValidateSpec:
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        ("provider", "model"),
-        [
-            ("openai", "gpt-4.1"),
-            # Nothing the catalog knows: a model on somebody's own server is allowed.
-            ("ollama", "llama3.3:70b"),
-        ],
+        ("provider", "model"), [("openai", "gpt-4.1"), ("ollama", "llama3.3:70b")]
     )
     async def test_a_chat_model_or_one_the_catalog_does_not_know_publishes(
         self, provider: str, model: str
     ):
         profile = MagicMock(label="Chat", provider=provider, model=model)
-
         with patch(
             f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=profile)
         ):
@@ -2480,22 +2292,17 @@ class TestValidateSpec:
         ctx = _ctx()
         collection_id = uuid.uuid4()
         foreign = MagicMock(organization_id=uuid.uuid4())
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
                 new=AsyncMock(return_value=MagicMock()),
             ),
-            patch(
-                f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids",
-                new=_batch(foreign),
-            ),
+            patch(f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids", new=_batch(foreign)),
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(
                 ctx, _spec(collection_ids=[collection_id], model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [f"Collection not found: {collection_id}"]
 
     @pytest.mark.anyio
@@ -2506,7 +2313,6 @@ class TestValidateSpec:
         app_base = KnowledgeBase(
             id=collection_id, scope=KBScope.APP.value, organization_id=None, collection_name="kb"
         )
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -2518,7 +2324,6 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 ctx, _spec(collection_ids=[collection_id], model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [f"Collection not found: {collection_id}"]
 
     @pytest.mark.anyio
@@ -2535,16 +2340,12 @@ class TestValidateSpec:
             owner_user_id=uuid.uuid4(),
             visibility=Visibility.PRIVATE.value,
         )
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
                 new=AsyncMock(return_value=MagicMock()),
             ),
-            patch(
-                f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids",
-                new=_batch(private),
-            ),
+            patch(f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids", new=_batch(private)),
             patch(
                 "app.services.access.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
@@ -2554,7 +2355,6 @@ class TestValidateSpec:
             await AgentRegistryService(_db()).validate_spec(
                 ctx, _spec(collection_ids=[collection_id], model_profile_id=uuid.uuid4())
             )
-
         assert refused.value.details["problems"] == [f"Collection not found: {collection_id}"]
 
     @pytest.mark.anyio
@@ -2569,15 +2369,13 @@ class TestValidateSpec:
         """
         ctx = _ctx()
         connection_id = uuid.uuid4()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
                 new=AsyncMock(return_value=MagicMock()),
             ),
             patch(
-                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids",
-                new=_batch(None),
+                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids", new=_batch(None)
             ) as lookup,
             pytest.raises(BadRequestError) as refused,
         ):
@@ -2588,7 +2386,6 @@ class TestValidateSpec:
                     model_profile_id=uuid.uuid4(),
                 ),
             )
-
         problem = refused.value.details["problems"][0]
         assert str(connection_id) in problem
         assert "personal" in problem
@@ -2604,7 +2401,6 @@ class TestValidateSpec:
         can still be changed rather than at run time, where the only options
         are to guess or to quietly drop the server."""
         ctx = _ctx()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -2621,7 +2417,6 @@ class TestValidateSpec:
                     model_profile_id=uuid.uuid4(),
                 ),
             )
-
         assert "no-such-server" in refused.value.details["problems"][0]
 
     @pytest.mark.anyio
@@ -2643,7 +2438,6 @@ class TestValidateSpec:
                     model_profile_id=uuid.uuid4(),
                 ),
             )
-
         assert refused.value.details["problems"][0].startswith(
             "No MCP catalog entry is called 'm365-mail'."
         )
@@ -2653,7 +2447,6 @@ class TestValidateSpec:
         """Two personal bindings to one service would present the same tools
         under the same prefix twice."""
         ctx = _ctx()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -2671,14 +2464,11 @@ class TestValidateSpec:
                     model_profile_id=uuid.uuid4(),
                 ),
             )
-
         problem = refused.value.details["problems"][0]
         assert "notion" in problem and "twice" in problem
 
     @pytest.mark.anyio
-    async def test_a_personal_binding_cannot_share_its_prefix_with_an_organization_connection(
-        self,
-    ):
+    async def test_a_personal_binding_cannot_share_its_prefix_with_an_organization_connection(self):
         """A personal binding's tools are prefixed with the catalog key, and an
         organization connection's with its name. Where the two coincide the
         model would be handed two servers under one prefix, which Pydantic AI
@@ -2686,15 +2476,13 @@ class TestValidateSpec:
         ctx = _ctx()
         connection = MagicMock(visibility="org")
         connection.name = "notion"
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
                 new=AsyncMock(return_value=MagicMock()),
             ),
             patch(
-                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids",
-                new=_batch(connection),
+                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids", new=_batch(connection)
             ),
             pytest.raises(BadRequestError) as refused,
         ):
@@ -2708,7 +2496,6 @@ class TestValidateSpec:
                     model_profile_id=uuid.uuid4(),
                 ),
             )
-
         problem = refused.value.details["problems"][0]
         assert "'notion'" in problem and "prefix" in problem
 
@@ -2719,15 +2506,13 @@ class TestValidateSpec:
         ctx = _ctx()
         connection = MagicMock(visibility="org")
         connection.name = "notion-handbook"
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
                 new=AsyncMock(return_value=MagicMock()),
             ),
             patch(
-                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids",
-                new=_batch(connection),
+                f"{REGISTRY_PATH}.mcp_connection_repo.get_org_scoped_by_ids", new=_batch(connection)
             ),
         ):
             await AgentRegistryService(_db()).validate_spec(
@@ -2746,7 +2531,6 @@ class TestValidateSpec:
         ctx = _ctx()
         collection_id = uuid.uuid4()
         skill = _skill(ctx)
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -2786,7 +2570,6 @@ class TestSpeechToTextRefusedAtPublish:
     """
 
     _NO_MODEL = NO_MODEL
-
     _KEY = str(uuid.uuid4())
 
     async def _problems(self, *, key_problem: str | None = None, **block: str | None) -> list[str]:
@@ -2807,22 +2590,19 @@ class TestSpeechToTextRefusedAtPublish:
     @pytest.mark.anyio
     async def test_a_provider_without_a_model_is_refused(self):
         assert await self._problems(provider="openai") == [
-            "Speech to text needs a provider and a model together - choose both, or "
-            "inherit the organization's"
+            "Speech to text needs a provider and a model together - choose both, or inherit the organization's"
         ]
 
     @pytest.mark.anyio
     async def test_a_model_without_a_provider_is_refused(self):
         problems = await self._problems(model="whisper-1")
-
         assert len(problems) == 1
         assert "together" in problems[0]
 
     @pytest.mark.anyio
     async def test_a_pair_the_catalog_does_not_offer_is_refused(self):
         assert await self._problems(provider="openai", model="whisper-9") == [
-            "Speech to text: 'whisper-9' is not a transcription model this deployment "
-            "offers for openai"
+            "Speech to text: 'whisper-9' is not a transcription model this deployment offers for openai"
         ]
 
     @pytest.mark.anyio
@@ -2839,8 +2619,6 @@ class TestSpeechToTextRefusedAtPublish:
             )
             == []
         )
-        # Checked as every key a spec names is: the publisher has to be able to
-        # view it, so the publisher's context goes with it.
         assert str(self.checked.await_args.args[0]) == self._KEY
         assert self.checked.await_args.kwargs["provider"] == "openai"
         assert self.checked.await_args.kwargs["ctx"] is not None
@@ -2865,7 +2643,6 @@ class TestSpeechToTextRefusedAtPublish:
     @pytest.mark.anyio
     async def test_a_key_without_a_pair_is_refused(self):
         problems = await self._problems(secret_id=self._KEY, language="pl")
-
         assert len(problems) == 1
         assert "a key goes with a provider and a model" in problems[0]
         self.checked.assert_not_awaited()
@@ -2892,7 +2669,7 @@ class TestVoiceProblems:
         return AgentRegistryService(_db())
 
     @pytest.fixture
-    def ctx(self) -> AuthContext:
+    def ctx(self) -> Principal:
         return _ctx()
 
     @pytest.fixture
@@ -3013,7 +2790,7 @@ class TestSkillValidation:
     """
 
     @staticmethod
-    async def _problems(ctx: AuthContext, spec: AgentSpec, **repos) -> list[str]:
+    async def _problems(ctx: Principal, spec: AgentSpec, **repos) -> list[str]:
         """The problems publishing this spec reports, with the model resolving."""
         with (
             patch(
@@ -3024,7 +2801,6 @@ class TestSkillValidation:
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).validate_spec(ctx, spec)
-
         assert refused.value.details is not None
         problems: list[str] = refused.value.details["problems"]
         return problems
@@ -3034,13 +2810,9 @@ class TestSkillValidation:
         """Including another tenant's: the repository filters by organization, so
         an id from elsewhere arrives here as an absence."""
         skill_id = uuid.uuid4()
-
         problems = await self._problems(
-            _ctx(),
-            _spec(skill_ids=[skill_id], model_profile_id=uuid.uuid4()),
-            return_value={},
+            _ctx(), _spec(skill_ids=[skill_id], model_profile_id=uuid.uuid4()), return_value={}
         )
-
         assert problems == [f"Skill not found: {skill_id}"]
 
     @pytest.mark.anyio
@@ -3053,16 +2825,13 @@ class TestSkillValidation:
         ctx = _ctx()
         clashing = _skill(ctx)
         clashing.name = "planning"
-
         problems = await self._problems(
             ctx,
             _spec(skill_ids=[clashing.id], model_profile_id=uuid.uuid4()),
             return_value={clashing.id: clashing},
         )
-
         assert problems == [
-            "Skill 'planning' has the name of a capability this platform offers, "
-            "and each skill is a capability now - rename the skill"
+            "Skill 'planning' has the name of a capability this platform offers, and each skill is a capability now - rename the skill"
         ]
 
     @pytest.mark.anyio
@@ -3076,7 +2845,6 @@ class TestSkillValidation:
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         private = _skill(ctx, owner_user_id=uuid.uuid4())
-
         with patch(
             "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
         ):
@@ -3085,7 +2853,6 @@ class TestSkillValidation:
                 _spec(skill_ids=[private.id], model_profile_id=uuid.uuid4()),
                 return_value={private.id: private},
             )
-
         assert problems == [f"Skill not found: {private.id}"]
 
     @pytest.mark.anyio
@@ -3093,7 +2860,6 @@ class TestSkillValidation:
         """A grant widens what a role allows, here as everywhere else."""
         ctx = _ctx(OrgRoleName.MEMBER)
         shared = _skill(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -3122,7 +2888,7 @@ class TestContextValidation:
     """
 
     @staticmethod
-    async def _problems(ctx: AuthContext, spec: AgentSpec, **repos) -> list[str]:
+    async def _problems(ctx: Principal, spec: AgentSpec, **repos) -> list[str]:
         with (
             patch(
                 f"{REGISTRY_PATH}.credential_repo.get_profile",
@@ -3140,9 +2906,7 @@ class TestContextValidation:
     async def test_a_file_this_organization_does_not_have_is_not_found(self):
         context_id = uuid.uuid4()
         problems = await self._problems(
-            _ctx(),
-            _spec(context_ids=[context_id], model_profile_id=uuid.uuid4()),
-            return_value={},
+            _ctx(), _spec(context_ids=[context_id], model_profile_id=uuid.uuid4()), return_value={}
         )
         assert problems == [f"Context file not found: {context_id}"]
 
@@ -3183,7 +2947,7 @@ class TestContextValidation:
             )
 
 
-def _table(ctx: AuthContext, *, owner_user_id: uuid.UUID):
+def _table(ctx: Principal, *, owner_user_id: uuid.UUID):
     """A private table row in the caller's organization - same shape as `_skill`."""
     return MagicMock(
         id=uuid.uuid4(),
@@ -3206,7 +2970,7 @@ class TestTableValidation:
     """A published app binding can lend only tables its publisher can view."""
 
     @staticmethod
-    async def _validate(ctx: AuthContext, spec: AgentSpec, table) -> None:
+    async def _validate(ctx: Principal, spec: AgentSpec, table) -> None:
         with (
             patch("app.services.task_access.task_repo.for_table", new=AsyncMock(return_value=None)),
             patch(
@@ -3214,8 +2978,7 @@ class TestTableValidation:
                 new=AsyncMock(return_value=MagicMock()),
             ),
             patch(
-                f"{REGISTRY_PATH}.virtual_table_repo.get_table",
-                new=AsyncMock(return_value=table),
+                f"{REGISTRY_PATH}.virtual_table_repo.get_table", new=AsyncMock(return_value=table)
             ),
         ):
             await AgentRegistryService(_db()).validate_spec(ctx, spec)
@@ -3268,7 +3031,6 @@ class TestToolApprovalValidation:
         nobody is told. So it fails at publish, while somebody is looking.
         """
         db = _db()
-        # A default model exists, so the typo is the only problem reported.
         db.execute = AsyncMock(
             return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=object()))
         )
@@ -3276,10 +3038,8 @@ class TestToolApprovalValidation:
         spec = _spec(
             capabilities=[{"id": ungranted_capability, "tool_approval": {"send_emial": "required"}}]
         )
-
         with pytest.raises(BadRequestError) as refused:
             await service.validate_spec(_ctx(), spec)
-
         assert refused.value.details is not None
         assert any("send_emial" in problem for problem in refused.value.details["problems"])
 
@@ -3296,7 +3056,6 @@ class TestToolOverrideValidation:
     @staticmethod
     def _service():
         db = _db()
-        # A model exists, so the override is the only problem reported.
         db.execute = AsyncMock(
             return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=MagicMock()))
         )
@@ -3322,7 +3081,6 @@ class TestToolOverrideValidation:
                 ]
             )
         )
-
         assert any("send_emial" in problem for problem in problems)
 
     @pytest.mark.anyio
@@ -3338,7 +3096,6 @@ class TestToolOverrideValidation:
                 ]
             )
         )
-
         assert any("cannot call" in problem for problem in problems)
 
     @pytest.mark.anyio
@@ -3351,20 +3108,15 @@ class TestToolOverrideValidation:
         problems = await self._refuse(
             _spec(
                 capabilities=[
-                    {
-                        "id": "context",
-                        "tool_overrides": {"read_context": {"name": "list_context"}},
-                    }
+                    {"id": "context", "tool_overrides": {"read_context": {"name": "list_context"}}}
                 ]
             )
         )
-
         assert any("two tools called list_context" in problem for problem in problems)
 
     @pytest.mark.anyio
     async def test_a_rename_a_model_can_call_is_accepted(self):
         """Dashes and digits are as callable as underscores; refusing them is noise."""
-        # The model profile resolves through _service()'s db.execute mock.
         spec = _spec(
             model_profile_id=uuid.uuid4(),
             capabilities=[
@@ -3379,7 +3131,6 @@ class TestToolOverrideValidation:
                 }
             ],
         )
-
         await self._service().validate_spec(_ctx(), spec)
 
     @pytest.mark.anyio
@@ -3403,7 +3154,6 @@ class TestToolOverrideValidation:
                 capabilities=[{"id": capability, "tool_overrides": {tool: {"name": name}}}],
             )
         )
-
         assert any(f"to {name}, the name of the tool" in problem for problem in problems)
 
     @pytest.mark.security
@@ -3413,10 +3163,8 @@ class TestToolOverrideValidation:
         binding = CapabilityBindingSpec(
             id="charts", tool_overrides={"create_chart": {"name": "agenticos_create_chart"}}
         )
-
         assert _tool_override_problems(binding, get_capability("charts")) == [
-            "Capability 'charts' renames a tool to agenticos_create_chart: names starting "
-            "with agenticos_ belong to this platform's own tools"
+            "Capability 'charts' renames a tool to agenticos_create_chart: names starting with agenticos_ belong to this platform's own tools"
         ]
 
     def test_a_media_tool_keeping_its_own_name_is_no_rename(self):
@@ -3424,7 +3172,6 @@ class TestToolOverrideValidation:
             id="image_generation",
             tool_overrides={"generate_image": {"name": "generate_image", "description": "Draw."}},
         )
-
         assert _tool_override_problems(binding, get_capability("image_generation")) == []
 
 
@@ -3436,7 +3183,6 @@ class TestPublish:
         spec = _spec("Support", instructions="Be brief", model_profile_id=uuid.uuid4())
         agent = _agent(ctx, draft_spec=spec.model_dump(mode="json"))
         version = _version(agent.id, number=3, spec=spec)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3445,8 +3191,7 @@ class TestPublish:
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.next_version_number", new=AsyncMock(return_value=3)),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.create_version",
-                new=AsyncMock(return_value=version),
+                f"{REGISTRY_PATH}.agent_repo.create_version", new=AsyncMock(return_value=version)
             ) as create_version,
             patch(
                 f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)
@@ -3463,20 +3208,13 @@ class TestPublish:
             authoring.get_open_batch = AsyncMock(return_value=open_batch)
             authoring.close_batch = AsyncMock()
             published = await AgentRegistryService(_db()).publish(ctx, agent.id, note="first cut")
-
-        # The suggestions were for the draft just frozen, so their batch closes with it.
         assert authoring.close_batch.await_args.kwargs["batch"] is open_batch
-
         frozen = create_version.call_args.kwargs
         assert frozen["version"] == 3
         assert frozen["spec"] == spec.model_dump(mode="json")
         assert frozen["note"] == "first cut"
         assert audit.call_args.kwargs["details"] == {"version": 3, "note": "first cut"}
         assert published is version
-        # A first publish mints the default environment on the version that
-        # just went live - so every published agent has somewhere to run - and
-        # following publishes: with one environment there is nothing to promote
-        # between, so the next publish should be what answers.
         created = environments.create.call_args.kwargs
         assert (
             created["name"],
@@ -3484,8 +3222,6 @@ class TestPublish:
             created["version_id"],
             created["tracks_latest"],
         ) == ("production", True, version.id, True)
-        # Two writes to the agent row, and only one of them names a version: the
-        # status is publish's, the pointer is the default environment's.
         assert [call.kwargs["update_data"] for call in update.await_args_list] == [
             {"status": AgentStatus.PUBLISHED.value, "draft_spec": ANY},
             {"current_version_id": version.id},
@@ -3504,7 +3240,6 @@ class TestPublish:
         draft["spec_version"] = 2
         agent = _agent(ctx, draft_spec=draft)
         version = _version(agent.id, number=3)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3513,8 +3248,7 @@ class TestPublish:
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.next_version_number", new=AsyncMock(return_value=3)),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.create_version",
-                new=AsyncMock(return_value=version),
+                f"{REGISTRY_PATH}.agent_repo.create_version", new=AsyncMock(return_value=version)
             ) as create_version,
             patch(
                 f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)
@@ -3527,10 +3261,7 @@ class TestPublish:
                 return_value=MagicMock(id=uuid.uuid4(), version_id=version.id)
             )
             await AgentRegistryService(_db()).publish(ctx, agent.id)
-
         assert create_version.call_args.kwargs["spec"]["spec_version"] == SPEC_VERSION
-        # And the draft with it, or the console reads the agent it just
-        # published as "draft differs from v3".
         drafts = [
             call.kwargs["update_data"]["draft_spec"]
             for call in update.await_args_list
@@ -3552,7 +3283,6 @@ class TestPublish:
         agent = _agent(ctx, draft_spec=spec.model_dump(mode="json"))
         version = _version(agent.id, number=4, spec=spec)
         default_id = uuid.uuid4()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3569,9 +3299,6 @@ class TestPublish:
             patch(f"{REGISTRY_PATH}.agent_environment_repo") as environments,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
-            # The same environment from both reads, as the repository answers: the
-            # default is the one following, and its own `version_id` has just been
-            # repointed at the version that went live.
             following = MagicMock(id=default_id, version_id=version.id)
             environments.get_default_for_agent = AsyncMock(
                 return_value=MagicMock(id=default_id, version_id=uuid.uuid4())
@@ -3579,7 +3306,6 @@ class TestPublish:
             environments.following_latest = AsyncMock(return_value=[following])
             environments.update = AsyncMock()
             await AgentRegistryService(_db()).publish(ctx, agent.id)
-
         assert environments.update.await_args.kwargs["update_data"] == {"version_id": version.id}
         assert [call.kwargs["update_data"] for call in update.await_args_list] == [
             {"status": AgentStatus.PUBLISHED.value, "draft_spec": ANY},
@@ -3596,7 +3322,6 @@ class TestPublish:
         agent = _agent(ctx, draft_spec=spec.model_dump(mode="json"))
         version = _version(agent.id, number=4, spec=spec)
         pinned_at = uuid.uuid4()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3619,7 +3344,6 @@ class TestPublish:
             environments.following_latest = AsyncMock(return_value=[])
             environments.update = AsyncMock()
             await AgentRegistryService(_db()).publish(ctx, agent.id)
-
         environments.update.assert_not_awaited()
         assert [call.kwargs["update_data"] for call in update.await_args_list] == [
             {"status": AgentStatus.PUBLISHED.value, "draft_spec": ANY},
@@ -3630,9 +3354,7 @@ class TestPublish:
     async def test_a_draft_that_does_not_validate_freezes_nothing(self):
         """A refused publish must leave the previous version live and untouched."""
         ctx = _ctx()
-        # The default draft names no model, which is the refusal.
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.create_version", new=AsyncMock()) as create_version,
@@ -3640,7 +3362,6 @@ class TestPublish:
             pytest.raises(BadRequestError),
         ):
             await AgentRegistryService(_db()).publish(ctx, agent.id)
-
         assert create_version.await_count == 0
         assert update.await_count == 0
 
@@ -3660,7 +3381,6 @@ class TestRollback:
         )
         source = _version(agent.id, number=1, spec=old_spec)
         fresh = _version(agent.id, number=5, spec=old_spec)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=source)),
@@ -3685,17 +3405,12 @@ class TestRollback:
             restored = await AgentRegistryService(_db()).rollback(
                 ctx, agent.id, to_version_id=source.id
             )
-
         written = create_version.call_args.kwargs
         assert written["version"] == 5
         assert written["spec"] == source.spec
         assert written["note"] == "Rollback to v1"
         assert audit.call_args.kwargs["details"] == {"from_version": 1, "new_version": 5}
         assert restored is fresh
-        # A rollback is a publish of an older spec, so it lands the same way: the
-        # version exists and a pinned environment stays where it is. Putting the
-        # old version back in front of people is a promotion - one click on its
-        # history row - rather than a side effect of restoring the draft.
         environments.update.assert_not_awaited()
         assert [call.kwargs["update_data"] for call in update.await_args_list] == [
             {"status": AgentStatus.PUBLISHED.value, "draft_spec": source.spec},
@@ -3708,21 +3423,18 @@ class TestRollback:
         ctx = _ctx()
         agent = _agent(ctx)
         stranger = _version(uuid.uuid4(), number=2)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=stranger)),
             pytest.raises(NotFoundError) as refused,
         ):
             await AgentRegistryService(_db()).rollback(ctx, agent.id, to_version_id=stranger.id)
-
         assert refused.value.details == {"version_id": str(stranger.id)}
 
     @pytest.mark.anyio
     async def test_a_version_that_does_not_exist_is_not_found(self):
         ctx = _ctx()
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=None)),
@@ -3736,7 +3448,6 @@ class TestRollback:
         ctx = _ctx()
         agent = _agent(ctx)
         source = _version(agent.id, spec=_spec(collection_ids=[uuid.uuid4()]))
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=source)),
@@ -3749,7 +3460,6 @@ class TestRollback:
             pytest.raises(BadRequestError),
         ):
             await AgentRegistryService(_db()).rollback(ctx, agent.id, to_version_id=source.id)
-
         assert create_version.await_count == 0
 
     @pytest.mark.anyio
@@ -3761,24 +3471,20 @@ class TestRollback:
         agent = _agent(ctx)
         source = _version(agent.id, spec=_spec(model_profile_id=uuid.uuid4()))
         speech = MagicMock(label="Voice", provider="openai", model="gpt-4o-mini-tts", base_url=None)
-
         assert AgentSpec.model_validate(source.spec).model_profile_id is not None
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=source)),
             patch(
-                f"{REGISTRY_PATH}.credential_repo.get_profile",
-                new=AsyncMock(return_value=speech),
+                f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=speech)
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.create_version", new=AsyncMock()) as create_version,
             pytest.raises(BadRequestError) as refused,
         ):
             await AgentRegistryService(_db()).rollback(ctx, agent.id, to_version_id=source.id)
-
         assert create_version.await_count == 0
         assert refused.value.details["problems"] == [
-            "Model 'Voice' (gpt-4o-mini-tts) is a text-to-speech model, not a chat model - "
-            "an agent cannot run on it. Pick a chat model"
+            "Model 'Voice' (gpt-4o-mini-tts) is a text-to-speech model, not a chat model - an agent cannot run on it. Pick a chat model"
         ]
 
 
@@ -3788,7 +3494,6 @@ class TestArchiveAndDelete:
         """What people mean by "delete" is this: stop it, keep the trail."""
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3801,7 +3506,6 @@ class TestArchiveAndDelete:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
         ):
             archived = await AgentRegistryService(_db()).archive(ctx, agent.id)
-
         assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.ARCHIVED.value}
         assert delete.await_count == 0
         assert drop_grants.await_count == 0
@@ -3817,7 +3521,6 @@ class TestArchiveAndDelete:
         """
         ctx = _ctx()
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3836,14 +3539,11 @@ class TestArchiveAndDelete:
             triggers = triggers_cls.return_value
             triggers.deregister_agent_webhooks = AsyncMock()
             await AgentRegistryService(_db()).delete(ctx, agent.id)
-
         assert drop_grants.call_args.kwargs["resource_type"] == "agent"
         assert drop_grants.call_args.kwargs["resource_id"] == agent.id
         assert drop_grants.call_args.kwargs["organization_id"] == ctx.organization_id
         assert delete.call_args.args[1] is agent
         assert audit.call_args.kwargs["action"] == "agent.deleted"
-        # The provider side is swept before the rows cascade away - after that the
-        # stored webhook ids the hooks are removable by are gone for good.
         triggers.deregister_agent_webhooks.assert_awaited_once_with(ctx, agent.id)
         purge_board.assert_awaited_once_with("agent", agent.id, organization_id=ctx.organization_id)
         purge_sessions.assert_awaited_once_with(
@@ -3859,7 +3559,6 @@ class TestGetVersion:
         ctx = _ctx()
         agent = _agent(ctx)
         version = _version(agent.id)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3867,7 +3566,6 @@ class TestGetVersion:
             ) as get_version,
         ):
             found = await AgentRegistryService(_db()).get_version(ctx, agent.id, version.id)
-
         assert found is version
         assert get_version.call_args.kwargs["organization_id"] == ctx.organization_id
 
@@ -3876,14 +3574,12 @@ class TestGetVersion:
         ctx = _ctx()
         agent = _agent(ctx)
         version_id = uuid.uuid4()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=None)),
             pytest.raises(NotFoundError) as refused,
         ):
             await AgentRegistryService(_db()).get_version(ctx, agent.id, version_id)
-
         assert refused.value.details == {"version_id": str(version_id)}
 
     @pytest.mark.anyio
@@ -3896,14 +3592,12 @@ class TestGetVersion:
         ctx = _ctx()
         agent = _agent(ctx)
         stranger = _version(uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=stranger)),
             pytest.raises(NotFoundError) as refused,
         ):
             await AgentRegistryService(_db()).get_version(ctx, agent.id, stranger.id)
-
         assert refused.value.details == {"version_id": str(stranger.id)}
 
 
@@ -3913,14 +3607,11 @@ class TestListVersions:
         ctx = _ctx()
         agent = _agent(ctx)
         versions = [_version(agent.id, number=1), _version(agent.id, number=2)]
-
         publisher = versions[0].published_by_user_id
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_versions",
-                new=AsyncMock(return_value=versions),
+                f"{REGISTRY_PATH}.agent_repo.list_versions", new=AsyncMock(return_value=versions)
             ) as list_versions,
             patch(f"{REGISTRY_PATH}.agent_repo.count_versions", new=AsyncMock(return_value=17)),
             patch(
@@ -3929,14 +3620,9 @@ class TestListVersions:
             ),
         ):
             listed, total = await AgentRegistryService(_db()).list_versions(ctx, agent.id)
-
         assert [row.version for row in listed] == [v.version for v in versions]
-        # Counted, not measured off the page: a capped listing reporting its own
-        # length is how ten versions became unreachable and nobody could tell.
         assert total == 17
         assert list_versions.call_args.kwargs["organization_id"] == ctx.organization_id
-        # "Who changed this" is the reason a history is read; a uuid answers it
-        # with another question.
         assert listed[0].published_by_email == "builder@acme.test"
 
 
@@ -3962,7 +3648,6 @@ class TestGetRunnableSpec:
             current_version_id=version.id,
             draft_spec=_spec("Support", instructions="Someone is mid-edit").model_dump(mode="json"),
         )
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=version)),
@@ -3970,7 +3655,6 @@ class TestGetRunnableSpec:
             found, spec, version_id = await AgentRegistryService(_db()).get_runnable_spec(
                 ctx, agent.id
             )
-
         assert found is agent
         assert spec.instructions == "Approved wording"
         assert version_id == version.id
@@ -3984,7 +3668,6 @@ class TestGetRunnableSpec:
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         pinned.agent_id = agent.id
         environment = MagicMock(agent_id=agent.id, version_id=pinned.id)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -3998,7 +3681,6 @@ class TestGetRunnableSpec:
             _, spec, version_id = await AgentRegistryService(_db()).get_runnable_spec(
                 ctx, agent.id, environment_id=environment.id
             )
-
         assert versions.call_args.args[1] == pinned.id
         assert version_id == pinned.id
         assert spec.instructions == "Older"
@@ -4010,12 +3692,10 @@ class TestGetRunnableSpec:
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         foreign = MagicMock(agent_id=uuid.uuid4(), version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                f"{REGISTRY_PATH}.agent_environment_repo.get",
-                new=AsyncMock(return_value=foreign),
+                f"{REGISTRY_PATH}.agent_environment_repo.get", new=AsyncMock(return_value=foreign)
             ),
             pytest.raises(NotFoundError, match="Environment"),
         ):
@@ -4027,7 +3707,6 @@ class TestGetRunnableSpec:
     async def test_an_agent_that_was_never_published_cannot_be_run(self):
         ctx = _ctx()
         agent = _agent(ctx, current_version_id=None)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             pytest.raises(BadRequestError, match="has not been published yet"),
@@ -4039,7 +3718,6 @@ class TestGetRunnableSpec:
         """Archiving is how an agent is stopped; still answering would defeat it."""
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.ARCHIVED.value, current_version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             pytest.raises(BadRequestError, match="is archived"),
@@ -4051,7 +3729,6 @@ class TestGetRunnableSpec:
         """Falling back to the draft here is exactly the silent substitution to avoid."""
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=None)),
@@ -4070,7 +3747,6 @@ class TestGetCandidateSpec:
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         older = _version(agent.id, number=6, spec=_spec("Support", instructions="v6 wording"))
         environment = MagicMock(agent_id=agent.id, version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4087,7 +3763,6 @@ class TestGetCandidateSpec:
                 PublishedCandidate(older.id, instructions=instructions),
                 environment_id=environment.id,
             )
-
         assert versions.call_args.args[1] == older.id
         assert spec.instructions == (instructions or "v6 wording")
         assert older.spec["instructions"] == "v6 wording"
@@ -4099,7 +3774,6 @@ class TestGetCandidateSpec:
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         foreign = _version(uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_version", new=AsyncMock(return_value=foreign)),
@@ -4116,7 +3790,6 @@ class TestGetCandidateSpec:
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         draft = _spec("Support", instructions="Being edited")
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch.object(AgentRegistryService, "validate_spec", new=AsyncMock()) as validate,
@@ -4124,7 +3797,6 @@ class TestGetCandidateSpec:
             _, spec, version_id = await AgentRegistryService(_db()).get_candidate_spec(
                 ctx, agent.id, UnpublishedCandidate(draft)
             )
-
         validate.assert_awaited_once_with(ctx, draft, agent_id=agent.id, decision_model=False)
         assert spec is draft
         assert version_id is None
@@ -4136,7 +3808,6 @@ class TestGetCandidateSpec:
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         refusal = BadRequestError(message="Collection not found", details={})
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch.object(AgentRegistryService, "validate_spec", new=AsyncMock(side_effect=refusal)),
@@ -4153,12 +3824,10 @@ class TestGetCandidateSpec:
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.PUBLISHED.value, current_version_id=uuid.uuid4())
         foreign = MagicMock(agent_id=uuid.uuid4(), version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                f"{REGISTRY_PATH}.agent_environment_repo.get",
-                new=AsyncMock(return_value=foreign),
+                f"{REGISTRY_PATH}.agent_environment_repo.get", new=AsyncMock(return_value=foreign)
             ),
             pytest.raises(NotFoundError, match="Environment"),
         ):
@@ -4170,7 +3839,6 @@ class TestGetCandidateSpec:
     async def test_an_archived_agent_runs_no_candidate_either(self):
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.ARCHIVED.value, current_version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             pytest.raises(BadRequestError, match="is archived"),
@@ -4242,9 +3910,7 @@ class TestNewAgentModel:
     @pytest.mark.anyio
     async def test_the_only_keyed_chat_model_is_preselected(self):
         only = _profile()
-
         draft = await self._created_with([only])
-
         assert draft["model_profile_id"] == str(only.id)
 
     @pytest.mark.anyio
@@ -4253,9 +3919,7 @@ class TestNewAgentModel:
         only = _profile()
         speech = _profile(label="tts", model="gpt-4o-mini-tts")
         keyless = _profile(label="no key", secret_id=None)
-
         draft = await self._created_with([speech, only, keyless])
-
         assert draft["model_profile_id"] == str(only.id)
 
     @pytest.mark.anyio
@@ -4270,25 +3934,20 @@ class TestNewAgentModel:
     )
     async def test_with_none_or_several_the_model_stays_empty(self, profiles):
         draft = await self._created_with(profiles)
-
         assert draft["model_profile_id"] is None
 
     @pytest.mark.anyio
     async def test_a_chatgpt_sign_in_is_never_chosen_for_anybody(self):
         """One person's subscription; nobody else's run may spend it."""
         sign_in = _profile(provider="openai_codex", model="gpt-5.4")
-
         draft = await self._created_with([sign_in])
-
         assert draft["model_profile_id"] is None
 
     @pytest.mark.anyio
     async def test_a_chatgpt_sign_in_still_counts_towards_only_one(self):
         """A sign-in is a model its owner can pick, so beside it the keyed one is a choice."""
         sign_in = _profile(provider="openai_codex", label="my ChatGPT")
-
         draft = await self._created_with([sign_in, _profile()])
-
         assert draft["model_profile_id"] is None
 
     @pytest.mark.anyio
@@ -4296,9 +3955,7 @@ class TestNewAgentModel:
         """Its fallback is a speech model, so publish would stop on it anyway."""
         speech = _profile(label="tts", model="gpt-4o-mini-tts")
         only = _profile(fallback_profile_ids=[str(speech.id)])
-
         draft = await self._created_with([only, speech])
-
         assert draft["model_profile_id"] is None
 
     @pytest.mark.anyio
@@ -4307,24 +3964,19 @@ class TestNewAgentModel:
         speech = _profile(label="tts", model="gpt-4o-mini-tts")
         broken = _profile(label="broken", fallback_profile_ids=[str(speech.id)])
         only = _profile()
-
         draft = await self._created_with([broken, only, speech])
-
         assert draft["model_profile_id"] == str(only.id)
 
     @pytest.mark.anyio
     async def test_a_caller_that_picks_its_own_model_gets_none(self):
         """The organization assistant chooses its model when it publishes."""
         draft = await self._created_with([_profile()], choose_model=False)
-
         assert draft["model_profile_id"] is None
 
     @pytest.mark.anyio
     async def test_a_model_the_spec_names_is_kept(self):
         chosen = uuid.uuid4()
-
         draft = await self._created_with([_profile()], _spec(model_profile_id=chosen))
-
         assert draft["model_profile_id"] == str(chosen)
 
 
@@ -4338,7 +3990,6 @@ class TestClone:
         ctx = _ctx()
         spec = _spec("Support", description="Answers customers", instructions="Be brief.")
         source = _agent(ctx, draft_spec=spec.model_dump(mode="json"))
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
@@ -4348,7 +3999,6 @@ class TestClone:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         written = create.call_args.kwargs
         assert written["name"] == "Support (copy)"
         assert written["slug"] == "support-copy"
@@ -4365,7 +4015,6 @@ class TestClone:
     async def test_a_clone_takes_the_name_it_was_given(self):
         ctx = _ctx()
         source = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
@@ -4375,7 +4024,6 @@ class TestClone:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id, name="Support EU")
-
         assert create.call_args.kwargs["name"] == "Support EU"
         assert create.call_args.kwargs["slug"] == "support-eu"
 
@@ -4405,7 +4053,6 @@ class TestClone:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         assert create.call_args.kwargs["name"] == "Support (copy 3)"
 
     @pytest.mark.anyio
@@ -4413,7 +4060,6 @@ class TestClone:
         """`AgentSpec.name` is bounded, and a copy of a copy of a copy grows."""
         ctx = _ctx()
         source = _agent(ctx, name="S" * 128, draft_spec=_spec("S" * 128).model_dump(mode="json"))
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
@@ -4423,7 +4069,6 @@ class TestClone:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         name = create.call_args.kwargs["name"]
         assert len(name) == 128
         assert name.endswith(" (copy)")
@@ -4437,7 +4082,6 @@ class TestClone:
         """
         ctx = _ctx(OrgRoleName.VIEWER)
         source = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
@@ -4445,7 +4089,6 @@ class TestClone:
             pytest.raises(AuthorizationError, match="creates one"),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         assert create.await_count == 0
 
     @pytest.mark.anyio
@@ -4454,19 +4097,16 @@ class TestClone:
         the one `create` already writes: the handle is taken."""
         ctx = _ctx()
         source = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=source)),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.get_by_slug",
-                new=AsyncMock(return_value=_agent(ctx)),
+                f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=_agent(ctx))
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as create,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
             pytest.raises(AlreadyExistsError, match="already taken"),
         ):
             await AgentRegistryService(_db()).clone(ctx, source.id)
-
         assert create.await_count == 0
 
 
@@ -4475,7 +4115,6 @@ class TestUnarchive:
     async def test_an_agent_with_a_version_comes_back_published(self):
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.ARCHIVED.value, current_version_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4484,7 +4123,6 @@ class TestUnarchive:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audit,
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
-
         assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.PUBLISHED.value}
         assert audit.call_args.kwargs["action"] == "agent.unarchived"
 
@@ -4494,7 +4132,6 @@ class TestUnarchive:
         be the thing that found out otherwise."""
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.ARCHIVED.value, current_version_id=None)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4503,7 +4140,6 @@ class TestUnarchive:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
-
         assert update.call_args.kwargs["update_data"] == {"status": AgentStatus.DRAFT.value}
 
     @pytest.mark.anyio
@@ -4511,7 +4147,6 @@ class TestUnarchive:
         """Succeeding silently would make the button look like it did something."""
         ctx = _ctx()
         agent = _agent(ctx, status=AgentStatus.DRAFT.value)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as update,
@@ -4519,7 +4154,6 @@ class TestUnarchive:
             pytest.raises(BadRequestError, match="not archived"),
         ):
             await AgentRegistryService(_db()).unarchive(ctx, agent.id)
-
         assert update.await_count == 0
 
 
@@ -4531,7 +4165,6 @@ class TestAvatar:
         storage = MagicMock()
         storage.save = AsyncMock(return_value="avatars/agents/x/logo.png")
         storage.delete = AsyncMock()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.get_file_storage", return_value=storage),
@@ -4542,9 +4175,6 @@ class TestAvatar:
             await AgentRegistryService(_db()).set_avatar(
                 ctx, agent.id, file_data=b"png", content_type="image/png"
             )
-
-        # Stored under a suffix from the validated type, not the caller's filename,
-        # so a valid image is renderable whatever it was named (#702).
         assert storage.save.await_args.args[1] == "avatar.png"
         assert update.call_args.kwargs["update_data"] == {"avatar_url": "avatars/agents/x/logo.png"}
         assert storage.delete.await_count == 0
@@ -4557,7 +4187,6 @@ class TestAvatar:
         storage = MagicMock()
         storage.save = AsyncMock(return_value="avatars/agents/x/new.png")
         storage.delete = AsyncMock()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.get_file_storage", return_value=storage),
@@ -4566,7 +4195,6 @@ class TestAvatar:
             await AgentRegistryService(_db()).set_avatar(
                 ctx, agent.id, file_data=b"png", content_type="image/png"
             )
-
         assert storage.delete.await_args.args == ("avatars/agents/x/old.png",)
 
     @pytest.mark.anyio
@@ -4578,7 +4206,6 @@ class TestAvatar:
         storage = MagicMock()
         storage.save = AsyncMock(return_value="avatars/agents/x/new.png")
         storage.delete = AsyncMock(side_effect=OSError("gone"))
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(f"{REGISTRY_PATH}.get_file_storage", return_value=storage),
@@ -4589,37 +4216,28 @@ class TestAvatar:
             await AgentRegistryService(_db()).set_avatar(
                 ctx, agent.id, file_data=b"png", content_type="image/png"
             )
-
         assert update.await_count == 1
 
     @pytest.mark.anyio
     async def test_something_that_is_not_an_image_is_refused(self):
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=_agent(ctx))),
             pytest.raises(BadRequestError, match="images are allowed"),
         ):
             await AgentRegistryService(_db()).set_avatar(
-                ctx,
-                uuid.uuid4(),
-                file_data=b"%PDF",
-                content_type="application/pdf",
+                ctx, uuid.uuid4(), file_data=b"%PDF", content_type="application/pdf"
             )
 
     @pytest.mark.anyio
     async def test_an_image_over_the_limit_is_refused(self):
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=_agent(ctx))),
             pytest.raises(BadRequestError, match="too large"),
         ):
             await AgentRegistryService(_db()).set_avatar(
-                ctx,
-                uuid.uuid4(),
-                file_data=b"x" * (2 * 1024 * 1024 + 1),
-                content_type="image/png",
+                ctx, uuid.uuid4(), file_data=b"x" * (2 * 1024 * 1024 + 1), content_type="image/png"
             )
 
     @pytest.mark.anyio
@@ -4627,7 +4245,6 @@ class TestAvatar:
         """An avatar is not public just because it is an image: an unguarded path
         would answer which agent ids exist."""
         ctx = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=None)),
             pytest.raises(NotFoundError, match="Agent not found"),
@@ -4637,7 +4254,6 @@ class TestAvatar:
     @pytest.mark.anyio
     async def test_an_agent_with_no_avatar_reports_nothing_to_stream(self):
         ctx = _ctx()
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.get",
@@ -4653,7 +4269,6 @@ class TestAvatar:
         the alternative is a 500 from a missing file."""
         ctx = _ctx()
         storage = MagicMock(exists=AsyncMock(return_value=False))
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.get",
@@ -4670,7 +4285,6 @@ class TestAvatar:
         it through the backend, which may be an object store (#1423)."""
         ctx = _ctx()
         storage = MagicMock(exists=AsyncMock(return_value=True))
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.get",
@@ -4679,7 +4293,6 @@ class TestAvatar:
             patch(f"{REGISTRY_PATH}.get_file_storage", return_value=storage),
         ):
             path = await AgentRegistryService(_db()).avatar_path(ctx, uuid.uuid4())
-
         assert path == "avatars/agents/x/logo.png"
         storage.exists.assert_awaited_once_with("avatars/agents/x/logo.png")
 
@@ -4687,7 +4300,6 @@ class TestAvatar:
     async def test_choosing_a_colour_writes_the_slot(self):
         ctx = _ctx()
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4695,7 +4307,6 @@ class TestAvatar:
             ) as update,
         ):
             await AgentRegistryService(_db()).set_avatar_color(ctx, agent.id, color=5)
-
         assert update.call_args.kwargs["update_data"] == {"avatar_color": 5}
 
     @pytest.mark.anyio
@@ -4703,7 +4314,6 @@ class TestAvatar:
         """The picker's Auto sends null; it must reach the column, not be dropped."""
         ctx = _ctx()
         agent = _agent(ctx)
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4711,7 +4321,6 @@ class TestAvatar:
             ) as update,
         ):
             await AgentRegistryService(_db()).set_avatar_color(ctx, agent.id, color=None)
-
         assert update.call_args.kwargs["update_data"] == {"avatar_color": None}
 
     @pytest.mark.anyio
@@ -4720,7 +4329,6 @@ class TestAvatar:
         looks like an absence - the same as reaching an agent that is not there."""
         ctx = _ctx(OrgRoleName.MEMBER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
@@ -4731,7 +4339,6 @@ class TestAvatar:
             pytest.raises(NotFoundError),
         ):
             await AgentRegistryService(_db()).set_avatar_color(ctx, agent.id, color=3)
-
         assert update.await_count == 0
 
 
@@ -4776,9 +4383,7 @@ class TestWhatANewAgentOpensWith:
     async def test_new_agent_makes_it_the_starter_agent(self):
         starter = self._starter()
         skill_id = uuid.uuid4()
-
         written = await self._created(_spec("Support"), from_starter=True, skill_id=skill_id)
-
         assert written["name"] == "Support"
         assert written["instructions"] == starter.instructions
         assert [binding["id"] for binding in written["capabilities"]] == [
@@ -4811,7 +4416,6 @@ class TestWhatANewAgentOpensWith:
             ),
             from_starter=True,
         )
-
         assert written["instructions"] == "Answer refunds."
         assert [binding["id"] for binding in written["capabilities"]] == ["clock"]
         assert written["budget"]["monthly_usd"] == 5
@@ -4824,7 +4428,6 @@ class TestWhatANewAgentOpensWith:
         """An integration creating an agent over the API asked for no sandbox,
         no platform tools and no budget - only an empty box is replaced."""
         written = await self._created(_spec("Support"))
-
         assert written["instructions"] == self._starter().instructions
         assert written["capabilities"] == []
         assert written["mcp_servers"] == []
@@ -4833,13 +4436,11 @@ class TestWhatANewAgentOpensWith:
     @pytest.mark.anyio
     async def test_a_prompt_somebody_wrote_is_left_alone(self):
         written = await self._created(_spec("Support", instructions="Answer only in Polish."))
-
         assert written["instructions"] == "Answer only in Polish."
 
     @pytest.mark.anyio
     async def test_a_prompt_of_only_whitespace_is_not_a_prompt(self):
         written = await self._created(_spec("Support", instructions="   \n"))
-
         assert written["instructions"] == self._starter().instructions
 
 
@@ -4857,13 +4458,10 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
         from app.repositories import sandbox_connection_repo
 
         monkeypatch.setattr(sandbox_connection_repo, "get_default", AsyncMock(return_value=None))
-        # And no sandbox service of this deployment's own to set up instead.
         monkeypatch.setattr(settings, "SANDBOXD_TOKEN", "")
         spec = _spec(capabilities=[{"id": "sandbox", "config": {"backend": "service"}}])
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert any(
             "registered no sandbox connection" in problem
             for problem in refused.value.details["problems"]
@@ -4885,14 +4483,12 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
                 {"id": "subagents", "config": {"share_with_delegates": ["sandbox"]}},
             ]
         )
-
         with pytest.raises(BadRequestError) as no_connection:
             await AgentRegistryService(_db()).validate_spec(_ctx(), container)
         with pytest.raises(BadRequestError) as unbound:
             await AgentRegistryService(_db()).validate_spec(_ctx(), switched_off)
         with pytest.raises(BadRequestError) as unrelated:
             await AgentRegistryService(_db()).validate_spec(_ctx(), _spec())
-
         assert no_connection.value.details["fixes"] == ["use_state_workspace"]
         assert unbound.value.details["fixes"] == ["stop_sharing_unbound"]
         assert "fixes" not in unrelated.value.details
@@ -4933,7 +4529,6 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
             capabilities=[{"id": "sandbox", "config": {"backend": "service"}}],
             model_profile_id=uuid.uuid4(),
         )
-
         with (
             patch(
                 f"{REGISTRY_PATH}.SandboxConnectionService.ensure_local_connection",
@@ -4945,7 +4540,6 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
             ),
         ):
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         ensured.assert_awaited_once()
 
     @pytest.mark.anyio
@@ -4957,16 +4551,11 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
         monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=None))
         spec = _spec(
             capabilities=[
-                {
-                    "id": "sandbox",
-                    "config": {"backend": "service", "connection_id": str(uuid4())},
-                }
+                {"id": "sandbox", "config": {"backend": "service", "connection_id": str(uuid4())}}
             ]
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert any(
             "does not exist in this" in problem for problem in refused.value.details["problems"]
         )
@@ -4982,10 +4571,8 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
             sandbox_connection_repo, "get_default", AsyncMock(return_value=connection)
         )
         spec = _spec(capabilities=[{"id": "sandbox", "config": {"backend": "service"}}])
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert any("Big box" in problem for problem in refused.value.details["problems"])
 
     @pytest.mark.anyio
@@ -4994,16 +4581,11 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
         has. Ignoring the field would leave an author believing they picked one."""
         spec = _spec(
             capabilities=[
-                {
-                    "id": "sandbox",
-                    "config": {"backend": "state", "connection_id": str(uuid4())},
-                }
+                {"id": "sandbox", "config": {"backend": "state", "connection_id": str(uuid4())}}
             ]
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert any("does not run" in problem for problem in refused.value.details["problems"])
 
     @pytest.mark.anyio
@@ -5018,16 +4600,11 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
         monkeypatch.setattr(sandbox_connection_repo, "get", AsyncMock(return_value=connection))
         spec = _spec(
             capabilities=[
-                {
-                    "id": "sandbox",
-                    "config": {"backend": "service", "connection_id": str(uuid4())},
-                }
+                {"id": "sandbox", "config": {"backend": "service", "connection_id": str(uuid4())}}
             ]
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert not [
             problem for problem in refused.value.details["problems"] if "connection" in problem
         ]
@@ -5038,10 +4615,8 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
         spec = _spec(
             capabilities=[{"id": "sandbox", "config": {"backend": "state", "runtime": "python"}}]
         )
-
         with pytest.raises(BadRequestError) as refused:
             await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
-
         assert any(
             "no runtime to choose" in problem for problem in refused.value.details["problems"]
         )
@@ -5056,7 +4631,6 @@ class TestWorkspaceConfigurationsRefusedAtPublish:
             capabilities=[{"id": "sandbox", "config": {"session_scope": "user"}}],
             model_profile_id=profile.id,
         )
-
         with patch(
             f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=profile)
         ):
@@ -5083,8 +4657,7 @@ class TestBrowserRefusedAtPublish:
     @staticmethod
     async def _problems(config: dict) -> list[str]:
         spec = _spec(
-            capabilities=[{"id": "browser_use", "config": config}],
-            model_profile_id=uuid.uuid4(),
+            capabilities=[{"id": "browser_use", "config": config}], model_profile_id=uuid.uuid4()
         )
         with (
             patch(
@@ -5121,8 +4694,6 @@ class TestBrowserRefusedAtPublish:
 
     @pytest.mark.anyio
     async def test_a_vetted_host_on_the_deployments_own_network_publishes(self):
-        # The topology the reference page describes, and the one the SSRF guard
-        # refused. Nothing else in this binding needs refusing, so it publishes.
         spec = _spec(
             capabilities=[{"id": "browser_use", "config": {"cdp_url": "http://browser:9222"}}],
             model_profile_id=uuid.uuid4(),
@@ -5176,8 +4747,7 @@ def _bound(capability_id: str, config: dict, **approval: object):
 async def _refusal(spec) -> list[str]:
     with (
         patch(
-            f"{REGISTRY_PATH}.credential_repo.get_profile",
-            new=AsyncMock(return_value=MagicMock()),
+            f"{REGISTRY_PATH}.credential_repo.get_profile", new=AsyncMock(return_value=MagicMock())
         ),
         pytest.raises(BadRequestError) as refused,
     ):
@@ -5258,7 +4828,7 @@ class TestASearchTheApprovalGateCouldNotHold:
         assert any(
             "requires approval for web_search" in problem
             and "method 'native'" in problem
-            and "Choose a method this deployment runs itself" in problem
+            and ("Choose a method this deployment runs itself" in problem)
             for problem in problems
         )
 
@@ -5284,7 +4854,6 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
     async def _publish(spec):
         service = AgentRegistryService(_db())
         agent = MagicMock(id=uuid.uuid4(), draft_spec=spec.model_dump(mode="json"))
-
         with (
             patch.object(service, "get", new=AsyncMock(return_value=agent)),
             patch.object(service, "validate_spec", new=AsyncMock()),
@@ -5300,7 +4869,6 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()) as audited,
         ):
             await service.publish(_ctx(), agent.id)
-
         return [call.kwargs["action"] for call in audited.await_args_list]
 
     @pytest.mark.anyio
@@ -5308,7 +4876,6 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
         actions = await self._publish(
             _spec(capabilities=[{"id": "sandbox", "config": {"session_scope": "agent"}}])
         )
-
         assert "agent.workspace_shared" in actions
 
     @pytest.mark.anyio
@@ -5317,13 +4884,11 @@ class TestASharedWorkspaceIsAnswerableAfterwards:
         actions = await self._publish(
             _spec(capabilities=[{"id": "sandbox", "config": {"session_scope": "conversation"}}])
         )
-
         assert "agent.workspace_shared" not in actions
 
     @pytest.mark.anyio
     async def test_an_agent_with_no_workspace_is_not(self):
         actions = await self._publish(_spec())
-
         assert "agent.workspace_shared" not in actions
 
 
@@ -5344,10 +4909,8 @@ class TestACapabilityAgentsMayNotBind:
             return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
         )
         spec = _spec(capabilities=[{"id": "clock"}, {"id": "channel_tools"}])
-
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(_ctx(), uuid.uuid4(), spec)
-
         saved = stored.call_args.kwargs["update_data"]["draft_spec"]
         assert [binding["id"] for binding in saved["capabilities"]] == ["clock"]
 
@@ -5359,12 +4922,10 @@ class TestACapabilityAgentsMayNotBind:
         service.get = AsyncMock(
             return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
         )
-
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(
                 _ctx(), uuid.uuid4(), _spec(capabilities=[{"id": "channel_tools"}])
             )
-
         assert stored.call_args.kwargs["update_data"]["draft_spec"]["capabilities"] == []
 
     @pytest.mark.anyio
@@ -5375,10 +4936,8 @@ class TestACapabilityAgentsMayNotBind:
             return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
         )
         spec = _spec(capabilities=[{"id": "clock"}])
-
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(_ctx(), uuid.uuid4(), spec)
-
         saved = stored.call_args.kwargs["update_data"]["draft_spec"]
         assert [binding["id"] for binding in saved["capabilities"]] == ["clock"]
 
@@ -5386,14 +4945,12 @@ class TestACapabilityAgentsMayNotBind:
     async def test_the_same_holds_for_a_spec_arriving_as_a_new_agent(self):
         """A YAML import is the other write, and it reaches `create`."""
         service = AgentRegistryService(_db())
-
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get_by_slug", new=AsyncMock(return_value=None)),
             patch(f"{REGISTRY_PATH}.agent_repo.create", new=AsyncMock()) as created,
             patch(f"{REGISTRY_PATH}.record_audit", new=AsyncMock()),
         ):
             await service.create(_ctx(), _spec(capabilities=[{"id": "channel_tools"}]))
-
         assert created.call_args.kwargs["draft_spec"]["capabilities"] == []
 
     @pytest.mark.anyio
@@ -5404,12 +4961,10 @@ class TestACapabilityAgentsMayNotBind:
         service.get = AsyncMock(
             return_value=MagicMock(kind="agent", draft_spec=_spec().model_dump(mode="json"))
         )
-
         with patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as stored:
             await service.save_draft(
                 _ctx(), uuid.uuid4(), _spec(capabilities=[{"id": "no_such_capability"}])
             )
-
         saved = stored.call_args.kwargs["update_data"]["draft_spec"]
         assert [binding["id"] for binding in saved["capabilities"]] == ["no_such_capability"]
 
@@ -5437,17 +4992,16 @@ class TestAgentTemplates:
         """A slug match, because a slug is what an install would collide on."""
         industry = MagicMock()
         industry.id = "healthcare"
-        first, second = MagicMock(), MagicMock()
-        first.key, first.name, first.description = "healthcare/a", "Procedure Assistant", "d"
-        first.capabilities, first.skills, first.mcp, first.attach = ({"id": "clock"},), (), (), ()
+        first, second = (MagicMock(), MagicMock())
+        first.key, first.name, first.description = ("healthcare/a", "Procedure Assistant", "d")
+        first.capabilities, first.skills, first.mcp, first.attach = (({"id": "clock"},), (), (), ())
         first.budget_usd = None
         first.avatar.read_bytes.return_value = b"art"
-        second.key, second.name, second.description = "healthcare/b", "Front Desk", "d"
-        second.capabilities, second.skills, second.mcp, second.attach = (), (), (), ()
+        second.key, second.name, second.description = ("healthcare/b", "Front Desk", "d")
+        second.capabilities, second.skills, second.mcp, second.attach = ((), (), (), ())
         second.budget_usd = 40.0
         second.avatar = None
         industry.templates = [first, second]
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_slugs",
@@ -5456,12 +5010,10 @@ class TestAgentTemplates:
             patch(f"{REGISTRY_PATH}.agent_templates.catalog", return_value=[industry]),
         ):
             catalog = await AgentRegistryService(_db()).templates(_ctx())
-
         assert [(t.name, t.installed) for t in catalog.industries[0].templates] == [
             ("Procedure Assistant", True),
             ("Front Desk", False),
         ]
-
         installed, available = catalog.industries[0].templates
         assert installed.slug == "procedure-assistant"
         assert installed.avatar_url == "data:image/png;base64,YXJ0"
@@ -5477,20 +5029,18 @@ class TestAgentTemplates:
         rather than hiding them.
         """
         template = MagicMock()
-        template.key, template.name = "healthcare/procedure-assistant", "Procedure Assistant"
-        template.description, template.instructions = "Answers from your SOPs.", "You answer..."
+        template.key, template.name = ("healthcare/procedure-assistant", "Procedure Assistant")
+        template.description, template.instructions = ("Answers from your SOPs.", "You answer...")
         template.capabilities = ({"id": "knowledge"}, {"id": "clock"})
         template.skills = ("healthcare/clinical-procedure-lookup",)
-        template.mcp, template.attach, template.budget_usd = ("github",), ("collection",), 50.0
-        template.starters, template.avatar = (), None
-
+        template.mcp, template.attach, template.budget_usd = (("github",), ("collection",), 50.0)
+        template.starters, template.avatar = ((), None)
         entry = MagicMock()
         entry.name = "Clinical procedure lookup"
         row = MagicMock()
-        row.id, row.name = uuid4(), "Clinical procedure lookup"
+        row.id, row.name = (uuid4(), "Clinical procedure lookup")
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "procedure-assistant", template.name
-
+        created.id, created.slug, created.name = (uuid4(), "procedure-assistant", template.name)
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(f"{REGISTRY_PATH}.skill_library.gallery_get", return_value=entry),
@@ -5508,7 +5058,6 @@ class TestAgentTemplates:
             result = await AgentRegistryService(_db()).install_template(
                 _ctx(), "healthcare/procedure-assistant"
             )
-
         spec = create.await_args.args[1]
         assert spec.model_profile_id is None
         assert spec.skill_ids == [row.id]
@@ -5517,35 +5066,28 @@ class TestAgentTemplates:
         assert result.attach == ["collection"]
         assert result.suggested_mcp == ["github"]
         assert result.skills_installed == ["Clinical procedure lookup"]
-        # The skills it expects are installed before the agent that binds them.
         skills.return_value.install_gallery.assert_awaited_once()
-        # Visible to the organization: installed private, every template agent
-        # had to be found and re-shared by hand before a colleague could see it.
         assert create.await_args.kwargs["visibility"] is Visibility.ORG
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
         ("can_provide", "config"),
-        [
-            (True, {"backend": "service", "include_execute": True}),
-            (False, {"backend": "state"}),
-        ],
+        [(True, {"backend": "service", "include_execute": True}), (False, {"backend": "state"})],
     )
     async def test_a_template_s_workspace_is_one_the_organization_can_publish(
         self, can_provide, config
     ):
         template = MagicMock()
-        template.key, template.name = "general/coder", "Coder"
-        template.description, template.instructions = "Writes code.", "You write..."
+        template.key, template.name = ("general/coder", "Coder")
+        template.description, template.instructions = ("Writes code.", "You write...")
         template.capabilities = (
             {"id": "sandbox", "config": {"backend": "service", "include_execute": True}},
         )
-        template.skills, template.mcp, template.attach, template.budget_usd = (), (), (), None
+        template.skills, template.mcp, template.attach, template.budget_usd = ((), (), (), None)
         template.avatar = None
         created = MagicMock()
-        created.id, created.slug, created.name = uuid4(), "coder", template.name
+        created.id, created.slug, created.name = (uuid4(), "coder", template.name)
         org = _ctx()
-
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(
@@ -5557,7 +5099,6 @@ class TestAgentTemplates:
             ) as create,
         ):
             await AgentRegistryService(_db()).install_template(org, "general/coder")
-
         asked.assert_awaited_once_with(org.organization_id)
         assert create.await_args.args[1].capabilities[0].config == config
 
@@ -5570,18 +5111,16 @@ class TestAgentTemplates:
         pages without the skill written to style them.
         """
         template = MagicMock()
-        template.key, template.name = "general/agenticos", "AgenticOS"
-        template.description, template.instructions = "d", "You work..."
+        template.key, template.name = ("general/agenticos", "AgenticOS")
+        template.description, template.instructions = ("d", "You work...")
         template.capabilities = ({"id": "artifacts"},)
         template.skills = ("artifact-pages",)
-        template.mcp, template.attach, template.budget_usd = (), (), None
-        template.starters, template.avatar = (), None
-
+        template.mcp, template.attach, template.budget_usd = ((), (), None)
+        template.starters, template.avatar = ((), None)
         row = MagicMock()
-        row.id, row.name = uuid4(), "artifact-pages"
+        row.id, row.name = (uuid4(), "artifact-pages")
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "agenticos", template.name
-
+        created.id, created.slug, created.name = (uuid4(), "agenticos", template.name)
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(f"{REGISTRY_PATH}.SkillService") as skills,
@@ -5598,7 +5137,6 @@ class TestAgentTemplates:
         ):
             skills.return_value.trusted_template_copy = AsyncMock(return_value=True)
             result = await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
-
         skills.return_value.install_gallery.assert_not_called()
         assert by_name.await_args.args[1] == "artifact-pages"
         assert create.await_args.args[1].skill_ids == [row.id]
@@ -5610,17 +5148,16 @@ class TestAgentTemplates:
         """A bundled copy its owner made private would otherwise be bound, reported
         as installed, and refused at publish as a skill that does not exist."""
         template = MagicMock()
-        template.key, template.name = "general/agenticos", "AgenticOS"
-        template.description, template.instructions = "d", "You work..."
+        template.key, template.name = ("general/agenticos", "AgenticOS")
+        template.description, template.instructions = ("d", "You work...")
         template.capabilities = ({"id": "artifacts"},)
         template.skills = ("artifact-pages",)
-        template.mcp, template.attach, template.budget_usd = (), (), None
-        template.starters, template.avatar = (), None
+        template.mcp, template.attach, template.budget_usd = ((), (), None)
+        template.starters, template.avatar = ((), None)
         row = MagicMock()
-        row.id, row.name = uuid4(), "artifact-pages"
+        row.id, row.name = (uuid4(), "artifact-pages")
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "agenticos", template.name
-
+        created.id, created.slug, created.name = (uuid4(), "agenticos", template.name)
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(f"{REGISTRY_PATH}.SkillService"),
@@ -5634,7 +5171,6 @@ class TestAgentTemplates:
             ) as create,
         ):
             result = await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
-
         from app.services.authz import Action
 
         assert access.await_args.args[1] is Action.SKILLS_VIEW
@@ -5647,14 +5183,13 @@ class TestAgentTemplates:
         avatar = tmp_path / "avatar.png"
         avatar.write_bytes(b"\x89PNG mark")
         template = MagicMock()
-        template.key, template.name = "general/agenticos", "AgenticOS"
-        template.description, template.instructions = "d", "You work..."
-        template.capabilities, template.skills = (), ()
-        template.mcp, template.attach, template.budget_usd = (), (), None
-        template.starters, template.avatar = ("What can you do?",), avatar
+        template.key, template.name = ("general/agenticos", "AgenticOS")
+        template.description, template.instructions = ("d", "You work...")
+        template.capabilities, template.skills = ((), ())
+        template.mcp, template.attach, template.budget_usd = ((), (), None)
+        template.starters, template.avatar = (("What can you do?",), avatar)
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "agenticos", template.name
-
+        created.id, created.slug, created.name = (uuid4(), "agenticos", template.name)
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch.object(
@@ -5665,7 +5200,6 @@ class TestAgentTemplates:
             ) as set_avatar,
         ):
             await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
-
         assert create.await_args.args[1].starters == ["What can you do?"]
         assert set_avatar.await_args.args[1] == created.id
         assert set_avatar.await_args.kwargs == {
@@ -5678,14 +5212,13 @@ class TestAgentTemplates:
         """A renamed deployment's general assistant is not introduced as the product."""
         branding.return_value = MagicMock(app_name="Acme AI")
         template = MagicMock()
-        template.key, template.name = "general/agenticos", "AgenticOS"
-        template.description, template.instructions = "d", "You work..."
-        template.capabilities, template.skills = (), ()
-        template.mcp, template.attach, template.budget_usd = (), (), None
-        template.starters, template.avatar = (), None
+        template.key, template.name = ("general/agenticos", "AgenticOS")
+        template.description, template.instructions = ("d", "You work...")
+        template.capabilities, template.skills = ((), ())
+        template.mcp, template.attach, template.budget_usd = ((), (), None)
+        template.starters, template.avatar = ((), None)
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "agenticos", "Acme AI"
-
+        created.id, created.slug, created.name = (uuid4(), "agenticos", "Acme AI")
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch.object(
@@ -5693,24 +5226,20 @@ class TestAgentTemplates:
             ) as create,
         ):
             await AgentRegistryService(_db()).install_template(_ctx(), "general/agenticos")
-
         assert create.await_args.args[1].name == "Acme AI"
-        # The handle stays the template's own: proactive work, the nightly sweep and
-        # bootstrap find the starter by `@agenticos`, whatever the deployment is called.
         assert create.await_args.kwargs["slug"] == "agenticos"
 
     @pytest.mark.anyio
     async def test_another_template_keeps_its_own_name_on_a_renamed_deployment(self, branding):
         branding.return_value = MagicMock(app_name="Acme AI")
         template = MagicMock()
-        template.key, template.name = "general/coder", "Coder"
-        template.description, template.instructions = "d", "You code..."
-        template.capabilities, template.skills = (), ()
-        template.mcp, template.attach, template.budget_usd = (), (), None
-        template.starters, template.avatar = (), None
+        template.key, template.name = ("general/coder", "Coder")
+        template.description, template.instructions = ("d", "You code...")
+        template.capabilities, template.skills = ((), ())
+        template.mcp, template.attach, template.budget_usd = ((), (), None)
+        template.starters, template.avatar = ((), None)
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "coder", "Coder"
-
+        created.id, created.slug, created.name = (uuid4(), "coder", "Coder")
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch.object(
@@ -5718,7 +5247,6 @@ class TestAgentTemplates:
             ) as create,
         ):
             await AgentRegistryService(_db()).install_template(_ctx(), "general/coder")
-
         assert create.await_args.args[1].name == "Coder"
         branding.assert_not_awaited()
 
@@ -5731,11 +5259,10 @@ class TestAgentTemplates:
         industry = MagicMock()
         industry.id = "general"
         starter = MagicMock()
-        starter.key, starter.name, starter.description = "general/agenticos", "AgenticOS", "d"
-        starter.capabilities, starter.skills, starter.mcp, starter.attach = (), (), (), ()
-        starter.budget_usd, starter.avatar = None, None
+        starter.key, starter.name, starter.description = ("general/agenticos", "AgenticOS", "d")
+        starter.capabilities, starter.skills, starter.mcp, starter.attach = ((), (), (), ())
+        starter.budget_usd, starter.avatar = (None, None)
         industry.templates = [starter]
-
         with (
             patch(
                 f"{REGISTRY_PATH}.agent_repo.list_slugs", new=AsyncMock(return_value={"agenticos"})
@@ -5743,7 +5270,6 @@ class TestAgentTemplates:
             patch(f"{REGISTRY_PATH}.agent_templates.catalog", return_value=[industry]),
         ):
             catalog = await AgentRegistryService(_db()).templates(_ctx())
-
         listed = catalog.industries[0].templates[0]
         assert (listed.name, listed.slug, listed.installed) == ("Acme AI", "agenticos", True)
 
@@ -5751,15 +5277,14 @@ class TestAgentTemplates:
     async def test_a_template_with_no_skills_installs_nothing(self):
         """No gallery call at all, rather than one with an empty list."""
         template = MagicMock()
-        template.key, template.name = "software/release-writer", "Release Notes Writer"
-        template.description, template.instructions = "d", "You write..."
+        template.key, template.name = ("software/release-writer", "Release Notes Writer")
+        template.description, template.instructions = ("d", "You write...")
         template.capabilities = ()
-        template.skills, template.mcp, template.attach = (), (), ()
+        template.skills, template.mcp, template.attach = ((), (), ())
         template.budget_usd = None
-        template.starters, template.avatar = (), None
+        template.starters, template.avatar = ((), None)
         created = MagicMock(draft_spec=_spec().model_dump(mode="json"))
-        created.id, created.slug, created.name = uuid4(), "release-notes-writer", template.name
-
+        created.id, created.slug, created.name = (uuid4(), "release-notes-writer", template.name)
         with (
             patch(f"{REGISTRY_PATH}.agent_templates.get", return_value=template),
             patch(f"{REGISTRY_PATH}.SkillService") as skills,
@@ -5770,7 +5295,6 @@ class TestAgentTemplates:
             result = await AgentRegistryService(_db()).install_template(
                 _ctx(), "software/release-writer"
             )
-
         skills.return_value.install_gallery.assert_not_called()
         assert create.await_args.args[1].budget is None
         assert result.skills_installed == []
@@ -5816,7 +5340,6 @@ class TestTheShippedTemplatesOnDisk:
             (skill_library.GALLERY_ROOT.parent / "mcp_servers.json").read_text(encoding="utf-8")
         )
         catalog_keys = {entry.get("key") or entry.get("id") for entry in servers}
-
         for industry in agent_templates.catalog():
             for template in industry.templates:
                 assert not set(template.skills) - gallery, f"{template.key} names a missing skill"
@@ -5868,8 +5391,6 @@ class TestTheShippedTemplatesOnDisk:
                         f"{REGISTRY_PATH}.credential_repo.get_profile",
                         new=AsyncMock(return_value=MagicMock()),
                     ),
-                    # A deployment running both services a template can ask for:
-                    # its sandbox and its browser.
                     patch(
                         f"{REGISTRY_PATH}.SandboxConnectionService.ensure_local_connection",
                         new=AsyncMock(return_value=MagicMock(secret_id=uuid.uuid4())),
@@ -5945,7 +5466,6 @@ class TestOneToolPrefixPerBinding:
     @pytest.mark.anyio
     async def test_a_trailing_hyphen_does_not_hide_a_collision(self):
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             [
                 OrgMcpServerRef(connection_id=connection_id),
@@ -5953,35 +5473,29 @@ class TestOneToolPrefixPerBinding:
             ],
             connections={connection_id: self._connection("notion-")},
         )
-
         assert len(problems) == 1 and "'notion'" in problems[0]
 
     @pytest.mark.anyio
     async def test_the_same_connection_bound_twice_is_refused(self):
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             [OrgMcpServerRef(connection_id=connection_id)] * 2,
             connections={connection_id: self._connection("linear")},
         )
-
         assert len(problems) == 1 and "'linear'" in problems[0]
 
     @pytest.mark.anyio
     async def test_two_organization_connections_reducing_to_one_prefix_are_refused(self):
-        first, second = uuid.uuid4(), uuid.uuid4()
-
+        first, second = (uuid.uuid4(), uuid.uuid4())
         problems = await self._problems(
             [OrgMcpServerRef(connection_id=first), OrgMcpServerRef(connection_id=second)],
             connections={first: self._connection("gh"), second: self._connection("gh-")},
         )
-
         assert len(problems) == 1 and "'gh'" in problems[0]
 
     @pytest.mark.anyio
     async def test_distinct_prefixes_publish(self):
         connection_id = uuid.uuid4()
-
         assert (
             await self._problems(
                 [
@@ -6045,55 +5559,44 @@ class TestOneNamePerTool:
         """`request` and `capability` make `request_capability`, which the setup
         briefing gives nearly every agent - the reproduction in #2890."""
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             mcp_servers=[OrgMcpServerRef(connection_id=connection_id)],
             connections={connection_id: _listing_connection("request", "capability")},
         )
-
         assert problems == [
-            "The connection 'request' presents its tool 'capability' as 'request_capability', "
-            "the name of a tool this platform already gives this agent. Two tools of one name "
-            "abort the turn, so the server would be left out of every run - rename the "
-            "connection, or narrow its tools."
+            "The connection 'request' presents its tool 'capability' as 'request_capability', the name of a tool this platform already gives this agent. Two tools of one name abort the turn, so the server would be left out of every run - rename the connection, or narrow its tools."
         ]
 
     @pytest.mark.anyio
     async def test_a_tool_that_would_take_a_capability_s_name_is_refused(self):
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             mcp_servers=[OrgMcpServerRef(connection_id=connection_id)],
             connections={connection_id: _listing_connection("create", "chart", "dashboard")},
             capabilities=[CapabilityBindingSpec(id="charts")],
         )
-
         assert len(problems) == 1
         assert "as 'create_chart', the name of a tool the charts capability" in problems[0]
 
     @pytest.mark.anyio
     async def test_a_binding_narrowed_off_the_clash_publishes(self):
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             mcp_servers=[OrgMcpServerRef(connection_id=connection_id, allowed_tools=["dashboard"])],
             connections={connection_id: _listing_connection("create", "chart", "dashboard")},
             capabilities=[CapabilityBindingSpec(id="charts")],
         )
-
         assert problems == []
 
     @pytest.mark.anyio
     async def test_a_connection_nothing_has_reached_has_no_names_to_refuse(self):
         """Its names are unknown here, and the run decides on what it lists."""
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             mcp_servers=[OrgMcpServerRef(connection_id=connection_id)],
             connections={connection_id: _listing_connection("create")},
             capabilities=[CapabilityBindingSpec(id="charts")],
         )
-
         assert problems == []
 
     @pytest.mark.anyio
@@ -6101,12 +5604,10 @@ class TestOneNamePerTool:
         """The prefix check refuses the second binding already; each of its tools
         refused twice over would only bury that."""
         connection_id = uuid.uuid4()
-
         problems = await self._problems(
             mcp_servers=[OrgMcpServerRef(connection_id=connection_id)] * 2,
             connections={connection_id: _listing_connection("request", "capability")},
         )
-
         assert len(problems) == 2
         assert sum("'request_capability'" in problem for problem in problems) == 1
 
@@ -6120,10 +5621,8 @@ class TestOneNamePerTool:
                 CapabilityBindingSpec(id="web_fetch"),
             ]
         )
-
         assert problems == [
-            "Capability 'charts' renames a tool to web_fetch, which capability 'web_fetch' "
-            "also offers - two tools of that name abort the turn"
+            "Capability 'charts' renames a tool to web_fetch, which capability 'web_fetch' also offers - two tools of that name abort the turn"
         ]
 
     @pytest.mark.anyio
@@ -6136,7 +5635,6 @@ class TestOneNamePerTool:
                 CapabilityBindingSpec(id="web_fetch", enabled=False),
             ]
         )
-
         assert problems == []
 
     @pytest.mark.anyio
@@ -6150,10 +5648,8 @@ class TestOneNamePerTool:
                 )
             ]
         )
-
         assert problems == [
-            "Capability 'charts' renames a tool to get_channel_info, which capability "
-            "'channel_tools' also offers - two tools of that name abort the turn"
+            "Capability 'charts' renames a tool to get_channel_info, which capability 'channel_tools' also offers - two tools of that name abort the turn"
         ]
 
     @pytest.mark.anyio
@@ -6167,10 +5663,8 @@ class TestOneNamePerTool:
                 )
             ]
         )
-
         assert problems == [
-            "Capability 'charts' renames a tool to final_result, which the framework "
-            "provides itself - two tools of that name abort the turn"
+            "Capability 'charts' renames a tool to final_result, which the framework provides itself - two tools of that name abort the turn"
         ]
 
     @pytest.mark.anyio
@@ -6183,10 +5677,8 @@ class TestOneNamePerTool:
                 )
             ]
         )
-
         assert problems == [
-            "Capability 'charts' renames a tool to request_capability, which the framework "
-            "provides itself - two tools of that name abort the turn"
+            "Capability 'charts' renames a tool to request_capability, which the framework provides itself - two tools of that name abort the turn"
         ]
 
 
@@ -6218,8 +5710,17 @@ class TestTheAssistantIsSettings:
     async def test_a_builder_may_run_it_but_not_change_it(self, monkeypatch: pytest.MonkeyPatch):
         agent = MagicMock(id=uuid.uuid4(), kind="agent", workflow_id=None)
         service = self._service(monkeypatch, agent)
-        builder = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="builder")
-
+        builder = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="builder",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         assert await service.get(builder, agent.id, perm=Perm.AGENTS_RUN) is agent
         with pytest.raises(AuthorizationError):
             await service.get(builder, agent.id, perm=Perm.AGENTS_EDIT)
@@ -6230,8 +5731,17 @@ class TestTheAssistantIsSettings:
     async def test_an_owner_changes_it_but_cannot_archive_it(self, monkeypatch: pytest.MonkeyPatch):
         agent = MagicMock(id=uuid.uuid4(), kind="agent", workflow_id=None)
         service = self._service(monkeypatch, agent)
-        owner = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
-
+        owner = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            active_member_role="owner",
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         assert await service.get(owner, agent.id, perm=Perm.AGENTS_EDIT) is agent
         with pytest.raises(BadRequestError, match="Switch the AI Architect off"):
             await service.archive(owner, agent.id)
@@ -6259,10 +5769,8 @@ class TestUndoingADraft:
         )
         delete = AsyncMock()
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.delete", delete)
-
         with pytest.raises(BadRequestError, match="never-published draft"):
             await AgentRegistryService(db).delete(ctx, agent.id, draft_only=True)
-
         assert lookup.await_args.kwargs["for_update"] is True
         assert lookup.await_count == 2
         delete.assert_not_awaited()
@@ -6289,7 +5797,6 @@ class TestUndoingADraft:
         monkeypatch.setattr(f"{REGISTRY_PATH}.record_audit", AsyncMock())
         delete = AsyncMock()
         monkeypatch.setattr(f"{REGISTRY_PATH}.agent_repo.delete", delete)
-
         monkeypatch.setattr(
             "app.repositories.task.has_agent_execution", AsyncMock(return_value=False)
         )
@@ -6304,7 +5811,6 @@ class TestUndoingADraft:
         purge_sessions.assert_awaited_once_with(
             organization_id=ctx.organization_id, agent_id=agent.id
         )
-
         purge.assert_awaited_once_with("agent", agent.id, organization_id=ctx.organization_id)
         delete.assert_awaited_once_with(db, agent)
 
@@ -6330,7 +5836,7 @@ class TestSwitchingOnACapabilityFromTheChat:
                 new=AsyncMock(side_effect=lambda *a, **k: SimpleNamespace(allowed=may_publish)),
             ),
         )
-        return service, patches
+        return (service, patches)
 
     @pytest.mark.anyio
     async def test_a_published_agent_with_no_unpublished_edits_answers_with_it_at_once(self):
@@ -6338,13 +5844,10 @@ class TestSwitchingOnACapabilityFromTheChat:
         draft = _spec().model_dump(mode="json")
         agent = _agent(ctx, draft_spec=draft, current_version_id=uuid.uuid4())
         service, (version_p, access_p) = self._service(agent, published_spec=draft)
-
         with version_p, access_p:
             answer = await service.enable_capability(ctx, agent.id, "web_research")
-
         assert answer.published is True
         saved = service.save_draft.await_args.args[2]
-        # Bound as the starter binds it, config and all.
         recommended = agent_templates.starter_capabilities(container_workspace=False)[
             "web_research"
         ]
@@ -6364,10 +5867,8 @@ class TestSwitchingOnACapabilityFromTheChat:
         service, (version_p, access_p) = self._service(
             agent, published_spec=_spec().model_dump(mode="json")
         )
-
         with version_p, access_p:
             answer = await service.enable_capability(ctx, agent.id, "web_research")
-
         assert answer.published is False
         service.save_draft.assert_awaited_once()
         service.publish.assert_not_awaited()
@@ -6387,10 +5888,8 @@ class TestSwitchingOnACapabilityFromTheChat:
             published_spec=None if case == "version_gone" else draft,
             may_publish=case != "may_not_publish",
         )
-
         with version_p, access_p:
             answer = await service.enable_capability(ctx, agent.id, "web_research")
-
         assert answer.published is False
         service.publish.assert_not_awaited()
 
@@ -6406,10 +5905,8 @@ class TestSwitchingOnACapabilityFromTheChat:
         ).model_dump(mode="json")
         agent = _agent(ctx, draft_spec=draft)
         service, (version_p, access_p) = self._service(agent)
-
         with version_p, access_p:
             await service.enable_capability(ctx, agent.id, "web_fetch")
-
         saved = service.save_draft.await_args.args[2]
         assert [binding.id for binding in saved.capabilities] == ["clock", "web_fetch", "charts"]
         assert saved.capabilities[1].enabled is True
@@ -6420,10 +5917,8 @@ class TestSwitchingOnACapabilityFromTheChat:
         ctx = _ctx()
         agent = _agent(ctx)
         service, (version_p, access_p) = self._service(agent)
-
         with version_p, access_p:
             await service.enable_capability(ctx, agent.id, "code_execution")
-
         saved = service.save_draft.await_args.args[2]
         assert saved.capabilities == [CapabilityBindingSpec(id="code_execution")]
 
@@ -6431,10 +5926,8 @@ class TestSwitchingOnACapabilityFromTheChat:
     async def test_a_capability_no_agent_may_bind_is_refused_before_anything_is_written(self):
         ctx = _ctx()
         service, (version_p, access_p) = self._service(_agent(ctx))
-
         with version_p, access_p, pytest.raises(BadRequestError):
             await service.enable_capability(ctx, uuid.uuid4(), "channel_tools")
-
         service.save_draft.assert_not_awaited()
 
     @pytest.mark.anyio
@@ -6442,10 +5935,8 @@ class TestSwitchingOnACapabilityFromTheChat:
         ctx = _ctx()
         service, (version_p, access_p) = self._service(_agent(ctx))
         service.validate_spec = AsyncMock(side_effect=BadRequestError(message="needs a key"))
-
         with version_p, access_p, pytest.raises(BadRequestError):
             await service.enable_capability(ctx, uuid.uuid4(), "web_research")
-
         service.save_draft.assert_not_awaited()
 
 
@@ -6465,13 +5956,11 @@ class TestAskingTheOwnerForACapability:
         service = AgentRegistryService(_db())
         service.get = AsyncMock(return_value=agent)
         notices = MagicMock(capability_requested=AsyncMock())
-
         with (
             patch(f"{REGISTRY_PATH}.user_repo.get_by_id", new=AsyncMock(return_value=requester)),
             patch(f"{REGISTRY_PATH}.NotificationService", return_value=notices),
         ):
             await service.ask_for_capability(ctx, agent.id, "web_research", reason="the news")
-
         assert service.get.await_args.kwargs["perm"] is Perm.AGENTS_RUN
         kwargs = notices.capability_requested.await_args.kwargs
         assert kwargs["agent"] is agent
@@ -6485,14 +5974,22 @@ class TestAskingTheOwnerForACapability:
         ctx = _ctx(OrgRoleName.MEMBER)
         service = AgentRegistryService(_db())
         service.get = AsyncMock(return_value=_agent(_ctx()))
-
         with pytest.raises(BadRequestError):
             await service.ask_for_capability(ctx, uuid.uuid4(), "channel_tools", reason="r")
 
     @pytest.mark.anyio
     async def test_nobody_signed_in_has_nobody_to_name(self):
-        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role=OrgRoleName.MEMBER)
-
+        ctx = Principal(
+            user_id=None,
+            organization_id=uuid.uuid4(),
+            active_member_role=OrgRoleName.MEMBER,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+        )
         with pytest.raises(AuthorizationError):
             await AgentRegistryService(_db()).ask_for_capability(
                 ctx, uuid.uuid4(), "web_research", reason="r"
@@ -6541,7 +6038,6 @@ class TestCeiling:
     async def test_no_limit_is_no_ceiling_and_counts_nothing(self):
         with patch(f"{REGISTRY_PATH}.agent_repo.count_for_organization", new=AsyncMock()) as count:
             ceiling = await AgentRegistryService(_db()).ceiling(_ctx())
-
         assert (ceiling.limit, ceiling.held, ceiling.at_limit) == (None, None, False)
         count.assert_not_awaited()
 
@@ -6550,10 +6046,8 @@ class TestCeiling:
     async def test_a_caller_who_sees_every_agent_gets_the_count(self, role):
         ctx = _ctx(role)
         limits, counted = self._limited(5, 5)
-
         with limits, counted as count:
             ceiling = await AgentRegistryService(_db()).ceiling(ctx)
-
         assert (ceiling.limit, ceiling.held, ceiling.at_limit) == (5, 5, True)
         assert count.await_args.kwargs["organization_id"] == ctx.organization_id
 
@@ -6567,26 +6061,27 @@ class TestCeiling:
         create would give them.
         """
         limits, counted = self._limited(5, held)
-
         with limits, counted:
             ceiling = await AgentRegistryService(_db()).ceiling(_ctx(OrgRoleName.MEMBER))
-
         assert ceiling.model_dump() == {"limit": 5, "held": None, "at_limit": at_limit}
 
     @pytest.mark.anyio
     async def test_a_key_without_the_view_scope_gets_no_count(self):
         """The narrowed permissions decide, not the issuer's role alone."""
-        ctx = AuthContext(
+        ctx = Principal(
             user_id=uuid.uuid4(),
             organization_id=uuid.uuid4(),
-            role=OrgRoleName.OWNER,
+            active_member_role=OrgRoleName.OWNER,
             key_scopes=frozenset({Perm.AGENTS_EDIT}),
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
         )
         limits, counted = self._limited(5, 2)
-
         with limits, counted:
             ceiling = await AgentRegistryService(_db()).ceiling(ctx)
-
         assert (ceiling.held, ceiling.at_limit) == (None, False)
 
 
@@ -6609,7 +6104,6 @@ class TestAssistantRuntimeGuidance:
             new=AsyncMock(return_value=assistant),
         ):
             actual = await AgentRegistryService(_db()).with_assistant_guidance(agent, spec)
-
         assert spec.instructions == "Custom wording"
         if identity == "architect":
             assert actual.instructions.startswith("Custom wording\n\n")
@@ -6723,7 +6217,6 @@ def test_where_a_coding_agent_runs_decides_which_listing_field_names_it() -> Non
     local = PublishedCodingAgent(harness="codex", runs_on="this_computer", access="read_only")
     personal = PublishedCodingAgent(harness="codex", runs_on="personal_sandbox")
     shared = PublishedCodingAgent(runs_on="sandbox")
-
     assert _local_coding_agent(local) == LocalCodingAgent(harness="codex", access="read_only")
     assert _personal_coding_harness(local) is None
     assert _local_coding_agent(personal) is None
@@ -6832,7 +6325,7 @@ def organization_key_model_metadata(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_personal_model_publish_refuses_existing_noninteractive_surfaces(surface: str):
     from app.db.models.credential import ModelProfile
 
-    ctx, agent_id = _ctx(), uuid.uuid4()
+    ctx, agent_id = (_ctx(), uuid.uuid4())
     service = AgentRegistryService(_db())
     chosen = _spec(model_profile_id=uuid.uuid4(), model_credential_mode="personal")
     profile = ModelProfile(
@@ -6881,7 +6374,7 @@ async def test_personal_model_publish_refuses_existing_noninteractive_surfaces(s
 
 @pytest.mark.anyio
 async def test_promoting_a_personal_model_version_rechecks_surface_compatibility():
-    ctx, service = _ctx(), AgentRegistryService(_db())
+    ctx, service = (_ctx(), AgentRegistryService(_db()))
     chosen = _spec(model_credential_mode="personal")
     version = _version(uuid.uuid4(), spec=chosen)
     with (
@@ -6894,7 +6387,7 @@ async def test_promoting_a_personal_model_version_rechecks_surface_compatibility
 
 @pytest.mark.anyio
 async def test_a_personal_model_agent_cannot_be_enabled_as_an_a2a_service():
-    ctx, service = _ctx(), AgentRegistryService(_db())
+    ctx, service = (_ctx(), AgentRegistryService(_db()))
     row = _agent(ctx, draft_spec=_spec(model_credential_mode="personal").model_dump(mode="json"))
     with (
         patch.object(service, "get", AsyncMock(return_value=row)),
@@ -6905,7 +6398,7 @@ async def test_a_personal_model_agent_cannot_be_enabled_as_an_a2a_service():
 
 @pytest.mark.anyio
 async def test_a_personal_published_version_cannot_serve_a2a_after_editing_the_draft():
-    ctx, service = _ctx(), AgentRegistryService(_db())
+    ctx, service = (_ctx(), AgentRegistryService(_db()))
     row = _agent(ctx, draft_spec=_spec().model_dump(mode="json"), current_version_id=uuid.uuid4())
     version = _version(row.id, spec=_spec(model_credential_mode="personal"))
     with (
@@ -6922,11 +6415,10 @@ async def test_a_personal_published_version_cannot_serve_a2a_after_editing_the_d
 async def test_pins_allow_both_personal_and_organization_model_modes(personal: bool) -> None:
     from app.agents.spec import SubagentRef
 
-    ctx, service = _ctx(), AgentRegistryService(_db())
+    ctx, service = (_ctx(), AgentRegistryService(_db()))
     child = _agent(ctx, status=AgentStatus.PUBLISHED.value)
     version = _version(
-        child.id,
-        spec=_spec(model_credential_mode="personal" if personal else "organization"),
+        child.id, spec=_spec(model_credential_mode="personal" if personal else "organization")
     )
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get_many", AsyncMock(return_value={child.id: child})),
@@ -6947,7 +6439,7 @@ async def test_pins_allow_both_personal_and_organization_model_modes(personal: b
 @pytest.mark.anyio
 @pytest.mark.security
 async def test_a2a_cannot_be_enabled_when_the_selected_version_cannot_be_read() -> None:
-    ctx, service = _ctx(), AgentRegistryService(_db())
+    ctx, service = (_ctx(), AgentRegistryService(_db()))
     row = _agent(ctx, current_version_id=uuid.uuid4())
     with (
         patch.object(service, "get", AsyncMock(return_value=row)),

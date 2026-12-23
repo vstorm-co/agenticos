@@ -9,8 +9,10 @@ import pytest
 
 from app.agents.capabilities.sandbox import SandboxConfig
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.services import project_execution_readiness as module
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project_execution_readiness import ProjectExecutionReadinessService
 from app.services.sandbox_connection import SandboxConnectionService
 from tests.test_project_filesystem_sandbox_contract import resolved
@@ -20,7 +22,17 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 @pytest.fixture
 def readiness(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     project = SimpleNamespace(id=uuid4())
     agent = SimpleNamespace(id=uuid4())
     config = SandboxConfig(backend="service")

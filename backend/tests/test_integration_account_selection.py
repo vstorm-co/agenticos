@@ -18,9 +18,10 @@ from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities._integration_toolset import build_toolset
 from app.agents.deps import AgentDeps
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
 from app.schemas.routine_sources import RoutineSourcePolicy
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.integrations import (
     PRODUCTS,
     AccountSelection,
@@ -123,7 +124,17 @@ async def test_publication_rechecks_every_selected_account(monkeypatch: pytest.M
     rows = [account(id=first), account(id=second)]
     checks = AsyncMock(side_effect=rows)
     monkeypatch.setattr(service, "binding_account", checks)
-    ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     selection = AccountSelection(account="organization", connection_ids=[first, second])
     assert await service.binding_accounts(PRODUCTS["gmail"], selection, ctx) == rows
     assert [call.args[1].connection_id for call in checks.await_args_list] == [first, second]
@@ -140,7 +151,17 @@ async def test_personal_binding_review_includes_all_current_accounts(
     monkeypatch.setattr(service, "accounts", AsyncMock(return_value=rows))
     checks = AsyncMock(side_effect=rows)
     monkeypatch.setattr(service, "binding_account", checks)
-    ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await service.binding_accounts(PRODUCTS["gmail"], AccountSelection(), ctx) == rows
     assert [call.args[1].account_name for call in checks.await_args_list] == ["one", "two"]
     monkeypatch.setattr(service, "accounts", AsyncMock(return_value=[]))
@@ -154,7 +175,17 @@ async def test_account_metadata_requires_current_binding_authority(
     service = IntegrationService(AsyncMock())
     rows = [account(name="one"), account(name="two")]
     monkeypatch.setattr(service, "accounts", AsyncMock(return_value=rows))
-    ctx = AuthContext(organization_id=uuid4(), user_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     monkeypatch.setattr(authority, "run_author", AsyncMock(return_value=ctx))
     check = AsyncMock(side_effect=[None, AuthorizationError(message="not shared")])
     monkeypatch.setattr(authority, "authorize", check)

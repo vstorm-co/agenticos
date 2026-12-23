@@ -38,7 +38,7 @@ from sqlalchemy import delete, select, update
 from app.clients.redis import RedisClient
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.security import create_access_token, create_refresh_token, verify_token
 from app.db.models.agent import Agent
 from app.db.models.agent_workspace import AgentWorkspace
@@ -68,7 +68,7 @@ from app.schemas.token_pricing import TokenPricing
 from app.services import change_feed
 from app.services.access import AGENT
 from app.services.agent_presence import AgentPresenceService
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.dropbox_authorization import DropboxAuthorizationService
 from app.services.dropbox_oauth import DropboxOAuth
 from app.services.impersonation import ImpersonationService
@@ -109,7 +109,7 @@ MATRIX = authz_matrix.load("platform")
 SETUPS, case = authz_matrix.registry()
 
 
-async def _narrow_key(w: World, *scopes: Perm) -> tuple[str, AuthContext]:
+async def _narrow_key(w: World, *scopes: Perm) -> tuple[str, Principal]:
     """A key P-ADMIN issues for `scopes`: the raw key, and the context it authenticates as."""
     raw = await w.issue_key("P-ADMIN", list(scopes), name=NARROW)
     return raw, await w.authenticate_key(raw, as_principal=NARROW)
@@ -234,7 +234,7 @@ async def _notice(
 
 
 async def _inbox_holds(
-    w: World, ctx: AuthContext, target: Notification, *, control: Notification | None = None
+    w: World, ctx: Principal, target: Notification, *, control: Notification | None = None
 ) -> object:
     """Whether the caller's inbox lists `target`; a control row has to be there either way."""
     rows, _, _ = await NotificationCenterService(w.db).list_inbox(ctx, after=None, limit=50)
@@ -263,7 +263,7 @@ def _event(
     )
 
 
-async def _hears(w: World, ctx: AuthContext, event: ChangeEvent) -> Outcome:
+async def _hears(w: World, ctx: Principal, event: ChangeEvent) -> Outcome:
     async def heard() -> object:
         return event if await change_feed.visible(w.db, ctx, event) else FILTERED_OUT
 
@@ -454,7 +454,7 @@ async def _(w: World) -> Outcome:
     return await outcome(lambda: _as_heard(ctx, sent))
 
 
-async def _as_heard(ctx: AuthContext, sent: ChangeEvent) -> object:
+async def _as_heard(ctx: Principal, sent: ChangeEvent) -> object:
     return _heard_with_actor(change_feed.as_heard(ctx, sent), sent)
 
 
@@ -546,7 +546,7 @@ async def _(w: World) -> Outcome:
     return await _hears(w, ctx, _event(w, "channel", row_id=uuid.uuid4()))
 
 
-async def _skill_people(w: World, ctx: AuthContext) -> Outcome:
+async def _skill_people(w: World, ctx: Principal) -> Outcome:
     owner = w.users["P-OWNER"].id
 
     async def people() -> object:
@@ -567,7 +567,7 @@ async def _(w: World) -> Outcome:
     return await _skill_people(w, ctx)
 
 
-async def _shared_group_names(w: World, ctx: AuthContext, agent_id: UUID) -> Outcome:
+async def _shared_group_names(w: World, ctx: Principal, agent_id: UUID) -> Outcome:
     async def names() -> object:
         shared = await groups_sharing(w.db, ctx, resource_type=AGENT, resource_ids=[agent_id])
         return shared if shared[agent_id] else FILTERED_OUT
@@ -689,7 +689,7 @@ _FINISH = OnboardingScopeUpdate(completed=True)
 
 
 async def _finish_scope(
-    w: World, ctx: AuthContext, scope: Literal["organization", "deployment"]
+    w: World, ctx: Principal, scope: Literal["organization", "deployment"]
 ) -> Outcome:
     return await outcome(lambda: OnboardingService(w.db).update_scope(ctx, scope, _FINISH))
 
@@ -1085,7 +1085,7 @@ async def _started_dropbox_authorization(
 
 
 async def _complete_dropbox(
-    w: World, principal: str, ctx: AuthContext, *, browser_nonce: str = _BROWSER
+    w: World, principal: str, ctx: Principal, *, browser_nonce: str = _BROWSER
 ) -> Outcome:
     """Finish P-MEMBER's started authorization as `ctx`, with the undo it queues set aside.
 

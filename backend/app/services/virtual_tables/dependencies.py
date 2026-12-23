@@ -26,7 +26,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ class DependencyChecker(Protocol):
         organization_id: UUID,
         table_id: UUID,
         column_ids: frozenset[UUID] | None,
-        caller: AuthContext,
+        caller: Principal,
     ) -> list[Dependent]: ...
 
 
@@ -71,7 +71,7 @@ async def find_dependents(
     organization_id: UUID,
     table_id: UUID,
     column_ids: frozenset[UUID] | None,
-    caller: AuthContext,
+    caller: Principal,
 ) -> list[Dependent]:
     """Everything registered checkers say depends on what `caller` is about to remove."""
     found: list[Dependent] = []

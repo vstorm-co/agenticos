@@ -19,16 +19,27 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.organization import InvitationStatus, OrgRole
 from app.schemas.organization import InvitationCreate, InviteLinkCreate
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.invitation import InvitationService
 
 MODULE = "app.services.invitation"
 
 
-def _ctx(*, role: str = OrgRole.OWNER.value) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+def _ctx(*, role: str = OrgRole.OWNER.value) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -39,7 +50,7 @@ def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _member(role: str = OrgRole.OWNER.value):
     member = MagicMock()
-    member.role = role
+    member.active_member_role = role
     return member
 
 

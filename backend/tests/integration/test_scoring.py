@@ -30,7 +30,7 @@ from app.core.exceptions import (
     NotFoundError,
     NothingToScoreError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, SecretKind, seal_secret
 from app.core.vault import VaultScope
 from app.db.models.agent import Agent, AgentStatus
@@ -83,6 +83,7 @@ from app.schemas.scoring import (
     TrajectoryScorer,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.dataset import DatasetService
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import STARTING_CRITERION, ScoringService
@@ -101,7 +102,7 @@ RUBRIC = [
 class Tenant:
     organization: Organization
     owner: User
-    ctx: AuthContext
+    ctx: Principal
 
 
 # A judge answering in prose until its run's output retries are spent: one unreadable grade.
@@ -179,11 +180,21 @@ async def _tenant(db) -> Tenant:
         )
     )
     await db.flush()
-    ctx = AuthContext(user_id=owner.id, organization_id=organization.id, role=OrgRoleName.OWNER)
+    ctx = Principal(
+        user_id=owner.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     return Tenant(organization=organization, owner=owner, ctx=ctx)
 
 
-async def _join(db, tenant: Tenant, role: OrgRoleName) -> AuthContext:
+async def _join(db, tenant: Tenant, role: OrgRoleName) -> Principal:
     user = await _user(db)
     db.add(
         OrganizationMember(
@@ -194,7 +205,17 @@ async def _join(db, tenant: Tenant, role: OrgRoleName) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(user_id=user.id, organization_id=tenant.organization.id, role=role)
+    return Principal(
+        user_id=user.id,
+        organization_id=tenant.organization.id,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 async def _model(db, tenant: Tenant) -> ModelProfile:
@@ -370,7 +391,7 @@ async def _decidable(db, tenant: Tenant):
     return dataset, await _score_for_an_eval(db, tenant, dataset, case, run, eval_run_id)
 
 
-async def _editor(db, tenant: Tenant, role: OrgRoleName, dataset_id: uuid.UUID) -> AuthContext:
+async def _editor(db, tenant: Tenant, role: OrgRoleName, dataset_id: uuid.UUID) -> Principal:
     """A member of `role` handed an edit grant on the dataset, so the grant is never the refusal."""
     member = await _join(db, tenant, role)
     db.add(

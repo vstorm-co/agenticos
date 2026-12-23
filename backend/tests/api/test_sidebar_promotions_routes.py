@@ -9,12 +9,12 @@ from fastapi import Request
 from httpx import AsyncClient
 
 from app.api import deps
-from app.core.permissions import AuthContext
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.main import app
 from app.schemas.console_experience import SidebarPromotionsRead
 from app.services.api_key import KeyCaller
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -64,8 +64,16 @@ async def test_promotions_refuse_delegated_keys_even_for_no_org_app_admin(
     caller = KeyCaller(
         user=actor,
         organization=org,
-        context=AuthContext(
-            user_id=actor.id, organization_id=org.id, role="owner", is_app_admin=True
+        context=Principal(
+            user_id=actor.id,
+            organization_id=org.id,
+            active_member_role="owner",
+            account_is_app_admin=True,
+            credential=Credential.SESSION,
+            execution=Execution.REQUEST,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         ),
         api_key_id=uuid4(),
         prefix="test",

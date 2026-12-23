@@ -1,5 +1,4 @@
 """What reading a run's transcript decides, at the service layer.
-
 Authorization for a run is the organization's, not the starter's: a colleague
 holding `runs:view` reads a run somebody else began. The refusals are what carry
 that promise, and their order is the point of the whole issue. Existence is
@@ -17,20 +16,31 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import Agent
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.run_manifest import RunManifest
 from app.services import agent_runner
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = pytest.mark.anyio
-
 _ORG = uuid4()
 
 
-def _ctx(*, role: str, user_id: UUID | None = None) -> AuthContext:
-    return AuthContext(user_id=user_id or uuid4(), organization_id=_ORG, role=role)
+def _ctx(*, role: str, user_id: UUID | None = None) -> Principal:
+    return Principal(
+        user_id=user_id or uuid4(),
+        organization_id=_ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _run(*, conversation_id: UUID | None = None, owner_id: UUID | None = None) -> MagicMock:
@@ -50,15 +60,11 @@ async def test_a_colleague_holding_runs_view_reads_a_run_they_did_not_start(
     monkeypatch.setattr(
         agent_runner.conversation_repo, "count_messages_by_run", AsyncMock(return_value=1)
     )
-
     got_run, messages, total = await AgentRunnerService(mock_db_session).get_run_transcript(
         _ctx(role=OrgRoleName.OPERATOR.value, user_id=colleague), run.id
     )
-
     assert run.user_id != colleague
     assert (got_run, messages, total) == (run, [message], 1)
-    # Fetched scoped to the caller's organization - which is what makes a foreign
-    # run read as absent rather than forbidden.
     assert agent_runner.agent_run_repo.get_run.await_args.kwargs["organization_id"] == _ORG
 
 
@@ -77,11 +83,9 @@ async def test_the_conversation_scope_reads_the_whole_thread_the_run_sits_in(
         AsyncMock(return_value=thread),
     )
     monkeypatch.setattr(agent_runner.conversation_repo, "count_messages", AsyncMock(return_value=3))
-
     _, messages, total = await AgentRunnerService(mock_db_session).get_run_transcript(
         _ctx(role=OrgRoleName.OPERATOR.value), run.id, whole_conversation=True
     )
-
     assert (messages, total) == (thread, 3)
     call = agent_runner.conversation_repo.get_messages_by_conversation.await_args
     assert call.args[1] == run.conversation_id
@@ -96,12 +100,10 @@ async def test_a_missing_or_foreign_run_is_a_not_found_naming_only_the_id(
     existence."""
     run_id = uuid4()
     monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=None))
-
     with pytest.raises(NotFoundError) as caught:
         await AgentRunnerService(mock_db_session).get_run_transcript(
             _ctx(role=OrgRoleName.OPERATOR.value), run_id
         )
-
     assert caught.value.message == "Run not found"
     assert caught.value.details == {"run_id": str(run_id)}
 
@@ -114,7 +116,6 @@ async def test_an_absent_run_is_not_found_before_the_permission_is_read(
     gets the same 404 as anyone else, not a 403 - the existence check runs first,
     so the permission never gets to confirm the id."""
     monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=None))
-
     with pytest.raises(NotFoundError):
         await AgentRunnerService(mock_db_session).get_run_transcript(
             _ctx(role=OrgRoleName.VIEWER.value), uuid4()
@@ -128,12 +129,10 @@ async def test_a_caller_without_runs_view_is_refused_once_the_run_is_theirs(
     monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
     fetch = AsyncMock()
     monkeypatch.setattr(agent_runner.conversation_repo, "get_messages_by_run", fetch)
-
     with pytest.raises(AuthorizationError) as caught:
         await AgentRunnerService(mock_db_session).get_run_transcript(
             _ctx(role=OrgRoleName.VIEWER.value), run.id
         )
-
     assert caught.value.details == {"required": [Perm.RUNS_VIEW.value], "run_id": str(run.id)}
     fetch.assert_not_awaited()
 
@@ -149,18 +148,15 @@ async def test_a_run_with_no_conversation_reports_no_transcript(
     monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
     fetch = AsyncMock()
     monkeypatch.setattr(agent_runner.conversation_repo, "get_messages_by_run", fetch)
-
     got_run, messages, total = await AgentRunnerService(mock_db_session).get_run_transcript(
         _ctx(role=OrgRoleName.OPERATOR.value), run.id
     )
-
     assert (got_run.conversation_id, messages, total) == (None, [], 0)
     fetch.assert_not_awaited()
 
 
 class TestReadingWhatTheRunHandedItsModel:
     """The manifest is reached the way the transcript is, and refuses the same way.
-
     One more refusal of its own: a run with nothing recorded is a 404 rather than
     an empty document. "This run never reached a model" and "this build recorded
     nothing" are different facts, and a panel drawn from an empty record says the
@@ -177,7 +173,6 @@ class TestReadingWhatTheRunHandedItsModel:
         self, monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
     ) -> None:
         monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=None))
-
         with pytest.raises(NotFoundError):
             await AgentRunnerService(mock_db_session).get_run_manifest(
                 _ctx(role=OrgRoleName.OWNER.value), uuid4()
@@ -199,7 +194,6 @@ class TestReadingWhatTheRunHandedItsModel:
         monkeypatch.setattr(
             agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=None)
         )
-
         with pytest.raises(NotFoundError):
             await AgentRunnerService(mock_db_session).get_run_manifest(
                 _ctx(role=OrgRoleName.OWNER.value), uuid4()
@@ -213,11 +207,9 @@ class TestReadingWhatTheRunHandedItsModel:
         monkeypatch.setattr(
             agent_runner.run_manifest_repo, "get_by_run", AsyncMock(return_value=recorded)
         )
-
         got = await AgentRunnerService(mock_db_session).get_run_manifest(
             _ctx(role=OrgRoleName.OWNER.value), uuid4()
         )
-
         assert got is recorded
 
     @pytest.mark.security
@@ -277,10 +269,8 @@ class TestReadingWhatTheRunHandedItsModel:
             owner, key_scopes=frozenset(p for p in Perm if not p.value.startswith("datasets:"))
         )
         service = AgentRunnerService(mock_db_session)
-
         got = await service.get_run_manifest(narrow, run.id)
         full = await service.get_run_manifest(owner, run.id)
-
         assert full is recorded
         assert recorded.payload["messages"] == sent
         if not hidden:
@@ -299,7 +289,6 @@ class TestReadingWhatTheRunHandedItsModel:
 
 class TestOpeningAnAttachmentOnSomebodyElsesRun:
     """`/files/{id}` is scoped to the uploader, which is the wrong scope for a run.
-
     Reading a run is the organization's right rather than its starter's, so the
     attachment cards on a colleague's transcript rendered and every preview
     answered 404 - on the one surface whose job is to say what reached the model.
@@ -317,14 +306,10 @@ class TestOpeningAnAttachmentOnSomebodyElsesRun:
         monkeypatch.setattr(
             agent_runner.chat_file_repo, "get_in_conversation", AsyncMock(return_value=attachment)
         )
-
         got = await AgentRunnerService(mock_db_session).get_run_attachment(
             _ctx(role=OrgRoleName.OPERATOR.value), run.id, uuid4()
         )
-
         assert got is attachment
-        # Scoped to the run's own thread, never to the caller - which is what makes
-        # a file from another conversation absent rather than refused.
         assert agent_runner.chat_file_repo.get_in_conversation.await_args.kwargs == {
             "conversation_id": run.conversation_id
         }
@@ -336,7 +321,6 @@ class TestOpeningAnAttachmentOnSomebodyElsesRun:
         monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=None))
         fetch = AsyncMock()
         monkeypatch.setattr(agent_runner.chat_file_repo, "get_in_conversation", fetch)
-
         with pytest.raises(NotFoundError):
             await AgentRunnerService(mock_db_session).get_run_attachment(
                 _ctx(role=OrgRoleName.OWNER.value), uuid4(), uuid4()
@@ -350,7 +334,6 @@ class TestOpeningAnAttachmentOnSomebodyElsesRun:
         monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=run))
         fetch = AsyncMock()
         monkeypatch.setattr(agent_runner.chat_file_repo, "get_in_conversation", fetch)
-
         with pytest.raises(AuthorizationError):
             await AgentRunnerService(mock_db_session).get_run_attachment(
                 _ctx(role=OrgRoleName.VIEWER.value), run.id, uuid4()
@@ -365,7 +348,6 @@ class TestOpeningAnAttachmentOnSomebodyElsesRun:
         monkeypatch.setattr(agent_runner.agent_run_repo, "get_run", AsyncMock(return_value=_run()))
         fetch = AsyncMock()
         monkeypatch.setattr(agent_runner.chat_file_repo, "get_in_conversation", fetch)
-
         with pytest.raises(NotFoundError):
             await AgentRunnerService(mock_db_session).get_run_attachment(
                 _ctx(role=OrgRoleName.OWNER.value), uuid4(), uuid4()
@@ -382,7 +364,6 @@ class TestOpeningAnAttachmentOnSomebodyElsesRun:
         monkeypatch.setattr(
             agent_runner.chat_file_repo, "get_in_conversation", AsyncMock(return_value=None)
         )
-
         with pytest.raises(NotFoundError, match="File not found"):
             await AgentRunnerService(mock_db_session).get_run_attachment(
                 _ctx(role=OrgRoleName.OWNER.value), run.id, uuid4()
@@ -395,7 +376,9 @@ async def test_channel_asker_metadata_still_requires_run_view_scope(
 ) -> None:
     from dataclasses import replace
 
-    ctx = replace(_ctx(role=OrgRoleName.OWNER.value), api_key_id=uuid4(), key_scopes=frozenset())
+    ctx = replace(
+        _ctx(active_member_role=OrgRoleName.OWNER.value), api_key_id=uuid4(), key_scopes=frozenset()
+    )
     with pytest.raises(AuthorizationError):
         await AgentRunnerService(mock_db_session).run_chat_askers(ctx, [uuid4()])
     mock_db_session.execute.assert_not_awaited()

@@ -1,10 +1,8 @@
 """Resolving a run's delegation tree, and recording what a delegation cost.
-
 The runner resolves the whole tree before the run starts, because the capability
 that uses it holds no session and the one the run shares is not
 concurrency-safe. Almost everything worth asserting here is a refusal or an
 isolation:
-
 * an agent that does not delegate is assembled exactly as it was before
   delegation existed;
 * a delegate reaches its **own** collections, never its caller's;
@@ -65,7 +63,7 @@ from app.agents.subagent_runtime import (
 )
 from app.agents.voice import VoiceOptions
 from app.core.exceptions import AuthorizationError, BadRequestError, SystemAgentRestrictedError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.agent import AgentStatus
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_run import RunStatus, RunSurface
@@ -80,7 +78,8 @@ from app.services.agent_runner import (
     VoiceRun,
     month_start,
 )
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
+from app.services.authz.types import Credential, Execution
 from app.services.device_hub import DeviceWorkspace
 from app.services.mcp_connection import ResolvedMcpToolsets, UnavailablePersonalService
 from tests.test_agent_runner import _resolved_model
@@ -97,8 +96,7 @@ def _in_no_group(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.services.agent_runner.group_repo.names_for_member", AsyncMock(return_value=[])
     )
     monkeypatch.setattr(
-        "app.services.agent_runner.group_repo.capped_groups_for_member",
-        AsyncMock(return_value=[]),
+        "app.services.agent_runner.group_repo.capped_groups_for_member", AsyncMock(return_value=[])
     )
 
 
@@ -131,18 +129,25 @@ def _no_connected_chat_bindings(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _db() -> MagicMock:
     db = MagicMock()
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
-    # `_run` commits its own terminal write; a cancellation never reaches the
-    # session context that would otherwise do it.
     db.commit = AsyncMock()
-    # How the organization row - and with it the org-wide cap - comes back.
     db.get = AsyncMock(return_value=MagicMock(monthly_budget_usd=None))
     return db
 
@@ -166,10 +171,7 @@ def _delegating(
         config["share_with_delegates"] = share
     return AgentSpec(
         name=name,
-        capabilities=[
-            *(capabilities or []),
-            {"id": DELEGATION_CAPABILITY_ID, "config": config},
-        ],
+        capabilities=[*(capabilities or []), {"id": DELEGATION_CAPABILITY_ID, "config": config}],
         subagents=subagents or [],
         **spec_fields,
     )
@@ -186,7 +188,6 @@ def _specialist(**fields: Any) -> SpecialistSpec:
 
 def _version(agent_id: uuid.UUID, spec: AgentSpec) -> MagicMock:
     """A published version row holding `spec`.
-
     `spec` is assigned rather than passed to the constructor, where `MagicMock`
     would read it as the class to mock and refuse every other attribute.
     """
@@ -199,7 +200,6 @@ def _agent_row(
     agent_id: uuid.UUID, *, slug: str, status: str = AgentStatus.PUBLISHED.value
 ) -> MagicMock:
     """A delegate's `agents` row - the one place its handle and its status live.
-
     `name` is assigned rather than passed to the constructor, where `MagicMock`
     would take it as the mock's own name and leave the attribute unset.
     """
@@ -214,14 +214,9 @@ def _slug(name: str) -> str:
 
 
 UNUSABLE_PROFILE = "unusable"
-"""The label of a model profile whose key has been deleted since it was stored."""
-
+"The label of a model profile whose key has been deleted since it was stored."
 REFUSED_PROFILE = "refused"
-"""The label of a model profile the person running the agent may not spend.
-
-What `ModelProfileService.resolve` says about somebody's ChatGPT sign-in to a
-caller who cannot see it - an API key's holder, a widget visitor, a member it was
-not shared with."""
+"The label of a model profile the person running the agent may not spend.\n\nWhat `ModelProfileService.resolve` says about somebody's ChatGPT sign-in to a\ncaller who cannot see it - an API key's holder, a widget visitor, a member it was\nnot shared with."
 
 
 def _profile(
@@ -277,12 +272,10 @@ class _Prepared:
 
     def built(self, *path: str) -> dict[str, Any]:
         """Build one delegate and hand back the arguments the factory got.
-
         Building is what the capability does when the model actually delegates,
         so this is the only way to see what a delegate was resolved with - and
         the point of it being lazy. The factory is put back in place for the
         call, because that call happens later than `prepare` did.
-
         More than one name walks down the tree, building each level to reach the
         runtime the next one is addressed through: `built("research-bot",
         "fact-checker")` is what the grandchild was resolved with.
@@ -301,7 +294,6 @@ class _Prepared:
 
     def invented(self, *, model: str, name: str = "summariser") -> dict[str, Any]:
         """Build a specialist the run's model asked for, and say what the factory got.
-
         The same shape as `built`, and for the same reason: a dynamic specialist is
         built from inside a tool call, so what it was built *with* is only visible
         by making that call. What matters in the answer is `shared_budget` - a
@@ -317,7 +309,7 @@ class _Prepared:
 async def _prepare(
     spec: AgentSpec,
     *,
-    ctx: AuthContext | None = None,
+    ctx: Principal | None = None,
     versions: dict[uuid.UUID, MagicMock] | None = None,
     agents: dict[uuid.UUID, MagicMock] | None = None,
     collections: dict[uuid.UUID, MagicMock] | None = None,
@@ -335,17 +327,14 @@ async def _prepare(
     request_computer_access: ComputerAccessCallback | None = None,
 ) -> _Prepared:
     """Prepare a run of `spec` with every database read answered from memory.
-
     `agents` is the delegates' own rows, keyed by id. Passing it says these are
     the only ones that exist - which is how a test says a delegate was deleted.
     Left out, every delegate has a row whose slug follows its pinned name, so a
     test about something else does not have to spell one out.
-
     `profiles` is the organization's model catalog, read only by an agent that may
     invent specialists. One usable profile by default, because that is the state a
     run is always in: the delegating agent's own model resolved before any of this.
     A profile whose label is `unusable` is one whose key has gone.
-
     `environment_connections` runs the agent in a named environment holding
     those overrides; left out, it runs in none.
     A profile whose label is `unusable` is one whose key has gone, and one labelled
@@ -384,7 +373,7 @@ async def _prepare(
     by_id = {profile.id: profile for profile in catalog}
 
     async def resolve_model(
-        _ctx: AuthContext, *, profile_id: uuid.UUID | None, decision: bool = False
+        _ctx: Principal, *, profile_id: uuid.UUID | None, decision: bool = False
     ) -> ModelRequestSpec:
         assert not decision
         profile = by_id.get(profile_id)
@@ -446,21 +435,18 @@ async def _prepare(
             request_computer_access=request_computer_access,
             local=local,
         )
-
     return _Prepared(prepared, build, fetch_version, list_profiles, resolved, opened)
 
 
 class TestAnAgentThatDoesNotDelegate:
     async def test_nothing_new_reaches_its_resources(self):
         """Delegation is opt-in, and an agent without it must assemble as it did.
-
         The check is on `resources` rather than on the runtime being None,
         because that dict is what every capability reads: a key present but
         empty would make the delegation capability offer tools with nothing
         behind them to an agent whose author never asked for any.
         """
         prepared = await _prepare(AgentSpec(name="Plain"))
-
         assert SUBAGENT_RUNTIME_RESOURCE not in prepared.resources
 
     async def test_a_disabled_binding_is_not_a_delegating_agent(self):
@@ -470,20 +456,16 @@ class TestAnAgentThatDoesNotDelegate:
             name="Paused",
             capabilities=[{"id": DELEGATION_CAPABILITY_ID, "config": {}, "enabled": False}],
         )
-
         prepared = await _prepare(spec)
-
         assert SUBAGENT_RUNTIME_RESOURCE not in prepared.resources
 
 
 class TestTheRuntimeARunIsHanded:
     async def test_the_specialists_the_config_names_are_offered_by_name(self):
         prepared = await _prepare(_delegating(inline=[_specialist(name="summariser")]))
-
         runtime = prepared.runtime
         assert [entry.name for entry in runtime.subagents] == ["summariser"]
         assert runtime.named("summariser") is not None
-        # A name the model invented is not a delegate.
         assert runtime.named("researcher") is None
 
     async def test_the_runtime_is_given_the_runs_ledger(self):
@@ -491,18 +473,14 @@ class TestTheRuntimeARunIsHanded:
         build, and the runtime had to be inside the resources that build read.
         Without this assignment every delegation reports zero cost."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.runtime.ledger is prepared.build.return_value.ledger
 
     async def test_a_specialist_is_not_built_until_it_is_addressed(self):
         """A delegate the model never calls must cost nothing - building one
         constructs every capability it has and instruments the agent."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.build.call_count == 1
-
         prepared.built("summariser")
-
         assert prepared.build.call_count == 2
 
     @pytest.mark.security
@@ -512,7 +490,6 @@ class TestTheRuntimeARunIsHanded:
         nothing the parent can see, at exactly the moment delegation multiplies
         spend."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.built("summariser")["shared_budget"] is prepared.build.return_value.budget
 
     @pytest.mark.security
@@ -527,7 +504,6 @@ class TestTheRuntimeARunIsHanded:
         )
         in_call = await _prepare(_delegating(inline=[_specialist()]), voice=voice)
         in_text = await _prepare(_delegating(inline=[_specialist()]))
-
         assert in_call.built("summariser")["answering_call"] is voice.options
         assert in_text.built("summariser")["answering_call"] is None
 
@@ -535,7 +511,6 @@ class TestTheRuntimeARunIsHanded:
     async def test_a_delegate_reaches_the_approval_queue_the_parent_is_waiting_on(self):
         """A specialist that needs a person needs the person already waiting."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.built("summariser")["request_approval"] is prepared.prepared.approvals
 
 
@@ -548,14 +523,13 @@ class TestWhatAnInlineSpecialistCanReach:
         reach a collection nobody granted precisely because it does not look
         like an agent."""
         ctx = _ctx()
-        parent_collection, own_collection = uuid.uuid4(), uuid.uuid4()
+        parent_collection, own_collection = (uuid.uuid4(), uuid.uuid4())
         knowledge = [{"id": "knowledge"}]
         spec = _delegating(
             inline=[_specialist(collection_ids=[own_collection], capabilities=knowledge)],
             collection_ids=[parent_collection],
             capabilities=knowledge,
         )
-
         prepared = await _prepare(
             spec,
             ctx=ctx,
@@ -564,20 +538,16 @@ class TestWhatAnInlineSpecialistCanReach:
                 own_collection: _collection(ctx.organization_id, "kb_specialist"),
             },
         )
-
         assert prepared.resources["kb_collection_names"] == ["kb_parent"]
         specialist_resources = prepared.built("summariser")["resources"]
         assert specialist_resources["kb_collection_names"] == ["kb_specialist"]
-        # The bound base behind the name, not a name to resolve again (#2537).
         assert list(specialist_resources["kb_vector_scopes"]) == ["kb_specialist"]
         assert specialist_resources is not prepared.resources
 
     async def test_a_specialist_with_no_model_of_its_own_runs_on_its_callers(self):
         profile_id = uuid.uuid4()
         spec = _delegating(inline=[_specialist()], model_profile_id=profile_id)
-
         prepared = await _prepare(spec)
-
         assert prepared.built("summariser")["model"].label == f"model-{profile_id}"
 
     async def test_a_specialist_that_names_a_model_gets_it(self):
@@ -585,9 +555,7 @@ class TestWhatAnInlineSpecialistCanReach:
         spec = _delegating(
             inline=[_specialist(model_profile_id=own_profile)], model_profile_id=uuid.uuid4()
         )
-
         prepared = await _prepare(spec)
-
         assert prepared.built("summariser")["model"].label == f"model-{own_profile}"
 
     async def test_a_specialist_is_built_without_the_means_to_delegate(self):
@@ -596,9 +564,7 @@ class TestWhatAnInlineSpecialistCanReach:
         spec = _delegating(
             inline=[_specialist(capabilities=[{"id": DELEGATION_CAPABILITY_ID, "config": {}}])]
         )
-
         prepared = await _prepare(spec)
-
         built = prepared.built("summariser")
         assert [binding.id for binding in built["spec"].capabilities] == []
         assert SUBAGENT_RUNTIME_RESOURCE not in built["resources"]
@@ -607,7 +573,6 @@ class TestWhatAnInlineSpecialistCanReach:
         """An MCP connection is organization-scoped configuration; reaching one
         through a specialist nobody published is the wrong door."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.built("summariser")["extra_toolsets"] == []
 
     async def test_a_specialist_inherits_the_parents_refusal_to_trace_content(self):
@@ -619,26 +584,19 @@ class TestWhatAnInlineSpecialistCanReach:
             inline=[_specialist()],
             observability=ObservabilitySpec(token_secret_id=uuid.uuid4(), content="none"),
         )
-
         prepared = await _prepare(spec)
-
         built = prepared.built("summariser")["spec"]
         assert built.observability is not None
         assert built.observability.content == "none"
-        # The mode travels; the destination does not. A specialist has no project
-        # of its own and must not be handed the parent's write token.
         assert built.observability.token_secret_id is None
 
     async def test_a_specialist_of_a_parent_that_traces_in_full_carries_no_block(self):
         """`full` changes nothing, so it stays absent rather than writing an empty
         observability block into every specialist ever built."""
         spec = _delegating(
-            inline=[_specialist()],
-            observability=ObservabilitySpec(token_secret_id=uuid.uuid4()),
+            inline=[_specialist()], observability=ObservabilitySpec(token_secret_id=uuid.uuid4())
         )
-
         prepared = await _prepare(spec)
-
         assert prepared.built("summariser")["spec"].observability is None
 
 
@@ -654,13 +612,9 @@ class TestSharingACapabilityWithADelegate:
             share=["sandbox"],
             capabilities=[{"id": "sandbox", "config": {}}],
         )
-
         prepared = await _prepare(spec, workspace=workspace)
-
         built = prepared.built("summariser")
         assert built["resources"][WORKSPACE_RESOURCE] is workspace
-        # The binding travels as it stands, so the delegate reads and writes with
-        # the configuration the parent was published with.
         assert [binding.id for binding in built["spec"].capabilities] == ["sandbox"]
 
     @pytest.mark.parametrize(
@@ -683,18 +637,14 @@ class TestSharingACapabilityWithADelegate:
             share=share,
             capabilities=[{"id": "sandbox", "config": {}}],
         )
-
         prepared = await _prepare(spec, workspace=MagicMock(name="workspace"))
-
         [entry] = prepared.runtime.subagents
         assert entry.workspace == expected
 
     async def test_a_capability_that_is_not_shared_does_not_travel(self):
         workspace = MagicMock(name="workspace")
         spec = _delegating(inline=[_specialist()], capabilities=[{"id": "sandbox", "config": {}}])
-
         prepared = await _prepare(spec, workspace=workspace)
-
         built = prepared.built("summariser")
         assert WORKSPACE_RESOURCE not in built["resources"]
         assert built["spec"].capabilities == []
@@ -710,9 +660,7 @@ class TestSharingACapabilityWithADelegate:
             share=["sandbox"],
             capabilities=[{"id": "sandbox", "config": {"include_execute": True}}],
         )
-
         prepared = await _prepare(spec, workspace=MagicMock())
-
         [binding] = prepared.built("summariser")["spec"].capabilities
         assert binding.config == {"include_execute": False}
 
@@ -722,14 +670,11 @@ class TestSharingACapabilityWithADelegate:
             share=["sandbox"],
             capabilities=[{"id": "sandbox", "config": {}, "enabled": False}],
         )
-
         prepared = await _prepare(spec, workspace=MagicMock())
-
         assert prepared.built("summariser")["spec"].capabilities == []
 
     async def test_delegation_is_not_shared_however_the_stored_spec_asks(self):
         """Publish now refuses this id, and a spec stored before it did still runs.
-
         Shared, the parent's delegation binding would land on a delegate that binds
         none, and `_delegation_config` would read the *parent's* specialists,
         fan-out, depth and `allow_dynamic` as the delegate's own answers - handing a
@@ -745,14 +690,9 @@ class TestSharingACapabilityWithADelegate:
             max_depth=2,
             allow_dynamic=True,
         )
-
         prepared = await _prepare(spec, versions={pinned.id: pinned})
-
         built = prepared.built("research-bot")
         assert built["spec"].capabilities == []
-        # And with no binding there is no nested runtime, so the parent's own
-        # specialist is not reachable through the delegate and the delegate may not
-        # invent one of its own.
         assert SUBAGENT_RUNTIME_RESOURCE not in built["resources"]
 
 
@@ -778,9 +718,7 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         prepared = await _prepare(spec, versions={pinned.id: pinned})
-
         assert set(prepared.built("research-bot")["reviewer_models"]) == {reviewer_profile}
 
     async def test_it_runs_the_version_it_is_pinned_to(self):
@@ -793,9 +731,7 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         prepared = await _prepare(spec, versions={pinned.id: pinned})
-
         [entry] = prepared.runtime.subagents
         assert (entry.agent_id, entry.agent_version_id) == (delegate_id, pinned.id)
         instructions = prepared.built("research-bot")["spec"].instructions
@@ -814,13 +750,11 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         prepared = await _prepare(
             spec,
             versions={pinned.id: pinned},
             agents={delegate_id: _agent_row(delegate_id, slug="deep-researcher")},
         )
-
         assert [entry.name for entry in prepared.runtime.subagents] == ["deep-researcher"]
         assert prepared.runtime.named("research-bot") is None
 
@@ -832,30 +766,25 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         with pytest.raises(BadRequestError, match="no longer exists") as refused:
             await _prepare(spec, versions={pinned.id: pinned}, agents={})
-
         assert refused.value.details["agent_id"] == str(delegate_id)
 
     async def test_a_pinned_version_that_is_gone_fails_the_run(self):
         """Never a quiet fall back to the delegate's current version: the reason
         to pin is that nothing changes without somebody deciding, and a silent
         upgrade is worse than a refusal because nobody finds out."""
-        delegate_id, version_id = uuid.uuid4(), uuid.uuid4()
+        delegate_id, version_id = (uuid.uuid4(), uuid.uuid4())
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=version_id)]
         )
-
         with pytest.raises(BadRequestError, match="no longer exists") as refused:
             await _prepare(spec, versions={})
-
         assert refused.value.details["agent_id"] == str(delegate_id)
 
     async def test_an_archived_delegate_fails_the_run(self):
         """Archiving is this product's one take-out-of-service action, and it has to
         reach the caller hardest to notice.
-
         A pin to an already archived agent is refused at publish, and a direct run
         of one is refused by `get_runnable_spec`. Neither covers the agent archived
         *after* a parent pinned it: that delegate kept answering indefinitely, for
@@ -867,14 +796,9 @@ class TestAPublishedDelegate:
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
         retired = _agent_row(delegate_id, slug="research-bot", status=AgentStatus.ARCHIVED.value)
-
         with pytest.raises(BadRequestError, match="is archived") as refused:
             await _prepare(spec, versions={pinned.id: pinned}, agents={delegate_id: retired})
-
-        assert refused.value.details == {
-            "agent_id": str(delegate_id),
-            "slug": "research-bot",
-        }
+        assert refused.value.details == {"agent_id": str(delegate_id), "slug": "research-bot"}
 
     async def test_a_delegate_that_became_a_judge_is_refused_at_run_time(self):
         """A judge is never a delegate, even through a pin published before."""
@@ -885,7 +809,6 @@ class TestAPublishedDelegate:
         )
         judge = _agent_row(delegate_id, slug="eval-judge")
         judge.kind = "judge"
-
         with pytest.raises(SystemAgentRestrictedError, match="a delegate"):
             await _prepare(spec, versions={pinned.id: pinned}, agents={delegate_id: judge})
 
@@ -897,7 +820,6 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=uuid.uuid4(), agent_version_id=pinned.id)]
         )
-
         with pytest.raises(BadRequestError, match="no longer exists"):
             await _prepare(spec, versions={pinned.id: pinned})
 
@@ -928,7 +850,6 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         with patch(
             f"{RUNNER}.build_toolsets_for_agent",
             new=AsyncMock(return_value=ResolvedMcpToolsets(["linear-toolset"], [])),
@@ -942,7 +863,6 @@ class TestAPublishedDelegate:
                 memory_room_key="room:web:project" if shared else None,
             )
             built = prepared.built("linear-bot")
-
         assert toolsets.await_args_list[-1].kwargs["refs"] == [
             OrgMcpServerRef(
                 connection_id=connection_id,
@@ -951,7 +871,7 @@ class TestAPublishedDelegate:
             )
         ]
         assert built["extra_toolsets"] == ["linear-toolset"]
-        expected_apps = surface == RunSurface.WEB and not public_origin
+        expected_apps = surface == RunSurface.WEB and (not public_origin)
         assert all(
             call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
         )
@@ -974,7 +894,6 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         with patch(
             f"{RUNNER}.build_toolsets_for_agent",
             new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
@@ -992,7 +911,6 @@ class TestAPublishedDelegate:
                 ],
             )
             built = prepared.built("linear-bot")
-
         assert toolsets.await_args_list[-1].kwargs["test_connections"] == {crm: sandbox}
         (binding,) = built["spec"].capabilities
         assert binding.secret_id == test_key
@@ -1007,9 +925,7 @@ class TestAPublishedDelegate:
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
         isolation = RunIsolation()
-
         prepared = await _prepare(spec, versions={pinned.id: pinned}, isolation=isolation)
-
         assert prepared.built("mailer")["isolation"] is isolation
 
     @pytest.mark.security
@@ -1022,11 +938,9 @@ class TestAPublishedDelegate:
         )
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
-
         with patch(f"{RUNNER}.build_agent", new=prepared.build):
             dynamic.build(name="checker", instructions="Check the totals.", model="fast")
         built = prepared._arguments(prepared.build.call_args_list[-1])
-
         assert built["isolation"] is isolation
         assert built["spec"].capabilities == []
         assert built["extra_toolsets"] == []
@@ -1048,7 +962,6 @@ class TestAPublishedDelegate:
         )
         isolation = RunIsolation()
         send = AsyncMock()
-
         with (
             patch(
                 f"{RUNNER}.external_agent_repo.get_many",
@@ -1061,7 +974,6 @@ class TestAPublishedDelegate:
             runtime = built["resources"][SUBAGENT_RUNTIME_RESOURCE]
             held = runtime.named("reviewer")
             answer = await held.build().run("Review clause 4")
-
         assert built["isolation"] is isolation
         assert runtime.remote_names == frozenset({"reviewer"})
         send.assert_not_awaited()
@@ -1081,7 +993,6 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         with (
             patch(
                 f"{RUNNER}.build_toolsets_for_agent",
@@ -1094,9 +1005,7 @@ class TestAPublishedDelegate:
         ):
             prepared = await _prepare(spec, versions={pinned.id: pinned})
             prepared.built("admin-bot")
-
         delegate_call = credential.await_args_list[-1]
-        # Resolved against the run, which is how a resume reaches its owner.
         assert len(delegate_call.args) == 3 and delegate_call.args[2] is not None
 
     async def test_a_delegate_with_no_description_is_still_describable(self):
@@ -1107,9 +1016,7 @@ class TestAPublishedDelegate:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         prepared = await _prepare(spec, versions={pinned.id: pinned})
-
         assert prepared.runtime.named("research-bot").description == "Research Bot"
 
     async def test_the_preferred_mode_the_pin_carries_reaches_the_capability(self):
@@ -1123,15 +1030,12 @@ class TestAPublishedDelegate:
                 )
             ]
         )
-
         prepared = await _prepare(spec, versions={pinned.id: pinned})
-
         assert prepared.runtime.named("slow-bot").preferred_mode == "async"
 
 
 class TestHowDeepDelegationGoes:
     """`max_depth` counts levels of delegation *including the configured agent's own*.
-
     Which is one less than the tree has left below it, and the subtraction is the
     whole of what the setting means: the field says "1 lets this agent delegate and
     its delegates not", so at 1 there is nothing left below and every delegate is
@@ -1143,7 +1047,7 @@ class TestHowDeepDelegationGoes:
     @staticmethod
     def _two_levels(max_depth: int) -> tuple[AgentSpec, dict[uuid.UUID, MagicMock]]:
         """A parent that delegates to an agent which itself delegates."""
-        grandchild_id, child_id = uuid.uuid4(), uuid.uuid4()
+        grandchild_id, child_id = (uuid.uuid4(), uuid.uuid4())
         grandchild = _version(grandchild_id, AgentSpec(name="Fact Checker"))
         child = _version(
             child_id,
@@ -1156,27 +1060,17 @@ class TestHowDeepDelegationGoes:
             subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)],
             max_depth=max_depth,
         )
-        return parent, {child.id: child, grandchild.id: grandchild}
+        return (parent, {child.id: child, grandchild.id: grandchild})
 
     async def test_two_levels_lets_a_delegate_delegate_once_more(self):
         parent, versions = self._two_levels(max_depth=2)
-
         prepared = await _prepare(parent, versions=versions)
         built = prepared.built("research-bot")
-
         nested = built["resources"][SUBAGENT_RUNTIME_RESOURCE]
         assert [entry.name for entry in nested.subagents] == ["fact-checker"]
-        # Nothing further: the grandchild is at the bound.
         assert nested.depth_remaining == 0
-        # And it says how deep it is rather than leaving the capability to compute
-        # it from two numbers out of two different specs, which is what used to
-        # nest a delegation panel under the wrong parent.
         assert (prepared.runtime.depth, nested.depth) == (0, 1)
-        # Every level shares the run's one ledger, so the nested runtime measures
-        # the same total the parent's cap is checked against.
         assert nested.ledger is prepared.build.return_value.ledger
-        # And one stash, because a delegation two levels down parks the run
-        # somebody started and is continued from that run's stored state.
         assert nested.stash is prepared.runtime.stash
 
     @pytest.mark.security
@@ -1187,10 +1081,8 @@ class TestHowDeepDelegationGoes:
         parent.capabilities.insert(
             0, CapabilityBindingSpec(id="guardrails", config={"redact_secrets_out": True})
         )
-
         prepared = await _prepare(parent, versions=versions)
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert prepared.runtime.output_screen is not None
         assert nested.output_screen is prepared.runtime.output_screen
 
@@ -1202,38 +1094,30 @@ class TestHowDeepDelegationGoes:
                 id="guardrails", enabled=False, config={"redact_secrets_out": True}
             ),
         )
-
         prepared = await _prepare(parent, versions=versions)
-
         assert prepared.runtime.output_screen is None
 
     async def test_the_default_stops_a_delegate_from_delegating_at_all(self):
         """One level, which is what `max_depth=1` says and what an author reads.
-
         The capability is *removed* rather than left in place with nothing to
         delegate to: that tool's description is context the model pays for on every
         turn, and the first thing it does with one is try it.
         """
         parent, versions = self._two_levels(max_depth=1)
-
         prepared = await _prepare(parent, versions=versions)
         built = prepared.built("research-bot")
-
         assert [binding.id for binding in built["spec"].capabilities] == []
         assert built["spec"].subagents == []
         assert SUBAGENT_RUNTIME_RESOURCE not in built["resources"]
-        # And the grandchild's version was never loaded: resolving a delegate
-        # nothing can address would be a query per run for nothing.
         assert prepared.get_version.await_count == 1
 
     @staticmethod
     def _three_levels(*, root: int, delegate: int) -> tuple[AgentSpec, dict[uuid.UUID, MagicMock]]:
         """A chain of four, so a delegate's own ceiling can be exceeded or not.
-
         The middle two both delegate, and `delegate` is the *middle* agent's own
         `max_depth` - the number its author chose and its reviewers read.
         """
-        proofreader_id, grandchild_id, child_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        proofreader_id, grandchild_id, child_id = (uuid.uuid4(), uuid.uuid4(), uuid.uuid4())
         proofreader = _version(proofreader_id, AgentSpec(name="Proof Reader"))
         grandchild = _version(
             grandchild_id,
@@ -1251,18 +1135,12 @@ class TestHowDeepDelegationGoes:
             ),
         )
         parent = _delegating(
-            subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)],
-            max_depth=root,
+            subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)], max_depth=root
         )
-        return parent, {
-            child.id: child,
-            grandchild.id: grandchild,
-            proofreader.id: proofreader,
-        }
+        return (parent, {child.id: child, grandchild.id: grandchild, proofreader.id: proofreader})
 
     async def test_a_caller_cannot_buy_a_delegate_more_nesting_than_its_own_spec(self):
         """A delegate's `max_depth` is its own author's ceiling, not a suggestion.
-
         The root here is configured for three levels and the delegate's published
         spec for one, so the delegate delegates and *its* delegates do not - which is
         what its own reviewers read. The budget used to be `depth_remaining - 1`,
@@ -1272,39 +1150,27 @@ class TestHowDeepDelegationGoes:
         version is that its author's decisions hold when somebody else calls it.
         """
         parent, versions = self._three_levels(root=3, delegate=1)
-
         prepared = await _prepare(parent, versions=versions)
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
-        # The delegate itself delegates, at `max_depth=1`, with nothing left below.
         assert [entry.name for entry in nested.subagents] == ["fact-checker"]
         assert nested.depth_remaining == 0
-        # And the depth it reports is still what it is, told rather than computed
-        # from a ceiling and a remainder that now come from two specs.
         assert nested.depth == 1
-
         grandchild = prepared.built("research-bot", "fact-checker")
-
         assert [binding.id for binding in grandchild["spec"].capabilities] == []
         assert grandchild["spec"].subagents == []
         assert SUBAGENT_RUNTIME_RESOURCE not in grandchild["resources"]
-        # Two versions, not three: the proofreader is behind a delegation the
-        # grandchild was built without, so resolving it would be a query for nothing.
         assert prepared.get_version.await_count == 2
 
     async def test_a_generous_delegate_still_stops_where_the_tree_does(self):
         """The other direction, and the reason the bound is a `min` of two numbers.
-
         A delegate configured for three levels called by a root with one left gets
         one. Its own ceiling says how deep it may go, never how deep the run it is
         inside may - that budget belongs to whoever started the run and is paying
         for it.
         """
         parent, versions = self._three_levels(root=2, delegate=3)
-
         prepared = await _prepare(parent, versions=versions)
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert nested.depth_remaining == 0
         grandchild = prepared.built("research-bot", "fact-checker")
         assert [binding.id for binding in grandchild["spec"].capabilities] == []
@@ -1312,7 +1178,6 @@ class TestHowDeepDelegationGoes:
 
     def test_delegation_cannot_be_switched_off_through_the_depth(self):
         """`max_depth=0` is refused by the model rather than accepted and ignored.
-
         It would be a *second* off switch contradicting the first. Disabling the
         binding is how delegation is turned off - publish validation already refuses
         an agent whose binding is disabled while its spec still names delegates - and
@@ -1333,7 +1198,6 @@ class TestASpecialistTheModelInvents:
         """The default, and the reason the capability reads the runtime rather than
         the config: one reader for one setting."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
-
         assert prepared.runtime.dynamic is None
 
     async def test_the_models_it_may_name_are_the_organizations_own_profiles(self):
@@ -1344,7 +1208,6 @@ class TestASpecialistTheModelInvents:
             _delegating(inline=[_specialist()], allow_dynamic=True),
             profiles=[_profile("fast"), _profile("careful")],
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast", "careful")
@@ -1354,10 +1217,8 @@ class TestASpecialistTheModelInvents:
         names none of it - the same reasoning `resolve` applies to a fallback
         chain. What it must not do is stay on a list a model is told it may use."""
         prepared = await _prepare(
-            _delegating(allow_dynamic=True),
-            profiles=[_profile("fast"), _profile(UNUSABLE_PROFILE)],
+            _delegating(allow_dynamic=True), profiles=[_profile("fast"), _profile(UNUSABLE_PROFILE)]
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast",)
@@ -1368,10 +1229,8 @@ class TestASpecialistTheModelInvents:
         API key, widget visitor and member who cannot see one sign-in somewhere in
         the organization - an agent that names none of it."""
         prepared = await _prepare(
-            _delegating(allow_dynamic=True),
-            profiles=[_profile("fast"), _profile(REFUSED_PROFILE)],
+            _delegating(allow_dynamic=True), profiles=[_profile("fast"), _profile(REFUSED_PROFILE)]
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast",)
@@ -1392,7 +1251,6 @@ class TestASpecialistTheModelInvents:
                 _profile("fast, then codex", fallbacks=(sign_in,)),
             ],
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast",)
@@ -1405,7 +1263,7 @@ class TestASpecialistTheModelInvents:
         The agent's own model, a pinned specialist's, and a profile whose fallback
         is a sign-in when the spec names that profile - though not the sign-in it
         falls back to."""
-        own, pinned = _sign_in("own codex"), _sign_in("pinned codex")
+        own, pinned = (_sign_in("own codex"), _sign_in("pinned codex"))
         elsewhere = _sign_in("somebody else's")
         chained = _profile("fast, then codex", fallbacks=(elsewhere,))
         prepared = await _prepare(
@@ -1417,7 +1275,6 @@ class TestASpecialistTheModelInvents:
             ),
             profiles=[_profile("fast"), own, pinned, chained, elsewhere],
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast", "own codex", "pinned codex", "fast, then codex")
@@ -1426,7 +1283,6 @@ class TestASpecialistTheModelInvents:
         """The delegation library reads an empty list of allowed models as "any
         model at all", and the builder then has nothing to build one on."""
         prepared = await _prepare(_delegating(allow_dynamic=True), profiles=[_sign_in()])
-
         assert prepared.runtime.dynamic is None
 
     @pytest.mark.security
@@ -1434,7 +1290,7 @@ class TestASpecialistTheModelInvents:
         """A published delegate's own model is its author's choice, not its
         caller's - and a profile resolved for one level is not unsealed again
         for the next."""
-        fast, own_sign_in = _profile("fast"), _sign_in("child's codex")
+        fast, own_sign_in = (_profile("fast"), _sign_in("child's codex"))
         child_id = uuid.uuid4()
         child = _version(
             child_id,
@@ -1445,10 +1301,8 @@ class TestASpecialistTheModelInvents:
             allow_dynamic=True,
             max_depth=2,
         )
-
         prepared = await _prepare(parent, versions={child.id: child}, profiles=[fast, own_sign_in])
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert prepared.runtime.dynamic is not None
         assert prepared.runtime.dynamic.allowed_models == ("fast",)
         assert nested.dynamic is not None
@@ -1471,26 +1325,19 @@ class TestASpecialistTheModelInvents:
             capabilities=[
                 {
                     "id": "browser_use",
-                    "config": {
-                        "cdp_url": "http://cdp:9222",
-                        "step_model_profile_id": str(step.id),
-                    },
+                    "config": {"cdp_url": "http://cdp:9222", "step_model_profile_id": str(step.id)},
                 }
             ],
         )
-
         prepared = await _prepare(
             parent, versions={child.id: child}, profiles=[_profile("fast"), step]
         )
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert nested.dynamic is not None
         assert nested.dynamic.allowed_models == ("fast",)
 
     @pytest.mark.security
-    async def test_on_a_resume_every_model_in_the_tree_is_resolved_for_the_runs_own_person(
-        self,
-    ):
+    async def test_on_a_resume_every_model_in_the_tree_is_resolved_for_the_runs_own_person(self):
         """On a resume `ctx` is the approver's. Resolving the delegates' models,
         or the catalog, for them would lend a parked run the approver's ChatGPT
         sign-in - or refuse it the owner's - as `_assemble` already avoids for the
@@ -1500,7 +1347,7 @@ class TestASpecialistTheModelInvents:
         child = _version(child_id, AgentSpec(name="Fact Checker"))
         assemble = AgentRunnerService._assemble
 
-        async def resumed(self: AgentRunnerService, ctx: AuthContext, **kwargs: Any) -> Any:
+        async def resumed(self: AgentRunnerService, ctx: Principal, **kwargs: Any) -> Any:
             return await assemble(
                 self, ctx, **{**kwargs, "restored_audience": RunAudience(user_id=owner_id)}
             )
@@ -1515,7 +1362,6 @@ class TestASpecialistTheModelInvents:
                 versions={child.id: child},
                 profiles=[_profile("fast")],
             )
-
         assert prepared.runtime.dynamic is not None
         whose = {call.args[0].user_id for call in prepared.resolved.await_args_list}
         assert whose == {owner_id}
@@ -1524,11 +1370,10 @@ class TestASpecialistTheModelInvents:
         """A text-to-speech profile is for text to speech; a model offered it as a
         specialist's model would invent one that fails on its first turn (#2487)."""
         speech = _profile("voice")
-        speech.provider, speech.model, speech.base_url = "openai", "gpt-4o-mini-tts", None
+        speech.provider, speech.model, speech.base_url = ("openai", "gpt-4o-mini-tts", None)
         prepared = await _prepare(
             _delegating(allow_dynamic=True), profiles=[_profile("fast"), speech]
         )
-
         dynamic = prepared.runtime.dynamic
         assert dynamic is not None
         assert dynamic.allowed_models == ("fast",)
@@ -1545,7 +1390,6 @@ class TestASpecialistTheModelInvents:
             ),
             profiles=[_profile("fast")],
         )
-
         spec = prepared.invented(model="fast")["spec"]
         assert spec.observability is not None
         assert spec.observability.content == "none"
@@ -1564,13 +1408,10 @@ class TestASpecialistTheModelInvents:
             ),
         )
         parent = _delegating(
-            subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)],
-            max_depth=2,
+            subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)], max_depth=2
         )
-
         prepared = await _prepare(parent, versions={child.id: child}, profiles=[_profile("fast")])
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert nested.dynamic is not None
         with patch(f"{RUNNER}.build_agent", new=prepared.build):
             nested.dynamic.build(name="skimmer", instructions="Be brief.", model="fast")
@@ -1598,12 +1439,10 @@ class TestASpecialistTheModelInvents:
             allow_dynamic=True,
             max_depth=2,
         )
-
         prepared = await _prepare(
             parent, versions={child.id: child, grandchild.id: grandchild}, profiles=[_profile("f")]
         )
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert prepared.runtime.dynamic is not None
         assert nested.dynamic is not None
         assert prepared.list_profiles.await_count == 1
@@ -1619,10 +1458,8 @@ class TestASpecialistTheModelInvents:
             allow_dynamic=True,
             max_depth=2,
         )
-
         prepared = await _prepare(parent, versions={child.id: child})
         nested = prepared.built("research-bot")["resources"][SUBAGENT_RUNTIME_RESOURCE]
-
         assert prepared.runtime.dynamic is not None
         assert nested.dynamic is None
 
@@ -1636,25 +1473,20 @@ class TestASpecialistTheModelInvents:
         parent = _delegating(
             subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)], max_depth=1
         )
-
         prepared = await _prepare(parent, versions={child.id: child})
         built = prepared.built("research-bot")
-
         assert [binding.id for binding in built["spec"].capabilities] == []
         assert SUBAGENT_RUNTIME_RESOURCE not in built["resources"]
 
     @pytest.mark.security
     async def test_one_is_built_through_the_factory_with_the_runs_budget(self):
         """The property the whole phase exists for, at the seam the runner owns.
-
         A specialist built without `shared_budget` meters into a ledger of its own,
         so the cap on the run somebody started never sees what it spent - and that
         is exactly what the delegation library does if it is left to build one.
         """
         prepared = await _prepare(_delegating(allow_dynamic=True), profiles=[_profile("fast")])
-
         built = prepared.invented(model="fast")
-
         assert built["shared_budget"] is prepared.prepared.built.budget
         assert built["spec"].instructions.startswith("Be brief.\n\n")
         assert "## AgenticOS apps and execution environments" in built["spec"].instructions
@@ -1670,9 +1502,7 @@ class TestASpecialistTheModelInvents:
             _delegating(allow_dynamic=True, collection_ids=[uuid.uuid4()]),
             profiles=[_profile("fast")],
         )
-
         built = prepared.invented(model="fast")
-
         spec = built["spec"]
         assert (spec.capabilities, spec.subagents, spec.skill_ids, spec.mcp_servers) == (
             [],
@@ -1681,7 +1511,6 @@ class TestASpecialistTheModelInvents:
             [],
         )
         resources = dict(built["resources"])
-        # The run tree's live counts are bookkeeping, not something it was granted.
         counts = resources.pop(RUN_COUNTS_RESOURCE)
         assert isinstance(counts, LiveRunCounts)
         assert resources == {
@@ -1692,8 +1521,6 @@ class TestASpecialistTheModelInvents:
         }
         assert built["secrets"] == {}
         assert built["extra_toolsets"] == []
-        # Its own agent is the run's, as an inline specialist's is: nothing
-        # attributes a run row to a specialist, and this id keys the workspace.
         assert built["agent_id"] == prepared.prepared.agent.id
 
 
@@ -1702,7 +1529,7 @@ class TestRefusals:
         """Pinning makes a cycle hard to reach by accident but not impossible,
         and a cycle at run time is a run that ends when the step limit does,
         having spent everything up to it."""
-        parent_agent_id, child_id = uuid.uuid4(), uuid.uuid4()
+        parent_agent_id, child_id = (uuid.uuid4(), uuid.uuid4())
         back_to_parent = _version(parent_agent_id, AgentSpec(name="Orchestrator"))
         child = _version(
             child_id,
@@ -1713,27 +1540,21 @@ class TestRefusals:
                 ],
             ),
         )
-        # Two levels, because a cycle needs a nested one to close: at the default
-        # depth the child is built without the capability at all, so the pin back to
-        # the parent is never resolved and there is nothing to refuse.
         parent = _delegating(
             subagents=[SubagentRef(agent_id=child_id, agent_version_id=child.id)], max_depth=2
         )
-
         with pytest.raises(BadRequestError, match="already running") as refused:
             await _prepare(
                 parent,
                 versions={child.id: child, back_to_parent.id: back_to_parent},
                 agent_id=parent_agent_id,
             )
-
         assert refused.value.details["agent_id"] == str(parent_agent_id)
 
     async def test_an_agent_that_delegates_to_itself_is_refused(self):
         agent_id = uuid.uuid4()
         pinned = _version(agent_id, AgentSpec(name="Orchestrator"))
         parent = _delegating(subagents=[SubagentRef(agent_id=agent_id, agent_version_id=pinned.id)])
-
         with pytest.raises(BadRequestError, match="already running"):
             await _prepare(parent, versions={pinned.id: pinned}, agent_id=agent_id)
 
@@ -1746,10 +1567,8 @@ class TestRefusals:
             inline=[_specialist(name="summariser")],
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)],
         )
-
         with pytest.raises(BadRequestError, match="same name") as refused:
             await _prepare(parent, versions={pinned.id: pinned})
-
         assert refused.value.details["names"] == ["summariser"]
 
 
@@ -1800,28 +1619,19 @@ class _Recorded:
 
 
 async def _record(
-    outcome: DelegationOutcome,
-    *,
-    attribution: dict[uuid.UUID, Any] | None = None,
+    outcome: DelegationOutcome, *, attribution: dict[uuid.UUID, Any] | None = None
 ) -> _Recorded:
     """Report one delegation to a recorder, and see what it left behind."""
     run = _parent_run()
     queued: list[Any] = []
     record = AgentRunnerService(_db())._delegation_recorder(
-        run=run,
-        attribution=attribution or {},
-        queued=queued,
+        run=run, attribution=attribution or {}, queued=queued
     )
-
     with (
         patch(f"{RUNNER}.agent_run_repo.create_run", new=AsyncMock()) as create_run,
         patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write,
     ):
         recorded = await record(outcome)
-
-    # The property the queue exists for: a delegation reaches no database while
-    # the run is going, so two of them overlapping cannot corrupt the session
-    # everything else in the request is using.
     create_run.assert_not_awaited()
     write.assert_not_awaited()
     return _Recorded(child_run_id=recorded, parent=run, queued=queued)
@@ -1829,11 +1639,9 @@ async def _record(
 
 class TestRecordingADelegation:
     """A delegation to a published agent gets a run row; a specialist does not.
-
     The row is what makes the delegate's own monthly total answerable and what a
     delegation panel links to. It is deliberately not part of the organization's
     total: the parent's row already holds these tokens.
-
     Nothing is written while the run is going. Two `sync` delegations can overlap
     - pydantic-ai runs several tool calls from one model response concurrently -
     and two inserts at once on the request's session do not make a slow query,
@@ -1842,40 +1650,27 @@ class TestRecordingADelegation:
 
     async def test_a_delegate_the_loop_guard_stopped_is_recorded_as_such(self):
         """The library has three outcomes and calls it `failed`; the row says why (#2086)."""
-        agent_id, version_id = uuid.uuid4(), uuid.uuid4()
+        agent_id, version_id = (uuid.uuid4(), uuid.uuid4())
         outcome = _outcome(
             status="failed", loop_stopped=True, agent_id=agent_id, agent_version_id=version_id
         )
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.status is RunStatus.LOOP_STOPPED
 
     async def test_a_delegation_is_described_and_its_id_answered_immediately(self):
-        agent_id, version_id = uuid.uuid4(), uuid.uuid4()
+        agent_id, version_id = (uuid.uuid4(), uuid.uuid4())
         model = _model(secret_id=uuid.uuid4())
         outcome = _outcome(agent_id=agent_id, agent_version_id=version_id)
-
         result = await _record(outcome, attribution={version_id: model})
-
         assert result.only.agent_id == agent_id
         assert result.only.agent_version_id == version_id
-        # The library's own task id, so this row and `check_task('4f2a1b8c')` in
-        # the transcript are the same delegation rather than two things that look
-        # related.
         assert result.only.task_id == "4f2a1b8c"
-        # The model that actually answered, so the cost dashboard does not group
-        # this under "not recorded" - and only the three fields a row records, not
-        # the resolved spec, which carries a live credential.
         assert result.only.model_label == "GPT-4.1 (prod)"
         assert result.only.provider == "openai"
         assert result.only.secret_id == model.secret_id
         assert result.only.status is RunStatus.COMPLETED
         assert result.only.cost_usd == Decimal("0.42")
         assert (result.only.input_tokens, result.only.output_tokens) == (1200, 300)
-        # The id is allocated here rather than by the database, because the
-        # surface is handed it while the run is still going: it is how a
-        # delegation panel finds the run history entry it produced.
         assert result.child_run_id == result.only.id
 
     async def test_a_failed_delegation_is_recorded_as_a_failed_run(self):
@@ -1886,23 +1681,18 @@ class TestRecordingADelegation:
             status="failed",
             error="the delegate timed out",
         )
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.status is RunStatus.FAILED
         assert result.only.error == "the delegate timed out"
 
     async def test_a_cancelled_delegation_is_recorded_as_cancelled(self):
         version_id = uuid.uuid4()
         outcome = _outcome(agent_id=uuid.uuid4(), agent_version_id=version_id, status="cancelled")
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.status is RunStatus.CANCELLED
 
     async def test_an_unpriced_request_of_its_own_makes_a_delegations_share_a_floor(self):
         """The flag travels with the share, so it describes the delegate's requests.
-
         Read off the outcome rather than off the run's ledger, which is what it used
         to be: a *parent* on a model `genai-prices` does not know made every child
         row in the run partial, while a delegate that genuinely went unpriced inside
@@ -1911,23 +1701,18 @@ class TestRecordingADelegation:
         """
         version_id = uuid.uuid4()
         outcome = _outcome(agent_id=uuid.uuid4(), agent_version_id=version_id, cost_is_partial=True)
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.cost_is_partial is True
 
     async def test_a_delegation_whose_own_requests_were_priced_is_not_a_floor(self):
         """The other half: the run's other agents cannot mark this share partial."""
         version_id = uuid.uuid4()
         outcome = _outcome(agent_id=uuid.uuid4(), agent_version_id=version_id)
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.cost_is_partial is False
 
     async def test_a_delegations_row_spans_its_own_start_and_end(self):
         """agenticos#191: the span is the delegate's, not the settlement's.
-
         Both ends used to be `now` at the moment the delegation was reported,
         which for a background one is the poll that collected it - so its row read
         as a zero-duration run at the wrong time. Off the handle instead, the row
@@ -1937,20 +1722,14 @@ class TestRecordingADelegation:
         started = datetime(2026, 8, 5, 9, 0, tzinfo=UTC)
         ended = datetime(2026, 8, 5, 9, 0, 40, tzinfo=UTC)
         outcome = _outcome(
-            agent_id=uuid.uuid4(),
-            agent_version_id=version_id,
-            started_at=started,
-            ended_at=ended,
+            agent_id=uuid.uuid4(), agent_version_id=version_id, started_at=started, ended_at=ended
         )
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.started_at == started
         assert result.only.ended_at == ended
 
     async def test_an_outcome_carrying_no_times_falls_back_to_a_zero_span(self):
         """agenticos#191: a handle with no times must not write a null.
-
         A terminal handle that carried neither a start nor an end - all the outcome
         has to offer - leaves both columns, which are non-null, to fall back to
         `now`: a zero-duration run recorded where it was reported, rather than a
@@ -1960,9 +1739,7 @@ class TestRecordingADelegation:
         """
         version_id = uuid.uuid4()
         outcome = _outcome(agent_id=uuid.uuid4(), agent_version_id=version_id)
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.started_at is not None
         assert result.only.ended_at == result.only.started_at
 
@@ -1980,9 +1757,7 @@ class TestRecordingADelegation:
             started_at=None,
             ended_at=ended,
         )
-
         result = await _record(outcome, attribution={version_id: _model()})
-
         assert result.only.started_at == ended
         assert result.only.ended_at == ended
 
@@ -1990,7 +1765,6 @@ class TestRecordingADelegation:
         """It has no agent to attribute a row to: it is not versioned, nothing
         else can reference it, and its cost is already the parent's."""
         result = await _record(_outcome())
-
         assert result.child_run_id is None
         assert result.queued == []
 
@@ -1998,16 +1772,13 @@ class TestRecordingADelegation:
         """Nothing here can say what it ran on, and a row attributed by guess is
         worse than no row - it would count towards a real agent's month."""
         outcome = _outcome(agent_id=uuid.uuid4(), agent_version_id=uuid.uuid4())
-
         result = await _record(outcome, attribution={})
-
         assert result.child_run_id is None
         assert result.queued == []
 
 
 class TestTwoDelegationsInOneStep:
     """The case the queue exists for, driven through a real model.
-
     A `sync` delegation holds its own tool call, and that is not the same as
     happening alone: pydantic-ai executes the tool calls from one model response
     concurrently, and `parallel_tool_calls` is unset by default, so how many a
@@ -2036,9 +1807,7 @@ class TestTwoDelegationsInOneStep:
         version_id = uuid.uuid4()
         queued: list[Any] = []
         record = AgentRunnerService(_db())._delegation_recorder(
-            run=_parent_run(),
-            attribution={version_id: _model()},
-            queued=queued,
+            run=_parent_run(), attribution={version_id: _model()}, queued=queued
         )
         overlap: list[str] = []
         agent: Agent[None, str] = Agent(self._two_calls_then_an_answer())
@@ -2047,8 +1816,6 @@ class TestTwoDelegationsInOneStep:
         async def delegate(task_id: str) -> str:
             """Stand in for one `sync` delegation: it runs, then it is recorded."""
             overlap.append(f"start:{task_id}")
-            # Yield, so a serialised implementation would show start/end pairs
-            # rather than the interleaving below.
             await asyncio.sleep(0)
             recorded = await record(
                 _outcome(task_id=task_id, agent_id=uuid.uuid4(), agent_version_id=version_id)
@@ -2058,24 +1825,16 @@ class TestTwoDelegationsInOneStep:
 
         with patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write:
             await agent.run("delegate twice")
-
-        return queued, overlap, write
+        return (queued, overlap, write)
 
     async def test_they_overlap_and_neither_touches_the_database(self):
         queued, overlap, write = await self._run_two_delegations()
-
-        # Proof the concurrency is real rather than asserted: b starts before a
-        # finishes. If pydantic-ai ever serialised tool calls this would read
-        # start:a, end:a, start:b, end:b - and the test would be worth deleting.
         assert overlap == ["start:aaaaaaaa", "start:bbbbbbbb", "end:aaaaaaaa", "end:bbbbbbbb"]
         write.assert_not_awaited()
         assert len(queued) == 2
 
     async def test_both_get_a_row_of_their_own(self):
         queued, _overlap, _write = await self._run_two_delegations()
-
-        # Distinct ids, allocated in the recorder: two delegations that shared one
-        # would be one row, and the second panel would link to the first's run.
         assert len({delegation.id for delegation in queued}) == 2
         assert {delegation.task_id for delegation in queued} == {"aaaaaaaa", "bbbbbbbb"}
 
@@ -2120,30 +1879,23 @@ class TestWritingTheQueuedRows:
         delegation = self._queued()
         prepared = self._prepared([delegation])
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.finish_run", new=AsyncMock()),
             patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write,
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         written = write.await_args.kwargs
-        # The id the surface was already given, not one the database invents.
         assert written["run_id"] == delegation.id
         assert written["parent_run_id"] == prepared.run.id
         assert written["subagent_task_id"] == "4f2a1b8c"
         assert written["status"] == RunStatus.COMPLETED.value
         assert written["cost_usd"] == Decimal("0.42")
         assert written["model_label"] == "GPT-4.1 (prod)"
-        # Read off the parent's row: they describe the run, not the delegation.
         assert written["organization_id"] == prepared.run.organization_id
         assert written["user_id"] == prepared.run.user_id
         assert written["conversation_id"] == prepared.run.conversation_id
         assert written["exposure_id"] == prepared.run.exposure_id
-        # A delegation from Slack is still Slack.
         assert written["surface"] == "slack"
-        # And no environment: that column says which environment resolved the
-        # version, and a delegate's version came from a pin.
         assert "environment_id" not in written
 
     async def test_a_delegates_cache_busts_go_on_its_own_row_not_the_parents(self):
@@ -2151,7 +1903,7 @@ class TestWritingTheQueuedRows:
         must not be counted under the parent's (#2109). It is built once per run,
         so a second call to it carries none of the first's."""
         delegate_id = uuid.uuid4()
-        first, second = self._queued(agent_id=delegate_id), self._queued(agent_id=delegate_id)
+        first, second = (self._queued(agent_id=delegate_id), self._queued(agent_id=delegate_id))
         prepared = self._prepared([first, second])
         prepared.run.agent_id = uuid.uuid4()
         prepared.built.recorder = RunRecorder()
@@ -2176,16 +1928,13 @@ class TestWritingTheQueuedRows:
             )
             return recorder
 
-        # The parent's own inline specialist is built as the parent's agent.
         prepared.delegate_recorders = [(delegate_id, busted()), (prepared.run.agent_id, busted())]
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.finish_run", new=AsyncMock()) as finish,
             patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write,
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         assert finish.await_args.kwargs["cache_busts"] == 1
         rows = [call.kwargs for call in write.await_args_list]
         assert [(row["cache_busts"], row["cache_missed_tokens"]) for row in rows] == [
@@ -2219,7 +1968,6 @@ class TestWritingTheQueuedRows:
             ),
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         assert order == ["parent", "delegation"]
 
     async def test_a_cancelled_run_still_writes_what_it_delegated(self):
@@ -2227,13 +1975,11 @@ class TestWritingTheQueuedRows:
         cancellation would otherwise open."""
         prepared = self._prepared([self._queued(), self._queued()])
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.finish_run", new=AsyncMock()),
             patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write,
         ):
             await service.finish(prepared, status=RunStatus.CANCELLED)
-
         assert write.await_count == 2
 
     async def test_a_row_that_cannot_be_written_does_not_replace_the_runs_outcome(self):
@@ -2242,7 +1988,6 @@ class TestWritingTheQueuedRows:
         on the parent's row either way."""
         prepared = self._prepared([self._queued()])
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.finish_run", new=AsyncMock()) as finish_run,
             patch(
@@ -2251,12 +1996,10 @@ class TestWritingTheQueuedRows:
             ),
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         assert finish_run.await_args.kwargs["status"] == RunStatus.COMPLETED.value
 
     async def test_a_row_that_cannot_be_written_does_not_take_the_others_with_it(self):
         """One savepoint and one guard per delegation, not one around the loop.
-
         Guarding the loop abandoned every delegation after the failure - and on a
         real database it did worse than that: the failed insert leaves the
         transaction aborted, so the commit that would have written the parent's
@@ -2282,25 +2025,21 @@ class TestWritingTheQueuedRows:
             ),
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         assert attempted == [delegation.id for delegation in prepared.delegations]
 
     async def test_a_run_that_delegated_nothing_writes_nothing(self):
         prepared = self._prepared([])
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.finish_run", new=AsyncMock()),
             patch(f"{RUNNER}.agent_run_repo.record_delegated_run", new=AsyncMock()) as write,
         ):
             await service.finish(prepared, status=RunStatus.COMPLETED)
-
         write.assert_not_awaited()
 
 
 class TestResumingIntoADelegation:
     """A continued run is reassembled from scratch, so the place has to be put back.
-
     Nothing survives from the turn that parked: `resume` resolves the whole tree
     again from the version the run was parked on, which is what makes it safe to
     continue a run in another process a day later. So the stashed place travels
@@ -2354,7 +2093,6 @@ class TestResumingIntoADelegation:
         version = MagicMock(id=run.agent_version_id, agent_id=run.agent_id)
         version.spec = spec.model_dump(mode="json")
         service = AgentRunnerService(_db())
-
         with (
             patch(f"{RUNNER}.agent_run_repo.claim_parked_run", new=AsyncMock(return_value=run)),
             patch(
@@ -2378,20 +2116,15 @@ class TestResumingIntoADelegation:
         ):
             build.return_value.agent.run = AsyncMock(return_value=MagicMock(output="continued"))
             segment = await service.resume(_ctx(), run.id)
-
         assert segment.output == "continued"
         runtime = build.call_args_list[0].kwargs["resources"][SUBAGENT_RUNTIME_RESOURCE]
         assert list(runtime.stash.resuming) == [parked_at]
-        # And the replay is told to run that `task` call again, which is what puts
-        # the capability in a position to continue the delegate instead of starting
-        # one. Without it Pydantic AI refuses the resume as incomplete.
         deferred = build.return_value.agent.run.call_args.kwargs["deferred_tool_results"]
         assert list(deferred.approvals) == [parked_at]
 
 
 class TestWhoseMonthADelegationCountsTowards:
     """The two totals behaving alike is the bug this pair exists to keep fixed.
-
     A run has one ledger, so a delegate's tokens are already inside the parent
     run's cost. The organization's total must therefore skip the child row, and
     the agent's total must not - those rows are the only record of what the
@@ -2401,12 +2134,10 @@ class TestWhoseMonthADelegationCountsTowards:
     async def test_an_agents_month_counts_the_runs_it_was_delegated_into(self):
         ctx = _ctx()
         agent_id = uuid.uuid4()
-
         with patch(
             f"{RUNNER}.agent_run_repo.sum_cost_since", new=AsyncMock(return_value=Decimal("40"))
         ) as total:
             spent = await AgentRunnerService(_db()).monthly_spend(ctx, agent_id=agent_id)
-
         assert spent == Decimal("40")
         assert total.await_args.kwargs["include_delegations"] is True
         assert total.await_args.kwargs["agent_id"] == agent_id
@@ -2427,18 +2158,13 @@ class TestWhoseMonthADelegationCountsTowards:
                 "app.services.spend.ingestion_spend_repo.sum_cost_since",
                 new=AsyncMock(return_value=Decimal("0")),
             ),
-            # Spend a retention sweep already removed the runs for. Nothing has
-            # been purged in these tests, so it contributes nothing (#1420).
             patch(
                 "app.services.spend.retention_repo.sum_purged_cost_since",
                 new=AsyncMock(return_value=Decimal("0")),
             ),
         ):
             spent = await AgentRunnerService(_db()).monthly_spend(_ctx())
-
         assert spent == Decimal("13.4")
-        # Left to the default rather than asked for: a caller added later gets a
-        # total that does not double-count.
         assert "include_delegations" not in total.await_args.kwargs
 
 
@@ -2447,14 +2173,12 @@ class TestTheRuntimeIsOptional:
         """A preview resolves no tree and records nothing; the capability offers
         no delegates rather than raising."""
         runtime = SubagentRuntime()
-
         assert runtime.subagents == ()
         assert runtime.record is None
         assert runtime.named("anything") is None
 
     def test_a_resolved_specialist_carries_no_agent_to_attribute_a_row_to(self):
         entry = ResolvedSubagent(name="summariser", description="brief", build=MagicMock())
-
         assert (entry.agent_id, entry.agent_version_id) == (None, None)
 
 
@@ -2477,7 +2201,6 @@ class TestADelegateIsBriefedOnWhatItCannotReach:
         spec = _delegating(
             subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
         )
-
         with patch(
             f"{RUNNER}.build_toolsets_for_agent",
             new=AsyncMock(
@@ -2488,7 +2211,6 @@ class TestADelegateIsBriefedOnWhatItCannotReach:
         ):
             prepared = await _prepare(spec, versions={pinned.id: pinned})
             built = prepared.built("notion-bot")
-
         assert built["spec"].instructions.startswith("Search Notion.\n\n")
         assert "has not connected their own Notion" in built["spec"].instructions
         assert built["extra_toolsets"] == []
@@ -2626,12 +2348,12 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     if state == "routine":
         ctx = replace(ctx, subject_is_publisher_fallback=True, routine_id=uuid.uuid4())
     if state == "app-admin-changed":
-        ctx = replace(ctx, is_app_admin=True)
+        ctx = replace(ctx, account_is_app_admin=True)
     current = replace(
         _ctx(),
         user_id=ctx.user_id,
         organization_id=ctx.organization_id,
-        role="viewer" if state == "role-changed" else ctx.role,
+        active_member_role="viewer" if state == "role-changed" else ctx.active_member_role,
     )
     db = _db()
 
@@ -2657,7 +2379,7 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     else:
         await check()
         refreshed = get.await_args.args[0]
-        assert refreshed.role == ctx.role
+        assert refreshed.active_member_role == ctx.active_member_role
         assert refreshed.key_scopes == ctx.key_scopes and refreshed.api_key_id == ctx.api_key_id
 
 
@@ -2667,7 +2389,6 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
     monkeypatch: pytest.MonkeyPatch, run_is_app_admin: bool
 ) -> None:
     """A deployment admin chatting over the socket runs with their role alone.
-
     The socket builds its context from the membership row and leaves
     `is_app_admin` unset, so re-reading the member now answered "authority
     changed" for the first user of every deployment. Only an admin flag the run
@@ -2677,7 +2398,7 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
 
     from app.services.agent_runner import _catalog_delegate_access
 
-    ctx = replace(_ctx(), is_app_admin=run_is_app_admin)
+    ctx = replace(_ctx(), account_is_app_admin=run_is_app_admin)
     db = _db()
 
     @asynccontextmanager
@@ -2687,17 +2408,15 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
         "app.repositories.member.get_active",
-        AsyncMock(return_value=MagicMock(role=ctx.role)),
+        AsyncMock(return_value=MagicMock(role=ctx.active_member_role)),
     )
     user = MagicMock(is_app_admin=True)
     monkeypatch.setattr("app.repositories.user.get_by_id", AsyncMock(return_value=user))
     get = AsyncMock(return_value=MagicMock(status="published"))
     monkeypatch.setattr(AgentRegistryService, "get", get)
     check = _catalog_delegate_access(ctx, uuid.uuid4())
-
     await check()
-
-    assert get.await_args.args[0].is_app_admin is run_is_app_admin
+    assert get.await_args.args[0].account_is_app_admin is run_is_app_admin
     user.is_app_admin = False
     if run_is_app_admin:
         with pytest.raises(AuthorizationError, match="authority changed"):
@@ -2716,7 +2435,9 @@ async def test_discovered_delegate_authorization_keeps_deferred_execution(
     from app.services.agent_runner import _catalog_delegate_access
     from app.services.authz import PrincipalService
 
-    ctx = replace(_ctx(), is_app_admin=True, execution="job")
+    ctx = replace(
+        _ctx(), account_is_app_admin=True, execution=Execution.JOB, credential=Credential.NONE
+    )
     db = _db()
 
     @asynccontextmanager
@@ -2732,19 +2453,19 @@ async def test_discovered_delegate_authorization_keeps_deferred_execution(
                 _ctx(),
                 user_id=ctx.user_id,
                 organization_id=ctx.organization_id,
-                role=ctx.role,
-                is_app_admin=True,
-                execution="request",
+                active_member_role=ctx.active_member_role,
+                account_is_app_admin=True,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
             )
         ),
     )
     get = AsyncMock(return_value=MagicMock(status="published"))
     monkeypatch.setattr(AgentRegistryService, "get", get)
     await _catalog_delegate_access(ctx, uuid.uuid4())()
-
     refreshed = get.await_args.args[0]
-    assert refreshed.execution == "job"
-    assert refreshed.is_app_admin is True
+    assert refreshed.execution == Execution.JOB
+    assert refreshed.account_is_app_admin is True
     assert PrincipalService.app_admin_bypass_for(refreshed) is False
 
 
@@ -2824,7 +2545,7 @@ async def test_a_local_published_delegate_requests_the_root_runs_computer(coding
 async def test_nested_local_delegates_use_the_approved_root_device_not_the_cloud_parent(
     coding: bool,
 ):
-    child_id, middle_id = uuid.uuid4(), uuid.uuid4()
+    child_id, middle_id = (uuid.uuid4(), uuid.uuid4())
     child = AgentSpec(
         name="Local child",
         instructions="Work locally",
@@ -3082,14 +2803,14 @@ class _PersonalModels:
         self.profiles[profile.id] = profile
         return profile
 
-    def connect(self, ctx: AuthContext, profile: ModelProfile, value: str) -> None:
+    def connect(self, ctx: Principal, profile: ModelProfile, value: str) -> None:
         from app.core.secret_kinds import ApiKeySecret, seal_secret
         from app.core.vault import VaultScope
         from app.db.models.personal_model_key import PersonalModelKey
 
         assert ctx.user_id is not None
         sealed = seal_secret(ApiKeySecret(api_key=value), scope=VaultScope.user(ctx.user_id))
-        self.keys[(ctx.organization_id, ctx.user_id, profile.provider, profile.base_url or "")] = (
+        self.keys[ctx.organization_id, ctx.user_id, profile.provider, profile.base_url or ""] = (
             PersonalModelKey(
                 id=uuid.uuid4(), sealed_secret=sealed.ciphertext, key_version=sealed.key_version
             )
@@ -3132,11 +2853,11 @@ async def test_nested_personal_delegates_use_each_members_own_connection(
 ) -> None:
     from app.core.secret_kinds import ApiKeySecret
 
-    first = replace(_ctx(), role=OrgRoleName.MEMBER)
+    first = replace(_ctx(), active_member_role=OrgRoleName.MEMBER)
     second = replace(first, user_id=uuid.uuid4())
     parent_profile = personal_models.profile()
     child_profile = parent_profile
-    child_id, leaf_id = uuid.uuid4(), uuid.uuid4()
+    child_id, leaf_id = (uuid.uuid4(), uuid.uuid4())
     leaf = _version(
         leaf_id,
         AgentSpec(name="Leaf", model_profile_id=child_profile.id, model_credential_mode="personal"),
@@ -3174,8 +2895,7 @@ async def test_nested_personal_delegates_use_each_members_own_connection(
 @pytest.mark.security
 @pytest.mark.parametrize("personal_parent", [False, True])
 async def test_a_saved_delegate_key_does_not_replace_the_chat_models_consent(
-    personal_models: _PersonalModels,
-    personal_parent: bool,
+    personal_models: _PersonalModels, personal_parent: bool
 ) -> None:
     ctx = _ctx()
     parent_profile = personal_models.profile()
@@ -3203,8 +2923,7 @@ async def test_a_saved_delegate_key_does_not_replace_the_chat_models_consent(
 @pytest.mark.security
 @pytest.mark.parametrize("code", ["PERSONAL_MODEL_KEY_REQUIRED", "PERSONAL_MODEL_PROFILE"])
 async def test_delegate_key_refusals_explain_missing_keys_and_preserve_other_errors(
-    personal_models: _PersonalModels,
-    code: str,
+    personal_models: _PersonalModels, code: str
 ) -> None:
     ctx = _ctx()
     profile = personal_models.profile()
@@ -3230,7 +2949,7 @@ async def test_delegate_key_refusals_explain_missing_keys_and_preserve_other_err
     calls = 0
 
     async def resolve(
-        service: PersonalModelKeyService, context: AuthContext, chosen: ModelProfile
+        service: PersonalModelKeyService, context: Principal, chosen: ModelProfile
     ) -> ModelRequestSpec:
         nonlocal calls
         calls += 1
@@ -3287,8 +3006,7 @@ async def test_inline_and_dynamic_specialists_keep_the_personal_model_contract(
 @pytest.mark.security
 @pytest.mark.parametrize("surface", [RunSurface.API, RunSurface.SLACK, RunSurface.SCHEDULE])
 async def test_organization_parent_cannot_lend_a_personal_delegate_to_another_surface(
-    personal_models: _PersonalModels,
-    surface: RunSurface,
+    personal_models: _PersonalModels, surface: RunSurface
 ) -> None:
     ctx = _ctx()
     profile = personal_models.profile()
@@ -3310,8 +3028,7 @@ async def test_organization_parent_cannot_lend_a_personal_delegate_to_another_su
 @pytest.mark.security
 @pytest.mark.parametrize("revoked", [False, True])
 async def test_resume_rechecks_the_original_owners_delegate_key_not_the_approvers(
-    personal_models: _PersonalModels,
-    revoked: bool,
+    personal_models: _PersonalModels, revoked: bool
 ) -> None:
     from app.core.secret_kinds import ApiKeySecret
     from tests.test_agent_runner import _parked_run
@@ -3394,8 +3111,7 @@ async def test_resume_rechecks_the_original_owners_delegate_key_not_the_approver
 @pytest.mark.security
 @pytest.mark.parametrize("reason", ["public_input", "impersonation"])
 async def test_a_web_parent_cannot_spend_a_personal_delegates_key_without_its_owner(
-    personal_models: _PersonalModels,
-    reason: str,
+    personal_models: _PersonalModels, reason: str
 ) -> None:
     from app.agents.audience import acting_impersonated
 
@@ -3439,9 +3155,7 @@ async def test_discovery_skips_personal_models_that_the_root_did_not_authorize(
     child = _version(
         child_id,
         AgentSpec(
-            name="Unapproved",
-            model_profile_id=uuid.uuid4(),
-            model_credential_mode="personal",
+            name="Unapproved", model_profile_id=uuid.uuid4(), model_credential_mode="personal"
         ),
     )
     ref = SubagentRef(agent_id=child_id, agent_version_id=child.id)
@@ -3451,12 +3165,7 @@ async def test_discovery_skips_personal_models_that_the_root_did_not_authorize(
         patch.object(AgentRegistryService, "accessible_delegates", AsyncMock(return_value=[ref])),
         patch.object(AgentRegistryService, "get", AsyncMock()),
     ):
-        prepared = await _prepare(
-            root,
-            ctx=ctx,
-            surface=surface,
-            versions={child.id: child},
-        )
+        prepared = await _prepare(root, ctx=ctx, surface=surface, versions={child.id: child})
     assert prepared.runtime.named("agent-unapproved") is None
     assert prepared.resolved.await_count == 1
 
@@ -3519,21 +3228,16 @@ async def test_api_resume_does_not_borrow_the_approvers_discovered_delegate_gran
         "tool_call_ids": {},
         "admitted_as": {"personal_mcp_key_id": str(owner.api_key_id)},
         "discovered_delegates": {
-            str(run.agent_id): [
-                {
-                    "agent_id": str(child_id),
-                    "agent_version_id": str(child.id),
-                }
-            ]
+            str(run.agent_id): [{"agent_id": str(child_id), "agent_version_id": str(child.id)}]
         },
     }
     version = _version(run.agent_id, spec)
     service = AgentRunnerService(_db())
     accesses: list[tuple[uuid.UUID | None, uuid.UUID]] = []
 
-    async def get(context: AuthContext, agent_id: uuid.UUID, *, perm: Perm) -> MagicMock:
+    async def get(context: Principal, agent_id: uuid.UUID, *, perm: Perm) -> MagicMock:
         accesses.append((context.user_id, agent_id))
-        if context.user_id == owner.user_id and agent_id == child_id and not owner_access:
+        if context.user_id == owner.user_id and agent_id == child_id and (not owner_access):
             raise AuthorizationError(message="Original owner's delegate grant revoked")
         return _agent_row(agent_id, slug="private-reader" if agent_id == child_id else "parent")
 
@@ -3577,7 +3281,6 @@ async def test_api_resume_does_not_borrow_the_approvers_discovered_delegate_gran
         else:
             with pytest.raises(AuthorizationError, match="Original owner's delegate grant revoked"):
                 await service.resume(approver, run.id)
-            # The root has no personal tools; the delegate must fail before opening any.
             assert tools.await_count == 1
             build.assert_not_called()
     assert (approver.user_id, child_id) in accesses
@@ -3588,8 +3291,7 @@ async def test_api_resume_does_not_borrow_the_approvers_discovered_delegate_gran
 @pytest.mark.parametrize("root_personal", [False, True])
 @pytest.mark.parametrize("nested_rejection", [False, True])
 async def test_skipped_discovery_restores_personal_mcp_authority_for_the_remaining_tree(
-    root_personal: bool,
-    nested_rejection: bool,
+    root_personal: bool, nested_rejection: bool
 ) -> None:
     from pydantic_ai.toolsets import FunctionToolset
 
@@ -3598,7 +3300,7 @@ async def test_skipped_discovery_restores_personal_mcp_authority_for_the_remaini
         api_key_id=uuid.uuid4(),
         key_scopes=frozenset({Perm.AGENTS_RUN, Perm.MCP_PERSONAL_USE}),
     )
-    candidate_id, leaf_id = uuid.uuid4(), uuid.uuid4()
+    candidate_id, leaf_id = (uuid.uuid4(), uuid.uuid4())
     leaf = _version(
         leaf_id,
         AgentSpec(
@@ -3612,7 +3314,7 @@ async def test_skipped_discovery_restores_personal_mcp_authority_for_the_remaini
     candidate_spec.capabilities[0].config["allow_any_agent"] = True
     versions = {leaf.id: leaf}
     if nested_rejection:
-        middle_id, refused_id = uuid.uuid4(), uuid.uuid4()
+        middle_id, refused_id = (uuid.uuid4(), uuid.uuid4())
         middle_spec = _delegating(name="Middle")
         middle_spec.capabilities[0].config["allow_any_agent"] = True
         middle = _version(middle_id, middle_spec)
@@ -3640,9 +3342,7 @@ async def test_skipped_discovery_restores_personal_mcp_authority_for_the_remaini
     if root_personal:
         root.mcp_servers = [PersonalMcpServerRef(account="personal", catalog_key="notion")]
 
-    async def accessible(
-        context: AuthContext, *, exclude: frozenset[uuid.UUID]
-    ) -> list[SubagentRef]:
+    async def accessible(context: Principal, *, exclude: frozenset[uuid.UUID]) -> list[SubagentRef]:
         target = leaf if candidate_id in exclude else candidate
         return [SubagentRef(agent_id=target.agent_id, agent_version_id=target.id)]
 

@@ -56,7 +56,7 @@ from app.core.exceptions import (
     NotFoundError,
     RunExecutionError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
@@ -98,7 +98,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, LiveRunSurface, PersonalServiceGap
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_participants import ChatParticipantService
 from app.services.chat_timeline import TurnTimeline
@@ -133,7 +133,7 @@ TYPING_EVERY_SECONDS = 2.0
 """The least time between two "typing" announcements from one socket; the console sends one every three."""
 
 
-def _pick_an_agent(ctx: AuthContext) -> str:
+def _pick_an_agent(ctx: Principal) -> str:
     """The refusal for a frame with no agent, naming what this person can do about it.
 
     Frames without an agent or an eligible, explicitly requested setup path
@@ -848,18 +848,19 @@ class AgentSession:
         """Send the owner its continuation; the runner publishes the shared trace."""
         await send_event(self.websocket, kind, payload)
 
-    async def _chat_context(self, db: AsyncSession) -> AuthContext:
+    async def _chat_context(self, db: AsyncSession) -> Principal:
         """The socket's current membership, refreshed before paid work starts."""
-        ctx = await PrincipalService(db).for_socket_member(
+        principal = await PrincipalService(db).for_socket_member(
             organization_id=self.organization_id, user=self.user
         )
+        ctx = principal
         if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
         return ctx
 
     async def _answer_context(
         self, db: AsyncSession, run_id: UUID
-    ) -> tuple[AuthContext, AgentRun, UUID]:
+    ) -> tuple[Principal, AgentRun, UUID]:
         """Authorize an owned waiting web run in the socket's current room."""
         ctx = await self._chat_context(db)
         runner = AgentRunnerService(db)
@@ -895,7 +896,7 @@ class AgentSession:
         self._turn_runs = []
         self._turn_agent_id = None
         self._turn_redacts = False
-        authorized: AuthContext | None = None
+        authorized: Principal | None = None
         try:
             async with AsyncExitStack() as admission:
                 self._admission_stack = admission
@@ -972,7 +973,7 @@ class AgentSession:
                 await self._follow_if_running(finished)
             await self._emit("session_ready", {"conversation_id": self.current_conversation_id})
 
-    async def _stop_answered_run(self, ctx: AuthContext | None, run_id: UUID) -> str | None:
+    async def _stop_answered_run(self, ctx: Principal | None, run_id: UUID) -> str | None:
         """Stop an authorized run still parked when cancellation reached it.
 
         A cancellation before the runner starts must close the saved question;
@@ -1137,7 +1138,7 @@ class AgentSession:
         if delivery.unreached:
             await self._emit("mentions_unreached", {"names": delivery.unreached})
 
-    async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
+    async def _refuse_without_an_agent(self, ctx: Principal | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
 
         `ctx` is the membership the setup path already read, when it ran; a frame
@@ -1195,7 +1196,7 @@ class AgentSession:
         except AppException as exc:
             await self._emit("error", {"message": exc.message})
             return
-        ctx: AuthContext | None = None
+        ctx: Principal | None = None
         setup_agent = None
         # Whether the setup reply may offer the person the connection choices.
         setup_connects = False

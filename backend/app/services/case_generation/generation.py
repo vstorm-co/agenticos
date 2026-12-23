@@ -16,11 +16,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import CASE_GENERATOR, with_dataset_guidance
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.case_generation import CaseOrigin, CaseProposal, GenerationStatus
 from app.repositories import case_generation_repo, user_repo
 from app.schemas.dataset_helpers import DatasetHelper
+from app.services.authz.types import Principal
 from app.services.case_generation.drafts import Draft, DraftedCases, keep
 from app.services.case_generation.sources import Material
 from app.services.dataset import redacted_case
@@ -38,7 +38,7 @@ _ERROR_LIMIT = 500
 async def finish(
     db: AsyncSession,
     generation_id: UUID,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     status: GenerationStatus,
     error: str | None = None,
@@ -70,7 +70,7 @@ async def generate(
     db: AsyncSession,
     *,
     generation_id: UUID,
-    ctx: AuthContext,
+    ctx: Principal,
     prompt: str,
     material: Material,
     quotas: dict[CaseOrigin, int],
@@ -160,7 +160,7 @@ async def _still_asked(db: AsyncSession, drafts: list[Draft], material: Material
 async def _record(
     db: AsyncSession,
     generation_id: UUID,
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     result: SystemAgentResult[DraftedCases],
     material: Material,

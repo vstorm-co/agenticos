@@ -25,7 +25,7 @@ from sqlalchemy.exc import DBAPIError
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import RateLimitError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.core.security import create_artifact_view_token
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.artifact_share_request import ShareRequestKind, ShareRequestStatus
@@ -50,7 +50,8 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_public_data import ArtifactPublicDataService
 from app.services.artifact_request_service import ArtifactRequestService
-from app.services.authz import PrincipalService, SeeAll
+from app.services.authz import Principal, PrincipalService, SeeAll
+from app.services.authz.types import Credential, Execution
 from app.services.sharing import Deferred, SharingService
 from app.services.virtual_tables import BoundRows, TableSource, VirtualTableService
 
@@ -121,8 +122,16 @@ def _version(
 def client(mock_redis: MagicMock) -> Iterator[OpenClient]:
     # An Owner reaches every artifact on role scope alone, so no grant lookup
     # touches the stubbed session.
-    context = AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.OWNER
+    context = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
@@ -933,9 +942,9 @@ class TestWhoIsServedAPagesData:
 
     async def _load(
         self,
-        viewer: AuthContext,
+        viewer: Principal,
         row: Artifact,
-        owner: AuthContext,
+        owner: Principal,
         *,
         can_edit: bool,
         state: str = "pending",
@@ -994,9 +1003,17 @@ class TestWhoIsServedAPagesData:
             return response, read
         return response.json()["bindings"]["deals"], read
 
-    def _owner(self, row: Artifact) -> AuthContext:
-        return AuthContext(
-            user_id=row.owner_user_id, organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+    def _owner(self, row: Artifact) -> Principal:
+        return Principal(
+            user_id=row.owner_user_id,
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
     @pytest.mark.security
@@ -1005,8 +1022,16 @@ class TestWhoIsServedAPagesData:
     ) -> None:
         row = _artifact()
         owner = self._owner(row)
-        admin = AuthContext(
-            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.ADMIN
+        admin = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.ADMIN,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
 
         served, read = await self._load(admin, row, owner, can_edit=True)
@@ -1056,10 +1081,18 @@ class TestWhoIsServedAPagesData:
         read.assert_not_awaited()
 
 
-def _member_context() -> AuthContext:
+def _member_context() -> Principal:
     """A Member: they edit only their own pages, unless a grant says otherwise."""
-    return AuthContext(
-        user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=_ORGANIZATION_ID,
+        active_member_role=OrgRoleName.MEMBER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -1308,8 +1341,16 @@ class TestConsentRoutes:
         self, client: OpenClient
     ) -> None:
         row = _artifact()
-        owner = AuthContext(
-            user_id=row.owner_user_id, organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        owner = Principal(
+            user_id=row.owner_user_id,
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         app.dependency_overrides[deps.get_auth_context] = lambda: owner
         with (
@@ -1330,8 +1371,16 @@ class TestChangeOwnerRoute:
     OWNERSHIP = "app.services.artifact_ownership"
 
     def _as_owner(self, row: Artifact) -> None:
-        owner = AuthContext(
-            user_id=row.owner_user_id, organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        owner = Principal(
+            user_id=row.owner_user_id,
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         app.dependency_overrides[deps.get_auth_context] = lambda: owner
 
@@ -1577,8 +1626,16 @@ class TestReadingDataForItsReasonsAlone:
     async def test_each_kind_of_read_counts_against_an_allowance_of_its_own(
         self, rows: bool, surface: str
     ) -> None:
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         with patch(
             "app.api.deps.rate_limit.consume_with_local_floor",
@@ -1588,8 +1645,16 @@ class TestReadingDataForItsReasonsAlone:
         assert consume.await_args.kwargs["surface"] == surface
 
     async def test_the_reasons_alone_are_refused_past_their_allowance(self) -> None:
-        ctx = AuthContext(
-            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        ctx = Principal(
+            user_id=uuid.uuid4(),
+            organization_id=_ORGANIZATION_ID,
+            active_member_role=OrgRoleName.MEMBER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
         )
         over = MagicMock(allowed=False, retry_after_seconds=3)
         with (

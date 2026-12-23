@@ -1,5 +1,5 @@
 ---
-source_sha: "4807cd0be9a7"
+source_sha: "c184189139e4"
 ---
 
 # Berechtigungen { #permissions }
@@ -354,7 +354,10 @@ verschwindet, sodass Services Grants zusammen mit der Ressource löschen.
 
 ## Wie die Schichten zusammenwirken { #how-the-layers-combine }
 
-Eine Formel, in `app/services/access.py`:
+Eine Formel (umgesetzt in `AuthorizationService.authorize` / Richtlinien unter
+`app/services/authz/`; `app/services/access.py` behält die `ResourceType`-Metadaten,
+die Untergrenzen der Grant-Stufe und unabhängige Helfer wie `can_read_workflow_task` und
+`platform_skill_write_allowed`):
 
 ```
 effective access to one row = max(role scope, grant on that row)

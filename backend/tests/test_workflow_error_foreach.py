@@ -1,5 +1,4 @@
 """Error routing and loop nodes, their policies and the rules that publish them (#1790).
-
 What runs is `tests/integration/test_workflow_error_foreach.py`; this is what
 needs no database: each node's handler on its own, the retry schedule, which
 failures no fallback may bypass, a timeout's verdict, and every refusal
@@ -16,7 +15,9 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, NotFoundError, PaymentRequiredError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context, dispatcher
 from app.services.workflow_execution.errors import workflow_error
 from app.workflows import _registry
@@ -54,9 +55,6 @@ def _dispatching(arrived: dict[str, Any] | None) -> context.DispatchContext:
     )
 
 
-# error.raise
-
-
 async def test_error_raise_fails_with_exactly_the_configured_error():
     config = ErrorRaiseConfig(code="ORDER_REJECTED", message="Too big", details={"id": 1})
     result = await error_raise(config, None)
@@ -80,16 +78,13 @@ async def test_error_raise_without_a_config_names_that_it_has_none():
     [
         {"code": "lower_case", "message": "x"},
         {"code": "OK", "message": ""},
-        {"code": "OK", "message": "x", "details": {"blob": "x" * 20_000}},
+        {"code": "OK", "message": "x", "details": {"blob": "x" * 20000}},
     ],
     ids=["code-pattern", "empty-message", "oversized-details"],
 )
 def test_error_raise_refuses_an_error_it_could_not_state_safely(config: dict[str, Any]):
     with pytest.raises(ValidationError):
         ErrorRaiseConfig.model_validate(config)
-
-
-# error.handle
 
 
 _CONFIG = ErrorHandleConfig.model_validate(
@@ -151,9 +146,6 @@ def test_error_handle_refuses_branch_names_that_would_collide(branches: list[dic
         ErrorHandleConfig.model_validate({"branches": branches})
 
 
-# control.foreach and loop.yield
-
-
 async def test_foreach_freezes_the_list_it_is_given():
     result = await foreach_handle(None, ForeachInput(items=[1, {"a": 2}]))
     assert isinstance(result, Completed)
@@ -178,9 +170,6 @@ async def test_loop_yield_hands_back_its_bound_value():
     assert isinstance(result, Completed) and result.output == LoopYieldOutput(value={"a": 1})
     unbound = await loop_yield(None, None)
     assert isinstance(unbound, Completed) and unbound.output == LoopYieldOutput(value=None)
-
-
-# Retry schedule, bypassability, timeouts
 
 
 def test_a_retry_schedule_is_fixed_or_doubles_up_to_its_ceiling():
@@ -247,11 +236,18 @@ def test_a_timeout_is_a_retryable_failure_unless_a_write_may_have_landed(
         assert result.error.code == "NODE_TIMEOUT" and result.error.retryable
 
 
-# Publishing
-
-
-def _ctx() -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+def _ctx() -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _node(definition_id: str, config: dict[str, Any] | None = None, **extra: Any) -> NodeInstance:
@@ -360,7 +356,7 @@ async def test_a_step_after_the_loop_cannot_read_into_its_body():
 
 
 async def test_loop_steps_outside_a_loop_are_refused():
-    entry, item = _node("core.input"), _node("loop.item")
+    entry, item = (_node("core.input"), _node("loop.item"))
     graph = WorkflowGraph(entry_node_id=entry.id, nodes=(entry, item), edges=(_edge(entry, item),))
     assert any("only works inside a for-each" in p for p in await _problems(graph))
 
@@ -379,7 +375,6 @@ async def test_a_loop_body_needs_one_item_step_and_one_result_step():
     )
     problems = await _problems(two_items)
     assert any("start at exactly one loop item" in p for p in problems)
-
     second_yield = _node("loop.yield", scope_id=shape.loop.id)
     graph = WorkflowGraph(
         entry_node_id=shape.entry.id,
@@ -438,7 +433,7 @@ def _routed_graph(
 ) -> WorkflowGraph:
     entry = _node("core.input")
     parse = _node("data.map", _MAP, policy=ROUTE)
-    ok, handle, fallback = _node("core.output"), _node("error.handle"), _node("core.output")
+    ok, handle, fallback = (_node("core.output"), _node("error.handle"), _node("core.output"))
     edges = [_edge(entry, parse), _edge(parse, ok)]
     if error_edge:
         edges.append(_edge(parse, handle, "error"))
@@ -505,7 +500,6 @@ async def test_a_step_whose_call_is_not_safe_to_repeat_cannot_retry():
     graph = WorkflowGraph(
         entry_node_id=entry.id, nodes=(entry, agent), edges=(_edge(entry, agent),)
     )
-    # The pinned agent itself is the author's to run; only the policy is at issue.
     with patch("app.workflows.nodes.agent_run._handler.AgentRegistryService") as registry:
         registry.return_value.get_pinned_spec = AsyncMock()
         problems = await _problems(graph)
@@ -548,10 +542,7 @@ async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read
     source = Workflow(
         id=source_id,
         organization_id=org,
-        settings={
-            "error_workflow_id": str(target_id),
-            "error_workflow_run_as": str(principal),
-        },
+        settings={"error_workflow_id": str(target_id), "error_workflow_run_as": str(principal)},
     )
     target = Workflow(
         id=target_id,
@@ -564,11 +555,8 @@ async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read
     monkeypatch.setattr(
         failure.workflow_repo, "get_version", AsyncMock(return_value=WorkflowVersion())
     )
-    # Principal gone (inactive / missing) → for_deferred_member returns None.
     monkeypatch.setattr(
-        failure.PrincipalService,
-        "for_deferred_member",
-        AsyncMock(return_value=None),
+        failure.PrincipalService, "for_deferred_member", AsyncMock(return_value=None)
     )
     access = AsyncMock()
     monkeypatch.setattr(failure.AuthorizationService, "authorize", access)
@@ -584,17 +572,12 @@ async def test_error_workflow_refuses_a_principal_lost_after_the_membership_read
     access.assert_not_called()
 
 
-# A loop that already ended takes no more iterations
-
-
 @pytest.mark.parametrize("status", ["failed", "cancelled"])
 async def test_a_loop_that_failed_or_was_cancelled_starts_no_iteration(status: str):
     loop_run = MagicMock(status=status)
-
     started = await dispatcher._start_iteration(
         MagicMock(), run=MagicMock(), graph=MagicMock(), loop_run=loop_run, index=1, items=[1, 2]
     )
-
     assert started == []
 
 
@@ -607,7 +590,6 @@ async def test_a_late_settle_in_a_loop_that_ended_ends_no_iteration(status: str)
         ended = await dispatcher._iteration_ended(
             MagicMock(), run=MagicMock(), graph=MagicMock(), scope_path=scope
         )
-
     assert ended == []
 
 
@@ -628,8 +610,6 @@ def test_an_item_keeps_the_error_of_the_leg_that_failed_first_and_ties_go_by_ste
     tied = failed("00000000-0000-0000-0000-000000000005", when)
     other_item = failed("00000000-0000-0000-0000-000000000002", when + timedelta(seconds=5), 1)
     yielded = MagicMock(status="succeeded", scope_path=[{"index": 0}])
-
     kept = dispatcher._one_error_per_index([later, first, tied, other_item, yielded])
-
     assert kept == [tied, other_item, yielded]
     assert first not in kept and later not in kept

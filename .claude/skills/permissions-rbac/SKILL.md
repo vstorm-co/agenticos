@@ -47,8 +47,9 @@ if not decision.allowed:
     raise AuthorizationError(message="...")
 ```
 
-Listings use `AuthorizationService.filter_query` (or `shareable_list_reach` /
-`accessible_ids` for batch flags). See `docs/permissions.md` and the
+Listings use `AuthorizationService.filter_query` on the product `Select` before
+count/pagination (M9: no repo `see_all` / reach-`shared_ids`). Per-row UI flags
+use `AuthorizationService.accessible_ids`. See `docs/permissions.md` and the
 `authz-engine-migration` skill.
 
 ## The three layers

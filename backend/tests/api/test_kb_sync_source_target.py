@@ -19,9 +19,11 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.sync_source import SyncSourceRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -55,7 +57,17 @@ def wired(
     monkeypatch.setattr("app.core.maintenance._verdict", AsyncMock(return_value=(False, None)))
     user = MagicMock()
     user.id = uuid.uuid4()
-    context = AuthContext(user_id=user.id, organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
+    context = Principal(
+        user_id=user.id,
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     kb = MagicMock(id=_KB_ID, collection_name="handbook")
     kb_service = MagicMock(get_for_write=AsyncMock(return_value=kb))
     target = MagicMock(id=uuid.uuid4(), collection_name="handbook")

@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from app.core.exceptions import AuthorizationError
+from app.services.authz.types import Credential, Execution, Principal
 from app.worker.jobs import ConversationTaskJob
 from app.worker.tasks import conversation_tasks as module
 
@@ -36,7 +37,7 @@ def task(**changes: object) -> SimpleNamespace:
         "source_model_profile_id": None,
         "outcome": None,
     }
-    return SimpleNamespace(**(values | changes))
+    return SimpleNamespace(**values | changes)
 
 
 @asynccontextmanager
@@ -193,8 +194,6 @@ async def test_deleted_or_concurrently_claimed_tasks_do_not_open_a_second_run(ph
 
 
 async def test_local_target_is_retained_for_execution() -> None:
-
-    from app.core.permissions import AuthContext
     from app.schemas.local_target import LocalTarget
 
     local = LocalTarget(
@@ -206,7 +205,17 @@ async def test_local_target_is_retained_for_execution() -> None:
         coding_effort="low",
     )
     row = task(local_target=local.model_dump(mode="json"))
-    auth = AuthContext(user_id=row.user_id, organization_id=row.organization_id, role="member")
+    auth = Principal(
+        user_id=row.user_id,
+        organization_id=row.organization_id,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = MagicMock(authority=AsyncMock(return_value=auth))
     seen: list[LocalTarget] = []
 
@@ -229,11 +238,20 @@ async def test_local_target_is_retained_for_execution() -> None:
 
 async def test_stop_between_preparation_and_opening_prevents_the_model_call() -> None:
     from app.core.exceptions import AlreadyExistsError
-    from app.core.permissions import AuthContext
 
     row = task()
     stopped = task(status="cancelled")
-    auth = AuthContext(user_id=row.user_id, organization_id=row.organization_id, role="member")
+    auth = Principal(
+        user_id=row.user_id,
+        organization_id=row.organization_id,
+        active_member_role="member",
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     service = MagicMock(authority=AsyncMock(return_value=auth))
 
     async def execute(*_args, **kwargs):

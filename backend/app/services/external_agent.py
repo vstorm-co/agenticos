@@ -22,7 +22,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, Scope
+from app.core.permissions import Perm, Scope
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.models.external_agent import ExternalAgent
 from app.repositories import external_agent_repo
@@ -36,6 +36,7 @@ from app.schemas.external_agent import (
 from app.services.a2a_client import A2AClientError, fetch_card
 from app.services.agent_registry import slugify
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.organization_secret import OrganizationSecretService
 
 MAX_DESCRIPTION_CHARS = 1000
@@ -73,7 +74,7 @@ def _described(card: AgentCard) -> str:
     return (card.description or "")[:MAX_DESCRIPTION_CHARS]
 
 
-def _may_change(ctx: AuthContext, agent: ExternalAgent) -> bool:
+def _may_change(ctx: Principal, agent: ExternalAgent) -> bool:
     return agent.created_by_user_id == ctx.subject_id or (
         PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
     )
@@ -85,13 +86,13 @@ class ExternalAgentService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def list(self, ctx: AuthContext) -> ExternalAgentList:
+    async def list(self, ctx: Principal) -> ExternalAgentList:
         rows = await external_agent_repo.list_for_org(self.db, organization_id=ctx.organization_id)
         return ExternalAgentList(
             items=[read(row, can_manage=_may_change(ctx, row)) for row in rows]
         )
 
-    async def register(self, ctx: AuthContext, data: ExternalAgentCreate) -> ExternalAgentRead:
+    async def register(self, ctx: Principal, data: ExternalAgentCreate) -> ExternalAgentRead:
         """Read the card, check the secret, and keep the registration.
 
         Raises:
@@ -155,7 +156,7 @@ class ExternalAgentService:
         )
         return read(agent, can_manage=True)
 
-    async def refresh(self, ctx: AuthContext, agent_id: UUID) -> ExternalAgentRead:
+    async def refresh(self, ctx: Principal, agent_id: UUID) -> ExternalAgentRead:
         """Read the card again - a remote agent changes on its own side.
 
         A card that moves the agent to another host is audited as registering
@@ -209,7 +210,7 @@ class ExternalAgentService:
             )
         return read(updated, can_manage=True)
 
-    async def delete(self, ctx: AuthContext, agent_id: UUID) -> None:
+    async def delete(self, ctx: Principal, agent_id: UUID) -> None:
         """Remove a registration. An agent still delegating to it is refused at its next run."""
         agent = await self._changeable(ctx, agent_id)
         await external_agent_repo.delete(self.db, agent)
@@ -222,7 +223,7 @@ class ExternalAgentService:
             target_id=str(agent_id),
         )
 
-    async def _get(self, ctx: AuthContext, agent_id: UUID) -> ExternalAgent:
+    async def _get(self, ctx: Principal, agent_id: UUID) -> ExternalAgent:
         agent = await external_agent_repo.get(
             self.db, agent_id, organization_id=ctx.organization_id
         )
@@ -232,7 +233,7 @@ class ExternalAgentService:
             )
         return agent
 
-    async def _changeable(self, ctx: AuthContext, agent_id: UUID) -> ExternalAgent:
+    async def _changeable(self, ctx: Principal, agent_id: UUID) -> ExternalAgent:
         """A registration this caller may refresh or remove: their own, or any for
         somebody who edits every agent - every agent delegating to it depends on it.
 

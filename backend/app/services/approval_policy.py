@@ -7,9 +7,9 @@ operators with `approvals:decide` may still reject it.
 
 from uuid import UUID
 
-from app.core.audit import current_impersonator
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.services.authz.principals import PrincipalService
+from app.services.authz.types import Principal
 from app.services.personal_policy import in_person_for
 
 
@@ -101,7 +101,7 @@ def described_for_call(
     )
 
 
-def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
+def _own_run(ctx: Principal, run_user_id: UUID | None) -> bool:
     return own_run(
         user_id=ctx.user_id,
         person_id=run_user_id,
@@ -109,7 +109,7 @@ def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
     )
 
 
-def described_for(ctx: AuthContext, person_id: UUID | None, *, platform_call: bool) -> bool:
+def described_for(ctx: Principal, person_id: UUID | None, *, platform_call: bool) -> bool:
     """Whether `ctx` may read the stored description of a parked call.
 
     A platform call is described with the names its run's person may read - an
@@ -125,19 +125,17 @@ def described_for(ctx: AuthContext, person_id: UUID | None, *, platform_call: bo
 
 
 def answers_for(
-    ctx: AuthContext,
+    ctx: Principal,
     person_id: UUID | None,
     *,
     impersonator_id: UUID | None = None,
 ) -> bool:
     """Whether `ctx` is `person_id`, signed in as themselves.
 
-    When `impersonator_id` is omitted, the request-scoped impersonator is read so
-    existing AuthContext call sites keep working. Migrated Principal paths pass it
-    explicitly.
+    When `impersonator_id` is omitted, the principal's own impersonator is used.
     """
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return answers_as_person(
         user_id=ctx.user_id,
         person_id=person_id,
@@ -148,7 +146,7 @@ def answers_for(
 
 
 def may_decide(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     always_asks: bool,
     platform_call: bool,
@@ -169,7 +167,7 @@ def may_decide(
 
 
 def may_approve(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     tool_id: str,
     always_asks: bool,
@@ -190,14 +188,14 @@ def may_approve(
     )
 
 
-def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:
+def personal_session(ctx: Principal, *, impersonator_id: UUID | None = None) -> bool:
     """Whether `ctx` is a console session the named person themselves may answer in.
 
     Workflow approvals use this for direct assignee paths. When `impersonator_id`
-    is omitted, the request-scoped impersonator is read.
+    is omitted, the principal's own impersonator is used.
     """
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return (
         in_person_for(ctx)
         and ctx.api_key_id is None
@@ -207,7 +205,7 @@ def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -
     )
 
 
-def may_read_workflow_approvals(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:
+def may_read_workflow_approvals(ctx: Principal, *, impersonator_id: UUID | None = None) -> bool:
     """Whether the caller may open the workflow approval queue at all."""
     return PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) or personal_session(
         ctx, impersonator_id=impersonator_id
@@ -268,7 +266,7 @@ def can_remember_run(
 
 
 def can_remember_in_run(
-    ctx: AuthContext,
+    ctx: Principal,
     *,
     run_user_id: UUID | None,
     run_surface: str | None,
@@ -278,9 +276,9 @@ def can_remember_in_run(
     test_spec: object | None,
     impersonator_id: UUID | None = None,
 ) -> bool:
-    """AuthContext adapter for `can_remember_run`."""
+    """Whether `ctx` may remember tool approvals for this run."""
     if impersonator_id is None:
-        impersonator_id = current_impersonator()
+        impersonator_id = ctx.impersonator_id
     return can_remember_run(
         user_id=ctx.user_id,
         run_user_id=run_user_id,

@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.spec import AgentSpec, SkillBindingSpec
 from app.core.exceptions import BadRequestError, InUseError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.skill import Skill
@@ -58,6 +58,7 @@ from app.services.agent_registry import (
     delegation_binding,
 )
 from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz.types import Principal
 from app.services.skill_versions import SkillVersionService, changes_since
 
 
@@ -348,13 +349,13 @@ class SkillAgentService:
             or any(line.fork_id == fork_id for line in use.draft)
         ]
 
-    async def agents(self, ctx: AuthContext, skill_id: UUID) -> SkillAgentList:
+    async def agents(self, ctx: Principal, skill_id: UUID) -> SkillAgentList:
         """The configuration-readable agents that use the skill, and how many more."""
         skill = await self.versions.skill_for(ctx, skill_id, Perm.SKILLS_VIEW)
         uses = await self._uses(skill)
         everyone = [use.agent for use in uses]
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_CONFIGURATION,
             everyone,
         )
@@ -368,16 +369,16 @@ class SkillAgentService:
         )
 
     async def _rows(
-        self, ctx: AuthContext, skill: Skill, uses: Sequence[_Uses]
+        self, ctx: Principal, skill: Skill, uses: Sequence[_Uses]
     ) -> list[SkillAgentUsage]:
         agents = [use.agent for use in uses]
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_EDIT,
             agents,
         )
         publishable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_PUBLISH,
             agents,
         )
@@ -469,7 +470,7 @@ class SkillAgentService:
         return rows
 
     async def change_binding(
-        self, ctx: AuthContext, skill_id: UUID, agent_id: UUID, data: SkillBindingChange
+        self, ctx: Principal, skill_id: UUID, agent_id: UUID, data: SkillBindingChange
     ) -> SkillBindingChanged:
         """Move one agent to main's newest version, a main version, or a fork.
 
@@ -550,7 +551,7 @@ class SkillAgentService:
             or skill.id not in published.skill_ids
             or agent.id
             not in await AuthorizationService(self.db).accessible_ids(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_PUBLISH,
                 [agent],
             )
@@ -582,13 +583,13 @@ class SkillAgentService:
             usage=await self._row(ctx, skill, agent.id),
         )
 
-    async def _row(self, ctx: AuthContext, skill: Skill, agent_id: UUID) -> SkillAgentUsage | None:
+    async def _row(self, ctx: Principal, skill: Skill, agent_id: UUID) -> SkillAgentUsage | None:
         """The agent's own row as it reads now, or `None` once it no longer reads the skill."""
         uses = [use for use in await self._uses(skill) if use.agent.id == agent_id]
         rows = await self._rows(ctx, skill, uses)
         return next((row for row in rows if row.via_specialist is None), None)
 
-    async def remove_skill(self, ctx: AuthContext, skill: Skill, using: Sequence[Agent]) -> None:
+    async def remove_skill(self, ctx: Principal, skill: Skill, using: Sequence[Agent]) -> None:
         """Take the skill out of every agent that uses it, so that it can be deleted.
 
         Each agent loses the skill from its draft, itself and in every inline
@@ -607,12 +608,12 @@ class SkillAgentService:
                 names each, beside the agents and hidden count a plain refusal gives.
         """
         visible = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_CONFIGURATION,
             using,
         )
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_EDIT,
             using,
         )
@@ -622,7 +623,7 @@ class SkillAgentService:
         if hidden or blocked:
             raise _cannot_remove(skill, named, hidden, blocked, [])
         publishable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx),
+            ctx,
             Action.AGENTS_PUBLISH,
             named,
         )
@@ -646,7 +647,7 @@ class SkillAgentService:
             else:
                 await self.registry.save_draft(ctx, removal.agent.id, removal.draft)
 
-    async def _publish_without(self, ctx: AuthContext, skill: Skill, removal: _Removal) -> None:
+    async def _publish_without(self, ctx: Principal, skill: Skill, removal: _Removal) -> None:
         """Publish the newest published spec without the skill, naming the agent when it
         does not publish: the request names no agent, so the refusal has to."""
         assert removal.publish_from is not None, "only a removal that publishes comes here"
@@ -672,7 +673,7 @@ class SkillAgentService:
                 },
             ) from exc
 
-    async def _removal(self, ctx: AuthContext, skill: Skill, agent_id: UUID) -> _Removal | None:
+    async def _removal(self, ctx: Principal, skill: Skill, agent_id: UUID) -> _Removal | None:
         """What taking the skill out of one agent writes, or `None` for an unreadable spec.
 
         A served spec that does not name the skill is left alone however it reads; one

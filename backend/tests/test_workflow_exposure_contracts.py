@@ -1,5 +1,4 @@
 """The schedule a trigger node accepts, and a chat run's answer (#1792).
-
 The database CHECK says the same things about an exposure's columns; these are
 the problems a publish reports on the node instead of an IntegrityError, and
 the one branch of a chat answer the end-to-end suite does not reach - a run
@@ -12,8 +11,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.workflow_run import WorkflowRunStatus
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import delivery
 from app.workflows.nodes._triggers import ScheduleTriggerConfig
 
@@ -45,7 +46,6 @@ def test_a_schedule_trigger_that_could_never_fire_is_refused(fields):
 def test_a_schedule_trigger_defaults_to_hourly():
     config = ScheduleTriggerConfig()
     assert (config.schedule_kind, config.interval_seconds, config.input) == ("interval", 3600, {})
-    # A cron schedule keeps the interval's default, which switching it on ignores.
     assert (
         ScheduleTriggerConfig(schedule_kind="cron", cron_expression="0 9 * * 1-5").cron_expression
         == "0 9 * * 1-5"
@@ -70,7 +70,6 @@ async def test_a_chat_run_with_a_text_answer_says_it_in_the_message():
         await delivery.deliver_result(MagicMock(), run=run)
     kwargs = write.await_args.kwargs
     assert kwargs["content"] == "Three leads are ready."
-    # A workflow deleted under a finishing run leaves the card without a name.
     card, words = kwargs["parts"]
     assert "workflow_name" not in card
     assert card["error"] == "The last step failed"
@@ -80,7 +79,7 @@ async def test_a_chat_run_with_a_text_answer_says_it_in_the_message():
 @pytest.mark.parametrize("name", [None, "Planner"])
 async def test_a_chat_run_is_saved_before_it_finishes(name: str | None):
     run = MagicMock(id=uuid.uuid4(), workflow_id=uuid.uuid4(), status=WorkflowRunStatus.RUNNING)
-    conversation_id, organization_id = uuid.uuid4(), uuid.uuid4()
+    conversation_id, organization_id = (uuid.uuid4(), uuid.uuid4())
     workflow = None if name is None else MagicMock(name=name)
     if workflow is not None:
         workflow.name = name
@@ -150,12 +149,20 @@ async def test_archiving_pauses_only_the_registrations_that_are_running(monkeypa
     )
     monkeypatch.setattr(module.workflow_exposure_repo, "update", update)
     monkeypatch.setattr(module, "record_audit", audit)
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER)
-
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     await module.WorkflowExposureService(MagicMock()).pause(
         ctx, SimpleNamespace(id=running.workflow_id)
     )
-
     assert [call.kwargs["exposure"] for call in update.await_args_list] == [running]
     assert update.await_args.kwargs["update_data"] == {"is_active": False}
     assert [call.kwargs["action"] for call in audit.await_args_list] == ["workflow.exposure_paused"]

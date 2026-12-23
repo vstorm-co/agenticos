@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.config import settings
 from app.core.currency import CurrencySettings
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.db.models.credential import ModelProfile
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization
@@ -22,6 +21,7 @@ from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.schemas.model_profile import ModelProfileUpdate
 from app.schemas.token_pricing import TokenPricing
 from app.services import deployment_settings as deployment_module
+from app.services.authz.types import Principal
 from app.services.currency import CurrencyService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.model_profile import ModelProfileService
@@ -55,7 +55,7 @@ async def configured(db: AsyncSession) -> DeploymentSettings:
 
 async def profile(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     currency: str | None,
 ) -> ModelProfile:
     return await ModelProfileService(db).create_profile(

@@ -26,7 +26,7 @@ from app.core.exceptions import (
     InUseError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.agent_run import AgentRun
@@ -46,6 +46,7 @@ from app.schemas.skill_version import (
 )
 from app.services import skill_library
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import Principal
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_versions import SkillVersionService
 from app.services.skills import SkillService
@@ -54,7 +55,7 @@ from tests.integration.test_authoring import _member, _owner, _published
 pytestmark = pytest.mark.anyio
 
 
-async def _skill(db: AsyncSession, ctx: AuthContext, name: str = "refunds") -> Skill:
+async def _skill(db: AsyncSession, ctx: Principal, name: str = "refunds") -> Skill:
     return await SkillService(db).create(
         ctx,
         name=name,
@@ -342,7 +343,7 @@ class TestTheEdges:
 
 
 class TestForks:
-    async def _fork(self, db: AsyncSession, ctx: AuthContext, skill: Skill, name: str = "returns"):
+    async def _fork(self, db: AsyncSession, ctx: Principal, skill: Skill, name: str = "returns"):
         assert skill.latest_version_id is not None
         return await SkillVersionService(db).create_fork(
             ctx, skill.id, SkillForkCreate(name=name, from_version_id=skill.latest_version_id)

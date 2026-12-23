@@ -14,7 +14,6 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.project import Project
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
@@ -33,6 +32,7 @@ from app.schemas.project_filesystem import (
     FsSuccess,
 )
 from app.schemas.project_filesystem_authority import ProjectFilesystemAuthority
+from app.services.authz.types import Principal
 from app.services.project_filesystem import ProjectFilesystemService
 from app.services.project_filesystem_bindings import ProjectFilesystemBindingService
 from app.services.routine_authority import RoutineAuthority
@@ -109,7 +109,7 @@ class ProjectFilesystemGateway:
 
     async def authorize(
         self, binding: ProjectFilesystemBinding, lease: ProjectFilesystemLease
-    ) -> tuple[AuthContext, Project, ProjectFilesystemAuthority]:
+    ) -> tuple[Principal, Project, ProjectFilesystemAuthority]:
         if lease.revoked_at is not None or (
             lease.environment_id is None and lease.expires_at <= datetime.now(UTC)
         ):
@@ -181,7 +181,7 @@ class ProjectFilesystemGateway:
                 message="Use an isolated private conversation for Project files", details={}
             )
 
-    async def _routine(self, actor: AuthContext, run: AgentRun, project: Project) -> None:
+    async def _routine(self, actor: Principal, run: AgentRun, project: Project) -> None:
         routine = await RoutineAuthority.capture(self.db, actor, agent_id=run.agent_id, run=run)
         if routine is not None:
             routine.require_project(project)

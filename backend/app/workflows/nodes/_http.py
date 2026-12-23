@@ -29,14 +29,19 @@ from pydantic import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.sanitize import PrivateAllowlist, UrlRefusedError, allowlist_for
 from app.core.secret_kinds import HttpCredentialSecret, SecretKind, unseal_kind
 from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.session import get_worker_db_context
 from app.repositories import organization_secret_repo
-from app.services.authz import Action, AuthorizationService, PrincipalService, SecretTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    SecretTarget,
+)
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed, WorkflowError
 
@@ -48,13 +53,13 @@ REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 async def _authorized(
     db: AsyncSession,
-    auth: AuthContext,
+    auth: Principal,
     secret: OrganizationSecret,
     perm: Perm = Perm.SECRETS_VIEW,
     **_: object,
 ) -> bool:
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(auth),
+        auth,
         Action.SECRETS_VIEW,
         SecretTarget(secret_id=secret.id, row=secret),
     )
@@ -203,7 +208,7 @@ async def send_request(
 
 
 async def usable_secret(
-    db: AsyncSession, auth: AuthContext, secret_id: UUID
+    db: AsyncSession, auth: Principal, secret_id: UUID
 ) -> OrganizationSecret | None:
     row = await organization_secret_repo.get(db, secret_id, organization_id=auth.organization_id)
     if row is None or row.kind != SecretKind.HTTP_CREDENTIAL.value:
@@ -213,9 +218,7 @@ async def usable_secret(
     return row
 
 
-async def auth_problems(
-    db: AsyncSession, ctx: AuthContext, auth: HttpAuth
-) -> list[tuple[str, str]]:
+async def auth_problems(db: AsyncSession, ctx: Principal, auth: HttpAuth) -> list[tuple[str, str]]:
     """Refuse a credential the graph's author may not use, or of the wrong kind."""
     if auth.secret_id is None or await usable_secret(db, ctx, auth.secret_id) is not None:
         return []

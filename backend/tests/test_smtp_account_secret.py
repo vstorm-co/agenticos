@@ -7,7 +7,6 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import (
     SecretKind,
     SmtpAccountSecret,
@@ -18,6 +17,8 @@ from app.core.secret_kinds import (
 from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.services import organization_secret as service
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.email.providers.smtp import SMTPProvider
 
 pytestmark = pytest.mark.anyio
@@ -72,7 +73,17 @@ def test_malformed_or_unencrypted_accounts_are_refused(field: str, value: object
 async def test_service_rechecks_scope_kind_and_grants_before_opening(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     key = uuid4()
     sealed = seal_secret(account(), scope=VaultScope.organization(ctx.organization_id))
     row = OrganizationSecret(

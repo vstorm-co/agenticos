@@ -57,7 +57,7 @@ from app.agents.system_agents import refuse_system_agent
 from app.agents.visual_reports import VisualReports
 from app.core.exceptions import AuthorizationError, BadRequestError, RunFailedError
 from app.core.field_errors import field_problems
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent_run import PartialReason, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
@@ -80,7 +80,7 @@ from app.services.agent_runner import (
     input_screen_for,
 )
 from app.services.attachments import AttachmentRouter
-from app.services.authz import PrincipalService
+from app.services.authz import Principal, PrincipalService
 from app.services.conversation import (
     ConversationService,
     check_history_snapshot,
@@ -924,7 +924,7 @@ class ChatAgentRunner:
             overhead_tokens=prepared.built.context.overhead,
         )
 
-    async def _usage(self, ctx: AuthContext, prepared: PreparedRun) -> UsageReport | None:
+    async def _usage(self, ctx: Principal, prepared: PreparedRun) -> UsageReport | None:
         """What this turn cost, for the chat to show.
 
         Always includes the workspace: a person watching an agent work is exactly
@@ -978,11 +978,11 @@ class ChatAgentRunner:
         ctx = await self._context(user, organization_id)
         return await MentionService(self.db).resolve(ctx, agent_id, refs, draft=draft)
 
-    async def _budget(self, ctx: AuthContext) -> Decimal | None:
+    async def _budget(self, ctx: Principal) -> Decimal | None:
         organization = await self.db.get(Organization, ctx.organization_id)
         return None if organization is None else organization.monthly_budget_usd
 
-    async def _context(self, user: User, organization_id: UUID) -> AuthContext:
+    async def _context(self, user: User, organization_id: UUID) -> Principal:
         """The connected user's standing in the organization they are chatting in.
 
         Read from the membership row for the same reason the Slack router reads
@@ -990,9 +990,10 @@ class ChatAgentRunner:
         never the organization and never nobody. A socket that outlives the
         membership stops being able to run agents at that moment.
         """
-        ctx = await PrincipalService(self.db).for_socket_member(
+        principal = await PrincipalService(self.db).for_socket_member(
             organization_id=organization_id, user=user
         )
+        ctx = principal
         if ctx is None:
             raise AuthorizationError(
                 message=_NOT_A_MEMBER, details={"org_id": str(organization_id)}

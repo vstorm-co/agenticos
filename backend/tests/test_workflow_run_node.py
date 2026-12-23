@@ -9,7 +9,8 @@ import pytest
 from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Failed
 from app.workflows.nodes.workflow_run import _handler
@@ -27,7 +28,17 @@ async def test_a_step_with_no_workflow_to_run_fails_rather_than_guessing():
 
 
 async def test_a_resource_check_handed_another_nodes_config_has_nothing_to_say():
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     assert await _handler.check_resources(MagicMock(), ctx, _Other()) == []
 
 
@@ -58,7 +69,17 @@ async def _admit_with_refusal(
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
         workflow_id=uuid.uuid4(),
     )
@@ -80,7 +101,6 @@ async def _admit_with_refusal(
 
 async def test_a_step_that_lost_the_race_to_call_adopts_the_run_that_won():
     winner = object()
-
     assert await _admit_with_refusal(winner) is winner
 
 

@@ -11,7 +11,8 @@ import pytest
 from pydantic import ValidationError
 from redis.exceptions import RedisError
 
-from app.core.permissions import AuthContext
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.email.providers.base import SendResult
 from app.services.email.service import EmailKey, EmailService
 from app.services.email.templates import render_email
@@ -80,7 +81,17 @@ def _dispatch() -> context.DispatchContext:
         node_run_id=uuid.uuid4(),
         node_instance_id=uuid.uuid4(),
         attempt_no=1,
-        auth=AuthContext(user_id=uuid.uuid4(), organization_id=org, role="owner"),
+        auth=Principal(
+            user_id=uuid.uuid4(),
+            organization_id=org,
+            active_member_role="owner",
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        ),
         resumed_agent_run_id=None,
     )
 
@@ -97,7 +108,6 @@ async def test_each_address_gets_its_own_copy_once(provider, allowance_client):
         subject="Your quote",
         body="Hi,\n\n<b>42</b> EUR.",
     )
-
     assert isinstance(result, Completed)
     assert result.output.sent_to == ("ada@example.com", "bob@example.com")
     assert result.output.delivered is True
@@ -107,26 +117,21 @@ async def test_each_address_gets_its_own_copy_once(provider, allowance_client):
     assert message.subject == "Your quote"
     assert message.reply_to == "sales@acme.com"
     assert "Hi,\n\n<b>42</b> EUR." in message.text and "Acme Agents" in message.text
-    # The body is the workflow's text, not markup: the html copy escapes it.
     assert "&lt;b&gt;42&lt;/b&gt;" in message.html
 
 
 async def test_a_provider_that_only_logs_mail_is_not_reported_as_delivering(provider):
     provider.delivers = False
-
     result = await _run(None, to=["ada@example.com"], subject="s", body="b")
-
     assert isinstance(result, Completed) and result.output.delivered is False
     assert provider.sent[0].reply_to is None
 
 
 async def test_a_refused_copy_fails_the_step_naming_what_was_already_sent(provider):
     provider.refuse = frozenset({"bob@example.com"})
-
     result = await _run(
         None, to=["ada@example.com", "bob@example.com", "cy@example.com"], subject="s", body="b"
     )
-
     assert isinstance(result, Failed) and result.error.code == "EMAIL_NOT_SENT"
     assert result.error.details == {"refused": "bob@example.com", "sent_to": ["ada@example.com"]}
     assert len(provider.sent) == 2
@@ -135,7 +140,6 @@ async def test_a_refused_copy_fails_the_step_naming_what_was_already_sent(provid
 async def test_a_step_with_nothing_to_send_fails():
     with context.dispatching_as(_dispatch()):
         result = await node.handle(None, None)
-
     assert isinstance(result, Failed) and result.error.code == "EMAIL_NOT_CONFIGURED"
 
 
@@ -158,7 +162,6 @@ def test_the_template_carries_the_workflows_subject_and_text():
     subject, html, text = render_email(
         EmailKey.WORKFLOW_MESSAGE.value, {"subject": "Hello", "body": "Line", "app_name": "Acme"}
     )
-
     assert subject == "Hello"
     assert "Line" in html and "Sent by Acme" in html
     assert text.startswith("Line")

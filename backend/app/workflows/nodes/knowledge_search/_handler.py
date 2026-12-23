@@ -31,10 +31,10 @@ from app.agents.capabilities.budget import (
 )
 from app.agents.capabilities.knowledge._search import get_retrieval_service
 from app.core.exceptions import AppException
-from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.db.vector_tables import VectorScope
 from app.repositories import knowledge_base_repo
+from app.services.authz import Principal
 from app.services.collection_access import readable_kb
 from app.services.rag.citation import cited_page
 from app.services.rag.filters import RetrievalScope, bind_collection, can_union, scope_for
@@ -99,7 +99,7 @@ class _Collections:
 
 
 async def _collections(
-    db: AsyncSession, auth: AuthContext, collection_ids: tuple[UUID, ...]
+    db: AsyncSession, auth: Principal, collection_ids: tuple[UUID, ...]
 ) -> _Collections:
     """The collections `auth` may read, bound per name as one search reads them."""
     found = await knowledge_base_repo.get_by_ids(db, collection_ids)
@@ -118,7 +118,7 @@ async def _collections(
 
 
 async def check_resources(
-    db: AsyncSession, ctx: AuthContext, config: BaseModel
+    db: AsyncSession, ctx: Principal, config: BaseModel
 ) -> list[tuple[str, str]]:
     """Refuse a collection the graph's author cannot read, or cannot search with the rest."""
     if not isinstance(config, KnowledgeSearchConfig):

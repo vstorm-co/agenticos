@@ -47,13 +47,14 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.core.secret_kinds import DropboxAppSecret, seal_secret, unseal_kind
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.dropbox_oauth import (
     AUTHORIZE_URL,
     SCOPES,
@@ -217,7 +218,7 @@ class DropboxAuthorizationService:
 
     async def start_create(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         browser_nonce: str,
         app_key: str,
@@ -257,7 +258,7 @@ class DropboxAuthorizationService:
         )
         return self._authorize_url(app_key, state, verifier)
 
-    async def start_reconnect(self, ctx: AuthContext, secret_id: UUID, browser_nonce: str) -> str:
+    async def start_reconnect(self, ctx: Principal, secret_id: UUID, browser_nonce: str) -> str:
         """Begin authorizing an existing credential again, in place.
 
         The app key and secret are not copied to Redis; the callback reads them again.
@@ -288,7 +289,7 @@ class DropboxAuthorizationService:
         return self._authorize_url(stored.app_key, state, verifier)
 
     async def complete(
-        self, ctx: AuthContext, *, state: str, code: str, browser_nonce: str
+        self, ctx: Principal, *, state: str, code: str, browser_nonce: str
     ) -> AuthorizationResult:
         """Finish an authorization: exchange the code and store the refresh token.
 
@@ -373,7 +374,7 @@ class DropboxAuthorizationService:
             secret=outcome.secret, previous_authorization=outcome.previous_authorization
         )
 
-    async def held(self, ctx: AuthContext, *, handle: str) -> HeldAuthorization:
+    async def held(self, ctx: Principal, *, handle: str) -> HeldAuthorization:
         """What the caller typed before authorizing, so the form can be filled in again.
 
         Only the caller's own hold, presented with the handle the browser holds, and
@@ -398,7 +399,7 @@ class DropboxAuthorizationService:
 
     async def create_from_hold(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         handle: str,
         hold_id: str,
@@ -456,7 +457,7 @@ class DropboxAuthorizationService:
         spawn_after_rollback(self.db, self._discard(value), name="dropbox-held-revoke")
         return secret
 
-    async def discard_hold(self, ctx: AuthContext, *, handle: str, hold_id: str) -> None:
+    async def discard_hold(self, ctx: Principal, *, handle: str, hold_id: str) -> None:
         """Drop the grant on hold and ask Dropbox to revoke it.
 
         Silent for a stale selection or nothing held: which holds exist is not the
@@ -483,12 +484,10 @@ class DropboxAuthorizationService:
         return raw, held
 
     @staticmethod
-    def _held_key(ctx: AuthContext) -> str:
+    def _held_key(ctx: Principal) -> str:
         return HELD_KEY.format(organization_id=ctx.organization_id, user_id=ctx.subject_id)
 
-    async def _hold(
-        self, ctx: AuthContext, pending: _NewCredential, value: DropboxAppSecret
-    ) -> str:
+    async def _hold(self, ctx: Principal, pending: _NewCredential, value: DropboxAppSecret) -> str:
         """Keep a new grant for Save, replacing and revoking one the member already held.
 
         Also queues the job that revokes the grant if it is never saved or discarded,
@@ -543,7 +542,7 @@ class DropboxAuthorizationService:
             await self.redis.delete_if_equals(key, record)
         await self._discard(value)
 
-    async def _revoke_held(self, ctx: AuthContext, held: _Held) -> None:
+    async def _revoke_held(self, ctx: Principal, held: _Held) -> None:
         """Revoke a grant that will not be stored; one that cannot be opened is skipped."""
         try:
             value = unseal_kind(

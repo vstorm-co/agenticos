@@ -12,13 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.primary_conversation import PrimaryConversation
 from app.db.models.user import User
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.primary_conversation import PrimaryConversationService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -49,7 +50,18 @@ async def _world(db: AsyncSession):
         agents.append(agent)
     await db.flush()
     ctxs = [
-        AuthContext(user_id=u.id, organization_id=org.id, role=OrgRoleName.OWNER) for u in users
+        Principal(
+            user_id=u.id,
+            organization_id=org.id,
+            active_member_role=OrgRoleName.OWNER,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
+        for u in users
     ]
     return org, users, agents, ctxs
 

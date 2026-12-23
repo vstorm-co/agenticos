@@ -18,12 +18,13 @@ from pydantic_ai_backends.workspaces import StateWorkspaceBackend
 
 from app.agents.capabilities.sandbox._capped import CappedStateBackend
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.schemas.project import ProjectCreate, ProjectUpdate
 from app.services import project as module
-from app.services.authz import Action, AuthorizationService
+from app.services.authz import Action, AuthorizationService, Principal
+from app.services.authz.types import Credential, Execution
 from app.services.project import ProjectService, project_path
 from app.services.sandbox_workspace import WorkspaceContents
 
@@ -39,8 +40,18 @@ def context_change_dispatch():
 ORG = uuid.uuid4()
 
 
-def _ctx(role: str = OrgRoleName.OWNER) -> AuthContext:
-    return AuthContext(user_id=uuid.uuid4(), organization_id=ORG, role=role)
+def _ctx(role: str = OrgRoleName.OWNER) -> Principal:
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def _project(**overrides: Any) -> MagicMock:

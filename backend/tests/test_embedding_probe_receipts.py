@@ -17,10 +17,11 @@ from app.agents.capabilities.budget import (
     record_ambient_usage,
 )
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.schemas.token_pricing import TokenPricing
 from app.services import embedding_probe_call as calls
 from app.services.authz import PrincipalService
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.rag.embeddings import EmbeddingProbeError
 
@@ -29,12 +30,22 @@ MODEL = "text-embedding-3-small"
 
 
 @pytest.fixture
-def actor() -> AuthContext:
-    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER.value)
+def actor() -> Principal:
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER.value,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
 
 
 @pytest.fixture
-def identity(actor: AuthContext) -> TargetIdentity:
+def identity(actor: Principal) -> TargetIdentity:
     return TargetIdentity(
         provider="openai_compatible",
         connection_id=uuid4(),
@@ -47,7 +58,7 @@ def identity(actor: AuthContext) -> TargetIdentity:
 
 
 @pytest.fixture
-def boundary(monkeypatch: pytest.MonkeyPatch, actor: AuthContext) -> MagicMock:
+def boundary(monkeypatch: pytest.MonkeyPatch, actor: Principal) -> MagicMock:
     state = MagicMock()
     state.context = AsyncMock(return_value=actor)
     state.budget = AsyncMock()
@@ -96,6 +107,7 @@ async def test_fractional_receipt_is_committed_before_return(actor, identity, bo
 
 
 async def test_refused_vector_retains_reported_usage(actor, identity, boundary):
+
     async def invalid():
         await _paid()
         raise EmbeddingProbeError("model_unknown")
@@ -174,7 +186,7 @@ async def test_keyless_endpoint_never_charges_caller(actor, identity, boundary):
 
 @pytest.mark.parametrize("phase", ["http", "close", "receipt"])
 async def test_repeated_cancellation_keeps_owned_settlement(actor, identity, boundary, phase):
-    entered, release = asyncio.Event(), asyncio.Event()
+    entered, release = (asyncio.Event(), asyncio.Event())
 
     async def request():
         if phase == "http":
@@ -265,19 +277,19 @@ async def test_changed_key_issuer_refused(monkeypatch, actor):
 @pytest.mark.parametrize("app_admin", [True, False])
 @pytest.mark.parametrize("removed", [True, False])
 async def test_current_membership_rechecked(monkeypatch, actor, app_admin, removed):
-    admitted = replace(actor, is_app_admin=app_admin)
-    current = replace(actor, role=OrgRoleName.MEMBER.value, is_app_admin=False)
-    refreshed = AsyncMock(return_value=None if removed else current)
-    monkeypatch.setattr(
-        PrincipalService, "for_deferred_member" if app_admin else "for_member", refreshed
+    admitted = replace(actor, account_is_app_admin=app_admin)
+    current = replace(
+        actor, active_member_role=OrgRoleName.MEMBER.value, account_is_app_admin=False
     )
+    refreshed = AsyncMock(return_value=None if removed else current)
+    monkeypatch.setattr(PrincipalService, "for_member", refreshed)
     if removed:
         with pytest.raises(AuthorizationError):
             await calls.current_probe_context(MagicMock(), admitted)
     else:
         result = await calls.current_probe_context(MagicMock(), admitted)
-        assert result.role == OrgRoleName.MEMBER.value
-        assert result.is_app_admin is False
+        assert result.active_member_role == OrgRoleName.MEMBER.value
+        assert result.account_is_app_admin is False
 
 
 @pytest.mark.parametrize(
@@ -295,7 +307,7 @@ async def test_unbounded_scope_intersection(monkeypatch, actor, initial, current
 
 
 async def test_cancelled_receipt_failure_retained_with_cancellation(actor, identity, boundary):
-    entered, release = asyncio.Event(), asyncio.Event()
+    entered, release = (asyncio.Event(), asyncio.Event())
 
     async def receipt(*_, **__):
         entered.set()
@@ -349,6 +361,7 @@ async def test_call_deadline_is_controlled_and_unknown_usage_retained(
 
 
 async def test_programming_timeout_is_not_misclassified(actor, identity, boundary):
+
     async def broken():
         raise TimeoutError("internal bug")
 

@@ -25,7 +25,7 @@ from app.agents.mcp import approval_needed
 from app.agents.spec import AgentSpec, OrgMcpServerRef, PersonalMcpServerRef, PlatformMcpServerRef
 from app.core.audit import current_impersonator, record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.mcp_connection import McpConnection
 from app.repositories import agent_trigger_repo, mcp_connection_repo, organization_repo
@@ -57,6 +57,7 @@ from app.schemas.routine_tool_keys import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 from app.services.routine_sources import (
     PlatformRoutineIdentityRequired,
     RoutineSourceService,
@@ -327,7 +328,7 @@ def kept(
     return outcome(value) != outcome(None)
 
 
-def in_console(ctx: AuthContext) -> bool:
+def in_console(ctx: Principal) -> bool:
     """The creator in a signed-in session, not a key, a run or an impersonation.
 
     Letting a tool run without asking is the decision the approval queue
@@ -342,7 +343,7 @@ def in_console(ctx: AuthContext) -> bool:
     )
 
 
-async def allow_blocked(db: AsyncSession, ctx: AuthContext) -> AllowBlockedReason | None:
+async def allow_blocked(db: AsyncSession, ctx: Principal) -> AllowBlockedReason | None:
     """Why `ctx` may not let an effectful tool run without asking, if it may not.
 
     The same rule as standing consent in a chat: the decision the approval
@@ -360,9 +361,10 @@ async def allow_blocked(db: AsyncSession, ctx: AuthContext) -> AllowBlockedReaso
 
 async def allow_holds(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> bool:
     """Whether a routine's creator may still let its effectful tools run, at call time."""
-    ctx = await PrincipalService(db).for_deferred_member(
+    principal = await PrincipalService(db).for_deferred_member(
         organization_id=organization_id, user_id=user_id
     )
+    ctx = principal
     if ctx is None:
         return False
     return await allow_blocked(db, ctx) is None
@@ -375,7 +377,7 @@ class RoutineAccessService:
         self.sources = RoutineSourceService(db)
 
     @staticmethod
-    def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:
+    def _human(ctx: Principal, trigger: AgentTrigger) -> None:
         """The creator in person: a session, or a key they issued for `personal:consent`."""
         from app.services.personal_policy import is_person_for
 
@@ -384,7 +386,7 @@ class RoutineAccessService:
         ):
             raise AuthorizationError(message="Only the routine's owner can review its access")
 
-    async def _spec(self, ctx: AuthContext, trigger: AgentTrigger) -> AgentSpec:
+    async def _spec(self, ctx: Principal, trigger: AgentTrigger) -> AgentSpec:
         if trigger.pinned_version_id is not None:
             _, spec, _ = await self.agents.get_pinned_spec(
                 ctx, trigger.agent_id, trigger.pinned_version_id
@@ -396,7 +398,7 @@ class RoutineAccessService:
         return spec
 
     async def offered(
-        self, ctx: AuthContext, trigger: AgentTrigger
+        self, ctx: Principal, trigger: AgentTrigger
     ) -> tuple[list[RoutineToolOption], list[str], bool]:
         """Every tool the routine's version gives its root agent, as a run as `ctx` reaches it.
 
@@ -453,7 +455,7 @@ class RoutineAccessService:
         }
         return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
-    async def review(self, ctx: AuthContext, trigger: AgentTrigger) -> RoutineAccessReview:
+    async def review(self, ctx: Principal, trigger: AgentTrigger) -> RoutineAccessReview:
         """The routine's sources and tools, the stored settings and what the creator may choose."""
         self._human(ctx, trigger)
         snapshot = await self.sources.snapshot(ctx, trigger)
@@ -555,7 +557,7 @@ class RoutineAccessService:
         )
 
     async def replace(
-        self, ctx: AuthContext, trigger: AgentTrigger, data: RoutineAccessUpdate
+        self, ctx: Principal, trigger: AgentTrigger, data: RoutineAccessUpdate
     ) -> RoutineAccessReview:
         """Save the creator's review of exactly what they were shown.
 
@@ -696,7 +698,7 @@ class RoutineAccessService:
         )
         return await self.review(ctx, current)
 
-    async def initial(self, ctx: AuthContext, trigger: AgentTrigger) -> RoutineSourcePolicy:
+    async def initial(self, ctx: Principal, trigger: AgentTrigger) -> RoutineSourcePolicy:
         """A new routine's review: its sources now, and every tool its creator may let run.
 
         Raises:
@@ -725,7 +727,7 @@ class RoutineAccessService:
             intent_hash=routine_intent(trigger),
         )
 
-    async def waiting(self, ctx: AuthContext, trigger: AgentTrigger) -> int:
+    async def waiting(self, ctx: Principal, trigger: AgentTrigger) -> int:
         """How many tools this routine, rather than its agent, makes wait for a person.
 
         `ctx` is the creator's, as a fire would run: not necessarily a console session.
@@ -753,7 +755,7 @@ class RoutineAccessService:
         )
 
     async def _mcp_tools(
-        self, ctx: AuthContext, trigger: AgentTrigger, spec: AgentSpec
+        self, ctx: Principal, trigger: AgentTrigger, spec: AgentSpec
     ) -> tuple[list[RoutineMcpToolOption], list[str]]:
         offered: dict[RoutineMcpToolKey, RoutineMcpToolOption] = {}
         unavailable: set[str] = set()

@@ -20,11 +20,11 @@ from app.agents.runtime_questions import (
     RuntimeQuestionsCallback,
 )
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.services.approvals import ApprovalService, may_decide
 from app.services.authz import PrincipalService
+from app.services.authz.types import Principal
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,11 +42,12 @@ of that window is left for the approved action itself to run and answer.
 
 async def _decider(
     db: AsyncSession, channel: ApprovalChannel, user_id: UUID, request: ApprovalRequest
-) -> AuthContext:
+) -> Principal:
     """The member deciding this action: same rule as `ApprovalService.decide`."""
-    ctx = await PrincipalService(db).for_member(
+    principal = await PrincipalService(db).for_member(
         organization_id=channel.organization_id, user_id=user_id
     )
+    ctx = principal
     run = await agent_run_repo.get_run(db, channel.run_id, organization_id=channel.organization_id)
     if ctx is not None and may_decide(
         ctx,

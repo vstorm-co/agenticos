@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients.redis import RedisClient
 from app.core.exceptions import AppException, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.repositories import workflow as workflow_repo
 from app.schemas.workflow_exposure import (
@@ -32,7 +31,12 @@ from app.schemas.workflow_exposure import (
     WebhookTestListening,
 )
 from app.services import trigger_events
-from app.services.authz import Action, AuthorizationService, PrincipalService, WorkflowTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    WorkflowTarget,
+)
 from app.services.workflow_execution.exceptions import (
     WorkflowArchivedError,
     WorkflowRunInputTooLargeError,
@@ -77,7 +81,7 @@ class WorkflowWebhookTestService:
         self.db = db
         self.redis = redis
 
-    async def listen(self, ctx: AuthContext, workflow_id: UUID) -> WebhookTestListening:
+    async def listen(self, ctx: Principal, workflow_id: UUID) -> WebhookTestListening:
         """A fresh test URL for the workflow's draft, open for one call.
 
         Raises:
@@ -139,7 +143,7 @@ class WorkflowWebhookTestService:
         await self.redis.set(_CAUGHT.format(token=token), json.dumps(output), ttl=KEEP_SECONDS)
         return WebhookTestCaptured(captured=True)
 
-    async def caught(self, ctx: AuthContext, workflow_id: UUID, token: str) -> WebhookTestCapture:
+    async def caught(self, ctx: Principal, workflow_id: UUID, token: str) -> WebhookTestCapture:
         """Whether a test URL still waits, caught its call, or closed with none.
 
         Raises:
@@ -161,13 +165,13 @@ class WorkflowWebhookTestService:
         listening = await self.redis.exists(_OPEN.format(token=token))
         return WebhookTestCapture(state="listening" if listening else "expired", delivery=None)
 
-    async def _editable(self, ctx: AuthContext, workflow_id: UUID) -> Workflow:
+    async def _editable(self, ctx: Principal, workflow_id: UUID) -> Workflow:
         workflow = await workflow_repo.get(
             self.db, workflow_id, organization_id=ctx.organization_id
         )
         if workflow is None:
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         decision = await AuthorizationService(self.db).authorize(
             principal,
             Action.WORKFLOWS_EDIT,

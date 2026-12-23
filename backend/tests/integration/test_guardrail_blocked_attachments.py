@@ -27,7 +27,7 @@ from app.agents.deps import AgentDeps
 from app.agents.factory import AgentOutput
 from app.agents.model_resolver import ModelRequestSpec
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.agent_workspace import AgentWorkspace
@@ -43,6 +43,8 @@ from app.services.agent_chat import ChatAgentRunner
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.attachments import workspace_path
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.conversation import ConversationService
 from app.services.file_storage import LocalFileStorage
 from app.services.message_history import REFUSED_TURN
@@ -53,7 +55,7 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 BLOCKED = "XYZZY"
 
 
-async def _owner(db: AsyncSession) -> AuthContext:
+async def _owner(db: AsyncSession) -> Principal:
     user = User(
         id=uuid.uuid4(),
         email=f"{uuid.uuid4().hex}@example.com",
@@ -79,12 +81,20 @@ async def _owner(db: AsyncSession) -> AuthContext:
         )
     )
     await db.flush()
-    return AuthContext(
-        user_id=user.id, organization_id=organization.id, role=OrgRoleName.OWNER.value
+    return Principal(
+        user_id=user.id,
+        organization_id=organization.id,
+        active_member_role=OrgRoleName.OWNER.value,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
     )
 
 
-async def _guarded_agent(db: AsyncSession, ctx: AuthContext) -> Agent:
+async def _guarded_agent(db: AsyncSession, ctx: Principal) -> Agent:
     """An agent with a conversation-scoped `state` workspace and an input edge."""
     profile = ModelProfile(
         id=uuid.uuid4(),
@@ -113,7 +123,7 @@ async def _guarded_agent(db: AsyncSession, ctx: AuthContext) -> Agent:
 
 
 async def _attached(
-    db: AsyncSession, storage: LocalFileStorage, ctx: AuthContext, *, text: str
+    db: AsyncSession, storage: LocalFileStorage, ctx: Principal, *, text: str
 ) -> ChatFile:
     assert ctx.user_id is not None
     path = await storage.save(str(ctx.user_id), "notes.txt", text.encode())
@@ -220,7 +230,7 @@ class TestARefusedAttachmentStaysOutOfTheConversationWorkspace:
         assert workspace_path(allowed) in await _stored_files(db, chat.id)
 
 
-async def _guarded_agent_without_a_workspace(db: AsyncSession, ctx: AuthContext) -> Agent:
+async def _guarded_agent_without_a_workspace(db: AsyncSession, ctx: Principal) -> Agent:
     """The case #2563 leaves open: no workspace, so the file is pasted whole."""
     profile = ModelProfile(
         id=uuid.uuid4(),

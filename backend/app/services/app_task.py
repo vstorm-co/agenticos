@@ -44,7 +44,7 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.app_task import (
     TASK_STATUS_OF_RUN,
     AppTask,
@@ -79,6 +79,7 @@ from app.services.access import PROJECT
 from app.services.artifact_consent import as_themselves
 from app.services.authz import (
     AuthorizationService,
+    Principal,
     PrincipalService,
     ProjectTarget,
     action_for,
@@ -94,7 +95,7 @@ logger = logging.getLogger(__name__)
 
 async def _authorized(
     db: AsyncSession,
-    ctx: AuthContext,
+    ctx: Principal,
     project: Project,
     perm: Perm,
     **_: object,
@@ -103,7 +104,7 @@ async def _authorized(
     if action is None:
         raise RuntimeError(f"unmapped project permission: {perm}")
     decision = await AuthorizationService(db).authorize(
-        PrincipalService.context_facts(ctx),
+        ctx,
         action,
         ProjectTarget(project_id=project.id, row=project),
     )
@@ -170,7 +171,7 @@ class AppTaskService:
     # Access -------------------------------------------------------------------
 
     async def _task(
-        self, ctx: AuthContext, task_id: UUID, *, act: bool, lock: bool = False
+        self, ctx: Principal, task_id: UUID, *, act: bool, lock: bool = False
     ) -> tuple[AppTask, Project | None]:
         """The task and its Project, when `ctx` may read it - or, with `act`, continue it.
 
@@ -206,11 +207,11 @@ class AppTaskService:
             raise missing from exc
         return task, project
 
-    async def require_continuation(self, ctx: AuthContext, task_id: UUID) -> None:
+    async def require_continuation(self, ctx: Principal, task_id: UUID) -> None:
         """Authorize and lock the task before retrying one of its workflow runs."""
         await self._task(ctx, task_id, act=True)
 
-    async def _acting_member(self, ctx: AuthContext) -> None:
+    async def _acting_member(self, ctx: Principal) -> None:
         if (
             not as_themselves(ctx)
             or ctx.user_id is None
@@ -224,13 +225,13 @@ class AppTaskService:
             )
 
     async def _may(
-        self, ctx: AuthContext, task: AppTask, project: Project | None, perm: Perm
+        self, ctx: Principal, task: AppTask, project: Project | None, perm: Perm
     ) -> bool:
         if project is None:
             return as_themselves(ctx) and task.created_by_user_id == ctx.user_id
         return as_themselves(ctx) and await _authorized(self.db, ctx, project, perm)
 
-    async def _may_delete(self, ctx: AuthContext, task: AppTask, project: Project | None) -> bool:
+    async def _may_delete(self, ctx: Principal, task: AppTask, project: Project | None) -> bool:
         return as_themselves(ctx) and (
             task.created_by_user_id == ctx.user_id
             or (project is not None and await self._may(ctx, task, project, Perm.PROJECTS_EDIT))
@@ -238,7 +239,7 @@ class AppTaskService:
 
     async def _event(
         self,
-        ctx: AuthContext | None,
+        ctx: Principal | None,
         task: AppTask,
         kind: AppTaskEventKind,
         *,
@@ -261,9 +262,7 @@ class AppTaskService:
 
     # Tasks --------------------------------------------------------------------
 
-    async def create(
-        self, ctx: AuthContext, artifact: Artifact, data: AppTaskCreate
-    ) -> AppTaskRead:
+    async def create(self, ctx: Principal, artifact: Artifact, data: AppTaskCreate) -> AppTaskRead:
         """Start a task in `artifact`, for its Project folder or as the caller's own.
 
         The caller has opened `artifact`. A Project destination needs the right to use
@@ -297,7 +296,7 @@ class AppTaskService:
 
     async def list_for_app(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         *,
         q: str | None = None,
@@ -316,7 +315,7 @@ class AppTaskService:
 
     async def list_for_project(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         project_id: UUID,
         *,
         statuses: Sequence[str] = (),
@@ -344,7 +343,7 @@ class AppTaskService:
             limit=limit,
         )
 
-    async def _viewable_projects(self, ctx: AuthContext, project_ids: Sequence[UUID]) -> list[UUID]:
+    async def _viewable_projects(self, ctx: Principal, project_ids: Sequence[UUID]) -> list[UUID]:
         allowed: list[UUID] = []
         for project_id in project_ids:
             try:
@@ -355,7 +354,7 @@ class AppTaskService:
         return allowed
 
     async def _list(
-        self, ctx: AuthContext, *, project_ids: Sequence[UUID], **filters: Any
+        self, ctx: Principal, *, project_ids: Sequence[UUID], **filters: Any
     ) -> AppTaskList:
         if ctx.user_id is None:
             return AppTaskList(items=[], total=0)
@@ -377,7 +376,7 @@ class AppTaskService:
             items.append(await self._summary(row, titles, names, counts.get(row.id, (0, 0)), runs))
         return AppTaskList(items=items, total=total)
 
-    async def read(self, ctx: AuthContext, task_id: UUID) -> AppTaskRead:
+    async def read(self, ctx: Principal, task_id: UUID) -> AppTaskRead:
         """A task in full, for whoever may read it.
 
         Raises:
@@ -546,14 +545,14 @@ class AppTaskService:
         users = await user_repo.get_by_ids(self.db, wanted) if wanted else []
         return {user.id: user.full_name or user.email for user in users}
 
-    async def _app_titles(self, ctx: AuthContext, artifact_ids: Sequence[UUID]) -> dict[UUID, str]:
+    async def _app_titles(self, ctx: Principal, artifact_ids: Sequence[UUID]) -> dict[UUID, str]:
         return await task_repo.app_titles(
             self.db, artifact_ids, organization_id=ctx.organization_id
         )
 
     async def save_state(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         task_id: UUID,
         *,
         state: dict[str, Any],
@@ -590,7 +589,7 @@ class AppTaskService:
             await self._event(ctx, task, AppTaskEventKind.ANSWERS_SAVED, keys=sorted(state)[:50])
         return await self.read(ctx, task.id)
 
-    async def delete(self, ctx: AuthContext, task_id: UUID) -> None:
+    async def delete(self, ctx: Principal, task_id: UUID) -> None:
         """Delete a task with its history and its own files; a Project's files stay.
 
         Its creator may, and for a Project task whoever may edit the Project.
@@ -611,7 +610,7 @@ class AppTaskService:
     # Inputs -------------------------------------------------------------------
 
     async def add_upload(
-        self, ctx: AuthContext, task_id: UUID, *, field: str, filename: str | None, data: bytes
+        self, ctx: Principal, task_id: UUID, *, field: str, filename: str | None, data: bytes
     ) -> AppTaskFileRead:
         """Add an uploaded file as an input for `field`.
 
@@ -645,7 +644,7 @@ class AppTaskService:
         )
 
     async def add_project_file(
-        self, ctx: AuthContext, task_id: UUID, *, field: str, project_id: UUID, path: str
+        self, ctx: Principal, task_id: UUID, *, field: str, project_id: UUID, path: str
     ) -> AppTaskFileRead:
         """Add an existing Project file the caller may read as an input for `field`.
 
@@ -673,7 +672,7 @@ class AppTaskService:
 
     async def _add_input(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         task: AppTask,
         *,
         field: str,
@@ -711,7 +710,7 @@ class AppTaskService:
         await task_repo.touch(self.db, task, now=datetime.now(UTC), scratch_expired_at=None)
         return self._file_read(task, row)
 
-    async def remove_input(self, ctx: AuthContext, task_id: UUID, file_id: UUID) -> None:
+    async def remove_input(self, ctx: Principal, task_id: UUID, file_id: UUID) -> None:
         """Take an input out of the current revision.
 
         One that a run already used stays, as an input of the revision that run read;
@@ -737,7 +736,7 @@ class AppTaskService:
         )
         await task_repo.touch(self.db, task, now=datetime.now(UTC))
 
-    async def _revised(self, ctx: AuthContext, task: AppTask) -> AppTask:
+    async def _revised(self, ctx: Principal, task: AppTask) -> AppTask:
         """The task, on a new revision when a run was already started on its current one."""
         if task.revision not in await task_repo.submitted_revisions(self.db, task.id):
             return task
@@ -751,7 +750,7 @@ class AppTaskService:
 
     async def submit(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         artifact: Artifact,
         version: ArtifactVersion,
         workflow_id: UUID,
@@ -842,7 +841,7 @@ class AppTaskService:
         )
         return started
 
-    async def _started(self, ctx: AuthContext, run_id: UUID | None) -> ArtifactActionRunStarted:
+    async def _started(self, ctx: Principal, run_id: UUID | None) -> ArtifactActionRunStarted:
         run = (
             await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
             if run_id is not None
@@ -855,7 +854,7 @@ class AppTaskService:
         return ArtifactActionRunStarted(run_id=run.id, status=run.status)
 
     async def _staged(
-        self, ctx: AuthContext, task: AppTask, workflow_id: UUID, run_input: dict[str, Any]
+        self, ctx: Principal, task: AppTask, workflow_id: UUID, run_input: dict[str, Any]
     ) -> tuple[dict[str, Any], list[StagedFile]]:
         """`run_input` with each file field's task inputs replaced by run file references."""
         fields = await artifact_actions.action_fields(self.db, ctx, workflow_id)
@@ -930,13 +929,14 @@ class AppTaskService:
                 count=0,
             )
             return 0
-        principal = (
+        member = (
             await PrincipalService(self.db).for_member(
                 organization_id=organization_id, user_id=run.execution_principal_user_id
             )
             if run.execution_principal_user_id is not None
             else None
         )
+        principal = member
         if principal is None:
             await self._event(
                 None,
@@ -948,7 +948,7 @@ class AppTaskService:
             return 0
         return await self._deliver_run(principal, task, run, refs)
 
-    async def redeliver(self, ctx: AuthContext, task_id: UUID, run_id: UUID) -> AppTaskRead:
+    async def redeliver(self, ctx: Principal, task_id: UUID, run_id: UUID) -> AppTaskRead:
         """Save a run's results again, as the caller, after their delivery failed.
 
         For whoever may continue the task: the run need not run again, and the person
@@ -995,7 +995,7 @@ class AppTaskService:
         )
 
     async def _deliver_run(
-        self, principal: AuthContext, task: AppTask, run: WorkflowRun, refs: Sequence[FileRef]
+        self, principal: Principal, task: AppTask, run: WorkflowRun, refs: Sequence[FileRef]
     ) -> int:
         """Deliver `refs` as `principal` and record how it ended; answers how many were."""
         delivered = 0
@@ -1064,7 +1064,7 @@ class AppTaskService:
 
     async def _deliver(
         self,
-        principal: AuthContext,
+        principal: Principal,
         task: AppTask,
         run: WorkflowRun,
         file_id: UUID,
@@ -1106,7 +1106,7 @@ class AppTaskService:
 
     # Personal files -----------------------------------------------------------
 
-    async def file_bytes(self, ctx: AuthContext, task_id: UUID, *, path: str) -> bytes:
+    async def file_bytes(self, ctx: Principal, task_id: UUID, *, path: str) -> bytes:
         """A file the task keeps itself, named `<file id>/<name>`, for whoever may read it.
 
         Raises:
@@ -1121,7 +1121,7 @@ class AppTaskService:
         except FileNotFoundError as exc:
             raise NotFoundError(message="No such file", details={"path": path}) from exc
 
-    async def listing(self, ctx: AuthContext, task_id: UUID) -> list[AppTaskFileRead]:
+    async def listing(self, ctx: Principal, task_id: UUID) -> list[AppTaskFileRead]:
         """The files the task keeps itself, as a file browser lists them."""
         task, _project = await self._task(ctx, task_id, act=False)
         return [
@@ -1150,7 +1150,7 @@ class AppTaskService:
             raise missing
         return beside
 
-    async def delete_deliverable(self, ctx: AuthContext, task_id: UUID, file_id: UUID) -> None:
+    async def delete_deliverable(self, ctx: Principal, task_id: UUID, file_id: UUID) -> None:
         """Delete a file a personal task keeps; its entry stays, saying it was delivered.
 
         A Project task's deliverables are Project files, deleted from Files.

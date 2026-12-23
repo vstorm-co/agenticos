@@ -7,16 +7,22 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.models.resource_grant import GrantLevel
 from app.db.models.skill import Skill
-from app.services.authz import Action, AuthorizationService, PrincipalService, SkillTarget
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Principal,
+    SkillTarget,
+)
+from app.services.authz.types import Credential, Execution
 from app.services.skills import SkillService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-def skill_for(ctx: AuthContext, name: str) -> Skill:
+def skill_for(ctx: Principal, name: str) -> Skill:
     return Skill(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -34,11 +40,21 @@ def skill_for(ctx: AuthContext, name: str) -> Skill:
 async def test_platform_skill_write_requires_shipped_agent_edit_authority(
     role: str, allowed: bool
 ) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     row = skill_for(ctx, "platform-agents")
     db = AsyncMock(spec=AsyncSession)
     authz = AuthorizationService(db)
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     target = SkillTarget(skill_id=row.id, row=row)
     with patch(
         "app.repositories.resource_grant_repo.get_level", AsyncMock(return_value=GrantLevel.EDIT)
@@ -48,7 +64,17 @@ async def test_platform_skill_write_requires_shipped_agent_edit_authority(
 
 
 async def test_batch_editability_matches_detail_even_with_an_explicit_edit_grant() -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="builder")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     protected, ordinary = skill_for(ctx, "platform-agents"), skill_for(ctx, "team-checklist")
     db = AsyncMock(spec=AsyncSession)
     with patch(
@@ -56,7 +82,7 @@ async def test_batch_editability_matches_detail_even_with_an_explicit_edit_grant
         AsyncMock(return_value=[protected.id, ordinary.id]),
     ):
         assert await AuthorizationService(db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.SKILLS_EDIT, [protected, ordinary]
+            ctx, Action.SKILLS_EDIT, [protected, ordinary]
         ) == {ordinary.id}
 
 
@@ -64,7 +90,17 @@ async def test_batch_editability_matches_detail_even_with_an_explicit_edit_grant
 async def test_all_skill_mutations_use_the_central_refusal(operation: str) -> None:
     from app.schemas.skill import SkillUpdate
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="builder")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     row = skill_for(ctx, "platform-agents")
     db = AsyncMock(spec=AsyncSession)
     with patch("app.services.skills.skill_repo.get", AsyncMock(return_value=row)):
@@ -79,7 +115,17 @@ async def test_all_skill_mutations_use_the_central_refusal(operation: str) -> No
 
 
 async def test_builder_cannot_claim_a_reserved_platform_name_before_seeding() -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="builder")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     db = AsyncMock(spec=AsyncSession)
     with (
         patch("app.services.skills.skill_repo.get_by_name", AsyncMock(return_value=None)),
@@ -98,7 +144,17 @@ async def test_http_mutation_cannot_bypass_platform_skill_protection(mock_redis)
     from app.api import deps
     from app.main import app
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="builder")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="builder",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     row = skill_for(ctx, "platform-agents")
     db = AsyncMock(spec=AsyncSession)
     previous = dict(app.dependency_overrides)

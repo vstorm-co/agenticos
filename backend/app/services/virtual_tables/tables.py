@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 
 from app.core.audit import record_audit
 from app.core.exceptions import (
@@ -16,7 +16,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.resource_grant import GrantLevel
 from app.db.models.virtual_table import VirtualTable
@@ -41,8 +41,7 @@ from app.schemas.virtual_table import (
     TableUpdate,
 )
 from app.services.access import TABLE
-from app.services.authz import AuthorizationService, PrincipalService
-from app.services.authz.list_reach import Empty, SeeAll, shareable_list_predicate
+from app.services.authz import AuthorizationService, Principal, PrincipalService
 from app.services.authz.types import Action
 from app.services.sharing import SharingService
 from app.services.task_access import table_audience
@@ -96,7 +95,7 @@ class TableOperations(Operations):
     """Everything about a table that is not one of its records."""
 
     async def create_table(
-        self, ctx: AuthContext, data: TableCreate, *, operation_key: str | None = None
+        self, ctx: Principal, data: TableCreate, *, operation_key: str | None = None
     ) -> TableRead:
         """Create a table with its first schema version.
 
@@ -179,7 +178,7 @@ class TableOperations(Operations):
 
     async def list_tables(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         include_archived: bool = False,
         search: str | None = None,
@@ -190,7 +189,7 @@ class TableOperations(Operations):
         """The tables this caller may see: their own, the org-visible ones and those shared."""
         if ctx.is_anonymous:
             return TableList(items=[], total=0)
-        principal = PrincipalService.context_facts(ctx)
+        principal = ctx
         managed, excluded = await table_audience(self.db, ctx)
         q = virtual_table_repo.listing_select(
             organization_id=ctx.organization_id,
@@ -199,27 +198,24 @@ class TableOperations(Operations):
             search=search,
             sort=sort,
         )
+        authz = AuthorizationService(self.db)
         if managed:
-            reach = await shareable_list_predicate(
-                self.db,
+            # Managed audience is a product widening on top of table view reach.
+            viewable = await authz.filter_query(
                 principal,
-                model=VirtualTable,
-                resource_type_key=TABLE.key,
-                perm=Perm.TABLES_VIEW,
+                Action.TABLES_VIEW,
+                select(VirtualTable.id).where(VirtualTable.organization_id == ctx.organization_id),
             )
-            if reach is Empty:
-                q = q.where(VirtualTable.id.in_(managed))
-            elif reach is not SeeAll:
-                q = q.where(or_(reach, VirtualTable.id.in_(managed)))
+            q = q.where(or_(VirtualTable.id.in_(viewable), VirtualTable.id.in_(managed)))
         else:
-            q = await AuthorizationService(self.db).filter_query(principal, Action.TABLES_VIEW, q)
+            q = await authz.filter_query(principal, Action.TABLES_VIEW, q)
         items, total = await virtual_table_repo.page_listing(self.db, q, skip=skip, limit=limit)
         # One grant query for the whole page rather than one per row: `_can_edit`
         # is right for a single table, but a page of fifty would cost fifty
         # queries for a caller whose role alone does not already reach
         # `TABLES_EDIT` on every one of them.
         editable = await AuthorizationService(self.db).accessible_ids(
-            PrincipalService.context_facts(ctx), Action.TABLES_EDIT, items
+            ctx, Action.TABLES_EDIT, items
         )
         # What each holds, the same way: a query for the page, not one per card.
         records = await virtual_table_repo.record_counts(
@@ -244,7 +240,7 @@ class TableOperations(Operations):
         ]
         return TableList(items=summaries, total=total)
 
-    async def describe_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
+    async def describe_table(self, ctx: Principal, table_id: UUID) -> TableRead:
         """One table with the columns of its current schema."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         can_edit = await self._can_edit(ctx, table)
@@ -257,7 +253,7 @@ class TableOperations(Operations):
         )
 
     async def table_source(
-        self, ctx: AuthContext, table_id: UUID, *, deadline: ReadDeadline | None = None
+        self, ctx: Principal, table_id: UUID, *, deadline: ReadDeadline | None = None
     ) -> TableSource:
         """The table as a page query reads it, if `ctx` may read it; an archived one too.
 
@@ -276,7 +272,7 @@ class TableOperations(Operations):
         )
 
     async def list_schema_versions(
-        self, ctx: AuthContext, table_id: UUID, *, version: int | None = None
+        self, ctx: Principal, table_id: UUID, *, version: int | None = None
     ) -> SchemaVersionList:
         """Schema history, optionally restricted to one exact version."""
         table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
@@ -287,7 +283,7 @@ class TableOperations(Operations):
             items=[SchemaVersionRead.model_validate(version) for version in versions]
         )
 
-    async def update_table(self, ctx: AuthContext, table_id: UUID, data: TableUpdate) -> TableRead:
+    async def update_table(self, ctx: Principal, table_id: UUID, data: TableUpdate) -> TableRead:
         """Rename a table or change its description."""
         # Locked, so an archive in flight is waited for and then seen: an unlocked read passes
         # `_ensure_live` on the old row and the update would rename a table archived a moment
@@ -319,7 +315,7 @@ class TableOperations(Operations):
         )
         return self._read(table, await self._columns(table), can_edit=True)
 
-    async def archive_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
+    async def archive_table(self, ctx: Principal, table_id: UUID) -> TableRead:
         """Archive a table: its records stay readable and it refuses writes.
 
         Archiving twice is not an error. A table that workflows, views or triggers
@@ -346,7 +342,7 @@ class TableOperations(Operations):
         )
         return self._read(table, columns, can_edit=False, can_restore=True)
 
-    async def unarchive_table(self, ctx: AuthContext, table_id: UUID) -> TableRead:
+    async def unarchive_table(self, ctx: Principal, table_id: UUID) -> TableRead:
         """Restore an archived table: it takes writes again, under the name it had.
 
         Asks for the same edit right archiving does. Its records, columns, views and
@@ -390,9 +386,7 @@ class TableOperations(Operations):
         )
         return self._read(table, await self._columns(table), can_edit=True)
 
-    async def update_schema(
-        self, ctx: AuthContext, table_id: UUID, data: SchemaUpdate
-    ) -> TableRead:
+    async def update_schema(self, ctx: Principal, table_id: UUID, data: SchemaUpdate) -> TableRead:
         """Append the next schema version.
 
         A submission that builds to exactly the current columns changes nothing: no version
@@ -466,7 +460,7 @@ class TableOperations(Operations):
 
     async def _retype(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         table: VirtualTable,
         previous: list[ColumnDef],
         columns: list[ColumnDef],
@@ -550,7 +544,7 @@ class TableOperations(Operations):
         return result
 
     async def _check_references(
-        self, ctx: AuthContext, columns: list[ColumnDef], previous: list[ColumnDef]
+        self, ctx: Principal, columns: list[ColumnDef], previous: list[ColumnDef]
     ) -> None:
         """Each new or changed link names a live table the caller can see, and each
         lookup and rollup a column of it that its reading suits.
@@ -592,7 +586,7 @@ class TableOperations(Operations):
                 target = await self._linked_table(ctx, linked[column.link_column_id], where)
                 _check_reading(index, column, await self._columns(target))
 
-    async def _linked_table(self, ctx: AuthContext, table_id: UUID, where: str) -> VirtualTable:
+    async def _linked_table(self, ctx: Principal, table_id: UUID, where: str) -> VirtualTable:
         try:
             table = await self._load_table(ctx, table_id, Perm.TABLES_VIEW)
         except NotFoundError:
@@ -603,7 +597,7 @@ class TableOperations(Operations):
             raise InvalidSchemaError(f"{where}.link_table_id", "That table is archived")
         return table
 
-    async def _claim_name(self, ctx: AuthContext, name: str) -> None:
+    async def _claim_name(self, ctx: Principal, name: str) -> None:
         """Refuse a name a live table holds, serialized so two creates cannot both pass."""
         await hold_subject(self.db, LockScope.VIRTUAL_TABLE_NAMES_PER_ORG, ctx.organization_id)
         if await virtual_table_repo.get_live_table_by_name(
@@ -628,7 +622,7 @@ class TableOperations(Operations):
                 )
 
     async def _refuse_dependents(
-        self, ctx: AuthContext, table: VirtualTable, *, column_ids: frozenset[UUID] | None
+        self, ctx: Principal, table: VirtualTable, *, column_ids: frozenset[UUID] | None
     ) -> None:
         if column_ids is not None and not column_ids:
             return

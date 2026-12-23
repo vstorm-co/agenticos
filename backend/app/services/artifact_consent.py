@@ -28,7 +28,7 @@ that consents); `pending` otherwise.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -36,14 +36,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator
 from app.core.exceptions import NotFoundError
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm, Scope
+from app.core.permissions import ROLE_PERMS, Perm, Scope
 from app.db.models.artifact import Artifact, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import artifact_repo, member_repo, resource_grant_repo
 from app.schemas.artifact import ArtifactBinding, StoredBinding, WorkflowLogBinding, stored_binding
 from app.services.access import ARTIFACT
 from app.services.artifact_log_bindings import workflow_of
-from app.services.authz import Action, AuthorizationService, PrincipalService
+from app.services.authz import Action, AuthorizationService, Principal, PrincipalService
 from app.services.virtual_tables import VirtualTableService
 
 PAGE_ROLES: tuple[str, ...] = tuple(
@@ -139,14 +139,14 @@ class VersionConsent:
         }
 
 
-def reads_every_table(ctx: AuthContext) -> bool:
+def reads_every_table(ctx: Principal) -> bool:
     """Whether `ctx`'s role reads every table anyway, so a page's data hides nothing from it."""
     return (
         ctx.user_id is not None and PrincipalService.scope_for(ctx, Perm.TABLES_VIEW) is Scope.ALL
     )
 
 
-def reads_every_workflow(ctx: AuthContext) -> bool:
+def reads_every_workflow(ctx: Principal) -> bool:
     """Whether `ctx`'s role views every workflow, so a page's log hides nothing from it."""
     return (
         ctx.user_id is not None
@@ -159,7 +159,7 @@ def reads_a_log(version: ArtifactVersion) -> bool:
     return any(binding.get("kind") == "workflow_log" for binding in version.bindings)
 
 
-def as_themselves(ctx: AuthContext) -> bool:
+def as_themselves(ctx: Principal) -> bool:
     """Whether a person is acting in their own name: signed in, and nobody impersonating them.
 
     Owned by :mod:`app.services.personal_policy` (M5). A key carries its issuer for
@@ -176,7 +176,7 @@ def as_themselves(ctx: AuthContext) -> bool:
     )
 
 
-def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:
+def may_confirm(ctx: Principal, artifact: Artifact) -> bool:
     """Whether `ctx` may confirm a version's data: the owner, or `artifacts:edit` at scope
     `ALL` for them - each as themselves. A grant to edit the page is not enough."""
     from app.services.authz import (
@@ -186,7 +186,8 @@ def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:
         PrincipalService,
     )
 
-    principal = PrincipalService.context_facts(ctx, impersonator_id=current_impersonator())
+    imp = current_impersonator()
+    principal: Principal = replace(ctx, impersonator_id=imp) if imp is not None else ctx
     decision = AuthorizationService().decide(
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
@@ -199,7 +200,7 @@ def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:
     return decision.allowed
 
 
-def may_grant_edit_data(ctx: AuthContext, artifact: Artifact) -> bool:
+def may_grant_edit_data(ctx: Principal, artifact: Artifact) -> bool:
     """Whether `ctx` may grant or raise a grant to `edit_data`: the same people who may
     confirm the page's data, since it is a standing consent to its editor's republishes.
     Lowering or revoking it is any editor's."""
@@ -251,7 +252,7 @@ async def _data_holds(db: AsyncSession, artifact: Artifact, version: ArtifactVer
 
 
 async def served(
-    db: AsyncSession, ctx: AuthContext | None, artifact: Artifact, *, can_edit: bool
+    db: AsyncSession, ctx: Principal | None, artifact: Artifact, *, can_edit: bool
 ) -> Served:
     """The version `ctx` is served, by the rules in this module's docstring.
 
@@ -277,7 +278,7 @@ async def served(
 
 
 async def served_many(
-    db: AsyncSession, ctx: AuthContext | None, artifacts: Sequence[Artifact]
+    db: AsyncSession, ctx: Principal | None, artifacts: Sequence[Artifact]
 ) -> dict[UUID, ArtifactVersion]:
     """The version each page is served to `ctx`, in a few queries for a whole listing.
 
@@ -294,7 +295,7 @@ async def served_many(
             latest_for = {artifact.id for artifact in artifacts}
         else:
             editable = await AuthorizationService(db).accessible_ids(
-                PrincipalService.context_facts(ctx), Action.ARTIFACTS_EDIT, artifacts
+                ctx, Action.ARTIFACTS_EDIT, artifacts
             )
             latest_for = editable | {
                 artifact.id for artifact in artifacts if artifact.owner_user_id == ctx.user_id
@@ -320,7 +321,7 @@ async def served_many(
             editable: set[UUID] = set()
             if maybe_edit:
                 editable = await AuthorizationService(db).accessible_ids(
-                    PrincipalService.context_facts(ctx),
+                    ctx,
                     Action.ARTIFACTS_EDIT,
                     [artifact for artifact in artifacts if artifact.id in maybe_edit],
                 )
@@ -366,7 +367,7 @@ async def consent_for(
     artifact: Artifact,
     *,
     fingerprint: str | None,
-    person: AuthContext | None,
+    person: Principal | None,
     impersonated: bool = False,
 ) -> VersionConsent:
     """The consent a version publishing these page queries starts with.
@@ -452,7 +453,7 @@ def _reached(version: ArtifactVersion) -> dict[UUID, set[UUID]]:
 
 
 async def grown(
-    db: AsyncSession, ctx: AuthContext, artifact: Artifact, version: ArtifactVersion
+    db: AsyncSession, ctx: Principal, artifact: Artifact, version: ArtifactVersion
 ) -> list[str]:
     """What `version` reaches that the version the audience was served before it did not:
     `+Deals` for a table, `+Salary` for a column of a table it already read, `+Orders log` for

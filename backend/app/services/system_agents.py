@@ -34,14 +34,19 @@ from app.core.exceptions import (
     NotFoundError,
     SystemAgentUnavailableError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.resource_grant import Visibility
 from app.repositories import agent_repo, credential_repo, member_repo
 from app.schemas.agent import SystemAgentCreate
 from app.services.agent_registry import AgentRegistryService
-from app.services.authz import Action, AgentTarget, AuthorizationService, PrincipalService
+from app.services.authz import (
+    Action,
+    AgentTarget,
+    AuthorizationService,
+    Principal,
+    PrincipalService,
+)
 from app.services.model_profile import choosable_for_others
 
 logger = logging.getLogger(__name__)
@@ -210,7 +215,7 @@ class SystemAgentService:
 
     async def create_judge(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         *,
         name: str,
         description: str,
@@ -239,7 +244,7 @@ class SystemAgentService:
 
     async def create_of_kind(
         self,
-        ctx: AuthContext,
+        ctx: Principal,
         definition: SystemAgentDef,
         *,
         name: str,
@@ -289,7 +294,7 @@ class SystemAgentService:
         publishes = False
         if model_profile_id is not None:
             decision = await AuthorizationService(self.db).authorize(
-                PrincipalService.context_facts(ctx),
+                ctx,
                 Action.AGENTS_PUBLISH,
                 AgentTarget(agent_id=agent.id, row=agent),
             )
@@ -301,7 +306,7 @@ class SystemAgentService:
             self.db, agent=agent, update_data={"kind": definition.kind.value}
         )
 
-    async def create_from_console(self, ctx: AuthContext, data: SystemAgentCreate) -> Agent:
+    async def create_from_console(self, ctx: Principal, data: SystemAgentCreate) -> Agent:
         """A system agent the caller picked in New agent.
 
         Judges, case generators, knowledge helpers and improvers are selected
@@ -319,9 +324,7 @@ class SystemAgentService:
             model_profile_id=data.model_profile_id,
         )
 
-    async def _publish(
-        self, ctx: AuthContext, agent: Agent, *, published: bool, note: str
-    ) -> Agent:
+    async def _publish(self, ctx: Principal, agent: Agent, *, published: bool, note: str) -> Agent:
         """Publish an agent created with a model; one that cannot publish stays a draft."""
         if published:
             try:
@@ -338,7 +341,7 @@ class SystemAgentService:
         return agent
 
     async def _insert(
-        self, ctx: AuthContext, spec: AgentSpec, *, definition: SystemAgentDef
+        self, ctx: Principal, spec: AgentSpec, *, definition: SystemAgentDef
     ) -> Agent:
         try:
             return await self._insert_as(ctx, spec, definition=definition)
@@ -347,7 +350,7 @@ class SystemAgentService:
             return await self._insert_as(ctx, renamed, definition=definition)
 
     async def _insert_as(
-        self, ctx: AuthContext, spec: AgentSpec, *, definition: SystemAgentDef
+        self, ctx: Principal, spec: AgentSpec, *, definition: SystemAgentDef
     ) -> Agent:
         async with self.db.begin_nested():
             agent = await self.registry.create(

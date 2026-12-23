@@ -7,14 +7,25 @@ from uuid import uuid4
 import pytest
 from pydantic_ai.workspaces import WorkspaceUnavailableError
 
-from app.core.permissions import AuthContext
 from app.services.approvals import ApprovalService
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 async def test_an_anonymous_context_cannot_remember_a_tool_consent() -> None:
-    ctx = AuthContext(user_id=None, organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=None,
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = ApprovalService(AsyncMock())
     assert not await service._may_remember(ctx)
     assert await service.list_consents(ctx) == []
@@ -52,7 +63,17 @@ async def test_machine_inbox_access_requires_an_explicit_private_conversation() 
     from app.core.exceptions import AuthorizationError
     from app.services.outcome import OutcomeService
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner", key_scopes=())
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=(),
+        deployment_admin_granted=False,
+    )
     with pytest.raises(AuthorizationError, match="private chat"):
         await OutcomeService(AsyncMock())._require_private_chat(ctx)
 
@@ -131,7 +152,17 @@ async def test_project_metadata_admission_requires_current_project_use_permissio
     from app.core.exceptions import AuthorizationError
     from app.services import project
 
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="member",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     service = project.ProjectService(AsyncMock())
     service.get = AsyncMock(return_value=MagicMock())
     monkeypatch.setattr(project, "_authorized", AsyncMock(return_value=False))

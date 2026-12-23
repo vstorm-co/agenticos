@@ -1563,7 +1563,7 @@ WorkflowWebhookTestSvc = Annotated[
     WorkflowWebhookTestService, Depends(get_workflow_webhook_test_service)
 ]
 
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import Perm
 from app.services.authz import Principal, PrincipalService
 from app.services.sharing import SharingService
 
@@ -1576,9 +1576,7 @@ def get_sharing_service(db: DBSession) -> SharingService:
 SharingSvc = Annotated[SharingService, Depends(get_sharing_service)]
 
 
-def _attributed(
-    request: Request, user: User, ctx: AuthContext, surface: ChangeSurface
-) -> AuthContext:
+def _attributed(request: Request, user: User, ctx: Principal, surface: ChangeSurface) -> Principal:
     """Return `ctx`, recording who a change this request makes is attributed to.
 
     Read by the change feed once the response is out (#2061).
@@ -1595,12 +1593,12 @@ def _attributed(
 
 async def get_auth_context(
     request: Request, user: CurrentUser, org: ActiveOrg, db: DBSession
-) -> AuthContext:
-    """Build the caller's authorization context for the active organization.
+) -> Principal:
+    """Build the caller's authorization principal for the active organization.
 
     One membership lookup per request; everything downstream reads permissions
-    off the returned context instead of querying roles again. A key-authenticated
-    request already has its context, built from the issuer's current membership
+    off the returned principal instead of querying roles again. A key-authenticated
+    request already has its principal, built from the issuer's current membership
     and narrowed to the key's scopes, so it is returned as it is.
     """
     caller = _key_caller(request)
@@ -1627,19 +1625,19 @@ def _membership_read(request: Request, org: Organization, user: User) -> Organiz
     return None
 
 
-Auth = Annotated[AuthContext, Depends(get_auth_context)]
+Auth = Annotated[Principal, Depends(get_auth_context)]
 
 
 async def get_path_org_context(
     org_id: UUID, request: Request, user: CurrentUser, db: DBSession
-) -> AuthContext:
-    """The caller's context in the organization a `/orgs/{org_id}/...` path names.
+) -> Principal:
+    """The caller's principal in the organization a `/orgs/{org_id}/...` path names.
 
     For a session the path decides, the way a console page that names an
     organization *is* that organization (#1032): the membership is read for
     `org_id`, not for the `X-Organization-Id` header. An organization key acts
     in its own organization only, so a path naming another answers as missing,
-    and the key's narrowed context is what comes back (#2057).
+    and the key's narrowed principal is what comes back (#2057).
 
     Raises:
         NotFoundError: Not a member of `org_id`, or a key from another one - the
@@ -1661,10 +1659,10 @@ async def get_path_org_context(
     return _attributed(request, user, ctx, "console")
 
 
-PathOrgAuth = Annotated[AuthContext, Depends(get_path_org_context)]
+PathOrgAuth = Annotated[Principal, Depends(get_path_org_context)]
 
 
-def _refuse_missing(ctx: AuthContext, perms: tuple[Perm, ...]) -> AuthContext:
+def _refuse_missing(ctx: Principal, perms: tuple[Perm, ...]) -> Principal:
     missing = [perm.value for perm in perms if not PrincipalService.holds(ctx, perm)]
     if missing:
         raise AuthorizationError(
@@ -1674,7 +1672,7 @@ def _refuse_missing(ctx: AuthContext, perms: tuple[Perm, ...]) -> AuthContext:
     return ctx
 
 
-def require_in_path_org(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
+def require_in_path_org(*perms: Perm) -> Callable[..., Awaitable[Principal]]:
     """:func:`require`, for a route whose organization is in its path.
 
     Usage::
@@ -1683,13 +1681,13 @@ def require_in_path_org(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
                       dependencies=[Depends(require_in_path_org(Perm.MEMBERS_MANAGE))])
     """
 
-    async def dependency(ctx: PathOrgAuth) -> AuthContext:
+    async def dependency(ctx: PathOrgAuth) -> Principal:
         return _refuse_missing(ctx, perms)
 
     return dependency
 
 
-def require(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
+def require(*perms: Perm) -> Callable[..., Awaitable[Principal]]:
     """Dependency asserting the caller holds every listed permission.
 
     Endpoints check permissions, never role names - so re-shaping a role is a
@@ -1703,16 +1701,16 @@ def require(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
         async def create_agent(...): ...
     """
 
-    async def dependency(ctx: Auth) -> AuthContext:
+    async def dependency(ctx: Auth) -> Principal:
         return _refuse_missing(ctx, perms)
 
     return dependency
 
 
-def require_any(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
+def require_any(*perms: Perm) -> Callable[..., Awaitable[Principal]]:
     """Admit a collection action shared by any listed resource creator."""
 
-    async def dependency(ctx: Auth) -> AuthContext:
+    async def dependency(ctx: Auth) -> Principal:
         if not any(PrincipalService.holds(ctx, perm) for perm in perms):
             raise AuthorizationError(
                 message="Insufficient permissions",
@@ -1765,7 +1763,7 @@ def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
     return dependency
 
 
-def _limit_caller(ctx: AuthContext) -> str:
+def _limit_caller(ctx: Principal) -> str:
     """Who a per-caller limit counts: the key when one is used, so each script an
     issuer runs has its own share instead of draining the issuer's."""
     if ctx.api_key_id is not None:

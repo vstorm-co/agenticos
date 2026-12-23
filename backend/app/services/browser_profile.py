@@ -29,12 +29,12 @@ from app.agents.capabilities.sandbox._identity import (
 )
 from app.core.audit import current_impersonator
 from app.core.exceptions import AuthorizationError, BadRequestError, ConfigurationError
-from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.browser_profile import BrowserProfile
 from app.repositories import browser_profile as profiles
 from app.repositories import conversation_environment as environments
 from app.repositories import conversation_share
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.sandbox_workspace import sandbox_config
@@ -302,7 +302,17 @@ async def _purge(db: AsyncSession, row: BrowserProfile, payload: ProfileState) -
     try:
         await SandboxdBrowser(payload.service_url, payload.session_id, payload.credential).purge()
     except BrowserAuthorizationError:
-        actor = AuthContext.anonymous(payload.organization_id)
+        actor = Principal(
+            user_id=None,
+            organization_id=payload.organization_id,
+            active_member_role=None,
+            account_is_app_admin=False,
+            execution=Execution.REQUEST,
+            credential=Credential.SESSION,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+        )
         connection = await SandboxConnectionService(db).resolve_for_teardown(
             actor, payload.connection_id
         )

@@ -34,7 +34,6 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, SecretKind, unseal_secret
 from app.core.vault import VaultScope
 from app.db.models.coding_account import CodingAccount
@@ -45,6 +44,7 @@ from app.repositories import coding_account as account_repo
 from app.schemas.coding_account import CodingAccountCreate, CodingAccountRead, CodingAccountUpdate
 from app.services import personal_codex as codex_module
 from app.services import personal_coding as coding_module
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.coding_accounts import CodingAccountService, account_owner
 from app.services.personal_codex import PersonalCodexCredentials
 from app.services.personal_coding import PersonalCodingSessionFactory
@@ -122,8 +122,18 @@ async def organization(db: AsyncSession, owner: User) -> Organization:
     return row
 
 
-def context(user: User, org: Organization) -> AuthContext:
-    return AuthContext(user_id=user.id, organization_id=org.id, role="owner")
+def context(user: User, org: Organization) -> Principal:
+    return Principal(
+        user_id=user.id,
+        organization_id=org.id,
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 def request(*, enabled: bool = False) -> CodingAccountCreate:
@@ -216,7 +226,17 @@ async def test_consent_is_revision_checked_and_reconnection_is_explicit(
 
 @pytest.mark.parametrize("kind", ["api_key", "key_scope", "anonymous", "impersonated"])
 async def test_non_person_authorities_cannot_borrow_a_personal_account(kind: str) -> None:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role="owner",
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
     if kind == "api_key":
         ctx = replace(ctx, api_key_id=uuid4())
     elif kind == "key_scope":
@@ -336,7 +356,7 @@ async def test_private_task_lifecycle_copies_results_and_always_closes(
             self,
             spec: AgentSpec,
             *,
-            ctx: AuthContext,
+            ctx: Principal,
             identity: WorkspaceIdentity,
             scope_override: str,
         ) -> OpenWorkspace | None:
@@ -625,7 +645,18 @@ async def test_unrelated_integrity_failures_are_not_reported_as_duplicate_accoun
     async with AsyncSession(engine, expire_on_commit=False) as db:
         with pytest.raises(IntegrityError):
             await CodingAccountService(db).create(
-                AuthContext(user_id=uuid4(), organization_id=uuid4(), role="member"), request()
+                Principal(
+                    user_id=uuid4(),
+                    organization_id=uuid4(),
+                    active_member_role="member",
+                    account_is_app_admin=False,
+                    execution=Execution.REQUEST,
+                    credential=Credential.SESSION,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                ),
+                request(),
             )
 
 

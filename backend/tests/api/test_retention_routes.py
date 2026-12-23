@@ -17,9 +17,10 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import OrgRoleName, Perm
 from app.main import app
 from app.schemas.retention import RetentionRead
+from app.services.authz.types import Credential, Execution, Principal
 
 pytestmark = pytest.mark.anyio
 
@@ -41,8 +42,16 @@ async def _client() -> AsyncIterator[AsyncClient]:
     app.dependency_overrides[deps.get_current_user] = lambda: MagicMock(
         id=caller, is_app_admin=False
     )
-    app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=caller, organization_id=ORG, role=OrgRoleName.ADMIN
+    app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
+        user_id=caller,
+        organization_id=ORG,
+        active_member_role=OrgRoleName.ADMIN,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     app.dependency_overrides[deps.get_db_session] = lambda: MagicMock()
     try:
@@ -100,11 +109,16 @@ async def test_a_key_without_org_settings_cannot_change_retention() -> None:
     update = AsyncMock(return_value=_READ)
     with patch("app.services.retention.RetentionService.update", new=update):
         async with _client() as client:
-            app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
+            app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
                 user_id=uuid4(),
                 organization_id=ORG,
-                role=OrgRoleName.OWNER,
+                active_member_role=OrgRoleName.OWNER,
                 key_scopes=frozenset({Perm.AGENTS_VIEW}),
+                credential=Credential.SESSION,
+                execution=Execution.REQUEST,
+                impersonator_id=None,
+                deployment_admin_granted=False,
+                account_is_app_admin=False,
             )
             response = await client.put(PATH, json={"retention_days": {"conversations": 30}})
 

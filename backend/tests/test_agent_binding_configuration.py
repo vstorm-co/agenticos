@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import OrgRoleName
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
@@ -20,14 +20,25 @@ from app.repositories import (
     skill_version_repo,
 )
 from app.services import proposal_reach, resource_usage
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.skill_agents import SkillAgentService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture
-def binding_rows(monkeypatch: pytest.MonkeyPatch) -> tuple[AuthContext, Agent, Skill]:
-    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.MEMBER)
+def binding_rows(monkeypatch: pytest.MonkeyPatch) -> tuple[Principal, Agent, Skill]:
+    ctx = Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.MEMBER,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
+    )
     skill = Skill(
         id=uuid4(),
         organization_id=ctx.organization_id,
@@ -80,13 +91,12 @@ def binding_rows(monkeypatch: pytest.MonkeyPatch) -> tuple[AuthContext, Agent, S
         (skill_usage_repo, "answered_versions", []),
     ]:
         monkeypatch.setattr(repository, name, AsyncMock(return_value=value))
-    return ctx, agent, skill
+    return (ctx, agent, skill)
 
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_skill_agent_details_require_configuration_not_discovery(
-    binding_rows: tuple[AuthContext, Agent, Skill],
-    configuration: bool,
+    binding_rows: tuple[Principal, Agent, Skill], configuration: bool
 ) -> None:
     ctx, agent, skill = binding_rows
     if configuration:
@@ -105,8 +115,7 @@ async def test_skill_agent_details_require_configuration_not_discovery(
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_skill_sections_hide_draft_bindings_without_configuration(
-    binding_rows: tuple[AuthContext, Agent, Skill],
-    configuration: bool,
+    binding_rows: tuple[Principal, Agent, Skill], configuration: bool
 ) -> None:
     ctx, agent, skill = binding_rows
     if configuration:
@@ -121,7 +130,7 @@ async def test_skill_sections_hide_draft_bindings_without_configuration(
 @pytest.mark.parametrize("configuration", [False, True])
 @pytest.mark.parametrize("source", ["draft", "mcp"])
 async def test_resource_cards_hide_binding_relationships_without_configuration(
-    binding_rows: tuple[AuthContext, Agent, Skill],
+    binding_rows: tuple[Principal, Agent, Skill],
     configuration: bool,
     source: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -143,7 +152,7 @@ async def test_resource_cards_hide_binding_relationships_without_configuration(
 @pytest.mark.parametrize("configuration", [False, True])
 @pytest.mark.parametrize("action", ["delete", "archive_fork"])
 async def test_in_use_refusals_keep_counts_without_disclosing_bindings(
-    binding_rows: tuple[AuthContext, Agent, Skill],
+    binding_rows: tuple[Principal, Agent, Skill],
     configuration: bool,
     action: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -188,8 +197,7 @@ async def test_in_use_refusals_keep_counts_without_disclosing_bindings(
 
 
 async def test_return_to_main_hides_refused_agents_without_configuration(
-    binding_rows: tuple[AuthContext, Agent, Skill],
-    monkeypatch: pytest.MonkeyPatch,
+    binding_rows: tuple[Principal, Agent, Skill], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.db.models.skill_version import SkillFork
     from app.schemas.skill_version import ReturnToMain
@@ -217,22 +225,28 @@ async def test_return_to_main_hides_refused_agents_without_configuration(
         ctx, skill.id, fork.id, ReturnToMain()
     )
     assert result.agents == []
-    assert result.hidden == 1 and result.remaining == 1 and not result.archived
+    assert result.hidden == 1 and result.remaining == 1 and (not result.archived)
 
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_usage_version_details_require_configuration(
-    binding_rows: tuple[AuthContext, Agent, Skill],
+    binding_rows: tuple[Principal, Agent, Skill],
     configuration: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.services.skills import SkillService
 
     original, agent, skill = binding_rows
-    ctx = AuthContext(
+    ctx = Principal(
         user_id=original.user_id,
         organization_id=original.organization_id,
-        role=OrgRoleName.OPERATOR,
+        active_member_role=OrgRoleName.OPERATOR,
+        credential=Credential.SESSION,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+        account_is_app_admin=False,
     )
     if configuration:
         agent.owner_user_id = ctx.user_id
@@ -253,7 +267,7 @@ async def test_usage_version_details_require_configuration(
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_behind_main_hides_private_pinned_versions(
-    binding_rows: tuple[AuthContext, Agent, Skill],
+    binding_rows: tuple[Principal, Agent, Skill],
     configuration: bool,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -291,8 +305,7 @@ async def test_behind_main_hides_private_pinned_versions(
 
 @pytest.mark.parametrize("configuration", [False, True])
 async def test_proposal_reach_hides_current_agent_relationships(
-    binding_rows: tuple[AuthContext, Agent, Skill],
-    configuration: bool,
+    binding_rows: tuple[Principal, Agent, Skill], configuration: bool
 ) -> None:
     ctx, agent, _skill = binding_rows
     if configuration:

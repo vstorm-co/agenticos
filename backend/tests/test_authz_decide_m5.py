@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import OrgRoleName, Perm, Scope
 from app.services.authz import (
     Action,
     ArtifactConsentTarget,
@@ -24,14 +24,19 @@ def _ctx(
     key_scopes: frozenset[Perm] | None = None,
     api_key_id=None,
     user_id=_USER,
-) -> AuthContext:
-    return AuthContext(
+) -> Principal:
+    credential = Credential.API_KEY if api_key_id is not None else Credential.SESSION
+    return Principal(
         user_id=user_id,
         organization_id=_ORG,
-        role=role,
-        is_app_admin=app_admin,
+        active_member_role=role,
+        account_is_app_admin=app_admin,
         api_key_id=api_key_id,
         key_scopes=key_scopes,
+        credential=credential,
+        execution=Execution.REQUEST,
+        impersonator_id=None,
+        deployment_admin_granted=False,
     )
 
 
@@ -46,7 +51,7 @@ def _principal(
     org_id=_ORG,
 ) -> Principal:
     return Principal(
-        subject_id=subject_id,
+        user_id=subject_id,
         organization_id=org_id,
         active_member_role=role,
         account_is_app_admin=app_admin,
@@ -103,9 +108,7 @@ def test_artifact_confirm_owner_allowed() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.NONE,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.NONE
         ),
     )
     assert decision.allowed
@@ -118,9 +121,7 @@ def test_artifact_confirm_admin_with_edit_all_allowed() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.ALL,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.ALL
         ),
     )
     assert decision.allowed
@@ -138,18 +139,16 @@ def test_artifact_confirm_api_key_refused_not_in_person() -> None:
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
         ArtifactConsentTarget(
-            organization_id=_ORG,
-            owner_user_id=_OWNER,
-            artifacts_edit_scope=Scope.ALL,
+            organization_id=_ORG, owner_user_id=_OWNER, artifacts_edit_scope=Scope.ALL
         ),
     )
     assert not decision.allowed
     assert decision.reason is Reason.NOT_IN_PERSON
 
 
-def test_artifact_confirm_context_facts_adapter() -> None:
+def test_artifact_confirm_uses_the_session_principal() -> None:
     ctx = _ctx(role=OrgRoleName.ADMIN.value, user_id=_OWNER)
-    principal = PrincipalService.context_facts(ctx)
+    principal = ctx
     decision = AuthorizationService().decide(
         principal,
         Action.ARTIFACT_CONFIRM_DATA,
