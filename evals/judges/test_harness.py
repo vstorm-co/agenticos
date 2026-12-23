@@ -319,6 +319,44 @@ class ProviderTest(unittest.TestCase):
         self.assertEqual(haiku["temperature"], 0.0)
         self.assertEqual(gpt["reasoning"], {"effort": "minimal"})
 
+    def test_the_product_judge_is_sent_a_routed_models_settings(self) -> None:
+        sent: list[dict[str, object]] = []
+
+        def capture(request: httpx2.Request) -> httpx2.Response:
+            sent.append(json.loads(request.content))
+            return httpx2.Response(400, json={"error": {"message": "captured", "code": 400}})
+
+        dataset, _ = load()
+        case = dataset.judged_cases()[0]
+        spec = "openrouter:anthropic/claude-haiku-5.5"
+        routed = OpenRouterModel(
+            "anthropic/claude-haiku-5.5",
+            provider=OpenRouterProvider(
+                api_key="placeholder",
+                http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(capture)),
+            ),
+        )
+        model = MeteredModel(
+            routed,
+            spec=spec,
+            price=ONE_CENT_PER_TOKEN,
+            budget=Budget(Decimal(100), 10),
+            ledger=Ledger(),
+            timeout_s=5,
+            max_tokens=10,
+            provider_settings=runner.provider_settings(spec),
+        )
+        token = current_slot.set(Slot("pre_gate_judge", case.id, 0))
+        try:
+            result = asyncio.run(arms.pre_gate_call(case, dataset, model, gated=False))
+        finally:
+            current_slot.reset(token)
+        self.assertIsNone(result.answer)
+        [judged] = sent
+        self.assertEqual(judged["reasoning"], {"effort": "none"})
+        self.assertEqual(judged["temperature"], 0.0)
+        self.assertIn(dataset.questions.tool_call_judge, json.dumps(judged))
+
     def test_the_dataset_judge_answers_through_the_eval_runners_tool(self) -> None:
         seen = []
 
