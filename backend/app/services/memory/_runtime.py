@@ -28,6 +28,7 @@ from app.core.memory_keys import (
     project_owner_key,
 )
 from app.core.permissions import Perm, Scope
+from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.project import Project
@@ -331,6 +332,7 @@ async def _may_write_wide(
     *,
     organization_id: UUID,
     run_person: UUID | None,
+    run_id: UUID | None,
     scope_key: str,
 ) -> None:
     """Refuse unless the run's person may change what the whole project or organization reads.
@@ -341,8 +343,12 @@ async def _may_write_wide(
     Reading it is no such authority - a viewer can recall an organization claim and may not
     rewrite it.
 
+    A run an API key started acts with no more than that key's scopes, kept on the run,
+    so the person's role is narrowed to them here as everywhere else (#3893).
+
     Raises:
-        ShareRefused: Nobody is behind the run, or the person lacks the permission.
+        ShareRefused: Nobody is behind the run, the run named is not this organization's,
+            or the person, narrowed to the run's key, lacks the permission.
     """
     if not scope_key.startswith((PROJECT_PREFIX, ORGANIZATION_PREFIX)):
         return
@@ -351,6 +357,18 @@ async def _may_write_wide(
     )
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
+    if run_id is not None:
+        run = await db.get(AgentRun, run_id)
+        # Its key's scopes are what bound the run: one we cannot read is one we cannot
+        # honour, so a run that is gone, or another organization's, changes nothing wide.
+        if run is None or run.organization_id != organization_id:
+            raise ShareRefused("The run this came from is not on record.")
+        if run.key_scopes is not None:
+            ceiling = frozenset(Perm(scope) for scope in run.key_scopes if scope in Perm)
+            member = replace(
+                member,
+                key_scopes=ceiling if member.key_scopes is None else ceiling & member.key_scopes,
+            )
     if scope_key.startswith(ORGANIZATION_PREFIX):
         if PrincipalService.scope_for(member, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise ShareRefused("Changing what the whole organization reads needs context:edit.")
@@ -406,6 +424,7 @@ async def correct(
             db,
             organization_id=organization_id,
             run_person=author_user_id,
+            run_id=run_id,
             scope_key=claim.scope_key,
         )
         try:
@@ -447,13 +466,15 @@ async def share(
     scopes: Sequence[ClaimScope],
     to: str,
     run_person: UUID | None,
+    run_id: UUID | None,
     conversation_id: UUID | None,
 ) -> ClaimView | None:
     """Copy a claim into the project or the organization, on an authorized person's say-so.
 
     Raises:
         ShareRefused: there is no person behind the run, they lack the permission
-            for that audience, or the conversation is not in a project.
+            for that audience (narrowed to the scopes of the key that started
+            `run_id`), or the conversation is not in a project.
     """
     async with get_db_context() as db:
         claim = await claim_repo.get(db, organization_id=organization_id, claim_id=claim_id)
@@ -478,7 +499,11 @@ async def share(
         if (claim.scope_key, claim.agent_id) == (target.scope_key, target.agent_id):
             raise ShareRefused("The claim is already in that scope.")
         await _may_write_wide(
-            db, organization_id=organization_id, run_person=run_person, scope_key=target.scope_key
+            db,
+            organization_id=organization_id,
+            run_person=run_person,
+            run_id=run_id,
+            scope_key=target.scope_key,
         )
         try:
             shared = await _claims.share(

@@ -79,7 +79,7 @@ entries:
     name: _may_write_wide
     location:
       file: backend/app/services/memory/_runtime.py
-      line: 329
+      line: 330
       symbol: _may_write_wide
       anchor: "async def _may_write_wide("
     area: proactive
@@ -91,15 +91,17 @@ entries:
     forbid_condition: >-
       The run's person is not an active member of the organization at the time of
       the call (acting_member returns None), even an app admin whose own context
-      would hold every permission.
+      would hold every permission; or the run_id it is given names no run of the
+      organization.
     on_refusal: tool_error
     target_milestone: M5
     description: >-
       An agent run may correct or share a memory claim into an organization scope
       only if the run's person, re-read as an active member, holds context:edit at
       scope ALL, and into a project scope only if resolve_access gives them
-      projects:edit on that project. The context is rebuilt without the run's key
-      scopes.
+      projects:edit on that project. A run an API key started is narrowed to the
+      key_scopes stored on the run, so a key issued without context:edit or
+      projects:edit may not use the person's role for either.
     finding_ids: [F-202]
     existing_tests:
       - backend/tests/integration/test_memory_runtime.py::test_a_viewer_may_not_widen_anything_to_the_organization
@@ -107,22 +109,27 @@ entries:
       - backend/tests/integration/test_memory_runtime.py::test_nobody_behind_the_run_may_rewrite_a_wide_claim
       - backend/tests/integration/test_memory_runtime.py::test_somebody_who_may_not_edit_the_project_cannot_share_into_it
       - backend/tests/integration/test_memory_runtime.py::test_an_owner_shares_to_the_project_and_the_organization
+      - backend/tests/integration/test_memory_runtime.py::test_a_key_started_run_is_held_to_its_keys_scopes_not_the_owners_role
+      - backend/tests/integration/test_memory_runtime.py::test_a_key_issued_for_the_permission_may_still_write_wide
+      - backend/tests/integration/test_memory_runtime.py::test_a_run_not_on_record_here_changes_nothing_wide
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/_runtime.py:350"
-        shows: "The deciding context is acting_member(run_person): a fresh active-member read, None refuses."
+      - ref: "backend/app/services/memory/_runtime.py:355"
+        shows: "The deciding context is for_agent_tool(run_person): a fresh active-member read, None refuses."
+      - ref: "backend/app/services/memory/_runtime.py:366"
+        shows: "A run an API key started narrows that context to the key_scopes stored on the run; a run not on record in the organization is refused just above."
       - ref: "backend/app/services/authz/principals.py:130"
         shows: "acting_member reads member_repo.get_active and builds a context with no key_scopes and no app-admin stand-in for non-members."
-      - ref: "backend/app/services/memory/_runtime.py:355"
+      - ref: "backend/app/services/memory/_runtime.py:373"
         shows: "The organization scope needs context:edit at Scope.ALL, not merely held."
-      - ref: "backend/app/services/memory/_runtime.py:361"
+      - ref: "backend/app/services/memory/_runtime.py:379"
         shows: "The project scope is decided by resolve_access for projects:edit, so a project grant can widen it."
-      - ref: "backend/app/agents/capabilities/memory_files/_toolset.py:667"
+      - ref: "backend/app/agents/capabilities/memory_files/_toolset.py:669"
         shows: "share_memory turns ShareRefused into a tool message, so the caller sees a tool error."
       - ref: "backend/app/services/memory/extraction.py:269"
-        shows: "Background memory extraction skips key-scoped runs, while this path does not consider the run's key scopes."
+        shows: "Background memory extraction skips key-scoped runs; this path narrows them to their key instead."
     disagreements:
       - by: agent:proactive-verifier
         field: monotonic

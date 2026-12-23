@@ -12,7 +12,9 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.memory_keys import organization_owner_key, person_owner_key, project_owner_key
+from app.core.permissions import Perm
 from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
@@ -61,6 +63,19 @@ def _own_session(monkeypatch: pytest.MonkeyPatch, db: AsyncSession) -> None:
 
 async def _yes(*_args, **_kwargs) -> bool:
     return True
+
+
+async def _run(db: AsyncSession, org, agent, user, *, key_scopes: list[str] | None = None):
+    run = AgentRun(
+        organization_id=org.id,
+        agent_id=agent.id,
+        started_at=datetime.now(UTC),
+        user_id=user.id,
+        key_scopes=key_scopes,
+    )
+    db.add(run)
+    await db.flush()
+    return run
 
 
 async def _remember(org, scope, statement, user, conversation=None, subject="topic"):
@@ -204,6 +219,7 @@ async def test_an_owner_shares_to_the_project_and_the_organization(db: AsyncSess
         scopes=[mine],
         to="project",
         run_person=user.id,
+        run_id=None,
         conversation_id=conversation.id,
     )
     to_org = await runtime.share(
@@ -212,6 +228,7 @@ async def test_an_owner_shares_to_the_project_and_the_organization(db: AsyncSess
         scopes=[mine],
         to="organization",
         run_person=user.id,
+        run_id=None,
         conversation_id=conversation.id,
     )
 
@@ -241,6 +258,7 @@ async def test_nobody_behind_the_run_means_nothing_is_shared(db: AsyncSession) -
             scopes=[mine],
             to="organization",
             run_person=None,
+            run_id=None,
             conversation_id=conversation.id,
         )
 
@@ -258,6 +276,7 @@ async def test_a_viewer_may_not_widen_anything_to_the_organization(db: AsyncSess
             scopes=[mine],
             to="organization",
             run_person=user.id,
+            run_id=None,
             conversation_id=conversation.id,
         )
 
@@ -277,6 +296,7 @@ async def test_a_conversation_outside_a_project_cannot_share_to_one(db: AsyncSes
             scopes=[mine],
             to="project",
             run_person=user.id,
+            run_id=None,
             conversation_id=conversation.id,
         )
 
@@ -294,6 +314,7 @@ async def test_a_claim_outside_the_readable_scopes_is_not_shared(db: AsyncSessio
         scopes=[mine],
         to="organization",
         run_person=user.id,
+        run_id=None,
         conversation_id=conversation.id,
     )
 
@@ -320,6 +341,7 @@ async def test_somebody_who_may_not_edit_the_project_cannot_share_into_it(
             scopes=[mine],
             to="project",
             run_person=user.id,
+            run_id=None,
             conversation_id=conversation.id,
         )
 
@@ -463,6 +485,7 @@ async def test_an_id_from_an_earlier_recall_cannot_correct_or_share_what_is_no_l
         scopes=[mine],
         to="organization",
         run_person=user.id,
+        run_id=None,
         conversation_id=conversation.id,
     )
 
@@ -483,6 +506,7 @@ async def test_sharing_to_the_same_scope_cannot_create_self_ancestry(db: AsyncSe
             scopes=[wide],
             to="organization",
             run_person=user.id,
+            run_id=None,
             conversation_id=conversation.id,
         )
     row = await claim_repo.get(db, organization_id=org.id, claim_id=saved[0].id)
@@ -521,6 +545,7 @@ async def test_an_expired_claim_cannot_replace_or_republish_its_successor(db: As
             scopes=[mine],
             to="organization",
             run_person=user.id,
+            run_id=None,
             conversation_id=conversation.id,
         )
         is None
@@ -562,6 +587,7 @@ async def test_a_claim_conflict_after_admission_is_reported_to_the_agent(
                 scopes=[mine],
                 to="organization",
                 run_person=user.id,
+                run_id=None,
                 conversation_id=conversation.id,
             )
 
@@ -587,6 +613,7 @@ async def test_a_project_chat_recalls_the_projects_claims_and_none_of_the_person
         agent_id=agent.id,
         conversation_id=conversation.id,
         run_person=user.id,
+        run_id=None,
         audience=RunAudience(user_id=user.id, shared_transcript=True),
     )
     ctx = RunContext(deps=deps, model=TestModel(), usage=RunUsage(), retry=0, max_retries=1)
@@ -645,7 +672,7 @@ async def test_a_correction_from_a_run_names_the_run_and_is_audited(db: AsyncSes
     wide = ClaimScope(organization_owner_key(org.id), None)
     saved = await _remember(org, wide, "Office closes at six", user, subject="office")
     assert saved is not None
-    run_id = uuid.uuid4()
+    run_id = (await _run(db, org, agent, user)).id
 
     fixed = await runtime.correct(
         organization_id=org.id,
@@ -684,3 +711,103 @@ async def test_a_correction_from_a_run_names_the_run_and_is_audited(db: AsyncSes
         "agent_id": str(agent.id),
     }
     assert "Office" not in str(entry.details)
+
+
+async def test_a_key_started_run_is_held_to_its_keys_scopes_not_the_owners_role(
+    db: AsyncSession,
+) -> None:
+    """An owner's role holds context:edit; a key issued without it may not use it (#3893)."""
+    user, org, agent, project, conversation = await _world(db)
+    keyed = await _run(db, org, agent, user, key_scopes=[Perm.AGENTS_RUN.value])
+    mine = ClaimScope(person_owner_key(user.id), agent.id)
+    wide = ClaimScope(organization_owner_key(org.id), None)
+    private = await _remember(org, mine, "Launch is 3 March", user, conversation, subject="launch")
+    public = await _remember(org, wide, "Office closes at six", user, subject="office")
+    assert private is not None and public is not None
+
+    with pytest.raises(runtime.ShareRefused, match="context:edit"):
+        await runtime.correct(
+            organization_id=org.id,
+            claim_id=public[0].id,
+            scopes=[wide],
+            statement="Office closes at five",
+            author_user_id=user.id,
+            effective_from=None,
+            run_id=keyed.id,
+            conversation_id=None,
+            agent_id=agent.id,
+        )
+    with pytest.raises(runtime.ShareRefused, match="context:edit"):
+        await runtime.share(
+            organization_id=org.id,
+            claim_id=private[0].id,
+            scopes=[mine],
+            to="organization",
+            run_person=user.id,
+            run_id=keyed.id,
+            conversation_id=conversation.id,
+        )
+    with pytest.raises(runtime.ShareRefused, match="may not edit this project"):
+        await runtime.share(
+            organization_id=org.id,
+            claim_id=private[0].id,
+            scopes=[mine],
+            to="project",
+            run_person=user.id,
+            run_id=keyed.id,
+            conversation_id=conversation.id,
+        )
+    [unchanged] = await claim_repo.list_in_scopes(
+        db,
+        organization_id=org.id,
+        scopes=[wide, ClaimScope(project_owner_key(project.id), None)],
+    )
+    assert unchanged.id == public[0].id and unchanged.status == "current"
+
+
+async def test_a_key_issued_for_the_permission_may_still_write_wide(db: AsyncSession) -> None:
+    user, org, agent, project, conversation = await _world(db)
+    keyed = await _run(
+        db,
+        org,
+        agent,
+        user,
+        key_scopes=[Perm.CONTEXT_EDIT.value, Perm.PROJECTS_EDIT.value, "no:such-scope"],
+    )
+    mine = ClaimScope(person_owner_key(user.id), agent.id)
+    saved = await _remember(org, mine, "Launch is 3 March", user, conversation, subject="launch")
+    assert saved is not None
+
+    for to, scope in (("organization", "org"), ("project", "project")):
+        shared = await runtime.share(
+            organization_id=org.id,
+            claim_id=saved[0].id,
+            scopes=[mine],
+            to=to,
+            run_person=user.id,
+            run_id=keyed.id,
+            conversation_id=conversation.id,
+        )
+        assert shared is not None and shared.scope == scope
+
+
+async def test_a_run_not_on_record_here_changes_nothing_wide(db: AsyncSession) -> None:
+    """A run whose key we cannot read is one whose key we cannot honour."""
+    user, org, agent, project, conversation = await _world(db)
+    other_user, other_org, other_agent, *_ = await _world(db)
+    elsewhere = await _run(db, other_org, other_agent, other_user)
+    mine = ClaimScope(person_owner_key(user.id), agent.id)
+    saved = await _remember(org, mine, "Launch is 3 March", user, conversation, subject="launch")
+    assert saved is not None
+
+    for run_id in (uuid.uuid4(), elsewhere.id):
+        with pytest.raises(runtime.ShareRefused, match="not on record"):
+            await runtime.share(
+                organization_id=org.id,
+                claim_id=saved[0].id,
+                scopes=[mine],
+                to="organization",
+                run_person=user.id,
+                run_id=run_id,
+                conversation_id=conversation.id,
+            )

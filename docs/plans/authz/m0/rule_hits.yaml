@@ -536,7 +536,7 @@ entries:
         shows: The service requires at least SHARED scope even when the caller holds mcp:manage at OWN.
   - search: S-11
     file: backend/app/services/memory/_runtime.py
-    line: 355
+    line: 373
     disposition: rule
     rule_id: R-003
     note:
@@ -544,7 +544,7 @@ entries:
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/_runtime.py:355"
+      - ref: "backend/app/services/memory/_runtime.py:373"
         shows: "The scope read decides whether an organization-wide claim may be written."
   - search: S-11
     file: backend/app/services/memory/facade.py

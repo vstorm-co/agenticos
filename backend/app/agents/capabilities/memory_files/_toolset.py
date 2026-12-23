@@ -662,6 +662,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
                 scopes=scopes,
                 to=to,
                 run_person=deps.run_person,
+                run_id=deps.run_id,
                 conversation_id=deps.conversation_id,
             )
         except ShareRefused as refused:

@@ -35,7 +35,7 @@ from app.services.memory._runtime import ClaimView, ShareRefused
 
 pytestmark = pytest.mark.anyio
 
-ORG, AGENT, PERSON, PROJECT, CLAIM = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+ORG, AGENT, PERSON, PROJECT, CLAIM, RUN = uuid4(), uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
 ROOM = room_owner_key("slack", "C1")
 
 
@@ -44,6 +44,7 @@ def _deps(*, person=PERSON, room=None, writes=True, run_person=PERSON) -> AgentD
         organization_id=ORG,
         agent_id=AGENT,
         conversation_id=uuid4(),
+        run_id=RUN,
         run_person=run_person,
         audience=RunAudience(user_id=person, room_key=room, writes_memory=writes),
     )
@@ -349,6 +350,7 @@ class TestShare:
 
         assert out == f"Shared with the organization (claim {CLAIM})."
         assert ledger["share"].await_args.kwargs["run_person"] == PERSON
+        assert ledger["share"].await_args.kwargs["run_id"] == RUN
 
     async def test_a_refusal_from_the_authority_check_is_passed_on(self, ledger):
         ledger["share"].side_effect = ShareRefused("You may not edit this project.")

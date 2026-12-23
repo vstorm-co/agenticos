@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- An agent run that an API key started may correct or share a memory claim
+  for the whole organization or a project only if the key itself holds
+  `context:edit` or `projects:edit`. Before, the key owner's role decided.
+  No key-started run reaches these tools today, so this closes a gap before
+  one could. (#3893)
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

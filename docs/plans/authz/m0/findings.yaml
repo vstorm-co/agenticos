@@ -64,7 +64,9 @@ entries:
       and correct_memory and share_memory stop first (memory_scope.py:119). What
       blocks it is the audience rule, not the authority check; if key runs ever
       read organization claims, the issuer's whole role decides. Memory
-      extraction already skips key-scoped runs.
+      extraction already skips key-scoped runs. Fixed by #3893: the run's
+      person is narrowed to the key_scopes stored on the run, and a run not on
+      record in the organization changes nothing wide.
     source_ids: [R-003]
     severity: security
     issue: 3893
