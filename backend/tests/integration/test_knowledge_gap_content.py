@@ -69,7 +69,7 @@ def uploads(tmp_path, monkeypatch) -> Iterator[MagicMock]:
     """Accept uploads without writing to permanent storage; the parse job is queued for real."""
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     storage = MagicMock()
-    storage.save = AsyncMock(return_value="rag/collection/file.md")
+    storage.save_stream = AsyncMock(return_value="rag/collection/file.md")
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
     return storage
 
@@ -114,9 +114,9 @@ async def test_written_content_is_added_as_a_document_and_the_topic_reads_covere
     added = await _add(db, ctx, topic_id, "Visitors park on level -1, by the lifts.")
 
     [document] = await _documents(db, kb)
-    stored = uploads.save.await_args
+    stored = uploads.save_stream.await_args
     assert stored.args[1] == "visitor-parking.md"
-    assert stored.args[2] == b"# Visitor parking\n\nVisitors park on level -1, by the lifts.\n"
+    assert stored.args[2].getvalue() == b"# Visitor parking\n\nVisitors park on level -1, by the lifts.\n"
     assert (document.filetype, document.knowledge_gap_topic_id) == ("md", topic_id)
     assert document.initiated_by_user_id == ctx.user_id
     assert added.status == "covered"

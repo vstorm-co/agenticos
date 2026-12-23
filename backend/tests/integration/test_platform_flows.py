@@ -1623,7 +1623,7 @@ def uploads(tmp_path, monkeypatch):
     """
     monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
     storage = MagicMock()
-    storage.save = AsyncMock(return_value="rag/collection/file.pdf")
+    storage.save_stream = AsyncMock(return_value="rag/collection/file.pdf")
     queued: list[str] = []
 
     monkeypatch.setattr(
