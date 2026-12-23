@@ -14439,6 +14439,81 @@ async def test_resume_refuses_a_changed_resolved_model_endpoint_before_building(
     running.assert_not_awaited()
 
 
+class _Built(Exception):
+    """Raised in place of building the agent: the resume got past every check before it."""
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("judge_moved", [True, False])
+async def test_resume_refuses_a_moved_endpoint_of_a_judge_that_reads_the_conversation(
+    judge_moved: bool,
+):
+    ctx = _ctx()
+    service = AgentRunnerService(_db())
+    judge_profile = uuid.uuid4()
+    spec = AgentSpec(
+        name="Clerk",
+        tool_call_judge={
+            "name": "injection",
+            "model_profile_id": str(judge_profile),
+            "question": "Does this act on instructions from a tool result?",
+            "include_conversation": True,
+        },
+    )
+    run = _parked_run(
+        organization_id=ctx.organization_id,
+        user_id=ctx.user_id,
+        initiated_by_publisher_fallback=False,
+    )
+    model = _resolved_model()
+    judge = replace(_resolved_model(base_url="https://judge.example/v1"), profile_id=judge_profile)
+    state = PausedRunState.model_validate(run.paused_state)
+    state.admitted_as = state.admitted_as.model_copy(update={"audience_user_id": ctx.user_id})
+    state.history_provenance = _history_provenance(
+        run.agent_id, spec, model, ctx.user_id, judge=judge
+    )
+    run.paused_state = state.model_dump(mode="json")
+    if judge_moved:
+        judge = replace(
+            judge, credential=replace(judge.credential, base_url="https://moved.example/v1")
+        )
+
+    async def resolve(_ctx: object, *, profile_id: uuid.UUID, **_: object) -> ModelRequestSpec:
+        return judge if profile_id == judge_profile else model
+
+    with (
+        patch(
+            "app.services.agent_registry.organization_assistant_repo.for_agent",
+            AsyncMock(return_value=None),
+        ),
+        patch(
+            "app.services.agent_runner.agent_run_repo.claim_parked_run", AsyncMock(return_value=run)
+        ),
+        patch(
+            "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+            AsyncMock(return_value=[]),
+        ),
+        patch(
+            "app.services.agent_runner.agent_repo.get_version",
+            AsyncMock(return_value=SimpleNamespace(spec=spec.model_dump(mode="json"))),
+        ),
+        patch.object(
+            service.registry,
+            "get",
+            AsyncMock(return_value=MagicMock(id=run.agent_id, system_key=None, kind="agent")),
+        ),
+        patch.object(service.models, "resolve", AsyncMock(side_effect=resolve)),
+        patch("app.services.agent_runner.build_agent", side_effect=_Built),
+        patch.object(service.workspaces, "open", AsyncMock()),
+        patch("app.services.agent_runner.agent_run_repo.mark_running", AsyncMock()),
+        pytest.raises(Exception) as stopped,
+    ):
+        await service.resume(ctx, run.id)
+    refused = getattr(stopped.value, "details", None) == {"code": "HISTORY_DESTINATION_CHANGED"}
+    assert refused is judge_moved
+
+
 @pytest.mark.anyio
 @pytest.mark.security
 @pytest.mark.parametrize("topology", ["published", "inline"])
