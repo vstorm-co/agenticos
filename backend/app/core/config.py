@@ -1130,6 +1130,10 @@ class Settings(BaseSettings):
     # Jobs an ingest child runs before it is replaced, so a parser that leaks a
     # little per document is bounded by the recycling.
     WORKER_INGEST_MAX_JOBS: int = Field(default=100, ge=1)
+    # Seconds without a job after which an ingest child is stopped, giving its
+    # memory back; the next file then waits for a new one to import the
+    # application. 0 keeps the children running.
+    WORKER_INGEST_IDLE_SECONDS: int = Field(default=0, ge=0)
     # How long a claimed job is held without a heartbeat. A worker that dies
     # gives its jobs back this long after it stopped, at the latest.
     WORKER_LEASE_SECONDS: int = Field(default=60, ge=10)
