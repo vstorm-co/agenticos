@@ -3,8 +3,9 @@
 A realtime session cannot pause for approval, so `HandleDeferredToolCalls` hands
 each gated call to this bridge, which:
 
-1. takes the call's `ParkedApproval` off the run's channel - by tool call id -
-   so `finish()` does not write the row a second time (spec amendment 3);
+1. takes the call's `ParkedApproval` off the run's channel - the one parked at
+   the asking delegate's level - so `finish()` does not write the row a second
+   time (spec amendment 3);
 2. writes the approval row at once, committed, with the id the channel
    allocated;
 3. tells the person on the call - the tool, its exact arguments, and what they
@@ -13,8 +14,8 @@ each gated call to this bridge, which:
 4. waits up to 60 s for an `approval` frame on *this* socket. The queue's route
    refuses a live call's rows: nobody else can decide what this person is
    waiting on;
-5. on approve, puts the grant in `channel.decided[tool_call_id]` and answers
-   `ToolApproved`, so the gate runs exactly the shown arguments, once.
+5. on approve, releases that call at its own level and answers `ToolApproved`,
+   so the gate runs exactly the shown arguments, once.
 
 A member without `approvals:decide` is told plainly, and the tool is denied with
 a reason the agent says aloud. Timeouts, hang-ups and cancellations expire the
