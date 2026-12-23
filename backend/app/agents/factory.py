@@ -50,6 +50,7 @@ from app.agents.capabilities.approval import (
     approval_tool_ids,
     refuse_ungateable_approvals,
 )
+from app.agents.capabilities.approval._judge import PreGateJudge
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
 from app.agents.capabilities.budget import (
@@ -652,6 +653,9 @@ def build_agent(
                 ),
             )
         ),
+        # Before the gate, so a call it refuses is never parked, and inside the
+        # isolation guard, so a call isolation answers is never judged.
+        *_tool_call_judge(spec, reviewer_models or {}, session_key, session_scope, asking=asking),
         gate,
         *configured,
         # Every agent, in text: what it can and cannot do here, from the spec
@@ -874,6 +878,51 @@ def _reviewers(
             )
         )
     return reviewers
+
+
+def _tool_call_judge(
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
+    *,
+    asking: frozenset[str],
+) -> list[PreGateJudge]:
+    """The spec's tool-call judge, on the model the runner resolved for it.
+
+    Left out with a warning when it is still a draft - no model or no question - or
+    its model did not resolve: every call then goes to the gate as it would without
+    one.
+    """
+    judge = spec.tool_call_judge
+    if judge is None:
+        return []
+    model = None if judge.model_profile_id is None else models.get(judge.model_profile_id)
+    if model is None or not judge.question.strip():
+        logger.warning(
+            "Tool-call judge %s is incomplete or unresolved; no call is judged", judge.name
+        )
+        return []
+    if session_key is not None:
+        model = replace(
+            model,
+            provider_session=provider_session(
+                session_key, *session_scope, "tool_call_judge", judge.name
+            ),
+        )
+    return [
+        PreGateJudge(
+            name=judge.name,
+            model=model.build(),
+            model_settings=ModelSettings(**model.params),
+            question=judge.question,
+            tools=None if judge.tools is None else frozenset(judge.tools),
+            include_conversation=judge.include_conversation,
+            known_tools=capability_tools(spec),
+            asking_tool_names=asking,
+            tool_ids=approval_tool_ids(spec),
+        )
+    ]
 
 
 def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:
