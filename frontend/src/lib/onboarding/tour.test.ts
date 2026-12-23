@@ -60,6 +60,7 @@ const BUILDER_STEPS = [
   "agent-knowledge",
   "agent-skills",
   "agent-limits",
+  "agent-approval-reviewer",
   "agent-availability",
   "agent-background",
   "agent-evals",
@@ -467,8 +468,29 @@ describe("stepsForPage", () => {
       "agents-filters",
       "agents-system",
       "agent-assistant-strip",
+      "agent-approval-reviewer",
       "agent-test",
     ]);
+  });
+
+  it("stops at the approval reviewer only for an editor of an ordinary agent, when it renders", () => {
+    const step = TOUR_STEPS.find((entry) => entry.id === "agent-approval-reviewer");
+    expect(step).toMatchObject({
+      target: "agent-approval-reviewer",
+      activate: "agent-tab-limits",
+      permission: Perm.agentsEdit,
+      optional: true,
+      agentKind: "ordinary",
+    });
+    expect(step?.inTour).toBeUndefined();
+    const editor = (permission: Permission) =>
+      permission === Perm.agentsView || permission === Perm.agentsEdit;
+    expect(stepsForPage("/agents/some-id", editor).map((entry) => entry.id)).toContain(
+      "agent-approval-reviewer",
+    );
+    expect(stepsForPage("/agents/some-id", editor, true).map((entry) => entry.id)).not.toContain(
+      "agent-approval-reviewer",
+    );
   });
 
   it("hands the builder walk to anyone who may view an agent", () => {
@@ -488,6 +510,7 @@ describe("stepsForPage", () => {
           id !== "agent-test-connections" &&
           id !== "agent-environment-guards" &&
           id !== "agent-test" &&
+          id !== "agent-approval-reviewer" &&
           id !== "agent-evals" &&
           id !== "agent-eval-suites" &&
           id !== "agent-test-draft" &&

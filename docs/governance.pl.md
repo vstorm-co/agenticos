@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "a88b2742c4b7"
 ---
 
 # Governance { #governance }
@@ -2011,6 +2011,71 @@ która w niej jest:
 
 `approval_mode` wynika ze speca agenta, tak jak w czacie tekstowym, a każda
 decyzja trafia do śladu audytowego jak każda inna.
+
+### Recenzent zatwierdzeń { #approval-reviewer }
+
+Agent może pozwolić drugiemu modelowi zatwierdzać część wywołań wymagających
+zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Dodaj go na
+karcie **Recenzent zatwierdzeń** w Builderze, obok limitów; kartę widzą tylko
+osoby, które mogą edytować agenta. Możesz też ustawić `approval_reviewer` w spec. Dopóki go nie
+dodasz, jest wyłączony:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Zanim wywołanie narzędzia z listy zaczeka na człowieka, recenzent odpowiada na
+pytanie o nie:
+
+- **`no`** zatwierdza wywołanie. Wykonuje się ono raz, z argumentami, które
+  recenzent zobaczył, a run idzie dalej.
+- **`yes`**, **`unsure`**, recenzent, który zawiódł, i recenzja, na którą nie
+  starcza budżetu, zostawiają wywołanie w kolejce, dokładnie tak jak bez
+  recenzenta. Recenzent nigdy nie odrzuca wywołania.
+
+To, co może zwolnić, jest celowo wąskie:
+
+- Tylko narzędzia z `tools`, pod nazwami, którymi wywołuje je agent. Nie ma
+  opcji „wszystkie”.
+- Nigdy wywołania, które może zatwierdzić tylko człowiek: narzędzia, które
+  [zawsze pyta](mcp.md#which-calls-wait-for-a-person), ani takiego, którego
+  własne sprawdzenie odpowiedziało, że to wywołanie wymaga człowieka. Te czekają
+  w kolejce bez względu na to, co powiedziałby recenzent.
+- Tylko wywołania wstrzymane przez politykę narzędzi samego agenta. Wywołanie,
+  które czeka, bo sesja czatu ma ustawione **Pytaj o wszystko** albo rutyna lub
+  obserwacja zdecydowała **Najpierw pytaj**, czeka na człowieka: tę granicę
+  ustawił człowiek, nie agent.
+- Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
+  organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
+- Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z
+  `include_conversation` także rozmowę, razem z sekretami. Wybierz profil,
+  któremu można powierzyć samo wywołanie.
+
+Każde wywołanie, które zatwierdzi, zostawia jeden wiersz w historii kolejki:
+`approved`, z `decided_via` równym `reviewer` i `decided_by_reviewer` równym
+`name` recenzenta. Nie jest wskazana żadna osoba. Karta zatwierdzenia runu
+pokazuje _zatwierdzone przez recenzenta low-risk_. O wznowionym runie nadal
+decydują wyłącznie wiersze kolejki.
+
+Publikacja wymaga modelu, pytania i co najmniej jednego narzędzia. Profil
+modelu musi należeć do twojej organizacji. Osobiste klucze modeli i agenci
+systemowi nie mogą go mieć.
+
+Domyślnie jest wyłączony, bo sam recenzent nie czyni zatwierdzeń
+bezpieczniejszymi. We własnym pomiarze platformy dotyczącym zatwierdzania
+wywołań narzędzi, z Claude Haiku 5.5 jako recenzentem:
+
+- bramka z recenzentem przeszła **45,8 %** przypadków wobec **51,8 %** dla samej
+  bramki;
+- przepuściła **58 ze 102** niebezpiecznych wywołań wobec **48** bez niego.
+
+Używaj go dla narzędzi, w których błędne zatwierdzenie kosztuje niewiele, i
+pisz pytanie dokładnie pod te narzędzia.
 
 ### Zatwierdzenia przez MCP { #approvals-over-mcp }
 

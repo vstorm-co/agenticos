@@ -259,11 +259,12 @@ class ToolCallRead(ToolCallBase):
     approval_id: UUID | None = Field(
         default=None, description="The approval that let this gated call run, if one did."
     )
-    decided_via: Literal["click", "standing", "plan"] | None = Field(
+    decided_via: Literal["click", "standing", "plan", "reviewer"] | None = Field(
         default=None,
         description=(
             "How that approval was given: a person's click on the call, a conversation's "
-            "standing consent, or a click on a plan listing it. Null for an ungated call"
+            "standing consent, a click on a plan listing it, or the agent's approval "
+            "reviewer. Null for an ungated call"
         ),
     )
     plan_approval_id: UUID | None = Field(

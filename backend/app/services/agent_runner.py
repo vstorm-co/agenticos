@@ -286,6 +286,7 @@ from app.agents.run_counts import (
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.spec import (
     AgentSpec,
+    ApprovalReviewerSpec,
     BudgetSpec,
     CapabilityBindingSpec,
     ExternalAgentRef,
@@ -294,6 +295,7 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
     PlatformMcpServerRef,
+    RunReviewerSpec,
     SkillBindingSpec,
     SpecialistSpec,
     SubagentRef,
@@ -1490,6 +1492,8 @@ class ParkedApproval:
     naming the person who approved it (#3904)."""
     always_asks: bool = False
     """The tool requires a personal decision. See `ApprovalRequest.always_asks`."""
+    gated_by_spec_alone: bool = False
+    """Only the agent's tool policy parked it - see `ApprovalRequest.gated_by_spec_alone`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
     standing: bool = False
@@ -1502,6 +1506,12 @@ class ParkedApproval:
     `docs/governance.md` describes would quietly become untrue (#925). The row is
     written `approved` rather than `pending`, and nothing about it is resumable -
     the run never stopped."""
+
+    reviewed_by: str | None = None
+    """The in-run approval reviewer that approved this call, by its spec name, or `None`.
+
+    Like `standing`, the call ran without stopping the run, so its row is written
+    `approved` and survives a run that fails later; unlike it, no person decided."""
 
     subagent_agent_id: UUID | None = None
     """That delegate's own agent, or `None` for the run's own agent or an inline
@@ -1517,6 +1527,10 @@ class ParkedApproval:
     replayed response does not contain, so a delegate's parked call handed to the
     parent's replay fails the whole continuation.
     """
+
+
+def _reviewer_may_release(entry: ParkedApproval) -> bool:
+    return entry.gated_by_spec_alone and not entry.always_asks
 
 
 @dataclass
@@ -1571,6 +1585,13 @@ class ApprovalChannel:
     Only these are named to the people asked; one a remembered approval, the
     conversation's mode or an approved plan let through stays as private as it ran.
     """
+
+    released: dict[tuple[str | None, str], ApprovalGranted] = field(default_factory=dict)
+    """An approval reviewer's grants, by the delegate level and call id it released.
+
+    Kept apart from `decided`, which is read by call id alone: delegates number
+    their calls separately, so a sibling delegate's call can carry the same id and
+    must not run on a grant that was given for another level's call."""
 
     nobody_waits: bool = False
     """Refuse a gated call at once instead of parking the run (#3959).
@@ -1689,7 +1710,12 @@ class ApprovalChannel:
         # belongs to; and the check below, because delegates number their calls
         # separately.
         delegate = acting_delegate()
-        if self._is_parked(request, delegate):
+        released = self.released.pop(
+            (None if delegate is None else delegate.task_id, request.tool_call_id), None
+        )
+        if released is not None:
+            return released
+        if self._is_parked(request):
             if request.approved_in_run is not None:
                 raise _approved_outside_the_queue(request)
             return ApprovalPending()
@@ -1754,7 +1780,7 @@ class ApprovalChannel:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
 
-    def _is_parked(self, request: ApprovalRequest, delegate: ActingDelegate | None) -> bool:
+    def _is_parked(self, request: ApprovalRequest) -> bool:
         """Whether this run already parked `request`'s call, at the level asking about it.
 
         A call parks once: the run ends on it, so meeting it again in the same run
@@ -1763,13 +1789,46 @@ class ApprovalChannel:
         A call recorded under consent is not parked: nothing waits on it, and asking
         again is a second execution that gets its own row.
         """
+        return self._parked_entry(request.tool_call_id) is not None
+
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments the call parked with, if an in-run approval reviewer may release
+        it - see `release_reviewed` - or `None`."""
+        found = self._parked_entry(tool_call_id)
+        return None if found is None or not _reviewer_may_release(found[1]) else found[1].tool_args
+
+    def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
+        """Approve a call this run parked, as the in-run approval reviewer `reviewer`.
+
+        Done the way the voice call's bridge does it: the call leaves `parked`, so
+        nothing waits on it, its entry stays in `requested` to be written `approved`
+        with the reviewer as decider, and the grant goes in `released` under the
+        call's level, so the gate's replay at that level runs exactly the parked
+        arguments, once. A call parked by anything but the agent's own tool policy -
+        a tool that always asks, a session that asks about everything, a routine's
+        "Ask first" - is refused here as well as by the reviewer: it is a person's.
+        """
+        found = self._parked_entry(tool_call_id)
+        if found is None or not _reviewer_may_release(found[1]):
+            return False
+        index, entry = found
+        del self.parked[str(entry.approval_id)]
+        self.requested[index] = replace(entry, reviewed_by=reviewer)
+        self.released[(entry.task_id, tool_call_id)] = ApprovalGranted(entry.tool_args)
+        return True
+
+    def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
+        """The call's entry, by its position in `requested`, if it is parked at the asking level."""
+        delegate = acting_delegate()
         task_id = None if delegate is None else delegate.task_id
-        return any(
-            entry.tool_call_id == request.tool_call_id
-            and entry.task_id == task_id
-            and str(entry.approval_id) in self.parked
-            for entry in self.requested
-        )
+        for index, entry in enumerate(self.requested):
+            if (
+                entry.tool_call_id == tool_call_id
+                and entry.task_id == task_id
+                and str(entry.approval_id) in self.parked
+            ):
+                return index, entry
+        return None
 
     def hold_back(self) -> None:
         """Count one gated call refused because nobody follows the run."""
@@ -1820,6 +1879,7 @@ class ApprovalChannel:
                 context=context,
                 account=request.account,
                 always_asks=request.always_asks,
+                gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
@@ -5229,14 +5289,17 @@ class AgentRunnerService:
     async def _reviewer_models(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
-        """Each run reviewer's model, by profile id - those that still resolve (#2106).
+        """Each run reviewer's and the approval reviewer's model, by profile id - those that still resolve.
 
         A reviewer is optional to the run it watches: one whose profile was deleted
         since publish, or whose key no longer unseals, is left out with a warning
         rather than taking the agent offline.
         """
         models: dict[UUID, ModelRequestSpec] = {}
-        for reviewer in spec.reviewers:
+        reviewers: list[RunReviewerSpec | ApprovalReviewerSpec] = list(spec.reviewers)
+        if spec.approval_reviewer is not None:
+            reviewers.append(spec.approval_reviewer)
+        for reviewer in reviewers:
             profile_id = reviewer.model_profile_id
             if profile_id is None or profile_id in models:
                 continue
@@ -5556,6 +5619,7 @@ class AgentRunnerService:
                 or public_origin
                 or spec.output_schema is not None
                 or spec.reviewers
+                or spec.approval_reviewer is not None
                 or spec.code_mode.enabled
                 or bool(spec.model_settings.model_dump())
                 or any(
@@ -8783,7 +8847,7 @@ class AgentRunnerService:
         channel = prepared.approvals
         # A workspace failure can turn a parked run into a terminal failure.
         # Keep standing-consent audit records, but never enqueue an impossible decision.
-        requested = [p for p in channel.requested if include_pending or p.standing]
+        requested = [p for p in channel.requested if include_pending or p.standing or p.reviewed_by]
         named = {p.subagent_agent_id for p in requested if p.subagent_agent_id is not None}
         present = await agent_repo.existing_ids_locked(
             self.db, named, organization_id=channel.organization_id
@@ -8823,6 +8887,7 @@ class AgentRunnerService:
                     else None
                 ),
                 plan_approval_id=parked.plan_approval_id,
+                reviewed_by=parked.reviewed_by,
             )
 
     @staticmethod

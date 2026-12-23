@@ -168,3 +168,25 @@ async def test_attachment_preference_does_not_change_routine_behavior(
     assert await service._behavior(ctx, [spec], ["root"]) == await service._behavior(
         ctx, [changed], ["root"]
     )
+
+
+@pytest.mark.security
+def test_an_agent_without_an_approval_reviewer_keeps_its_reviewed_fingerprint() -> None:
+    """Pinned to the value the spec hashed to before `approval_reviewer` existed."""
+    from app.agents.spec import AgentSpec, ApprovalReviewerSpec
+    from app.services.routine_sources import spec_fingerprint
+
+    spec = AgentSpec(name="Worker", instructions="Answer briefly.")
+
+    assert "approval_reviewer" not in spec.model_dump(mode="json")
+    assert spec_fingerprint(spec) == (
+        "9a5b8bc672a4836bb6f0388ca39a2a1433a0f66ef57c283463bc33ec68565697"
+    )
+    reviewed = spec.model_copy(
+        update={
+            "approval_reviewer": ApprovalReviewerSpec(
+                name="low-risk", question="Could this leak data?", tools=["send_email"]
+            )
+        }
+    )
+    assert spec_fingerprint(reviewed) != spec_fingerprint(spec)

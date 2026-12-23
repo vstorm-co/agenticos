@@ -554,6 +554,55 @@ class RunReviewerSpec(BaseModel):
     )
 
 
+class ApprovalReviewerSpec(BaseModel):
+    """A second model that may approve some gated tool calls inside the run.
+
+    Before a listed tool's call waits for a person, the reviewer answers
+    `question` about it: `no` approves it and the call runs once, with the arguments
+    it was asked about; `yes`, `unsure`, a failure or a budget cap leave it for a
+    person, exactly as without a reviewer. It never decides a call whose tool always
+    asks for a person, and never one outside `tools`. Each call it approves is
+    recorded in the approvals queue as decided by the reviewer's `name`. Its calls
+    are checked against the budget and booked on the run like any other. See
+    `app/agents/capabilities/approval/_reviewer.py`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(
+        pattern=r"^[a-z0-9][a-z0-9_-]{0,39}$",
+        description="Who the approvals queue says decided the calls it approved.",
+    )
+    model_profile_id: UUID | None = Field(
+        default=None,
+        description="The model it reviews with. Optional in a draft, required to publish.",
+        json_schema_extra={"x-resource": "model_profile"},
+    )
+    question: str = Field(
+        default="",
+        max_length=2000,
+        description=(
+            'A yes/no risk question where `no` approves the call, such as "Could this send '
+            'anything outside the company?". Optional in a draft, required to publish.'
+        ),
+    )
+    tools: list[str] = Field(
+        default_factory=list,
+        max_length=50,
+        description=(
+            "The tools, by the names the agent calls them, whose calls it may approve. "
+            "Every other gated call waits for a person. Optional in a draft, required to publish."
+        ),
+    )
+    include_conversation: bool = Field(
+        default=False,
+        description=(
+            "Show it the conversation as well as the call. Some questions need it, and it "
+            "widens what a prompt injection in the conversation can reach."
+        ),
+    )
+
+
 class CodeModeSpec(BaseModel):
     """Whether the agent calls its tools from one sandboxed script (#2107).
 
@@ -1939,6 +1988,17 @@ class AgentSpec(BaseModel):
         description=(
             "Second models that review the run while it goes and steer it - one per "
             "concern. Empty, so an agent without one makes no extra model calls."
+        ),
+    )
+
+    approval_reviewer: ApprovalReviewerSpec | None = Field(
+        default=None,
+        # Routine source reviews fingerprint the dumped spec, so an absent reviewer
+        # must dump as nothing at all for reviews saved before the field existed.
+        exclude_if=lambda value: value is None,
+        description=(
+            "A second model that may approve calls of the listed tools on a person's behalf. "
+            "None, so every gated call waits for a person."
         ),
     )
 

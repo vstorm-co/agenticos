@@ -50,6 +50,7 @@ from app.agents.capabilities.approval import (
     approval_tool_ids,
     refuse_ungateable_approvals,
 )
+from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
 from app.agents.capabilities.budget import (
@@ -688,6 +689,7 @@ def build_agent(
             else []
         ),
         *_reviewers(spec, reviewer_models or {}, recorder, session_key, session_scope),
+        *_approval_reviewer(spec, reviewer_models or {}, session_key, session_scope),
         # Off unless the spec asks, and never under a session that asks before
         # every tool: nothing could be folded into a script there.
         *(
@@ -874,6 +876,47 @@ def _reviewers(
             )
         )
     return reviewers
+
+
+def _approval_reviewer(
+    spec: AgentSpec,
+    models: Mapping[UUID, ModelRequestSpec],
+    session_key: UUID | None,
+    session_scope: tuple[str, ...],
+) -> list[ChannelApprovalReviewer]:
+    """The spec's approval reviewer, on the model the runner resolved for it.
+
+    Left out with a warning when it is still a draft - no model, no question or no
+    tools - or its model did not resolve: every gated call then waits for a person,
+    which is what an agent without one does.
+    """
+    reviewer = spec.approval_reviewer
+    if reviewer is None:
+        return []
+    model = None if reviewer.model_profile_id is None else models.get(reviewer.model_profile_id)
+    if model is None or not reviewer.question.strip() or not reviewer.tools:
+        logger.warning(
+            "Approval reviewer %s is incomplete or unresolved; every call waits for a person",
+            reviewer.name,
+        )
+        return []
+    if session_key is not None:
+        model = replace(
+            model,
+            provider_session=provider_session(
+                session_key, *session_scope, "approval_reviewer", reviewer.name
+            ),
+        )
+    return [
+        ChannelApprovalReviewer(
+            name=reviewer.name,
+            model=model.build(),
+            model_settings=ModelSettings(**model.params),
+            question=reviewer.question,
+            tools=frozenset(reviewer.tools),
+            include_conversation=reviewer.include_conversation,
+        )
+    ]
 
 
 def _input_screen(spec: AgentSpec) -> Callable[[str], GuardrailResult] | None:

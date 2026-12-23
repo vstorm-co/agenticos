@@ -19,6 +19,22 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Let a second model approve calls of the tools you list, inside the run, with
+  `approval_reviewer` in the agent's spec. It approves only calls the agent's
+  own tool policy held, never a tool that always asks for a person or a call
+  that Ask about everything or a routine's Ask first held. A call it does not
+  clear waits in the approval queue as before, and each call it approves is
+  recorded with the reviewer's name. It is off by default; add it under
+  Approval reviewer in the Builder, or in YAML or the API. See
+  [Governance](docs/governance.md#approval-reviewer).
+
+### Upgrading
+
+- Apply `0501_tool_approval_reviewer.py` to record an approval reviewer as the
+  decider of the calls it approves.
+
 ### Fixed
 
 - An agent run no longer asks a second time about a tool call that something
