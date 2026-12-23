@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
+import { AppIcon } from "@/components/icons/product-icons";
+import { ChevronRight, Download, FolderOpen, LayoutGrid, List, X } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceReadNotice } from "./workspace-read-notice";
 
@@ -37,6 +38,7 @@ import {
 } from "@/lib/workspace-files";
 import { workspaceOriginKey, type ConversationFile } from "@/lib/conversation-workspace-api";
 import type { ChatMessageFile } from "@/types";
+import { latestApps } from "./chat-apps";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { WorkspaceFilePreview } from "./workspace-file-preview";
@@ -95,16 +97,20 @@ function Files({
   const t = useTranslations("chat.files");
   const controls = useTranslations("chat.controls");
   const host = useRequiredChatWorkspace();
+  const listedApps = useMemo(() => latestApps(host.apps), [host.apps]);
+  const panel = useTranslations("chat.workspace");
+  const tools = useTranslations("chat.tools");
   // A chat working on this computer keeps its files in the folder there, which
   // only the desktop app can list (#2305); everywhere else it is the server's.
   const shell = useShell();
   const target = useWorkOnStore((state) => state.targetFor(conversationId));
   const localRoot =
     isDesktopShell(shell) && target !== null && !target.computer_grant ? target.folder : null;
+  const output = host.filePanel?.current;
   const visible = host.activePanel === "files" && !beforeFirstMessage;
   const cloud = useConversationWorkspace(
     !beforeFirstMessage && localRoot === null ? conversationId : null,
-    { originPicker: true, enabled: visible },
+    { originPicker: true, enabled: visible && !output },
   );
   const local = useLocalWorkspace(
     beforeFirstMessage ? null : localRoot,
@@ -144,6 +150,7 @@ function Files({
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
   if (useChanged(sourceIdentity) && reading?.kind === "workspace") setReading(null);
+  if (useChanged(output) && output && reading) setReading(null);
   const [consumedAttachment, setConsumedAttachment] = useState(-1);
   if (consumedAttachment !== attachmentRequest && attachmentId !== null) {
     const file = availableAttachments.find((one) => one.id === attachmentId);
@@ -152,7 +159,10 @@ function Files({
       setReading({ kind: "attachment", file });
     }
   }
-  const showRequestedAttachment = useEffectEvent(() => host.openPanel("files"));
+  const showRequestedAttachment = useEffectEvent(() => {
+    host.filePanel?.back();
+    host.openPanel("files");
+  });
   useEffect(() => {
     if (consumedAttachment !== -1) showRequestedAttachment();
   }, [consumedAttachment]);
@@ -170,6 +180,7 @@ function Files({
     return () => window.removeEventListener("keydown", dismiss);
   }, [visible, host.close]);
   const selected = useMemo(() => {
+    if (output) return { ...output, key: JSON.stringify(output.access.textKey) };
     if (reading === null) return null;
     if (reading.kind === "attachment")
       return {
@@ -196,7 +207,7 @@ function Files({
               bytesKey: [...cloud.contentKey, "bytes", file.path],
             },
     };
-  }, [reading, sourceIdentity, cloud.contentKey]);
+  }, [reading, sourceIdentity, cloud.contentKey, output]);
 
   // Re-read when a turn ends rather than on a timer: the chat knows exactly when
   // the files could have changed, and a poll is wrong almost every time it fires.
@@ -244,16 +255,22 @@ function Files({
   //
   // Every segment rather than only the last: an archive is unpacked into a folder
   // named the same way, `uploads/<eight hex>-repo/...`, so the folder is the copy.
-  const { stored, fileCount } = useMemo(() => {
+  const { stored, fileCount, visibleBytes } = useMemo(() => {
     const stored = new Set<string>();
     let fileCount = 0;
+    // bytes_total measures the quota, including reserved skill resources that
+    // are never part of the listing. Only describe the files shown here.
+    let visibleBytes = 0;
     for (const file of items ?? []) {
-      if (!file.is_dir) fileCount++;
+      if (!file.is_dir) {
+        fileCount++;
+        visibleBytes += file.size ?? 0;
+      }
       for (const part of file.path.split("/")) {
         if (part[8] === "-") stored.add(part.slice(0, 8));
       }
     }
-    return { stored, fileCount };
+    return { stored, fileCount, visibleBytes };
   }, [items]);
   const unstored = attachments.filter(
     (file) => !stored.has(file.id.replaceAll("-", "").slice(0, 8)),
@@ -262,12 +279,17 @@ function Files({
   // A root entry alone has no row. Only the list view needs a sorted tree.
   const drawn = useMemo(
     () =>
-      workspace?.items.some((file) =>
-        file.path.split("/").some((part) => part !== "" && part !== "."),
+      workspace?.items.some(
+        (file) =>
+          !(file.is_dir && file.path === "/workspace" && workspace.backend === "state") &&
+          file.path.split("/").some((part) => part !== "" && part !== "."),
       ) ?? false,
-    [workspace?.items],
+    [workspace],
   );
-  const empty = !drawn && unstored.length === 0;
+  const empty =
+    (view === "tiles" ? fileCount === 0 : !drawn) &&
+    unstored.length === 0 &&
+    listedApps.length === 0;
   const readIssue = error ?? workspace?.unreadable_reason ?? null;
 
   // Only for the server's workspace: the archive route is the conversation's, and a
@@ -330,17 +352,54 @@ function Files({
           <>
             {/* Its own header: the title and where the files are, the tools
                 beside them; in a shared workspace the rail holds the tabs. */}
-            <div className="flex shrink-0 items-start gap-1 py-3 pr-2 pl-4">
+            <div
+              hidden={host.shared && selected !== null}
+              className="border-foreground/10 mb-4 flex shrink-0 items-center gap-1 border-b py-3 pr-3 pl-4"
+            >
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-semibold">{t("title")}</h2>
-                {workspace !== null && workspace.backend !== "none" && (
-                  <p className="text-muted-foreground truncate text-xs">
-                    {workspace.owner_label}
-                    {workspace.backend === "state" && workspace.bytes_total > 0 && (
-                      <> · {t("storedSuffix", { size: formatBytes(workspace.bytes_total) })}</>
-                    )}
-                  </p>
-                )}
+                <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
+                  {localRoot === null &&
+                  (cloud.origins.length > 1 ||
+                    (cloud.origins.length > 0 && cloud.originUnavailable)) ? (
+                    <Select
+                      value={cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""}
+                      onValueChange={(key) => {
+                        setReading(null);
+                        cloud.selectOrigin(key);
+                      }}
+                    >
+                      <SelectTrigger
+                        aria-label={t("fileLocation")}
+                        className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 h-7 min-h-7 w-fit min-w-0 gap-1 border-0 bg-transparent px-1 text-xs shadow-none dark:bg-transparent [&>span]:truncate"
+                      >
+                        <SelectValue placeholder={t("chooseLocation")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cloud.origins.map((origin) => (
+                          <SelectItem
+                            key={workspaceOriginKey(origin)}
+                            value={workspaceOriginKey(origin)}
+                          >
+                            {t(origin.kind === "agent" ? "agentLocation" : "projectLocation", {
+                              name: origin.owner_label,
+                            })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    workspace !== null &&
+                    workspace.backend !== "none" && (
+                      <span className="truncate">{workspace.owner_label}</span>
+                    )
+                  )}
+                  {workspace?.backend === "state" && visibleBytes > 0 && (
+                    <span className="shrink-0">
+                      · {t("storedSuffix", { size: formatBytes(visibleBytes) })}
+                    </span>
+                  )}
+                </div>
               </div>
               {drawn && (
                 <IconButton
@@ -383,17 +442,23 @@ function Files({
                 file={selected.file}
                 access={selected.access}
                 navigation={
-                  reading?.kind === "attachment"
-                    ? {
-                        names: availableAttachments.map((file) => file.filename),
-                        index: availableAttachments.findIndex(
-                          (file) => file.id === reading.file.id,
-                        ),
-                        onSelect: selectAttachment,
-                      }
-                    : undefined
+                  output
+                    ? host.filePanel?.navigation
+                    : reading?.kind === "attachment"
+                      ? {
+                          names: availableAttachments.map((file) => file.filename),
+                          index: availableAttachments.findIndex(
+                            (file) => file.id === reading.file.id,
+                          ),
+                          onSelect: selectAttachment,
+                        }
+                      : undefined
+                }
+                location={
+                  !output && reading?.kind === "workspace" ? workspace?.owner_label : undefined
                 }
                 onBack={() => {
+                  host.filePanel?.back();
                   setReading(null);
                   closeAttachment();
                 }}
@@ -407,41 +472,33 @@ function Files({
                 <p className="text-muted-foreground text-xs">{t("beforeStart")}</p>
               )}
 
-              {localRoot === null && cloud.origins.length > 0 && (
-                <div className="flex min-w-0 items-center gap-2">
-                  <label
-                    htmlFor={`${panelId}-origin`}
-                    className="text-muted-foreground shrink-0 text-xs"
-                  >
-                    {t("fileLocation")}
-                  </label>
-                  <Select
-                    value={cloud.selectedOrigin ? workspaceOriginKey(cloud.selectedOrigin) : ""}
-                    onValueChange={(key) => {
-                      setReading(null);
-                      cloud.selectOrigin(key);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${panelId}-origin`}
-                      className="touch:min-h-10 h-9 min-h-9 min-w-0 flex-1 text-xs"
+              {listedApps.length > 0 && (
+                <section aria-label={panel("apps")} className="space-y-1">
+                  <h3 className="text-muted-foreground text-xs font-medium">{panel("apps")}</h3>
+                  {listedApps.map((app) => (
+                    <button
+                      type="button"
+                      key={app.id}
+                      className="hover:bg-foreground/5 focus-visible:ring-ring border-foreground/10 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:ring-2"
+                      onClick={() => host.showApp(app.id)}
                     >
-                      <SelectValue placeholder={t("chooseLocation")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cloud.origins.map((origin) => (
-                        <SelectItem
-                          key={workspaceOriginKey(origin)}
-                          value={workspaceOriginKey(origin)}
-                        >
-                          {t(origin.kind === "agent" ? "agentLocation" : "projectLocation", {
-                            name: origin.owner_label,
-                          })}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                      <span className="bg-foreground/5 grid size-9 shrink-0 place-items-center rounded-lg">
+                        <AppIcon aria-hidden className="size-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">
+                          {app.published?.title || panel("writing")}
+                        </span>
+                        {app.published && (
+                          <span className="text-muted-foreground block text-xs font-normal">
+                            {tools("artifactVersion", { version: app.published.version })}
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                    </button>
+                  ))}
+                </section>
               )}
               {isLoading && <p className="text-muted-foreground text-xs">{t("loading")}</p>}
               {localRoot === null && cloud.originUnavailable && error === null && (
@@ -482,7 +539,7 @@ function Files({
               )}
 
               {/* Full-width chips leave room for names in this narrow panel. */}
-              {drawn && view === "tiles" && (
+              {fileCount > 0 && view === "tiles" && (
                 <WorkspaceTiles
                   key={sourceIdentity}
                   files={workspace?.items ?? []}

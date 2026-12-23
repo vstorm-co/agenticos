@@ -115,7 +115,7 @@ export function OrganizationDetailDrawer({
                   {formatDate(organization.created_at, locale)}
                 </DetailRow>
                 <DetailRow label={t("organizationId")}>
-                  <span className="truncate">{organization.id}</span>
+                  <span className="min-w-0 max-md:font-mono md:truncate">{organization.id}</span>
                   <button
                     type="button"
                     onClick={() => void copyId(organization.id)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { markdownAsText } from "./markdown-text";
+import { markdownAsText, withoutLeadingRule } from "./markdown-text";
 
 describe("markdownAsText", () => {
   it("keeps the words and drops the marks", () => {
@@ -20,4 +20,12 @@ describe("markdownAsText", () => {
   it("leaves an asterisk inside a word alone", () => {
     expect(markdownAsText("2*3 and snake_case_name")).toBe("2*3 and snake_case_name");
   });
+});
+
+it("only removes a standalone opening rule from a work summary's answer", () => {
+  const answer = "[Open the app](/apps/id)\n\n---\n\nNotes";
+  expect(withoutLeadingRule("\n---\r\n\r\n" + answer)).toBe(answer);
+  expect(withoutLeadingRule("Title\n---\nNext")).toBe("Title\n---\nNext");
+  expect(withoutLeadingRule("---check")).toBe("---check");
+  expect(withoutLeadingRule("    ---\n")).toBe("    ---\n");
 });

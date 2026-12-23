@@ -49,7 +49,9 @@ export function unblockMember(userId: string): Promise<unknown> {
 }
 
 export function readAiProcessing(): Promise<AiProcessing> {
-  return apiClient.get<AiProcessing>("/users/me/ai-processing");
+  return apiClient.get<AiProcessing>("/users/me/ai-processing", {
+    signal: AbortSignal.timeout(10_000),
+  });
 }
 
 export function consentToAiProcessing(): Promise<AiProcessing> {

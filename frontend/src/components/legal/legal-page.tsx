@@ -33,7 +33,7 @@ export async function LegalPage({ title, summary, lastUpdated, locale, children 
   ];
 
   return (
-    <div className="bg-background text-foreground min-h-dvh">
+    <div className="bg-background text-foreground min-h-app-view">
       <header className="border-border border-b">
         <div className="mx-auto flex h-14 max-w-3xl items-center px-6">
           <Link

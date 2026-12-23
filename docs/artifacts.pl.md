@@ -1,19 +1,213 @@
 ---
-source_sha: "64c8c88cc936"
+source_sha: "d2574e208566"
 ---
 
 # Aplikacje { #artifacts }
 
-**Aplikacja** to strona opublikowana przez agenta: raport, mały dashboard,
-jednostronicowe podsumowanie, które ktoś otwiera w przeglądarce. Ma link, który
-się nie zmienia, gdy agent publikuje ją ponownie, więc „w każdy poniedziałek
-opublikuj liczby z tygodnia na tej stronie” to jeden link, który ludzie dodają do
-zakładek, a nie nowy co tydzień.
+**Aplikacja** to strona, którą możesz opublikować samodzielnie lub z pomocą
+agenta, na przykład raport tygodniowy, panel z wynikami albo prezentacja.
+Czytelnicy otworzą kolejną wersję pod tym samym linkiem. Ty decydujesz,
+[komu udostępnić stronę](#who-can-open-it).
 
-Aplikacja nie jest plikiem. Wykres, wygenerowany PDF i plik w workspace'ie mają już
-swoje miejsce w czacie i w [workspace'ie](sandbox.md). Aplikacja to rzecz, która
-jest *serwowana*: ma właściciela, widoczność i granty, tak jak agent czy skill, i
-można jej nadać publiczny link dla kogoś bez konta.
+## Tworzenie i edytowanie aplikacji { #create-and-edit-an-app }
+
+Wybierz **Aplikacje → Nowa aplikacja (Apps → New app)**, a następnie
+**Dokument (Document)**, **Slajdy (Slides)** lub **HTML**. Do utworzenia
+aplikacji potrzebujesz konta członka organizacji z uprawnieniem
+`artifacts:edit`. Zostajesz właścicielem nowej aplikacji. Na początku jest
+prywatna i zawiera tylko szkic.
+
+Możesz też zacząć od istniejącej treści.
+
+- W opublikowanej aplikacji **Edytuj szkic (Edit draft)** otwiera wspólną
+  kopię roboczą osób z prawem do edycji. **Użyj jako szablonu (Use as template)**
+  tworzy osobny, prywatny szkic na podstawie źródła dostępnej Ci wersji.
+  Komentarze, granty, zapytania o bieżące dane i akcje zostają w oryginale.
+- W czacie ustaw podział wartości suwakiem lub wybierz ofertę, a następnie
+  kliknij **… → Zapisz w Apps (Save to Apps)**. Powstanie prywatny szkic w formacie
+  Markdown. Agent nie dostaje informacji o Twoim wyborze.
+
+Tylko osoby z prawem do edycji widzą szkic, listę aktywnych redaktorów i
+**Historię zmian (Edit history)**. Edytor automatycznie zapisuje pracę i może
+połączyć zmiany w różnych miejscach tekstu źródłowego. Jeśli zmiany dotyczą
+tego samego fragmentu lub ktoś opublikuje nowszą wersję, edytor wstrzyma
+zapis. Przed ponownym wczytaniem strony wybierz **Zapisz kopię (Save a copy)**,
+aby zachować własne zmiany w prywatnym szkicu. Historia obejmuje do 50 zapisów.
+Po przekroczeniu 16 MiB lista może być krótsza.
+Wybierz zapis w historii, aby porównać go z poprzednim.
+
+Organizacja może przechowywać historię szkiców do 10 000 aplikacji. Łącznie
+wszystkie zapisane rewizje, także w nieopublikowanych aplikacjach, mogą zajmować
+1 GiB. Jeśli zapis przekroczyłby któryś z limitów, historia pozostaje bez zmian.
+
+Poczekaj na komunikat **Zapisano (Saved)**, przejrzyj szkic i potwierdź
+**Opublikuj zmiany (Publish changes)**. Jeśli szkic zmieni się w międzyczasie,
+publikacja zostanie wstrzymana. Czytelnicy nadal widzą poprzednią wersję,
+dopóki nie opublikujesz zmian i nie uzyskasz ewentualnej
+[zgody na udostępnienie danych](#consent-the-owner-decides-who-reads-the-data).
+Aby zmienić grono odbiorców, wybierz **Udostępnij (Share)**. Publiczny link
+do konkretnej wcześniejszej wersji nadal ją otwiera.
+
+### Dokumenty i slajdy { #documents-and-slides }
+
+Ikony ołówka i oka przełączają edycję i podgląd szkicu. Wybrany slajd pozostaje
+na ekranie, a opublikowana wersja pozostaje bez zmian.
+
+**Dokument** zapisuje treść w formacie Markdown. W edytorze wizualnym możesz
+formatować tekst, nagłówki, listy i cytaty. Możesz też edytować źródło.
+**Wstaw wizualizację (Insert a visual)** kopiuje do dokumentu jedną z ostatnich
+[wizualizacji](#visuals). Każdy czytelnik opublikowanej wersji zobaczy kopię,
+nawet jeśli później zmienisz oryginał.
+
+W menu **DOCX** możesz wstawić tekst i tabele w miejscu zaznaczenia lub
+pobrać dokument z edytowalnymi akapitami i tabelami. Limit importu wynosi
+10 MiB. Po konwersji sprawdź formatowanie. Układ stron i osadzone multimedia
+nie przechodzą do nowego dokumentu, a wizualizacje w Wordzie zastępują podpisy.
+
+**Slajdy** otwierają edytor w formacie 16:9. Dodawaj i powielaj slajdy,
+zmieniaj ich kolejność, przesuwaj pola tekstowe, obrazy PNG lub JPEG i wykresy
+z jedną serią danych oraz zmieniaj rozmiar tych elementów. Prezentacja mieści
+do 50 slajdów, po 50 obiektów na slajd i łącznie do 300 obiektów. Na wykresie
+może być do 24 punktów. Wybieraj obrazy mniejsze niż 3 MB o rozdzielczości do
+16 megapikseli. [Limit rozmiaru aplikacji](#supported-formats) obejmuje też obrazy.
+
+Wybierz obiekt na slajdzie lub na liście **Warstwy**. Możesz zmienić krój,
+rozmiar, kolor, wyrównanie i wyróżnienie tekstu. Zmień etykiety i wartości
+wykresu, a potem wybierz typ kolumnowy, słupkowy, liniowy lub warstwowy.
+Możesz też dodać prostokąt, elipsę, strzałkę lub linię.
+
+W menu **Pliki prezentacji (Presentation files)** sprawdź liczbę pominiętych
+obiektów przed potwierdzeniem importu PPTX. Import zastąpi slajdy w szkicu.
+**Eksportuj PPTX (Export PPTX)** tworzy obiekty, które możesz edytować
+w PowerPoincie. Możesz edytować wszystkie cztery typy wykresów. Układ i czcionki
+mogą się zmienić.
+Zachowaj oryginał, jeśli potrzebujesz pominiętych elementów.
+
+**Pobierz szablon HTML (Download HTML template)** zapisuje edytowalną
+prezentację wraz z kodem, który ją wyświetla. Jeśli zlecasz zmiany agentowi,
+poproś go o edycję wyłącznie danych JSON w `agenticos-slides`. Pozostałych
+stron HTML, w tym własnych prezentacji przeglądarkowych, nie można
+eksportować do PPTX.
+
+W edytorze **HTML** kliknij tekst w podglądzie lub wybierz go z listy. Zmienisz
+treść, kolor i rozmiar czcionki bez przebudowy strony. W prezentacji HTML z atrybutem
+`data-slide` lub klasą `slide` możesz wybrać slajd po numerze. Agent dobiera
+komponenty i układ strony. Zagnieżdżone znaczniki, style i skrypty zmienisz w widoku
+**Źródło**. Podgląd szkicu blokuje skrypty aplikacji i żądania zewnętrzne. Interakcje
+sprawdź w prywatnej opublikowanej wersji. Konwersja DOCX i PPTX wymaga
+`artifacts:view`.
+
+Pliki DOCX i PPTX mają wspólny limit importu wynoszący 6 prób na osobę i 30 na
+organizację w ciągu minuty. Eksport ma osobny limit z takimi samymi wartościami.
+Każdy proces API obsługuje jednocześnie jeden eksport na organizację i najwyżej
+dwa łącznie. Po odpowiedzi 429 odczekaj czas podany w nagłówku `Retry-After`.
+Na przesłanie danych JSON masz 30 sekund. Limit to dwukrotność limitu rozmiaru
+aplikacji plus 1 KiB, maksymalnie 10 MiB plus 1 KiB.
+
+Apps odrzuca zbyt mocno skompresowane archiwa oraz pliki z ponad
+1024 częściami lub o rozmiarze powyżej 24 MiB po rozpakowaniu. W danej instalacji
+mogą obowiązywać niższe limity.
+
+W dokumencie, na slajdzie lub na stronie HTML wybierz **Wstaw plik** (spinacz).
+Wybierz plik lub upuść go w oknie. Wybierz **Podgląd**, **Karta pliku** lub **Link**.
+Później możesz zmienić sposób wyświetlania. W dokumencie i na stronie zmienisz
+szerokość, a na slajdzie także położenie i wysokość. PDF pokazuje pierwszą stronę i
+link do oryginału.
+
+Obsługiwane formaty to PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus i
+WAV. Odtwarzanie zależy od przeglądarki. Limit jednego pliku wynosi 100 MiB lub
+mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z miniaturami.
+Łączny limit dla wszystkich aplikacji w organizacji wynosi 5 GiB i 10 000 plików.
+W ciągu minuty każdy użytkownik może wysłać do sześciu żądań przesłania pliku, a cała organizacja do trzydziestu.
+Miniatury PDF wliczają się do limitów miejsca.
+
+Każda organizacja ma dwa osobne limity pobierania załączników na minutę.
+Członkowie mogą pobrać 512 MiB, a osoby korzystające z linków publicznych
+kolejne 512 MiB. Serwer rezerwuje żądany zakres danych. Po przerwaniu
+pobierania zwraca niewykorzystaną część do tej samej puli w tej samej minucie.
+Każdy proces API obsługuje do 16 pobrań
+jednocześnie. Jedna organizacja może zająć do 10 miejsc, a edytor szkicu lub
+użytkownicy jednego podpisanego tokenu do sześciu. Linki publiczne mogą zająć
+łącznie do 10 miejsc w procesie i do ośmiu w jednej organizacji. Po osiągnięciu
+limitu API zwraca kod 429 z nagłówkiem `Retry-After`.
+
+Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje
+i nie zwalnia miejsca. Opcja **Użyj jako szablonu** kopiuje każdy plik z opublikowanej
+treści tylko raz. Jeśli po konflikcie edycji zapiszesz prywatną kopię, trafią do niej
+pliki z Twojego szkicu. Pliki i miniatury PDF wliczają się do limitów miejsca nowej
+aplikacji i organizacji. W plikach DOCX i PPTX nazwy plików pojawiają się jako podpisy.
+
+### Wartości z Tabel w szkicu { #table-values-in-a-draft }
+
+Aby użyć liczby z [Virtual Tables](virtual-tables.md), kliknij
+**Połącz dane (Link data)** i wybierz tabelę, rekord oraz kolumnę.
+Odwołanie ma postać `{{table:<tableUUID>:<recordUUID>:<columnUUID>}}`.
+W dokumencie wstaw je w zwykłym tekście Markdown. Na slajdzie skopiuj
+odwołanie i wklej je do pola tekstowego lub jako wartość liczbową na wykresie.
+
+Jeden szkic może zawierać do 20 różnych odwołań. Wybierz komórkę z pojedynczą
+wartością o długości do 2000 znaków. Odwołania nie działają w adresach URL,
+kodzie, osadzonych wizualizacjach ani w dowolnym kodzie HTML.
+
+Edytor pobiera dane zgodnie z uprawnieniami osoby, która je odczytuje.
+**Zamroź wartości (Freeze values)** zastępuje odwołania w szkicu widocznymi
+wartościami. Od tej chwili widzą je wszystkie osoby z prawem do edycji.
+
+Edytor sprawdza powiązane komórki co 10 sekund. Jeśli nie może odczytać
+wartości, przed publikacją popraw odwołanie lub je usuń. Okno potwierdzenia
+pokazuje dokładnie te wartości, które trafią do publikacji. Jeśli zachowasz
+odwołania w szkicu, możesz ponownie opublikować stronę po zmianie danych.
+
+!!! warning "Przed publikacją sprawdź, kto ma dostęp do strony"
+
+    Gdy potwierdzisz publikację, widoczne wartości trafią do treści tej wersji.
+    Odczyta je każdy jej czytelnik, nawet bez dostępu do tabeli. Późniejsze
+    zmiany w tabeli nie wpłyną na tę wersję. Jeśli chcesz, żeby panel odświeżał
+    dane przy otwarciu, skorzystaj z [danych na żywo](#live-data), dla których
+    obowiązują osobne zasady zgody właściciela.
+
+### Komentarze i sugestie { #comments-and-suggestions }
+
+W oknie **Udostępnij (Share)** wybierz uprawnienia członka lub grupy.
+Granty indywidualne i grupowe uzupełniają uprawnienia wynikające z roli.
+Publiczny link nie daje dostępu do dyskusji.
+
+| Dostęp | Na co pozwala |
+|---|---|
+| **Podgląd (View)** | Otwieranie opublikowanej strony bez komentarzy. |
+| **Komentowanie (Comment)** | Dodatkowo odczyt i tworzenie wątków, odpowiedzi, wzmianki i sugestie. |
+| **Edycja (Edit)** | Dodatkowo edycja szkiców, rozpatrywanie sugestii i publikowanie. |
+
+Zaznacz tekst w edytorze lub na opublikowanej stronie i kliknij **Dodaj komentarz**.
+Przy polu komentarza zobaczysz zaznaczony cytat. Podgląd wyróżnia fragmenty
+z otwartymi wątkami, jeśli cytat występuje tylko raz. Przy każdym komentarzu
+i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobaczyć
+sekundy i strefę czasową.
+
+**Enter** wysyła komentarz lub odpowiedź. **Shift+Enter** zaczyna nowy wiersz.
+W otwartym menu `@` wybierz osobę lub agenta strzałkami.
+**Enter** lub **Tab** wstawia nazwę. **Esc** zamyka menu.
+
+Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
+wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka
+wstecz prowadzi do listy lub czatu, z którego otwarto aplikację.
+
+Komentarze dotyczą konkretnej opublikowanej wersji. Notatki w sekcji
+**Tylko dla redaktorów (Editors only)** pozostają w kopii roboczej po
+publikacji. Powiadomienia o wzmiankach dostają tylko osoby z dostępem do
+dyskusji. Autor wątku z prawem do komentowania lub redaktor może zamknąć
+i ponownie otworzyć wątek niezależnie od decyzji w sprawie zmiany.
+
+Zaznacz tekst i w nowym komentarzu wpisz `@`. Wybierz dostępnego agenta,
+opisz zmianę i kliknij **Zapytaj agenta (Ask an agent)**. Polecenie i zaznaczony
+fragment pojawią się w wątku i trafią do agenta. Jego propozycje przejrzysz
+prywatnie. Przy każdej, którą chcesz pokazać innym, wybierz
+**Udostępnij sugestię (Share suggestion)**.
+
+Redaktor przyjmuje lub odrzuca każdą sugestię osobno. Przyjęcie zmienia
+wyłącznie szkic. Oryginalny tekst musi występować w bieżącym źródle dokładnie
+raz. Jeśli tekst się zmienił lub się powtarza, wprowadź poprawkę ręcznie.
+Znaczniki HTML zmieniaj w edytorze źródła.
 
 ## Oznaczenie udostępnionych stron { #shared-page-attribution }
 
@@ -21,25 +215,28 @@ Publiczne podglądy aplikacji domyślnie pokazują pływające oznaczenie z logo
 
 ## Wygląd aplikacji { #app-appearance }
 
-Widok aplikacji po zalogowaniu i jej publiczny link mają niezależne przyciski
-motywu **jasnego** i **ciemnego**. Aplikacje otwierają się z jasną preferencją,
-niezależnie od motywu konsoli lub systemu. Przełączenie zmienia wyłącznie
-preferencję `prefers-color-scheme` osadzonej strony: nie przeładowuje aplikacji
-ani nie przepisuje jej HTML, CSS lub zapisanych wersji. Aplikacja ze stałymi
-kolorami zachowuje je; aplikacje obsługujące oba motywy mogą reagować na wybór.
+Podgląd w czacie, pełny widok i strony otwarte z publicznego linku korzystają
+z **jasnego** lub **ciemnego** motywu czytelnika. Przy ustawieniu **Systemowy**
+podążają za motywem urządzenia. W pełnym widoku i na stronie publicznej możesz
+przyciskiem zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
+w dokumencie, motyw konsoli i zapisane wersje.
+
+Raporty Markdown i wbudowane szablony HTML obsługują oba motywy. Własny HTML
+może reagować na `prefers-color-scheme`. Stałe kolory pozostają bez zmian.
 
 Za kontrast nadal odpowiada strona. W dołączonych stylach `--ao-muted` jest
 kolorem tła; tekst pomocniczy używa `--ao-muted-fg` lub klasy `.ao-muted`.
 Użycie zmiennej tła jako koloru tekstu może uniemożliwić odczyt w obu motywach.
 
-## Publikowanie aplikacji { #publishing-one }
+## Publikowanie przez agenta { #publishing-one }
 
-Włącz agentowi capability **Aplikacje**. Dodaje ona pięć narzędzi:
-`publish_artifact`, które model wywołuje, gdy wynik jest czymś, co człowiek
-powinien otworzyć, a nie przeczytać raz w czacie; `read_artifact`, które
-odczytuje opublikowaną stronę z powrotem; `list_artifacts`, które wymienia
-strony, jakie run może otworzyć; oraz `preview_artifact`, które rysuje stronę i
-mówi, co jest w niej nie tak.
+Włącz agentowi capability **Aplikacje (Apps)**. Agent może publikować
+strony (`publish_artifact`), szukać ich (`list_artifacts`), czytać je
+(`read_artifact`) i sprawdzać podgląd (`preview_artifact`). Może też
+poprosić o udostępnienie strony (`share_artifact`) lub wyeksportować PDF
+do swojego [workspace'u](sandbox.md) (`export_artifact`). Narzędzia
+korzystają z opublikowanych wersji. Agent może opublikować stronę
+bezpośrednio, nawet gdy masz otwarty szkic.
 
 Strona pochodzi z jednego z trzech miejsc:
 
@@ -369,13 +566,9 @@ jest objęta zgodą.
 
 #### Edytorzy danych { #data-editors }
 
-Okno udostępniania ma poziom grantu ponad `edit`: **Can edit, including data**
-(`edit_data`), tylko dla stron. To stała zgoda na republikacje tej osoby, łącznie ze
-zmianą zapytania. Tylko właściciel, albo Owner lub Admin, jako oni sami, go nadaje,
-po oknie: „Alex can change the data everyone sees on this page, including new tables
-and columns, without asking you. This also covers their API runs." Dla grupy okno
-mówi „Anyone in Sales, now or later, can change ...". Grant jest
-audytowany z potwierdzonym tekstem.
+Menu udostępniania zawiera Podgląd, Komentowanie i Edycję. Dotychczasowe granty
+`edit_data` nadal pozwalają osobie lub grupie zmienić zapytania przy ponownej
+publikacji. Edycja nie daje tej dodatkowej zgody.
 
 Republikacja osoby z `edit_data` dostaje zgodę automatycznie, zapisaną jako
 dokonaną przez jej grant. Nadal musi czytać każdą tabelę, do której sięga zapytanie,
@@ -385,10 +578,11 @@ może edytować stronę, go obniża albo usuwa, a zmiana właściciela obniża k
 
 ### Kto jest właścicielem strony { #who-owns-a-page }
 
-Właścicielem strony jest osoba, w imieniu której działał pierwszy run publikujący.
-Nigdy nie zmienia się sam i jest jedynym właścicielem danych strony: osobą, której
-dostęp czyta dane i której zgoda je udostępnia. Jeśli właściciel zostanie usunięty,
-strona go nie ma. Nikt nie może przejąć strony.
+Pierwszym właścicielem jest twórca szkicu lub osoba, w imieniu której
+pierwszy run opublikował stronę. Zapytania o dane na żywo korzystają
+z uprawnień właściciela. To on wyraża zgodę na udostępnienie wyników.
+Właściciel nie zmienia się automatycznie. Po usunięciu jego konta strona
+pozostaje bez właściciela.
 
 Właściciel przekazuje ją innemu aktywnemu członkowi organizacji przez **Change owner**
 w menu podglądu, a Owner albo Admin może przypisać dowolną stronę, także taką, której
@@ -590,13 +784,16 @@ sięga zapytanie, co jest sprawdzane przy publikacji strony albo przywróceniu w
 Późniejsze odebranie któregokolwiek z tych uprawnień nie zatrzymuje stron już
 opublikowanych; dostęp właściciela jest sprawdzany od nowa przy każdym załadowaniu.
 
-Stronę z bindingami może **zmienić** tylko run działający w imieniu członka
-(ponowna publikacja bez zmian, z tymi samymi bajtami i zapytaniami, nie wymaga
-osoby): zalogowanego członka (czat webowy, HTTP API), powiązanego nadawcy z kanału
-albo twórcy harmonogramu. Odwiedzający widget, embed albo hostowaną stronę,
-niepowiązany nadawca z kanału i dostarczenie triggera zdarzeniowego agenta (GitHub,
-e-mail, przekaźnik webhooków) się nie liczą, podobnie jak run workflow przyjęty
-przez publiczne wejście albo cokolwiek w łańcuchu takiego runa.
+Przy publikacji szkicu konsola ponownie sprawdza istniejące zapytania i akcje.
+Gdy agent zmienia stronę z danymi na żywo, run musi działać w imieniu członka
+organizacji. Może to być osoba zalogowana w czacie lub przez HTTP API,
+powiązany nadawca z kanału albo twórca harmonogramu. Ponowna publikacja
+bez zmian nie wymaga udziału człowieka.
+
+Nie spełnia tego warunku osoba korzystająca z widgetu, embeda lub hostowanej
+strony, niepowiązany nadawca z kanału ani zdarzenie wyzwalające agenta
+(GitHub, e-mail lub przekaźnik webhooków). Dotyczy to również całego
+łańcucha uruchomień workflow zainicjowanego przez publiczne wejście.
 
 ## Kopiowanie aplikacji { #copy-an-app }
 
@@ -986,11 +1183,12 @@ nigdy go nie znała.
 
 ## Jedna nazwa, jeden link { #one-name-one-link }
 
-Tożsamością aplikacji jest jej **nazwa w obrębie agenta** — `weekly-report`,
-`churn-dashboard`. Publikacja pod tą samą nazwą aktualizuje tę samą aplikację, z
-dowolnej powierzchni: z czatu, z API, z [triggera](triggers.md) albo z workflow.
-Nowa nazwa tworzy nową stronę. Nazwa składa się z małych liter, cyfr i łączników,
-maksymalnie 64 znaki.
+Aplikacja utworzona w edytorze automatycznie dostaje unikalną nazwę.
+Agent rozpoznaje aplikację po **nazwie w obrębie agenta**, na przykład
+`weekly-report` lub `churn-dashboard`. Publikacja pod tą nazwą z czatu, API,
+[triggera](triggers.md) lub workflow aktualizuje tę samą aplikację.
+Nowa nazwa tworzy nową stronę. Nazwa może zawierać do 64 małych liter,
+cyfr i łączników.
 
 Nazwa obowiązuje też **w obrębie środowiska**, z którego odpowiedział run. Run w
 nazwanym [środowisku](environments.md) — `staging`, `dev` — publikuje własną
@@ -1007,14 +1205,12 @@ innego dostaje informację, że nazwa jest zajęta, i publikuje pod inną, więc
 kolega, który poprosi tego samego współdzielonego agenta o `weekly-report`, nie
 podmieni strony za Twoim linkiem.
 
-Każda publikacja to nowa **wersja**. Nic nie jest nadpisywane, więc lista wersji
-na stronie aplikacji jest historią strony. Dwie rzeczy utrzymują tę historię w
-granicach:
+Lista wersji zawiera publikacje. Zapisy szkicu znajdziesz osobno
+w [historii zmian](#create-and-edit-an-app).
 
-- Publikacja dokładnie tych bajtów, które trzyma bieżąca wersja, nie dodaje
-  wersji. Wynik mówi `unchanged`, a harmonogram, który nie znalazł nic nowego,
-  zostawia historię w spokoju. To nadal liczy się jako publikacja, więc zegar
-  retencji startuje od nowa.
+- Gdy agent ponownie publikuje tę samą treść z tymi samymi zapytaniami
+  i akcjami, otrzymuje wynik `unchanged`. Okres retencji biegnie od nowa,
+  a lista wersji pozostaje bez zmian.
 - Zachowywane są tylko najnowsze wersje, `ARTIFACT_MAX_VERSIONS` z nich
   (domyślnie 20). Starsza wersja jest usuwana, gdy pojawia się nowa — poza tą, do
   której przypięty jest publiczny link. Rozmowa, która linkuje do usuniętej
@@ -1031,8 +1227,8 @@ a API podaje jej numer w `restored_from`, które publikacja zostawia puste.
 
 | Format | Co jest przechowywane | Co jest serwowane |
 |---|---|---|
-| HTML (`.html`, `.htm` albo `format: html`) | Dokument tak, jak agent go napisał | Ten sam dokument, poprzedzony krótkim skryptem platformy (zobacz [Jak strona jest izolowana](#how-the-page-is-isolated)) |
-| Markdown (`.md`, `.markdown` albo `format: markdown`) | Źródło w Markdownie | Źródło wyrenderowane do prostej strony, razem z tabelami. Surowy HTML w nim jest escapowany |
+| HTML (`.html`, `.htm` albo `format: html`) | Opublikowany HTML, w tym dane slajdów i kod wyświetlający prezentację | Dokument z krótkim [skryptem platformy](#how-the-page-is-isolated) |
+| Markdown (`.md`, `.markdown` albo `format: markdown`) | Opublikowany Markdown | Strona z tabelami i odizolowanymi kopiami wizualizacji. Surowy HTML jest wyświetlany jako tekst. |
 
 Jedna wersja to jeden samodzielny dokument o rozmiarze najwyżej
 `ARTIFACT_MAX_BYTES` (domyślnie 5 MiB). Nie ma paczek wieloplikowych: wstaw własny
@@ -1099,19 +1295,25 @@ opisać własny branding, a agent będzie się go trzymał.
 
 ### Kontrakt strony i ostrzeżenia przy publikacji { #the-page-contract-and-the-publish-warnings }
 
-Agent nie widzi strony, którą publikuje, więc platforma mówi mu, jak strona ma
-wyglądać i co wygląda źle w tej, którą wysłał.
+Instrukcje funkcji Aplikacje i opis narzędzia `publish_artifact` wyjaśniają,
+jak przygotować edytowalny raport w Markdown, stronę HTML lub prezentację.
+Zawierają szkielet strony, przykłady klas CSS, ikony Lucide i `AO.records` do
+wyświetlania danych. Agent może też tworzyć własne komponenty i style.
+Opcjonalny skill `artifact-pages` zawiera dodatkowe szablony i zasady marki.
 
-Capability Aplikacje daje każdemu agentowi, który ją ma, krótki **kontrakt
-strony** w instrukcjach, niezależnie od tego, czy skill jest związany: szkielet
-(doctype, viewport, `lang`, arkusz stylów i skrypt biblioteki w tej kolejności,
-`main.ao-page` i nagłówek), zamkniętą listę najczęściej używanych klas biblioteki,
-ikony Lucide zamiast emoji i `AO.records` dla związanych danych.
+Na komputerze podczas tworzenia strony po prawej stronie czatu otwiera się
+zakładka **Aplikacje**. Obok awatara agenta widać, kiedy przechodzi od pisania
+do publikacji. Jeśli model przesyła `content` fragmentami, w panelu pojawia się
+statyczny podgląd kolejnych części. Skrypty i dane na żywo działają po publikacji.
+Przy publikacji z pliku lub nanoszeniu poprawek panel pokazuje stan pracy do
+czasu udostępnienia wersji. Panel możesz zamknąć i ponownie otworzyć w obszarze
+roboczym. Na telefonie otwierasz go ręcznie.
 
-Gdy run agenta oferuje skill `artifact-pages`, a go nie załadował, jego pierwsza
-cała strona HTML wraca raz z prośbą, żeby załadować skill i zbudować stronę od
-nowa. Dzieje się to raz na run; każda nowa wiadomość to nowy run, więc może się
-powtórzyć w późniejszej turze. Edycja nigdy nie wraca.
+Podgląd aktualizuje się bez przeładowywania strony. Kursor z awatarem agenta
+wskazuje koniec widocznego tekstu. Przewiń w górę, żeby czytać wybraną sekcję,
+gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta w czacie
+pokazuje tytuł i postęp pracy. Po publikacji zamiast postępu zobaczysz numer
+wersji, a awatar pozostanie w nagłówku panelu.
 
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.
@@ -1176,7 +1378,7 @@ raport, bez obrazu, i mówi, że wdrożenie nie ma renderera. Dla modelu, który
 czyta obrazów, wyłącz **Preview screenshot** w ustawieniach capability; raport
 nadal wraca. `agenticos cmd doctor` mówi, czy renderer odpowiada.
 
-Trzy kolejne dołączone skille budują **prezentację** jako aplikację: `presentation-decks` (zróżnicowana prezentacja HTML 16:9 z `artifact-pages`, z nawigacją klawiaturą, przeglądem, wyborem palety i jednym slajdem na stronę wydruku), `deck-storyline` (odbiorcy, decyzja i opowieść z tez, zanim powstanie jakikolwiek slajd) i `deck-review` (tytuły czytane jak argument, jedna myśl na slajd, każda liczba prześledzona, czytelność z daleka). Nie dodają biblioteki ani eksportu do PowerPointa.
+Trzy kolejne dołączone skille budują **prezentację** jako aplikację: `presentation-decks` (zróżnicowana prezentacja HTML 16:9 z `artifact-pages`, z nawigacją klawiaturą, przeglądem, wyborem palety i jednym slajdem na stronę wydruku), `deck-storyline` (odbiorcy, decyzja i opowieść z tez, zanim powstanie jakikolwiek slajd) i `deck-review` (tytuły czytane jak argument, jedna myśl na slajd, każda liczba prześledzona, czytelność z daleka). Żeby utworzyć edytowalny plik PowerPoint, skorzystaj ze [Slajdów](#documents-and-slides).
 
 ## Wizualizacje { #visuals }
 
@@ -1194,29 +1396,22 @@ skryptów i atrybutów `on*`; po zakończeniu zapisuje cały dokument, żeby jeg
 ruszyły, dokładnie tak jak na zapisanej stronie. Ramka zgłasza swój rozmiar, błędy i
 sygnał życia; rysunek, który przestaje go wysyłać, jest zamykany, zamiast blokować kartę.
 
-**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół i bez linii tekstu pod
-nim, od lewej krawędzi tekstu wiadomości i ma najwyżej 672 piksele szerokości: SVG
-jest dopasowane po `viewBox` i zmniejszane powyżej 480 pikseli, strona jest
-układana w tej szerokości i zmniejszana powyżej 640. *Pokaż kod*, *Pobierz*
-(`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach*, *Otwórz panel boczny* i powiększenie są w rzędzie pod nim, widocznym,
-gdy kursor jest nad rysunkiem albo przycisk w rzędzie ma fokus klawiatury - nigdy
-na rysunku, gdzie zasłaniałyby jego własne przyciski. Zanim cokolwiek dotrze, ramka
-rysunku stoi w swojej początkowej wysokości, a przesuwa się po niej światło; zostaje
-zakryta, dopóki na stronie coś się nie pokaże, potem rysunek się pojawia, a to, co
-dochodzi w strumieniu, łagodnie wchodzi na miejsce. Podczas streamingu linia pod nim
-mówi, że jest rysowany, a rysunek trzyma wysokość zadeklarowaną w wywołaniu, więc
-rozmowa nie przesuwa się pod czytelnikiem. Gdy agent poprawia rysunek w tej samej odpowiedzi -
-najczęściej po to, by naprawić zgłoszony błąd - widać tylko poprawioną wersję. Na
-telefonie stuknięcie w podgląd otwiera go nad rozmową, a te same przyciski są w jego
-nagłówku. Powiększenie rysuje SVG większe i skaluje stronę, a ramka przewija się,
-gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek trafia do agenta w trakcie
-tury; *Napraw* w rzędzie prosi go ponownie.
+**W czacie.** Rysunek zaczyna się przy lewej krawędzi tekstu i ma najwyżej
+672 piksele szerokości. Podgląd dopasowuje SVG do jego `viewBox` do wysokości
+480 pikseli, a stronę do 640 pikseli. Rezerwuje miejsce do chwili, gdy pojawi
+się pierwsza treść. Postęp widać nad rysunkiem. Jeśli agent poprawi rysunek
+w tej samej odpowiedzi, zobaczysz tylko ostatnią wersję.
 
-Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
-2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
-także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
-eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
+Otwórz panel boczny przyciskiem w prawym górnym rogu rysunku. Na telefonie
+wystarczy stuknąć w podgląd. W panelu możesz powiększyć i przewijać rysunek,
+zobaczyć kod, zapisać rysunek w aplikacjach i pobrać źródło SVG, HTML lub
+Mermaid. Agent otrzymuje błędy renderowania podczas pracy. Przycisk **Napraw**
+wstawia prośbę o poprawkę wraz z błędem do pola wiadomości.
+
+Gotowy obraz SVG możesz też skopiować lub pobrać jako PNG o szerokości 2000
+pikseli z zachowaniem proporcji. Przycisk **Pobierz** jest nieaktywny, gdy
+przeglądarka przygotowuje PNG. Jeśli eksport się nie uda, komunikat wyjaśni,
+jak spróbować ponownie.
 
 **Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. W odpowiedzi zostaje w jej miejscu jedna linia z nazwą wizualizacji i przyciskiem **Pokaż tutaj**, który ją przywraca. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
 
@@ -1243,8 +1438,7 @@ gdzie, a kit map rysuje na nim trasę z atrybucją serwera pod spodem. Bez tego 
 samo wywołanie rysuje zarys przystanków - pinezki i linię między nimi, bez ulic -
 i tak samo mapa, której kafelki się nie ładują. Agent mówi o tym w odpowiedzi: że
 nie podłączono serwera map i że administrator włącza prawdziwe mapy tym
-ustawieniem. Obraz mapy w aplikacji czatowej
-jest rysowany w stanie końcowym, ze wszystkimi pinezkami.
+ustawieniem. Miniatura mapy na liście aplikacji pokazuje wszystkie pinezki.
 
 **Mapy świata nie potrzebują żadnej.** Do wszystkiego, co dotyczy krajów - klienci według kraju, biura, trasa między dwoma miastami - `AOWorldMap` rysuje mapę w SVG z konturów krajów, które wdrożenie serwuje samo: bez serwera kafelków, sieci i dodatkowego kontenera. To domyślny wariant nowych map, także tras między miastami. Agent ładuje lokalne kontury krajów i rysuje pinezki oraz połączenia bez dodatkowej konfiguracji. Administrator może włączyć podkład uliczny przez `VISUAL_MAP_TILES`; gdy kafelki są niedostępne, agent powinien użyć mapy SVG.
 
@@ -1284,13 +1478,12 @@ swoim wyniku, żeby agent, dla którego pracuje, narysował go w rozmowie.
 
 ## Kto może ją otworzyć { #who-can-open-it }
 
-Nowy artefakt jest **prywatny** dla osoby, w imieniu której działał publikujący
-run: dla osoby na czacie albo dla twórcy triggera. Prywatną stronę widzą też
-role Owner, Admin, Builder i Operator: ich `artifacts:view` ma zakres `ALL`, więc
-otwierają każdą stronę w organizacji, niezależnie od jej widoczności i grantów
-(zobacz [zakresy](permissions.md#scope)). Member albo Viewer otwiera tylko to, co
-zostało mu udostępnione. Te cztery role są zawsze częścią odbiorców strony i każde
-ujawnienie je wymienia.
+Nowa aplikacja jest **prywatna**. Opublikowane prywatne strony mogą
+też otwierać osoby z rolami Owner, Admin, Builder i Operator, bo ich
+`artifacts:view` ma [zakres](permissions.md#scope) `ALL`. Osoby z rolami
+Member i Viewer mogą otwierać strony własne oraz udostępnione im przez innych.
+Sam odczyt strony nie daje dostępu do szkicu. Osoby z prawem do edycji
+w całej organizacji, w tym Owner i Admin, mogą edytować prywatne szkice.
 
 Jego link - ten, na który wskazują karta w czacie i odpowiedź agenta - otwiera
 samą stronę (karta w czacie otwiera ją w nowej karcie), na całe okno, pod
@@ -1299,17 +1492,16 @@ wpuszcza: otwiera się tylko zalogowanemu członkowi, którego wpuszczają już
 poniższe zasady. Link wskazuje organizację, w której jest artefakt (`?org=`), więc członek kilku organizacji trafia do
 właściwej.
 
-Ktoś, kto może edytować aplikację, zmienia jej nazwę w tym pasku: kliknięcie tytułu
-albo **Rename** w **More actions** otwiera tytuł jako pole, w którym Enter lub kliknięcie
-obok zapisuje, a Escape zostawia go bez zmian. Zmienia się tylko tytuł; sama strona
-zmienia się, gdy agent opublikuje ją ponownie.
+Jeśli masz prawo do edycji, kliknij tytuł aplikacji lub wybierz
+**Więcej akcji → Zmień nazwę (More actions → Rename)**. Naciśnij Enter lub kliknij poza polem, aby zapisać.
+Escape anuluje zmianę. Zmiana nazwy zachowuje treść i link.
 
 Pod **Share** każdy, kto może nią zarządzać, może ją udostępnić
 na trzy sposoby:
 
 | Zasięg | Jak | Kto |
 |---|---|---|
-| Konkretne osoby | Grant, na poziomie `read`, `edit` albo, dla strony, `edit_data` („Can edit, including data”) | Ci członkowie, w tej organizacji |
+| Członkowie lub grupy | `read` z opcjonalnym [dostępem do dyskusji](#comments-and-suggestions), `edit` lub `edit_data` | Członkowie tej organizacji |
 | Organizacja | Widoczność ustawiona na całą organizację | Każdy członek, którego rola sięga do udostępnionych artefaktów |
 | Każdy, kto ma link | **Create a public link** | Każdy, kto zna adres, bez konta |
 
@@ -1319,15 +1511,12 @@ udostępnianie jej, jej publiczny link i jego ustawienia, przywracanie wersji,
 usuwanie — wymaga `artifacts:edit` na tej aplikacji, z roli albo z grantu `edit`.
 Otwarcie jej wymaga `artifacts:view`.
 
-Agent nie może poszerzyć grona czytelników strony. Publikuje, a `share_artifact`
-tylko składa prośbę; o tym, kto ją widzi, decyduje człowiek. Dlatego capability
-domyślnie nie prosi o zatwierdzenie: pierwsza publikacja jest prywatna, a to, co
-pokazuje strona z bindingami, jest bramkowane [zgodą](#consent-the-owner-decides-who-reads-the-data)
-jej właściciela. Autor, który chce,
-żeby człowiek zatwierdzał każdą ponowną publikację już udostępnionej strony albo
-strony z bindingami, ustawia `tool_approval` na `publish_artifact` w specu. Stronę
-z bindingami może ponownie opublikować tylko run działający w imieniu członka
-(zobacz [Dane na żywo](#live-data)).
+Agent składa wniosek przez `share_artifact`. O udostępnieniu aplikacji
+decyduje człowiek. Pierwsza publikacja agenta jest prywatna, a
+[dane na żywo](#live-data) wymagają
+[zgody](#consent-the-owner-decides-who-reads-the-data). Jeśli chcesz
+zatwierdzać każdą publikację agenta, ustaw `tool_approval` dla
+`publish_artifact` w specu.
 
 ### Udostępnianie strony na żywo { #sharing-a-live-page }
 
@@ -1486,9 +1675,9 @@ wraca dla tego odwiedzającego jako `unavailable`.
 
 ## Jak strona jest izolowana { #how-the-page-is-isolated }
 
-Aplikacja to HTML ze skryptem w środku, napisany przez model, który mógł przeczytać
-coś wrogiego. Jest serwowany tak, żeby nic, co robi, nie mogło dosięgnąć konsoli
-ani osoby, która ją ogląda:
+HTML aplikacji może zawierać skrypty napisane przez człowieka lub
+wygenerowane przez agenta. Platforma izoluje stronę od konsoli i sesji
+czytelnika.
 
 - Bajty pochodzą z osobnej trasy, `/api/v1/artifact-content/<token>`, która nie
   czyta żadnego ciasteczka ani sesji. Token jest podpisany, wskazuje jedną wersję
@@ -1545,14 +1734,12 @@ ani osoby, która ją ogląda:
   wydają świeży adres za każdym razem, gdy rysują ramkę, a wydanie go przez
   publiczny link samo jest ograniczone per link.
 
-Lista **Aplikacje** rysuje na każdej karcie bieżącą stronę jako żywą miniaturę,
-przez ten sam rodzaj ramki, ze skryptem i niczym więcej: bez okien dialogowych,
-bez popupów, bez formularzy. Ze skryptem, żeby dashboard, którego wykresy rysuje
-biblioteka, nie był pustym płótnem na karcie. Miniatura jest bezczynna — bez
-zdarzeń wskaźnika, poza kolejnością tabulacji, ukryta przed technologiami
-asystującymi — i istnieje tylko wtedy, gdy jej karta jest blisko widoku, więc
-długa lista uruchamia tych kilka, które czytelnik widzi, i zatrzymuje stronę,
-która zjechała z ekranu.
+Karty na liście **Aplikacje** korzystają z zapisanego obrazu opublikowanej
+wersji. Gdy na serwerze brakuje usługi generującej obrazy, karta prezentacji
+z edytora pokazuje pierwszy slajd bez załączników i wykresów zależnych od
+danych na żywo. Pozostałe strony wczytują się w izolowanej ramce bez skryptów,
+interakcji i danych na żywo. Aby zobaczyć wykresy rysowane przez skrypty,
+otwórz aplikację.
 
 Ponadto wdrożenie może serwować treść z **osobnej domeny rejestrowalnej**,
 ustawiając `ARTIFACT_ORIGIN` — na przykład
@@ -1642,21 +1829,19 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 - **Jeden samodzielny dokument na wersję.** Bez paczek i bez sieci z wnętrza
   strony poza serwowanym zestawem bibliotek i [danymi na żywo](#live-data), które
   przekazuje jej konsola.
-- **Dane na żywo są ograniczone.** Pięć bindingów, po 1000 rekordów i około 5 s
-  na załadowanie; zobacz [limity](#limits). Dane, które nie są związane, to strona
-  taka, jak ją opublikowano, i zmieniają się, gdy agent opublikuje ją ponownie.
-- **Wszyscy czytają dane z widoku właściciela.** Zapytanie strony jest czytane z
-  dostępem właściciela, więc strona jest dla danych, które może zobaczyć każdy, kto
-  może ją otworzyć. Zapytanie strony nie ma wyszukiwania pełnotekstowego, filtra
-  per oglądający, takiego jak „ja” czy „dziś”, ani ograniczenia na poziomie wiersza
-  czy kolumny poza samym zapytaniem.
-- **Publiczny link albo embed dostają dane dopiero po dwóch potwierdzeniach.**
-  Organizacja musi na to pozwolić, a właściciel strony musi to potwierdzić dla linku;
-  do tego czasu strona z bindingami pokazuje tam „unavailable”. To, co pokazuje, jest
-  z chwili ładowania, bez odświeżania, nawet do 30 sekund stare i czytane z dostępem
-  właściciela dla osób, których właściciel nie zna. Wdrożenie, które tego nie
-  akceptuje, zostawia wyłącznik wyłączony. Zobacz
-  [dane na żywo w publicznym linku](#live-data-on-a-public-link).
+- **Dane na żywo mają limity.** Strona może mieć pięć powiązań po 1000
+  rekordów, a na załadowanie danych ma około 5 s. Zobacz [limity](#limits).
+  [Wartości skopiowane przy publikacji](#table-values-in-a-draft) pozostają
+  w tej wersji bez zmian.
+- **Zapytania o dane na żywo korzystają z uprawnień właściciela.** Wszyscy
+  czytelnicy strony widzą te same rekordy. Zapytania nie obsługują wyszukiwania
+  pełnotekstowego ani filtrów zależnych od czytelnika, takich jak „ja” czy „dziś”.
+  Tylko samo zapytanie ogranicza zestaw wierszy i kolumn.
+- **Dane na żywo pod publicznym linkiem lub w embedzie wymagają dwóch potwierdzeń.**
+  Organizacja musi na to pozwolić, a właściciel potwierdzić zgodę dla linku.
+  Do tego czasu strona pokazuje „unavailable”. Strona pobiera dane z uprawnieniami
+  właściciela przy otwarciu, z opóźnieniem do 30 sekund, i nie odświeża ich
+  później. Zobacz [dane na żywo pod publicznym linkiem](#live-data-on-a-public-link).
 - **Strona działa tylko przez zadeklarowane akcje.** Formularz albo przycisk nie mają
   dokąd wysłać tego, co zbiorą, poza uruchomieniem jednego z najwyżej pięciu workflowów,
   które zadeklarował publikujący, które osoba potwierdza za każdym razem i które działają
@@ -1686,13 +1871,11 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Podsumowanie { #recap }
 
-- Jedna capability, pięć narzędzi: `publish_artifact`, z pliku w workspace'ie,
-  inline albo jako edycje; `read_artifact` do odczytania strony z powrotem;
-  `list_artifacts` do jej odnalezienia; `preview_artifact`, żeby zobaczyć ją
-  narysowaną, razem z jej błędami; oraz `share_artifact`, żeby poprosić o jej
-  udostępnienie.
-- Agent, środowisko i nazwa to tożsamość; ponowna publikacja zachowuje link i
-  dodaje wersję, a każdą zachowaną wersję można przywrócić.
+- Redaktorzy pracują nad wspólnym szkicem, rozpatrują sugestie i publikują
+  wybraną zapisaną wersję szkicu. Czytelnicy widzą opublikowane wersje.
+- Agent publikuje przez `publish_artifact`. Środowisko agenta i nazwa strony
+  wskazują, którą aplikację aktualizuje. Link pozostaje ten sam. Każdą
+  zachowaną wersję możesz przywrócić.
 - Domyślnie prywatny; udostępniany grantami, organizacji albo publicznym linkiem —
   przez człowieka. Publiczny link może wygasnąć, przypiąć wersję, pytać o hasło i
   być osadzony na wymienionych witrynach.
@@ -1721,13 +1904,16 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jak podgląd linku: mały, nieaktywny obrazek wersji zapisanej przez ten run, rysowany w tej samej izolowanej ramce co podgląd Apps, obok tytułu, wersji i przycisku **Otwórz appkę**, który otwiera ją w nowej karcie. Obrazek ładuje się dopiero, gdy jego karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+Wybierz kartę aplikacji pod odpowiedzią, żeby otworzyć lub zamknąć tę wersję
+w panelu bocznym. **Otwórz appkę** otwiera tę samą wersję w nowej karcie
+przeglądarki lub w aplikacji mobilnej. Sama karta nie wczytuje dokumentu ani
+miniatury.
 
 Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 
 Przejściowe błędy renderera i przekroczenia czasu otrzymują najwyżej dwie automatyczne próby ponowienia z rosnącym opóźnieniem. Brak konfiguracji renderera i odmowa dostępu nie uruchamiają ponowień. Powrót do karty ani zmiana jej widoczności nie odnawiają wyczerpanego limitu prób. Gotowe obrazy pozostają w buforze dla wersji, do której czytelnik ma dostęp.
 
-Skill Apps zawiera interaktywne prezentacje HTML, style wydruku PDF i przykłady gotowych komponentów. Eksport PDF wymaga skonfigurowanego renderera; sama walidacja podglądu nie dowodzi wykonania skryptu. Wykresy, tabele i treści interaktywne sprawdzaj w wyrenderowanym podglądzie. Eksport PowerPoint nie jest dostępny.
+Skill Apps zawiera interaktywne prezentacje HTML, style wydruku PDF i przykłady gotowych komponentów. Eksport PDF wymaga skonfigurowanego renderera; sama walidacja podglądu nie dowodzi wykonania skryptu. Wykresy, tabele i treści interaktywne sprawdzaj w wyrenderowanym podglądzie. Aby wyeksportować plik PPTX, otwórz prezentację w [edytorze slajdów](#documents-and-slides).
 
 Narzędzie MCP platformy `create_app_public_link` wymaga prawa edycji i jawnego potwierdzenia publicznego udostępnienia aplikacji. Używa istniejącego linku, zachowując hasło, termin ważności i przypiętą wersję. Dane na żywo wymagają osobnej zgody właściciela. Wywołanie kończy się sukcesem dopiero po potwierdzeniu publicznego URL-a przez API.
 

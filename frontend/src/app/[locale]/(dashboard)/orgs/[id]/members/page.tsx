@@ -1,9 +1,11 @@
 "use client";
+import { ListFilters } from "@/components/ui/list-filters";
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 
 import { OnboardingStatusCell } from "@/components/onboarding/onboarding-status-cell";
 
 import { use, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Link2, MailPlus, MoreHorizontal, UserPlus, Users } from "lucide-react";
+import { ChevronRight, Link2, MailPlus, Plus, UserPlus, Users } from "lucide-react";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { ErrorState } from "@/components/states";
@@ -270,32 +272,36 @@ export default function OrgMembersPage({ params }: PageProps) {
           action={
             canManage && (
               <>
-                {/* One primary action on a phone: the link folds into the menu beside it. */}
+                {/* The same two invitation options share one add button on phones. */}
                 <Button
                   variant="outline"
-                  className="max-sm:hidden"
+                  className="max-md:hidden"
                   onClick={() => setLinkOpen(true)}
                 >
                   <Link2 aria-hidden />
                   {t("inviteLink")}
                 </Button>
-                <Button className="max-sm:flex-1" onClick={() => setInviteOpen(true)}>
+                <Button className="max-md:hidden" onClick={() => setInviteOpen(true)}>
                   <UserPlus aria-hidden />
                   {t("inviteTeammate")}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
+                      data-phone-create
                       type="button"
                       size="icon"
-                      variant="outline"
-                      className="sm:hidden"
-                      aria-label={tc("showMore")}
+                      className="md:hidden"
+                      aria-label={t("inviteTeammate")}
                     >
-                      <MoreHorizontal aria-hidden />
+                      <Plus aria-hidden />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
+                  <DropdownMenuContent data-phone-actions align="end">
+                    <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
+                      <UserPlus aria-hidden />
+                      {t("inviteTeammate")}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
                       <Link2 aria-hidden />
                       {t("inviteLink")}
@@ -306,28 +312,44 @@ export default function OrgMembersPage({ params }: PageProps) {
             )
           }
           controls={
-            <>
+            <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
               <SearchInput
+                className="min-w-0 max-md:flex-1"
                 value={memberQuery}
                 onChange={setMemberQuery}
                 placeholder={t("searchMembers")}
               />
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger className="w-auto min-w-36 capitalize" aria-label={t("filterRole")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("allRoles")}</SelectItem>
-                  {Array.from(new Set(members.map(heldRoleKey)))
-                    .sort()
-                    .map((role) => (
-                      <SelectItem key={role} value={role} className="capitalize">
-                        {roleLabel(role)}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </>
+              <ListFilters
+                compact
+                mobilePopover
+                active={0}
+                desktopInline={{
+                  active: Number(roleFilter !== "all"),
+                  controls: (
+                    <Select value={roleFilter} onValueChange={setRoleFilter}>
+                      <SelectTrigger
+                        className="w-auto min-w-36 capitalize"
+                        aria-label={t("filterRole")}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("allRoles")}</SelectItem>
+                        {Array.from(new Set(members.map(heldRoleKey)))
+                          .sort()
+                          .map((role) => (
+                            <SelectItem key={role} value={role} className="capitalize">
+                              {roleLabel(role)}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  ),
+                }}
+              >
+                {null}
+              </ListFilters>
+            </div>
           }
           counted={
             isLoading || permissionsLoading || error
@@ -360,6 +382,28 @@ export default function OrgMembersPage({ params }: PageProps) {
               clientPagination
               stackOnNarrow
               columns={columns}
+              phoneRow={(member) => (
+                <PhoneResourceRow
+                  name={member.full_name || member.email}
+                  label={t("memberDetails", { name: member.full_name || member.email })}
+                  subtitle={[member.user_id === user?.id && t("you"), member.role]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  avatar={
+                    <EntityAvatar
+                      seed={member.user_id}
+                      name={member.full_name || member.email}
+                      imageSrc={`/api/users/avatar/${member.user_id}`}
+                      hasImage={!!member.avatar_url}
+                      colorSlot={member.avatar_color}
+                      className="size-10 shrink-0 text-sm"
+                      ariaHidden
+                    />
+                  }
+                  aria-haspopup="dialog"
+                  onOpen={() => setSelectedId(member.user_id)}
+                />
+              )}
               rows={visibleMembers}
               // Keep the 2FA column stable while the organization permissions load.
               loading={isLoading || permissionsLoading}

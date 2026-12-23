@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Panel } from "@xyflow/react";
 import { useTranslations } from "next-intl";
 import { FileViewer } from "@/components/files";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useWikiGraph } from "@/hooks/use-wiki-graph";
 import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
 import { textKey, bytesKey, workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
@@ -50,7 +51,9 @@ export function WorkspaceGraph({
   const [grouping, setGrouping] = useState<WikiGrouping>("folder");
   const [hiddenGroups, setHiddenGroups] = useState<ReadonlySet<string>>(new Set());
   const [folder, setFolder] = useState<string | null>(null);
-  const [groupsOpen, setGroupsOpen] = useState(true);
+  const phone = usePhoneLayout();
+  const [groupsChoice, setGroupsOpen] = useState<boolean | null>(null);
+  const groupsOpen = groupsChoice ?? !phone;
   const pages = useMemo(
     () => filterWikiPages(graph.pages, search, folder, hiddenGroups, grouping),
     [graph, search, folder, hiddenGroups, grouping],
@@ -62,6 +65,10 @@ export function WorkspaceGraph({
     if (!note) {
       void open(path);
       return;
+    }
+    if (phone) {
+      setNotesOpen(false);
+      setGroupsOpen(false);
     }
     setSelected(path);
     setSearch("");
@@ -102,7 +109,13 @@ export function WorkspaceGraph({
             search={search}
             onSearch={(value) => {
               setSearch(value);
-              if (value) setNotesOpen(true);
+              if (value) {
+                setNotesOpen(true);
+                if (phone) {
+                  setGroupsOpen(false);
+                  setSelected(null);
+                }
+              }
             }}
             count={graph.pages.length}
             links={graph.edges.length}
@@ -110,7 +123,10 @@ export function WorkspaceGraph({
             notesOpen={notesOpen}
             onNotes={() => {
               setNotesOpen(!notesOpen);
-              if (!notesOpen) setSelected(null);
+              if (!notesOpen) {
+                setSelected(null);
+                if (phone) setGroupsOpen(false);
+              } else if (phone) setSearch("");
             }}
             groupsOpen={groupsOpen && !page}
             onGroups={() => {
@@ -128,7 +144,7 @@ export function WorkspaceGraph({
         {(notesOpen || search) && (
           <Panel
             position="top-left"
-            className={cn("!top-28 !left-3 !m-0 sm:!top-20", page && "!hidden sm:!block")}
+            className={cn("!top-28 !left-3 !m-0 sm:!top-20", page && "!hidden md:!block")}
           >
             <WikiNavigator
               files={snapshot?.files ?? []}
@@ -147,8 +163,8 @@ export function WorkspaceGraph({
           <Panel
             position="top-right"
             className={cn(
-              "!top-auto !right-3 !bottom-28 !left-3 !m-0 sm:!top-20 sm:!bottom-auto sm:!left-auto sm:!w-80",
-              !page && (notesOpen || search) && "!hidden sm:!block",
+              "!top-auto !right-3 !bottom-24 !left-3 !m-0 md:!top-20 md:!bottom-auto md:!left-auto md:!w-80",
+              !page && (notesOpen || search) && "!hidden md:!block",
             )}
           >
             {page ? (
@@ -163,6 +179,7 @@ export function WorkspaceGraph({
               />
             ) : (
               <WikiGroups
+                onClose={() => setGroupsOpen(false)}
                 pages={graph.pages}
                 groups={groups}
                 grouping={grouping}
@@ -190,10 +207,14 @@ export function WorkspaceGraph({
         )}
         <Panel
           position="bottom-left"
-          className="!pointer-events-none !right-44 !bottom-3 !left-3 !m-0"
+          className="!pointer-events-none !right-3 !bottom-20 !left-3 !m-0 sm:!right-44 sm:!bottom-3"
         >
-          <div className="bg-card/95 pointer-events-auto max-h-36 max-w-lg space-y-2 overflow-auto rounded-xl border px-3 py-2 text-xs shadow-lg backdrop-blur-xl">
-            <p role="status" className="text-muted-foreground text-[10px]">
+          <div className="bg-card/95 pointer-events-auto max-h-36 max-w-lg space-y-2 overflow-auto rounded-xl border px-3 py-2 text-xs shadow-lg backdrop-blur-xl max-sm:[&:not(:has(details,p:not([role=status]),[role=alert],[data-loading]))]:sr-only">
+            <p
+              role="status"
+              className="text-muted-foreground text-[10px]"
+              data-loading={query.isFetching || undefined}
+            >
               {query.isFetching ? t("loading") : t("automatic")}
             </p>
             {query.error ? (

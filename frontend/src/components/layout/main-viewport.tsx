@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { useConsoleTitle } from "@/hooks/use-console-title";
+import { usePhoneRowReturn } from "@/hooks/use-phone-row-return";
 import { usePathname } from "next/navigation";
 import { stripLocale } from "@/lib/active-route";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ export function MainViewport({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useConsoleTitle(main);
   const pathname = stripLocale(usePathname());
+  const rememberRow = usePhoneRowReturn(main, pathname);
   const chat = pathname === "/chat";
   const settings = /^\/(?:settings|admin)(?:\/|$)|^\/orgs\/[^/]+\//.test(pathname);
   return (
@@ -19,6 +21,7 @@ export function MainViewport({ children }: { children: ReactNode }) {
       {!chat && <div aria-hidden className="window-drag-strip" data-tauri-drag-region />}
       <main
         ref={main}
+        onClickCapture={rememberRow}
         id="main"
         tabIndex={-1}
         className={cn(

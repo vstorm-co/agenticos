@@ -100,7 +100,10 @@ export function WikiCanvas({
           style={{ width: 156, height: 96 }}
           ariaLabel={t("overview")}
         />
-        <Panel position="bottom-right">
+        <Panel
+          position="bottom-right"
+          className="max-sm:!inset-x-0 max-sm:!bottom-3 max-sm:!mx-auto max-sm:!my-0 max-sm:!w-fit"
+        >
           <WikiViewportControls
             showLabels={showLabels}
             showArrows={showArrows}
@@ -128,11 +131,11 @@ function WikiViewportControls({
   const t = useTranslations("wikiGraph");
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   return (
-    <div className="bg-card/95 grid grid-cols-6 gap-1 rounded-2xl border p-1 shadow-lg backdrop-blur-xl sm:flex sm:rounded-full">
+    <div className="bg-card/95 flex gap-1 rounded-full border p-1 shadow-lg backdrop-blur-xl">
       <Button
         size="icon"
         variant={showLabels ? "secondary" : "ghost"}
-        className="col-span-3 rounded-full"
+        className="rounded-full max-sm:size-11"
         aria-label={t("showLabels")}
         aria-pressed={showLabels}
         onClick={onLabels}
@@ -142,7 +145,7 @@ function WikiViewportControls({
       <Button
         size="icon"
         variant={showArrows ? "secondary" : "ghost"}
-        className="col-span-3 rounded-full"
+        className="rounded-full max-sm:size-11"
         aria-label={t("showArrows")}
         aria-pressed={showArrows}
         onClick={onArrows}
@@ -152,7 +155,7 @@ function WikiViewportControls({
       <Button
         size="icon"
         variant="ghost"
-        className="col-span-2 rounded-full"
+        className="rounded-full max-sm:size-11"
         aria-label={t("zoomIn")}
         onClick={() => void zoomIn()}
       >
@@ -161,7 +164,7 @@ function WikiViewportControls({
       <Button
         size="icon"
         variant="ghost"
-        className="col-span-2 rounded-full"
+        className="rounded-full max-sm:size-11"
         aria-label={t("zoomOut")}
         onClick={() => void zoomOut()}
       >
@@ -170,7 +173,7 @@ function WikiViewportControls({
       <Button
         size="icon"
         variant="ghost"
-        className="col-span-2 rounded-full"
+        className="rounded-full max-sm:size-11"
         aria-label={t("reset")}
         onClick={() => void fitView({ padding: 0.3, maxZoom: 1.8 })}
       >

@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import { stripLocale } from "@/lib/active-route";
 
 interface ChatShellLayout {
+  /** Target for the chat page's existing list inside the phone menu. */
+  drawerList: HTMLDivElement | null;
+  mountDrawerList: ((element: HTMLDivElement | null) => void) | null;
   collapseConversations: boolean;
   collapseNavigation: boolean;
   /** The chat's default: navigation as icons, unless somebody widened it there. */
@@ -18,6 +21,7 @@ const Context = createContext<ChatShellLayout | null>(null);
 /** Measure outside both sidebars so collapsing one cannot undo its own breakpoint. */
 export function ResponsiveChatShell({ children }: { children: ReactNode }) {
   const chat = stripLocale(usePathname()) === "/chat";
+  const [drawerList, setDrawerList] = useState<HTMLDivElement | null>(null);
   const [shell, setShell] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState<number | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -41,7 +45,14 @@ export function ResponsiveChatShell({ children }: { children: ReactNode }) {
   const preferNavigationRail = chat && width !== null;
   return (
     <Context.Provider
-      value={{ collapseConversations, collapseNavigation, preferNavigationRail, setWorkspaceOpen }}
+      value={{
+        drawerList,
+        mountDrawerList: chat ? setDrawerList : null,
+        collapseConversations,
+        collapseNavigation,
+        preferNavigationRail,
+        setWorkspaceOpen,
+      }}
     >
       <div ref={setShell} className="bg-sidebar flex min-h-0 flex-1" data-chat-shell>
         {children}

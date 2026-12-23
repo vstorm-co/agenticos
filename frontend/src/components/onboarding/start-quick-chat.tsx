@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -51,8 +52,10 @@ const THINKING_MS = 650;
  */
 export function useConversation(resumed: boolean) {
   const reducedMotion = useReducedMotion();
+  const phone = usePhoneLayout();
   const [restored] = useState(takeReload);
-  const [thinking, setThinking] = useState(resumed && !restored);
+  const [paused, setThinking] = useState(resumed && !restored);
+  const thinking = paused && !phone;
   const [turn, setTurn] = useState(0);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [ahead, setAhead] = useState(false);
@@ -68,6 +71,7 @@ export function useConversation(resumed: boolean) {
   return {
     turn,
     thinking,
+    phone,
     leaving,
     reducedMotion,
     /** The page was reloaded: its question is shown as it was, not typed again. */
@@ -81,7 +85,7 @@ export function useConversation(resumed: boolean) {
     sent,
     /** The question is answered and the agent types the next one. */
     next: () => {
-      setThinking(true);
+      setThinking(!phone);
       sent();
     },
     /** The answer leaves with the page, which reloads to apply it. */
@@ -149,7 +153,8 @@ export function ConversationFrame({
   const { appName } = useBranding();
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const [typing, setTyping] = useState(0);
-  const instant = conversation.restored && conversation.turn === 0;
+  // On phones, reveal the question and its answers in one layout pass.
+  const instant = conversation.phone || (conversation.restored && conversation.turn === 0);
   const gate = useMemo(
     () => ({
       instant,

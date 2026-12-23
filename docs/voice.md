@@ -31,6 +31,11 @@ cancels pending setup or reconnects. If microphone permission arrives afterwards
 its tracks are stopped without opening the old organization's call. Public
 embeds keep their separate visitor scope.
 
+On a phone in `/chat`, the ring around the avatar responds to the speaker.
+The centre shows the latest caption phrase. Tap the down chevrons to
+minimize the call, then the up chevrons to expand it again. The same
+connection stays open. You can mute or end the call in either view.
+
 ## Turn it on
 
 **Calls are switched on in the agent.** The organization has no call settings:

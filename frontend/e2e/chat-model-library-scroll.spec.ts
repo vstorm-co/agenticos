@@ -1,20 +1,25 @@
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
-/** Rounded panels keep their breathing room on every viewport edge. */
-async function expectSafeEdges(panel: Locator): Promise<void> {
+/** A bottom sheet fills the width and stays within the viewport. */
+async function expectPhoneSheet(panel: Locator): Promise<void> {
   await expect(panel).toBeVisible();
   await expect
     .poll(() =>
       panel.evaluate((element) => {
         const rect = element.getBoundingClientRect();
-        return Math.min(rect.left, innerWidth - rect.right, rect.top, innerHeight - rect.bottom);
+        return Math.max(
+          Math.abs(rect.left),
+          Math.abs(innerWidth - rect.right),
+          Math.abs(innerHeight - rect.bottom),
+          12 - rect.top,
+        );
       }),
     )
-    .toBeGreaterThanOrEqual(11.5);
+    .toBeLessThanOrEqual(0.5);
 }
 
 for (const width of [1440, 390, 320]) {
@@ -31,14 +36,18 @@ for (const width of [1440, 390, 320]) {
       route.fulfill({ json: { items, total: items.length, source: "live" } }),
     );
     await page.goto("/chat?answerer=agenticos");
-    // The model has its own button in the composer's row, at every width.
-    const model = page.locator("[data-chat-model]");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
+    const phone = width < 768;
+    const actions = page.getByRole("dialog", { name: "Add to message", exact: true });
+    if (phone) await page.getByRole("button", { name: "Add to message", exact: true }).click();
+    const model = phone
+      ? actions.getByRole("button", { name: "Model", exact: true })
+      : page.locator("[data-chat-model]");
     await model.click();
-    const picker = page.locator("[data-chat-popover]");
-    if (width < 768) await expectSafeEdges(picker);
+    const picker = phone
+      ? page.getByRole("dialog", { name: "Model", exact: true })
+      : page.locator("[data-chat-popover]");
+    if (phone) await expectPhoneSheet(picker);
     const providers = picker.getByRole("group", { name: "Provider", exact: true });
     const providerSelector = picker.getByRole("combobox", { name: "Provider", exact: true });
     if (width < 640) {
@@ -85,7 +94,9 @@ for (const width of [1440, 390, 320]) {
     }
     expect((await search.boundingBox())?.y).toBeCloseTo(initialSearch.y, 0);
     expect(await picker.evaluate((element) => element.scrollTop)).toBe(0);
-    await expect(picker.getByRole("button", { name: "Close", exact: true })).toBeInViewport();
+    await expect(
+      picker.getByRole("button", { name: phone ? "Back" : "Close", exact: true }),
+    ).toBeInViewport();
     await page.keyboard.press("Escape");
     await expect(search).toBeHidden();
     await expect(

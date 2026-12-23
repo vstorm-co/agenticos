@@ -35,6 +35,18 @@ export const OWNER_PASSWORD = process.env.E2E_OWNER_PASSWORD ?? "admin123";
 
 /** The published agent bootstrap leaves behind, by name and by handle. */
 export const SEEDED_AGENT_NAME = "AgenticOS";
+
+/** The phone title combines the selected agent and the chat menu. */
+export function seededChatAgent(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width < 768) {
+    return page.locator("[data-phone-chat-bar]").getByRole("button", {
+      name: `${SEEDED_AGENT_NAME} · Chat controls`,
+      exact: true,
+    });
+  }
+  return page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+}
 export const SEEDED_AGENT_HANDLE = "@agenticos";
 /** The default model profile bootstrap creates, and the model it points at. */
 export const SEEDED_MODEL_LABEL = "openai default";
@@ -806,11 +818,14 @@ export async function walkPageTour(
   const title = page.locator(".driver-popover-title");
   const next = page.locator(".driver-popover-next-btn");
   const back = page.locator(".driver-popover-prev-btn");
-  await page
-    .getByRole("heading", { level: 1 })
-    .locator("..")
-    .getByRole("button", { name: "More information", exact: true })
-    .click();
+  const viewport = page.viewportSize();
+  if (!viewport || viewport.width >= 768) {
+    await page
+      .getByRole("heading", { level: 1 })
+      .locator("..")
+      .getByRole("button", { name: "More information", exact: true })
+      .click();
+  }
   await page.getByRole("button", { name: "Show tips for this page", exact: true }).click();
   const seen: string[] = [];
   for (let stop = 0; stop < 40; stop += 1) {

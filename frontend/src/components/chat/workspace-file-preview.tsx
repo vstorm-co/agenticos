@@ -18,10 +18,12 @@ export function WorkspaceFilePreview({
   access,
   onBack,
   navigation,
+  location,
 }: {
   file: ViewerFile;
   access: FileAccess;
   onBack: () => void;
+  location?: string;
   navigation?: ViewerNavigation;
 }) {
   const t = useTranslations("files");
@@ -32,6 +34,13 @@ export function WorkspaceFilePreview({
   const { download, error } = useFileActions(access);
   const kind = resolveFileKind(file.name, file.mimeType);
   const modified = file.modifiedAt ? timeAgo(file.modifiedAt, tTime, locale) : "";
+  const metadata = [
+    location,
+    file.size != null ? formatBytes(file.size) : "",
+    modified && t("modified", { when: modified }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const strip = navigation && navigation.names.length > 1 ? navigation : null;
   return (
     <div
@@ -49,7 +58,7 @@ export function WorkspaceFilePreview({
           strip.onSelect(strip.index + 1);
       }}
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b p-3">
+      <header className="@container flex shrink-0 flex-wrap items-center gap-2 border-b p-3">
         <IconButton
           aria-label={workspace("allFiles")}
           title={workspace("allFiles")}
@@ -60,17 +69,15 @@ export function WorkspaceFilePreview({
         <FileIcon
           name={file.name}
           mimeType={file.mimeType}
-          className="text-muted-foreground size-4 shrink-0"
+          className="text-muted-foreground size-4 shrink-0 @max-[20rem]:hidden"
         />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-medium" title={file.path ?? file.name}>
             {file.name}
           </h2>
-          {(file.size != null || modified !== "") && (
-            <p className="text-muted-foreground text-xs">
-              {file.size != null && formatBytes(file.size)}
-              {file.size != null && modified !== "" && " · "}
-              {modified !== "" && t("modified", { when: modified })}
+          {metadata && (
+            <p className="text-muted-foreground truncate text-xs" title={metadata}>
+              {metadata}
             </p>
           )}
         </div>

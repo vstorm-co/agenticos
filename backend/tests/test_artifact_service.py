@@ -1271,6 +1271,17 @@ class TestViewToken:
 
 
 class TestRender:
+    def test_only_member_pages_forward_selected_text(self) -> None:
+        version = _version(_artifact(_ctx()))
+        page = b"<p>Terms</p>"
+        public = artifacts.render(version, page, title="t", nonce="n", live=False)
+        internal = artifacts.render(version, page, title="t", nonce="n", live=False, member=True)
+        assert b"agenticos:quote" not in public
+        assert b"agenticos:layout" not in public
+        assert b"agenticos:layout" in internal
+        assert b"agenticos:quote" in internal
+        assert internal.endswith(page)
+
     def test_html_is_served_as_it_was_written_behind_the_platform_script(self) -> None:
         artifact = _artifact(_ctx())
         page = b"<script>draw()</script>"
@@ -1290,6 +1301,10 @@ class TestRender:
             live=False,
         ).decode()
         assert "<h1>Sales</h1>" in document
+        assert "color-scheme: light dark" in document
+        assert "@media (prefers-color-scheme: dark)" in document
+        assert "@media print" in document
+        assert "background: var(--paper)" in document
         assert "<table>" in document
         assert "<script>x()</script>" not in document
         assert document.count("<script") == 2

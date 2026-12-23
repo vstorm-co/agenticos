@@ -19,6 +19,7 @@ from app.core.permissions import AuthContext
 from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
+from app.schemas.resource_grant import DiscussionAccess
 from app.services.access import OwnedResource, ResourceType, resolve_access
 from app.services.member_directory import visible_member_emails
 from app.services.notifications import NotificationService
@@ -35,6 +36,7 @@ class ShareChange:
     level: GrantLevel | None = None
     confirmed: str | None = None
     """The id of the text the caller confirmed to grant `edit_data`."""
+    discussion: DiscussionAccess | None = None
 
 
 @dataclass(frozen=True)
@@ -88,12 +90,20 @@ def register_sharing_guard(resource_type: ResourceType, guard: SharingGuard) -> 
     _GUARDS[resource_type.key] = guard
 
 
-def _require_level_for(resource_type: ResourceType, level: GrantLevel) -> None:
+def _require_level_for(
+    resource_type: ResourceType, level: GrantLevel, discussion: DiscussionAccess | None
+) -> None:
     """`edit_data` is a page's level: nothing else has a data owner to consent for it."""
     if level is GrantLevel.USE_ONLY and resource_type.key != "agent":
         raise refused_field("level", "This level is for agents only.")
     if level is GrantLevel.EDIT_DATA and resource_type.key != "artifact":
         raise refused_field("level", "This level is for pages only.")
+    if discussion is not None and (
+        resource_type.key != "artifact"
+        or level is not GrantLevel.READ
+        or discussion not in ("view", "comment")
+    ):
+        raise refused_field("discussion", "Choose discussion access only for an App viewer.")
 
 
 class SharingState(NamedTuple):
@@ -208,6 +218,7 @@ class SharingService:
         subject_user_id: UUID,
         level: GrantLevel,
         confirmed: str | None = None,
+        discussion: DiscussionAccess | None = None,
     ) -> ResourceGrant | Deferred:
         """Grant a member access to one resource.
 
@@ -227,6 +238,7 @@ class SharingService:
             subject_user_id=subject_user_id,
             level=level,
             confirmed=confirmed,
+            discussion=discussion,
         )
 
     async def _grant_to_person(
@@ -238,8 +250,9 @@ class SharingService:
         subject_user_id: UUID,
         level: GrantLevel,
         confirmed: str | None = None,
+        discussion: DiscussionAccess | None = None,
     ) -> ResourceGrant | Deferred:
-        _require_level_for(resource_type, level)
+        _require_level_for(resource_type, level, discussion)
 
         membership = await member_repo.get(
             self.db, organization_id=ctx.organization_id, user_id=subject_user_id
@@ -253,7 +266,12 @@ class SharingService:
             ctx,
             resource,
             resource_type,
-            ShareChange(subject_user_id=subject_user_id, level=level, confirmed=confirmed),
+            ShareChange(
+                subject_user_id=subject_user_id,
+                level=level,
+                confirmed=confirmed,
+                discussion=discussion,
+            ),
         )
         if deferred is not None:
             return deferred
@@ -266,6 +284,7 @@ class SharingService:
             resource_id=resource.id,
             level=level,
             created_by_user_id=ctx.user_id,
+            discussion=discussion,
         )
         await record_audit(
             self.db,
@@ -274,7 +293,11 @@ class SharingService:
             action="resource.share",
             target_type=resource_type.key,
             target_id=str(resource.id),
-            details={"subject_user_id": str(subject_user_id), "level": level.value},
+            details={
+                "subject_user_id": str(subject_user_id),
+                "level": level.value,
+                **({"discussion": discussion} if discussion else {}),
+            },
         )
         return grant
 
@@ -287,6 +310,7 @@ class SharingService:
         group_id: UUID,
         level: GrantLevel,
         confirmed: str | None = None,
+        discussion: DiscussionAccess | None = None,
     ) -> ResourceGrant | Deferred:
         """Grant every member of a group access to one resource.
 
@@ -309,6 +333,7 @@ class SharingService:
             group_id=group_id,
             level=level,
             confirmed=confirmed,
+            discussion=discussion,
         )
 
     async def _grant_to_group(
@@ -320,8 +345,9 @@ class SharingService:
         group_id: UUID,
         level: GrantLevel,
         confirmed: str | None = None,
+        discussion: DiscussionAccess | None = None,
     ) -> ResourceGrant | Deferred:
-        _require_level_for(resource_type, level)
+        _require_level_for(resource_type, level, discussion)
 
         group = await group_repo.get(
             self.db, organization_id=ctx.organization_id, group_id=group_id
@@ -335,7 +361,9 @@ class SharingService:
             ctx,
             resource,
             resource_type,
-            ShareChange(subject_group_id=group.id, level=level, confirmed=confirmed),
+            ShareChange(
+                subject_group_id=group.id, level=level, confirmed=confirmed, discussion=discussion
+            ),
         )
         if deferred is not None:
             return deferred
@@ -348,6 +376,7 @@ class SharingService:
             resource_id=resource.id,
             level=level,
             created_by_user_id=ctx.user_id,
+            discussion=discussion,
         )
         await self._tell_the_group(ctx, resource, resource_type, group)
         await record_audit(
@@ -357,7 +386,11 @@ class SharingService:
             action="resource.share",
             target_type=resource_type.key,
             target_id=str(resource.id),
-            details={"subject_group_id": str(group.id), "level": level.value},
+            details={
+                "subject_group_id": str(group.id),
+                "level": level.value,
+                **({"discussion": discussion} if discussion else {}),
+            },
         )
         return grant
 

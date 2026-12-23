@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Folder, Hash } from "lucide-react";
+import { Eye, EyeOff, Folder, Hash, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui";
 import { wikiColour, wikiGroup, type WikiGrouping } from "@/lib/wiki-flow";
@@ -15,6 +15,7 @@ export function WikiGroups({
   onGrouping,
   onToggle,
   onReset,
+  onClose,
 }: {
   pages: readonly WikiPage[];
   groups: readonly string[];
@@ -24,20 +25,31 @@ export function WikiGroups({
   onGrouping: (mode: WikiGrouping) => void;
   onToggle: (group: string) => void;
   onReset: () => void;
+  onClose: () => void;
 }) {
   const t = useTranslations("wikiGraph");
+  const common = useTranslations("common");
   return (
     <aside
-      className="bg-card/95 w-72 overflow-hidden rounded-2xl border shadow-xl backdrop-blur-xl"
+      className="bg-card/95 w-72 overflow-hidden rounded-2xl border shadow-xl backdrop-blur-xl max-md:flex max-md:max-h-[calc(100dvh-16rem)] max-md:w-full max-md:flex-col"
       aria-label={t("groups")}
     >
-      <div className="flex items-center justify-between border-b px-4 py-3">
-        <h3 className="text-xs font-semibold">{t("groups")}</h3>
+      <div className="flex shrink-0 items-center gap-2 border-b px-4 py-3 max-md:py-1">
+        <h3 className="me-auto text-xs font-semibold">{t("groups")}</h3>
         <Button size="sm" variant="ghost" onClick={onReset}>
           {t("resetFilters")}
         </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={common("close")}
+          className="max-md:size-11"
+          onClick={onClose}
+        >
+          <X aria-hidden />
+        </Button>
       </div>
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 overflow-auto overscroll-contain p-3">
         <p className="text-muted-foreground text-[11px]">{t("groupBy")}</p>
         <div
           className="bg-muted/60 flex gap-1 rounded-lg p-1"
@@ -65,7 +77,7 @@ export function WikiGroups({
             {t("tags")}
           </Button>
         </div>
-        <ul className="max-h-[30dvh] space-y-1 overflow-auto">
+        <ul className="space-y-1 md:max-h-[30dvh] md:overflow-auto">
           {groups.map((group) => (
             <li key={group}>
               <button

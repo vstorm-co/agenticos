@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FrameComments, type FrameDiscussion } from "./frame-comments";
 import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { ConfirmDialog } from "@/components/ui";
 import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
 import {
@@ -232,7 +233,7 @@ export function useLinkRequests(
 }
 
 interface ArtifactFrameViewProps {
-  /** App preference, independent of the console; authored CSS stays in control. */
+  /** Override the console preference for this frame. Authored CSS stays in control. */
   theme?: ArtifactTheme;
   /** A signed content address the server minted for this viewer. */
   url: string;
@@ -257,7 +258,7 @@ export function ArtifactFrameView({
   title,
   className,
   bridge,
-  theme = "light",
+  theme,
 }: ArtifactFrameViewProps) {
   const own = useRef<HTMLIFrameElement>(null);
   const frame = bridge?.frame ?? own;
@@ -274,7 +275,10 @@ export function ArtifactFrameView({
         title={title}
         sandbox={ARTIFACT_SANDBOX}
         referrerPolicy="no-referrer"
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border bg-white", className)}
+        className={cn(
+          "h-full min-h-[32rem] w-full rounded-lg border [background-color:Canvas]",
+          className,
+        )}
       />
       <LinkRequestDialog pending={pending} onDone={close} />
     </>
@@ -361,6 +365,10 @@ export function LinkRequestDialog({
 }
 
 interface ArtifactFrameProps {
+  /** Keep a placeholder over the chat preview until the iframe loads. */
+  previewSkeleton?: boolean;
+  /** Release the streamed draft on load or when opening this version fails. */
+  onPreviewSettled?: () => void;
   theme?: ArtifactTheme;
   artifactId: string;
   /** A kept version to show, or null for the current one. */
@@ -372,6 +380,7 @@ interface ArtifactFrameProps {
    * same object until one does, so a caller may keep it in state.
    */
   onBridge?: (bridge: DataBridge) => void;
+  discussion?: FrameDiscussion;
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -420,7 +429,10 @@ export function ArtifactFrame({
   versionId,
   title,
   className,
+  previewSkeleton,
+  onPreviewSettled,
   onBridge,
+  discussion,
   fetchReasons = false,
   theme,
   task = null,
@@ -551,12 +563,18 @@ export function ArtifactFrame({
     report.current?.(bridge);
   }, [bridge]);
 
+  const settled = !view.isLoading && (!view.data || loadedNonce === nonce);
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
+
+  if (view.isLoading && onPreviewSettled) return null;
+  if (view.isLoading && previewSkeleton) return <PreviewSkeleton className="rounded-none" />;
   if (view.isLoading)
     return (
-      <Skeleton
-        role="status"
-        aria-label={ts("loading")}
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border", className)}
+      <PreviewSkeleton
+        label={ts("loading")}
+        className={cn("relative h-full min-h-[32rem] w-full rounded-lg border", className)}
       />
     );
   if (view.data === undefined) {
@@ -577,6 +595,12 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
+      {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
+        <PreviewSkeleton className="rounded-none" />
+      )}
+      {discussion && (
+        <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />
+      )}
       <ArtifactRunDialog
         pending={run.pending}
         pageTitle={title}

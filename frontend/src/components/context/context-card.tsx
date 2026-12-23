@@ -1,10 +1,14 @@
 "use client";
 
+import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
+import { FileText } from "lucide-react";
 import { BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/ui";
 import { RESOURCE_CARD_TRIGGER } from "@/components/ui/resource-card";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import type { ContextFileSummary } from "@/types/providers";
 
 interface ContextCardProps {
@@ -14,6 +18,21 @@ interface ContextCardProps {
 
 /** Preview, usage and the next action, with concise metadata beside the action. */
 export function ContextCard({ file, onOpen }: ContextCardProps) {
+  const access = useAudienceAccess(file.visibility, file.shared_groups);
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={file.name}
+        onOpen={onOpen}
+        access={access}
+        avatar={
+          <PhoneResourceIcon>
+            <FileText />
+          </PhoneResourceIcon>
+        }
+      />
+    );
+  }
   return (
     <ResourceCard className="peek-card group isolate overflow-hidden p-0">
       <button

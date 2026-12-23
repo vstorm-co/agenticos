@@ -1,5 +1,5 @@
 ---
-source_sha: "72fd73331dd8"
+source_sha: "f34af69a7c6e"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -33,6 +33,12 @@ Cambiar de organización o cuenta finaliza la llamada de la consola y cancela
 la preparación y las reconexiones pendientes. Si el permiso del micrófono llega
 después, sus pistas se detienen sin abrir la llamada de la organización anterior.
 Las inserciones públicas conservan su ámbito independiente de visitante.
+
+En el teléfono, el anillo del avatar en `/chat` reacciona a la voz de
+quien habla. En el centro aparece la frase más reciente de los subtítulos.
+Toca las flechas hacia abajo para minimizar la llamada y las flechas hacia
+arriba para ampliarla. Se mantiene la misma conexión. Puedes silenciar el
+micrófono o colgar en ambas vistas.
 
 ## Activarlo { #turn-it-on }
 

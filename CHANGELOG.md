@@ -19,6 +19,231 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Owners can transfer an organization from **Account actions** in another member's details. The confirmation shows the recipient's name and email and explains that the former Owner becomes an Admin.
+
+### Fixed
+
+- Refuse ownership transfers to disabled accounts before changing either role. If the recipient has reached the organization limit, the message now identifies whose limit applies.
+
+## [1.131.0] - 2026-12-21
+
+### Added
+
+- Choose Inter, Serif or Mono for agent replies, including steps and tables,
+  in **Appearance**. Inter is the default. The browser remembers your choice
+  on this device.
+- Choose WorldRouter in a model profile to list models with your vault key.
+  The picker keeps routing suffixes. Set token prices on the profile to use
+  a spending limit. See [Models](docs/models.md).
+
+### Changed
+
+- Select a file card, a file link from the agent or a changed file in
+  chat to read it in the **Files** side panel. The download button
+  saves the file without opening the panel.
+- Image and App previews show a single sweep of light while loading.
+  Documents shows rows while it loads the workspace list.
+- Use the chat's `@` menu in App comments. Pick a person or agent by name
+  or avatar and see the selection in the comment.
+- App cards show the title and status or version. Select a card to preview
+  the document in the side panel or use its link to open that version in full.
+- Health Vietnam lists 12 read-only tools. The catalog now explains which
+  personal information to leave out of requests.
+- [Project file checks](docs/projects.md#what-a-check-costs) stay off by
+  default. The guide reports how much time they added to model requests in
+  tests with stored files and sandboxd. (#4229)
+
+### Fixed
+
+- Show drawing progress once above the graphic in chat. Open the tools
+  from the top-right corner and keep the text close to the drawing.
+- Highlight SVG and HTML syntax in the drawing panel's **Code** tab.
+- Keep Markdown reports and theme-aware HTML in sync with the reader's light
+  or dark theme, from the first preview to the full page and public links.
+  Readers can still choose a different theme for the open app.
+- The account drawer shows the server commands for granting and revoking
+  deployment admin access. The old buttons reported success without
+  changing the account's access.
+- When `PROJECT_STALE_FILE_NOTICES` is enabled, a shared file check limits
+  content reads to 1 MiB in total. It skips unbounded reads, including shell
+  fallbacks. See [Project files](docs/projects.md#when-a-shared-file-changes-during-a-run).
+  (#4263)
+- The host updater checks the sandboxd image against the release's client,
+  keeps the project filesystem network and checks that the service retains
+  its volumes, ports and user. Preparation pins the sandboxd image and its
+  optional exporter by digest. The new image starts only when the update
+  is applied. (#3546)
+
+### Upgrading
+
+- On hosts using the updater, run `deploy/updater/install.py` again and
+  restart `agenticos-updater`. With live project files, set
+  `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's sandboxd image before
+  preparing the update. If you edit `backend/.env`, prepare the update again.
+
+## [1.130.0] - 2026-12-21
+
+### Added
+
+- Watch an agent write an App in chat. Click its card to open or close the
+  preview, or reopen it from Files. Select the title in the preview panel
+  to switch between Apps in the same chat. The panel links to editing,
+  comments and sharing. The agent can publish directly using its built-in
+  instructions without first loading the page design skill.
+- Switch between editing and previewing App drafts. Select text to comment
+  on a passage, open highlighted threads in previews and see the date and
+  local time on each comment and reply. Press Enter to post a comment or
+  reply and Shift+Enter to start a new line.
+- Style slide text, add shapes and edit chart data in the slide editor.
+  Switch between column, bar, line and area charts and export them to PPTX.
+- Insert images, PDFs, video and audio in App documents, pages and slides.
+  Choose a preview, a file card or a link. In the HTML editor, click text
+  to edit it or select a numbered slide in a custom presentation.
+  Attachments share a limit of 5 GiB and 10,000 files per organization.
+  Draft histories share a separate limit of 1 GiB across up to 10,000 Apps.
+- **Soft** is the default in light and dark modes. In dark mode, the sidebar
+  and message box use lighter shades of gray than the page. Choose **Deep**,
+  **Contrast** or **Classic** under **Appearance → Shades** in the account menu.
+  Your device keeps an existing shade selection, theme and style.
+- Choose an offer or adjust an allocation in chat. Reopen the conversation
+  with your choices intact or save them in a private App draft. Chat
+  remembers table sorting and the Code or Preview tab on this device.
+  Charts can include a source and retrieval time for each value.
+- Write Markdown documents and edit slides in Apps. Embed interactive
+  Visuals, use a shared App as a template and import or export DOCX and
+  PPTX files. Link values from Tables and freeze them for a report.
+- Edit drafts together and publish changes when ready. Share with readers,
+  commenters and editors. Discuss a selection, mention people or ask an
+  agent for suggestions, then review each change separately.
+
+- In the main chat, agents can choose a sortable table, an adjustable
+  split or an expandable preview without a format request. They also get
+  guidance on when to use their chart, drawing and app tools.
+
+- On iPhone, start a chat, dictate, call or open Inbox and Agents from a Home
+  Screen widget. Reopen either of your two recent chats from a second widget.
+  Hiding notification previews also hides this list.
+
+- On phones, follow a streaming reply or scroll up to pause. Listen to a
+  reply with an installed voice and minimize a live call without hanging up.
+  Main chat also shows images beside their captions and previews simple
+  HTML and interactive time or budget splits inside answers.
+
+- Phone buttons and menu rows respond to a press with a soft tint.
+  A check marks the current model and the open page in the sidebar.
+
+- On phones, close a sheet from the right and go back from the left.
+  Drag a panel down by its handle or title to close it. When you
+  go back from a detail page, the list brings the row you opened back into
+  view. An agent's public profile puts **Open in chat** within thumb reach.
+
+- On phones, swipe through prompt suggestions, read long replies from the
+  beginning and open recent conversations from any screen. Creation moves to
+  the lower corner and dialog actions have larger touch targets.
+
+- On phones, swipe through Explore, open settings and workflow steps from
+  a bottom sheet, and browse agents, projects, workflows and knowledge bases
+  in compact lists. Run history cards show duration and cost. Expand log
+  messages and API fields individually.
+
+- On phones, browse tables, documents, background work, evaluations and
+  workflow runs in compact lists. Expand Recent in Documents to see the
+  latest files.
+
+- On phones, tables open as record cards unless a saved view or link selects
+  another format. Switch to the grid for inline edits. Open search from the toolbar and add records
+  with the floating button. Details, filters and sorting open from below.
+
+- Chat groups progress updates with their tool calls. Expand the work line
+  to review them in order. Stopped runs label unfinished text separately.
+
+- On phones, the menu starts in **Chat** mode. Choose **Developer** to see
+  the full navigation. The app and mobile browser each remember the choice.
+  Open the menu to see your conversations, notifications and
+  guided setup. On iPhone, Photos and Files open at half height.
+
+### Fixed
+
+- Highlight the whole App card when opening its preview. On phones, the
+  preview uses the full width and keeps controls clear of the status bar
+  and home indicator. The **More** menu keeps related links together, and
+  empty lists use the same illustrations on desktop and mobile.
+- Limit DOCX and PPTX exports to six per member and thirty per organization
+  each minute. Reject excess requests before reading the document or slides.
+- Give members and public links separate attachment download limits of
+  512 MiB per organization per minute. A stopped download releases the
+  unused part of its reservation.
+- Keep attachments when using a published App as a template or saving a
+  private copy after an edit conflict. The new App stores its own files.
+- Stream App attachments in chunks so seeking in a video reads only the
+  requested bytes. Limit downloads to 1 GiB per organization per minute
+  and 16 concurrent transfers per API worker. Reserve capacity for other
+  organizations and signed-in readers.
+- Chat previews update in place as the agent writes. The cursor follows
+  the text and scrolling up pauses automatic scrolling. Chats without a
+  known participant reserve a neutral circle for the avatar.
+- Cards in Apps and chat show a scriptless preview when the screenshot
+  renderer is missing. Loading placeholders disappear as the page opens.
+  Draft toolbar buttons stay in place when switching to preview.
+
+- Count only listed files in the chat workspace and show the location picker
+  when there is a choice. Resume reading after stopping a paused answer.
+- Check App edit access before processing uploads. Limit requests to six per
+  member and thirty per organization per minute.
+- In Apps, the back arrow leaves the editor, comments start collapsed
+  and avatars open threads next to the text. Publishing waits for the
+  current save. The sharing menu offers View, Comment and Edit.
+- Interactive answers open in preview with compact controls for the
+  formatted source and a menu for saving the selection.
+- On iPhone, the Files picker follows the system appearance so filenames
+  stay legible when the console uses a different theme. Copying a reply
+  on a phone shows a checkmark in place of the copy button.
+
+- On phones, tap the chat title to choose who answers. Search long lists by
+  agent or workflow name and description. Open model and approval settings
+  from `+` and return to your attachments without losing the draft.
+  Overview and Activity show one month at a time for custom date ranges.
+  Inbox shows the next action on each suggestion. Swipe back between settings
+  and admin sections. App controls use labelled actions and guided setup
+  shows answers without a typing delay.
+
+- On iPhone, the microphone uses iOS speech recognition when the agent
+  has no server dictation provider. The composer keeps attachments available
+  while typing. The model and approval controls return with the keyboard down.
+
+- On phones, return to a list from the top bar. Project folders start closed,
+  graph groups can be dismissed, and document actions fit beside their status.
+
+- On phones, swipe right from a free area on any page to open the menu.
+  The Inbox filter uses the full width and the page loading bar stays
+  hidden. The area behind the iPhone keyboard follows the active theme.
+
+- On phones, collapsing a long update keeps it in view. Reply gestures
+  stay on the message, account options fit the screen and guided setup
+  respects the status bar. The iPhone keyboard and Inbox move together.
+
+- On phones, use the floating menu to switch chats. Inbox fades as the
+  keyboard rises. Swipe a message to reply or hold it for the action sheet.
+
+- Swipe right from the greeting to reveal the phone menu. The page follows
+  your finger even on a slow drag. The greeting and composer now move with
+  the keyboard, and plain typing avoids copying the draft to read the caret.
+  Appearance and language choices open inside the account menu on phones.
+  If the app cannot confirm AI consent, you can retry after ten seconds.
+
+- Agents with **Date and time** enabled now receive the weekday alongside
+  the date and time in their configured time zone.
+
+### Upgrading
+
+- Apply `0492_artifact_workspace.py` before using the new Apps editor.
+  Existing read grants keep discussions hidden.
+- Apply `0499_artifact_files.py` to store files in Apps.
+
+## [1.129.0] - 2026-12-19
+
 ### Security
 
 - A voice call now checks access each time the agent calls a tool. Disabling a
@@ -30,7 +255,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Owners can transfer an organization from **Account actions** in another member's details. The confirmation shows the recipient's name and email and explains that the former Owner becomes an Admin.
 - Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
   Taiwan wording) for the console, notifications, desktop app and widgets.
   The desktop app uses the system script or region to pick the initial
@@ -63,7 +287,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Refuse ownership transfers to disabled accounts before changing either role. If the recipient has reached the organization limit, the message now identifies whose limit applies.
 - Code Mode keeps sequential tools in order across approval checkpoints with
   Pydantic AI Harness 0.81 and 0.82. The compatibility checks now run
   when the checkpoint adapter, input guardrails or loop guard change. (#4262)
@@ -25450,7 +25673,10 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...HEAD
+[1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
+[1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
+[1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
 [1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
 [1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0

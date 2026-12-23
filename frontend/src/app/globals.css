@@ -1,6 +1,7 @@
 @import "tailwindcss";
 /* The looks beyond the standard one, and the console inside the desktop app. */
 @import "./looks.css";
+@import "./palettes.css";
 @import "./desktop.css";
 
 /* A device with no pointer that can hover - a phone, a tablet.
@@ -76,6 +77,16 @@
 [data-list-frame="page"] [data-slot="data-table"],
 [data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot) {
   background-color: var(--color-background);
+}
+
+/* In-flow views start below the status bar padding on the native shell.
+   Fixed overlays own their insets and still use the full viewport. */
+@utility h-app-view {
+  height: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
+}
+
+@utility min-h-app-view {
+  min-height: calc(var(--app-height, 100dvh) - var(--shell-inset-top, 0px));
 }
 
 @utility console-page-title {
@@ -403,6 +414,7 @@
   --color-field-border: color-mix(in oklab, var(--color-card) 50%, var(--color-foreground));
   --color-field: color-mix(in oklab, var(--color-card) 94%, var(--color-foreground));
   --color-sidebar-secondary: color-mix(in oklab, var(--color-sidebar) 45%, var(--color-background));
+  --color-document-link: oklch(from var(--color-foreground) calc(l * 0.4 + 0.39) 0.13 250);
   /* Dataset accents follow the foreground lightness, keeping their hue visible in both themes. */
   --color-dataset-blue-foreground: oklch(
     from var(--color-foreground) calc(l * 0.4 + 0.38) 0.17 250
@@ -779,6 +791,10 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+}
+
+:root {
+  --font-reading: Charter, Georgia, Cambria, serif;
 }
 
 /* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian headings in one face. */
@@ -1202,9 +1218,8 @@ html:lang(uk) {
   }
 }
 
-/* A light passing slowly over a placeholder while what it stands for is still
-   being made - a drawing the agent is writing. Still, without motion. */
-.skeleton-sheen::after {
+/* Let the viewer reserve its own dimensions while the preview loads. */
+:root:not([data-motion="reduce"]) .skeleton-sheen::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1223,7 +1238,7 @@ html:lang(uk) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-sheen::after {
+  :root:not([data-motion="reduce"]) .skeleton-sheen::after {
     display: none;
   }
 }
@@ -3042,7 +3057,7 @@ body .tour-spotlight {
     font-size: 16px;
   }
 
-  .page-actions :where(button, a) {
+  .page-actions :where(button, a):not(dialog *) {
     min-inline-size: 0;
     block-size: 2.25rem;
     text-align: center;
@@ -3170,23 +3185,47 @@ body .tour-spotlight {
     );
   }
 
-  /* Keep contextual edits in one modal surface without covering the whole page.
-     The shared visible-height budget also keeps the bottom above a keyboard. */
+  /* Radix reports the space to the screen edge. Reserve the system bar on
+     the side the menu actually opened, including after a placement flip. */
+  [data-radix-popper-content-wrapper] > [data-side="top"] {
+    --panel-inset: var(--fullscreen-inset-top, 0px);
+  }
+  [data-radix-popper-content-wrapper] > [data-side="bottom"] {
+    --panel-inset: var(--safe-bottom, 0px);
+  }
+
+  /* The sheet already pads for the home indicator. Charge it only once,
+     and track the visible viewport immediately during native keyboard resize. */
   .console-dialog[data-mobile-presentation="sheet"] {
-    top: calc(
-      var(--dialog-center) + var(--dialog-available-height) / 2 + 0.75rem + var(--safe-bottom, 0px)
+    --dialog-available-height: calc(
+      var(--app-height, 100dvh) - var(--fullscreen-inset-top, 0px) - 0.75rem
     );
+    top: calc(var(--app-top, 0px) + var(--app-height, 100dvh));
     left: 0;
     translate: 0 -100%;
     width: 100%;
     max-width: none;
-    max-height: min(var(--dialog-available-height), calc(var(--app-height, 100dvh) * 0.92));
+    max-height: var(--dialog-available-height);
+    transition-property: none;
     border-radius: 1.25rem 1.25rem 0 0;
     border-bottom-width: 0;
-    padding-bottom: calc(1rem + var(--safe-bottom, 0px));
+    padding-bottom: calc(1rem + max(0px, var(--safe-bottom, 0px) - var(--keyboard-lift, 0px)));
   }
-  /* A grabber says "this slides away", the way every phone sheet does. */
-  .console-dialog[data-mobile-presentation="sheet"]::before {
+  /* Framed wizards supply the gutters inside their own bands. */
+  .console-dialog[data-mobile-presentation="sheet"]:not(.p-0) {
+    padding-top: 0.875rem;
+    padding-inline: 1rem;
+  }
+  [data-sheet-grip] {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    width: 5rem;
+    height: 1rem;
+    translate: -50% 0;
+  }
+  [data-sheet-grip]::before {
     content: "";
     position: absolute;
     top: 0.375rem;
@@ -3195,24 +3234,94 @@ body .tour-spotlight {
     height: 0.25rem;
     translate: -50% 0;
     border-radius: 999px;
-    background: var(--color-border);
+    background: color-mix(in oklab, var(--color-foreground) 21%, transparent);
+    transition: scale 140ms var(--ease-out);
+  }
+  [data-sheet-grip],
+  [data-phone-sheet]:has(> [data-sheet-grip])
+    :is([data-slot="sheet-heading"], [data-slot="sheet-title"], [data-slot="dialog-title"]) {
+    touch-action: pan-x pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  [data-sheet-pulling] > [data-sheet-grip]::before {
+    scale: 1.18 1.15;
+  }
+  /* The dialog's own translate keeps it above the keyboard. Move only
+     its transform so a grab and a keyboard resize can happen together. */
+  :root:not([data-motion="reduce"]) [data-phone-sheet][data-state="open"] {
+    animation: phone-sheet-enter 285ms cubic-bezier(0.18, 0.85, 0.22, 1);
+    transition: transform 260ms var(--ease-out);
+  }
+  :root:not([data-motion="reduce"]) [data-phone-sheet][data-state="closed"] {
+    animation: phone-sheet-exit 190ms cubic-bezier(0.35, 0, 0.75, 0.54) both;
+  }
+  :root:not([data-motion="reduce"]) [data-phone-sheet-overlay][data-state="open"] {
+    transition: opacity 230ms var(--ease-out);
+  }
+  :root:not([data-motion="reduce"]) [data-phone-sheet-overlay][data-state="closed"] {
+    animation: phone-sheet-fade 190ms ease-out both;
+  }
+  :root:not([data-motion="reduce"]) [data-phone-actions] {
+    transition: transform 260ms var(--ease-out);
+  }
+  :root:not([data-motion="reduce"]) [data-phone-actions][data-sheet-pulling],
+  :root:not([data-motion="reduce"]) [data-phone-sheet][data-state="open"][data-sheet-pulling] {
+    transform: translate3d(0, var(--sheet-offset, 0px), 0);
+    transition: none;
+  }
+  :root:not([data-motion="reduce"])
+    [data-phone-sheet-overlay][data-state="open"][data-sheet-pulling] {
+    opacity: var(--sheet-dim, 1);
+    transition: none;
   }
 
-  /* A phone sheet's bar reads like the system's own: a round close button on
-     the leading side and the title centred, as the composer's sheet draws it. */
   .console-dialog[data-mobile-presentation="sheet"] > [data-slot="dialog-close"] {
     top: 0.75rem;
-    right: auto;
-    left: 0.75rem;
-    border-radius: 999px;
-    background: var(--color-muted);
-    color: var(--color-foreground);
+    right: 0.75rem;
   }
   .console-dialog[data-mobile-presentation="sheet"] [data-slot="dialog-header"] {
+    padding-inline: 0;
+    text-align: start;
+  }
+  .console-dialog[data-mobile-presentation="sheet"].p-0 [data-slot="dialog-header"] {
+    padding-inline: 1rem;
+  }
+  .console-dialog[data-mobile-presentation="sheet"]
+    [data-slot="dialog-header"]
+    > :is([data-slot="dialog-title"], :has(> [data-slot="dialog-title"])):not(.sr-only) {
     min-height: 2.25rem;
+    padding-inline: 2.5rem;
+    align-items: center;
+    align-content: center;
     justify-content: center;
-    padding-inline: 2.75rem;
     text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .console-dialog[data-mobile-presentation="sheet"] [data-slot="dialog-description"] {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep the actions pinned on a tall screen. When space runs out, make
+     the whole form scroll so its middle cannot shrink to a sliver. */
+  :root[data-short-viewport]
+    .console-dialog[data-mobile-presentation="sheet"]:has([data-slot="dialog-header"]) {
+    overflow-y: auto;
+    grid-template-rows: none;
+    scroll-padding-block: 1rem;
+  }
+  :root[data-short-viewport]
+    .console-dialog[data-mobile-presentation="sheet"]:has([data-slot="dialog-header"])
+    > :not(.phone-settings-index):is(form, .overflow-auto, .overflow-y-auto, .flex-1),
+  :root[data-short-viewport]
+    .console-dialog[data-mobile-presentation="sheet"]
+    > form
+    > :is(.overflow-auto, .overflow-y-auto) {
+    flex: none;
+    overflow-y: visible;
+    max-height: none;
   }
 }
 
@@ -3225,6 +3334,21 @@ body .tour-spotlight {
 }
 .console-toasts [data-sonner-toast][data-styled="true"] [data-description] {
   color: var(--color-muted-foreground);
+}
+
+@media (max-width: 767px) {
+  /* Keep the tap target inside the toast and clear of any action button. */
+  .console-toasts [data-sonner-toast][data-styled="true"]:has([data-close-button]) {
+    padding-right: 3.25rem;
+  }
+  .console-toasts [data-sonner-toast][data-styled="true"] [data-close-button] {
+    inset: 50% 0.25rem auto auto;
+    transform: translateY(-50%);
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+  }
 }
 
 /* A phone's composer keeps one layout whether or not it is being written in:
@@ -3330,21 +3454,161 @@ body .tour-spotlight {
 .pressable-icon:active {
   background-color: var(--color-control-active);
 }
-/* The drawer under a finger (useEdgeSwipe): it rides at the offset the hook
-   writes, the overlay as strong as the drawer is out; on release it settles. */
-:root[data-edge-drawer] [data-edge-drawer-panel] {
-  animation: none;
-  transform: translateX(var(--edge-drawer-offset, 0px));
+/* The same displacement drives the chat safe area and the welcome rows. */
+:root {
+  --keyboard-lift: max(0px, calc(var(--keyboard-rest-height, 0px) - var(--app-height, 100dvh)));
+}
+
+/* Reveal the stationary menu from its leading edge. The page and the
+   exposed width follow the same displacement, including on slow reversals.
+   The sheet is portalled outside the translated page. */
+@keyframes hide-navigation {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes reveal-navigation {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --phone-drawer-width: min(86vw, 384px);
+    /* Match SETTLE_MS so the gesture releases when both surfaces arrive. */
+    --drawer-motion: 260ms cubic-bezier(0.23, 0.72, 0.18, 1);
+  }
+  /* A translated page must not widen the visual viewport, even while
+     settling back after a cancelled gesture in the full-screen viewer. */
+  [data-drawer-viewport] {
+    overflow-x: clip;
+  }
+  :root[data-edge-back] [data-drawer-viewport],
+  :root:has([data-edge-drawer-panel]) [data-drawer-viewport],
+  :root[data-edge-drawer] [data-drawer-viewport] {
+    background: var(--color-sidebar);
+  }
+  [data-drawer-page] {
+    /* Round the whole screen, including the strip behind the status bar. */
+    margin-block-start: calc(-1 * var(--shell-inset-top, 0px));
+    padding-block-start: var(--shell-inset-top, 0px);
+    block-size: var(--app-height, 100dvh);
+    background-color: var(--color-background);
+    transform-origin: left center;
+    transition:
+      scale var(--drawer-motion),
+      translate var(--drawer-motion),
+      border-radius var(--drawer-motion);
+  }
+  [data-phone-back-surface] {
+    transition:
+      translate var(--drawer-motion),
+      border-radius var(--drawer-motion);
+  }
+  :root[data-edge-back] :is([data-drawer-page], [data-phone-back-surface]),
+  :root:has([data-edge-drawer-panel]) [data-drawer-page],
+  :root[data-edge-drawer] [data-drawer-page] {
+    overflow: hidden;
+    isolation: isolate;
+    box-shadow: -8px 0 22px rgb(0 0 0 / 16%);
+  }
+  :root[data-edge-back] :is([data-drawer-page], [data-phone-back-surface]) {
+    translate: var(--edge-back-offset, 0px) 0;
+    border-radius: min(2rem, var(--edge-back-offset, 0px));
+    transition: none;
+  }
+  :root[data-edge-back] [data-drawer-viewport]::before {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: min(3rem, calc(var(--edge-back-offset) / 2));
+    translate: -30% -50%;
+    width: 0.875rem;
+    height: 0.875rem;
+    rotate: 45deg;
+    border: solid var(--color-muted-foreground);
+    border-width: 0 0 2px 2px;
+    opacity: var(--edge-back-progress);
+    pointer-events: none;
+  }
+  /* The outgoing snapshot already includes the drag. Clip the exposed strip
+     and slide the remaining distance, without replaying the page entrance. */
+  :root[data-phone-pop] :is([data-drawer-page], [data-phone-back-surface]) {
+    transition: none;
+  }
+  :root[data-phone-pop]::view-transition-old(root) {
+    z-index: 1;
+    clip-path: inset(
+      0 0 0 var(--phone-pop-start) round min(2rem, var(--phone-pop-start)) 0 0
+        min(2rem, var(--phone-pop-start))
+    );
+    animation: phone-back-out 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+  }
+  :root[data-phone-pop]::view-transition-new(root) {
+    animation: phone-back-in 285ms cubic-bezier(0.22, 0.72, 0.22, 1) both;
+  }
+  @keyframes phone-back-out {
+    to {
+      transform: translateX(calc(100% - var(--phone-pop-start)));
+    }
+  }
+  @keyframes phone-back-in {
+    from {
+      transform: translateX(-10%);
+      opacity: 0.93;
+    }
+  }
+  :root [data-edge-drawer-overlay] {
+    background: rgb(0 0 0 / 24%);
+  }
+  :root [data-edge-drawer-panel][data-state] {
+    overflow: hidden;
+    border-radius: 0 2.5rem 2.5rem 0;
+    background-color: var(--color-background);
+    background-clip: padding-box;
+    border-inline-end: 0.375rem solid transparent;
+    /* The shared sheet duration would otherwise transition every drag sample. */
+    transition: none;
+    animation: reveal-navigation var(--drawer-motion) both;
+  }
+  :root [data-edge-drawer-panel][data-state="closed"] {
+    animation-name: hide-navigation;
+  }
+  :root:has([data-edge-drawer-panel][data-state="open"]) [data-drawer-page],
+  :root[data-edge-drawer] [data-drawer-page] {
+    translate: calc(var(--phone-drawer-width) + var(--edge-drawer-offset, 0px)) 0;
+    scale: calc(1 - 0.04 * var(--edge-drawer-progress, 1));
+    border-radius: min(34px, calc(110px * var(--edge-drawer-progress, 1)));
+  }
+  :root[data-edge-drawer="drag"] [data-drawer-page],
+  :root[data-motion="reduce"] [data-drawer-page] {
+    transition: none;
+  }
+  :root[data-edge-drawer] [data-edge-drawer-panel][data-state] {
+    animation: none;
+    clip-path: inset(0 calc(-1 * var(--edge-drawer-offset, 0px)) 0 0);
+  }
+  :root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-panel] {
+    transition: clip-path var(--drawer-motion);
+  }
+  :root [data-edge-drawer-panel][data-edge-settled][data-state="open"],
+  :root[data-motion="reduce"] [data-edge-drawer-panel][data-state] {
+    animation: none;
+  }
 }
 :root[data-edge-drawer] [data-edge-drawer-overlay] {
   animation: none;
+  transition: none;
   opacity: var(--edge-drawer-progress, 1);
 }
 [data-edge-settled][data-state="open"] {
   animation: none;
-}
-:root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-panel] {
-  transition: transform var(--duration-base) var(--ease-out);
 }
 :root[data-edge-drawer="settle"]:not([data-motion="reduce"]) [data-edge-drawer-overlay] {
   transition: opacity var(--duration-base) var(--ease-out);
@@ -3649,14 +3913,27 @@ button[data-press-feedback="surface"]:active {
     opacity var(--duration-fast) ease-out,
     translate var(--duration-fast) ease-out;
 }
-:is(
-    [data-slot="resource-card"]:hover,
-    [data-slot="resource-card"]:focus-within,
-    [data-status-ring]:hover
-  )
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  :is(
+      [data-slot="resource-card"]:hover,
+      [data-slot="resource-card"]:focus-within,
+      [data-status-ring]:hover
+    )
+    .status-ring-word {
+    translate: -50% 0;
+    opacity: 1;
+  }
+}
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  /* Keep the status in the accessibility tree without creating a wide hit area. */
   .status-ring-word {
-  translate: -50% 0;
-  opacity: 1;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* After the motion block above, whose shorthand would otherwise reset it. */
@@ -3710,5 +3987,843 @@ button[data-press-feedback="surface"]:active {
   > [role="combobox"] > span:first-child {
     flex-wrap: nowrap;
     overflow: hidden;
+  }
+}
+
+/* PageTabs switches to a section picker on phones. Leave display to the
+   tab list so its responsive visibility also applies to the indicator. */
+@media (width < 48rem) {
+  [data-tab-indicator="line"]:not([aria-orientation="vertical"]) {
+    flex-wrap: nowrap;
+    align-items: stretch;
+    height: auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px;
+    gap: 2px;
+    border: 0;
+    border-radius: var(--radius-xl);
+    background-color: var(--color-control);
+    box-shadow: none;
+    scroll-padding-inline: 8px;
+  }
+  [data-tab-indicator="line"]:not([aria-orientation="vertical"])
+    > :is([role="tab"], [aria-pressed]) {
+    border: 0;
+    border-radius: var(--radius-lg);
+    min-height: 2.75rem;
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  [data-tab-indicator="line"]:not([aria-orientation="vertical"])[data-indicator-ready]::before {
+    top: 0;
+    bottom: auto;
+    height: var(--tab-height);
+    transform: translate(var(--tab-x), var(--tab-y));
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-background);
+    box-shadow: 0 1px 3px #0001;
+  }
+  .pressable-icon.touch-hit {
+    border-radius: 999px;
+  }
+  :root:not([data-motion="reduce"]) [data-refreshing] > span {
+    animation: refresh-dot 850ms ease-in-out infinite;
+  }
+}
+@keyframes phone-sheet-enter {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes phone-sheet-exit {
+  from {
+    transform: translate3d(0, var(--sheet-offset, 0px), 0);
+  }
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes phone-sheet-fade {
+  from {
+    opacity: var(--sheet-dim, 1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes refresh-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+/* Don't let a lingering fill suggest a second selected page. */
+@media (hover: none) and (width < 48rem) {
+  [data-page-navigation] button {
+    transition: none;
+  }
+  [data-page-navigation] button:not([aria-current]):not(:active) {
+    background: transparent;
+  }
+}
+/* Give the touch and slide paths the same feedback. Scale is independent
+   of the transforms used for sheet, reply and message animations. */
+@media (width < 48rem) {
+  :root {
+    --phone-press-tint: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+  }
+
+  :is(
+    .pressable-control,
+    .pressable-icon,
+    .phone-press,
+    .phone-resource-row,
+    .phone-settings-index a,
+    .sidebar-nav-link,
+    [data-edge-drawer-panel] :is([data-tour="chat-start"], [data-drawer-mode]),
+    [data-phone-chat-bar] button,
+    [data-action-sheet-group] > button,
+    [data-slot="sheet-close"],
+    [data-chat-attach-trigger],
+    [data-message-toolbar] > button
+  ):not(:disabled, [aria-disabled="true"], [data-disabled="true"], [data-press-feedback="quiet"]) {
+    --phone-press-scale: 0.982;
+
+    &:is(
+      .pressable-icon,
+      [data-slot="sheet-close"],
+      [data-chat-attach-trigger],
+      [data-message-toolbar] > button
+    ) {
+      --phone-press-scale: 0.91;
+    }
+
+    :root:not([data-motion="reduce"]) & {
+      transition:
+        scale 245ms cubic-bezier(0.15, 0.83, 0.3, 1.3),
+        background-color 190ms ease,
+        color 140ms ease;
+    }
+
+    &:is(:active, [data-slide-active]) {
+      :root:not([data-motion="reduce"]) & {
+        scale: var(--phone-press-scale);
+        transition-duration: 70ms, 50ms, 140ms;
+        transition-timing-function: ease-out;
+      }
+
+      /* Filled and destructive buttons keep their own contrast. */
+      &:not([data-variant], [data-action-sheet-group] > button),
+      &[data-variant="ghost"] {
+        background-color: var(--phone-press-tint);
+      }
+    }
+  }
+
+  /* Keep the divider and the hit area full width when sliding into a row. */
+  [data-action-sheet-group] > button:enabled {
+    position: relative;
+    isolation: isolate;
+    &:is(:active, [data-slide-active]) {
+      background-color: transparent;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0.125rem;
+      pointer-events: none;
+      z-index: -1;
+      border-radius: 0.875rem;
+      background: var(--phone-press-tint);
+      opacity: 0;
+      transition: opacity 190ms ease;
+    }
+    &[data-slide-active]::after {
+      content: "";
+      position: absolute;
+      inset: -1%;
+    }
+    &:is(:active, [data-slide-active])::before {
+      opacity: 1;
+      transition-duration: 50ms;
+    }
+  }
+
+  /* cmdk moves aria-selected with its cursor. Keep the actual choice
+     recognisable even while the next option has keyboard focus. */
+  [data-current-model],
+  .sidebar-nav-link[aria-current="page"] {
+    background-color: var(--phone-press-tint);
+  }
+  .phone-choice-check {
+    display: block;
+    flex-shrink: 0;
+    width: 1.3125rem;
+    height: 1.3125rem;
+    padding: 0.21875rem;
+    border-radius: 50%;
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+}
+
+/* A single, full-width link for each resource on a phone. */
+@media (width < 48rem) {
+  [data-drawer-page] h1.console-page-title {
+    font-size: 1.375rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .phone-catalog {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 0.5rem;
+  }
+  :is(.phone-resource-row, .phone-settings-index a):not(:active):not([aria-current]) {
+    background: var(--color-card);
+    box-shadow: 0 1px 5px rgb(0 0 0 / 6%);
+  }
+  .phone-resource-row {
+    min-height: 4.5rem;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  @media (max-width: 359px) {
+    .phone-resource-row {
+      min-height: 4rem;
+      padding-block: 0.5rem;
+    }
+  }
+  [data-edge-drawer-panel] a {
+    -webkit-touch-callout: none;
+  }
+  /* The list is already in place on return. Only the visited item lights up. */
+  .rise-in:has(.phone-resource-row[data-resumed]) > * {
+    animation: none;
+  }
+  :root:not([data-motion="reduce"]) .phone-resource-row[data-resumed] {
+    animation: phone-row-return 780ms var(--ease-out);
+  }
+  @keyframes phone-row-return {
+    from {
+      background-color: color-mix(in srgb, var(--color-foreground) 13%, var(--color-card));
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  /* Keep the same button, permissions, tour target and focus return at both widths. */
+  [data-drawer-page] :is(button, a)[data-phone-create] {
+    position: fixed;
+    z-index: 25;
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    inset-block-end: calc(1rem + var(--safe-bottom, 0px));
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 50%;
+    padding: 0;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  }
+  [data-drawer-page] :is(button, a)[data-phone-create] > svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  [data-drawer-page]:has([data-empty-create]) :is(button, a)[data-phone-create] {
+    display: none;
+  }
+  :root[data-typing] :is(button, a)[data-phone-create] {
+    visibility: hidden;
+  }
+  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) .list-card-content {
+    padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
+    scroll-padding-block-end: calc(4.5rem + var(--safe-bottom, 0px));
+  }
+  [data-drawer-page]:has([data-phone-create]) [data-list-layout] > .sticky.bottom-0 {
+    padding-inline-end: 5rem;
+  }
+  /* The opened resource carries the same avatar and audience mark as its row.
+     Give long names the remaining space without moving the action to a new line. */
+  [data-detail-heading] [data-page-heading] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.625rem 0.5rem;
+  }
+  [data-detail-heading] [data-page-heading] > :first-child,
+  [data-detail-heading] [data-page-heading] > :first-child > div {
+    display: contents;
+  }
+  [data-detail-heading] [data-page-name] {
+    grid-area: 1 / 1;
+    gap: 0.75rem;
+  }
+  [data-detail-heading] h1.console-page-title {
+    font-size: 1.125rem;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  [data-detail-heading] :is([data-page-summary], [aria-label][role="group"]),
+  [data-workflow-controls] {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+  [data-detail-heading] [data-page-summary] {
+    margin-top: 0;
+  }
+  [data-detail-heading] [role="group"]:empty {
+    display: none;
+  }
+  .agent-chat-profile [data-page-heading] {
+    display: block;
+  }
+  .agent-chat-profile [data-page-name] {
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .agent-chat-profile h1.console-page-title {
+    font-size: 1.625rem;
+    text-wrap: balance;
+  }
+  [data-detail-heading] .page-actions {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+  }
+  [data-detail-heading] .page-actions > button:not([data-phone-create]),
+  [data-workflow-controls] ~ button,
+  [data-detail-heading] [data-split-button] button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+  }
+  [data-detail-heading] .page-actions > button,
+  [data-workflow-controls] ~ button {
+    border-radius: 999px;
+  }
+  [data-page-heading]:has([data-workflow-controls]) :is(.page-actions, .page-actions > div) {
+    display: contents;
+  }
+  [data-workflow-controls] ~ button {
+    grid-area: 1 / 2;
+    order: 1;
+  }
+  [data-workflow-controls] {
+    justify-content: space-between;
+  }
+  .agent-editor-heading [data-status-ring] {
+    margin-inline-start: 0.25rem;
+  }
+  [data-case-controls],
+  [data-case-controls] > div {
+    flex: 1 1 auto;
+  }
+  [data-case-controls] :is(button, [role="combobox"]):not([data-phone-create]),
+  [data-table-view-toolbar] > button,
+  [data-tour="table-view-tabs"] [role="combobox"] {
+    min-block-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  [data-table-view-toolbar] > button {
+    min-inline-size: 2.75rem;
+  }
+  [data-case-controls] [data-tour="datasets-generate-action"] {
+    flex: 1;
+  }
+  [data-case-controls] [data-tour="datasets-case-tools"] {
+    flex-wrap: nowrap;
+  }
+  [data-slot="dialog-footer"] {
+    align-items: stretch;
+  }
+  /* A tooltip around a disabled action should share the row equally. */
+  [data-slot="dialog-footer"] > span:has(> button:only-child) {
+    flex: 1 1 0;
+  }
+  [data-slot="dialog-footer"] > button,
+  [data-slot="dialog-footer"] > span > button:only-child {
+    flex: 1 1 0;
+    min-inline-size: min-content;
+    min-block-size: 2.75rem;
+    white-space: normal;
+    height: auto;
+    padding-block: 0.625rem;
+  }
+  [data-slot="dialog-footer"] > [data-dialog-alternative],
+  [data-slot="dialog-footer"] > button:nth-last-of-type(3):first-of-type {
+    flex-basis: 100%;
+  }
+}
+
+@media (width < 48rem) {
+  #mobile-back-slot:not(:empty) + button {
+    display: none;
+  }
+  #mobile-back-slot:not(:empty) ~ [data-scrolled-title] {
+    display: none;
+  }
+  [data-widget-surface]:has([data-phone-summary]) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    min-height: 0;
+  }
+  [data-widget-surface]:has([data-phone-summary]) > div {
+    padding: 0.25rem 0;
+  }
+  [data-phone-summary] p[title] .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-phone-summary] [data-figure-spark] {
+    flex: none;
+    min-height: 0;
+    height: 1.5rem;
+    padding-top: 0.25rem;
+  }
+  [data-phone-summary] .font-semibold {
+    font-size: 1.25rem;
+    line-height: 1.4rem;
+  }
+  [data-page-navigation] {
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-card);
+    box-shadow: 0 3px 14px rgb(0 0 0 / 10%);
+    gap: 0;
+    padding: 0.2rem;
+  }
+  [data-page-navigation] button {
+    border-radius: 50%;
+  }
+  .phone-deck-pager {
+    position: fixed;
+    z-index: 20;
+    inset-inline: 0;
+    bottom: calc(0.75rem + var(--safe-bottom, 0px));
+    pointer-events: none;
+  }
+  .phone-deck-pager [data-page-navigation] {
+    pointer-events: auto;
+  }
+  :root[data-typing] .phone-deck-pager {
+    visibility: hidden;
+  }
+  [data-list-layout] > .sticky.bottom-0:has([data-page-navigation]) {
+    border: 0;
+    background: linear-gradient(transparent, var(--color-background) 72%);
+    padding-inline: 0;
+    padding-block: 0.5rem;
+  }
+  [data-drawer-page]:has([data-phone-create])
+    [data-list-layout]
+    > .sticky.bottom-0:has([data-page-navigation]) {
+    padding-inline-end: 4.5rem;
+  }
+}
+
+@media (width < 48rem) {
+  [data-split-button] > button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+  [data-split-button] > button:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  [data-split-button] > button:last-of-type {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+
+@container documents (width < 28rem) {
+  .kb-document-list
+    [data-slot="data-table"]
+    tbody
+    tr:not([data-slot="filler"]):has(td:nth-child(4)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .kb-document-list td:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .kb-document-list td:nth-child(4) {
+    grid-area: 1 / 2;
+  }
+}
+
+@media (width < 48rem) {
+  /* Dock only page-level searches. Pickers and searches inside sheets stay in flow. */
+  [data-drawer-page] {
+    --phone-dock-height: 3rem;
+    --phone-dock-end: max(1rem, env(safe-area-inset-right));
+    --phone-dock-bottom: calc(1rem + var(--safe-bottom, 0px));
+  }
+  [data-drawer-page]:has([data-phone-create]):not(:has([data-empty-create])) {
+    --phone-dock-end: calc(
+      max(1rem, env(safe-area-inset-right)) + var(--phone-dock-height) + 0.5rem
+    );
+  }
+  [data-list-toolbar]:has([data-phone-search]) {
+    gap: 0;
+    padding-block: 0;
+    min-height: 0;
+    border: 0;
+  }
+  /* Page totals repeat the heading on phones. A narrowed result still
+     needs a count, and pagination keeps its own range. */
+  [data-list-toolbar]:not(:has([data-search-input]:not(:placeholder-shown), [data-filters-active]))
+    [data-slot="list-count"] {
+    display: none;
+  }
+  [data-list-toolbar]:has([data-phone-search]) [data-slot="list-count"] {
+    padding-top: 0.25rem;
+  }
+  [data-phone-search] {
+    position: fixed;
+    z-index: 25;
+    inset-inline: max(1rem, env(safe-area-inset-left)) var(--phone-dock-end);
+    bottom: var(--phone-dock-bottom);
+    width: auto;
+    height: var(--phone-dock-height);
+    flex-wrap: nowrap;
+    border-radius: 999px;
+    background: var(--color-control);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+    transition: none;
+  }
+  [data-phone-search] > div:has(> [data-search-input]) {
+    flex: 1;
+    min-width: 0;
+  }
+  [data-phone-search] :is([data-search-input], button[aria-haspopup]) {
+    min-height: var(--phone-dock-height);
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-phone-search] button[aria-haspopup] {
+    min-width: var(--phone-dock-height);
+  }
+  [data-phone-search] [data-search-input] {
+    padding-inline-start: 2.625rem;
+  }
+  [data-phone-search] svg:has(+ [data-search-input]) {
+    left: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  /* Search and its filter share a surface. Keep keyboard focus on the
+     filter distinct and give the field one edge when editing. */
+  [data-phone-search] [data-search-input]:focus-visible {
+    outline: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  [data-phone-search]:has([data-search-input]:focus-visible) {
+    outline: 1px solid var(--color-ring);
+    outline-offset: -1px;
+  }
+  :root[data-typing] [data-phone-search] {
+    bottom: auto;
+    top: calc(var(--app-top, 0px) + var(--app-height, 100dvh) - var(--phone-dock-height) - 0.75rem);
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    /* Expand while Create is hidden. On blur it returns in the same frame and needs its space. */
+    transition: inset-inline-end var(--duration-base) var(--ease-out);
+  }
+  :root[data-typing] [data-phone-search]:not(:focus-within) {
+    visibility: hidden;
+  }
+  [data-drawer-page]:has([data-phone-search]) .list-card-content {
+    padding-block-end: calc(5rem + var(--safe-bottom, 0px));
+    scroll-padding-block-end: calc(5rem + var(--safe-bottom, 0px));
+  }
+  [data-drawer-page]:has([data-phone-search])
+    [data-list-layout]
+    > .sticky.bottom-0:has([data-page-navigation]) {
+    padding-inline: 0;
+  }
+  [data-drawer-page]:has([data-phone-search]) .phone-deck-pager {
+    bottom: calc(4.5rem + var(--safe-bottom, 0px));
+  }
+
+  [data-edge-drawer-panel] :is([data-tour="chat-start"], nav a) {
+    border-radius: 999px;
+    min-height: 2.75rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-edge-drawer-panel] [data-drawer-chats] {
+    border-color: transparent;
+  }
+  .phone-settings-index {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+  .phone-settings-index a {
+    border-radius: 1rem;
+    overflow-wrap: anywhere;
+    box-shadow: none;
+  }
+  .phone-settings-index [aria-current] {
+    background: var(--color-control);
+  }
+  [data-settings-layout] [data-phone-index] {
+    min-height: 3.75rem;
+    padding: 0.5rem 1rem 0.5rem 0.75rem;
+    background: var(--color-card);
+    border: 0;
+    border-radius: 1.25rem;
+    font-size: 1rem;
+  }
+  [data-settings-layout] [data-phone-index]:is(:active, [aria-expanded="true"]) {
+    background: var(--color-control-active);
+  }
+  [data-settings-layout] :is([data-slot="settings-fold"], .bg-card.rounded-xl) {
+    border-radius: 1.25rem;
+  }
+  [data-settings-layout] .bg-card.border-border {
+    border-color: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+  }
+  [data-settings-layout]
+    :is([data-slot="settings-card"], [data-slot="settings-fold"], [data-ui-card])
+    button[data-variant]:not(
+      [aria-haspopup="listbox"],
+      [role="combobox"],
+      [role="switch"],
+      [role="tab"]
+    ) {
+    min-height: 2.75rem;
+    border-radius: 999px;
+  }
+  .console-dialog[data-mobile-presentation="sheet"] {
+    border-start-start-radius: 1.75rem;
+    border-start-end-radius: 1.75rem;
+  }
+  /* The outline remains strong on focus, invalid fields and destructive sections. */
+  [data-slot="settings-card"] {
+    border-radius: 1.375rem;
+  }
+  [data-slot="settings-card"].border-border {
+    border-color: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+  }
+  [data-edge-drawer-panel] [data-conversation-layout] {
+    border-radius: 1.125rem;
+    min-height: 3.5rem;
+  }
+  [data-edge-drawer-panel] [data-conversation-layout]:not(:has([aria-current])) {
+    &:not(:active) {
+      background: var(--color-card);
+    }
+    margin-block: 0.375rem;
+    min-height: 4rem;
+  }
+  [data-edge-drawer-panel] [data-conversation-layout]:active {
+    background-color: var(--color-control-active);
+  }
+}
+@media (max-width: 767px) {
+  /* Radix still manages selection, typeahead and focus. Only action menus
+     leave the anchor. Selects, filters and submenu pickers stay anchored. */
+  [data-radix-popper-content-wrapper]:has(> [data-phone-actions]) {
+    inset: auto 0 max(0px, calc(100dvh - var(--app-height, 100dvh) - var(--app-top, 0px))) !important;
+    transform: none !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  dialog[data-phone-actions] {
+    position: fixed;
+    inset: auto 0 max(0px, calc(100dvh - var(--app-height, 100dvh) - var(--app-top, 0px)));
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    color: inherit;
+    border: 0;
+    background: transparent;
+  }
+  dialog[data-phone-actions]::backdrop {
+    background: rgb(0 0 0 / 44%);
+  }
+  /* Without a title, Chromium can redirect a touch on the handle to
+     the first command. Keep a separate grab area above the commands. */
+  [data-phone-actions] > [data-sheet-grip] {
+    height: 1.75rem;
+  }
+  [data-phone-actions] > [data-sheet-grip]::before {
+    top: 0.75rem;
+  }
+  :is([data-secondary-actions], [role="menu"][data-phone-actions]) {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    max-height: calc(var(--app-height, 100dvh) - var(--fullscreen-inset-top, 0px) - 1rem);
+    padding: 2.25rem 0.875rem
+      calc(0.875rem + max(0px, var(--safe-bottom, 0px) - var(--keyboard-lift, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: none;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--color-card);
+    color: var(--color-foreground);
+    text-align: start;
+  }
+  [role="menu"][data-phone-actions] {
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 44%);
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 1.5rem;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0.75rem;
+  }
+  :is([data-secondary-actions], [data-action-rows]) :is(button, a):not([data-menu-content] *),
+  [data-phone-actions] [role="menuitem"] {
+    width: 100%;
+    height: auto;
+    min-height: 3rem;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.625rem 0.875rem;
+    white-space: normal;
+    text-align: start;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 1rem;
+    background: transparent;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    box-shadow: none;
+  }
+  :is([data-phone-actions], [data-action-rows])
+    :is(button, a, [role="menuitem"]):not([data-menu-content] *)
+    > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+  }
+  [data-phone-actions] [role="separator"] {
+    margin: 0.375rem 0.75rem;
+    height: 1px;
+    background: var(--color-border);
+  }
+  :is([data-phone-actions], [data-action-rows])
+    :is(button, a, [role="menuitem"]):is(:active, :focus-visible, [data-highlighted]):not(
+      [data-disabled]
+    ) {
+    background: var(--color-control-active);
+  }
+  :root:not([data-motion="reduce"]) dialog[data-phone-actions][open] {
+    animation: phone-actions-in var(--duration-panel) var(--ease-out);
+  }
+
+  /* The same card surface continues into the resource's tabs. */
+  main:has([data-detail-heading]) [data-ui-card].bg-card.rounded-xl {
+    border-radius: 1.25rem;
+  }
+  main:has([data-detail-heading]) [data-ui-card].bg-card.border-border {
+    border-color: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+  }
+  /* Keep the same title bar, controls and thumb targets across both form shells. */
+  [data-detail-sheet] {
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--color-card);
+  }
+  [data-detail-sheet]
+    [data-slot="sheet-heading"]:has(
+      > [data-slot="sheet-title"]:first-child + [data-slot="sheet-close"]:last-child
+    ) {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+    padding: 0 0.75rem 0.5rem;
+    text-align: center;
+  }
+  [data-detail-sheet]
+    [data-slot="sheet-heading"]
+    > [data-slot="sheet-title"]:first-child:has(+ [data-slot="sheet-close"]:last-child) {
+    grid-area: 1 / 2;
+  }
+  [data-detail-sheet] [data-slot="sheet-close"] {
+    grid-area: 1 / 3;
+  }
+  [data-detail-sheet] [data-slot="sheet-close"],
+  .console-dialog[data-mobile-presentation="sheet"] > [data-slot="dialog-close"] {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: var(--color-muted);
+    color: var(--color-foreground);
+    opacity: 1;
+  }
+  .console-dialog[data-mobile-presentation="sheet"]
+    [data-slot="dialog-header"]
+    > :is([data-slot="dialog-title"], :has(> [data-slot="dialog-title"])):not(.sr-only) {
+    min-height: 2.75rem;
+    padding-inline: 3rem;
+  }
+  [data-detail-sheet] [data-slot="sheet-title"],
+  .console-dialog [data-slot="dialog-title"] {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+  :is(
+      [data-detail-sheet],
+      .console-dialog,
+      [data-slot="settings-card"],
+      [data-file-editor],
+      main:has([data-detail-heading]) [data-ui-card]
+    )
+    :is(input, textarea, [role="combobox"]).border-field-border:not(.border-0, .bg-transparent) {
+    border-radius: 1rem;
+    min-height: 2.75rem;
+  }
+  :is(
+      [data-detail-sheet],
+      .console-dialog,
+      [data-slot="settings-card"],
+      [data-file-editor],
+      main:has([data-detail-heading]) [data-ui-card]
+    )
+    :is(input, textarea, [role="combobox"]).border-field-border:not(.border-0, .bg-transparent):not(
+      :focus-visible,
+      [aria-invalid="true"]
+    ) {
+    border-color: color-mix(in oklab, var(--color-foreground) 11%, transparent);
+    background-color: var(--color-control);
+  }
+  [data-slot="dialog-footer"] > button[data-variant] {
+    min-height: 2.875rem;
+    border-radius: 999px;
+  }
+}
+@keyframes phone-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem);
   }
 }

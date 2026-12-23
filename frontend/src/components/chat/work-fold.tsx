@@ -18,6 +18,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DisclosureContent } from "@/components/ui/disclosure-content";
 import { formatElapsed } from "@/lib/elapsed";
 import { cn } from "@/lib/utils";
+import { useMainChat } from "./main-chat-context";
 
 /**
  * How long this turn has been working, ticking while it streams and frozen after.
@@ -95,6 +96,7 @@ export function reasoningHeadline(text: string | undefined): string | null {
  */
 export function WorkFold({
   steps,
+  current,
   durationMs,
   stopped = false,
   failed = false,
@@ -106,6 +108,8 @@ export function WorkFold({
 }: {
   /** Tool calls folded away; none means the turn only thought. */
   steps: number;
+  /** Keep the newest update visible while its tools are running. */
+  current?: ReactNode;
   durationMs: number | null;
   /** The run was stopped, which the line says instead of "Worked". */
   stopped?: boolean;
@@ -127,6 +131,7 @@ export function WorkFold({
   // A phone opens the steps in a sheet over the conversation, as a phone's own
   // chat apps do, rather than a short scrolling box inside the transcript.
   const phone = usePhoneLayout();
+  const mainChat = useMainChat();
   const historyId = useId();
   const toggleId = useId();
   const duration = durationMs === null ? null : formatElapsed(durationMs, t);
@@ -216,9 +221,16 @@ export function WorkFold({
           </>
         )}
       </button>
+      {!open && current}
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="bottom" className="bg-background max-h-[85dvh] rounded-t-3xl">
+          <SheetContent
+            side="bottom"
+            className={cn(
+              "bg-background max-h-[85dvh] rounded-t-3xl",
+              mainChat && "chat-agent-steps-sheet",
+            )}
+          >
             <SheetHeader className="relative min-h-16 flex-row items-center border-0 pt-4 pr-4 pl-18">
               <button
                 type="button"

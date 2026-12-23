@@ -1,5 +1,5 @@
 ---
-source_sha: "1a5e944f9b60"
+source_sha: "3a0155554cb7"
 ---
 
 # Permisos { #permissions }
@@ -627,12 +627,11 @@ Admin - `artifacts:edit` con alcance `ALL` - puede confirmar por el propietario,
 como tal. Una concesión para editar la página no basta. Cualquier editor puede retirarlo, ya que
 retirar solo estrecha; además baja a `edit` cada concesión `edit_data` de la página.
 
-**`edit_data` es un nivel de concesión, no un rol.** «Can edit, including data» está por encima
-de `edit` y solo se acepta para páginas (una restricción de la base de datos lo rechaza en
-otros recursos). Es un consentimiento permanente para las republicaciones de esa persona o de
-ese grupo. Solo el propietario, o un Owner o Admin, como ellos mismos, lo concede o lo sube,
-tras confirmar lo que permite. Quien puede editar lo baja. Se lee como nivel de concesión
-(`grant_level`), nunca mediante `resolve_access`, y ningún alcance de rol lo implica.
+**`edit_data`** es una concesión independiente para Apps. El menú ofrece View,
+Comment y Edit. Las concesiones de datos existentes permiten cambiar consultas al
+volver a publicar. La API exige confirmación del propietario, un Owner o un Admin.
+Quien pueda editar puede reducir la concesión. Comprueba `grant_level`. El rol por sí
+solo no otorga ese permiso.
 
 **La propiedad se cambia, nunca se reclama.** El propietario, o un Owner o Admin en cualquier
 página, la entrega a un miembro activo como ellos mismos; una concesión para editar no lo

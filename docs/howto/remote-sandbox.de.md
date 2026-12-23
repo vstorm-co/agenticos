@@ -1,5 +1,5 @@
 ---
-source_sha: "ef29180cf46d"
+source_sha: "cf4618753e99"
 title: "Sandboxes auf einer eigenen Maschine betreiben"
 description: "Verlagern Sie die Codeausführung der Agents auf einen eigenen sandboxd-Host hinter TLS und einer IP-Allowlist und registrieren Sie ihn als docker-Verbindung."
 ---
@@ -128,6 +128,14 @@ Ein Host mit den alten Dateien behält den alten `sandboxd` und die alten
 Umgebungen. Die Verbindungsprüfung meldet dann fehlende Endpunkte, oder seine
 Sessions schlagen fehl. Siehe
 [Dienst und Backend bewegen sich gemeinsam](../sandbox.md#the-service-and-the-backend-move-together).
+
+Aktualisieren Sie diese Maschine vor dem Deployment, und setzen Sie das
+Deployment vor dieser Maschine zurück. Ein Client, der neuer als der Dienst ist,
+kann Endpunkte aufrufen, die der Dienst noch nicht hat, daher geht der Dienst
+zuerst. Der Host-Updater erreicht diese Maschine nicht; er aktualisiert nur den
+eigenen Host des Deployments. Der Wechsel zwischen `sandboxd` 0.3.0 und 0.4.0
+behält aufbewahrte Workspaces und Browser-Profile in beiden Richtungen, sodass
+die Dateien bei jeder Reihenfolge erhalten bleiben.
 
 ## Siehe auch { #see-also }
 

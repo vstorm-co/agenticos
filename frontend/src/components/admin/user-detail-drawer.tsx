@@ -39,7 +39,7 @@ interface UserDetailDrawerProps {
   user: AdminUser | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
+  onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
   onEmailConfirmation: (userId: string, confirmed: boolean) => void;
@@ -125,10 +125,8 @@ export function UserDetailDrawer({
 
   if (!subject) return null;
 
-  // Your own row does not offer Suspend, Demote or Impersonate: suspending or
-  // demoting yourself ends your administration of the deployment (#941), and
-  // impersonating yourself is meaningless. Delete stays visible and is refused
-  // by the API, because "why can I not delete myself" has an answer worth showing.
+  // Keep the self-suspension and impersonation guards. Delete stays visible
+  // so the API can explain why it refuses self-deletion.
   const isSelf = subject.id === currentUserId;
   const copy = async (value: string, message: string) => {
     try {
@@ -166,7 +164,10 @@ export function UserDetailDrawer({
         </SheetHeader>
 
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
-          <TabsList aria-label={t("user")} className="shrink-0 px-4 sm:px-5">
+          <TabsList
+            aria-label={t("user")}
+            className="shrink-0 px-4 max-md:mx-4 max-md:mt-3 max-md:w-auto sm:px-5"
+          >
             <TabsTrigger value="overview">{nav("overview")}</TabsTrigger>
             <TabsTrigger value="actions">{t("accountActions")}</TabsTrigger>
           </TabsList>
@@ -371,7 +372,7 @@ function KV({
   const t = useTranslations("admin");
   return (
     <DetailRow label={label}>
-      <span className={mono ? "font-mono" : undefined}>{value}</span>
+      <span className={mono ? "min-w-0 font-mono" : undefined}>{value}</span>
       {onCopy && (
         <button
           type="button"

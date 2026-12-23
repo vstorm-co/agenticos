@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
+import { Fragment, memo, useMemo } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -90,7 +90,7 @@ export function endsTurn(messages: ChatMessage[], index: number): boolean {
 /** One chronological timeline per adjacent run, without rewriting stored messages.
  * Progress text stays beside its tools, and the last segment supplies the answer.
  */
-export function coalesceActivity(messages: ChatMessage[]): ChatMessage[] {
+export function coalesceActivity(messages: ChatMessage[], join = joinSegments): ChatMessage[] {
   const result: ChatMessage[] = [];
   let start = 0;
   for (const [index, message] of messages.entries()) {
@@ -102,9 +102,7 @@ export function coalesceActivity(messages: ChatMessage[]): ChatMessage[] {
       continuesTurn(messages, index + 1)
     )
       continue;
-    result.push(
-      start === index ? message : joinSegments(messages.slice(start, index + 1), message),
-    );
+    result.push(start === index ? message : join(messages.slice(start, index + 1), message));
     start = index + 1;
   }
   return result;
@@ -151,6 +149,25 @@ function joinSegments(segments: ChatMessage[], last: ChatMessage): ChatMessage {
       ),
     ),
     thinking: thinking.join("\n\n") || undefined,
+  };
+}
+
+// A token replaces the live message. Previously every completed, multi-part
+// turn also got a new object, defeating MessageItem's memoization. Keep one
+// projection per final segment, checking earlier segments for edits too.
+function createTurnJoiner() {
+  const cache = new WeakMap<ChatMessage, { segments: ChatMessage[]; turn: ChatMessage }>();
+  return (segments: ChatMessage[], last: ChatMessage): ChatMessage => {
+    const saved = cache.get(last);
+    if (
+      saved &&
+      saved.segments.length === segments.length &&
+      segments.every((segment, index) => segment === saved.segments[index])
+    )
+      return saved.turn;
+    const turn = joinSegments(segments, last);
+    cache.set(last, { segments, turn });
+    return turn;
   };
 }
 
@@ -211,8 +228,18 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
   });
 }
 
-export function MessageList({
-  messages: sourceMessages,
+export function useChatTurns(messages: ChatMessage[]) {
+  const join = useMemo(() => createTurnJoiner(), []);
+  return useMemo(() => coalesceActivity(messages, join), [messages, join]);
+}
+
+export function MessageList(props: MessageListProps) {
+  const turns = useChatTurns(props.messages);
+  return <TurnList {...props} messages={turns} />;
+}
+
+export const TurnList = memo(function TurnList({
+  messages,
   delegations,
   onRegenerate,
   onFork,
@@ -221,7 +248,6 @@ export function MessageList({
 }: MessageListProps) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
-  const messages = useMemo(() => coalesceActivity(sourceMessages), [sourceMessages]);
   // Agents are resolved here rather than stamped onto the message, so a renamed
   // agent is labelled by its current name and a new picture appears on old
   // turns. The query is the one the agent picker already made, so this costs a
@@ -304,7 +330,7 @@ export function MessageList({
           {index === messages.length - 1 &&
             message.role === "user" &&
             !!message.runStepNames?.length && (
-              <details className="text-muted-foreground max-w-2xl pb-3 text-xs">
+              <details className="chat-agent-reply text-muted-foreground max-w-2xl pb-3 text-xs">
                 <summary className="cursor-pointer">{t("turnRecentSteps")}</summary>
                 <ol className="mt-2 max-h-56 list-decimal space-y-1 overflow-y-auto pl-6">
                   {message.runStepNames.map((name, step) => (
@@ -314,7 +340,7 @@ export function MessageList({
               </details>
             )}
           {failedUnanswered(messages, index) && (
-            <div className="pb-3">
+            <div className="chat-agent-reply pb-3">
               <RunFailedNotice
                 error={message.runError}
                 answered={false}
@@ -331,7 +357,7 @@ export function MessageList({
       ))}
     </div>
   );
-}
+});
 
 /** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
 function DaySeparator({ at, now }: { at: Date; now: Date }) {

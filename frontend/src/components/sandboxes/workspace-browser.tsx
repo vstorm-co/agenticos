@@ -21,7 +21,13 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { ErrorState } from "@/components/states";
 import { FileViewer } from "@/components/files";
 import { DocumentTile } from "@/components/sandboxes/document-tile";
-import { groupByWorkspace, WorkspaceGroups } from "@/components/sandboxes/workspace-groups";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import {
+  FileRow,
+  groupByWorkspace,
+  WorkspaceGroups,
+} from "@/components/sandboxes/workspace-groups";
+import { ListFilters } from "@/components/ui/list-filters";
 import { useAllWorkspaceFiles } from "@/hooks";
 import { ROUTES } from "@/lib/constants";
 import { suffixOf } from "@/lib/file-kinds";
@@ -91,6 +97,7 @@ function FlatFiles() {
   const t = useTranslations("sandboxes");
   const router = useRouter();
   const tc = useTranslations("common");
+  const onPhone = usePhoneLayout();
   const { listing, isLoading, error, refetch } = useAllWorkspaceFiles(true);
   const [opened, setOpened] = useState<FlatFile | null>(null);
   // Newest first: what an agent just made is what this page is opened for.
@@ -134,32 +141,47 @@ function FlatFiles() {
   const download = (file: FlatFile) =>
     void workspaceFileAccess({ kind: "workspace", id: file.workspace_id }, file.path).download();
 
+  const compactFiles = (files: readonly FlatFile[]) => (
+    <ul className="divide-border divide-y">
+      {files.map((file) => (
+        <li key={key(file)}>
+          <FileRow
+            file={file}
+            showWorkspace
+            onOpen={() => setOpened(file)}
+            onDownload={() => download(file)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
   if (isLoading)
     return (
       <div aria-busy="true" className="flex flex-1 flex-col space-y-5">
         <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-9 w-full sm:w-64" />
-          <Skeleton className="h-8 w-36 rounded-lg" />
-          <Skeleton className="h-8 w-36 rounded-lg" />
+          <Skeleton className="h-9 min-w-0 flex-1 sm:w-64 sm:flex-none" />
+          {onPhone ? (
+            <Skeleton className="size-10 rounded-lg" />
+          ) : (
+            <>
+              <Skeleton className="h-8 w-36 rounded-lg" />
+              <Skeleton className="h-8 w-36 rounded-lg" />
+              <Skeleton className="ml-auto h-3 w-16" />
+            </>
+          )}
         </div>
-        <div
-          aria-hidden="true"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          {[0, 1, 2, 3].map((file) => (
-            <div key={file} className="border-border bg-card overflow-hidden rounded-xl border">
-              <Skeleton className="h-32 rounded-none" />
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-                <div className="flex items-center justify-between pt-2">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="size-8 rounded-lg" />
-                </div>
+        <ul aria-hidden="true" className="divide-border divide-y">
+          {[0, 1, 2, 3].map((row) => (
+            <li key={row} className="flex min-w-0 items-center gap-3 p-4 max-md:gap-4 max-md:p-3">
+              <Skeleton className="size-8 shrink-0 rounded-full max-md:size-10" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-56" />
+                <Skeleton className="h-3 w-36 max-md:hidden" />
               </div>
-            </div>
+              <Skeleton className="h-3 w-24 max-md:hidden" />
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     );
   if (error !== null)
@@ -187,68 +209,89 @@ function FlatFiles() {
       </ListCard>
     );
 
+  const controls = (
+    <>
+      <Select value={origin} onValueChange={(value) => setOrigin(value as Origin)}>
+        <SelectTrigger
+          size="sm"
+          className="w-auto min-w-36"
+          aria-label={t("workspaces.whoPutItThere")}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="any">{t("workspaces.fromAnyone")}</SelectItem>
+          <SelectItem value="upload">{t("workspaces.fromMe")}</SelectItem>
+          <SelectItem value="agent">{t("workspaces.fromTheAgent")}</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select value={sort} onValueChange={(value) => setSort(value as FlatSort)}>
+        <SelectTrigger
+          size="sm"
+          icon={ArrowDownWideNarrow}
+          className="w-auto min-w-36"
+          aria-label={t("sortFiles")}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="name">{t("sortByName")}</SelectItem>
+          <SelectItem value="size">{t("sortBySize")}</SelectItem>
+          <SelectItem value="modified">{t("sortByModified")}</SelectItem>
+          <SelectItem value="agent">{t("sortByAgent")}</SelectItem>
+        </SelectContent>
+      </Select>
+    </>
+  );
   return (
-    <div className="flex flex-1 flex-col space-y-5">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-1 flex-col space-y-5 max-md:pb-[calc(5rem+var(--safe-bottom,0px))]">
+      <div data-phone-search className="flex flex-wrap items-center gap-2">
         <SearchInput value={list.query} onChange={list.setQuery} placeholder={t("searchFiles")} />
-        <Select value={origin} onValueChange={(value) => setOrigin(value as Origin)}>
-          <SelectTrigger
-            size="sm"
-            className="w-auto min-w-36"
-            aria-label={t("workspaces.whoPutItThere")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="any">{t("workspaces.fromAnyone")}</SelectItem>
-            <SelectItem value="upload">{t("workspaces.fromMe")}</SelectItem>
-            <SelectItem value="agent">{t("workspaces.fromTheAgent")}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={sort} onValueChange={(value) => setSort(value as FlatSort)}>
-          <SelectTrigger
-            size="sm"
-            icon={ArrowDownWideNarrow}
-            className="w-auto min-w-36"
-            aria-label={t("sortFiles")}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="name">{t("sortByName")}</SelectItem>
-            <SelectItem value="size">{t("sortBySize")}</SelectItem>
-            <SelectItem value="modified">{t("sortByModified")}</SelectItem>
-            <SelectItem value="agent">{t("sortByAgent")}</SelectItem>
-          </SelectContent>
-        </Select>
-        <span className="text-muted-foreground ml-auto text-xs">
-          {t("fileCount", { count: listing.total })}
-        </span>
+        {onPhone ? (
+          <ListFilters compact active={Number(origin !== "any") + Number(sort !== "modified")}>
+            <div className="grid gap-3 [&_button]:w-full">{controls}</div>
+          </ListFilters>
+        ) : (
+          <>
+            {controls}
+            <span className="text-muted-foreground ml-auto text-xs">
+              {t("fileCount", { count: listing.total })}
+            </span>
+          </>
+        )}
       </div>
-      {recent.length > 0 && (
-        <section aria-label={t("workspaces.recent")} className="space-y-2.5">
-          <h2 className="text-muted-foreground text-xs font-medium">{t("workspaces.recent")}</h2>
-          {/* A strip that scrolls sideways on a phone: four cards stacked were the
-              whole first screen before the first conversation. */}
-          <ul className="-mx-1 flex snap-x scrollbar-none gap-3 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {recent.map((file) => (
-              <li key={key(file)} className="w-[78%] shrink-0 snap-start sm:w-auto">
-                <DocumentTile
-                  file={file}
-                  onOpen={() => setOpened(file)}
-                  onDownload={() => download(file)}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {recent.length > 0 &&
+        (onPhone ? (
+          <details className="border-border border-b">
+            <summary className="text-muted-foreground cursor-pointer py-3 text-sm font-medium">
+              {t("workspaces.recent")}
+            </summary>
+            {compactFiles(recent)}
+          </details>
+        ) : (
+          <section aria-label={t("workspaces.recent")} className="space-y-2.5">
+            <h2 className="text-muted-foreground text-xs font-medium">{t("workspaces.recent")}</h2>
+            <ul className="grid grid-cols-2 gap-3 pb-1 lg:grid-cols-4">
+              {recent.map((file) => (
+                <li key={key(file)}>
+                  <DocumentTile
+                    file={file}
+                    onOpen={() => setOpened(file)}
+                    onDownload={() => download(file)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       {/* Nothing left after the origin filter says so, grouped or not: grouping
           an empty list drew no groups and no sentence - a blank results area. */}
       {list.matched === 0 ? (
         <p className="text-muted-foreground py-8 text-center text-sm">{t("noFileMatches")}</p>
       ) : grouped ? (
         <WorkspaceGroups groups={groups} onOpen={setOpened} onDownload={download} />
+      ) : onPhone ? (
+        compactFiles(list.visible)
       ) : (
         /* Four across on a wide screen: a document is recognised by its first
            lines and its name, and a fourth column shows a quarter more of them

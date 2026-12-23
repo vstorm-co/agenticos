@@ -49,7 +49,9 @@ test("phone skill names normalize, persist and preserve the draft on collision",
     const skill = await nowMatching(page.request, "/api/skills", (row) => row.name === name, name);
     ids.push(String(skill.id));
     await page.reload();
-    await expect(page.getByRole("button", { name: new RegExp(name) }).first()).toBeVisible();
+    const saved = page.getByRole("main").getByRole("link", { name, exact: true });
+    await expect(saved, "the reloaded catalog lists the normalized skill name").toBeVisible();
+    await expect(saved).toHaveAttribute("href", `/skills/${skill.id}`);
     await page.getByRole("button", { name: "New skill", exact: true }).click();
     await dialog.getByLabel("Name", { exact: true }).fill(title);
     await dialog

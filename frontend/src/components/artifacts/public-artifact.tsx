@@ -4,7 +4,10 @@ import { useRef, useState } from "react";
 import { Lock, X } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
-import { ArtifactThemeToggle } from "@/components/artifacts/artifact-theme-toggle";
+import {
+  ArtifactThemeToggle,
+  useArtifactTheme,
+} from "@/components/artifacts/artifact-theme-toggle";
 import { ArtifactFrameView } from "@/components/artifacts/artifact-frame";
 import { AgenticosAttribution } from "@/components/shared/agenticos-attribution";
 import { Button, FormField, Input } from "@/components/ui";
@@ -12,11 +15,7 @@ import { useAskingGate } from "@/hooks/use-artifact-actions";
 import { usePublicArtifactUnlock } from "@/hooks/use-artifacts";
 import { usePublicForm, type SentValues } from "@/hooks/use-public-form";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
-import type {
-  ArtifactTheme,
-  OpenPublicArtifact,
-  PublicArtifact as PublicArtifactData,
-} from "@/types/artifact";
+import type { OpenPublicArtifact, PublicArtifact as PublicArtifactData } from "@/types/artifact";
 
 /**
  * What a stranger holding the link sees: the page, its title, and when it was
@@ -39,7 +38,7 @@ export function OpenedArtifact({
 }) {
   const t = useTranslations("artifacts");
   const format = useFormatter();
-  const [theme, setTheme] = useState<ArtifactTheme>("light");
+  const [theme, setTheme] = useArtifactTheme();
   const frame = useRef<HTMLIFrameElement>(null);
   const asking = useAskingGate();
   const { sent, dismiss } = usePublicForm({
@@ -51,7 +50,7 @@ export function OpenedArtifact({
     enabled: !artifact.interactive_url && artifact.view.form_enabled === true,
   });
   return (
-    <main className="bg-background flex h-dvh flex-col gap-3 p-4">
+    <main className="bg-background h-app-view flex flex-col gap-3 p-4 pb-[max(1rem,var(--safe-bottom))]">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-foreground max-w-full min-w-0 text-lg font-medium wrap-anywhere">
           {artifact.title}
@@ -77,6 +76,7 @@ export function OpenedArtifact({
             title={artifact.title}
             referrerPolicy="no-referrer"
             className="h-full min-h-0 w-full rounded-lg border"
+            style={{ colorScheme: theme }}
             src={artifact.interactive_url}
           />
         ) : (
@@ -148,7 +148,7 @@ function PasswordGate({ publicKey }: { publicKey: string }) {
         : null;
 
   return (
-    <main className="bg-background flex min-h-dvh items-center justify-center p-4">
+    <main className="bg-background min-h-app-view flex items-center justify-center p-4">
       <form
         className="w-full max-w-sm space-y-4"
         onSubmit={(event) => {

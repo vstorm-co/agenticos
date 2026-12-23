@@ -68,6 +68,8 @@ export function SidebarMore({
   const groups = hiddenDestinations(hiddenNavigation, can);
   if (groups.length === 0) return null;
   const label = t("more");
+  const sections = groups.filter((group) => group.labelKey !== null);
+  const wide = sections.length > 1 && sections.flatMap((group) => group.items).length > 7;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -79,6 +81,7 @@ export function SidebarMore({
           aria-label={collapsed ? label : undefined}
           className={cn(
             SIDEBAR_NAV_LINK,
+            "data-[state=open]:bg-accent data-[state=open]:text-foreground",
             collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5 text-left",
           )}
         >
@@ -86,29 +89,48 @@ export function SidebarMore({
           {collapsed ? null : <span className="truncate">{label}</span>}
         </button>
       </DropdownMenuTrigger>
-      {/* Beside the sidebar rather than over it, under the headings the full
-          sidebar uses: a long flat list opened upwards covered the very rows it
-          continues and ran out of room before its last entry. */}
+      {/* Flow whole sections down each column, in the same order as keyboard
+          navigation. Keep the height limit on the outer scroller so a short
+          window never pushes links into a third, off-screen column. */}
       <DropdownMenuContent
         side="right"
         align="end"
-        sideOffset={8}
+        sideOffset={16}
         collisionPadding={12}
-        className="grid max-h-[var(--radix-dropdown-menu-content-available-height)] w-[min(30rem,calc(100vw-1.5rem))] scrollbar-thin grid-cols-1 gap-x-2 gap-y-2 overflow-y-auto p-2 sm:grid-cols-2"
+        className={cn("w-64 scrollbar-thin p-2", wide && "md:w-[28rem]")}
       >
-        {groups.map((group) => (
-          <DropdownMenuGroup key={group.labelKey ?? "main"} className="min-w-0">
-            {group.labelKey !== null && <DropdownMenuLabel>{t(group.labelKey)}</DropdownMenuLabel>}
-            {group.items.map((item) => (
-              <DropdownMenuItem key={item.href} asChild className="gap-2.5">
-                <Link href={item.href} onClick={onNavigate}>
-                  <item.icon className="text-muted-foreground size-4" aria-hidden />
-                  <span className="truncate">{t(item.labelKey)}</span>
-                </Link>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        ))}
+        <div
+          className={cn(
+            wide && "md:columns-2 md:gap-4 md:[column-rule:1px_solid_var(--color-border)]",
+          )}
+        >
+          {groups.map((group) => (
+            <DropdownMenuGroup
+              key={group.labelKey ?? "main"}
+              className={cn(
+                "break-inside-avoid-column",
+                group.labelKey === null &&
+                  "border-border [column-span:all] not-only:mb-1 not-only:border-b not-only:pb-2",
+              )}
+            >
+              {group.labelKey !== null && (
+                <DropdownMenuLabel className="pt-2 pb-1">{t(group.labelKey)}</DropdownMenuLabel>
+              )}
+              {group.items.map((item) => (
+                <DropdownMenuItem
+                  key={item.href}
+                  asChild
+                  className="min-h-8 gap-2.5 rounded-lg py-1.5"
+                >
+                  <Link href={item.href} onClick={onNavigate}>
+                    <item.icon className="text-muted-foreground size-4" aria-hidden />
+                    <span className="min-w-0 wrap-anywhere">{t(item.labelKey)}</span>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          ))}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

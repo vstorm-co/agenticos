@@ -221,6 +221,15 @@ class RunFrames:
                     stamps[event.index] = self.stamp(identity)
                     start.update(identity.wire())
                     start.update(stamps[event.index])
+                    # Some providers put the opening JSON in the first part.
+                    # Without it the following deltas cannot form an App preview.
+                    if (
+                        event.part.args
+                        and identity.presentation_kind != "generic"
+                        and (identity.tool_id or event.part.tool_name) == "publish_artifact"
+                        and identity.ui_visibility is None
+                    ):
+                        start["args_delta"] = event.part.args
                 await self.emit("part_start", start)
                 if isinstance(event.part, TextPart) and event.part.content:
                     self.timeline.add_text(event.part.content)

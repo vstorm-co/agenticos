@@ -455,6 +455,7 @@ class _GateCache:
     announcement_visible_by_id: dict[uuid.UUID, bool]
     artifact_visible_by_id: dict[uuid.UUID, bool]
     workflow_visible_by_id: dict[uuid.UUID, bool]
+    app_mentions: set[uuid.UUID] = field(default_factory=set)
     project_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     conversation_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
     table_visible_by_id: dict[uuid.UUID, bool] = field(default_factory=dict)
@@ -1355,6 +1356,7 @@ class NotificationCenterService:
         collection_ids: set[uuid.UUID] = set()
         announcement_ids: set[uuid.UUID] = set()
         artifact_ids: set[uuid.UUID] = set()
+        mentions: dict[tuple[uuid.UUID, uuid.UUID | None], set[uuid.UUID]] = {}
         workflow_ids: set[uuid.UUID] = set()
         project_ids: set[uuid.UUID] = set()
         conversation_ids: set[uuid.UUID] = set()
@@ -1397,6 +1399,17 @@ class NotificationCenterService:
                     workflow_ids.add(
                         uuid.UUID(str((notification.render_context or {}).get("workflow_id")))
                     )
+            if (
+                gate is ContentGate.SHARED_CONVERSATION
+                and context.get("resource_kind") == "app_comment"
+                and notification.organization_id == ctx.organization_id
+            ):
+                with contextlib.suppress(ValueError):
+                    app_id = uuid.UUID(str(context.get("artifact_id")))
+                    version_id = (
+                        uuid.UUID(str(context["version_id"])) if context.get("version_id") else None
+                    )
+                    mentions.setdefault((app_id, version_id), set()).add(notification.id)
             if gate is ContentGate.ARTIFACTS_VIEW:
                 with contextlib.suppress(ValueError):
                     artifact_ids.add(
@@ -1426,14 +1439,34 @@ class NotificationCenterService:
             announcement.id: await self._resolve_announcement_visible(ctx, announcement)
             for announcement in announcements
         }
-        artifact_visible_by_id = {
-            artifact.id: await resolve_access(
-                self.db, ctx, artifact, Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
-            )
+        pages = {
+            artifact.id: artifact
             for artifact in await artifact_repo.get_by_ids(
-                self.db, sorted(artifact_ids), organization_id=ctx.organization_id
+                self.db,
+                sorted(artifact_ids | {app_id for app_id, _ in mentions}),
+                organization_id=ctx.organization_id,
             )
         }
+        artifact_visible_by_id = {
+            key: await resolve_access(
+                self.db, ctx, pages[key], Perm.ARTIFACTS_VIEW, resource_type=ARTIFACT
+            )
+            for key in artifact_ids
+            if key in pages
+        }
+        app_mentions: set[uuid.UUID] = set()
+        if mentions:
+            from app.services.artifact_discussion import ArtifactDiscussion
+
+            discussion = ArtifactDiscussion(self.db)
+            for (app_id, version_id), notice_ids in mentions.items():
+                page = pages.get(app_id)
+                if (
+                    page
+                    and page.archived_at is None
+                    and await discussion.access(ctx, page, version_id) != "hidden"
+                ):
+                    app_mentions.update(notice_ids)
         workflow_visible_by_id = {
             workflow.id: await resolve_access(
                 self.db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
@@ -1490,6 +1523,7 @@ class NotificationCenterService:
             kb_access_by_id=kb_access_by_id,
             announcement_visible_by_id=announcement_visible_by_id,
             artifact_visible_by_id=artifact_visible_by_id,
+            app_mentions=app_mentions,
             workflow_visible_by_id=workflow_visible_by_id,
             project_visible_by_id=project_visible_by_id,
             conversation_visible_by_id=await self._conversation_visibility(ctx, conversation_ids),
@@ -1582,6 +1616,8 @@ class NotificationCenterService:
             # Existing group-share notices retain their catalog policy. A direct
             # conversation share names a private thread and must still reach it, and
             # a comment's mention quotes a record of a table that must still open.
+            if context.get("resource_kind") == "app_comment":
+                return _Gate(visible=notification.id in cache.app_mentions)
             if context.get("resource_kind") == "table_record":
                 try:
                     table_id = uuid.UUID(str(context.get("table_id")))

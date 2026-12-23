@@ -46,7 +46,7 @@ export function DashboardHeader({
     <PageHeader
       // On a phone the action sits beside the greeting rather than on a row of
       // its own under the summary.
-      className="mb-4 max-md:[&_.page-actions]:order-none [&>div>p]:line-clamp-2"
+      className="mb-4 max-md:[&_.page-actions]:order-none max-md:[&_p.line-clamp-1]:line-clamp-2"
       compactTitle={salutation}
       descriptionMode="summary"
       help={t("help")}

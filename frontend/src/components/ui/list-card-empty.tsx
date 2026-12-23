@@ -10,6 +10,8 @@ import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 
 export interface ListCardEmptyAction {
+  /** The empty list offers the same action as the page's floating + button. */
+  repeatsPageCreate?: boolean;
   label: ReactNode;
   onClick: () => void;
 }
@@ -130,6 +132,7 @@ function Frame({
     <div
       data-slot="list-empty"
       data-empty={state}
+      data-empty-create={action?.repeatsPageCreate || undefined}
       role={role}
       className={cn(
         "flex min-h-56 shrink-0 flex-col items-center justify-center px-5 py-8 text-center",

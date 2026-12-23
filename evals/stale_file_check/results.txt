@@ -1,0 +1,31 @@
+# Stale project file check, 2026-12-21
+# Apple M1 Pro, 10 cores, 16 GiB, macOS 26.2, Docker 29.4.3; pgvector/pgvector:pg16, ghcr.io/vstorm-co/sandboxd:0.3.0
+# 5 series x 200 checks after 20 warm-up checks; times in ms per check; load is the 1-minute average at each series' start and end
+#
+# Full run, 09:45-10:20, load at start 3.35
+service-1x4KiB                   p50    90.48  p95   110.52  p95 spread 97.56-136.05 ms  load 6.3-22.2  repeated 5  traced peak 756.6 KiB  max RSS +0.2 MiB
+service-5x4KiB                   p50   126.22  p95   142.30  p95 spread 138.45-152.15 ms  load 3.3-8.4  repeated 5  traced peak 833.2 KiB  max RSS +0.0 MiB
+service-20x4KiB                  p50   310.75  p95   348.09  p95 spread 339.46-358.33 ms  load 2.2-4.1  repeated 0  traced peak 799.6 KiB  max RSS +0.0 MiB
+state-1x4KiB                     p50    13.75  p95    30.11  p95 spread 27.93-32.94 ms  load 4.3-4.5  repeated 1  traced peak 543.7 KiB  max RSS +0.0 MiB  repository p95 16.75 ms
+    statement 1: 0.329 ms, 3 hit / 0 read blocks
+    statement 2: 0.076 ms, 3 hit / 0 read blocks
+state-5x4KiB                     p50    13.49  p95    27.37  p95 spread 24.34-29.34 ms  load 4.3-4.7  repeated 3  traced peak 796.3 KiB  max RSS +0.0 MiB  repository p95 16.37 ms
+    statement 1: 0.562 ms, 4 hit / 0 read blocks
+    statement 2: 0.079 ms, 4 hit / 0 read blocks
+state-20x4KiB                    p50    17.54  p95    22.44  p95 spread 21.50-23.50 ms  load 4.5-4.7  repeated 0  traced peak 3233.5 KiB  max RSS +0.0 MiB  repository p95 18.21 ms
+    statement 1: 2.926 ms, 124 hit / 0 read blocks
+    statement 2: 0.605 ms, 44 hit / 0 read blocks
+service-20x4KiB-changed          p50   325.76  p95   391.85  p95 spread 352.44-418.08 ms  load 4.3-5.4  repeated 5  traced peak 858.1 KiB  max RSS +0.0 MiB
+state-20x4KiB-changed            p50    18.09  p95    23.86  p95 spread 22.75-24.24 ms  load 4.2-4.8  repeated 1  traced peak 3290.8 KiB  max RSS +0.0 MiB  repository p95 22.19 ms
+    statement 1: 3.285 ms, 124 hit / 0 read blocks
+    statement 2: 0.607 ms, 44 hit / 0 read blocks
+service-20x50KiB                 p50   315.76  p95   390.74  p95 spread 350.02-409.06 ms  load 3.6-5.3  repeated 1  traced peak 1681.9 KiB  max RSS +0.0 MiB
+state-20x50KiB                   p50    60.33  p95    77.71  p95 spread 71.53-82.30 ms  load 4.5-5.8  repeated 2  traced peak 5862.7 KiB  max RSS +0.0 MiB  repository p95 65.45 ms
+    statement 1: 25.214 ms, 244 hit / 0 read blocks
+    statement 2: 6.743 ms, 84 hit / 0 read blocks
+#
+# state-1x4KiB-beside-50MiB failed in the full run while writing its 50 MiB file (ENOBUFS from the host's network stack).
+# Repeated alone, 10:20-10:24, load at start 4.69
+state-1x4KiB-beside-50MiB        p50   155.17  p95   178.06  p95 spread 162.28-184.38 ms  load 2.6-4.3  repeated 0  traced peak 453.8 KiB  max RSS +0.0 MiB  repository p95 178.64 ms
+    statement 1: 107.136 ms, 310 hit / 0 read blocks
+    statement 2: 37.808 ms, 106 hit / 0 read blocks

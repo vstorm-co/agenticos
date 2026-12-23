@@ -110,14 +110,22 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
     expect(bounds, `${label} must remain visible on a narrow phone`).not.toBeNull();
     expect(bounds?.width).toBeGreaterThan(200);
   }
-  await filters.getByPlaceholder("Value", { exact: true }).fill("Reviewed");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Escape");
+  const addCondition = filters.getByRole("button", { name: "Add condition", exact: true });
+  await addCondition.click();
+  const values = filters.getByPlaceholder("Value", { exact: true });
+  await expect(values).toHaveCount(2);
+  await expect(values.last()).toBeInViewport({ ratio: 1 });
+  await expect(addCondition).toBeInViewport({ ratio: 1 });
+  await values.first().fill("Reviewed");
+  const done = filters.getByRole("button", { name: "Done", exact: true });
+  await done.click();
+  await expect(filters).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Reviewed value");
   await expect(page.getByRole("main")).not.toContainText("Manual record");
   await page.getByRole("button", { name: "Filter", exact: false }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Clear all", exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filters.getByRole("button", { name: "Clear all", exact: true }).click();
+  await done.click();
+  await expect(filters).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText("Manual record");
   expect((await page.request.post(`/api${tablePath}/archive`)).ok()).toBe(true);
 });

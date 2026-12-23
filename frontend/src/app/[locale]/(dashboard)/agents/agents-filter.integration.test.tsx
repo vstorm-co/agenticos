@@ -273,6 +273,7 @@ describe("the agents gallery filter", () => {
       expect(screen.getAllByRole("button", { name: "New agent" })).toHaveLength(2),
     );
     const create = screen.getAllByRole("button", { name: "New agent" });
+    expect(create.filter((button) => button.hasAttribute("data-phone-create"))).toHaveLength(1);
     await userEvent.click(create[create.length - 1]!);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

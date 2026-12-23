@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { MentionChip } from "./mention-chip";
@@ -30,7 +30,7 @@ import { ASK_ALL_OWNER_LOST_CONFIGURATION } from "@/hooks/use-saved-chat-control
 import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
-import { Bot, CornerUpLeft, Mic, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
+import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
 import { getFileUrl } from "@/lib/file-api";
@@ -42,7 +42,8 @@ import { draftsOf, withDraftText } from "@/lib/drafts";
 import { useDraftCorrectionsStore, withCorrections } from "@/stores/draft-corrections-store";
 import type { DelegateRef } from "@/lib/delegations";
 import type { AskedBefore } from "@/components/datasets/follows-on";
-import { publishedApps, PublishedArtifactResult } from "./tool-results/artifact";
+import { appsOfTurn } from "./chat-apps";
+import { ChatAppCard } from "./tool-results/artifact";
 import { writtenRoutines, RoutineResult } from "./tool-results/routine";
 import { writtenWatches, WatchResult } from "./tool-results/watch";
 
@@ -57,8 +58,9 @@ import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./
 import { ReactionChips } from "./reaction-chips";
 import { useToggleReaction } from "@/hooks/use-message-reactions";
 import { useMessageTouch } from "@/hooks/use-message-touch";
-import { prefersReducedMotion } from "@/lib/motion";
-import { markdownAsText } from "@/lib/markdown-text";
+
+import { withoutLeadingRule } from "@/lib/markdown-text";
+import { MarkdownContent } from "./markdown-content";
 
 interface MessageItemProps {
   delegations?: Delegation[];
@@ -225,12 +227,27 @@ export const MessageItem = memo(function MessageItem({
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
   const hasSources = sources.length > 0 && !message.isStreaming;
-  const apps = !isUser ? publishedApps(toolCallsOf(message)) : [];
+  const appCards = useMemo(
+    () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message)),
+    [isUser, message],
+  );
+  const apps = useMemo(
+    () => appCards.flatMap((app) => (app.published ? [app.published] : [])),
+    [appCards],
+  );
   const routines = !isUser && authUser ? writtenRoutines(toolCallsOf(message)) : [];
   const watches = !isUser && authUser ? writtenWatches(toolCallsOf(message)) : [];
   // What the Copy action takes: the answer and the drafts the turn wrote, as plain text.
+  // A cancelled message's flat content can contain every previous
+  // progress update. Preview, reply and copy the visible fragment.
+  const answer =
+    !isUser && (message.wasStopped || message.runFailed)
+      ? (message.parts?.findLast((part) => part.type === "text")?.content ?? message.content)
+      : message.content;
+  const visibleText =
+    !isUser && toolCallsOf(message).length > 0 ? withoutLeadingRule(answer) : answer;
   const copyText = withDraftText(
-    message.content,
+    visibleText,
     isUser
       ? []
       : withCorrections(draftsOf(toolCallsOf(message)), corrections, message.conversationId ?? ""),
@@ -243,8 +260,8 @@ export const MessageItem = memo(function MessageItem({
   const voice: BubbleVoice =
     teammate || former ? { kind: "person" } : isUser ? { kind: "self" } : { kind: "agent" };
   const react = useToggleReaction(message);
-  const { actions, dialogs, reply } = useMessageActions({
-    message,
+  const { actions, dialogs, reply, copyInline } = useMessageActions({
+    message: visibleText === message.content ? message : { ...message, content: visibleText },
     isUser,
     teammate,
     agent,
@@ -258,12 +275,9 @@ export const MessageItem = memo(function MessageItem({
     onRate: () => setRating(true),
   });
   const reachable = canShowActions && (react !== null || actions.length > 0);
-  // The reader's own messages sit on the right and are pulled the other way.
   const own = isUser && !teammate && !former;
   const touch = useMessageTouch({
     onLongPress: reachable ? () => setSheetOpen(true) : null,
-    onReply: canShowActions ? reply : null,
-    towards: own ? -1 : 1,
   });
   const mine = new Set((message.reactions ?? []).filter((g) => g.mine).map((g) => g.emoji));
   const meta = (
@@ -318,6 +332,8 @@ export const MessageItem = memo(function MessageItem({
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
       data-message-id={message.id}
+      data-live-answer={(!isUser && message.isStreaming) || undefined}
+      data-own-message={own || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
       className={cn(
         // The face and the name on one line over the message, as in the
@@ -343,9 +359,6 @@ export const MessageItem = memo(function MessageItem({
         continuesTurn ? "pt-0" : compact || isGrouped ? "pt-2" : "pt-3",
         endsTurn ? (compact || isGrouped ? "pb-2" : "pb-3") : "pb-0",
         isUser && "items-end",
-        // A long press is the phone's way in, so it must not select the text
-        // or open the system's callout first.
-        reachable && "touch:select-none touch:[-webkit-touch-callout:none]",
       )}
       {...touch.handlers}
     >
@@ -360,32 +373,22 @@ export const MessageItem = memo(function MessageItem({
           own={isUser}
         />
       )}
-      {touch.progress > 0 && (
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute bottom-6 grid size-8 place-items-center rounded-full transition-colors",
-            own ? "right-1" : "left-1",
-            touch.progress >= 1
-              ? "bg-foreground text-background"
-              : "bg-muted text-muted-foreground",
-          )}
-          style={{ opacity: touch.progress, transform: `scale(${0.6 + touch.progress * 0.4})` }}
-        >
-          <CornerUpLeft className={cn("size-4", own && "-scale-x-100")} />
-        </span>
-      )}
       {/* Which agent answered, on the turn it answered: a conversation that
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
       {!continuesTurn && (
-        <div className={cn("flex items-center gap-2", isUser && "flex-row-reverse")}>
+        <div
+          data-message-author
+          className={cn("flex items-center gap-2", isUser && "flex-row-reverse")}
+        >
           {avatar}
           <span
             className={cn(
-              "truncate font-medium",
-              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+              "truncate",
+              compact
+                ? "text-muted-foreground text-xs font-medium"
+                : "text-muted-foreground text-sm font-normal",
             )}
           >
             {teammate
@@ -399,6 +402,18 @@ export const MessageItem = memo(function MessageItem({
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
           </span>
+          {reachable && (
+            <button
+              type="button"
+              className="text-muted-foreground active:bg-accent touch:inline-flex -my-2 hidden size-10 shrink-0 items-center justify-center rounded-full"
+              data-short-answer-menu={(!isUser && latest && !tall) || undefined}
+              aria-label={t("actions.title")}
+              aria-haspopup="dialog"
+              onClick={() => setSheetOpen(true)}
+            >
+              <MoreHorizontal aria-hidden className="size-4" />
+            </button>
+          )}
           {reachable && isUser && (
             <MessageToolbar
               actions={actions}
@@ -420,15 +435,9 @@ export const MessageItem = memo(function MessageItem({
             "overflow-hidden",
             compact ? "space-y-1.5" : "space-y-2",
             isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
-            touch.offset === 0 && "transition-transform duration-200 motion-reduce:transition-none",
+            !isUser && !compact && "chat-agent-reply",
+            "chat-gesture-body",
           )}
-          // With less motion asked for, the message stays put and only the arrow says
-          // how far the pull has gone.
-          style={
-            touch.offset !== 0 && !prefersReducedMotion()
-              ? { transform: `translateX(${touch.offset}px)` }
-              : undefined
-          }
         >
           {isUser && unplaced.length > 0 && (
             <div className="flex flex-wrap justify-end gap-1.5">
@@ -502,7 +511,26 @@ export const MessageItem = memo(function MessageItem({
             <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
           )}
           <AnswerContext
-            value={isUser ? null : { messageId: message.id, sources, cite: onCiteClick }}
+            value={
+              isUser
+                ? null
+                : {
+                    messageId: message.id,
+                    choiceScope:
+                      message.conversationId && !message.isLocalContinuation
+                        ? {
+                            conversationId: message.conversationId,
+                            renderId: message.renderKey ?? message.id,
+                            savedId:
+                              message.persistedId ??
+                              (message.isTemporaryId ? undefined : message.id),
+                          }
+                        : undefined,
+                    sources,
+                    cite: onCiteClick,
+                    publishedApps: apps.length ? apps : undefined,
+                  }
+            }
           >
             <MessageBody
               message={message}
@@ -560,15 +588,15 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
 
-          {!isUser && apps.length > 0 && (
+          {!isUser && appCards.length > 0 && (
             // What the turn made, under what it said: the app is the answer to
             // "build me a dashboard", and it used to be one line inside the folded
             // work above the reply.
             <div className="mt-1 w-full space-y-2">
-              {apps.map((app) => (
-                <PublishedArtifactResult
-                  key={app.artifactId}
-                  data={app}
+              {appCards.map((app) => (
+                <ChatAppCard
+                  key={app.id}
+                  app={app}
                   returnTo={
                     message.conversationId ? `/chat?id=${message.conversationId}` : undefined
                   }
@@ -644,15 +672,18 @@ export const MessageItem = memo(function MessageItem({
           )}
 
           {/* Right under the answer, before it asks whether it helped. */}
-          {tall && (
-            <MessageToolbar
-              actions={actions}
-              reply={reply}
-              react={react}
-              mine={mine}
-              meta={meta}
-              end
-            />
+          {(tall || (reachable && !isUser && latest)) && (
+            <div className={cn(!tall && "md:hidden")} data-answer-end={latest || undefined}>
+              <MessageToolbar
+                actions={actions}
+                reply={reply}
+                react={react}
+                mine={mine}
+                meta={meta}
+                copyInline={copyInline}
+                end
+              />
+            </div>
           )}
 
           {asking && (
@@ -694,12 +725,23 @@ export const MessageItem = memo(function MessageItem({
           onOpenChange={setSheetOpen}
           preview={
             <div
+              inert
               className={cn(
-                "line-clamp-[10] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap shadow-lg",
-                isUser ? personBubble(voice) : "bg-card text-foreground",
+                "line-clamp-5 rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere]",
+                isUser
+                  ? cn(personBubble(voice), "whitespace-pre-wrap")
+                  : "bg-card text-foreground prose-sm",
               )}
             >
-              {isUser ? message.content : markdownAsText(message.content)}
+              {isUser ? (
+                visibleText
+              ) : (
+                <MarkdownContent
+                  inertImages
+                  bareCode
+                  content={withoutLeadingRule(visibleText).slice(0, 1000)}
+                />
+              )}
             </div>
           }
           actions={actions}

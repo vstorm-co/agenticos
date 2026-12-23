@@ -1,6 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronsDown, ChevronsUp, Mic } from "lucide-react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useTranslations } from "next-intl";
 import {
   useCallback,
@@ -123,6 +125,18 @@ export function VoiceCallBar({
 }) {
   const tView = useTranslations("chat.voice.view");
   const { call, pressToTalk, setMuted, end } = session;
+  const labels = useTranslations("chat.answerMedia");
+  const phone = usePhoneLayout();
+  const [minimized, setMinimized] = useState(false);
+  const expandable =
+    pill &&
+    subtle &&
+    phone &&
+    call.phase === "live" &&
+    !call.approval &&
+    !call.questions &&
+    !call.approvalUnavailable;
+  const large = expandable && !minimized;
   const now = useSecondClock(true);
   const { pushToTalk, setPushToTalk } = useVoiceCallStore();
   const glowStyle = useVoiceGlowStore((state) => state.style);
@@ -148,6 +162,16 @@ export function VoiceCallBar({
   const view = viewState(call);
   const visual = waveVisual(view, !call.muted && (!pushToTalk || holding));
   const agentSide = visual === "agent";
+  const callerSide = visual === "user" || visual === "interrupted";
+  const caption = call.captions.at(-1);
+  const phrase =
+    caption &&
+    ((agentSide && caption.role === "assistant") || (callerSide && caption.role === "user"))
+      ? caption.text.trim().split(/\s+/).slice(-8)
+      : [];
+  const amplitude = reduced
+    ? 0
+    : Math.min(1, agentSide ? output : !call.muted && (!pushToTalk || holding) ? input : 0);
   const working = visual === "thinking" || visual === "tool" ? visual : undefined;
   const quiet = visual === "quiet" || visual === "connecting" || visual === "approval";
   const hint = useVoiceCallHint({
@@ -184,6 +208,48 @@ export function VoiceCallBar({
           style={{ "--voice-level": Math.max(input, output).toFixed(3) } as CSSProperties}
         />
       )}
+      <AnimatePresence initial={false}>
+        {large && (
+          <motion.div
+            aria-hidden="true"
+            data-call-speaker={agentSide ? "agent" : callerSide ? "user" : "waiting"}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduced ? 0 : 0.19, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <div className="bg-card/95 mb-2 flex h-[min(29dvh,15rem)] flex-col items-center justify-center gap-5 rounded-3xl px-6 backdrop-blur-md">
+              <div
+                className={cn(
+                  "grid size-16 place-items-center rounded-full transition-[background-color,transform] duration-150 motion-reduce:transition-none",
+                  agentSide ? "bg-violet-400/20" : "bg-emerald-400/15",
+                )}
+                style={{ transform: `scale(${1 + amplitude * 0.23})` }}
+              >
+                <div
+                  className={cn(
+                    "grid size-14 place-items-center rounded-full ring-2 transition-shadow duration-200 motion-reduce:transition-none",
+                    agentSide ? "ring-violet-400/70" : "ring-emerald-400/60",
+                  )}
+                >
+                  {avatar ? <div className="scale-150">{avatar}</div> : <Mic />}
+                </div>
+              </div>
+              <div className="line-clamp-3 max-w-full text-center text-lg leading-6 font-medium break-words">
+                {phrase.length > 0 ? (
+                  <>
+                    <span className="text-muted-foreground">{phrase.slice(0, -3).join(" ")} </span>
+                    <span>{phrase.slice(-3).join(" ")}</span>
+                  </>
+                ) : (
+                  who
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {pill ? (
         <motion.div
           ref={barRef}
@@ -202,8 +268,20 @@ export function VoiceCallBar({
             call.approval !== null && "ring-warning ring-2",
           )}
         >
-          {avatar && (
-            <span className="ring-background/20 shrink-0 rounded-full ring-2">{avatar}</span>
+          {expandable ? (
+            <button
+              type="button"
+              className="hover:bg-muted grid size-11 shrink-0 place-items-center rounded-full"
+              aria-expanded={large}
+              aria-label={labels(large ? "minimize" : "expand")}
+              onClick={() => setMinimized((v) => !v)}
+            >
+              {large ? <ChevronsDown size={20} /> : <ChevronsUp size={20} />}
+            </button>
+          ) : (
+            avatar && (
+              <span className="ring-background/20 shrink-0 rounded-full ring-2">{avatar}</span>
+            )
           )}
           <VoiceCallStatus
             call={call}
@@ -217,7 +295,12 @@ export function VoiceCallBar({
           {!reduced && (
             <span
               className={
-                subtle ? "ml-auto hidden w-20 shrink-0 sm:block" : "w-14 shrink-0 @md:w-20"
+                subtle
+                  ? cn(
+                      "ml-auto w-20 shrink-0",
+                      expandable && minimized ? "w-10 max-[359px]:w-6" : "hidden sm:block",
+                    )
+                  : "w-14 shrink-0 @md:w-20"
               }
             >
               <VoiceWaveform visual={visual} levels={{ input, output }} compact />

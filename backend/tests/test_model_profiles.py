@@ -350,6 +350,7 @@ class TestProviderCatalog:
             ("atlara", "https://api.atlara.ai/v1/"),
             ("straitly", "https://api.straitly.ai/v1/"),
             ("bf16", "https://api.bf16.ai/v1/"),
+            ("worldrouter", "https://inference-api.worldrouter.ai/v1/"),
             ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
@@ -363,10 +364,19 @@ class TestProviderCatalog:
         from app.services.model_catalog import CUSTOM_LISTINGS, LISTINGS
 
         monkeypatch.setenv("OPENAI_API_KEY", "unrelated-openai-key")
+        needs_profile_rates = provider in {
+            "martllm",
+            "requesty",
+            "atlara",
+            "straitly",
+            "bf16",
+            "cheaper_inference",
+            "worldrouter",
+        }
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
+        if needs_profile_rates:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -380,7 +390,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
+        if needs_profile_rates:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -391,6 +401,13 @@ class TestProviderCatalog:
             BadRequestError, match=re.escape(f"{PROVIDERS[provider].name} requires a vault")
         ):
             build_model(ResolvedCredential(provider=provider, secret=NoSecret()), "m")
+
+    def test_worldrouter_preserves_the_catalog_routing_suffix_for_inference(self) -> None:
+        credential = ResolvedCredential(
+            provider="worldrouter", secret=ApiKeySecret(api_key="test-key")
+        )
+        model_id = "sonnet-4-6:value-lite"
+        assert build_model(credential, model_id).model_name == model_id
 
     def test_plan_usage_is_never_priced_as_metered_api_tokens(self) -> None:
         from pydantic_ai.usage import RequestUsage

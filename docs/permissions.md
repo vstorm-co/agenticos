@@ -578,12 +578,11 @@ at scope `ALL` - may confirm for the owner, audited as such. A grant to edit
 the page is not enough. Any editor may withdraw it, since withdrawing only narrows; it also lowers
 every `edit_data` grant on the page to `edit`.
 
-**`edit_data` is a grant level, not a role.** "Can edit, including data" sits above `edit`
-and is accepted for pages only (a database constraint refuses it elsewhere). It is a
-standing consent to that person's, or that group's, republishes. Only the owner, or an
-Owner or Admin, as themselves, grants or raises it, after confirming what it allows.
-Anyone who can edit lowers it. It is read as a grant level (`grant_level`), never
-through `resolve_access`, and no role scope implies it.
+**`edit_data`** is a separate grant for Apps. The sharing menu offers View, Comment
+and Edit. Existing data grants continue to authorize changes to queries on
+republication. The API requires confirmation by the owner, an Owner or an Admin.
+Anyone with edit access can lower the grant. Check `grant_level` for this permission.
+A role alone never provides it.
 
 **Ownership is changed, never claimed.** The owner, or an Owner or Admin for any
 page, hands it to an active member as themselves; a grant to edit does not allow it.
