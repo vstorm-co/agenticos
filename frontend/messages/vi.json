@@ -4342,6 +4342,15 @@
         "newSkills": "{count, plural, =1 {Đề xuất 1 skill mới} other {Đề xuất # skill mới}}",
         "skills": "{count, plural, =1 {1 thay đổi skill} other {# thay đổi skill}} cần xem xét"
       },
+      "github-skills": {
+        "title": "Skill từ GitHub",
+        "description": "Các skill theo GitHub đang chờ ai đó: một bản cập nhật cần xem xét, một lần kiểm tra thất bại hoặc tự động xuất bản đã tạm dừng.",
+        "empty": {
+          "title": "Không có gì cần chú ý",
+          "description": "Bản cập nhật cần xem xét, lần kiểm tra thất bại và tự động xuất bản đã tạm dừng được liệt kê ở đây."
+        },
+        "more": "Và {count} mục nữa, được đánh dấu trên trang Skill."
+      },
       "improvements-waiting": {
         "title": "Cải tiến đang chờ bạn",
         "description": "Các phiên cải tiến, kiểm tra skill và thay đổi skill được đề xuất đang chờ bước tiếp theo hoặc quyết định của bạn.",

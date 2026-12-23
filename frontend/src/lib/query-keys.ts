@@ -655,6 +655,7 @@ export const qk = {
       ["skills", skillId, "version", versionId] as const,
     forks: (skillId: string) => ["skills", skillId, "forks"] as const,
     github: (skillId: string) => ["skills", skillId, "github"] as const,
+    githubAttention: () => ["skills", "github-attention"] as const,
     githubFile: (skillId: string, commitSha: string, name: string) =>
       ["skills", skillId, "github", commitSha, name] as const,
     agents: (skillId: string) => ["skills", skillId, "agents"] as const,

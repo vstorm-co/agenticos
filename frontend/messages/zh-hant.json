@@ -4204,6 +4204,15 @@
         "newSkills": "{count, plural, =1 {建議了 1 個新 skill} other {建議了 # 個新 skill}}",
         "skills": "{count, plural, =1 {1 項 skill 更改} other {# 項 skill 更改}}待稽核"
       },
+      "github-skills": {
+        "title": "來自 GitHub 的 skill",
+        "description": "跟隨 GitHub 且需要有人處理的 skill：有更新待審核、檢查失敗或自動發布已暫停。",
+        "empty": {
+          "title": "沒有需要關注的內容",
+          "description": "待審核的更新、失敗的檢查和已暫停的自動發布會列在這裡。"
+        },
+        "more": "另有 {count} 個，已在 skill 頁面上標出。"
+      },
       "improvements-waiting": {
         "title": "等你處理的改進",
         "description": "等待你進行下一步或做出決定的改進會話、skill 檢查和建議的 skill 更改。",

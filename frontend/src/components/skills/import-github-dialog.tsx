@@ -250,13 +250,13 @@ function FoundSkill({
         </div>
         <NativeDisclosure className="text-muted-foreground text-xs">
           <summary className="cursor-pointer">
-            <span className="font-mono">{skill.path || t("root")}</span> ·{" "}
+            <span className="font-mono whitespace-pre-wrap">{skill.path || t("root")}</span> ·{" "}
             {t("files", { count: skill.files.length, size: formatSize(size) })}
           </summary>
           <ul className="mt-1 max-h-52 space-y-0.5 overflow-auto">
             {skill.files.map((file) => (
               <li key={file.name} className="flex justify-between gap-3">
-                <span className="min-w-0 font-mono break-all">{file.name}</span>
+                <span className="min-w-0 font-mono break-all whitespace-pre-wrap">{file.name}</span>
                 <span className="shrink-0">{formatSize(file.size_bytes)}</span>
               </li>
             ))}

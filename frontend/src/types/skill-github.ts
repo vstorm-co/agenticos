@@ -24,6 +24,13 @@ export interface SkillGitHubStatus {
   auto_publish_paused: boolean;
 }
 
+/** The followed skills somebody has something to do about, by name. */
+export interface GitHubAttention {
+  items: { id: string; name: string; github: SkillGitHubStatus }[];
+  /** How many there are; `items` may be the first of them. */
+  total: number;
+}
+
 /** One folder with a `SKILL.md`, as it would be imported. */
 export interface GitHubSkillPreview {
   /** Empty for the repository's root. */

@@ -10061,6 +10061,15 @@
           "map_tiles": "Sokak haritası altlığı"
         }
       },
+      "github-skills": {
+        "title": "GitHub'dan skill'ler",
+        "description": "GitHub'ı izleyen ve birini bekleyen skill'ler: incelenecek bir güncelleme, başarısız bir denetim ya da duraklatılmış otomatik yayımlama.",
+        "empty": {
+          "title": "Dikkat gerektiren bir şey yok",
+          "description": "İncelenecek güncellemeler, başarısız denetimler ve duraklatılmış otomatik yayımlamalar burada listelenir."
+        },
+        "more": "Ve Skill'ler sayfasında işaretlenmiş {count} tane daha."
+      },
       "knowledge-freshness": {
         "empty": {
           "description": "Drive veya S3’ten eşitlenen koleksiyonların güncelliği burada gösterilir.",

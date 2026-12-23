@@ -179,9 +179,7 @@ def _summary(
     )
 
 
-def _github_status(source: SkillGitHubSource | None) -> SkillGitHubStatus | None:
-    if source is None:
-        return None
+def github_status(source: SkillGitHubSource) -> SkillGitHubStatus:
     return SkillGitHubStatus(
         repository=source.repository,
         update_available=source.candidate_sha is not None,
@@ -707,6 +705,7 @@ class SkillService:
             self.db, organization_id=ctx.organization_id, skill_ids=ids
         )
         linked = await skill_github_repo.get_many(self.db, ids, organization_id=ctx.organization_id)
+        github = {skill_id: github_status(source) for skill_id, source in linked.items()}
         bundled_names = _bundled_names()
         architect_names = skill_library.architect_names()
         return [
@@ -721,7 +720,7 @@ class SkillService:
                     "shared_groups": groups[skill.id],
                     "can_edit": skill.id in editable,
                     "forks": forks[skill.id],
-                    "github": _github_status(linked.get(skill.id)),
+                    "github": github.get(skill.id),
                 }
             )
             for skill in skills
@@ -2006,17 +2005,14 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=[skill.id]
         )
+        source = await skill_github_repo.get(self.db, skill.id, organization_id=ctx.organization_id)
         return SkillRead.model_validate(skill).model_copy(
             update={
                 "can_edit": await resolve_access(
                     self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
                 ),
                 "forks": forks[skill.id],
-                "github": _github_status(
-                    await skill_github_repo.get(
-                        self.db, skill.id, organization_id=ctx.organization_id
-                    )
-                ),
+                "github": None if source is None else github_status(source),
             }
         )
 

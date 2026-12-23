@@ -1,5 +1,5 @@
 ---
-source_sha: "7d28b5e97c01"
+source_sha: "7c2c5b682762"
 ---
 
 # Skills { #skills }
@@ -110,6 +110,11 @@ Commit. Ändert ein neuerer Commit den Skill, während du liest, wird die Freiga
 abgelehnt und das neuere Update gezeigt. Agents auf main bekommen die Version sofort;
 festgesetzte Agents und Forks behalten ihre.
 
+**Skills von GitHub** ist eine Dashboard-Karte mit allen für dich sichtbaren Skills, bei
+denen ein Update zu prüfen, eine Prüfung fehlgeschlagen oder die automatische
+Veröffentlichung pausiert ist, jeweils mit einem Link. Füge sie dem Dashboard der
+Organisation über **Anpassen** und dann **Widget hinzufügen** hinzu.
+
 Jede so entstandene Version hält Repository, Branch, Ordner und vollständigen Commit
 fest, und **History** verlinkt darauf. Der Eintrag bleibt, nachdem der Skill getrennt
 wurde.
@@ -151,6 +156,7 @@ die Agents, die ihn verwenden, bleiben.
 |---|---|
 | `POST /api/v1/skills/github/preview` | Listet die Skills eines Repositorys; erstellt nichts |
 | `POST /api/v1/skills/github/import` | Importiert die gewählten Ordner (`paths`) beim gezeigten `commit_sha`, alle oder keinen |
+| `GET /api/v1/skills/github/attention` | Die für dich sichtbaren Skills, bei denen ein Update zu prüfen, eine Prüfung fehlgeschlagen oder die automatische Veröffentlichung pausiert ist, ohne ihren Text |
 | `GET /api/v1/skills/{id}/github` | Wem der Skill folgt, wie die letzte Prüfung lief und welches Update wartet |
 | `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Eine Datei dieses Updates neben der veröffentlichten |
 | `POST /api/v1/skills/{id}/github/check` | Liest GitHub jetzt |

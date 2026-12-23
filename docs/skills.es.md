@@ -1,5 +1,5 @@
 ---
-source_sha: "7d28b5e97c01"
+source_sha: "7c2c5b682762"
 ---
 
 # Skills { #skills }
@@ -111,6 +111,11 @@ más nuevo cambia el skill mientras lees, la aprobación se rechaza y se muestra
 actualización más nueva. Los agents en main reciben la versión al momento; los agents
 fijados y los forks conservan la suya.
 
+**Skills from GitHub** es una tarjeta del dashboard que lista todos los skills que puedes
+ver con una actualización por revisar, una comprobación fallida o la publicación
+automática en pausa, con un enlace a cada uno. Añádela al dashboard de la organización con
+**Customize** y después **Add a widget**.
+
 Cada versión hecha así guarda el repositorio, la rama, la carpeta y el commit completo, y
 **History** enlaza a él. El registro se conserva tras desvincular el skill.
 
@@ -150,6 +155,7 @@ agents que lo usan se quedan.
 |---|---|
 | `POST /api/v1/skills/github/preview` | Lista los skills de un repositorio; no crea nada |
 | `POST /api/v1/skills/github/import` | Importa las carpetas elegidas (`paths`) en el `commit_sha` mostrado, todas o ninguna |
+| `GET /api/v1/skills/github/attention` | Los skills que puedes ver con una actualización por revisar, una comprobación fallida o la publicación automática en pausa, sin su texto |
 | `GET /api/v1/skills/{id}/github` | Qué sigue el skill, cómo fue la última comprobación y la actualización que espera |
 | `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Un archivo de esa actualización junto al publicado |
 | `POST /api/v1/skills/{id}/github/check` | Lee GitHub ahora |

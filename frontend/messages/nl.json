@@ -4381,6 +4381,15 @@
         "newSkills": "{count, plural, =1 {1 nieuwe skill voorgesteld} other {# nieuwe skills voorgesteld}}",
         "skills": "{count, plural, =1 {1 skillwijziging} other {# skillwijzigingen}} te reviewen"
       },
+      "github-skills": {
+        "title": "Skills van GitHub",
+        "description": "Skills die GitHub volgen en op iemand wachten: een update te beoordelen, een mislukte controle of gepauzeerd automatisch publiceren.",
+        "empty": {
+          "title": "Niets vraagt aandacht",
+          "description": "Updates te beoordelen, mislukte controles en gepauzeerd automatisch publiceren staan hier."
+        },
+        "more": "En nog {count}, gemarkeerd op de pagina Skills."
+      },
       "improvements-waiting": {
         "title": "Verbeteringen die op je wachten",
         "description": "Verbetersessies, skillcontroles en voorgestelde skillwijzigingen die wachten op je volgende stap of beslissing.",

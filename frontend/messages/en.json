@@ -4388,6 +4388,15 @@
         "newSkills": "{count, plural, =1 {1 new skill proposed} other {# new skills proposed}}",
         "skills": "{count, plural, =1 {1 skill change} other {# skill changes}} to review"
       },
+      "github-skills": {
+        "title": "Skills from GitHub",
+        "description": "Skills that follow GitHub and wait for somebody: an update to review, a failed check or paused automatic publishing.",
+        "empty": {
+          "title": "Nothing needs attention",
+          "description": "An update to review, a failed check and paused automatic publishing are listed here."
+        },
+        "more": "And {count} more, marked on the Skills page."
+      },
       "improvements-waiting": {
         "title": "Improvements waiting for you",
         "description": "Improvement sessions, skill checks and proposed skill changes waiting for your next step or decision.",

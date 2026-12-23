@@ -7,6 +7,7 @@ not, that approving is approving one commit, and that a failure leaves the skill
 was.
 """
 
+import re
 import uuid
 from collections.abc import AsyncGenerator, AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -18,7 +19,7 @@ from unittest.mock import MagicMock
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +33,7 @@ from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.db.models.skill import Skill
-from app.db.models.skill_github import SkillGitHubSource
+from app.db.models.skill_github import SkillCandidate, SkillGitHubSource
 from app.db.models.skill_improvement import SkillImprovementPurpose
 from app.db.models.skill_proposal import SkillProposal
 from app.db.models.skill_version import SkillVersion
@@ -40,6 +41,7 @@ from app.db.models.user import User
 from app.main import app
 from app.repositories import skill_repo
 from app.schemas.authoring import AuthoringStart
+from app.schemas.skill_github import GitHubFileChange
 from app.schemas.skill_improvement import SkillImprovementTarget
 from app.services import skill_github, skill_library
 from app.services.authoring import AuthoringService
@@ -1080,6 +1082,7 @@ class TestPublishingByItself:
             {"review/new.txt": "\ufeff#!/usr/bin/env python3\nprint()\n"},
             {"review/notes.md": (EXECUTABLE, b"echo hi\n")},
             {"review/SKILL.md": (EXECUTABLE, skill_md("review", body="Better.").encode())},
+            {"review/no\u202etes.md": "harmless\n"},
         ],
         ids=[
             "script-changed",
@@ -1096,6 +1099,7 @@ class TestPublishingByItself:
             "script-behind-a-byte-order-mark",
             "executable-in-git",
             "instructions-executable-in-git",
+            "hidden-characters-in-a-name",
         ],
     )
     async def test_one_risky_file_makes_the_whole_update_wait(
@@ -1247,6 +1251,146 @@ class TestPublishingByItself:
         # Turned on again by somebody who may, the update that waited goes at the next look.
         await console.auto(skill, True)
         assert (await console.check(skill))["published_commit_sha"] == second
+
+
+TEXT = {"review/SKILL.md": skill_md("review"), "review/notes.md": "harmless\n"}
+
+
+class TestPathsAreKeptAsGitHasThem:
+    """A space belongs to a git path: ` notes.md` and `notes.md` are two files."""
+
+    async def test_from_the_preview_to_the_published_version(
+        self, console: Console, repo: Repository
+    ) -> None:
+        other = {"review/SKILL.md": skill_md("other")}
+        kept = {"review /SKILL.md": skill_md("review"), "review /notes.md": "harmless\n"}
+        first = repo.push(
+            {
+                **other,
+                **kept,
+                "review / notes.md": "spaced\n",
+                "review /notes.md ": "after\n",
+            }
+        )
+
+        found = await console.preview()
+
+        files = {
+            skill["path"]: {file["name"] for file in skill["files"]} for skill in found["skills"]
+        }
+        assert files == {
+            "review": {"SKILL.md"},
+            "review ": {"SKILL.md", " notes.md", "notes.md", "notes.md "},
+        }
+        skill = await console.linked(first, "review ")
+        read = await console.ask("GET", f"/{skill}")
+        assert read["name"] == "review"
+        assert {file["name"] for file in read["resources"]} == {
+            " notes.md",
+            "notes.md",
+            "notes.md ",
+        }
+
+        second = repo.push(
+            {**other, **kept, "review / notes.md": "better\n", "review /notes.md": "too\n"}
+        )
+        read = await console.check(skill)
+
+        assert (read["path"], read["problem"]) == ("review ", None)
+        assert [(file["name"], file["change"]) for file in read["update"]["files"]] == [
+            (" notes.md", "changed"),
+            ("notes.md", "changed"),
+            ("notes.md ", "removed"),
+        ]
+        for name, before, after in (
+            (" notes.md", "spaced\n", "better\n"),
+            ("notes.md", "harmless\n", "too\n"),
+            ("notes.md ", "after\n", None),
+        ):
+            asked = {"name": name, "commit_sha": second}
+            assert await console.ask("GET", f"/{skill}/github/update/file", params=asked) == {
+                "name": name,
+                "comparable": True,
+                "before": before,
+                "after": after,
+            }
+        await console.publish(skill, second)
+        newest = (await console.ask("GET", f"/{skill}/versions"))["items"][0]
+        assert newest["origin"]["path"] == "review "
+        version = await console.ask("GET", f"/{skill}/versions/{newest['id']}")
+        assert {file["name"] for file in version["resources"]} == {" notes.md", "notes.md"}
+
+    @pytest.mark.parametrize(
+        "body",
+        [PNG, "#!/bin/sh\necho hi\n", (EXECUTABLE, b"echo hi\n"), "turned \u202e around\n"],
+        ids=["binary", "script", "executable", "hidden-characters"],
+    )
+    @pytest.mark.parametrize("name", [" notes.md", " SKILL.md", "\u3000notes.txt", "notes.md "])
+    async def test_what_a_spaced_name_holds_is_read_by_a_person(
+        self,
+        console: Console,
+        db: AsyncSession,
+        repo: Repository,
+        name: str,
+        body: str | bytes | Entry,
+    ) -> None:
+        skill = await console.linked(repo.push(TEXT), "review")
+        await console.auto(skill, True)
+        sha = repo.push({**TEXT, f"review/{name}": body})
+
+        await skill_github_tasks.check_github_skills(
+            CheckGitHubSkills(repository=REPO, branch="main")
+        )
+
+        update = (await console.ask("GET", f"/{skill}/github"))["update"]
+        assert (update["commit_sha"], update["text_only"]) == (sha, False)
+        assert [file["name"] for file in update["files"]] == [name]
+        assert len(await _versions(db, skill)) == 1
+
+    @pytest.mark.parametrize("body", [PNG, "#!/bin/sh\necho hi\n"], ids=["binary", "script"])
+    @pytest.mark.parametrize("after", [None, "plain text\n"], ids=["removed", "replaced"])
+    async def test_so_is_what_it_held(
+        self,
+        console: Console,
+        db: AsyncSession,
+        repo: Repository,
+        body: str | bytes,
+        after: str | None,
+    ) -> None:
+        name = "review/ notes.md"
+        skill = await console.linked(repo.push({**TEXT, name: body}), "review")
+        await console.auto(skill, True)
+        repo.push(TEXT if after is None else {**TEXT, name: after})
+
+        read = await console.check(skill)
+
+        assert read["update"]["text_only"] is False
+        assert len(await _versions(db, skill)) == 1
+
+    async def test_a_text_by_such_a_name_goes_live_as_itself(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        skill = await console.linked(repo.push(TEXT), "review")
+        await console.auto(skill, True)
+        sha = repo.push({**TEXT, "review/ notes.md": "new\n"})
+
+        read = await console.check(skill)
+
+        assert (read["update"], read["published_commit_sha"]) == (None, sha)
+        _, version = await _versions(db, skill)
+        assert set(version.resources) == {" notes.md", "notes.md"}
+
+    def test_a_change_found_on_neither_side_is_no_text(self) -> None:
+        nothing = SkillCandidate(
+            description="", content="", manifest_metadata={}, files=[], executable=[]
+        )
+        change = GitHubFileChange(
+            name="gone.md", change="added", size_bytes=1, previous_size_bytes=None
+        )
+
+        assert not skill_github._text_only(
+            Skill(resources=[]), SkillVersion(resources={}), nothing, [change]
+        )
 
 
 class TestTheDailyCheck:
@@ -1411,6 +1555,122 @@ class TestWhenACheckFails:
         read = await console.check(skill)
         assert (read["problem"], read["update"]["commit_sha"]) == (None, second)
         await console.publish(skill, second)
+
+
+class TestWhatNeedsAPerson:
+    """What the dashboard asks: every followed skill somebody has something to do about."""
+
+    async def _waiting(self, console: Console, repo: Repository) -> dict[str, str]:
+        """One skill in each state, and one more that is as its folder is."""
+        names = ("gone", "paused", "quiet", "updated")
+        files = {f"{name}/SKILL.md": skill_md(name) for name in names}
+        linked = await console.link(repo.push(files), *names)
+        skills = {skill["name"]: skill["id"] for skill in linked["skills"]}
+        paused = SkillGitHubSource.skill_id == uuid.UUID(skills["paused"])
+        await console.db.execute(
+            update(SkillGitHubSource).where(paused).values(auto_publish="paused")
+        )
+        del files["gone/SKILL.md"]
+        repo.push({**files, "updated/SKILL.md": skill_md("updated", body="Better.")})
+        await skill_github_tasks.check_github_skills(
+            CheckGitHubSkills(repository=REPO, branch="main")
+        )
+        return skills
+
+    async def test_each_reason_is_listed_and_nothing_else(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        assert await console.ask("GET", "/github/attention") == {"items": [], "total": 0}
+        skills = await self._waiting(console, repo)
+        await SkillService(db).create(
+            console.ctx, name="plain", description="Plain.", content="Plain."
+        )
+
+        listed = await console.ask("GET", "/github/attention")
+
+        quiet = {
+            "repository": REPO,
+            "update_available": False,
+            "problem": None,
+            "auto_publish_paused": False,
+        }
+        assert listed == {
+            "items": [
+                {"id": skills[name], "name": name, "github": {**quiet, **state}}
+                for name, state in (
+                    ("gone", {"problem": "skill_missing"}),
+                    ("paused", {"auto_publish_paused": True}),
+                    ("updated", {"update_available": True}),
+                )
+            ],
+            "total": 3,
+        }
+
+    async def test_the_rest_is_counted(
+        self, console: Console, repo: Repository, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(skill_github, "_ATTENTION_LISTED", 1)
+        await self._waiting(console, repo)
+
+        listed = await console.ask("GET", "/github/attention")
+
+        assert ([item["name"] for item in listed["items"]], listed["total"]) == (["gone"], 3)
+
+    async def test_only_what_the_reader_may_see_is_listed_and_counted(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        owner = console.ctx
+        skills = await self._waiting(console, repo)
+        member = await _member(db, owner, OrgRoleName.MEMBER)
+
+        console.ctx = member
+        assert await console.ask("GET", "/github/attention") == {"items": [], "total": 0}
+        await _share(db, skills["gone"])
+        db.add(
+            ResourceGrant(
+                organization_id=owner.organization_id,
+                subject_user_id=member.user_id,
+                resource_type="skill",
+                resource_id=uuid.UUID(skills["updated"]),
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
+        listed = await console.ask("GET", "/github/attention")
+        assert ([item["name"] for item in listed["items"]], listed["total"]) == (
+            ["gone", "updated"],
+            2,
+        )
+
+        console.ctx = await _owner(db)
+        assert await console.ask("GET", "/github/attention") == {"items": [], "total": 0}
+
+    async def test_no_text_is_read_and_more_skills_take_no_more_queries(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        async def asked() -> list[str]:
+            statements: list[str] = []
+
+            def record(*args: Any) -> None:
+                statements.append(args[2])
+
+            engine = db.sync_session.get_bind()
+            event.listen(engine, "before_cursor_execute", record)
+            try:
+                await console.ask("GET", "/github/attention")
+            finally:
+                event.remove(engine, "before_cursor_execute", record)
+            return statements
+
+        none = await asked()
+        await self._waiting(console, repo)
+        some = await asked()
+
+        assert len(some) == len(none)
+        read = " ".join(some)
+        assert "skill_github_sources" in read
+        assert "skills.content" not in read and "skill_resources" not in read
+        assert re.search(r"\bcandidate\b", read) is None
 
 
 def test_a_link_names_what_it_follows() -> None:

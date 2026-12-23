@@ -1,5 +1,5 @@
 ---
-source_sha: "7d28b5e97c01"
+source_sha: "7c2c5b682762"
 ---
 
 # Skille { #skills }
@@ -109,6 +109,11 @@ najnowszą wersją main, dokładnie dla przeczytanego commita. Gdy w trakcie czy
 nowszy commit zmieni skill, zatwierdzenie jest odrzucane i widać nowszą aktualizację.
 Agenci na main dostają wersję od razu; przypięci agenci i forki zachowują swoją.
 
+**Skille z GitHuba** to karta na dashboardzie z listą wszystkich widocznych dla ciebie
+skilli, które mają aktualizację do przejrzenia, nieudane sprawdzenie albo wstrzymaną
+automatyczną publikację, z linkiem do każdego. Dodaj ją do dashboardu organizacji przez
+**Dostosuj**, a potem **Dodaj widget**.
+
 Każda taka wersja zapisuje repozytorium, gałąź, folder i pełny commit, a **History**
 do niego linkuje. Zapis zostaje po odłączeniu skilla.
 
@@ -148,6 +153,7 @@ agenci pozostają.
 |---|---|
 | `POST /api/v1/skills/github/preview` | Wypisuje skille repozytorium; niczego nie tworzy |
 | `POST /api/v1/skills/github/import` | Importuje wybrane foldery (`paths`) z pokazanego `commit_sha`, wszystkie albo żaden |
+| `GET /api/v1/skills/github/attention` | Widoczne dla ciebie skille z aktualizacją do przejrzenia, nieudanym sprawdzeniem albo wstrzymaną automatyczną publikacją, bez ich tekstu |
 | `GET /api/v1/skills/{id}/github` | Za czym skill podąża, jak poszło ostatnie sprawdzenie i jaka aktualizacja czeka |
 | `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | Jeden plik tej aktualizacji obok opublikowanego |
 | `POST /api/v1/skills/{id}/github/check` | Czyta GitHuba teraz |

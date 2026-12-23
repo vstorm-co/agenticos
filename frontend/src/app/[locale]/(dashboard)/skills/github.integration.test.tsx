@@ -114,6 +114,8 @@ const DIFFS: Record<string, Partial<GitHubFileDiff>> = {
   "old/logo.png": { comparable: false },
   "empty.md": { after: "" },
   "old.md": { before: "Old rules" },
+  " notes.md": { before: "", after: "spaced" },
+  "notes.md": { before: "", after: "plain" },
 };
 
 /** What the server holds; each test sets it up and the page changes it. */
@@ -329,6 +331,22 @@ describe("importing from GitHub", () => {
     });
   });
 
+  it("tells two folders apart by a space, and imports the one that was chosen", async () => {
+    const [, review] = FOUND.skills;
+    const spaced = { ...review!, path: "review ", name: "other", files: [] };
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ ...FOUND, skills: [review, spaced] });
+    const dialog = await openImport();
+    await find(dialog);
+    await userEvent.click(await within(dialog).findByRole("checkbox", { name: "other" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Import 1 skill" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(apiClient.post).toHaveBeenLastCalledWith(
+      "/skills/github/import",
+      expect.objectContaining({ paths: ["review "] }),
+    );
+  });
+
   it("opens the skill when it was one", async () => {
     const dialog = await openImport();
     await find(dialog);
@@ -524,6 +542,30 @@ describe("a skill that follows GitHub", () => {
     expect(apiClient.post).toHaveBeenCalledWith("/skills/s1/github/publish", {
       commit_sha: WAITING,
     });
+  });
+
+  it("shows a name as it is, and compares that file", async () => {
+    const files = [" notes.md", "notes.md"].map((name) => ({
+      name,
+      change: "changed" as const,
+      size_bytes: 3,
+      previous_size_bytes: 3,
+    }));
+    server.github = { ...LINKED, update: { ...UPDATE!, files } };
+    await openSkill();
+    const update = await screen.findByRole("region", { name: "An update waits for approval" });
+    const [spaced, plain] = within(update).getAllByRole("button", { name: /notes\.md/ });
+
+    // The space is drawn, or two files would look like one listed twice.
+    expect(within(spaced!).getByText("notes.md")).toHaveClass("whitespace-pre-wrap");
+    expect([spaced!.textContent, plain!.textContent]).toEqual([
+      " notes.mdchanged · 3 B → 3 B",
+      "notes.mdchanged · 3 B → 3 B",
+    ]);
+    await userEvent.click(spaced!);
+    expect(await within(update).findByText("spaced")).toBeInTheDocument();
+    await userEvent.click(plain!);
+    expect(await within(update).findByText("plain")).toBeInTheDocument();
   });
 
   it("does not publish an update that was replaced, and shows the one that waits now", async () => {

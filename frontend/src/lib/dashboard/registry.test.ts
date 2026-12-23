@@ -73,6 +73,7 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
   "knowledge-gaps": Perm.runsView,
   "needs-attention": Perm.runsView,
   "improvements-waiting": Perm.runsView,
+  "github-skills": Perm.skillsView,
   "review-queue": Perm.datasetsView,
   "eval-runs": Perm.runsView,
   "eval-suites": Perm.runsView,
@@ -89,8 +90,8 @@ const GATE_TABLE: Record<WidgetId, Permission | "app_admin" | "everyone"> = {
 };
 
 describe("the widget catalog", () => {
-  it("holds all fifty-nine widgets", () => {
-    expect(WIDGET_IDS).toHaveLength(60);
+  it("holds all sixty-one widgets", () => {
+    expect(WIDGET_IDS).toHaveLength(61);
   });
 
   it.each(WIDGET_IDS)("%s has a title and a description under its own id", (id) => {

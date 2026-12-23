@@ -61,6 +61,7 @@ from app.db.models.skill_github import (
 from app.db.models.skill_version import SkillVersion, VersionOrigin
 from app.repositories import skill_github_repo, skill_repo, skill_version_repo
 from app.schemas.skill_github import (
+    GitHubAttention,
     GitHubFile,
     GitHubFileChange,
     GitHubFileDiff,
@@ -72,9 +73,10 @@ from app.schemas.skill_github import (
     GitHubUpdate,
     LinkedSkill,
     SkillGitHubRead,
+    SkillNeedingAttention,
 )
 from app.services import proposal_reach
-from app.services.access import SKILL, resolve_access
+from app.services.access import SKILL, resolve_access, visible_resource_ids
 from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.notifications import NotificationService
@@ -83,7 +85,7 @@ from app.services.skill_library import MANIFEST
 from app.services.skill_package import SkillPackage, read_package_files
 from app.services.skill_versions import SkillVersionService
 from app.services.skill_workspace import render_body
-from app.services.skills import SkillService
+from app.services.skills import SkillService, github_status
 from app.worker.jobs import CHECK_GITHUB_SKILLS, CheckGitHubSkills
 
 _CHECK_EVERY = timedelta(days=1)
@@ -98,6 +100,9 @@ checks 360 branches a day; following more needs an authenticated client."""
 _LISTED_SKILLS = 200
 """shortcut: a repository's first 200 skill folders are offered; one with more needs a
 folder to look in."""
+
+_ATTENTION_LISTED = 50
+"""How many skills the dashboard is given; it is told how many more there are."""
 
 _MANIFEST_BYTES = 256 * 1024
 """The largest `SKILL.md` imported: the preview reads every one of a repository."""
@@ -409,7 +414,8 @@ def _text_only(
     """Whether every change is from and to text a person can read, and hides nothing.
 
     What is taken away counts as much as what comes: a binary or a script may be called
-    `notes.md`, and removing one or writing text over it is no change of text.
+    `notes.md`, and removing one or writing text over it is no change of text. A change
+    whose file is not found on the side that should have it is never one of text.
     """
     changed = {change.name for change in changes}
     names = changed - {MANIFEST}
@@ -417,18 +423,21 @@ def _text_only(
         return False
     if changed & set(update["executable"]):
         return False
-    sides = (version.resources, {file["name"]: file for file in update["files"]})
+    was, now = version.resources, {file["name"]: file for file in update["files"]}
+    published = {file.name: file.content for file in skill.resources}
+    if not names <= was.keys() | now.keys() or not names & was.keys() <= published.keys():
+        return False
     if any(
         side[name].get("encoding", "utf8") != "utf8"
-        for side in sides
+        for side in (was, now)
         for name in names & side.keys()
     ):
         return False
-    contents = [file.content for file in skill.resources if file.name in names]
-    contents += [file["content"] for file in update["files"] if file["name"] in names]
+    contents = [published[name] for name in names & was.keys()]
+    contents += [now[name]["content"] for name in names & now.keys()]
     if any(content.lstrip("\ufeff").startswith("#!") for content in contents):
         return False
-    texts: list[JsonValue] = [*contents]
+    texts: list[JsonValue] = [*names, *contents]
     if MANIFEST in changed:
         texts += [skill.description, skill.content, skill.manifest_metadata]
         texts += [update["description"], update["content"], update["manifest_metadata"]]
@@ -663,6 +672,27 @@ class SkillGitHubService:
         )
         assert version is not None, "main's newest version goes with the skill"
         return version
+
+    async def attention(self, ctx: AuthContext) -> GitHubAttention:
+        """The followed skills the caller may see that wait for somebody, for the dashboard."""
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
+        )
+        found, total = await skill_github_repo.needing_attention(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
+            shared_ids=shared or [],
+            limit=_ATTENTION_LISTED,
+        )
+        return GitHubAttention(
+            items=[
+                SkillNeedingAttention(id=source.skill_id, name=name, github=github_status(source))
+                for source, name in found
+            ],
+            total=total,
+        )
 
     async def read(self, ctx: AuthContext, skill_id: UUID) -> SkillGitHubRead:
         """What the skill follows and the update waiting on it, for whoever may view it."""

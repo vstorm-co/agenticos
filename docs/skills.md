@@ -101,6 +101,10 @@ version, for exactly the commit you read. When a newer commit changes the skill 
 you read, approving is refused and the newer update is shown. Agents on main get the
 version at once; pinned agents and forks keep theirs.
 
+**Skills from GitHub** is a dashboard card that lists every skill you may see with an
+update to review, a failed check or paused automatic publishing, and links to each one.
+Add it to the organization's dashboard with **Customize**, then **Add a widget**.
+
 Each version made this way records the repository, branch, folder and full commit, and
 **History** links to it. The record stays after the skill is unlinked.
 
@@ -140,6 +144,7 @@ the agents that use it stay.
 |---|---|
 | `POST /api/v1/skills/github/preview` | Lists the skills of a repository; creates nothing |
 | `POST /api/v1/skills/github/import` | Imports the chosen folders (`paths`) at the listed `commit_sha`, all or none |
+| `GET /api/v1/skills/github/attention` | The skills you may see with an update to review, a failed check or automatic publishing paused, without their text |
 | `GET /api/v1/skills/{id}/github` | What the skill follows, how the last check went and the update waiting |
 | `GET /api/v1/skills/{id}/github/update/file?name=&commit_sha=` | One file of that update beside the published one |
 | `POST /api/v1/skills/{id}/github/check` | Reads GitHub now |

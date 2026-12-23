@@ -6,11 +6,19 @@ import { BrandIcon } from "@/components/icons/brand-icon";
 import { Badge } from "@/components/ui";
 import type { SkillGitHubStatus } from "@/types/skill-github";
 
+/** Everything about a skill that follows GitHub that waits for a person, the first thing first. */
+export function gitHubStates(status: SkillGitHubStatus) {
+  const waits = {
+    problem: status.problem !== null,
+    paused: status.auto_publish_paused,
+    update: status.update_available,
+  };
+  return (["problem", "paused", "update"] as const).filter((state) => waits[state]);
+}
+
 /** The one thing worth knowing first about a skill that follows GitHub. */
-export function gitHubState(status: SkillGitHubStatus): "problem" | "paused" | "update" | "linked" {
-  if (status.problem !== null) return "problem";
-  if (status.auto_publish_paused) return "paused";
-  return status.update_available ? "update" : "linked";
+export function gitHubState(status: SkillGitHubStatus) {
+  return gitHubStates(status)[0] ?? "linked";
 }
 
 /** That a skill follows GitHub, and whether something there waits for a person. */

@@ -4272,6 +4272,15 @@
         "newSkills": "{count, plural, =1 {1 nouvelle skill proposée} other {# nouvelles skills proposées}}",
         "skills": "{count, plural, =1 {1 modification de skill} other {# modifications de skills}} à revoir"
       },
+      "github-skills": {
+        "title": "Skills de GitHub",
+        "description": "Les skills qui suivent GitHub et attendent quelqu’un : une mise à jour à relire, une vérification échouée ou une publication automatique en pause.",
+        "empty": {
+          "title": "Rien à surveiller",
+          "description": "Les mises à jour à relire, les vérifications échouées et les publications automatiques en pause sont listées ici."
+        },
+        "more": "Et {count} de plus, signalées sur la page Skills."
+      },
       "improvements-waiting": {
         "title": "Améliorations en attente de vous",
         "description": "Sessions d’amélioration, vérifications de skills et modifications de skills proposées en attente de votre prochaine étape ou décision.",

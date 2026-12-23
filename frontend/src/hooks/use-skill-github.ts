@@ -10,6 +10,7 @@ import {
   checkSkillGitHub,
   getGitHubFileDiff,
   getSkillGitHub,
+  listGitHubAttention,
   publishSkillGitHub,
   setSkillGitHubAutoPublish,
   unlinkSkillGitHub,
@@ -23,6 +24,15 @@ export function useSkillGitHub(skillId: string) {
     queryFn: () => getSkillGitHub(skillId),
   });
   return { github: data, error, refetch };
+}
+
+/** The skills that follow GitHub and wait for somebody, of all the reader may see. */
+export function useGitHubAttention() {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.skills.githubAttention(),
+    queryFn: listGitHubAttention,
+  });
+  return { skills: data?.items ?? [], total: data?.total ?? 0, isLoading, error, refetch };
 }
 
 /** One file of the waiting update beside the published one. */

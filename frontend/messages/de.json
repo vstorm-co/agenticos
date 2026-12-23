@@ -4368,6 +4368,15 @@
         "newSkills": "{count, plural, =1 {1 neuer Skill vorgeschlagen} other {# neue Skills vorgeschlagen}}",
         "skills": "{count, plural, =1 {1 Skill-Änderung} other {# Skill-Änderungen}} zu prüfen"
       },
+      "github-skills": {
+        "title": "Skills von GitHub",
+        "description": "Skills, die GitHub folgen und auf jemanden warten: ein Update zu prüfen, eine fehlgeschlagene Prüfung oder pausierte automatische Veröffentlichung.",
+        "empty": {
+          "title": "Nichts braucht Aufmerksamkeit",
+          "description": "Updates zu prüfen, fehlgeschlagene Prüfungen und pausierte automatische Veröffentlichungen stehen hier."
+        },
+        "more": "Und {count} weitere, auf der Seite „Skills“ markiert."
+      },
       "improvements-waiting": {
         "title": "Verbesserungen, die auf Sie warten",
         "description": "Verbesserungssitzungen, Skill-Prüfungen und vorgeschlagene Skill-Änderungen, die auf Ihren nächsten Schritt oder Ihre Entscheidung warten.",

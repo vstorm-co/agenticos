@@ -10,12 +10,14 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
+from app.core.permissions import Scope
 from app.db.models.skill import Skill
-from app.db.models.skill_github import SkillGitHubSource
+from app.db.models.skill_github import AutoPublish, SkillGitHubSource
+from app.repositories._visibility import visible_to_caller
 
 
 async def create(
@@ -81,6 +83,50 @@ async def get_many(
         )
     )
     return {source.skill_id: source for source in result.scalars().all()}
+
+
+async def needing_attention(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    view_scope: Scope,
+    shared_ids: Sequence[UUID],
+    limit: int,
+) -> tuple[Sequence[tuple[SkillGitHubSource, str]], int]:
+    """The skills with an update waiting, a failed check or publishing paused, and their number.
+
+    With each skill's name, and only those `skill_repo.list_visible` would show the
+    same member. No skill's text is read, nor the waiting update's.
+    """
+    where = (
+        Skill.organization_id == organization_id,
+        visible_to_caller(
+            Skill.owner_user_id,
+            Skill.visibility,
+            Skill.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
+        ),
+        or_(
+            SkillGitHubSource.candidate_sha.is_not(None),
+            SkillGitHubSource.error.is_not(None),
+            SkillGitHubSource.auto_publish == AutoPublish.PAUSED.value,
+        ),
+    )
+    follows = Skill.id == SkillGitHubSource.skill_id
+    rows = await db.execute(
+        select(SkillGitHubSource, Skill.name)
+        .join(Skill, follows)
+        .where(*where)
+        .order_by(Skill.name)
+        .limit(limit)
+    )
+    total = await db.scalar(
+        select(func.count(SkillGitHubSource.skill_id)).join(Skill, follows).where(*where)
+    )
+    return rows.tuples().all(), total or 0
 
 
 async def update(db: AsyncSession, *, source: SkillGitHubSource, values: dict[str, Any]) -> None:

@@ -6,7 +6,12 @@
  */
 
 import { apiClient } from "./api-client";
-import type { GitHubFileDiff, GitHubSkillsPreview, SkillGitHub } from "@/types/skill-github";
+import type {
+  GitHubAttention,
+  GitHubFileDiff,
+  GitHubSkillsPreview,
+  SkillGitHub,
+} from "@/types/skill-github";
 
 export function previewGitHubSkills(
   repository: string,
@@ -25,6 +30,10 @@ export function importGitHubSkills(
     commit_sha: from.commit_sha,
     paths,
   });
+}
+
+export function listGitHubAttention(): Promise<GitHubAttention> {
+  return apiClient.get<GitHubAttention>("/skills/github/attention");
 }
 
 export function getSkillGitHub(skillId: string): Promise<SkillGitHub> {

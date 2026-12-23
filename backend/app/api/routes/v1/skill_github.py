@@ -1,6 +1,6 @@
 """Skills imported from a public GitHub repository, and the updates it brings them.
 
-The two collection routes create skills, so they ask for `skills:create`. The routes on
+The two routes that find and import skills ask for `skills:create`. The routes on
 one skill carry no role gate, as the other skill routes do not: `SkillGitHubService`
 resolves the caller's access to that skill, grants included.
 """
@@ -14,6 +14,7 @@ from app.api.deps import Auth, SkillGitHubSvc, require
 from app.core.permissions import Perm
 from app.schemas.skill_github import (
     CommitSha,
+    GitHubAttention,
     GitHubAutoPublish,
     GitHubFileDiff,
     GitHubPublish,
@@ -50,6 +51,20 @@ async def import_github_skills(data: GitHubSkillsLink, service: SkillGitHubSvc, 
     stored as files, never run.
     """
     return await service.link(ctx, data)
+
+
+@router.get(
+    "/github/attention",
+    response_model=GitHubAttention,
+    dependencies=[Depends(require(Perm.SKILLS_VIEW))],
+)
+async def list_github_attention(service: SkillGitHubSvc, ctx: Auth) -> Any:
+    """The followed skills with an update to review, a failed check or automatic publishing paused.
+
+    Of every skill the caller may see, by name, with `total` when there are more than are
+    listed. Without any text.
+    """
+    return await service.attention(ctx)
 
 
 @router.get("/{skill_id}/github", response_model=SkillGitHubRead)

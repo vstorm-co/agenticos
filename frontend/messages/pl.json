@@ -7368,6 +7368,15 @@
         "newSkills": "{count, plural, one {1 zaproponowany nowy skill} few {# zaproponowane nowe skille} many {# zaproponowanych nowych skilli} other {# zaproponowanego nowego skilla}}",
         "skills": "{count, plural, one {1 zmiana skilla} few {# zmiany skilli} other {# zmian skilli}} do przejrzenia"
       },
+      "github-skills": {
+        "title": "Skille z GitHuba",
+        "description": "Skille, które podążają za GitHubem i czekają na kogoś: aktualizacja do przejrzenia, nieudane sprawdzenie albo wstrzymana automatyczna publikacja.",
+        "empty": {
+          "title": "Nic nie wymaga uwagi",
+          "description": "Są tu aktualizacje do przejrzenia, nieudane sprawdzenia i wstrzymane automatyczne publikacje."
+        },
+        "more": "I jeszcze {count}, oznaczone na stronie Skille."
+      },
       "improvements-waiting": {
         "title": "Poprawki czekające na Ciebie",
         "description": "Sesje poprawiania, sprawdzenia skilli i proponowane zmiany skilli czekające na Twój następny krok albo decyzję.",

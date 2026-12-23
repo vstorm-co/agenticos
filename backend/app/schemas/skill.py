@@ -9,6 +9,7 @@ from pydantic import ConfigDict, Field, JsonValue, field_validator, model_valida
 
 from app.agents.capabilities import all_capabilities
 from app.core.skill_files import (
+    ExactPath,
     ResourceEncoding,
     SkillMarkdown,
     decode_skill_file,
@@ -78,7 +79,7 @@ class SkillResourceSummary(BaseSchema):
     """
 
     id: UUID
-    name: str
+    name: ExactPath
     description: str | None = None
     size_bytes: int
     encoding: ResourceEncoding = "utf8"

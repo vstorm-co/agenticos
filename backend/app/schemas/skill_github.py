@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AfterValidator, ConfigDict, Field
 
 from app.core.github_public import GitHubProblem, branch_name, repository_name
+from app.core.skill_files import ExactPath
 from app.db.models.skill_github import AutoPublish
 from app.schemas.base import BaseSchema
 
@@ -27,14 +28,14 @@ class GitHubSkillsRead(BaseSchema):
 
 
 class GitHubFile(BaseSchema):
-    name: str
+    name: ExactPath
     size_bytes: int
 
 
 class GitHubSkillPreview(BaseSchema):
     """One folder with a `SKILL.md`, as it would be imported."""
 
-    path: str = Field(description="The folder in the repository; empty for its root")
+    path: ExactPath = Field(description="The folder in the repository; empty for its root")
     name: str | None = Field(description="Null when `SKILL.md` could not be read as a skill")
     description: str | None
     files: list[GitHubFile] = Field(description="Every file the skill would carry, by name")
@@ -57,7 +58,7 @@ class GitHubSkillsLink(BaseSchema):
     repository: RepositoryName
     branch: BranchName
     commit_sha: CommitSha
-    paths: list[str] = Field(min_length=1, max_length=MAX_LINKED_AT_ONCE)
+    paths: list[ExactPath] = Field(min_length=1, max_length=MAX_LINKED_AT_ONCE)
 
 
 class LinkedSkill(BaseSchema):
@@ -78,8 +79,21 @@ class SkillGitHubStatus(BaseSchema):
     auto_publish_paused: bool
 
 
-class GitHubFileChange(BaseSchema):
+class SkillNeedingAttention(BaseSchema):
+    id: UUID
     name: str
+    github: SkillGitHubStatus
+
+
+class GitHubAttention(BaseSchema):
+    """The followed skills somebody has something to do about, by name."""
+
+    items: list[SkillNeedingAttention]
+    total: int = Field(description="How many there are; `items` may be cut short")
+
+
+class GitHubFileChange(BaseSchema):
+    name: ExactPath
     change: Literal["added", "changed", "removed"]
     size_bytes: int | None = Field(description="Null for a removed file")
     previous_size_bytes: int | None = Field(description="Null for an added file")
@@ -106,7 +120,7 @@ class SkillGitHubRead(BaseSchema):
 
     repository: str
     branch: str
-    path: str
+    path: ExactPath
     published_commit_sha: str = Field(description="The commit main's text came from")
     last_checked_at: datetime = Field(description="When GitHub last answered for this skill")
     problem: GitHubProblem | None

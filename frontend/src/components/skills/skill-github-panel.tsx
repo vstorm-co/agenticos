@@ -132,7 +132,7 @@ function Source({ github }: { github: SkillGitHub }) {
       {github.path !== "" && (
         <>
           {" "}
-          · <span className="font-mono text-xs">{github.path}</span>
+          · <span className="font-mono text-xs whitespace-pre-wrap">{github.path}</span>
         </>
       )}{" "}
       ·{" "}
@@ -253,7 +253,7 @@ function ChangedFile({
         onClick={() => setOpen(!open)}
       >
         <ChevronDown className={open ? "size-4" : "size-4 -rotate-90"} aria-hidden />
-        <span className="min-w-0 flex-1 font-mono break-all">{file.name}</span>
+        <span className="min-w-0 flex-1 font-mono break-all whitespace-pre-wrap">{file.name}</span>
         <span className="text-muted-foreground shrink-0">
           {t(`change.${file.change}`)} · {sizes.map(formatSize).join(" → ")}
         </span>

@@ -44,7 +44,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.skill_files import ResourceEncoding
+from app.core.skill_files import ExactPath, ResourceEncoding
 from app.db.base import Base, TimestampMixin
 
 
@@ -86,7 +86,7 @@ class VersionOrigin(TypedDict):
 
     repository: str
     branch: str
-    path: str
+    path: ExactPath
     commit_sha: str
 
 
