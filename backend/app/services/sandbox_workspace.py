@@ -56,7 +56,12 @@ from pydantic import SecretStr
 from pydantic_ai.workspaces import Workspace, WorkspaceBackend, WorkspaceRef
 from pydantic_ai_backends import FileData, FileInfo, StateBackend
 from pydantic_ai_backends.remote.archive import DEFAULT_TIMEOUT_SECONDS, WorkspaceArchiveError
-from pydantic_ai_backends.remote.wire import MAX_TREES, NOT_NATIVE_STATUS
+from pydantic_ai_backends.remote.wire import (
+    MAX_TREES,
+    NOT_NATIVE_STATUS,
+    TOKEN_HEADER,
+    ServicePolicy,
+)
 from pydantic_ai_backends.workspaces import (
     DaytonaWorkspace,
     FilesystemBinding,
@@ -2272,7 +2277,9 @@ class SandboxWorkspaceService:
         )
         try:
             resolved = await self.connections.resolve_for_teardown(ctx, row.connection_id)
-            sandbox = self._service_capability(resolved, row.scope_key)
+            sandbox = self._service_capability(
+                resolved, row.scope_key, tenant=str(row.organization_id)
+            )
         except Exception:
             # A service that is down must not stop a user deleting their chat.
             # The tombstone is committed with the deletion, and the sweep retries.
@@ -3468,8 +3475,12 @@ async def retry_pending_destroys() -> int:
                 resolved = await service.connections.resolve_for_teardown(
                     ctx, pending.connection_id
                 )
-                sandbox = service._service_capability(resolved, pending.scope_key)
-                await sandbox.destroy(WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id))
+                sandbox = service._service_capability(
+                    resolved, pending.scope_key, tenant=str(pending.organization_id)
+                )
+                await _destroy_workspace(
+                    sandbox, WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id)
+                )
             except Exception:
                 attempts = pending.attempts + 1
                 logger.warning(
@@ -3486,6 +3497,77 @@ async def retry_pending_destroys() -> int:
     return destroyed
 
 
+def _sandboxd_attach_error(error: httpx.HTTPStatusError, status: int, detail: bytes) -> bool:
+    return (
+        error.request.method == "POST"
+        and error.request.url.path.endswith("/sessions")
+        and error.response.status_code == status
+        and detail in error.response.content
+    )
+
+
+def _sandboxd_runtime_mismatch(error: httpx.HTTPStatusError) -> bool:
+    return _sandboxd_attach_error(error, 409, b'"Retained session scope does not match"') or (
+        _sandboxd_attach_error(error, 400, b'"Unknown runtime ')
+    )
+
+
+async def _destroy_with_runtime_fallback(sandbox: SandboxdWorkspace, ref: WorkspaceRef) -> None:
+    """Recover the runtime of a closed sandboxd session from the host's allowlist."""
+    try:
+        await sandbox.destroy(ref)
+    except httpx.HTTPStatusError as error:
+        if not _sandboxd_runtime_mismatch(error):
+            raise
+        response = await _sandboxd_http().get(
+            f"{sandbox.service_url.rstrip('/')}/policy", headers={TOKEN_HEADER: sandbox.token}
+        )
+        response.raise_for_status()
+        policy = ServicePolicy.model_validate_json(response.content)
+        attempted_runtime = sandbox.runtime or policy.default_runtime
+        # Keep the same ref and tenant. The host verifies both against the
+        # retained scope before an attach can succeed and allow a purge.
+        for runtime in policy.runtimes:
+            if runtime.alias == attempted_runtime:
+                continue
+            try:
+                await replace(sandbox, runtime=runtime.alias).destroy(ref)
+            except httpx.HTTPStatusError as alternate_error:
+                if not _sandboxd_runtime_mismatch(alternate_error):
+                    raise
+            else:
+                return
+        raise
+
+
+async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None:
+    if not isinstance(sandbox, SandboxdWorkspace):
+        await sandbox.destroy(ref)
+        return
+    try:
+        await _destroy_with_runtime_fallback(sandbox, ref)
+    except httpx.HTTPStatusError as error:
+        if not _sandboxd_attach_error(
+            error, 409, b'"Session erasure is incomplete; retry deletion with purge"'
+        ):
+            raise
+        # A prior purge fenced this session against attaches until DELETE succeeds.
+        response = await _sandboxd_http().delete(
+            f"{sandbox.service_url.rstrip('/')}/sessions/{ref.id}",
+            params={"purge": "true"},
+            headers={TOKEN_HEADER: sandbox.token},
+            timeout=30.0,
+        )
+        if response.status_code == 404:
+            # Ambiguous 404: either a concurrent purge finished or sandboxd restarted
+            # and lost its in-memory erasure record while retained files stay on disk.
+            # Reattach and purge to confirm the scoped workspace is actually gone.
+            await _destroy_with_runtime_fallback(sandbox, ref)
+            return
+        if response.status_code != 410:
+            response.raise_for_status()
+
+
 async def _destroy_and_forget(
     sandbox: ServiceSandbox,
     ref: WorkspaceRef,
@@ -3498,7 +3580,7 @@ async def _destroy_and_forget(
     sweep tries again.
     """
     try:
-        await sandbox.destroy(ref)
+        await _destroy_workspace(sandbox, ref)
     except Exception:
         logger.warning("workspace_purge_failed", extra={"scope_key": scope_key}, exc_info=True)
         return
