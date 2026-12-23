@@ -1299,7 +1299,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1557
+      - ref: backend/app/services/memory/facade.py:1560
         shows: A signed-in person may erase themselves.
   - id: M-PLT-075
     principal: P-KEY-FULL
@@ -1311,12 +1311,12 @@ entries:
       - R-002
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-075]
-    note: The refusal is right and is the route guard, not the service; M-PLT-076 is the case that carries F-201 and shows that the service refuses such a key too.
+    note: The refusal is right and is the route guard, not the service. M-PLT-076 carries F-201 and hands the service a different key, an admin's issued for agents:view only, which the service itself now refuses.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:669
+      - ref: backend/app/api/deps.py:710
         shows: A key on a route that is neither public nor an assistant route is refused before the service runs.
   - id: M-PLT-076
     principal: P-KEY-NARROW
@@ -1335,7 +1335,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1557
+      - ref: backend/app/services/memory/facade.py:1560
         shows: Erasing oneself needs in_person_for, which refuses a key not issued for personal:consent.
   - id: M-PLT-077
     principal: P-KEY-NARROW
@@ -1352,7 +1352,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/memory/facade.py:1557
+      - ref: backend/app/services/memory/facade.py:1560
         shows: Erasing someone else goes through PrincipalService.holds(members:manage), which the key scopes narrow.
   - id: M-PLT-078
     principal: P-KEY-NARROW

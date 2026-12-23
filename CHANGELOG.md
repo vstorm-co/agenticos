@@ -22,9 +22,10 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Erasing your own memory needs you signed in, or a key issued for
-  `personal:consent`. A key issued for other scopes is refused, as it already
-  is for erasing anybody else. No key reaches the memory routes today, so
-  this closes a gap before any could. (#3892)
+  `personal:consent`, unless the key holds `members:manage`, which erases
+  anybody's. Other keys and an agent's run credential are refused. No key
+  reaches the memory routes today, so this closes a gap before any could.
+  (#3892)
 
 ## [1.131.0] - 2026-12-21
 

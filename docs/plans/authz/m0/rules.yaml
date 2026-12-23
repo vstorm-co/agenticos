@@ -56,24 +56,27 @@ entries:
     description: >-
       Anyone may erase every memory note and claim about themselves in the active
       organization in person: signed in, or through a key issued for
-      personal:consent (in_person_for). Erasing anybody needs members:manage at
-      any scope (app admin holds it); a key's scopes narrow both branches.
+      personal:consent (in_person_for), never through a run credential. Erasing
+      anybody needs members:manage at any scope (app admin holds it); a key's
+      scopes narrow both branches.
     finding_ids: [F-201]
     existing_tests:
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_anybody_may_erase_themselves
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_for_something_else_may_not_erase_its_issuer
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_issued_for_personal_consent_may_erase_its_issuer
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_personal_consent_key_may_not_erase_a_colleague
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_run_credential_in_their_private_chat_may_not_erase_its_person
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_for_members_manage_may_erase_its_issuer
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_erasing_somebody_else_needs_members_manage
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_member_manager_may_erase_a_colleague
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/facade.py:1557"
-        shows: "Self passes only with in_person_for(ctx); otherwise PrincipalService.holds(ctx, MEMBERS_MANAGE) is required."
-      - ref: "backend/app/services/authz/policies.py:43"
-        shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
+      - ref: "backend/app/services/memory/facade.py:1560"
+        shows: "Self passes only with in_person_for(ctx) and no run credential; otherwise PrincipalService.holds(ctx, MEMBERS_MANAGE) is required."
+      - ref: "backend/app/services/authz/policies.py:57"
+        shows: "current_scope answers NONE for a permission outside key_scopes before any role or bypass, so holds() respects the key's scopes on both branches."
       - ref: "backend/app/services/authz/policies.py:23"
         shows: "An app admin context holds every permission, including members:manage."
       - ref: "backend/app/api/routes/v1/memory.py:569"

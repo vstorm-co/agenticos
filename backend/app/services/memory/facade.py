@@ -1547,16 +1547,17 @@ class MemoryService:
 
         A person may erase themselves in person: signed in, or through a key they
         issued for `personal:consent` (:func:`in_person_for`). A key issued for
-        anything else carries its issuer for audit, not this irreversible decision.
+        anything else carries its issuer for audit, not this irreversible decision,
+        and neither does a run credential, even in their own private chat: that is
+        an agent, which may be following text nobody vetted.
         Erasing anybody is `MEMBERS_MANAGE`, the permission that already governs
         acting on another member. Deliberately not an agent permission: this is
         about a human, and somebody who may edit one agent should not thereby be
         able to reach into what every other agent learned about a colleague.
         """
         own = ctx.user_id == user_id
-        if not (own and in_person_for(ctx)) and not PrincipalService.holds(
-            ctx, Perm.MEMBERS_MANAGE
-        ):
+        in_person = in_person_for(ctx) and not ctx.key_internal
+        if not (own and in_person) and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message=(
                     "Erasing your own memory needs you signed in, or a key issued for personal consent"

@@ -185,6 +185,49 @@ class TestForgettingAPerson:
         assert deleted.await_args.kwargs["owner_key"] == person_owner_key(PERSON)
 
     @pytest.mark.security
+    async def test_a_run_credential_in_their_private_chat_may_not_erase_its_person(self):
+        """`in_person_for` admits it for consent to their own sources; erasure is
+        irreversible, and the agent holding it may be following text nobody vetted."""
+        service = _service()
+        ctx = AuthContext(
+            user_id=PERSON,
+            organization_id=ORG,
+            role=OrgRoleName.MEMBER,
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset(),
+            key_internal=True,
+            source_conversation_id=uuid.uuid4(),
+        )
+        with (
+            patch(f"{REPO}.delete_for_person", new=AsyncMock()) as deleted,
+            patch(f"{CLAIMS}.delete_for_scope", new=AsyncMock()),
+            patch(f"{FACADE}.record_audit", new=AsyncMock()),
+            pytest.raises(AuthorizationError, match="issued for personal consent"),
+        ):
+            await service.forget_person(ctx, PERSON)
+
+        assert not deleted.await_count
+
+    async def test_a_key_for_members_manage_may_erase_its_issuer(self):
+        """The manager's alternative covers the issuer too, without personal consent."""
+        service = _service()
+        ctx = AuthContext(
+            user_id=ADMIN,
+            organization_id=ORG,
+            role=OrgRoleName.ADMIN,
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.MEMBERS_MANAGE}),
+        )
+        with (
+            patch(f"{REPO}.delete_for_person", new=AsyncMock(return_value=1)) as deleted,
+            patch(f"{CLAIMS}.delete_for_scope", new=AsyncMock(return_value=0)),
+            patch(f"{FACADE}.record_audit", new=AsyncMock()),
+        ):
+            await service.forget_person(ctx, ADMIN)
+
+        assert deleted.await_args.kwargs["owner_key"] == person_owner_key(ADMIN)
+
+    @pytest.mark.security
     async def test_a_personal_consent_key_may_not_erase_a_colleague(self):
         service = _service()
         ctx = AuthContext(
