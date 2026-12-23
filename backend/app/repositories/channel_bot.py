@@ -127,6 +127,20 @@ async def get_active_polling_bot_ids(db: AsyncSession, *platforms: str) -> list[
     return list(result.scalars().all())
 
 
+async def any_active(db: AsyncSession, platform: str) -> bool:
+    """Whether any organization has an active bot on this platform, however it is reached.
+
+    Deliberately unscoped: a serving process asks once, to decide whether to load the
+    platform's SDK before it takes requests.
+    """
+    found = await db.execute(
+        select(ChannelBot.id)
+        .where(ChannelBot.platform == platform, ChannelBot.is_active.is_(True))
+        .limit(1)
+    )
+    return found.scalar_one_or_none() is not None
+
+
 async def get_active_polling_bots(
     db: AsyncSession, *platforms: str, ids: Collection[UUID] | None = None
 ) -> list[ChannelBot]:

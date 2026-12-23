@@ -42,6 +42,7 @@ Two things are versioned separately from this file and worth knowing about:
   this closes a gap before any could. (#3892)
 - A document uploaded to a knowledge base is copied to storage in chunks. An API worker held the whole file in memory for the length of the request, up to `MAX_UPLOAD_SIZE_MB` each.
 - `GET /api/v1/public/openapi.json` no longer builds the document inside an API worker, which held every other request for several seconds on the first call and kept about 127 MB in that worker. The image build writes it once; a source checkout builds it on a thread.
+- A deployment with no Telegram bot no longer holds the Telegram SDK in memory, about 125 MB in each API worker and in the background worker. It loads when the first Telegram bot is registered, or at startup where one is active.
 
 ## [1.132.0] - 2026-12-23
 

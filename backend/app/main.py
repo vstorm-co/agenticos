@@ -55,9 +55,15 @@ from app.clients.redis import RedisClient
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.vectorstore import process_vector_store
 from app.services.rag.vectorstore import BaseVectorStore
+from app.repositories import channel_bot as channel_bot_repo
 from app.repositories.channel_bot import get_active_polling_bot_ids, get_active_polling_bots
 from app.services.channel_bot import unseal_bot_token, unseal_slack_app_token
-from app.services.channels import register_adapter
+from app.services.channels import (
+    loaded_adapter,
+    prepare_adapter,
+    register_adapter,
+    register_lazy_adapter,
+)
 from app.services import rate_limit
 from app.services import trigger_dedupe
 from app.services.channels import dedupe as channel_dedupe
@@ -65,6 +71,7 @@ from app.services.channels import connection_state as channel_connection_state
 from app.services.channels import membership as channel_membership
 from app.services.channels import email_state, sms_prompts
 from app.services.channels import stream_lease
+from app.services.channels.telegram_lazy import build_telegram_adapter
 from app.services.channels.supervisor import allow_intake, begin_shutdown, open_inbound_stream
 from app.services.voice import LIVE_CALLS, VoiceCallReaper
 
@@ -100,6 +107,20 @@ _UNSEALABLE_TOKEN = (
 async def _polling_bot_ids(*platforms: str) -> list[str]:
     async with get_db_context() as _db:
         return [str(bot_id) for bot_id in await get_active_polling_bot_ids(_db, *platforms)]
+
+
+async def _prepare_telegram() -> None:
+    """Load the Telegram SDK now if any bot will need it, and leave it out otherwise.
+
+    aiogram is about 125 MB in every worker. A deployment that has a Telegram bot pays
+    for it here, before the watchdog starts; one that registers its first bot later
+    loads it then, off the event loop (`prepare_adapter`).
+    """
+    register_lazy_adapter("telegram", build_telegram_adapter)
+    async with get_db_context() as _db:
+        in_use = await channel_bot_repo.any_active(_db, "telegram")
+    if in_use:
+        await prepare_adapter("telegram")
 
 
 async def _start_channel_polling(*platforms: str, bot_ids: Sequence[str] | None = None) -> None:
@@ -340,15 +361,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     from app.services.channels.sms import SmsAdapter
     from app.services.channels import teams as channel_teams
     from app.services.channels.teams import TeamsAdapter
-    from app.services.channels.telegram import TelegramAdapter
     from app.services.channels.whatsapp import WhatsAppAdapter
 
     # A previous lifespan in this process (a test, a reload) may have declined
     # intake on its way down; this one is serving, so permit it again (#1119).
     allow_intake()
 
-    _telegram_adapter = TelegramAdapter()
-    register_adapter(_telegram_adapter)
+    await _prepare_telegram()
     try:
         await _start_channel_polling("telegram")
     except (OSError, ValueError, RuntimeError) as _exc:
@@ -437,8 +456,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # polling task is work this process owns: an inbound Telegram or Slack
     # message can start a run, and a run can search, so disposing the engine
     # while one is still turning races a search in flight.
-    for _bid in list(_telegram_adapter._polling_tasks.keys()):
-        await _telegram_adapter.stop_polling(_bid)
+    _telegram_adapter = loaded_adapter("telegram")
+    if _telegram_adapter is not None:
+        from app.services.channels.telegram import TelegramAdapter
+
+        assert isinstance(_telegram_adapter, TelegramAdapter)
+        for _bid in list(_telegram_adapter._polling_tasks.keys()):
+            await _telegram_adapter.stop_polling(_bid)
     for _sbid in list(_slack_adapter._socket_tasks.keys()):
         await _slack_adapter.stop_polling(_sbid)
     for _mbid in list(_mattermost_adapter._socket_tasks.keys()):
@@ -460,8 +484,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     await stream_lease.leases().release()
     # Close each adapter's reused HTTP client now that no polling task or drained
     # background turn can still be mid-request on it (#952).
+    if _telegram_adapter is not None:
+        await _telegram_adapter.aclose()
     for _adapter in (
-        _telegram_adapter,
         _mattermost_adapter,
         _slack_adapter,
         _teams_adapter,

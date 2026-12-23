@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from app.api.deps import ChannelBotSvc
 from app.core.background import spawn
 from app.services.channel_bot import unseal_webhook_secret
-from app.services.channels import get_adapter
+from app.services.channels import get_adapter, prepare_adapter
 from app.services.channels.telegram_press import parse_press
 from app.worker.background.channel import process_channel_press
 
@@ -29,13 +29,15 @@ async def telegram_webhook(
     Immediately returns HTTP 200 to Telegram, then processes the update
     asynchronously in the background so Telegram does not time out.
     """
-    adapter = get_adapter("telegram")
     headers: dict[str, str] = dict(request.headers)
     payload: dict[str, Any] = await request.json()
 
     bot = await bot_service.find_active(bot_id)
     if bot is None:
         return Response(status_code=200)
+    # After the lookup: a post naming no bot must not load the Telegram SDK.
+    await prepare_adapter("telegram")
+    adapter = get_adapter("telegram")
 
     # A bot with no secret is not a bot that skips verification - it is an
     # unauthenticated endpoint that runs an agent on somebody's budget, which is

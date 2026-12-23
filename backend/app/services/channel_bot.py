@@ -73,6 +73,7 @@ from app.services.channels import (
     connection_state,
     get_adapter,
     inbound_webhook_url,
+    prepare_adapter,
 )
 from app.services.channels.base import IncomingMessage
 from app.services.channels.email import is_address
@@ -1655,6 +1656,7 @@ class ChannelBotService:
                 message=f"A {bot.platform} bot has no webhook to register",
                 details={"platform": bot.platform},
             )
+        await prepare_adapter(bot.platform)
         adapter = get_adapter(bot.platform)
         token = self.get_decrypted_token(bot)
         webhook_url = inbound_webhook_url(bot.platform, bot_id)
@@ -1666,6 +1668,7 @@ class ChannelBotService:
     async def delete_webhook(self, bot_id: UUID) -> dict[str, Any]:
         """Remove the webhook from the bot's platform (switches to polling mode)."""
         bot = await self.get(bot_id)
+        await prepare_adapter(bot.platform)
         adapter = get_adapter(bot.platform)
         token = self.get_decrypted_token(bot)
         success = await adapter.delete_webhook(token)
