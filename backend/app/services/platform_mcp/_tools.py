@@ -2175,7 +2175,7 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         )
 
     async def ensure_task_board(
-        scope: Literal["private", "agent", "project", "group", "organization"] = "private",
+        scope: Literal["private", "agent", "project", "group", "organization", "room"] = "private",
         scope_id: UUID | None = None,
     ) -> dict[str, object]:
         """Get or create the one task table for a scope. Needs tables:create on first use.

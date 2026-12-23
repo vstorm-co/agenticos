@@ -30,6 +30,8 @@ from app.db.models.eval_run import (
     EvalRunCaseJudgeRun,
     EvalRunStatus,
 )
+from app.repositories.conversation_member import missing_source_room, sources_visible
+from app.repositories.dataset import room_sources_visible
 
 _LIVE = (EvalRunStatus.QUEUED.value, EvalRunStatus.RUNNING.value)
 _STOPPED_MID_CASE = "The worker stopped mid-case."
@@ -179,6 +181,7 @@ async def list_for_agent(
     agent_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     dataset_ids: Sequence[UUID] | None = None,
     skip: int = 0,
     limit: int = 50,
@@ -187,6 +190,7 @@ async def list_for_agent(
     conditions = [EvalRun.organization_id == organization_id, EvalRun.agent_id == agent_id]
     if dataset_ids is not None:
         conditions.append(EvalRun.dataset_id.in_(dataset_ids))
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -228,6 +232,7 @@ async def list_for_dataset(
     dataset_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_ids: Sequence[UUID],
     skip: int = 0,
     limit: int = 50,
@@ -238,6 +243,7 @@ async def list_for_dataset(
         EvalRun.dataset_id == dataset_id,
         EvalRun.agent_id.in_(agent_ids),
     ]
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -254,6 +260,7 @@ async def draft_runs(
     agent_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     dataset_ids: Sequence[UUID],
     spec_hash: str,
     earlier: bool = False,
@@ -304,6 +311,7 @@ async def draft_runs(
             EvalRun.agent_id == agent_id,
             EvalRun.dataset_id.in_(dataset_ids),
             EvalRun.id.in_(tested),
+            sources_visible(EvalRun.source_room_ids, organization_id, reader_id),
             *after,
         )
         .order_by(EvalRun.created_at.desc(), EvalRun.id)
@@ -354,6 +362,7 @@ async def list_recent(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_ids: Sequence[UUID],
     dataset_ids: Sequence[UUID],
     skip: int = 0,
@@ -367,6 +376,7 @@ async def list_recent(
         EvalRun.agent_id.in_(agent_ids),
         EvalRun.dataset_id.in_(dataset_ids),
     ]
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -422,6 +432,66 @@ async def case_of_agent_run(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def hidden_candidates(
+    db: AsyncSession, run_ids: Collection[UUID], *, organization_id: UUID, user_id: UUID | None
+) -> set[UUID]:
+    """Evaluations whose pinned candidate a reader may no longer inspect."""
+    if not run_ids:
+        return set()
+    return set(
+        await db.scalars(
+            select(EvalRun.id).where(
+                EvalRun.organization_id == organization_id,
+                EvalRun.id.in_(run_ids),
+                ~sources_visible(EvalRun.source_room_ids, organization_id, user_id),
+            )
+        )
+    )
+
+
+async def hidden_room_source(
+    db: AsyncSession,
+    agent_run_id: UUID,
+    *,
+    organization_id: UUID,
+    user_id: UUID | None,
+    source_room_ids: Sequence[UUID | None] | None = None,
+) -> bool:
+    """An isolated run can quote rooms without a conversation or an eval link.
+
+    Improvers can see several failures in one prompt. A missing source never
+    matches a membership. Keep the case links for runs recorded without ids.
+    """
+    if source_room_ids:
+        return await missing_source_room(
+            db, organization_id=organization_id, user_id=user_id, room_ids=source_room_ids
+        )
+    sources = (
+        select(EvalRunCase.case_revision_id)
+        .where(
+            EvalRunCase.organization_id == organization_id,
+            EvalRunCase.agent_run_id == agent_run_id,
+        )
+        .union_all(
+            select(CaseScore.case_revision_id).where(
+                CaseScore.organization_id == organization_id,
+                CaseScore.results.contains([{"judge_run_id": str(agent_run_id)}]),
+            )
+        )
+    )
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    DatasetCase.organization_id == organization_id,
+                    DatasetCase.id.in_(sources),
+                    ~room_sources_visible(organization_id, user_id),
+                )
+            )
+        )
+    )
 
 
 async def score_graded_by(

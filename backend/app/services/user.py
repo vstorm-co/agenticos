@@ -86,6 +86,7 @@ from app.services.generated_media import GeneratedMediaService
 from app.services.invitation_admission import admits
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
+from app.services.room import RoomService
 from app.services.security_notice import queue_security_notice
 from app.services.session import SessionService
 from app.services.signup_policy import check_may_register
@@ -695,9 +696,28 @@ class UserService:
     async def update(
         self, user_id: UUID, user_in: UserUpdate, *, current_session_id: UUID | None = None
     ) -> User:
-        user = await self.get_by_id(user_id)
-
         update_data = writable(user_in, over=User)
+        if "calendar_presence" in update_data:
+            # Compare under the write lock so even simultaneous saves notify once.
+            user = await self.get_by_id(user_id, for_update=True)
+            if update_data["calendar_presence"] == user.calendar_presence:
+                del update_data["calendar_presence"]
+                if not update_data:
+                    return user
+            elif update_data["calendar_presence"]:
+                # Always let the account holder withdraw consent immediately.
+                decision = await rate_limit.consume_floored(
+                    surface="calendar_presence_enable",
+                    caller=str(user_id),
+                    limit=rate_limit.Limit(attempts=6),
+                )
+                if not decision.allowed:
+                    raise RateLimitError(
+                        details={"retry_after_seconds": decision.retry_after_seconds}
+                    )
+        else:
+            user = await self.get_by_id(user_id)
+
         # `password` has no column (the row stores `hashed_password`), so writable
         # keeps an explicit null rather than dropping it. Popped unconditionally so
         # a null is a no-op, not a hash of None that reaches bcrypt as a 500 (#1497).
@@ -724,6 +744,17 @@ class UserService:
             update_data["email_change_nonce"] = None
             update_data["magic_link_nonce"] = None
         updated = await user_repo.update(self.db, db_user=user, update_data=update_data)
+        if "calendar_presence" in update_data:
+            from app.services import change_feed, meeting_presence
+
+            # The preference is global, while readings and subscribers belong
+            # to each organization separately.
+            for org_id in await member_repo.list_organization_ids(self.db, user_id=user_id):
+                if not updated.calendar_presence:
+                    spawn_after_commit(
+                        self.db, meeting_presence.clear(org_id, user_id), name="clear-meeting"
+                    )
+                change_feed.announce_presence(self.db, organization_id=org_id, user_id=user_id)
         if password_changed:
             # A changed password revokes the account's other sessions so a stolen
             # refresh token cannot outlive it (#1439). `current_session_id` spares
@@ -1150,7 +1181,9 @@ class UserService:
         await conversation_repo.invalidate_author_checkpoints(self.db, user_id=user_id)
         await GeneratedMediaService(self.db).forget_user(user_id)
         await PersonalDataService(self.db).purge(user_id)
-        # Memberships go by cascade, which `end_membership` never sees.
+        # Memberships go by cascade, which `end_membership` never sees, so a room
+        # the person owned is handed on or archived here instead (#3902).
+        await RoomService(self.db).leave_everywhere(user_id)
         from app.services.subscription_accounts import queue_wipe_person
 
         await queue_wipe_person(self.db, user_id)

@@ -26,6 +26,9 @@ import { useAgents } from "@/hooks";
 import type { ConversationSortDir, ConversationSortKey } from "@/hooks/use-conversations";
 import { BOARD_COLUMNS, type BoardColumn } from "@/hooks/use-conversation-board";
 import { WorkStatusIcon } from "./work-status";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { ChatListLayout } from "@/stores/chat-sidebar-store";
+import { ChatLayoutSettings } from "./chat-layout-settings";
 
 /** The sort control's value: one string, because a `Select` carries one. */
 export type ConversationSort = `${ConversationSortKey}:${ConversationSortDir}`;
@@ -72,6 +75,9 @@ interface ConversationFiltersProps {
   grouped: boolean;
   /** Absent while there is nobody signed in to keep the choice for. */
   onGroupedChange?: (grouped: boolean) => void;
+  sections?: ChatListLayout;
+  customized?: boolean;
+  onSectionsChange?: (layout: ChatListLayout | null) => void;
   /** Open beside the button rather than under it - from the collapsed rail. */
   beside?: boolean;
   /** Icon trigger in a toolbar, independently of where its panel opens. */
@@ -113,6 +119,9 @@ export function ConversationFilters({
   onViewChange,
   grouped,
   onGroupedChange,
+  sections,
+  customized = false,
+  onSectionsChange,
   beside = false,
   compact = false,
   onBoardNavigate,
@@ -131,6 +140,7 @@ export function ConversationFilters({
     !hideApi ||
     sort !== DEFAULT_SORT ||
     view === "archived" ||
+    customized ||
     !grouped;
 
   return (
@@ -172,7 +182,7 @@ export function ConversationFilters({
         sideOffset={8}
         collisionPadding={12}
         aria-label={label}
-        className="w-80 max-w-[calc(100vw-1.5rem)] space-y-4 p-4"
+        className="w-[22rem] max-w-[calc(100vw-1.5rem)] space-y-2 p-4"
       >
         {phone && (
           <Button asChild variant="ghost" className="min-h-11 w-full justify-start gap-2 px-2">
@@ -182,129 +192,165 @@ export function ConversationFilters({
             </Link>
           </Button>
         )}
-        <span id={viewLabelId} className="sr-only">
-          {t("show")}
-        </span>
-        <ChoiceGroup
-          compact
-          labelledBy={viewLabelId}
-          value={view}
-          options={(["active", "archived"] as const).map((value) => ({ value, label: t(value) }))}
-          onChange={onViewChange}
-        />
-        <div className="space-y-1.5">
-          {/* "Answered in", not "belongs to". The picker can be changed
+        <Tabs defaultValue="filters">
+          {sections && onSectionsChange && (
+            <TabsList aria-label={label} className="mb-4">
+              <TabsTrigger className="flex-1" value="filters">
+                {t("customize.filters")}
+              </TabsTrigger>
+              <TabsTrigger className="flex-1" value="layout">
+                {t("customize.layout")}
+              </TabsTrigger>
+            </TabsList>
+          )}
+          <TabsContent value="filters" className="mt-0 space-y-4">
+            <span id={viewLabelId} className="sr-only">
+              {t("show")}
+            </span>
+            <ChoiceGroup
+              compact
+              labelledBy={viewLabelId}
+              value={view}
+              options={(["active", "archived"] as const).map((value) => ({
+                value,
+                label: t(value),
+              }))}
+              onChange={onViewChange}
+            />
+            <div className="space-y-1.5">
+              {/* "Answered in", not "belongs to". The picker can be changed
                 mid-thread, so a thread can match two agents - which is why the
                 hint says what the filter means rather than leaving a reader to
                 infer ownership from a name. */}
-          <Label htmlFor="conversation-agent" className="text-muted-foreground text-xs">
-            {t("agentFilterLabel")}
-          </Label>
-          <Select
-            value={agentId ?? "all"}
-            onValueChange={(value) => onAgentChange(value === "all" ? null : value)}
-          >
-            <SelectTrigger
-              className="w-full"
-              id="conversation-agent"
-              aria-label={t("agentFilterLabel")}
-            >
-              <SelectValue placeholder={t("allAgents")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("allAgents")}</SelectItem>
-              {agents.map((agent) => (
-                <SelectItem key={agent.id} value={agent.id}>
-                  <span className="flex items-center gap-2">
-                    <AgentAvatar
-                      agentId={agent.id}
-                      slug={agent.slug}
-                      hasAvatar={agent.has_avatar}
-                      colorSlot={agent.avatar_color}
-                      size="sm"
-                    />
-                    <span className="truncate">{agent.name}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {agentId !== null && (
-            <p className="text-muted-foreground text-xs">{t("agentFilterHint")}</p>
-          )}
-        </div>
-        {onWorkStatusChange && (
-          <div className="space-y-1.5">
-            <Label htmlFor="conversation-status" className="text-muted-foreground text-xs">
-              {tStatus("label")}
-            </Label>
-            <Select
-              value={workStatus ?? "all"}
-              onValueChange={(value) =>
-                onWorkStatusChange(value === "all" ? null : (value as BoardColumn))
-              }
-            >
-              <SelectTrigger
-                className="w-full"
-                id="conversation-status"
-                aria-label={tStatus("label")}
+              <Label htmlFor="conversation-agent" className="text-muted-foreground text-xs">
+                {t("agentFilterLabel")}
+              </Label>
+              <Select
+                value={agentId ?? "all"}
+                onValueChange={(value) => onAgentChange(value === "all" ? null : value)}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{tStatus("all")}</SelectItem>
-                {BOARD_COLUMNS.map((column) => (
-                  <SelectItem key={column} value={column}>
-                    <span className="flex items-center gap-2">
-                      <WorkStatusIcon status={column === "none" ? null : column} />
-                      {tStatus(column)}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <div className="space-y-1.5">
-          <Label htmlFor="conversation-sort" className="text-muted-foreground text-xs">
-            {t("sortLabel")}
-          </Label>
-          <Select
-            value={sort}
-            disabled={sortDisabled}
-            onValueChange={(value) => onSortChange(value as ConversationSort)}
-          >
-            <SelectTrigger className="w-full" id="conversation-sort" aria-label={t("sortLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="updated_at:desc">{t("sortRecent")}</SelectItem>
-              <SelectItem value="updated_at:asc">{t("sortLeastRecent")}</SelectItem>
-              <SelectItem value="created_at:desc">{t("sortNewest")}</SelectItem>
-              <SelectItem value="title:asc">{t("sortTitleAsc")}</SelectItem>
-              <SelectItem value="title:desc">{t("sortTitleDesc")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-3 border-t pt-3 text-[13px]">
-          {/* How the list is laid out, beside what narrows it: a header icon of
+                <SelectTrigger
+                  className="w-full"
+                  id="conversation-agent"
+                  aria-label={t("agentFilterLabel")}
+                >
+                  <SelectValue placeholder={t("allAgents")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("allAgents")}</SelectItem>
+                  {agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      <span className="flex items-center gap-2">
+                        <AgentAvatar
+                          agentId={agent.id}
+                          slug={agent.slug}
+                          hasAvatar={agent.has_avatar}
+                          colorSlot={agent.avatar_color}
+                          size="sm"
+                        />
+                        <span className="truncate">{agent.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {agentId !== null && (
+                <p className="text-muted-foreground text-xs">{t("agentFilterHint")}</p>
+              )}
+            </div>
+            {onWorkStatusChange && (
+              <div className="space-y-1.5">
+                <Label htmlFor="conversation-status" className="text-muted-foreground text-xs">
+                  {tStatus("label")}
+                </Label>
+                <Select
+                  value={workStatus ?? "all"}
+                  onValueChange={(value) =>
+                    onWorkStatusChange(value === "all" ? null : (value as BoardColumn))
+                  }
+                >
+                  <SelectTrigger
+                    className="w-full"
+                    id="conversation-status"
+                    aria-label={tStatus("label")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{tStatus("all")}</SelectItem>
+                    {BOARD_COLUMNS.map((column) => (
+                      <SelectItem key={column} value={column}>
+                        <span className="flex items-center gap-2">
+                          <WorkStatusIcon status={column === "none" ? null : column} />
+                          {tStatus(column)}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="conversation-sort" className="text-muted-foreground text-xs">
+                {t("sortLabel")}
+              </Label>
+              <Select
+                value={sort}
+                disabled={sortDisabled}
+                onValueChange={(value) => onSortChange(value as ConversationSort)}
+              >
+                <SelectTrigger
+                  className="w-full"
+                  id="conversation-sort"
+                  aria-label={t("sortLabel")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="updated_at:desc">{t("sortRecent")}</SelectItem>
+                  <SelectItem value="updated_at:asc">{t("sortLeastRecent")}</SelectItem>
+                  <SelectItem value="created_at:desc">{t("sortNewest")}</SelectItem>
+                  <SelectItem value="title:asc">{t("sortTitleAsc")}</SelectItem>
+                  <SelectItem value="title:desc">{t("sortTitleDesc")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-3 border-t pt-3 text-[13px]">
+              {/* How the list is laid out, beside what narrows it: a header icon of
               its own made five controls over one column of titles. */}
-          <label className="flex items-center justify-between gap-4">
-            {t("groupedView")}
-            <Switch
-              checked={grouped}
-              disabled={onGroupedChange === undefined}
-              onCheckedChange={(next) => onGroupedChange?.(next)}
-              aria-label={t("groupedView")}
-            />
-          </label>
-          {/* A script's threads beside a person's: shown, labelled, and one
+              <label className="flex items-center justify-between gap-4">
+                {t("groupedView")}
+                <Switch
+                  checked={grouped}
+                  disabled={onGroupedChange === undefined}
+                  onCheckedChange={(next) => onGroupedChange?.(next)}
+                  aria-label={t("groupedView")}
+                />
+              </label>
+              {/* A script's threads beside a person's: shown, labelled, and one
               switch from out of the way (#2122). */}
-          <label className="flex items-center justify-between gap-4">
-            {t("apiFilterLabel")}
-            <Switch checked={hideApi} onCheckedChange={onHideApiChange} aria-label={t("hideApi")} />
-          </label>
-        </div>
+              <label className="flex items-center justify-between gap-4">
+                {t("apiFilterLabel")}
+                <Switch
+                  checked={hideApi}
+                  onCheckedChange={onHideApiChange}
+                  aria-label={t("hideApi")}
+                />
+              </label>
+            </div>
+          </TabsContent>
+          {sections && onSectionsChange && (
+            <TabsContent value="layout">
+              <ChatLayoutSettings
+                layout={sections}
+                onChange={onSectionsChange}
+                customized={customized}
+                grouped={grouped}
+                byActivity={sort === DEFAULT_SORT}
+              />
+            </TabsContent>
+          )}
+        </Tabs>
       </PopoverContent>
     </Popover>
   );

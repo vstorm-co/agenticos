@@ -24,6 +24,8 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.repositories import conversation_search as search_repo
 from app.repositories import project as project_repo
+from app.services.room import RoomService
+from tests.integration.room_world import room_world
 
 pytestmark = pytest.mark.anyio
 
@@ -110,6 +112,7 @@ async def _search(
         db,
         query=query,
         organization_id=organization.id,
+        reader_id=user.id,
         readable=search_repo.readable_by(user.id, participants, projects),
         limit=limit,
     )
@@ -535,3 +538,25 @@ async def test_refused_text_cannot_rank_quote_or_title_a_model_search(db):
         readable=search_repo.readable_by(owner.id, ()),
     )
     assert opened is not None and opened.title is None
+
+
+async def test_a_room_hides_from_search_what_it_hides_from_its_reader(db):
+    world = await room_world(db)
+    ada, organization = world.people["ada"], world.organization
+
+    async def found() -> list[str]:
+        rooms = [world.room.id]
+        hits = await _search(db, organization, ada, "budget", participants=rooms)
+        return [hit.snippet for hit in hits]
+
+    message = await world.say("grace", "the budget is forty")
+    assert len(await found()) == 1
+    await RoomService(db).remove_message(world.ctx("ada"), world.room.id, message, everyone=False)
+    assert await found() == []
+
+    withdrawn = await world.say("grace", "another budget")
+    assert len(await found()) == 1
+    row = await db.get(Message, withdrawn)
+    row.room_removed = True
+    await db.flush()
+    assert await found() == []

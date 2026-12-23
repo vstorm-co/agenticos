@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { LOCALE_COOKIE_NAME, localePrefixOf, pickedLocale, routing } from "@/lib/locale-routing";
+import {
+  LOCALE_COOKIE_NAME,
+  localePrefixOf,
+  pathInCurrentLocale,
+  pickedLocale,
+  routing,
+} from "@/lib/locale-routing";
 
 describe("localePrefixOf", () => {
   it("names the locale a prefixed path carries", () => {
@@ -72,4 +78,13 @@ describe("routing", () => {
     expect(routing.localeDetection).toBe(false);
     expect(routing.localePrefix).toBe("as-needed");
   });
+});
+
+it.each([
+  ["/pl/chat", "/pl/room"],
+  ["/PL/chat", "/pl/room"],
+  ["/chat", "/room"],
+  ["/en/chat", "/room"],
+])("links from %s to %s", (from, to) => {
+  expect(pathInCurrentLocale(from, "/room")).toBe(to);
 });

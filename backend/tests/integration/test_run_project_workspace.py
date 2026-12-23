@@ -1,15 +1,16 @@
 """Run-local project files persist and lose access on real membership changes."""
 
-import json
-from collections.abc import Sequence
-from uuid import UUID, uuid4
+from hashlib import sha256
+from uuid import uuid4
 
 import pytest
 from pydantic_ai_backends import StateBackend
-from sqlalchemy import delete
+from sqlalchemy import delete, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
+from app.agents.capabilities.sandbox._stale import StaleSharedFiles
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.organization import Organization, OrganizationMember
@@ -24,7 +25,9 @@ from tests.workspaces import document_workspace
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-async def test_stored_probe_budgets_utf8_lines_empty_and_binary_files(db: AsyncSession) -> None:
+async def test_stored_digests_of_tracked_paths_match_the_bytes_a_run_reads(
+    db: AsyncSession,
+) -> None:
     owner, _ = await _setup(db)
     project = Project(
         organization_id=owner.organization_id,
@@ -39,8 +42,8 @@ async def test_stored_probe_budgets_utf8_lines_empty_and_binary_files(db: AsyncS
     state.write_bytes("/text", "ż\na\n".encode())
     state.write_bytes("/binary", b"\xff\xfe")
     state.write_bytes("/empty", b"")
-    state.write_bytes("/large", b"x" * 8)
-    await agent_workspace.create(
+    state.write_bytes("/untracked", b"x" * 8)
+    row = await agent_workspace.create(
         db,
         organization_id=owner.organization_id,
         agent_id=None,
@@ -50,21 +53,28 @@ async def test_stored_probe_budgets_utf8_lines_empty_and_binary_files(db: AsyncS
         backend="state",
         files=dict(state.files),
     )
-    for budget, expected in [
-        (7, ["/text", "/binary", "/empty"]),
-        (6, ["/text", "/empty"]),
-        (4, ["/binary", "/empty"]),
-        (1, ["/empty"]),
-    ]:
-        files, deferred = await agent_workspace.tracked_project_files(
-            db,
-            organization_id=owner.organization_id,
-            project_id=project.id,
-            paths=["/missing", "/large", "/text", "/binary", "/empty"],
-            budget=budget,
+    paths = ["/missing", "/text", "/binary", "/empty"]
+    digests = await agent_workspace.tracked_file_digests(
+        db, organization_id=owner.organization_id, project_id=project.id, paths=paths
+    )
+    assert digests == {
+        path: sha256(state.read_bytes(path)).hexdigest() for path in ("/text", "/binary", "/empty")
+    }
+    assert (
+        await agent_workspace.tracked_file_digests(
+            db, organization_id=uuid4(), project_id=project.id, paths=paths
         )
-        assert files == {key: state.files[key] for key in expected}
-        assert deferred == state.files.keys() - files.keys()
+        == {}
+    )
+    # A document last written before digests were kept has to be read instead.
+    row.file_digests = None
+    await db.flush()
+    assert (
+        await agent_workspace.tracked_file_digests(
+            db, organization_id=owner.organization_id, project_id=project.id, paths=paths
+        )
+        is None
+    )
 
 
 async def test_selected_files_persist_and_revoked_membership_blocks_the_next_operation(
@@ -235,9 +245,10 @@ async def test_project_staged_uploads_are_visible_and_final_close_preserves_late
     assert "staged upload" in await selector.read_text_file("uploads/input.txt")
 
 
-async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_tracked_one(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def _stale_after_another_run_edits(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch, *, tracked: bytes, untracked: bytes
+) -> tuple[StaleSharedFiles | None, list[str]]:
+    """What a check reports after another run rewrote a tracked file, and the SQL it sent."""
     from app.services import run_project_workspace
 
     monkeypatch.setattr(run_project_workspace.settings, "PROJECT_STALE_FILE_NOTICES", True)
@@ -259,9 +270,9 @@ async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_trac
         granted_scopes=scopes,
     )
     await writer.select(project.id)
-    await writer.write_file("notes.md", "first")
     async with writer._open() as workspace:
-        await workspace.write_bytes("exports/archive.bin", b"\x00" * (4 * 1024 * 1024))
+        await workspace.write_bytes("notes.md", tracked)
+        await workspace.write_bytes("exports/archive.bin", untracked)
     reader = RunProjectWorkspace(
         document_workspace(),
         owner,
@@ -269,34 +280,45 @@ async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_trac
         granted_scopes=scopes,
     )
     await reader.select(project.id)
-    await reader.read_text_file("notes.md")
-    await writer.write_file("notes.md", "second")
-    fetched: list[dict[str, object]] = []
-    tracked_project_files = agent_workspace.tracked_project_files
+    # Past the file tools' read limit, so recorded as the project tools record a read.
+    async with reader._open() as workspace:
+        data = await workspace.read_bytes("notes.md")
+        version_path = await workspace.realpath("notes.md")
+    reader._remember(project.id, reader.project_generation, version_path, data)
+    async with writer._open() as workspace:
+        await workspace.write_bytes("notes.md", tracked + b" edited")
+    statements: list[str] = []
 
-    async def recording(
-        db: AsyncSession,
-        *,
-        organization_id: UUID,
-        project_id: UUID,
-        paths: Sequence[str],
-        budget: int,
-    ) -> tuple[dict[str, object], frozenset[str]]:
-        files, deferred = await tracked_project_files(
-            db,
-            organization_id=organization_id,
-            project_id=project_id,
-            paths=paths,
-            budget=budget,
-        )
-        fetched.append(files)
-        return files, deferred
+    def record(_conn: object, _cursor: object, statement: str, *_args: object) -> None:
+        statements.append(statement)
 
-    monkeypatch.setattr(run_project_workspace.workspace_repo, "tracked_project_files", recording)
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        stale = await reader.stale_shared_files()
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+    return stale, statements
 
-    stale = await reader.stale_shared_files()
+
+async def test_a_stale_check_beside_a_large_untracked_file_never_reads_the_files_column(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stale, statements = await _stale_after_another_run_edits(
+        db, monkeypatch, tracked=b"first", untracked=b"\x00" * (4 * 1024 * 1024)
+    )
 
     assert stale is not None
     assert stale.changed == ("notes.md",)
-    assert [list(files) for files in fetched] == [["/notes.md"]]
-    assert len(json.dumps(fetched)) < 1024
+    assert sum("file_digests" in statement for statement in statements) == 1
+    assert not any("agent_workspaces.files" in statement for statement in statements)
+
+
+async def test_a_stored_file_past_the_byte_budget_is_still_reported_changed(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stale, _ = await _stale_after_another_run_edits(
+        db, monkeypatch, tracked=b"x" * (2 * 1024 * 1024), untracked=b""
+    )
+
+    assert stale is not None
+    assert stale.changed == ("notes.md",)

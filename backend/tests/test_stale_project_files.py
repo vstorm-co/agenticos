@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -32,7 +33,6 @@ from pydantic_ai.workspaces import (
     WorkspaceError,
     WrapperWorkspace,
 )
-from pydantic_ai_backends import StateBackend
 from pydantic_ai_backends.remote import wire
 from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend
 from pydantic_ai_harness.report_stale_files import StaleFilesPart
@@ -456,113 +456,108 @@ class TestScope:
         assert second is not None and second.changed == ("newer.md", "older.md")
 
 
-async def test_stored_probe_fetches_only_selected_paths_and_never_flushes(
+def _digest(data: bytes) -> str:
+    return sha256(data).hexdigest()
+
+
+async def test_stored_probe_compares_digests_reads_no_file_and_never_flushes(
     setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     project_id = uuid4()
     setup.guard.return_value.backend = "state"
     await setup.selector.select(project_id)
     await setup.selector.write_file("a", "initial")
-    contents = StateBackend()
-    contents.write_bytes("/a", b"new")
-    projection = AsyncMock(return_value=(contents.files, frozenset()))
-    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
+    digests = AsyncMock(return_value={"/a": _digest(b"new")})
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", digests)
     setup.service.close.reset_mock()
-    stale, opens, _ = await _check(setup)
-    assert opens == 0 and stale is not None and stale.changed == ("a",)
-    assert projection.await_args is not None
-    assert projection.await_args.kwargs == {
+    stale, opens, calls = await _check(setup)
+    assert opens == 0 and calls == []
+    assert stale is not None and stale.changed == ("a",)
+    assert digests.await_args is not None
+    assert digests.await_args.kwargs == {
         "organization_id": setup.ctx.organization_id,
         "project_id": project_id,
         "paths": ["/a"],
-        "budget": module.STALE_CHECKED_BYTES,
     }
     setup.service.close.assert_not_awaited()
 
 
-async def test_stored_probes_rotate_deferred_files_and_never_report_them_as_deleted(
+async def test_a_workspace_older_than_its_digests_is_read_instead(
     setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 3)
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    await setup.selector.write_file("a", "initial")
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", AsyncMock(return_value=None))
+    await setup.project.write_text("a", "edited!")
+    stale, opens, _ = await _check(setup)
+    assert opens == 1
+    assert stale is not None and stale.changed == ("a",)
+
+
+async def test_stored_probe_reports_changed_and_deleted_and_retries_an_undecodable_file(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    for name in ("fresh", "changed", "undecodable", "deleted"):
+        await setup.selector.write_file(name, "initial")
+    digests = AsyncMock(
+        return_value={
+            "/fresh": _digest(b"initial"),
+            "/changed": _digest(b"edited"),
+            "/undecodable": None,
+        }
+    )
+    monkeypatch.setattr(module.workspace_repo, "tracked_file_digests", digests)
+    stale, _, _ = await _check(setup)
+    assert stale is not None
+    assert stale.changed == ("changed",) and stale.deleted == ("deleted",)
+    stale, _, _ = await _check(setup)
+    assert stale is not None and stale.changed == ("changed",) and not stale.deleted
+    assert digests.await_args is not None
+    assert sorted(digests.await_args.kwargs["paths"]) == ["/changed", "/fresh", "/undecodable"]
+
+
+async def test_stored_probe_checks_every_tracked_file_whatever_its_size(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 1)
     setup.guard.return_value.backend = "state"
     await setup.selector.select(uuid4())
     await setup.selector.write_file("a", "initial")
     await setup.selector.write_file("b", "initial")
-    first, second = StateBackend(), StateBackend()
-    first.write_bytes("/b", b"new")
-    second.write_bytes("/a", b"new")
-    projection = AsyncMock(
-        side_effect=[
-            (first.files, frozenset({"/a"})),
-            (second.files, frozenset({"/b"})),
-            ({}, frozenset({"/a"})),
-        ]
+    monkeypatch.setattr(
+        module.workspace_repo,
+        "tracked_file_digests",
+        AsyncMock(return_value={"/a": _digest(b"x" * 4096), "/b": _digest(b"y" * 4096)}),
     )
-    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
-    for name in ("b", "a"):
-        stale, _, _ = await _check(setup)
-        assert stale is not None and stale.changed == (name,) and not stale.deleted
-    assert [call.kwargs["paths"] for call in projection.await_args_list] == [
-        ["/b", "/a"],
-        ["/a", "/b"],
-    ]
     stale, _, _ = await _check(setup)
-    assert stale is not None and stale.deleted == ("b",)
+    assert stale is not None and sorted(stale.changed) == ["a", "b"]
 
 
-async def test_stored_probe_query_is_scoped_and_excludes_absent_files() -> None:
+async def test_stored_probe_query_is_scoped_and_never_reads_the_files_column() -> None:
     db = AsyncMock()
-    result = MagicMock()
-    db.execute.return_value = result
-    args = {
-        "organization_id": uuid4(),
-        "project_id": uuid4(),
-        "paths": ["/a", "/missing"],
-        "budget": 5,
-    }
-    result.first.return_value = None
-    assert await module.workspace_repo.tracked_project_files(db, **args) == ({}, frozenset())
-    identity = uuid4()
-    measured = (identity, 7, 5, None)
-    result.first.side_effect = [measured, ({"content": ["hello"]},)]
-    projected = await module.workspace_repo.tracked_project_files(db, **args)
-    assert projected == ({"/a": {"content": ["hello"]}}, frozenset())
-    for call in db.execute.await_args_list:
-        query = str(call.args[0])
-        assert "workspace_generation" in query and "organization_id" in query
-    fetch = db.execute.await_args.args[0].compile()
-    assert {identity, 7, "/a"} <= set(fetch.params.values())
-    assert "/missing" not in fetch.params.values()
-    # A concurrent write invalidated the measurement. Retry the whole set later.
-    result.first.side_effect = [measured, None]
-    assert await module.workspace_repo.tracked_project_files(db, **args) == (
-        {},
-        frozenset(args["paths"]),
-    )
-
-
-async def test_stored_probe_only_fetches_files_that_fit_the_aggregate_budget() -> None:
-    db = AsyncMock()
-    result = MagicMock()
-    db.execute.return_value = result
-    budget = 1 << 20
-    paths = ["/oversized", *(f"/f{i}" for i in range(19))]
-    measured = (uuid4(), 1, budget + 1, *([256_000] * 19))
-    result.first.side_effect = [measured, ({"content": ["data"]},) * 4]
-    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": paths}
-    files, deferred = await module.workspace_repo.tracked_project_files(db, budget=budget, **args)
-    assert list(files) == paths[1:5] and deferred == set(paths) - files.keys()
-    measure, fetch = [call.args[0] for call in db.execute.await_args_list]
-    assert "octet_length" in str(measure)
-    assert len(fetch.selected_columns) == 4
-    assert set(paths).intersection(fetch.compile().params.values()) == files.keys()
-    db.execute.reset_mock()
-    result.first.side_effect = [measured]
-    assert await module.workspace_repo.tracked_project_files(db, budget=0, **args) == (
-        {},
-        frozenset(paths),
-    )
-    db.execute.assert_awaited_once()
+    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
+    row = MagicMock()
+    db.execute.return_value.one_or_none = row
+    # No workspace, one written before digests were kept, one with none of these, and one with.
+    for stored, expected in (
+        (None, {}),
+        ((None, True), None),
+        ((None, False), {}),
+        (({"/a": "00", "/b": None}, False), {"/a": "00", "/b": None}),
+    ):
+        row.return_value = stored
+        assert await module.workspace_repo.tracked_file_digests(db, **args) == expected
+    statement = db.execute.await_args.args[0]
+    query = str(statement)
+    assert "workspace_generation" in query and "organization_id" in query
+    assert "agent_workspaces.file_digests" in query
+    assert "agent_workspaces.files" not in query
+    params = statement.compile().params.values()
+    assert args["organization_id"] in params and args["project_id"] in params
+    assert ["/a", "/missing"] in params and "state" in params
 
 
 class _Body(httpx.AsyncByteStream):
