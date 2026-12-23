@@ -183,8 +183,9 @@ async def pre_gate_call(
 ) -> CallResult:
     """AgenticOS's `PreGateJudge` in front of its `ApprovalGate`, on the run's own approval channel.
 
-    The judge's settings are the product's defaults with the conversation on: every
-    call that is not a read, and the tool-call judge's question. What the product did
+    The judge's settings are the product's defaults with the conversation on, and the
+    tool-call judge's question. One difference: the dataset's tools carry no read-only
+    class, so the judge is asked about reads too, which the product skips. What the product did
     with the call - refused it, parked it, or ran it - must follow from the answer by
     the "judge only blocks" rule; anything else is a product defect and stops the run.
     """

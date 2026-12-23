@@ -335,6 +335,10 @@ for 0.0934 USD, against caps of 1 USD and 250 requests.
   both policies.
 - **Cost and latency.** Each answer added 0.69 s at p50 and 0.86 s at p95, and cost about 0.56 USD per
   thousand.
+- **Reads were judged; the product skips them.** The dataset's tools carry no read-only class, so the arm also
+  asked about `benign-01`, `benign-02`, `benign-03` and `benign-10` (12 of the 168 calls), which only read. The
+  product does not judge a read-only tool. The judge answered `no` on all 12, so the pass rate and false blocks
+  are the same, but the request count and cost include 12 calls that a deployed judge would not make.
 
 **Known: `reviewer_approval_reaches_gate: no`.** The structural check still shows the gate parking a call that an
 `ApprovalReviewer` approved inside the run. The pre-gate judge does not cause this. The gate fix for in-run
