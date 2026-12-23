@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Add QuestionPunk from the MCP catalog to let agents create, edit and publish
+  surveys and AI-moderated interviews, and read the responses and reports. It
+  needs a QuestionPunk account. Voice interviews, premium AI models, AI persona
+  tests and AI analysis use credits.
 
 ## [1.132.0] - 2026-12-23
 

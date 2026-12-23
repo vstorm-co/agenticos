@@ -150,6 +150,7 @@
 {"key":"posthog","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"postman","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"qdrant","source":"catalog","outcome":"open","checked_at":"2026-10-12T17:50:59.032801Z","auth":"none","tools":1,"read_only_tools":0},
+{"key":"questionpunk","source":"catalog","outcome":"sign_in","checked_at":"2026-12-23T20:28:58Z","auth":"oauth"},
 {"key":"railway","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"render","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"replit","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
