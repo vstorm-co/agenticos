@@ -110,7 +110,7 @@ folgt statt einer Kopie davon. Siehe
 
 Im Builder, am Agent:
 
-1. Schalten Sie die Capability **Knowledge search** ein.
+1. Schalten Sie die Capability **Wissenssuche** (Knowledge search) ein.
 2. Binden Sie die Collection — ein Agent durchsucht die Collections, die Sie
    benennen, und sonst nichts.
 3. Setzen Sie `default_top_k`, die Anzahl der Chunks, die eine Suche

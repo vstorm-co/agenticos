@@ -151,7 +151,7 @@ Wewnątrz pętli: bieżąca firma, mapowanie formujące jej rekord i krok zbiera
 
 ### Runy { #runs }
 
-Każdy run jednego workflow, od najnowszego: czy uruchomił draft czy opublikowaną wersję, co go uruchomiło, kiedy, jak długo trwał i ile kosztował. **Start a run** testuje draft z Twoim własnym inputem.
+Każdy run jednego workflow, od najnowszego: czy uruchomił draft czy opublikowaną wersję, co go uruchomiło, kiedy, jak długo trwał i ile kosztował. **Uruchom run** (Start a run) testuje draft z Twoim własnym inputem.
 
 ![Workflow runs](assets/screens/light/workflow-runs.webp?v=20261102-industrial#only-light)
 ![Workflow runs](assets/screens/dark/workflow-runs.webp?v=20261102-industrial#only-dark)

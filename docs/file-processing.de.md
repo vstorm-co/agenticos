@@ -189,7 +189,7 @@ dass es das Archiv nicht öffnen kann, und es bekommt die Member-Liste nicht, de
 eine Liste von Pfaden ließe es Fragen zu Code beantworten, den es nicht lesen
 kann.
 
-Um Dateien wieder herauszuholen, bietet der Bereich **Files** im Chat jeden
+Um Dateien wieder herauszuholen, bietet der Bereich **Dateien** (Files) im Chat jeden
 Ordner und den ganzen Workspace als `.zip` an — siehe
 [Sandbox: einen Ordner herunterladen](sandbox.md#downloading-a-folder-as-a-zip).
 
@@ -365,7 +365,7 @@ Organisation wählt ihn in ihren Einstellungen (*Chat-Anhänge lesen*,
 | Eine Parser-Verbindung (`connection`) | Eine Dienstverbindung *Dokumentparser* liest die Datei in einem Hintergrundjob: Docling Serve, ein [Vision-Modell](#vision-model-options) oder ein [Markdown-Server](#markdown-http). Das Hochladen antwortet sofort mit `read_status: pending`. |
 | Keiner (`none`) | Nichts liest sie. Die Datei wird gespeichert und geht als Datei an einen Agenten. |
 
-Ein Agent kann in seiner Spec anders wählen (`attachment_reader`, unter **Build**
+Ein Agent kann in seiner Spec anders wählen (`attachment_reader`, unter **Bauen** (Build)
 → *Chat-Anhänge lesen*): ein Agent für Scans mit einem Vision-Modell, ein
 Coding-Agent mit keinem Leser. Fehlt das Feld, folgt der Agent der Organisation.
 Eine dort genannte Verbindung wird beim Veröffentlichen geprüft und schon dort
@@ -1304,8 +1304,7 @@ Wert mit ihm übereinstimmen muss.
 
 Der Katalogeintrag `openai_compatible`, angezeigt als **Custom (OpenAI-compatible)**,
 listet keine Models. Er embeddet über jeden OpenAI-kompatiblen Endpunkt, den die
-Organisation als **Dienstverbindung** registriert (Knowledge → Integrations → **Add
-server**, API-Stil *OpenAI-compatible*); das Model wird als freier Text eingegeben. Die
+Organisation als **Dienstverbindung** registriert (Knowledge → Integrations → **Server hinzufügen** (Add server), API-Stil *OpenAI-compatible*); das Model wird als freier Text eingegeben. Die
 Verbindung kann einen Vault-Schlüssel der Organisation tragen (Zweck
 `openai_compatible`): nur eine Verbindung der Organisation kann einen halten, und das
 Binden eines Schlüssels verleiht ihn an jede Collection auf der Verbindung, weshalb
@@ -1325,7 +1324,7 @@ Zwei Tests verhindern, dass sich der Vektorraum einer Collection versehentlich
 verschiebt:
 
 - **Eine Collection anlegen.** **Test** macht einen Aufruf mit einem festen Text und
-  misst die Breite, die zwischen 1 und 4000 liegen muss (Indexgrenze). **Create** bleibt
+  misst die Breite, die zwischen 1 und 4000 liegen muss (Indexgrenze). **Erstellen** (Create) bleibt
   deaktiviert, bis der Test genau dieses Endpunkts und Models aus dem Formular bestanden
   hat. Beim Anlegen gibt es keine Umgehung.
 - **Eine bestehende ändern.** Jede Änderung, die den Vektorraum verschieben könnte,
@@ -1359,7 +1358,7 @@ Was ein Test tut:
   Schlüsselrotation oder eine weitere an die Verbindung gehängte Wissensbasis macht es
   ungültig. Der Server testet beim Speichern nicht erneut, Speichern kostet also nichts.
 
-**Save without testing** sendet nach einer Bestätigung `unverified: true`. Es wird als
+**Ohne Test speichern** (Save without testing) sendet nach einer Bestätigung `unverified: true`. Es wird als
 `knowledge_base.embedding_changed_unverified` oder `service_connection.updated_unverified`
 auditiert, mit den vorherigen und neuen Einstellungen, die nicht geheim sind. Es gibt
 kein Zurücksetzen, und außer dem Audit-Eintrag wird nichts gespeichert. Eine getestete
@@ -2157,18 +2156,16 @@ Uploads, oder eines, das ein Sync eingelesen hat — wird mit einer 400 abgelehn
 statt nach `processing` versetzt zu werden
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Die eigenen Einstellungen einer Collection liegen unter **Edit** im Kopf ihrer
+Die eigenen Einstellungen einer Collection liegen unter **Bearbeiten** (Edit) im Kopf ihrer
 Seite: der Name, Embedding-Anbieter, Schlüssel und Adresse (das Modell bleibt wie
 beim Anlegen, ein Wechsel wird zuerst getestet) und wie Dokumente geparst werden.
-Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Share** gibt Personen
-und Gruppen Zugriff. **Upload
-with different settings…** im Menü der Schaltfläche **Upload** setzt Änderungen
+Wer sie durchsuchen darf, wird angezeigt, ist aber fest; **Freigeben** (Share) gibt Personen
+und Gruppen Zugriff. **Mit anderen Einstellungen hochladen…** (Upload with different settings…) im Menü der Schaltfläche **Hochladen** (Upload) setzt Änderungen
 nur für die nächsten Uploads und lässt die Collection unverändert. Ein
-Deployment-Administrator sieht beim Anlegen außerdem **Every organization
-(deployment-wide)**: eine app-scoped Collection, die nur deploymentweite
+Deployment-Administrator sieht beim Anlegen außerdem **Jede Organisation (deploymentweit)** (Every organization (deployment-wide)): eine app-scoped Collection, die nur deploymentweite
 Verbindungen und Provider ohne Schlüssel nennen darf.
 
-In der Konsole hat ein gescheitertes Dokument neben **Failed** ein Symbol zum
+In der Konsole hat ein gescheitertes Dokument neben **Fehlgeschlagen** (Failed) ein Symbol zum
 erneuten Versuch, für alle, die die Collection bearbeiten dürfen. Ein erneuter
 Versuch parst mit den Einstellungen der Collection, wie sie beim Klick
 sind, und hält sie am Dokument fest. Ein Scan, der bei ausgeschalteter OCR
@@ -2179,8 +2176,8 @@ Versuch ersetzt nur, was sein eigener gescheiterter Versuch hinterlassen hat; ei
 anderer Upload derselben Datei bleibt in der Liste.
 
 Die für die nächsten Uploads vorgemerkten Änderungen (**Upload with different settings…** im Menü der
-Schaltfläche **Upload**, dann **Apply**) gelten auch für einen erneuten Versuch, anstelle derer, mit
-denen die Datei hochgeladen wurde. Ist nichts vorgemerkt - nach **Revert** -,
+Schaltfläche **Hochladen**, dann **Übernehmen** (Apply)) gelten auch für einen erneuten Versuch, anstelle derer, mit
+denen die Datei hochgeladen wurde. Ist nichts vorgemerkt - nach **Zurücksetzen** (Revert) -,
 liest ein erneuter Versuch nur mit den Einstellungen der Collection.
 
 Über die API behält `POST /rag/documents/{id}/retry` ohne Body die Änderungen,
@@ -2188,7 +2185,7 @@ mit denen die Datei hochgeladen wurde; ein `ingestion_override` im Body ersetzt
 sie, und ein leerer bedeutet nur die Einstellungen der Collection. Ein erneuter
 Versuch ersetzt nie einen anderen Upload derselben Datei, auch wenn der
 ursprüngliche Upload ersetzen wollte: Laden Sie die Datei dafür mit
-`replace=true` erneut hoch. **Revert** im Banner verwirft die vorgemerkten Änderungen.
+`replace=true` erneut hoch. **Zurücksetzen** im Banner verwirft die vorgemerkten Änderungen.
 
 Der Retry lehnt auch ein Dokument einer Organisation ab, das keiner Wissensbasis
 zugeordnet ist: Seine Chunks würden deploymentweit geschrieben, wo die Basis der

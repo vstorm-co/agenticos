@@ -579,13 +579,13 @@ Wszystkie grupy połączeń są od razu widoczne. Podłączone subskrypcje pokaz
 Modele subskrypcji korzystają z instrukcji i narzędzi AgenticOS w runtime Pydantic AI. Nie uruchamiają Claude Code ani innego harnessu programistycznego. W Capabilities grupa **Delegowanie do agentów** łączy subagentów, **Claude Code i Codex** oraz **Inne zainstalowane agenty**. Coding Agent pozostaje włączony w domyślnym szablonie AgenticOS. Kolejność grup to codzienna praca, wiedza, research, wyniki, delegowanie, automatyzacja i kanały, a zaawansowane ustawienia są zwinięte na końcu. W każdej grupie najpierw są włączone capability, potem zalecane.
 
 Osoby logują się do własnych subskrypcji z konsoli, a modele dostawcy
-**Subscription accounts** działają na nich. W **Ustawienia → Subskrypcje** każda osoba łączy konta Claude (Pro, Max), ChatGPT (Codex),
+**Konta subskrypcyjne** (Subscription accounts) działają na nich. W **Ustawienia → Subskrypcje** każda osoba łączy konta Claude (Pro, Max), ChatGPT (Codex),
 Google Antigravity, Grok, Kimi, Devin lub Meta AI. Logowanie pokazuje kod do
 wpisania na stronie dostawcy albo prosi o adres, na którym przeglądarka
 skończyła po zatwierdzeniu.
 
 Profil tego dostawcy przyjmuje tylko identyfikator modelu, bez klucza i bez
-endpointu. **Add model** pokazuje modele, które serwują Twoje własne konta. Gdy
+endpointu. **Dodaj model** (Add model) pokazuje modele, które serwują Twoje własne konta. Gdy
 osoba rozmawia z agentem na takim profilu, uruchomienie korzysta z kont tej
 osoby i niczyich innych. Uruchomienie rozpoczęte kluczem API, przez gościa
 opublikowanego agenta albo przez pracę w tle nie ma za sobą osoby, więc jest
@@ -675,7 +675,7 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
     więc oba zapisy działają — ale to katalog API jest tym, o co pyta
     platforma.
 
-**Load models** czyta listę z tego samego endpointu, tym samym kluczem, więc
+**Pobierz modele** (Load models) czyta listę z tego samego endpointu, tym samym kluczem, więc
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
@@ -743,14 +743,14 @@ domyślnie krótkim kodem:
 
 1. W **Vault → add a secret** (albo w **Agents → add a model**, z wybranym
    **ChatGPT (Codex subscription)**, albo w **Settings → Coding accounts**)
-   wybierz **Sign in with a code**. Strona urządzeń ChatGPT otwiera się w nowej
+   wybierz **Zaloguj kodem** (Sign in with a code). Strona urządzeń ChatGPT otwiera się w nowej
    karcie, a formularz pokazuje kod.
 2. Wpisz kod na tej stronie i zatwierdź logowanie. Formularz sam zauważy
    zatwierdzenie i dokończy; niczego nie trzeba wklejać.
 
 Kod działa przez 15 minut, tylko dla osoby, która rozpoczęła logowanie. Jeśli
-Twoje konto nie obsługuje kodów urządzeń, otwórz **Paste an address instead**:
-wybierz **Sign in with ChatGPT**, zatwierdź logowanie i wklej do formularza adres,
+Twoje konto nie obsługuje kodów urządzeń, otwórz **Wklej adres zamiast tego** (Paste an address instead):
+wybierz **Zaloguj się przez ChatGPT** (Sign in with ChatGPT), zatwierdź logowanie i wklej do formularza adres,
 na który ChatGPT przekieruje przeglądarkę (`http://localhost:1455/...`, który się
 nie załaduje). Ten adres też działa raz, tylko dla osoby, która rozpoczęła
 logowanie, i tylko przez 15 minut.
@@ -759,7 +759,7 @@ Token dostępu wygasa i jest odświeżany w trakcie działania modeli. Każde
 odświeżenie zużywa refresh token, więc nowa para jest od razu zapieczętowywana
 z powrotem w tym samym sekrecie w vault. Dwa runy odświeżające w tej samej
 chwili wciąż mogą się ścigać. Ten, który przegra, zostaje odrzucony, a
-rozwiązaniem jest **Reconnect** na sekrecie, który loguje ponownie bez zmiany
+rozwiązaniem jest **Połącz ponownie** (Reconnect) na sekrecie, który loguje ponownie bez zmiany
 jego id.
 
 !!! warning "Czym logowanie do ChatGPT nie jest"
@@ -1157,7 +1157,7 @@ Profile decyzyjne używają natywnego API `decisions` zamiast generowania tekstu
 
 Adaptery pochodzą z Pydantic AI. Obecne sugestie obejmują OpenAI `gpt-6-luna`, Google `gemini-decision-1` oraz TypeSafe `jev-1.14.0` / `jev-latest`. OpenRouter pobiera katalog modeli decyzyjnych osobno od tekstowych. Własny System One wymaga adresu i identyfikatora modelu. Dostępność zależy od dostawcy i konta; sugestia nie gwarantuje dostępu.
 
-Kroki **Decision models** w workflow wybierają profil natywny. Istniejące identyfikatory `decide.*` i konfiguracje z kluczem TypeSafe nadal działają. Odpowiedź poniżej progu pewności kieruje do portu `unsure`. Każde wykonanie ponownie sprawdza uprawnienia i klucz; koszt wchodzi do budżetu workflow i organizacji.
+Kroki **Modele decyzyjne** (Decision models) w workflow wybierają profil natywny. Istniejące identyfikatory `decide.*` i konfiguracje z kluczem TypeSafe nadal działają. Odpowiedź poniżej progu pewności kieruje do portu `unsure`. Każde wykonanie ponownie sprawdza uprawnienia i klucz; koszt wchodzi do budżetu workflow i organizacji.
 
 Automatyczne dołączanie do rozmów na kanałach może korzystać z modelu natywnego lub zwykłego LLM ze structured output. Natywna decyzja tak/nie zwraca prawdopodobieństwo dołączenia; ograniczone pole liczbowe zachowuje tę wartość. LLM zwraca ocenę przydatności 0–100, a nie skalibrowane prawdopodobieństwo. Obie wartości porównujemy z suwakiem progu, włącznie z samą granicą. Klasyfikator nie ma narzędzi. Funkcja wymaga włączenia i respektuje ustawione interwały; główny agent może używać organizacyjnych kont MCP, nigdy prywatnych danych uczestnika.
 

@@ -23,7 +23,7 @@ Answer briefly, in two or three sentences.
 If asked something you cannot know, say so plainly rather than guessing.
 ```
 
-Zrób **Publish** i skopiuj jego id z adresu URL albo z `GET /agents`.
+Zrób **Opublikuj** (Publish) i skopiuj jego id z adresu URL albo z `GET /agents`.
 
 ## Uwierzytelnij się i uruchom go { #authenticate-and-run-it }
 

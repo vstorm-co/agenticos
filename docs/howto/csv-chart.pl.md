@@ -37,10 +37,10 @@ Pierwsza sesja buduje obraz `workbench`, około 2 GB. Na świeżym hoście licz 
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Sandbox**. Wybierz **Container**, nie **Files**: workspace Files nie ma powłoki, więc agent nie może uruchomić skryptu. Wybierz połączenie i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
-3. Włącz **Charts**. Rysuje liczby, które agent już ma, więc wykres pokazuje to, co policzył skrypt.
+2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), nie **Pliki** (Files): workspace Files nie ma powłoki, więc agent nie może uruchomić skryptu. Wybierz połączenie i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
+3. Włącz **Wykresy** (Charts). Rysuje liczby, które agent już ma, więc wykres pokazuje to, co policzył skrypt.
 4. Ustaw budżet i limit kroków na czas próby. Zapisany run użył 25 kroków i kosztował około 0,11 USD.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You analyse CSV files the user attaches.
@@ -61,7 +61,7 @@ Sum revenue_eur by month. Return the totals as a table, draw a bar chart of them
 
 Załącznik trafia do workspace'u w `uploads/`, a wiadomość mówi agentowi, gdzie go znaleźć. Trasowanie opisuje [przetwarzanie plików](../file-processing.md).
 
-Gdy agent chce uruchomić skrypt, czat pokazuje **Tool approval required**. Uruchomienie polecenia powłoki to efekt uboczny, więc domyślnie zatwierdza je człowiek. Przeczytaj polecenie, a potem **Approve**. Run wznawia się tam, gdzie się zatrzymał. Żeby pominąć ten krok dla zaufanego agenta testowego, zmień ustawienie zatwierdzania `execute` w Builderze. Zobacz [zatwierdzenia](../governance.md#approvals).
+Gdy agent chce uruchomić skrypt, czat pokazuje **Wymagane zatwierdzenie narzędzia** (Tool approval required). Uruchomienie polecenia powłoki to efekt uboczny, więc domyślnie zatwierdza je człowiek. Przeczytaj polecenie, a potem **Zatwierdź** (Approve). Run wznawia się tam, gdzie się zatrzymał. Żeby pominąć ten krok dla zaufanego agenta testowego, zmień ustawienie zatwierdzania `execute` w Builderze. Zobacz [zatwierdzenia](../governance.md#approvals).
 
 ## Sprawdź wynik { #check-the-result }
 
@@ -84,10 +84,10 @@ Porównuj każdą liczbę z wierszami źródła, nie z podsumowaniem w samej odp
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Agent mówi, że nie ma powłoki.** Capability używa **Files** zamiast **Container**.
+- **Agent mówi, że nie ma powłoki.** Capability używa **Pliki** zamiast **Kontener**.
 - **Pierwsza tura długo czeka.** Buduje się obraz `workbench`. Kolejne sesje używają go ponownie.
-- **Run zatrzymuje się po tym, jak agent zapisze skrypt.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Approvals** w **Activity**.
-- **Błąd połączenia wskazuje sandbox.** Uruchom `agenticos cmd doctor`, a potem sprawdź połączenie w **Sandboxes**.
+- **Run zatrzymuje się po tym, jak agent zapisze skrypt.** Czeka na zatwierdzenie `execute`. Otwórz czat albo zakładkę **Zatwierdzenia** (Approvals) w **Aktywność** (Activity).
+- **Błąd połączenia wskazuje sandbox.** Uruchom `agenticos cmd doctor`, a potem sprawdź połączenie w **Sandboxy** (Sandboxes).
 - **Któraś suma jest błędna.** Przeczytaj skrypt, zanim zmienisz prompt. Błąd obliczenia i brakujący runtime to różne problemy, a wyniki narzędzi w Activity pokazują, który wystąpił.
 
 ## Zapisz próbę { #record-the-trial }

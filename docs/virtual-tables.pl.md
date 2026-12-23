@@ -96,7 +96,7 @@ W widoku **Tabele** Twoja prywatna tabela zadań jest pierwsza, jeśli pasuje do
 wyszukiwania i filtrów. Pozostałe tabele są uporządkowane od ostatnio zmienianych.
 Liczą się też zmiany rekordów. Na każdej karcie widać właściciela, widoki, rozmiar
 tabeli i autora ostatniej zmiany. Jeśli był nim agent, zobaczysz jego nazwę.
-Opcja **Filters** pozwala zawęzić listę według właściciela.
+Opcja **Filtry** (Filters) pozwala zawęzić listę według właściciela.
 
 Nad znalezionymi tabelami w sekcji **Strony** zobaczysz rekordy o pasujących
 tytułach, od ostatnio zmienianych. Każdy wynik otwiera się jako [strona](#record-page).
@@ -184,7 +184,7 @@ jako nowa rewizja. Kolumna może stać się tekstem, liczbą albo liczbą całko
 
 ### Tekst formatowany i Markdown { #rich-text }
 
-Wybierz **Rich text (Markdown)** dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Write** oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Preview** używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Write** przełącza do edycji.
+Wybierz **Tekst formatowany (Markdown)** (Rich text (Markdown)) dla notatek z nagłówkami, listami, zadaniami, tabelami, linkami i kodem. Kliknięcie komórki otwiera rekord. **Pisz** (Write) oferuje pole dokumentu i pasek pogrubienia, kursywy, linków, obrazów i filmów. **Podgląd** (Preview) używa renderera czatu dla linków i obrazów; bezpośrednie linki HTTP(S) do MP4, WebM lub Ogg stają się filmami z kontrolkami, bez autoodtwarzania. Surowy HTML nie jest wykonywany. Na szerszych ekranach **Expand editor** otwiera większy obszar pracy. Zapisane dokumenty zaczynają od podglądu; **Pisz** przełącza do edycji.
 
 Kanban pokazuje kartę pod kursorem i docelową kolumnę, animuje przejście i od razu przenosi kartę na czas zapisu. Odmowa zapisu przywraca poprzednią kolumnę i zachowuje obsługę konfliktu. Menu Move to pozostaje dostępne z klawiatury.
 
@@ -192,7 +192,7 @@ Właściwości dokumentu są nad edytorem Markdown. **Utworzono**, **Ostatnia zm
 
 Właściwości dokumentu przechowuj w typowanych kolumnach tabeli. Edytor Markdown nie dodaje ani nie edytuje już właściwości YAML. Nowe szablony notatnika zawierają tylko Markdown. Dotychczasowe nagłówki importowanych dokumentów są zachowywane podczas edycji treści, aby nie utracić danych historycznych. Automatyczne daty i tożsamości autorów nadal pochodzą z rekordu.
 
-Domyślny szablon dokumentu wybierzesz przy tworzeniu kolumny rich text lub w **Columns**. Dostępne są pusty dokument, notatka, spotkanie i opis projektu; treść można dostosować. Szablon korzysta z istniejącego `default` kolumny: konsola, API i workflow stosują go przy tworzeniu, jeśli pominięto komórkę. Jawnie podana wartość, także pusty tekst, ma pierwszeństwo. Zmiana szablonu wpływa wyłącznie na nowe rekordy. **Użyj szablonu kolumny** zastępuje treść istniejącego dokumentu po potwierdzeniu i zachowuje właściwości. Zapytania tekstowe i konwersje działają jak wcześniej.
+Domyślny szablon dokumentu wybierzesz przy tworzeniu kolumny rich text lub w **Kolumny** (Columns). Dostępne są pusty dokument, notatka, spotkanie i opis projektu; treść można dostosować. Szablon korzysta z istniejącego `default` kolumny: konsola, API i workflow stosują go przy tworzeniu, jeśli pominięto komórkę. Jawnie podana wartość, także pusty tekst, ma pierwszeństwo. Zmiana szablonu wpływa wyłącznie na nowe rekordy. **Użyj szablonu kolumny** zastępuje treść istniejącego dokumentu po potwierdzeniu i zachowuje właściwości. Zapytania tekstowe i konwersje działają jak wcześniej.
 
 ## Powiązania, odczyty i podsumowania { #links-lookups-and-rollups }
 
@@ -344,17 +344,17 @@ powstaje, nie zmienia się ani nie znika, a jej nazwa i kolumny też się nie zm
 Jej nazwa jest wolna dla nowej tabeli, a ona sama nadal wlicza się do
 [limitu tabel](#limits-and-retention) organizacji.
 
-W konsoli członek, który może edytować tabelę, znajdzie **Archive table** w menu
-**More actions** na jej stronie. Dialog mówi, co robi archiwizacja, zanim cokolwiek
+W konsoli członek, który może edytować tabelę, znajdzie **Zarchiwizuj tabelę** (Archive table) w menu
+**Więcej akcji** (More actions) na jej stronie. Dialog mówi, co robi archiwizacja, zanim cokolwiek
 się zmieni. Opublikowany workflow, który nadal czyta lub zapisuje tabelę i który
 wywołujący może edytować, odrzuca archiwizację kodem `SCHEMA_DEPENDENCY`, a dialog
 pokazuje go jako link. Zapisane widoki i wyzwalacze blokują tylko archiwizację kolumny.
 
 Strona zarchiwizowanej tabeli mówi, kiedy ją zarchiwizowano. Dla członka, który może
-edytować tabelę, komunikat zawiera **Restore**, które przywraca ją pod jej nazwą;
+edytować tabelę, komunikat zawiera **Przywróć** (Restore), które przywraca ją pod jej nazwą;
 każdy inny czyta jej rekordy i dowiaduje się, kto może ją przywrócić. **Ostatnie** na
 stronie głównej Tabel pokazują aktywne tabele, dopóki nad nimi nie wybierze się
-**Archived included**, a zarchiwizowaną oznaczają jako **Archived**.
+**Także zarchiwizowane** (Archived included), a zarchiwizowaną oznaczają jako **Zarchiwizowana** (Archived).
 
 | Akcja | Trasa | Kod odmowy |
 |---|---|---|
@@ -440,7 +440,7 @@ i projekty, które może otworzyć. `has_more` mówi, że lista zatrzymała się
 
 ## Edycja rekordów w konsoli { #editing-in-the-console }
 
-Katalog oraz widoki Table, Kanban i List mają wspólny panel z wyszukiwaniem i zapisanymi widokami. **Add record** używa dwóch kolumn na większym ekranie i jednej na telefonie; długi tekst i powiązania zachowują pełną szerokość. Panel rekordu korzysta ze wspólnej obsługi klawiatury i fokusu konsoli. **Columns** zwija istniejące opcje wyboru pod ich liczbą. Błąd pobierania rekordów daje **Retry**.
+Katalog oraz widoki Table, Kanban i List mają wspólny panel z wyszukiwaniem i zapisanymi widokami. **Dodaj rekord** (Add record) używa dwóch kolumn na większym ekranie i jednej na telefonie; długi tekst i powiązania zachowują pełną szerokość. Panel rekordu korzysta ze wspólnej obsługi klawiatury i fokusu konsoli. **Kolumny** zwija istniejące opcje wyboru pod ich liczbą. Błąd pobierania rekordów daje **Ponów** (Retry).
 
 Karty katalogu mówią, ile rekordów i aktywnych kolumn ma każda tabela, kto ma do niej
 dostęp i kiedy ostatnio się zmieniła. Na stronie tabeli każdy nagłówek pokazuje typ
@@ -448,14 +448,14 @@ kolumny ikoną, liczby są wyrównane do prawej, a daty zapisane tak, jak zapisu
 twój język. Panel rekordu ma w tytule pierwszą kolumnę rekordu i mówi, kiedy go dodano
 i kiedy ostatnio zmieniono.
 
-Kliknięcie nazwy tabeli u góry jej strony zmienia tę nazwę, tak samo jak **Rename** w
-**More actions**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
+Kliknięcie nazwy tabeli u góry jej strony zmienia tę nazwę, tak samo jak **Zmień nazwę** (Rename) w
+**Więcej akcji**: Enter albo kliknięcie obok zapisuje, Escape zostawia nazwę bez zmian, a
 nazwa, którą ma już inna aktywna tabela, zostaje odrzucona pod polem, z wpisaną próbą.
 Obie drogi widzi tylko ktoś, komu pozwala `can_manage` tabeli; na tablicy zadań to
 właściciel lub administrator albo lider zakresu tablicy.
 
 Członek, który może edytować tabelę, dodaje, zmienia i usuwa rekordy z jej strony.
-**Add record** prosi o wartość dla każdej aktywnej kolumny, w typie tej kolumny.
+**Dodaj rekord** prosi o wartość dla każdej aktywnej kolumny, w typie tej kolumny.
 Kolumna wymagana i bez wartości domyślnej jest oznaczona `*` i trzeba ją wypełnić,
 zanim rekord zostanie zapisany; każda inna pusta kolumna przyjmuje wartość domyślną.
 Kliknięcie komórki edytuje ją w miejscu: Enter lub kliknięcie obok zapisuje, Escape
@@ -465,42 +465,42 @@ wiersza, obok jego numeru, otwiera cały rekord.
 
 Linia pod siatką dodaje rekordy podczas pisania: to, co wpiszesz, trafia do pierwszej
 kolumny tekstowej, a Enter tworzy rekord i zostawia linię gotową na następny. Tabela z
-inną wymaganą kolumną otwiera zamiast tego **Add record** z wpisaną wartością, więc
+inną wymaganą kolumną otwiera zamiast tego **Dodaj rekord** z wpisaną wartością, więc
 nic nie zostaje zapisane, dopóki nie ma wszystkich wymaganych wartości.
 
 Każda edycja to jeden `PATCH` względem rewizji widocznej na ekranie, więc edycja, która
 przegrywa z nowszą zmianą, zostaje odrzucona, a nie zapisana na niej. Rekord otwiera się
-wtedy z odrzuconą wartością zachowaną obok **Reload and reapply** i zostaje odczytany
+wtedy z odrzuconą wartością zachowaną obok **Odśwież i zastosuj ponownie** (Reload and reapply) i zostaje odczytany
 ponownie: pole mówi, co zawiera teraz, kto ostatnio zmienił rekord i kiedy, a tytuł
 panelu się odświeża. Zaznaczenie wierszy
-udostępnia **Delete** dla wszystkich naraz, każdy względem własnej rewizji: rekord,
+udostępnia **Usuń** (Delete) dla wszystkich naraz, każdy względem własnej rewizji: rekord,
 który ktoś w międzyczasie zmienił, zostaje, a konsola mówi, ile takich było. Panel
 rekordu usuwa pojedynczy rekord w ten sam sposób.
 
 Usunięcie czeka kilka sekund z
-**Undo** w komunikacie, zanim zostanie wysłane; rekordy od razu znikają ze wszystkich
+**Cofnij** (Undo) w komunikacie, zanim zostanie wysłane; rekordy od razu znikają ze wszystkich
 widoków, a Undo przywraca je nietknięte. Członek, który może tylko oglądać
 tabelę, widzi tę samą siatkę tylko do odczytu, a kliknięcie wiersza otwiera rekord.
 
-Członkowi, który może edytować tabelę, nagłówek kolumny otwiera menu. **Sort ascending**
-i **Sort descending** sortują siatkę według niej, a **Hide in this view** zdejmuje ją z
-ekranu, dopóki przycisk ukrytych kolumn nie pokaże jej z powrotem; **Save view**
-zapisuje jedno i drugie. **Rename** i **Archive column** zmieniają tabelę dla wszystkich,
+Członkowi, który może edytować tabelę, nagłówek kolumny otwiera menu. **Sortuj rosnąco** (Sort ascending)
+i **Sortuj malejąco** (Sort descending) sortują siatkę według niej, a **Ukryj w tym widoku** (Hide in this view) zdejmuje ją z
+ekranu, dopóki przycisk ukrytych kolumn nie pokaże jej z powrotem; **Zapisz widok** (Save view)
+zapisuje jedno i drugie. **Zmień nazwę** i **Zarchiwizuj kolumnę** (Archive column) zmieniają tabelę dla wszystkich,
 każda jako ta sama nowa wersja schematu, którą zapisałby dialog Columns, a archiwizacja
 czegoś, co jest jeszcze używane, zostaje odrzucona, a workflow, widoki i wyzwalacze
 pojawiają się w dialogu. **+** za ostatnią
 kolumną dodaje nową, na początek opcjonalną.
 
-**Change type** proponuje tylko typy, na
+**Zmień typ** (Change type) proponuje tylko typy, na
 które dają się przekształcić wartości kolumny, i zanim cokolwiek zostanie zapisane,
 pokazuje skutki zmiany: ile wartości zostanie przepisanych, a ile zostaje bez zmian,
 kilka przykładów i ile nie da się przekształcić. Te ostatnie zostają wyczyszczone
 dopiero po zaznaczeniu pola pod nimi, a wymagana kolumna, która je zawiera, zachowuje
-typ, dopóki nie stanie się opcjonalna. **Columns** pokazuje ten sam podgląd pod każdą
+typ, dopóki nie stanie się opcjonalna. **Kolumny** pokazuje ten sam podgląd pod każdą
 kolumną, której typ się zmienia.
 
-W **Columns** przełącznik **Required** sprawia, że kolumna wymaga wartości, a
-zarchiwizowana kolumna trafia do **Archived columns**, skąd **Restore** przywraca ją
+W **Kolumny** przełącznik **Wymagana** (Required) sprawia, że kolumna wymaga wartości, a
+zarchiwizowana kolumna trafia do **Archived columns**, skąd **Przywróć** przywraca ją
 razem z jej wartościami.
 
 Odczyt porównania zachowuje niezapisane edycje innych pól i ich pierwotną rewizję. Kolejny konflikt odczytuje nowe porównanie; odpowiedź dla zamkniętego rekordu nie zamknie innego rekordu. Długie wartości mają skrócony podgląd.
@@ -601,7 +601,7 @@ osoba, która prosiła, może wskazać swoje uruchomienie.
 
 ### Kolumny wypełniane przez agenta { #agent-columns }
 
-**Fill with an agent** w menu nagłówka kolumny ustawia jednego z opublikowanych agentów,
+**Wypełniaj agentem** (Fill with an agent) w menu nagłówka kolumny ustawia jednego z opublikowanych agentów,
 których możesz uruchamiać, do wpisywania komórek tej kolumny. Podajesz instrukcję i kolumny,
 które czyta, najwyżej 20; agent dostaje ich wartości jako dane, nigdy jako polecenia, i
 odpowiada po jednej komórce: wartością typu kolumny, tym, na ile jest pewny, i stronami,
@@ -614,7 +614,7 @@ Każda komórka jest wypełniana jako osoba, która jej chciała: ta, która nac
 dostępem, jak każdy uruchomiony przez nią przebieg. Nigdy nie działa jako członek, który
 ustawił kolumnę, więc edycja czytanej komórki nie wyda jego budżetu ani nie sięgnie tam,
 gdzie on ma dostęp. Każda odpowiedź to przebieg ze źródłem `table`, więc widać go w
-**Runs** i w raportach kosztów jak każdy inny.
+**Runy** (Runs) i w raportach kosztów jak każdy inny.
 
 Zmiana kogoś, kto nie może uruchamiać agenta, albo zmiana agenta, rutyny czy przebiegu
 API niczego nie dodaje do kolejki: rekord czeka, aż ktoś uprawniony naciśnie **Start**.
@@ -626,7 +626,7 @@ dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumn
 jeszcze wypełniana. **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
 też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
 gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
-koszt i **Stop**.
+koszt i **Zatrzymaj** (Stop).
 
 Wypełnienie przechodzi przez komórki partiami po najwyżej dwadzieścia, a każdą
 zaczyna nie dłużej niż przez połowę limitu czasu workera; jeśli każda próba partii się nie
@@ -635,14 +635,14 @@ kolejne **Start**. Wypełnienia jednej organizacji idą
 między sobą partia po partii, więc wypełnienia wielu tabel czekają na swoją kolej, zamiast
 zajmować wszystkie wspólne workery.
 
-Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
+Każda wypełniona komórka ma znacznik: wypełniona, **Do sprawdzenia** (Needs review), gdy agent nie był
 pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
 nadpisuje ją tylko ponowne wypełnienie.
 
 Gdy komórki czekają na sprawdzenie, członek,
 którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
-**Cells to review** dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
+**Komórki do sprawdzenia** (Cells to review) dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
 **Przejrzyj** na pasku: każdą niepewną odpowiedź z notatką i źródłami, potem każdą
 komórkę, której agent nie wypełnił. **Zostaw** przyjmuje odpowiedź bez zmian, zmieniając
 tylko jej znacznik; **Otwórz, by poprawić** otwiera rekord; **Wypełnij ponownie puste
@@ -675,7 +675,7 @@ ustawienia, a `cell_meta` rekordu mówi, które jego komórki wypełnił agent.
 
 ### Import i eksport { #import-and-export }
 
-Podczas importu CSV przypisz każdą kolumnę tabeli, także **External id**, tylko raz. Powtórzone przypisania są oznaczone i blokują import do czasu wybrania innej kolumny docelowej lub pominięcia jednej z kolumn pliku.
+Podczas importu CSV przypisz każdą kolumnę tabeli, także **Identyfikator zewnętrzny** (External id), tylko raz. Powtórzone przypisania są oznaczone i blokują import do czasu wybrania innej kolumny docelowej lub pominięcia jednej z kolumn pliku.
 
 Eksport odczytuje najwyżej 4 MiB rozwiniętego JSON rekordów na stronę (albo jeden
 rekord), maksymalnie 500 rekordów naraz. Organizacja może przesyłać jeden eksport
@@ -686,23 +686,23 @@ Jeden kursor serwera utrzymuje spójny snapshot rekordów eksportu, pobierając 
 wyprzedzeniem najwyżej cztery rekordy. Zamyka się po zakończeniu lub anulowaniu;
 kolejne strony nie skanują ponownie wcześniejszych rekordów.
 
-**Export**, w menu **…** obok **Share**, zapisuje to, co pokazuje strona, jako plik CSV: rekordy pasujące do filtrów
+**Eksportuj** (Export), w menu **…** obok **Udostępnij** (Share), zapisuje to, co pokazuje strona, jako plik CSV: rekordy pasujące do filtrów
 i wyszukiwania, w kolejności siatki, w jej widocznych kolumnach. `POST
 /tables/{id}/records/export` robi to samo dla wywołującego, z tymi samymi filtrami,
 wyszukiwaniem, sortowaniem i listą `columns`. Opcja jest zapisywana jako jej etykieta,
 kilka jako `a; b`, a komórka tekstowa, którą arkusz odczytałby jako formułę, zaczyna
 się od `'`. Ponad 100 000 pasujących rekordów jest odrzucane z `EXPORT_TOO_LARGE` (413).
 
-**Import**, w tym samym menu, czyta plik CSV rozdzielany przecinkiem lub średnikiem, którego pierwszy
+**Importuj** (Import), w tym samym menu, czyta plik CSV rozdzielany przecinkiem lub średnikiem, którego pierwszy
 wiersz nazywa kolumny. Każda kolumna pliku jest dopasowana do kolumny tabeli o tej
-samej nazwie albo do **External id** i można ją skierować gdzie indziej lub pominąć.
+samej nazwie albo do **Identyfikator zewnętrzny** i można ją skierować gdzie indziej lub pominąć.
 Wartość, której nie da się odczytać w typie kolumny, odrzuca swój wiersz, zanim cokolwiek
 zostanie wysłane. Reszta trafia po 200 do `POST /tables/{id}/records/batch`, który
 zapisuje każdy rekord osobno i wymienia odrzucone z ich kodami, a konsola wypisuje każdy
 nieudany wiersz z numerem linii. Każdy dodany rekord uruchamia wyzwalacze tabeli, jak
 każdy inny.
 
-Gdy zmapowane jest **External id**, **Update records already here** importuje plik
+Gdy zmapowane jest **Identyfikator zewnętrzny**, **Aktualizuj rekordy, które już tu są** (Update records already here) importuje plik
 ponownie, żeby zaktualizować tabelę: wiersz, którego zewnętrzne id tabela już ma,
 zmienia wskazane komórki tego rekordu zamiast zostać odrzucony jako zajęty
 (`update_existing` w partii), a import podaje, ile dodał i ile zaktualizował.
@@ -750,8 +750,8 @@ a `POST /tables/{id}/imports/{import_id}/stop` go zatrzymuje.
 przesunięcia; bez niej to UTC. Konsola wysyła strefę przeglądarki, więc plik importowany
 w tle czyta czas tak samo jak import w przeglądarce; sama data to w obu północ UTC.
 
-**New table** zaczyna się od kolumny **Name**. Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **More options**. Tabela zaczyna jako **Only me**; **Everyone** otwiera ją dla organizacji, a **Some people** udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:
-**Start from a CSV file** zamienia nagłówek na kolumny i daje każdej najwęższy typ, w którym dają się odczytać
+**Nowa tabela** (New table) zaczyna się od kolumny **Nazwa** (Name). Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **Więcej opcji** (More options). Tabela zaczyna jako **Tylko ja** (Only me); **Wszyscy** (Everyone) otwiera ją dla organizacji, a **Wybrane osoby** (Some people) udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:
+**Zacznij od pliku CSV** (Start from a CSV file) zamienia nagłówek na kolumny i daje każdej najwęższy typ, w którym dają się odczytać
 wszystkie jej wartości - liczba całkowita, liczba, tak/nie, data, data i godzina
 w ISO, adres e-mail albo link - a w przeciwnym razie tekst lub długi tekst, gdy wartość ma podział wiersza albo
 przekracza 1000 znaków. Nazwa pochodzi z pliku i obie rzeczy można zmienić przed
@@ -801,8 +801,8 @@ filtrów.
 aktywnej kolumnie tekstowej lub długiego tekstu albo w etykiecie opcji wyboru, którą
 przechowuje. Łączy się z filtrami, a puste wyszukiwanie niczego nie szuka. Zapisany
 widok przechowuje je obok swoich filtrów. W konsoli wysyła je pole wyszukiwania, a
-**Filter** zapisuje warunki: kolumnę, operator obsługiwany przez jej typ i wartość.
-Każdy kompletny warunek od razu zawęża rekordy, a **Save view** zapisuje warunki,
+**Filtr** (Filter) zapisuje warunki: kolumnę, operator obsługiwany przez jej typ i wartość.
+Każdy kompletny warunek od razu zawęża rekordy, a **Zapisz widok** zapisuje warunki,
 wyszukiwanie i sortowanie w widoku na ekranie.
 
 Kolejność jest całkowita. Po żądanym sortowaniu (`created_at`, `updated_at` lub
@@ -821,21 +821,21 @@ siatka wczytuje po sto rekordów podczas przewijania i rysuje tylko widoczne wie
 
 ## Zapisane widoki { #saved-views }
 
-**Sortuj** obok **Filtruj** wybiera kolumnę oraz kierunek rosnący lub malejący dla tabeli, listy albo kart w każdej kolumnie Kanbana. Dostępne są też ukryte kolumny obsługujące sortowanie i daty systemowe. Przycisk pokazuje aktywną kolumnę i kierunek. Serwer sortuje przed stronicowaniem, także rekordy jeszcze niewczytane. **Zapisz widok** zachowuje kolejność razem z filtrami i wyglądem; **Save as a new view** w menu **⋯** obok wyboru widoku zapisuje nowy widok. **Domyślna kolejność: najstarsze najpierw** przywraca sortowanie według daty utworzenia.
+**Sortuj** obok **Filtruj** wybiera kolumnę oraz kierunek rosnący lub malejący dla tabeli, listy albo kart w każdej kolumnie Kanbana. Dostępne są też ukryte kolumny obsługujące sortowanie i daty systemowe. Przycisk pokazuje aktywną kolumnę i kierunek. Serwer sortuje przed stronicowaniem, także rekordy jeszcze niewczytane. **Zapisz widok** zachowuje kolejność razem z filtrami i wyglądem; **Zapisz jako nowy widok** (Save as a new view) w menu **⋯** obok wyboru widoku zapisuje nowy widok. **Domyślna kolejność: najstarsze najpierw** przywraca sortowanie według daty utworzenia.
 
-**Ustawienia widoku** pozwalają zmieniać kolejność i widoczność kolumn, także systemowych. Przeciągnij kolumnę lub użyj strzałek; w widoku Table przeciągnij nagłówek kolumny na inny albo wybierz **Move left** lub **Move right** w jej menu; ukrycie pola systemowego zachowuje jego automatyczną wartość. **Zawijaj tekst** pokazuje pełny tekst i podziały wierszy; wyłączenie przywraca kompaktowe wiersze. Wybierz datę automatyczną, ISO, dzień–miesiąc–rok, miesiąc–dzień–rok lub pełną oraz godzinę automatyczną, 24-godzinną, 12-godzinną albo ukrytą. Sama data zachowuje dzień, a znaczniki czasu używają strefy odbiorcy. **Zapisz widok** zachowuje ustawienia wybranego widoku; **Save as a new view** w menu **⋯** obok wyboru widoku tworzy nowy. Formatowanie nie zmienia wartości ani filtrów.
+**Ustawienia widoku** pozwalają zmieniać kolejność i widoczność kolumn, także systemowych. Przeciągnij kolumnę lub użyj strzałek; w widoku Table przeciągnij nagłówek kolumny na inny albo wybierz **Przesuń w lewo** (Move left) lub **Przesuń w prawo** (Move right) w jej menu; ukrycie pola systemowego zachowuje jego automatyczną wartość. **Zawijaj tekst** pokazuje pełny tekst i podziały wierszy; wyłączenie przywraca kompaktowe wiersze. Wybierz datę automatyczną, ISO, dzień–miesiąc–rok, miesiąc–dzień–rok lub pełną oraz godzinę automatyczną, 24-godzinną, 12-godzinną albo ukrytą. Sama data zachowuje dzień, a znaczniki czasu używają strefy odbiorcy. **Zapisz widok** zachowuje ustawienia wybranego widoku; **Zapisz jako nowy widok** w menu **⋯** obok wyboru widoku tworzy nowy. Formatowanie nie zmienia wartości ani filtrów.
 
-Tablica kanban bez zapisanego grupowania automatycznie korzysta z jedynej aktywnej kolumny jednokrotnego wyboru. Przy kilku kolumnach wybierz, która tworzy tory. Zapis widoku zachowuje grupowanie. Wiersze listy nazywają pola pomocnicze i pokazują **Unnamed record**, gdy tytuł jest pusty. **Triggers** proponuje **Open workflows**, gdy żaden workflow nie startuje jeszcze z tej tabeli.
+Tablica kanban bez zapisanego grupowania automatycznie korzysta z jedynej aktywnej kolumny jednokrotnego wyboru. Przy kilku kolumnach wybierz, która tworzy tory. Zapis widoku zachowuje grupowanie. Wiersze listy nazywają pola pomocnicze i pokazują **Rekord bez nazwy** (Unnamed record), gdy tytuł jest pusty. **Wyzwalacze** (Triggers) proponuje **Otwórz workflowy** (Open workflows), gdy żaden workflow nie startuje jeszcze z tej tabeli.
 
 ### Widoki kalendarza { #calendar-views }
 
-**Calendar** układa rekordy na miesiącu, tygodniu lub dniu według kolumny daty albo
+**Kalendarz** (Calendar) układa rekordy na miesiącu, tygodniu lub dniu według kolumny daty albo
 daty i godziny. Za pierwszym razem pyta, która kolumna z datą umieszcza każdy rekord,
 i zapisuje prywatny widok nazwany od niej. Druga kolumna tego samego typu może
 wskazywać koniec rekordu, który wtedy obejmuje kilka dni; inna kolumna może dawać mu
 tytuł, a kolumna jednokrotnego wyboru - kolor jego opcji: nowy kalendarz bierze
 pierwszą taką kolumnę tabeli, a opcja bez własnego koloru dostaje kolor według swojego
-miejsca w kolumnie. **Today** i strzałki przesuwają kalendarz, a przełączanie tam
+miejsca w kolumnie. **Dziś** (Today) i strzałki przesuwają kalendarz, a przełączanie tam
 między miesiącem, tygodniem i dniem niczego nie zapisuje. W widoku miesiąca rekord
 obejmujący kilka dni to jeden pasek przez te dni, w tygodniu mieszczą się trzy paski
 jeden nad drugim, a **N more** przy dniu otwiera resztę. Pojedynczy dzień pokazuje rekordy jako wiersze z godziną
@@ -849,22 +849,22 @@ liczbę.
 Przeciągnięcie rekordu na inny dzień zapisuje nowy początek, a koniec przesuwa o tyle
 samo dni, przez zwykłą aktualizację rekordu z rewizją odczytaną przez kalendarz.
 Rekord zmieniony w międzyczasie przez kogoś innego jest odrzucany; kalendarz pokazuje
-wtedy wartość zapisaną teraz i proponuje **Move it again** albo **Keep their change**.
+wtedy wartość zapisaną teraz i proponuje **Przenieś ponownie** (Move it again) albo **Zostaw ich zmianę** (Keep their change).
 Kliknięcie rekordu go otwiera; **+** w dniu dodaje rekord zaczynający się tego dnia
 (o 09:00 dla kolumny daty i godziny). Osoby, które nie mogą edytować tabeli, widzą
 kalendarz, ale nie mogą przeciągać ani dodawać.
 
-**View settings** wybiera kolumny początku, końca, tytułu i koloru, tryb, w którym
+**Ustawienia widoku** (View settings) wybiera kolumny początku, końca, tytułu i koloru, tryb, w którym
 kalendarz się otwiera, oraz co jeszcze narysować pod rekordami, tylko do odczytu:
-widok kalendarza innej tabeli, **My tasks** (otwarte zadania z terminem w zakresie na
+widok kalendarza innej tabeli, **Moje zadania** (My tasks; otwarte zadania z terminem w zakresie na
 własnych tablicach oglądającego oraz zadania przypisane mu na tablicach
-współdzielonych) i **Agent runs** (nadchodzące zaplanowane uruchomienia rutyn, które
+współdzielonych) i **Uruchomienia agentów** (Agent runs; nadchodzące zaplanowane uruchomienia rutyn, które
 oglądający widzi, oraz praca, którą agent ma zaplanowaną przy widocznym zadaniu).
 Każdą warstwę można ukryć z paska kalendarza. Warstwa, której kalendarza oglądający
-nie może czytać, zostaje w widoku jako **Not available** i nic z niej nie jest
+nie może czytać, zostaje w widoku jako **Niedostępny** (Not available) i nic z niej nie jest
 rysowane. Kliknięcie uruchomienia agenta pokazuje agenta, termin i mniej więcej czas
-ostatnich uruchomień; **Uruchom teraz** (Run now) widzi ten, kto zarządza rutyną, **Move** - kto może
-edytować pracę przy zadaniu, a **Open the task** otwiera rekord zadania.
+ostatnich uruchomień; **Uruchom teraz** (Run now) widzi ten, kto zarządza rutyną, **Przenieś** (Move) - kto może
+edytować pracę przy zadaniu, a **Otwórz zadanie** (Open the task) otwiera rekord zadania.
 
 `GET /tables/{id}/views/{view_id}/calendar?from=&to=` czyta jeden widok kalendarza w
 zakresie najwyżej 62 dni. `from` i `to` to chwile ze strefą czasową; zakres jest
@@ -876,13 +876,13 @@ odrzucany z `INVALID_QUERY` (422) z nazwą pola.
 
 ### Widoki osi czasu { #timeline-views }
 
-**Timeline** rysuje każdy rekord jako pasek od kolumny początku do kolumny końca tego
+**Oś czasu** (Timeline) rysuje każdy rekord jako pasek od kolumny początku do kolumny końca tego
 samego typu, w tygodniach, miesiącach lub kwartałach. Za pierwszym razem pyta o obie
 kolumny i zapisuje prywatny widok nazwany od kolumny początku. Rekord z końcem i bez
 początku jest znacznikiem w kształcie rombu; gdy ustawiona jest kolumna tak/nie
-**Release line**, znacznik rysuje przerywaną linię przez cały widok. Rekord bez końca
+**Linia wydania** (Release line), znacznik rysuje przerywaną linię przez cały widok. Rekord bez końca
 nie ma paska: jest wymieniony pod wierszami z podpowiedzią, by uzupełnić koniec.
-Linia oznacza dzień dzisiejszy, a **Today** przywraca ją do widoku.
+Linia oznacza dzień dzisiejszy, a **Dziś** przywraca ją do widoku.
 
 Wiersze można grupować według kolumny jednokrotnego wyboru albo kolumny linku; grupę
 da się zwinąć i pokazuje ona liczbę rekordów. Każdy wiersz pokazuje tytuł, a jeśli je
@@ -902,7 +902,7 @@ międzyczasie przez kogoś innego pokazuje to samo powiadomienie o konflikcie co
 kalendarz. Koniec nigdy nie trafia przed początek. Osoby, które nie mogą edytować
 tabeli, widzą oś czasu, ale nie mogą niczego przesuwać.
 
-**Blocked by** to kolumna linku do tej samej tabeli. Strzałka biegnie od końca każdego
+**Blokowane przez** (Blocked by) to kolumna linku do tej samej tabeli. Strzałka biegnie od końca każdego
 blokującego rekordu do rekordu, który blokuje; rekord, który zaczyna się przed końcem
 blokującego, jest oznaczony. Przesunięcie paska nigdy nie przesuwa innego.
 
@@ -920,16 +920,16 @@ współdzielonym: widok nie ma własnego właściciela ani grantów swojego rodz
 tabeli nadrzędnej" - nigdy nie poszerza dostępu ponad to, na co pozwala sama
 tabela.
 
-W konsoli ekran bez wybranego widoku nazywa się **All records**, a **+** obok zapisuje
+W konsoli ekran bez wybranego widoku nazywa się **Wszystkie rekordy** (All records), a **+** obok zapisuje
 to, co pokazuje ekran, jako nowy widok. Tablica kanban automatycznie wybiera jedyną aktywną kolumnę jednokrotnego wyboru;
-przy kilku pyta, która tworzy tory. Zapis widoku zachowuje grupowanie. Karta pokazuje pod tytułem do czterech kolumn ekranu, pomijając puste. Tabela bez kolumny jednokrotnego wyboru proponuje zamiast tego **Add a
-column**.
+przy kilku pyta, która tworzy tory. Zapis widoku zachowuje grupowanie. Karta pokazuje pod tytułem do czterech kolumn ekranu, pomijając puste. Tabela bez kolumny jednokrotnego wyboru proponuje zamiast tego **Dodaj kolumnę** (Add a
+column).
 
-Właściciel widoku przełącza go między **Private** a **Shared** przyciskiem obok
-**Rename**. Ktoś, kto zarządza widokiem innego członka, na przykład administrator, nie
+Właściciel widoku przełącza go między **Prywatny** (Private) a **Udostępniony** (Shared) przyciskiem obok
+**Zmień nazwę**. Ktoś, kto zarządza widokiem innego członka, na przykład administrator, nie
 dostaje tego przełącznika: o udostępnieniu czyichś filtrów decyduje ich autor.
 
-Na telefonie menu **Views** zapisanego widoku zawiera zapis nowego widoku, zmianę nazwy, udostępnianie i usuwanie, zgodnie z tymi samymi uprawnieniami co kontrolki na komputerze.
+Na telefonie menu **Widoki** (Views) zapisanego widoku zawiera zapis nowego widoku, zmianę nazwy, udostępnianie i usuwanie, zgodnie z tymi samymi uprawnieniami co kontrolki na komputerze.
 
 `GET/POST /tables/{id}/views` oraz `GET/PATCH/DELETE /tables/{id}/views/{view_id}`
 listują, tworzą, czytają, aktualizują i usuwają je. Lista jest stronicowana przez
@@ -1087,7 +1087,7 @@ Zdarzenia tabel używają zegara ściennego przy wstawianiu po blokadzie mutacji
 
 
 [Workflow](workflows.md#when-a-table-record-is-added), którego węzłem wyzwalacza jest
-**Table record**, po publikacji uruchamia się dla tego, co dzieje się z rekordami jego
+**Rekord tabeli** (Table record), po publikacji uruchamia się dla tego, co dzieje się z rekordami jego
 tabeli - dodania, zmiany lub usunięcia, zależnie od `events`; domyślnie tylko dodania -
 niezależnie od drogi: w konsoli, przez API, przez narzędzie tabel agenta albo krok tabeli
 innego workflow. Upsert, który tworzy rekord, to dodanie, a taki, który go aktualizuje,
@@ -1103,13 +1103,13 @@ gdy zmieniła się jedna z kolumn wybranych dla tabeli, o ile kolumny są wybran
 
 Przekazuje runowi rekord: `record_id`, `event`, `values` według id kolumn, te same
 wartości jako `fields` według etykiet i `author_id`, a przy zmianie lub usunięciu
-także `before` oraz kolumny `changed` według etykiet. **Triggers** na stronie tabeli
+także `before` oraz kolumny `changed` według etykiet. **Wyzwalacze** na stronie tabeli
 wymienia workflow, które od niej startują, wstrzymuje i wznawia każdy z nich oraz
 otwiera jego historię.
 
 Wstrzymanie go tam wymaga `tables:edit` na tabeli. Wznowienie znowu uruchamia
 workflow jako osobę, która go opublikowała, więc wymaga też `workflows:edit` i
-`workflows:run` na tym workflow, tak jak własny przełącznik **Active** workflow;
+`workflows:run` na tym workflow, tak jak własny przełącznik **Aktywny** (Active) workflow;
 członek, który może edytować tabelę, ale nie workflow, dostaje odpowiedź, że
 workflow nie istnieje.
 
@@ -1330,7 +1330,7 @@ Przy tworzeniu pustej tabeli wymagane kolumny nie potrzebują wartości domyśln
 
 Zadanie projektowe można utworzyć z prywatnej rozmowy spoza projektu. Pozostaw rozmowę roboczą niewskazaną: zadanie otworzy własną rozmowę w projekcie, bez podpinania prywatnego transkryptu. Jawne wskazanie rozmowy z innego projektu zostanie odrzucone.
 
-Zadaniami zarządzasz w **Tables** (`/tables`). **Praca w tle** (`/work`) pokazuje uruchomione rozmowy w tle i ich historię. Zadanie jest rekordem Virtual Table z odnośnikiem do rozmowy roboczej i jedną sprawą w Inbox, gdy potrzebna jest reakcja. Tabela, Kanban i API używają tej samej rewizji; nie ma osobnej synchronizowanej listy TODO.
+Zadaniami zarządzasz w **Tabele** (Tables, `/tables`). **Praca w tle** (`/work`) pokazuje uruchomione rozmowy w tle i ich historię. Zadanie jest rekordem Virtual Table z odnośnikiem do rozmowy roboczej i jedną sprawą w Inbox, gdy potrzebna jest reakcja. Tabela, Kanban i API używają tej samej rewizji; nie ma osobnej synchronizowanej listy TODO.
 
 Tabela zadań powstaje przy pierwszym użyciu dla **osoby**, **projektu**, **grupy** lub **organizacji** i jest używana ponownie. Projects i Groups mają akcję **Zadania**, a Tables otwiera prywatną tabelę. Instalacja ani nowe członkostwo nie tworzą pustych tabel. Pierwsze utworzenie wymaga `tables:create`. Dostęp projektowy i członkostwo grupowe są sprawdzane na bieżąco; prywatne zadania są ukryte również przed innym właścicielem organizacji. Dotyczy to także zwykłego API tabel, odnośników i zapisanych widoków. Istniejące własne tabele zadań i presety śledzenia projektu nie są automatycznie konwertowane.
 
@@ -1362,13 +1362,13 @@ Edytor tabeli może wybrać **Ustaw jako domyślny** w **Ustawieniach widoku**. 
 Notatki zadania są dokumentami rich text w Markdown, z edytorem i podglądem jak inne komórki dokumentowe. Osobne relacje **Osoba** i **Agent** mogą zachować człowieka odpowiedzialnego za zadanie i wykonującego je agenta. **Następny krok** wskazuje osobę albo agenta; po przygotowaniu wyniku wraca do osoby. Pracę agenta uruchamia odpowiedzialna osoba na własnym koncie. Przekazując zadanie, wybierz najpierw osobę jako następny krok i pozwól odbiorcy rozpocząć pracę na swoim koncie.
 
 
-**Group by** w **View settings** zapisuje się automatycznie, gdy edytor wybierze kolumnę. Zmiana aktualizuje zapisany widok Kanban, którym może zarządzać; bez takiego widoku tworzy i wybiera widok prywatny. Odmowa zapisu zachowuje poprzednie grupowanie. Czytelnik może zmienić grupowanie tymczasowo. **Set as default** w **View settings** zapisuje bieżący format dla wszystkich; zwykłe tabele otwierają się jako Table, dopóki edytor nie wybierze innego widoku domyślnego.
+**Grupuj według** (Group by) w **Ustawienia widoku** zapisuje się automatycznie, gdy edytor wybierze kolumnę. Zmiana aktualizuje zapisany widok Kanban, którym może zarządzać; bez takiego widoku tworzy i wybiera widok prywatny. Odmowa zapisu zachowuje poprzednie grupowanie. Czytelnik może zmienić grupowanie tymczasowo. **Ustaw jako domyślny** (Set as default) w **Ustawienia widoku** zapisuje bieżący format dla wszystkich; zwykłe tabele otwierają się jako Table, dopóki edytor nie wybierze innego widoku domyślnego.
 
 Nie można usunąć agenta, dopóki zarządzane zadanie zależy od jego zaplanowanego wykonania. Najpierw przepisz, ukończ lub anuluj te zadania; usunięcie agenta nie może po cichu porzucać ich wykonania.
 
 Przywrócenie zarchiwizowanej zarządzanej tablicy zadań ponownie kolejkuje zaplanowane przypomnienia dla osób, także te, których termin minął podczas archiwizacji. Dostarczenie nadal sprawdza aktualny dostęp pierwotnego autora i odbiorcy; przywrócenie tablicy nie upoważnia do nowej pracy agenta. Zarchiwizowana tablica nie przyjmuje też zapisów od swoich zadań: sprawa rozstrzygnięta w tym czasie w Inbox zostawia zadanie bez zmian, a przywrócenie tablicy przenosi je wtedy do stanu zrobione lub anulowane. Ponowne otwarcie sprawy, której zadanie leży na zarchiwizowanej tablicy, jest odrzucane kodem `TABLE_ARCHIVED`.
 
 
-Użytkownik z uprawnieniem tworzenia tabel dostaje brakującą prywatną tabelę zadań przy pierwszym wejściu do **Tables**. Istniejąca tabela jest używana ponownie. Nie powstają wtedy zaległości organizacji ani agenta. W projekcie przycisk **Task table** tworzy lub otwiera tabelę. Bez uprawnienia tworzenia dostępne tabele pozostają widoczne, bez próby niedozwolonego zapisu.
+Użytkownik z uprawnieniem tworzenia tabel dostaje brakującą prywatną tabelę zadań przy pierwszym wejściu do **Tabele**. Istniejąca tabela jest używana ponownie. Nie powstają wtedy zaległości organizacji ani agenta. W projekcie przycisk **Tabela zadań** (Task table) tworzy lub otwiera tabelę. Bez uprawnienia tworzenia dostępne tabele pozostają widoczne, bez próby niedozwolonego zapisu.
 
 Inbox pokazuje zadanie, gdy człowiek ma coś zrobić albo sprawdzić wynik; nie jest drugim magazynem zadań. Monitory, triggery pocztowe i rutyny mogą tworzyć sprawy Inbox bez rekordów zadań. Task zapisujemy dla konkretnego zobowiązania wymagającego dalszej pracy, a nie każdego zdarzenia. Uzgodnioną konwencję tabeli i sprawdzony identyfikator można zapamiętać; aktualny stan zadania pozostaje w tabeli.

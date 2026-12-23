@@ -1006,8 +1006,8 @@ seinen Argumenten.
 Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Frei ausführen** **Wie der
 Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Vertraut dem Agenten** (Trusts agent). Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
-die **Routines may trust their agent** (`routines_may_trust_agent`) eingeschaltet hat.
-Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget and approvals**, ist
+die **Routinen dürfen ihrem Agenten vertrauen** (Routines may trust their agent, `routines_may_trust_agent`) eingeschaltet hat.
+Dieser Schalter steht neben dem Bestätigungsverzicht unter **Budget und Freigaben** (Budget and approvals), ist
 in einer neuen Organisation an und wird von jemandem geändert, der sowohl `org:settings` als auch
 `approvals:decide` hat; protokolliert
 als `organization.routine_trust_changed`.
@@ -1424,7 +1424,7 @@ dieser Ordnungen beantwortet sie.
 **Aktivität** (Aktivität) zeigt diese Dauer auf drei Wegen, und alle drei führen zu derselben
 Abfrage:
 
-- Die Spaltenüberschrift **Took** ist ein Sortier-Bedienelement — wie die
+- Die Spaltenüberschrift **Dauer** (Took) ist ein Sortier-Bedienelement — wie die
   Überschrift Started daneben und wie jede sortierbare Überschrift im Produkt —,
   sodass ein Klick die Historie nach `duration` neu ordnet und nicht die
   fünfundzwanzig Zeilen auf dem Bildschirm.
@@ -1812,7 +1812,7 @@ MCP-Tool-Schritt schlägt weiterhin fehl, ohne das Tool aufzurufen.
 
 Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 **Immer fragen** und **Nie fragen** für eine Capability; einzelne Tools können auch
-der Capability folgen. Für **Knowledge search** und **Past conversations** gibt der Builder **Nie fragen** vor.
+der Capability folgen. Für **Wissenssuche** (Knowledge search) und **Frühere Gespräche** (Past conversations) gibt der Builder **Nie fragen** vor.
 Andere neue Capabilities beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
 
@@ -2063,9 +2063,9 @@ der Modell-Übersteuerung und in den Run hineingelesen:
 
 | Modus | Was er tut |
 | --- | --- |
-| **Follow the agent** (Voreinstellung) | Der Spec entscheidet. Genau das Verhalten, das es vor dem Bedienelement gab, und das, was ein Client bekommt, der nichts sendet |
-| **Approve everything** | Der Browser speichert Ihre Zustimmung für Ihr Konto und Ihre Organisation chatübergreifend, bis Sie sie ändern. Jede zulässige Freigabe wird protokolliert, auch beim Teilen und Löschen. Wählen Sie den Modus nach dem Upgrade erneut aus. |
-| **Ask about everything** | Gate jedes Tool, das der Agent erreichen kann, einschließlich derer, die der Spec ungegatet ließ, und derer, die keiner Capability gehören |
+| **Dem Agent folgen** (Follow the agent, Voreinstellung) | Der Spec entscheidet. Genau das Verhalten, das es vor dem Bedienelement gab, und das, was ein Client bekommt, der nichts sendet |
+| **Alles freigeben** (Approve everything) | Der Browser speichert Ihre Zustimmung für Ihr Konto und Ihre Organisation chatübergreifend, bis Sie sie ändern. Jede zulässige Freigabe wird protokolliert, auch beim Teilen und Löschen. Wählen Sie den Modus nach dem Upgrade erneut aus. |
+| **Zu allem fragen** (Ask about everything) | Gate jedes Tool, das der Agent erreichen kann, einschließlich derer, die der Spec ungegatet ließ, und derer, die keiner Capability gehören |
 
 Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:
 
@@ -2105,7 +2105,7 @@ die der Runner ausführt, obwohl diese Tools nicht von Capabilities deklariert
 werden. Erlaubnislisten an Verbindung und Agent-Bindung bestimmen, welche
 MCP-Tools verfügbar sind; was sie für eine Person zurückhält, ist die eigene
 `approval`-Regel der Bindung - `writes` oder `all` -, die der Standardmodus
-**Follow the agent** wie die einer Capability anwendet (siehe
+**Dem Agent folgen** wie die einer Capability anwendet (siehe
 [welche Aufrufe auf eine Person warten](mcp.md#which-calls-wait-for-a-person)).
 
 ### Eine Freigabe innerhalb eines Sprachanrufs { #an-approval-inside-a-voice-call }
@@ -2403,8 +2403,7 @@ ausgegeben, was sie ausgegeben hat.
     `approval`-Regel der Bindung tut es, auf jeder Oberfläche, auf der der Agent
     läuft. `writes` hält die Tools zurück, die der Server nicht als schreibgeschützt
     markiert - das ist die Angabe des Servers selbst, wählen Sie für einen Server
-    außerhalb Ihrer Kontrolle also `all`. Im Webchat erfasst **Ask about
-    everything** (`ask_all`) auch den Rest; die strengere Einstellung einer
+    außerhalb Ihrer Kontrolle also `all`. Im Webchat erfasst **Zu allem fragen** (`ask_all`) auch den Rest; die strengere Einstellung einer
     Chatsitzung gilt nicht automatisch für einen Zeitplan oder einen anderen
     Zugang. Beim Modellanbieter ausgeführte Tools durchlaufen das lokale
     Freigabe-Gate nicht.
@@ -2414,9 +2413,9 @@ ausgegeben, was sie ausgegeben hat.
 Ein Workflow fragt mit einem [`human.approval`](reference/workflow-nodes.md#human-approval)-Schritt
 statt mit einem abgesicherten Tool: Der Schritt schreibt seine eigene Anfrage -
 einen Titel, die ihm übergebenen Details, wer entscheiden darf und bis wann -, und
-sein Run wartet darauf. Der Tab **Approvals** listet sie über den Tool-Aufrufen,
+sein Run wartet darauf. Der Tab **Freigaben** (Approvals) listet sie über den Tool-Aufrufen,
 und eine Entscheidung weckt den Run, der nach der Antwort weitergeht. Eine
-Entscheidung ist endgültig und wird mit dem Gefragten im Audit-Trail festgehalten und bleibt unter **Decided** neben dem
+Entscheidung ist endgültig und wird mit dem Gefragten im Audit-Trail festgehalten und bleibt unter **Entschieden** (Decided) neben dem
 Protokoll der Tool-Aufrufe aufgelistet.
 Einen Schritt, der seine Freigebenden nennt, können nur sie entscheiden. Eine
 Anfrage, die niemand rechtzeitig entscheidet, läuft ab, und ein abgebrochener Run
@@ -2432,7 +2431,7 @@ die Anfrage im Inbox.
 
 In den Benachrichtigungseinstellungen jeder Person heißen diese Benachrichtigungen
 **Freigaben und Fragen in Workflows** (Workflow approvals and questions), getrennt
-von **Workflow notifications**. Man kann sie per E-Mail, Push oder in einem
+von **Workflow-Benachrichtigungen** (Workflow notifications). Man kann sie per E-Mail, Push oder in einem
 verknüpften Chat erhalten und Nachrichten aus Schritten in der Konsole lassen. Eine
 Freigabe in einem Run, der über einen öffentlichen Link gestartet wurde, wird nur
 in der Konsole gemeldet, damit der Link den Freigebenden keine E-Mails oder
@@ -2485,7 +2484,7 @@ bestätigt hat.
 | `artifact.public_data_voided` | Die Einwilligung gelöscht wurde, weil sich etwas darunter geändert hat, mit einem `reason`: `link_off`, `password_removed`, `origin_added`, `owner_changed`, `consent_withdrawn` oder `archived` |
 | `artifact.action_started` | Ein Mitglied hat einen Workflow aus der Aktion einer Seite bestätigt und gestartet. Nennt die Seite, die Version, den Workflow und den Run, nie die Eingabewerte, die am Run stehen |
 
-**Public pages with live data** ist eine Einstellung der Organisation, standardmäßig
+**Öffentliche Seiten mit Live-Daten** (Public pages with live data) ist eine Einstellung der Organisation, standardmäßig
 aus, in den Einstellungen der Organisation neben dem Verzicht auf Freigaben. Sie
 entscheidet, ob die Daten einer Seite Personen ohne Konto über einen öffentlichen Link
 oder ein Embed erreichen dürfen. Anders als der Verzicht braucht sie `org:settings` -
@@ -2520,13 +2519,13 @@ E-Mail, und eine Zeile an **der Glocke** in der [Konsole](console.md#the-bell)
   weshalb der eine fehlschlagen kann - eine unzustellbare Adresse, ein
   ausgefallenes SMTP-Relay - ohne dass der andere je davon erfährt.
 
-**Settings → Notifications** beginnt mit **What reaches you**: **Everything**,
-**What needs me** - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
+**Settings → Notifications** beginnt mit **Was Sie erreicht** (What reaches you): **Alles** (Everything),
+**Was mich braucht** (What needs me) - jedes Ereignis im Posteingang, E-Mail und Push aber nur für
 das, was etwas von der Person verlangt oder meldet, dass etwas kaputt ist - oder
-**Custom**. Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
+**Eigene** (Custom). Eine Vorgabe wird in einer Anfrage gespeichert, ganz oder gar nicht,
 und die Seite zeigt die Vorgabe, der die gespeicherten Schalter entsprechen.
 
-Unter **Custom** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
+Unter **Eigene** werden beide Kanäle unabhängig voneinander geschaltet, je Ereignis - eine Person kann die In-App-Zeile für
 Freigaben behalten und ihre E-Mail abschalten, oder umgekehrt. Die Spaltenüberschrift eines Kanals
 schaltet diesen Kanal für alle Ereignisse auf einmal ein oder aus, mit **Rückgängig**
 in der Meldung danach. Sie überspringt die Warnungen, die immer ankommen
@@ -2655,7 +2654,7 @@ werden statt in einer Spec; siehe [Alerts](workflows.md#log-alerts). Sie lösen 
 die passenden Zeilen einer Regel ihren Schwellenwert in ihrem Fenster erreichen, und
 gehen an den Eigentümer des Workflows, sofern die Regel nichts anderes sagt. Es gelten
 dieselben Glocken- und E-Mail-Einstellungen wie im Rest dieses Abschnitts, unter
-**Workflow log alerts**.
+**Warnungen aus dem Workflow-Protokoll** (Workflow log alerts).
 
 Ein Publikum ist eine Liste von Rollen, nicht von Adressen:
 

@@ -35,9 +35,9 @@ Veröffentlichen Sie beide, bevor Sie den Front Desk bauen. Ein Delegate muss ei
 
 1. Erstellen Sie einen dritten Agent, **uc-front-desk**, und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie in der **Toolbox** **Delegation**. Lassen Sie `allow_dynamic` aus: Dieser Agent ruft immer nur die beiden Spezialisten auf, die Sie nennen, nie einen, den er selbst erfindet.
-3. Fügen Sie unter **Delegates** beide veröffentlichten Spezialisten hinzu, auf ihre aktuelle Version gepinnt.
+3. Fügen Sie unter **Delegaten** (Delegates) beide veröffentlichten Spezialisten hinzu, auf ihre aktuelle Version gepinnt.
 4. Legen Sie Budget und Schrittlimit für den Versuch fest.
-5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You are the front desk for this product's support. You never answer a billing

@@ -620,7 +620,7 @@ eingibst, oder fragt nach der Adresse, auf der der Browser nach der Bestätigung
 gelandet ist.
 
 Ein Profil dieses Anbieters nimmt nur eine Modell-ID, ohne Schlüssel und ohne
-Endpoint. **Add model** listet die Modelle, die deine eigenen Konten anbieten.
+Endpoint. **Modell hinzufügen** (Add model) listet die Modelle, die deine eigenen Konten anbieten.
 Chattet eine Person mit einem Agenten auf einem solchen Profil, nutzt der Lauf
 die Konten dieser Person und keine anderen. Ein Lauf, den ein API-Schlüssel, ein
 Besucher eines veröffentlichten Agenten oder Hintergrundarbeit startet, hat
@@ -714,7 +714,7 @@ Anbieters spricht über diesen Anbieter.
     gekürzt, beide Schreibweisen funktionieren — die Plattform fragt aber nach
     der Wurzel.
 
-**Load models** liest die Liste vom selben Endpunkt mit demselben Schlüssel, so
+**Modelle laden** (Load models) liest die Liste vom selben Endpunkt mit demselben Schlüssel, so
 dass die Auswahl genau das anbietet, was Ihr Server ausliefert. Die Modell-ID
 bleibt Freitext: Ein Server ohne veröffentlichte Liste ist trotzdem benutzbar,
 wenn Sie die ID eintippen.
@@ -785,15 +785,15 @@ an, standardmäßig mit einem kurzen Code:
 
 1. Wählen Sie unter **Vault → add a secret** (oder unter **Agents → add a model**,
    mit ausgewähltem **ChatGPT (Codex subscription)**, oder unter **Settings →
-   Coding accounts**) **Sign in with a code**. Die Geräteseite von ChatGPT öffnet
+   Coding accounts**) **Mit Code anmelden** (Sign in with a code). Die Geräteseite von ChatGPT öffnet
    sich in einem neuen Tab, und das Formular zeigt einen Code.
 2. Geben Sie den Code auf dieser Seite ein und bestätigen Sie die Anmeldung. Das
    Formular bemerkt die Bestätigung selbst und schließt ab; nichts muss
    zurückkopiert werden.
 
 Der Code gilt 15 Minuten, nur für die Person, die die Anmeldung gestartet hat.
-Unterstützt Ihr Konto keine Gerätecodes, öffnen Sie **Paste an address instead**:
-wählen Sie **Sign in with ChatGPT**, bestätigen Sie und fügen Sie die Adresse,
+Unterstützt Ihr Konto keine Gerätecodes, öffnen Sie **Stattdessen Adresse einfügen** (Paste an address instead):
+wählen Sie **Mit ChatGPT anmelden** (Sign in with ChatGPT), bestätigen Sie und fügen Sie die Adresse,
 an die ChatGPT den Browser schickt (`http://localhost:1455/...`, die nicht lädt),
 in das Formular ein. Auch diese Adresse funktioniert einmal, nur für die Person,
 die die Anmeldung gestartet hat, und nur innerhalb von 15 Minuten.
@@ -802,7 +802,7 @@ Das Access-Token läuft ab und wird erneuert, während Modelle laufen. Jede
 Erneuerung verbraucht das Refresh-Token, deshalb wird das neue Paar sofort wieder
 im selben Vault-Secret versiegelt. Zwei Runs, die im selben Moment erneuern,
 können trotzdem in eine Race Condition geraten. Der unterlegene wird abgelehnt,
-und die Abhilfe ist **Reconnect** am Secret: Damit melden Sie sich erneut an,
+und die Abhilfe ist **Neu verbinden** (Reconnect) am Secret: Damit melden Sie sich erneut an,
 ohne seine Id zu ändern.
 
 !!! warning "Was eine ChatGPT-Anmeldung nicht ist"
@@ -1223,7 +1223,7 @@ Entscheidungsprofile verwenden die native API `decisions` statt Textgenerierung.
 
 Die Adapter stammen aus Pydantic AI. Aktuelle Vorschläge umfassen OpenAI `gpt-6-luna`, Google `gemini-decision-1` und TypeSafe `jev-1.14.0` / `jev-latest`. OpenRouter lädt Entscheidungsmodelle getrennt von Textmodellen. Ein eigener System-One-Endpunkt benötigt URL und Modell-ID. Verfügbarkeit und Kontozugang bestimmt der Anbieter; Vorschläge garantieren keinen Zugang.
 
-Die Workflow-Schritte **Decision models** wählen ein natives Profil. Bestehende `decide.*`-IDs und TypeSafe-Schlüsselkonfigurationen bleiben gültig. Unterhalb der Konfidenzschwelle folgt der Schritt dem Port `unsure`. Jede Ausführung prüft Schlüssel und Berechtigungen erneut; Kosten zählen zum Workflow- und Organisationsbudget.
+Die Workflow-Schritte **Entscheidungsmodelle** (Decision models) wählen ein natives Profil. Bestehende `decide.*`-IDs und TypeSafe-Schlüsselkonfigurationen bleiben gültig. Unterhalb der Konfidenzschwelle folgt der Schritt dem Port `unsure`. Jede Ausführung prüft Schlüssel und Berechtigungen erneut; Kosten zählen zum Workflow- und Organisationsbudget.
 
 Automatisches Mitreden in Kanälen kann ein natives Modell oder ein gewöhnliches LLM mit strukturierter Ausgabe verwenden. Native Ja/Nein-Entscheidungen liefern die Wahrscheinlichkeit des Mitredens; ein begrenztes Zahlenfeld erhält diesen Wert. Ein LLM liefert eine Nützlichkeitsbewertung von 0 bis 100, keine kalibrierte Wahrscheinlichkeit. Beide werden einschließlich Gleichheit mit dem Schwellenregler verglichen. Der Klassifikator hat keine Tools. Die Funktion ist optional und beachtet die Intervalle; der Hauptagent darf organisatorische MCP-Konten nutzen, niemals private Zugangsdaten eines Teilnehmers.
 

@@ -64,11 +64,11 @@ Fakty referencyjne: posiłek z klientem jest ograniczony do 40 EUR (sama polityk
 
 ## Zbuduj agenta { #build-the-agent }
 
-1. W **Knowledge → New** nadaj nazwę kolekcji, rozwiń **Embeddings** i wybierz dostawcę oraz model obsługiwane przez Twój klucz — zapisany run użył OpenRouter i `text-embedding-3-small`. Ten wybór jest zamrożony, gdy tylko kolekcja powstanie.
+1. W **Knowledge → New** nadaj nazwę kolekcji, rozwiń **Embeddingi** (Embeddings) i wybierz dostawcę oraz model obsługiwane przez Twój klucz — zapisany run użył OpenRouter i `text-embedding-3-small`. Ten wybór jest zamrożony, gdy tylko kolekcja powstanie.
 2. Utwórz kolekcję, a potem wgraj cztery pliki. Poczekaj, aż każdy osiągnie status `done`, zanim przejdziesz dalej.
 3. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-4. W **Toolbox** włącz **Knowledge search** i przypisz właśnie wypełnioną kolekcję. Zostaw `default_top_k` na wartości domyślnej — cztery krótkie dokumenty nie potrzebują więcej.
-5. Wpisz poniższe instrukcje, a potem **Publish**.
+4. W **Narzędzia** (Toolbox) włącz **Wyszukiwanie wiedzy** (Knowledge search) i przypisz właśnie wypełnioną kolekcję. Zostaw `default_top_k` na wartości domyślnej — cztery krótkie dokumenty nie potrzebują więcej.
+5. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 Answer questions from the bound HR policy collection.

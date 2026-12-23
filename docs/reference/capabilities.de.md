@@ -33,7 +33,7 @@ die sich von selbst öffnen, wo eines davon gesetzt wurde.
 
 Die Capabilities, die der Starter-Agent bindet - die Vorlage **AgenticOS**, die
 eine neue Organisation beim ersten Start bekommt - tragen das Abzeichen
-**Empfohlen**, und ein mit **New agent** angelegter Agent startet mit genau diesen
+**Empfohlen**, und ein mit **Neuer Agent** (New agent) angelegter Agent startet mit genau diesen
 eingeschaltet, so konfiguriert wie in der Vorlage, dazu mit ihren Instruktionen,
 Skills, Plattform-Werkzeugen und ihrem Budget. Sein Autor schaltet ab, was der
 Agent nicht tun soll.
@@ -774,7 +774,7 @@ und ein Gruppenchat schreibt nie ein Profil. Nur `share_memory` erweitert einen
 Claim, und nur auf Anweisung einer Person, die das darf: `projects:edit` auf dem
 Projekt oder `context:edit` für die ganze Organisation. Sie wartet immer darauf, dass eine Person genau diesen Claim und Leserkreis freigibt, gleich welche Freigabe-Einstellungen der Agent hat, damit ein vom Agent gelesener Text ihn nicht zum Teilen überreden kann.
 
-Auch **Approve everything** und ein gespeichertes **Dieses Tool für diesen Agenten immer erlauben** beantworten ihn nicht, und seine Karte bietet keines von beiden an. Die Karte zeigt den Fakt und seinen Leserkreis; in der Freigabe-Warteschlange sieht den Fakt nur, wer den Run sehen darf, aus dem er stammt.
+Auch **Alles freigeben** (Approve everything) und ein gespeichertes **Dieses Tool für diesen Agenten immer erlauben** beantworten ihn nicht, und seine Karte bietet keines von beiden an. Die Karte zeigt den Fakt und seinen Leserkreis; in der Freigabe-Warteschlange sieht den Fakt nur, wer den Run sehen darf, aus dem er stammt.
 
 Die Kopie nennt den Claim,
 aus dem sie stammt, das Original behält seinen Leserkreis. Ein Embed, ein Run mit
@@ -1582,7 +1582,7 @@ behalten die Auswahl; die nächste gewöhnliche Gesprächsrunde nicht.
 `ls`, `read_file`, `glob`, `grep` — _Lesen._
 `write_file`, `edit_file`, `execute` — _Schreiben und Ausführen._
 `present_file` — _eine Datei, die ein Skript gespeichert hat, unter der Antwort als Karte
-mit **Open** und **Download** zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
+mit **Öffnen** (Open) und **Herunterladen** (Download) zeigen, dort, wo sie schon liegt: nichts wird kopiert oder
 neu geschrieben._
 
 Ein Workspace, der zwischen den Zügen überdauert. `code_execution` rechnet und

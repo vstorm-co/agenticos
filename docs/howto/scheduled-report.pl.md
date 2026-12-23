@@ -15,9 +15,9 @@ Strona rozdziela dwa pytania. Czy raport wychodzi poprawnie? To sprawdzasz przyc
 Użyj [działającej instalacji](../install.md) z profilem modelu. Nie potrzebujesz sandboksa ani modelu embeddingów.
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Wykresy** i **Aplikacje**.
+2. W **Narzędzia** (Toolbox) włącz **Wykresy** i **Aplikacje**.
 3. Ustaw budżet i limit kroków na czas próby. Zapisane runy użyły 15 kroków i kosztowały około 0,05 USD każdy.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You write short reports from data given in the task.
@@ -30,7 +30,7 @@ Nazwa aplikacji jest jej tożsamością. Każdy run tego agenta, który publikuj
 
 ## Utwórz harmonogram { #create-the-schedule }
 
-Otwórz **Routines → New schedule** albo zakładkę **Availability** agenta i wybierz agenta. Umieść dane w wiadomości, żeby późniejszy run nie zależał od pliku, który ktoś wgrał do wcześniejszego czatu:
+Otwórz **Routines → New schedule** albo zakładkę **Dostępność** (Availability) agenta i wybierz agenta. Umieść dane w wiadomości, żeby późniejszy run nie zależał od pliku, który ktoś wgrał do wcześniejszego czatu:
 
 ```text
 Create a report for the synthetic period Demo Week.
@@ -44,7 +44,7 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Jako rytm wybierz **Co tydzień** (Weekly) w **Jak często** (How often), zaznacz **Pn** (Mon) i ustaw **Time (UTC)** na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
+Jako rytm wybierz **Co tydzień** (Weekly) w **Jak często** (How often), zaznacz **Pn** (Mon) i ustaw **Godzina** (Time, UTC) na 09:00. Odpowiadające temu wyrażenie cron to `0 9 * * 1`. Scheduler działa w UTC, więc przelicz swój czas lokalny. Zapisz, a potem sprawdź czas następnego odpalenia, który pokazuje harmonogram.
 
 Harmonogram wykonuje się jako członek organizacji, który go utworzył, z jego dostępem, a jego runy obciążają budżet agenta jak każde inne. Dlaczego tak jest, wyjaśniają [Koncepcje](../concepts.md#trigger).
 

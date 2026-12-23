@@ -33,7 +33,7 @@ któreś z nich zostało ustawione.
 
 Capabilities, które ma agent startowy - szablon **AgenticOS**, który świeża
 organizacja dostaje przy pierwszym uruchomieniu - mają odznakę **Polecane**, a
-agent utworzony przez **New agent** startuje dokładnie z nimi włączonymi i
+agent utworzony przez **Nowy agent** (New agent) startuje dokładnie z nimi włączonymi i
 skonfigurowanymi tak, jak konfiguruje je szablon, razem z instrukcjami, skillami,
 narzędziami platformy i budżetem szablonu. Jego autor wyłącza to, czego agent nie
 powinien robić.
@@ -734,7 +734,7 @@ nigdy nie zapisuje profilu. Tylko `share_memory` poszerza claim, i to tylko na
 polecenie osoby, która może: `projects:edit` w projekcie albo `context:edit` dla
 całej organizacji. Zawsze czeka, aż osoba zatwierdzi dokładnie ten claim i odbiorców, niezależnie od ustawień zatwierdzeń agenta, więc tekst przeczytany przez agenta nie może go skłonić do udostępnienia.
 
-Nie odpowiada na nie też **Approve everything** ani zapamiętane **Zawsze zezwalaj na ten tool dla tego agenta**, a jego karta nie oferuje żadnej z tych opcji. Karta pokazuje fakt i jego odbiorców; w kolejce akceptacji fakt widzi tylko ktoś, kto może zobaczyć run, z którego pochodzi.
+Nie odpowiada na nie też **Zatwierdzaj wszystko** (Approve everything) ani zapamiętane **Zawsze zezwalaj na ten tool dla tego agenta**, a jego karta nie oferuje żadnej z tych opcji. Karta pokazuje fakt i jego odbiorców; w kolejce akceptacji fakt widzi tylko ktoś, kto może zobaczyć run, z którego pochodzi.
 
 Kopia wskazuje claim, z którego powstała, a oryginał zachowuje
 swoich odbiorców. Embed, run z kluczem API i run z harmonogramu nie czytają
@@ -1486,7 +1486,7 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 `ls`, `read_file`, `glob`, `grep` — _odczyt._
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
 `present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
-**Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
+**Otwórz** (Open) i **Pobierz** (Download), tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu

@@ -626,7 +626,7 @@ Co pozostaje, powiedziane wprost, a nie tylko zasugerowane:
 
 ## Co pokazuje przeglądarka plików, a co pomija { #what-the-file-browser-shows-and-what-it-leaves-out }
 
-**Documents** (`/documents`) wypisuje to, co agent trzyma **dla człowieka**, a nie jest to ten
+**Dokumenty** (Documents, `/documents`) wypisuje to, co agent trzyma **dla człowieka**, a nie jest to ten
 sam zbiór co to, co leży na wolumenie. Trzy prefiksy są pomijane w każdym
 zestawieniu, które czyta człowiek — na liście wszystkich plików, w plikach
 jednego folderu, w panelu rozmowy i w liczbach plików:
@@ -702,13 +702,13 @@ rysuje najwyżej 24. Powyżej tego kafelek zostaje przy znaku.
 Workspace _przechowywany_ nie płaci żadnego z tych kosztów — jego pliki i ich
 bajty są kolumną wiersza, który zestawienie już odczytało.
 
-Panel **Files** w czacie i własna lista plików workspace'u rysują kafle tak samo
-jak **All files**: pierwsze linie zapisanego pliku tekstowego, a obraz jako
+Panel **Pliki** (Files) w czacie i własna lista plików workspace'u rysują kafle tak samo
+jak **Wszystkie pliki** (All files): pierwsze linie zapisanego pliku tekstowego, a obraz jako
 miniaturę w tym samym limicie.
 
 ### Pobieranie folderu jako zip { #downloading-a-folder-as-a-zip }
 
-Panel **Files** w czacie ma **Pobierz jako .zip** dla całego workspace'u oraz
+Panel **Pliki** w czacie ma **Pobierz jako .zip** dla całego workspace'u oraz
 przycisk pobierania przy każdym folderze. Oba wywołują
 `GET /api/v1/conversations/{id}/workspace/archive?path=<folder>` (pusty `path` to
 cały workspace), autoryzowane tak samo jak `/workspace/raw`: przez odczyt
@@ -892,7 +892,7 @@ ani sesji do sprzątania.
 
 Backend `state` wlicza do limitu przechowywania swoje pliki, katalogi i skrót SHA-256 zapisany dla każdego pliku, również przy końcowym scalaniu równoległych zmian. Obniżenie limitu poniżej rozmiaru istniejącego dokumentu nadal pozwala go zmniejszać.
 
-Jeśli osobno zaakceptowane dokumenty nie mieszczą się razem, wspólny dokument pozostaje bez zmian, a późniejszy zapis trafia do kopii odzyskiwania w **Documents**. Run zapisuje błąd z identyfikatorem kopii; operacja na projekcie zwraca konflikt zamiast sukcesu. Kopie projektów wymagają uprawnień do przeglądania i używania projektu. Klucz obcy usuwa kopię wraz ze źródłem, także przy równoczesnym usuwaniu danych.
+Jeśli osobno zaakceptowane dokumenty nie mieszczą się razem, wspólny dokument pozostaje bez zmian, a późniejszy zapis trafia do kopii odzyskiwania w **Dokumenty**. Run zapisuje błąd z identyfikatorem kopii; operacja na projekcie zwraca konflikt zamiast sukcesu. Kopie projektów wymagają uprawnień do przeglądania i używania projektu. Klucz obcy usuwa kopię wraz ze źródłem, także przy równoczesnym usuwaniu danych.
 
 Instrukcje workbench wyjaśniają agentom, że polecenia działają w POSIX `/bin/sh`, a nie w Bashu. Na przykład `mkdir -p sources inbox notes` tworzy trzy foldery; ta powłoka nie rozwija `{sources,inbox,notes}`. Aktywny wykonawca zachowuje własny katalog roboczy. Przy dostępie na żywo `PROJECT_DIR` wskazuje `/project/<UUID dzierżawy>`; używaj tej ścieżki dla wspólnych plików projektu. Katalog domowy (`~`) jest poza nimi. Każde polecenie uruchamia nowy proces, więc zmienne powłoki i zmiany katalogu nie przechodzą do kolejnego wywołania. Agent ma sprawdzać błędy i pliki przed zgłoszeniem powodzenia.
 

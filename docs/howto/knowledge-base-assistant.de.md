@@ -91,11 +91,11 @@ genannt.
    Warten Sie, bis jede den Status `done` erreicht, bevor Sie weitermachen.
 3. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr
    Modellprofil.
-4. Aktivieren Sie unter **Toolbox** **Knowledge search** und binden Sie die
+4. Aktivieren Sie unter **Toolbox** **Wissenssuche** (Knowledge search) und binden Sie die
    Sammlung, die Sie gerade gefüllt haben. Belassen Sie `default_top_k` auf
    seinem Standardwert; vier kurze Dokumente brauchen nicht mehr.
 5. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf
-   **Publish**.
+   **Veröffentlichen** (Publish).
 
 ```text
 Answer questions from the bound HR policy collection.

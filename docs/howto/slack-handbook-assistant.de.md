@@ -30,9 +30,9 @@ Halten Sie beide Tokens aus Screenshots, Aufnahmen und Hilfeanfragen heraus.
 
 ## Den Bot registrieren und den Agent binden { #register-the-bot-and-bind-the-agent }
 
-1. Wählen Sie unter **Channels → Add channel** Slack. Fügen Sie das Bot-Token in **Bot token** und das `xapp-`-Token in **App-level token** ein. Beide werden im [Vault](../secrets.md) versiegelt und nie wieder angezeigt.
+1. Wählen Sie unter **Channels → Add channel** Slack. Fügen Sie das Bot-Token in **Bot-Token** (Bot token) und das `xapp-`-Token in **App-Level-Token** (App-level token) ein. Beide werden im [Vault](../secrets.md) versiegelt und nie wieder angezeigt.
 2. Die neue Zeile zeigt *No agent bound - this bot answers nothing*. Das ist bis zum nächsten Schritt erwartet.
-3. Öffnen Sie den Dokumenten-Agent im Builder, gehen Sie zu **Availability** und wählen Sie den Bot unter **Where this agent is available**. Der Agent muss eine veröffentlichte Version haben.
+3. Öffnen Sie den Dokumenten-Agent im Builder, gehen Sie zu **Verfügbarkeit** (Availability) und wählen Sie den Bot unter **Where this agent is available**. Der Agent muss eine veröffentlichte Version haben.
 4. Lassen Sie die Kanalabfragen ausgeschaltet. Eine Handbuchfrage erfordert nicht, dass der Agent den Verlauf des Kanals oder seine Mitgliederliste liest, und jede Abfrage ist eine [eigene Entscheidung](../reference/capabilities.md#chat-channel-lookup).
 5. Erstellen Sie in Slack einen Testkanal und laden Sie den Bot mit `/invite @your-bot` ein.
 
@@ -54,7 +54,7 @@ Die Erwähnung muss eine sein, die Slack aufgelöst hat, ausgewählt aus der Aut
 
 ## Prüfen, wem jeder Run gehörte { #check-who-each-run-belonged-to }
 
-Öffnen Sie **Activity** und suchen Sie die Runs. Jeder hält die Oberfläche `slack`, die antwortende Agent-Version und das Slack-Konto fest, das die Nachricht geschrieben hat. Öffnen Sie einen Run und prüfen Sie, dass er `search_documents` aufgerufen hat und dass die abgerufene Passage diejenige ist, auf die sich die Antwort stützt.
+Öffnen Sie **Aktivität** (Activity) und suchen Sie die Runs. Jeder hält die Oberfläche `slack`, die antwortende Agent-Version und das Slack-Konto fest, das die Nachricht geschrieben hat. Öffnen Sie einen Run und prüfen Sie, dass er `search_documents` aufgerufen hat und dass die abgerufene Passage diejenige ist, auf die sich die Antwort stützt.
 
 Ein Absender, der kein Slack-Konto mit einem Mitglied verknüpft hat, bekommt in einem Kanal trotzdem eine Antwort. Dieser Run übernimmt die Rolle der Person, die den Agent an den Bot gebunden hat. Jeder, der im Kanal posten kann, kann also über den Agent das Budget der Organisation ausgeben und lesen, was die gebundenen Sammlungen enthalten.
 
@@ -62,7 +62,7 @@ Ein Absender, der kein Slack-Konto mit einem Mitglied verknüpft hat, bekommt in
 
     Der Agent durchsucht die Sammlungen, die sein Spec bindet, egal wer fragt. Die eigenen Berechtigungen eines Slack-Nutzers in AgenticOS schränken das nicht ein. Wählen Sie Kanal und Sammlung gemeinsam, und testen Sie Zugriffsregeln nie mit einem privaten Dokument.
 
-Um Ihr eigenes Konto zu verknüpfen, senden Sie dem Bot eine Direktnachricht. Er antwortet mit einem Link. Öffnen Sie ihn in dem Browser, in dem Sie in der Konsole angemeldet sind, und bestätigen Sie **Connect this account**. Ab dann laufen Ihre Nachrichten als Sie, mit Ihren Berechtigungen und Ihrem Namen im Audit-Trail. Budgets bleiben die des Agents und der Organisation: Die Verknüpfung gibt Ihnen kein eigenes Ausgabenlimit. Der Link gilt fünfzehn Minuten und funktioniert einmal. Verknüpfte Konten stehen unter **Settings → Profile → Chat accounts**.
+Um Ihr eigenes Konto zu verknüpfen, senden Sie dem Bot eine Direktnachricht. Er antwortet mit einem Link. Öffnen Sie ihn in dem Browser, in dem Sie in der Konsole angemeldet sind, und bestätigen Sie **Dieses Konto verbinden** (Connect this account). Ab dann laufen Ihre Nachrichten als Sie, mit Ihren Berechtigungen und Ihrem Namen im Audit-Trail. Budgets bleiben die des Agents und der Organisation: Die Verknüpfung gibt Ihnen kein eigenes Ausgabenlimit. Der Link gilt fünfzehn Minuten und funktioniert einmal. Verknüpfte Konten stehen unter **Settings → Profile → Chat accounts**.
 
 Um unverknüpfte Absender auch in Kanälen abzuweisen, setzen Sie `require_link` in der Zugriffsrichtlinie des Bots. Die Konsole hat dafür kein Bedienelement: Senden Sie die ganze Richtlinie an `PATCH /api/v1/channels/bots/{bot_id}` als `{"access_policy": {"require_link": true}}`, mit `channels:manage`. Die Anfrage ersetzt die gespeicherte Richtlinie, also wiederholen Sie jedes Feld, das Sie vorher geändert haben, etwa `mode` oder `rate_limit_rpm`. Die Regeln und das Rate-Limit pro Konto stehen unter [Verknüpfung, und wo sie verlangt wird](../channels.md#what-every-channel-shares).
 
@@ -70,7 +70,7 @@ Um unverknüpfte Absender auch in Kanälen abzuweisen, setzen Sie `require_link`
 
 Gehen Sie den Weg in dieser Reihenfolge durch:
 
-1. Die Zeile des Bots unter **Channels** zeigt **Not connected**. Das Badge nennt den Grund, oft ein falsches oder fehlendes `xapp-`-Token.
+1. Die Zeile des Bots unter **Kanäle** (Channels) zeigt **Nicht verbunden** (Not connected). Das Badge nennt den Grund, oft ein falsches oder fehlendes `xapp-`-Token.
 2. Die Zeile sagt weiterhin, dass kein Agent gebunden ist, oder der Agent hat keine veröffentlichte Version.
 3. Ein Scope oder ein Event fehlt. Um einen hinzuzufügen, muss die App neu installiert werden, was ein neues `xoxb-`-Token ausstellt. Fügen Sie das neue Token in die Einstellungen des Bots ein, sonst behält der Bot den Zugriff, den er hatte.
 4. Der Bot ist nicht im Kanal, oder die Nachricht war keine aufgelöste Erwähnung.

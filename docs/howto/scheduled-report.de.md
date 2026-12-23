@@ -17,7 +17,7 @@ Verwenden Sie eine [laufende Installation](../install.md) mit einem Modellprofil
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie unter **Toolbox** die Capabilities **Diagramme** und **Apps**.
 3. Setzen Sie ein Budget und ein Schrittlimit für den Versuch. Die festgehaltenen Runs brauchten 15 Schritte und kosteten jeweils etwa 0,05 USD.
-4. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf **Publish**.
+4. Setzen Sie die folgenden Instruktionen und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You write short reports from data given in the task.
@@ -30,7 +30,7 @@ Der Name der App ist ihre Identität. Jeder Run dieses Agents, der `weekly-repor
 
 ## Den Zeitplan erstellen { #create-the-schedule }
 
-Öffnen Sie **Routines → New schedule** oder den Tab **Availability** des Agents und wählen Sie den Agent. Schreiben Sie die Daten in die Nachricht, damit ein späterer Run nicht von einer Datei abhängt, die jemand in einen früheren Chat hochgeladen hat:
+Öffnen Sie **Routines → New schedule** oder den Tab **Verfügbarkeit** (Availability) des Agents und wählen Sie den Agent. Schreiben Sie die Daten in die Nachricht, damit ein späterer Run nicht von einer Datei abhängt, die jemand in einen früheren Chat hochgeladen hat:
 
 ```text
 Create a report for the synthetic period Demo Week.
@@ -44,7 +44,7 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Wählen Sie für den Rhythmus unter **Wie oft** (How often) die Option **Wöchentlich** (Weekly), haken Sie **Mo** (Mon) an und setzen Sie **Time (UTC)** auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
+Wählen Sie für den Rhythmus unter **Wie oft** (How often) die Option **Wöchentlich** (Weekly), haken Sie **Mo** (Mon) an und setzen Sie **Uhrzeit** (Time, UTC) auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
 
 Der Zeitplan läuft als das Mitglied, das ihn erstellt hat, mit dessen Zugriff, und seine Runs werden wie alle anderen dem Budget des Agents belastet. [Konzepte](../concepts.md#trigger) erklärt, warum.
 

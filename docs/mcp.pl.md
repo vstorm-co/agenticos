@@ -401,8 +401,8 @@ podłączy - powiązanie tego nie zawęża.
 
 Konta organizacji wiążą się obok siebie tak samo: każde jej połączenie z serwerem
 to osobne powiązanie pod własną nazwą i z własnymi narzędziami. W Builderze
-ustawienia serwera wypisują powiązane konta z przyciskiem **Add another
-account**. W sekcji **Narzędzia** wybierz konto, którego narzędzia i zatwierdzenia
+ustawienia serwera wypisują powiązane konta z przyciskiem
+**Dodaj kolejne konto** (Add another account). W sekcji **Narzędzia** wybierz konto, którego narzędzia i zatwierdzenia
 chcesz zmienić. Pozostałe konta pozostają bez zmian. Gdy run sięga do jednej
 usługi przez więcej niż jedno konto, jeden
 wiersz jego instrukcji wymienia każde konto obok jego prefiksu i każe modelowi
@@ -701,7 +701,7 @@ czego sięga, a eval uruchamia tekst, którego nikt jeszcze nie przejrzał.
 Oba oznaczenia to deklaracja samego serwera, a **zaufanie do nich to decyzja
 operatora**: jest wyłączone na każdym połączeniu i nic po tej stronie nie
 sprawdza, co serwer mówi o sobie. Włącz je tylko dla serwera, o którym wiesz, że
-sięga do własnego systemu i do niczego więcej. Włącza się je w oknie **Tools**
+sięga do własnego systemu i do niczego więcej. Włącza się je w oknie **Narzędzia** (Tools)
 połączenia. Okno podaje, ile narzędzi deklaruje, że tylko czyta, a zmiana trafia
 do audytu razem z tą liczbą.
 
@@ -851,8 +851,8 @@ wyświetlania inne niż inline. Serwery osiągane przez SSE nie dostają stron.
 #### Przykłady Excalidraw i Figma { #design-mcp-apps }
 
 **Excalidraw:** wybierz istniejący wpis katalogu i połącz bez poświadczeń.
-Włącz **Show the server's own pages in the chat**. Publiczny endpoint to
-`https://mcp.excalidraw.com/mcp`. Zatwierdź `https://esm.sh` w **Allowed page origins**
+Włącz **Pokazuj w czacie własne strony serwera** (Show the server's own pages in the chat). Publiczny endpoint to
+`https://mcp.excalidraw.com/mcp`. Zatwierdź `https://esm.sh` w **Dozwolone originy stron** (Allowed page origins)
 tylko wtedy, gdy zasób nadal go deklaruje: obecna strona pobiera stamtąd zależności.
 Żaden origin nie jest zatwierdzany automatycznie.
 
@@ -886,7 +886,7 @@ lub link nie jest interaktywną stroną.
 
 ### Podłączenie serwera z poziomu Buildera { #connecting-one-from-the-builder }
 
-Zakładka **MCP servers** agenta wypisuje cały katalog, nie tylko to, co ma
+Zakładka **Serwery MCP** (MCP servers) agenta wypisuje cały katalog, nie tylko to, co ma
 poświadczenia. Serwer bez nich nie jest checkboksem — nie ma id połączenia, które
 spec mógłby przechować — więc karta otwiera dialog podłączenia **na miejscu**.
 
@@ -1037,7 +1037,7 @@ które o tym wspominają — wewnątrz pasma najpierw krótsza nazwa, więc `Str
 bije `Sweden Payments (Stripe)`.
 
 To jedna lista z faktem dopisanym do niektórych wierszy, a nie dwie listy. Wiersz
-z rejestru niesie plakietkę **Registry** tam, gdzie wyselekcjonowany niesie swój
+z rejestru niesie plakietkę **Rejestr** (Registry) tam, gdzie wyselekcjonowany niesie swój
 rodzaj uwierzytelniania, bo tę różnicę warto znać, zanim ktoś wklei
 poświadczenie: nikt tutaj tego nie przejrzał, opis pochodzi od wydawcy,
 a podpowiedzi o tokenie nie ma — rejestr nie ma takiego pola do odbicia.
@@ -1076,7 +1076,7 @@ wyszukiwanie, a nie wyliczanka:
 - **Kategoria sięga też lustra.** Rejestr nie ma kategorii, więc każdy wpis
   dostaje ją przy synchronizacji z własnej nazwy i opisu, przez policzenie słów,
   po których rozpoznaje się każdą kategorię; wpis, który nie wymienia żadnego z
-  nich, trafia do _other_, zamiast być zgadywany pod nagłówek. Filtr **Sign-in**
+  nich, trafia do _other_, zamiast być zgadywany pod nagłówek. Filtr **Logowanie** (Sign-in)
   pyta o to, czego serwer chce - OAuth, tokenu, niczego - a dla odbitego wpisu
   jest to to, co ustaliło sprawdzenie katalogu.
 - **Lokalne ikony.** Wyselekcjonowane usługi mają dołączone znaki marek. Wpisy rejestru bez znanego logo korzystają z ikon usługi lub kategorii zamiast pobierania favikony dla każdego serwera. Prywatne połączenia bez klasyfikacji zachowują monogram. Przeglądanie katalogu działa offline i nie ujawnia domen oglądanych serwerów zewnętrznej usłudze favikon.
@@ -1091,7 +1091,7 @@ wyszukiwanie, a nie wyliczanka:
   przebiegnie synchronizacja — czyli to, czym była przed tym wszystkim, więc
   nic się nie cofa, zanim ktoś się tym zajmie.
 
-Serwer, którego nie ma na żadnej z list, i tak jest osiągalny: **Custom server**
+Serwer, którego nie ma na żadnej z list, i tak jest osiągalny: **Własny serwer** (Custom server)
 przyjmuje dowolny URL i w ogóle nie potrzebuje wpisu w katalogu.
 
 !!! info "Cztery z nich to gatewaye, a to inna obietnica"
@@ -1155,7 +1155,7 @@ datą i liczbą narzędzi tam, gdzie je wylistował. Serwer kuratorowany, który
 odpowiedział, mówi to na czerwono i zostaje na liście, bo ktoś go wybrał; odbity
 wpis, który nie odpowiedział albo powtarza inny, nie jest już oferowany. Wpis
 kuratorowany, który obiecuje OAuth, a nie opublikował do tego metadanych, nie
-jest oznaczony jako sprawdzony, bo jego **Connect** to przycisk, który by zawiódł.
+jest oznaczony jako sprawdzony, bo jego **Podłącz** (Connect) to przycisk, który by zawiódł.
 
 Sprawdzenie uruchamia się przed każdym wydaniem z `--snapshot`, które zapisuje
 `app/core/catalog/mcp_checks.json`; `make platform-bootstrap` je wczytuje, więc nowe
@@ -1325,7 +1325,7 @@ dostawca wydaje endpoint osobno dla każdego konta.
 serwery osiągane przez niego to te, które dane konto zainstalowało na Smithery,
 więc to, co agent może zrobić, rozstrzyga się tam, a nie tutaj.
 
-**Custom server** — dowolny serwer MCP osiągalny po URL-u. Jego narzędzia są
+**Własny serwer** — dowolny serwer MCP osiągalny po URL-u. Jego narzędzia są
 odczytywane przy podłączeniu i nic o nim nie musi być wcześniej w katalogu.
 Katalog oszczędza komuś szukania URL-a; nie jest bramką.
 
@@ -1557,7 +1557,7 @@ Każde narzędzie to wywołanie [publicznego API](api.md) tym kluczem, więc jes
 odrzucane, limitowane i audytowane dokładnie tak jak to samo żądanie po HTTP;
 odmowa wraca jako błąd narzędzia nazywający brakujące uprawnienie.
 
-Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Custom** przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Full access**. Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
+Zatwierdzanie osobistych routines i watchy wymaga jawnego scope’u `personal:consent`, wybranego w **Własny** (Custom) przy wystawianiu klucza lub autoryzacji klienta MCP. Nie zawiera go żaden preset, także **Pełny dostęp** (Full access). Potwierdzenie pozwala credentialowi zatwierdzać trwałe routines i watche korzystające z twoich osobistych połączeń i danych; zwykłe scope’y `agents:run` i `runs:view` tego nie umożliwiają. Istniejące klucze i autoryzacje MCP nie zyskują osobistej zgody automatycznie.
 
 Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_my_connection` wymaga nowego potwierdzenia przy każdym wywołaniu.
 
@@ -1669,7 +1669,7 @@ Agenta da się tu zbudować od początku do końca: utworzyć szkic, edytować g
 wypróbować jako nieopublikowany draft przez `test_agent_draft` - run testowy,
 liczony do budżetu i zapisywany, odrzucany z podaniem powodu, gdy draft by się nie
 opublikował - i opublikować przez `publish_agent`, które wykonuje te same
-sprawdzenia co przycisk **Publish** w konsoli. `cron_expression` rutyny jest
+sprawdzenia co przycisk **Opublikuj** (Publish) w konsoli. `cron_expression` rutyny jest
 liczony w UTC. `set_my_language` przełącza język konsoli wywołującego (`en`, `pl`
 albo `de`) na każdym urządzeniu, na którym się loguje, a `set_my_profile`
 zapisuje jego rolę i to, czym się zajmuje, co od tej pory słyszy każdy agent.

@@ -45,7 +45,7 @@ Die Referenztatsache, die eine Wiki-Seite über beide Notizen hinweg tragen muss
 2. Aktivieren Sie in der **Toolbox** **Sandbox**. Wählen Sie **Container**, Ihre Sandbox-Verbindung und die Runtime `workbench`.
 3. Setzen Sie den **Session-Scope auf `user`**, nicht auf den Standard `conversation`. Ein Workspace mit Konversations-Scope beginnt im nächsten Chat leer, und genau diesen Fehler "das Wiki vergisst alles" prüft diese Seite. Einer mit Agent-Scope wird von allen in der Organisation geteilt, die mit diesem Agent sprechen, und das ist das falsche Freigabemodell für das Wiki einer Person. `user` behält einen Workspace für die Person über jede Konversation und jede Oberfläche, über die sie den Agent erreicht, und für niemanden sonst. Was jeder Scope teilt, steht unter [Sandbox](../reference/capabilities.md#files-shell).
 4. Legen Sie Budget und Schrittlimit für den Versuch fest.
-5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+5. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You maintain a small personal LLM wiki in your workspace: raw sources

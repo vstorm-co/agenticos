@@ -594,7 +594,7 @@ pracy; jeśli dochodzi nowe, domyślne jest to bezpieczne.
 
 #### Dwa pytania o dostawcę potrzebują trzeciej odpowiedzi { #the-two-vendor-questions-need-a-third-answer }
 
-**By provider** i **By key** nie mogą użyć żadnej z tych kolumn, a pomyłka w tym
+**Według providera** (By provider) i **Według klucza** (By key) nie mogą użyć żadnej z tych kolumn, a pomyłka w tym
 miejscu jest na ekranie niewidoczna. Wyłączenie wierszy dzieci sumuje poprawnie,
 ale przypisuje pieniądze delegata dostawcy _rodzica_, bo to jest provider w
 sumowanym wierszu: orkiestrator na OpenAI delegujący pracę za $0,40 agentowi na
@@ -1346,7 +1346,7 @@ uporządkowań na nie nie odpowiada.
 Aktywność pokazuje ten czas trwania na trzy sposoby i wszystkie trzy prowadzą do
 tego samego zapytania:
 
-- Nagłówek kolumny **Took** jest kontrolką sortowania — tak jak nagłówek Started
+- Nagłówek kolumny **Trwało** (Took) jest kontrolką sortowania — tak jak nagłówek Started
   obok niego i jak każdy sortowalny nagłówek w produkcie — więc kliknięcie
   porządkuje historię według `duration`, a nie według dwudziestu pięciu wierszy
   na ekranie.
@@ -1712,7 +1712,7 @@ narzędzia.
 
 Narzędzie objęte bramką parkuje run i czeka na osobę. Builder oferuje **Zawsze pytaj**
 i **Nigdy nie pytaj** dla capability; pojedyncze narzędzia mogą też dziedziczyć jej tryb.
-W Builderze **Knowledge search** i **Past conversations** mają domyślnie ustawione **Nigdy nie pytaj**.
+W Builderze **Wyszukiwanie wiedzy** (Knowledge search) i **Poprzednie rozmowy** (Past conversations) mają domyślnie ustawione **Nigdy nie pytaj**.
 Pozostałe nowe capability zaczynają od **Zawsze pytaj**. Istniejące bindingi,
 w tym pominięte approval i zapisane `default`, zachowują wcześniejszą politykę.
 
@@ -1948,9 +1948,9 @@ modelu, wczytywany do runa:
 
 | Tryb | Co robi |
 | --- | --- |
-| **Follow the agent** (domyślny) | Rozstrzyga spec. Dokładnie to zachowanie, które istniało, zanim powstała ta kontrolka, i to, co dostaje klient, który nie wysyła niczego |
-| **Approve everything** | Przeglądarka zachowuje zgodę dla Twojego konta i organizacji w kolejnych czatach do czasu zmiany ustawienia. Każde wywołanie, które wolno Ci zatwierdzić, w tym udostępnianie i usuwanie, otrzymuje zapisaną zgodę. Po aktualizacji wybierz ten tryb ponownie. |
-| **Ask about everything** | Bramkuj każde narzędzie, do którego agent może sięgnąć, łącznie z tymi, których spec nie zabramkował, i z tymi, których nie posiada żadna capability |
+| **Zgodnie z agentem** (Follow the agent, domyślny) | Rozstrzyga spec. Dokładnie to zachowanie, które istniało, zanim powstała ta kontrolka, i to, co dostaje klient, który nie wysyła niczego |
+| **Zatwierdzaj wszystko** (Approve everything) | Przeglądarka zachowuje zgodę dla Twojego konta i organizacji w kolejnych czatach do czasu zmiany ustawienia. Każde wywołanie, które wolno Ci zatwierdzić, w tym udostępnianie i usuwanie, otrzymuje zapisaną zgodę. Po aktualizacji wybierz ten tryb ponownie. |
+| **Pytaj o wszystko** (Ask about everything) | Bramkuj każde narzędzie, do którego agent może sięgnąć, łącznie z tymi, których spec nie zabramkował, i z tymi, których nie posiada żadna capability |
 
 Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:
 
@@ -1987,7 +1987,7 @@ nie wymaga specjalnego uprawnienia, chyba że agent
 narzędzia te nie są deklarowane przez capabilities. Listy dozwolonych narzędzi
 na połączeniu i powiązaniu z agentem określają, co jest dostępne; na człowieka
 każe im czekać własna polityka `approval` powiązania - `writes` albo `all` - którą
-domyślny tryb **Follow the agent** stosuje tak jak politykę capability (zobacz
+domyślny tryb **Zgodnie z agentem** stosuje tak jak politykę capability (zobacz
 [które wywołania czekają na człowieka](mcp.md#which-calls-wait-for-a-person)).
 
 ### Zatwierdzenie w trakcie rozmowy głosowej { #an-approval-inside-a-voice-call }
@@ -2267,7 +2267,7 @@ delegacja uruchomiona od nowa i tak wydała to, co wydała.
     polityka `approval` powiązania, na każdej powierzchni, na której działa agent.
     `writes` zatrzymuje narzędzia, których serwer nie oznacza jako tylko do odczytu
     - to deklaracja samego serwera, więc dla serwera spoza Twojej kontroli wybierz
-    `all`. W czacie internetowym **Ask about everything** (`ask_all`) obejmuje też
+    `all`. W czacie internetowym **Pytaj o wszystko** (`ask_all`) obejmuje też
     resztę; nie zakładaj, że surowsze ustawienie sesji czatu obowiązuje w
     harmonogramie lub innym punkcie wejścia. Narzędzia wykonywane po stronie
     dostawcy modelu nie przechodzą przez lokalną bramkę zatwierdzeń.
@@ -2277,9 +2277,9 @@ delegacja uruchomiona od nowa i tak wydała to, co wydała.
 Workflow pyta krokiem [`human.approval`](reference/workflow-nodes.md#human-approval),
 a nie narzędziem za bramką: krok zapisuje własną prośbę - tytuł, podane mu
 szczegóły, kto może zdecydować i do kiedy - a jego run na nią czeka. Zakładka
-**Approvals** pokazuje je nad wywołaniami narzędzi, a decyzja budzi run, który idzie
+**Zatwierdzenia** (Approvals) pokazuje je nad wywołaniami narzędzi, a decyzja budzi run, który idzie
 dalej według odpowiedzi. Decyzja jest ostateczna i trafia do dziennika audytu razem
-z tym, o co pytano, i zostaje na liście **Decided** razem z zapisem wywołań
+z tym, o co pytano, i zostaje na liście **Zdecydowane** (Decided) razem z zapisem wywołań
 narzędzi. Krok, który wskazuje zatwierdzających, mogą rozstrzygnąć tylko
 oni. Prośba, której nikt nie rozstrzygnie na czas, wygasa, a anulowany run anuluje
 swoje prośby.
@@ -2292,7 +2292,7 @@ nie jest dostępna, prośbę dostają członkowie z `approvals:decide`. Osoby,
 które mogą zdecydować, widzą powiadomienie i prośbę w Inboxie.
 
 W preferencjach powiadomień każdej osoby te powiadomienia to **Zatwierdzenia i pytania
-w przepływach** (Workflow approvals and questions), osobno od **Workflow notifications**.
+w przepływach** (Workflow approvals and questions), osobno od **Powiadomienia z workflow** (Workflow notifications).
 Można je dostawać e-mailem, pushem lub w połączonym czacie, a wiadomości z kroków
 zostawić w konsoli. Zatwierdzenie w runie uruchomionym z publicznego linku jest
 zgłaszane tylko w konsoli, żeby link nie mógł wysyłać zatwierdzającym e-maili ani
@@ -2343,7 +2343,7 @@ próśb i słowa, które osoba potwierdziła.
 | `artifact.public_data_voided` | Zgoda została wyczyszczona, bo zmieniło się coś pod nią, z `reason`: `link_off`, `password_removed`, `origin_added`, `owner_changed`, `consent_withdrawn` albo `archived` |
 | `artifact.action_started` | Członek potwierdził i uruchomił workflow z akcji strony. Wskazuje stronę, wersję, workflow i run, nigdy wartości wejścia, które są na runie |
 
-**Public pages with live data** to ustawienie organizacji, domyślnie wyłączone, w
+**Strony publiczne z danymi na żywo** (Public pages with live data) to ustawienie organizacji, domyślnie wyłączone, w
 ustawieniach organizacji obok zrzeczenia się zatwierdzeń. Decyduje, czy dane strony
 mogą dotrzeć do osób bez konta przez publiczny link albo embed. W odróżnieniu od
 zrzeczenia wymaga `org:settings` — Owner albo Admin — i trzeba je zmienić, będąc
@@ -2372,13 +2372,13 @@ się powieść, żeby się pojawił. E-mail to drugi, niezależnie ponawiany kan
 tego samego zapisu, dlatego jeden może zawieść — odbity adres, padły przekaźnik
 SMTP — a drugi nigdy się o tym nie dowie.
 
-**Settings → Notifications** zaczyna się od **What reaches you**: **Everything**,
-**What needs me** - każde zdarzenie w skrzynce, ale e-mail i push tylko dla
-tego, co czegoś od osoby wymaga albo mówi, że coś się zepsuło - lub **Custom**.
+**Settings → Notifications** zaczyna się od **Co do Ciebie trafia** (What reaches you): **Wszystko** (Everything),
+**Co mnie dotyczy** (What needs me) - każde zdarzenie w skrzynce, ale e-mail i push tylko dla
+tego, co czegoś od osoby wymaga albo mówi, że coś się zepsuło - lub **Własne** (Custom).
 Preset zapisuje się jednym żądaniem, w całości albo wcale, a strona pokazuje
 preset, któremu odpowiadają zapisane przełączniki.
 
-W **Custom** oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno — dana osoba może zostawić wiersz w aplikacji dla
+W **Własne** oba kanały przełącza się niezależnie, dla każdego zdarzenia osobno — dana osoba może zostawić wiersz w aplikacji dla
 zatwierdzeń, a wyłączyć jego e-mail, albo odwrotnie. Nagłówek kolumny kanału włącza lub wyłącza
 ten kanał dla wszystkich zdarzeń naraz, a komunikat po tej zmianie oferuje
 **Cofnij**. Pomija alerty, które docierają zawsze (bezpieczeństwo, konfiguracja
@@ -2499,7 +2499,7 @@ Log workflow ma własne alerty, ustawiane na jego stronie Logs, a nie w specyfik
 zob. [Alerty](workflows.md#log-alerts). Odpalają się, gdy pasujące wiersze reguły
 osiągną jej próg w jej oknie, i trafiają do właściciela workflow, o ile reguła nie mówi
 inaczej. Podlegają tym samym preferencjom dzwonka i e-maila co reszta tej sekcji, w
-**Workflow log alerts**.
+**Alerty z dziennika workflow** (Workflow log alerts).
 
 Odbiorcy to lista ról, a nie adresów:
 
@@ -3008,7 +3008,7 @@ Usunięte źródła, narzędzia MCP, capabilities lub powiązania przechodzą be
 
 Przechodzi też zmiana ustawień zatwierdzania powiązania, ostrzejsza lub łagodniejsza: bramka zatwierdzeń egzekwuje je przy każdym wywołaniu, a rutyna nigdy nie zwalnia zatwierdzenia, więc nie dają nic nowego do przejrzenia. Przegląd zapisany przed tą zasadą zablokuje się na takiej zmianie raz, do ponownego zapisania.
 
-Wyłączona capability i to, do czego sięga tylko ona - skille przy wyłączonej **Skills**, pliki kontekstu przy wyłączonej **Context**, kolekcje przy wyłączonej **Knowledge**, delegaci i zdalni agenci przy wyłączonej **Subagents** - nie są źródłami: żaden run do nich nie sięga, więc przegląd ich nie wymienia, usunięcie któregoś nie blokuje rutyny, a edycja takiego skilla lub pliku kontekstu nie wymaga nowego przeglądu. Włączenie capability to nowe źródło i wymaga przeglądu.
+Wyłączona capability i to, do czego sięga tylko ona - skille przy wyłączonej **Skille** (Skills), pliki kontekstu przy wyłączonej **Context**, kolekcje przy wyłączonej **Knowledge**, delegaci i zdalni agenci przy wyłączonej **Subagenci** (Subagents) - nie są źródłami: żaden run do nich nie sięga, więc przegląd ich nie wymienia, usunięcie któregoś nie blokuje rutyny, a edycja takiego skilla lub pliku kontekstu nie wymaga nowego przeglądu. Włączenie capability to nowe źródło i wymaga przeglądu.
 
 Zmiana przypiętej wersji delegata wymaga przeglądu, także gdy jego publikacja zmienia tylko model.
 

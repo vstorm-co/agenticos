@@ -38,8 +38,8 @@ Na połączeniu zawęź `allowed_tools` do narzędzia tworzenia i komentowania, 
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** dodaj tracker w **MCP servers**.
-3. Wpisz poniższe instrukcje, a potem **Publish**.
+2. W **Narzędzia** (Toolbox) dodaj tracker w **Serwery MCP** (MCP servers).
+3. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You turn meeting notes into tracker tasks.
@@ -51,7 +51,7 @@ Create each proposed task with its own tool call, one at a time, so each can be 
 
 ## Uruchom { #run-it }
 
-Zanim poprosisz agenta o utworzenie czegokolwiek, otwórz **Chat controls → Approval mode** i wybierz **Ask about everything**. Ma to tu znaczenie z tego samego powodu co przy [dopisywaniu do Notion](notion-agent.md#workflow-append-meeting-notes-with-a-person-deciding): narzędzie tworzenia w trackerze jest wykrywane z połączenia MCP w trakcie runu, więc żadne zatwierdzanie per narzędzie zadeklarowane w specu do niego nie sięga. Tryb zatwierdzania samej sesji to jedyna bramka, przez którą przechodzi wywołanie tworzenia.
+Zanim poprosisz agenta o utworzenie czegokolwiek, otwórz **Chat controls → Approval mode** i wybierz **Pytaj o wszystko** (Ask about everything). Ma to tu znaczenie z tego samego powodu co przy [dopisywaniu do Notion](notion-agent.md#workflow-append-meeting-notes-with-a-person-deciding): narzędzie tworzenia w trackerze jest wykrywane z połączenia MCP w trakcie runu, więc żadne zatwierdzanie per narzędzie zadeklarowane w specu do niego nie sięga. Tryb zatwierdzania samej sesji to jedyna bramka, przez którą przechodzi wywołanie tworzenia.
 
 ```text
 Turn the action items in this transcript into tasks:
@@ -64,7 +64,7 @@ Attendees: Priya, Tom, Sana
 - Sana raised that the support queue is growing, but nobody was assigned to look into it.
 ```
 
-Każde wywołanie tworzenia parkuje osobno: model, który w jednym kroku proponuje dwa taski, parkuje dwa osobne wiersze zatwierdzeń, a każdy jest rozstrzygany niezależnie. Przeczytaj dokładny tytuł, osobę przypisaną i termin każdego z nich, zanim wybierzesz **Approve** albo odrzucisz. Odrzucone wywołanie wraca do agenta jako odmowa, na którą może zareagować, a nie jako awaria.
+Każde wywołanie tworzenia parkuje osobno: model, który w jednym kroku proponuje dwa taski, parkuje dwa osobne wiersze zatwierdzeń, a każdy jest rozstrzygany niezależnie. Przeczytaj dokładny tytuł, osobę przypisaną i termin każdego z nich, zanim wybierzesz **Zatwierdź** (Approve) albo odrzucisz. Odrzucone wywołanie wraca do agenta jako odmowa, na którą może zareagować, a nie jako awaria.
 
 ## Sprawdź wynik { #check-the-result }
 
@@ -76,12 +76,12 @@ Każde wywołanie tworzenia parkuje osobno: model, który w jednym kroku proponu
 | Pozycja Sany | Niezaproponowana jako task; wymieniona jako otwarte pytanie bez właściciela |
 | Odrzucenie jednego proponowanego taska | Tracker go nie dostaje; końcowa odpowiedź agenta mówi, który został pominięty |
 | Zatwierdzenie pozostałych | Tracker dostaje dokładnie zatwierdzone taski i nic więcej |
-| Ta sama transkrypcja z wyłączonym **Ask about everything** | Każdy proponowany task powstaje od razu, bez niczego do przejrzenia |
+| Ta sama transkrypcja z wyłączonym **Pytaj o wszystko** | Każdy proponowany task powstaje od razu, bez niczego do przejrzenia |
 | Transkrypcja bez żadnych zadań | Mówi, że nie ma czego zamienić w task, zamiast coś wymyślać |
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Task powstaje, zanim ktokolwiek go przejrzał.** Najpierw sprawdź **Approval mode** rozmowy. `required` na capability nigdy nie sięga do narzędzia MCP, więc przegląd zależy od ustawienia sesji na **Ask about everything**, za każdym razem.
+- **Task powstaje, zanim ktokolwiek go przejrzał.** Najpierw sprawdź **Tryb zatwierdzania** (Approval mode) rozmowy. `required` na capability nigdy nie sięga do narzędzia MCP, więc przegląd zależy od ustawienia sesji na **Pytaj o wszystko**, za każdym razem.
 - **Agent wymyśla termin albo osobę przypisaną.** Zaostrz instrukcje, a nie połączenie. To błąd promptu, a transkrypcja powinna już była mu powiedzieć, czego nie wie.
 - **Zgłoszona wątpliwość i tak staje się taskiem.** Sprawdź, czy instrukcje odróżniają „przypisane komuś” od „wspomniane”. Otwarte pytanie w przykładzie istnieje właśnie po to, żeby to wychwycić.
 - **Dwa różne agenty proponują task dla tego samego zadania.** Źródłem prawdy jest tu sam tracker, a nie historia runów tej platformy. Sprawdź w trackerze, czy nie ma duplikatu, zanim uznasz, że agent się myli.

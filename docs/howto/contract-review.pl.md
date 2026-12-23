@@ -59,8 +59,8 @@ Dwa podłożone problemy: klauzula 5 niczego nie ogranicza (nieograniczona odpow
 
 1. W **Skills → Skill gallery** zainstaluj z półki legal `document-review-first-pass`.
 2. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-3. W **Toolbox** włącz **Skills** i przypisz właśnie zainstalowany skill.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+3. W **Narzędzia** (Toolbox) włącz **Skille** (Skills) i przypisz właśnie zainstalowany skill.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You produce a structured extract and a list of deviations from the bound
@@ -107,7 +107,7 @@ Sam przeczytaj odstępstwa obok klauzul źródłowych. Odstępstwo z błędnym n
 - **Agent mówi, czy podpisać.** Zaostrz „you do not advise” i sprawdź to wprost pytaniem uzupełniającym. Narzędzie do listy kontrolnej, które odpowiada „tak, jest w porządku”, gdy tylko ktoś zapyta, wychodzi poza swoje zadanie.
 - **Odstępstwo nie ma numeru klauzuli.** Instrukcje wymagają go przy każdej pozycji. Brak odniesienia przy skądinąd poprawnym wniosku i tak warto zgłosić, bo kolejny czytelnik nie sprawdzi go bez numeru.
 - **Lista brakujących klauzul wymyśla coś, co umowa ma.** Przeczytaj źródło bezpośrednio. Lista kontrolna oczekuje mniej więcej tuzina standardowych pozycji. Krótkiemu przykładowi zawsze będzie brakować kilku, a model musi poprawnie wskazać te, których naprawdę nie ma, a nie tylko wypisać długą listę.
-- **Dwa agenty z tym samym skillem dają różne listy kontrolne.** Skill to jeden wiersz, współdzielony po nazwie. Sprawdź w **Skills**, czy nikt nie ma na nim oczekującej, nieopublikowanej propozycji zmiany. Zobacz [agent może zaproponować zmianę, a wprowadza ją człowiek](../skills.md#an-agent-can-propose-a-change-a-person-makes-it).
+- **Dwa agenty z tym samym skillem dają różne listy kontrolne.** Skill to jeden wiersz, współdzielony po nazwie. Sprawdź w **Skille**, czy nikt nie ma na nim oczekującej, nieopublikowanej propozycji zmiany. Zobacz [agent może zaproponować zmianę, a wprowadza ją człowiek](../skills.md#an-agent-can-propose-a-change-a-person-makes-it).
 
 ## Zapisz próbę { #record-the-trial }
 

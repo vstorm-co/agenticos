@@ -157,7 +157,7 @@ anderen Server richten, und kein anderer Schlüssel kann an seine Stelle treten.
 
 `http_credential` ist die Regel von `git_token` für einen [`http.request`](reference/workflow-nodes.md#http-request)-Schritt eines Workflows: Die URL des Schritts tippt, wer den Workflow bearbeitet, und sie kann aus der Eingabe eines Runs gebunden sein, daher sind die Origins, an die das Token gehen darf, mit ihm versiegelt, etwa `https://api.example.com`. Der Schritt prüft den Origin der URL, die er gleich aufruft, und jeder Weiterleitung, der er folgt, und sendet das Token nirgendwo sonst hin. Keine andere Art von Secret kann es ersetzen.
 
-Das Secret-Feld eines Workflow-Schritts bietet **New secret**: das Formular des
+Das Secret-Feld eines Workflow-Schritts bietet **Neues Secret** (New secret): das Formular des
 Vaults selbst, auf die Art festgelegt, die das Feld nimmt, und als `custom`
 gespeichert, der einzige Zweck, der jede Form annimmt. Das neue Secret wird beim
 Speichern gewählt. Sein Wert geht an den Vault und nirgendwo sonst hin, und der
@@ -196,7 +196,7 @@ ChatGPT](models.md#running-on-a-chatgpt-subscription) gespeichert, und sie ände
 sich, während sie verwendet wird: Jede Erneuerung verbraucht das Refresh-Token,
 deshalb wird das neue Paar unter derselben ID wieder versiegelt. Ihr Hinweis sind
 die letzten vier Zeichen der Account-ID. Wenn eine Anmeldung nicht mehr
-funktioniert, meldet **Reconnect** sich an ihrer Stelle erneut an.
+funktioniert, meldet **Neu verbinden** (Reconnect) sich an ihrer Stelle erneut an.
 
 `aws_credentials` ist der klarste Fall dafür, dass es Arten überhaupt gibt: die
 Access Key ID ist nicht geheim und der Secret Access Key ist es, und ein einzelnes

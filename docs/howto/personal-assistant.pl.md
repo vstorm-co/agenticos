@@ -26,9 +26,9 @@ Summary format: short bullet points, not paragraphs
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Memory**, **Date and time** i **Past conversations**. Dodaj **Web search**, jeśli brief poniżej ma coś wyszukiwać; sprawdzenia tutaj tego nie wymagają.
+2. W **Narzędzia** (Toolbox) włącz **Pamięć** (Memory), **Data i godzina** (Date and time) i **Poprzednie rozmowy** (Past conversations). Dodaj **Wyszukiwanie w internecie** (Web search), jeśli brief poniżej ma coś wyszukiwać; sprawdzenia tutaj tego nie wymagają.
 3. Ustaw budżet i limit kroków na czas próby. Zapisane runy używały 5–15 kroków i kosztowały około 0,01–0,04 USD każdy.
-4. Wpisz poniższe instrukcje, a potem **Publish**.
+4. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You are a personal assistant that remembers what this person tells you about themselves.
@@ -38,7 +38,7 @@ When asked to forget something, delete the matching note with delete_memory and 
 Never save something the person has not actually told you.
 ```
 
-`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Zawsze pytaj** (Always ask) dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Tool approval required**. Zatwierdź, żeby kontynuować.
+`write_memory`, `edit_memory` i `delete_memory` działają bez zatwierdzania, jak każde narzędzie, dopóki autor nie obejmie go bramką. Ten przewodnik je obejmuje: ustaw **Zawsze pytaj** (Always ask) dla wszystkich trzech w Builderze, żeby każde zapisanie albo zapomnienie parkowało jako **Wymagane zatwierdzenie narzędzia** (Tool approval required). Zatwierdź, żeby kontynuować.
 
 ## Uruchom { #run-it }
 
@@ -99,7 +99,7 @@ W czacie grupowym zasada się zmienia: notatki należą do pokoju i czytają je 
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Zapisanie albo zapomnienie nigdy się nie dzieje.** Gdy `write_memory`, `edit_memory` i `delete_memory` są za bramką, sprawdź **Approvals** w Activity, czy nie czeka zaparkowane wywołanie, zanim uznasz, że model zignorował polecenie.
+- **Zapisanie albo zapomnienie nigdy się nie dzieje.** Gdy `write_memory`, `edit_memory` i `delete_memory` są za bramką, sprawdź **Zatwierdzenia** (Approvals) w Activity, czy nie czeka zaparkowane wywołanie, zanim uznasz, że model zignorował polecenie.
 - **Późniejsza rozmowa nie zna zapisanej preferencji.** Sprawdź, czy notatka ma opis. Zestawienie wymienia najwyżej 12 ostatnich notatek z nazwą i opisem, a model otwiera notatkę tylko wtedy, gdy jej linia wygląda na istotną. Starsza notatka jest osiągalna tylko przez `list_memory`, którego lżejszy model może nie wywołać sam z siebie.
 - **Zaplanowany brief zgaduje, zamiast użyć Twoich notatek.** Tak ma być; zobacz wyżej [czego harmonogram nie może przeczytać](#what-a-schedule-cannot-read). Wpisz fakt do promptu harmonogramu.
 - **Agent nie aktualizuje `MEMORY.md`.** Ta notatka jest Twoja: agent może ją przeczytać, jego narzędzia odmawiają jej zapisu, a jej tekst nigdy nie trafia do instrukcji agenta. Popraw ją w **Settings → Memory → Notes**.

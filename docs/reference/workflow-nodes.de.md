@@ -55,7 +55,7 @@ hat, und nennt die Oberfläche in `triggered_by`.
 Seine **Eingabefelder** machen die Eingabe zu einem Vertrag. Ein Feld hat einen
 Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum, Auswahl, Datei oder Dateien - und ob
 es Pflicht ist. Ohne Felder und ohne Schema nimmt ein Run jedes JSON-Objekt. Mit Feldern fragt
-**Start a run** jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
+**Run starten** (Start a run) jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
 falschen Typ oder ein nicht deklariertes sendet, wird vor dem Start mit
 `WORKFLOW_RUN_INPUT_INVALID` abgelehnt, und ein Binding an `payload.<feld>` wird beim
 Veröffentlichen auf seinen Typ geprüft.
@@ -66,7 +66,7 @@ Die API akzeptiert ein leeres Array; ein Pflichtfeld muss vorhanden sein und dar
 `null` sein, während ein optionales Feld fehlen oder `null` sein darf. Nachfolgende Schritte lesen
 `payload.devices` als Array aus Zeichenfolgen.
 
-In **Start a run**, **Test draft** und öffentlichen Formularen geben Sie einen Eintrag pro Zeile ein.
+In **Run starten**, **Draft testen** (Test draft) und öffentlichen Formularen geben Sie einen Eintrag pro Zeile ein.
 Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leere Zeilen; Reihenfolge und Duplikate bleiben erhalten.
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
@@ -74,7 +74,7 @@ ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
 
 **Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
 [App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
-hochgeladen werden: **Start a run** und **Test draft** fragen sie von der Festplatte ab,
+hochgeladen werden: **Run starten** und **Draft testen** fragen sie von der Festplatte ab,
 und die API nimmt sie über
 [`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
 Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
@@ -89,10 +89,10 @@ Form-Trigger kann sie nicht deklarieren.
 #### Eingabeverträge mit JSON Schema { #json-schema-input-contracts }
 
 Setze für verschachtelte Eingaben `config.input_schema` des Triggers auf ein
-Dokument nach JSON Schema Draft 2020-12. **API request**, **Manual** und
-**Called by a workflow** akzeptieren diese Alternative zu einfachen `fields`.
+Dokument nach JSON Schema Draft 2020-12. **API-Anfrage** (API request), **Manuell** (Manual) und
+**Von einem Workflow aufgerufen** (Called by a workflow) akzeptieren diese Alternative zu einfachen `fields`.
 Verwende jeweils einen Vertrag: Ein Schema und eine nicht leere Liste `fields`
-können nicht kombiniert werden. Öffentliche **Form**-Trigger behalten ihren
+können nicht kombiniert werden. Öffentliche **Formular**-Trigger (Form) behalten ihren
 Vertrag mit einfachen Feldern.
 
 Der Vertrag unterstützt verschachtelte Objekte, Arrays aus Objekten, `enum`,
@@ -196,7 +196,7 @@ Aufrufer können den wirksamen Vertrag vor der Ausführung über die
 [MCP-Suche](../mcp.md#workflow-and-table-tools) prüfen. Auch bestehende Verträge mit
 einfachen Feldern werden als JSON Schema bereitgestellt.
 
-Die HTTP-Erkennung zeigt nur den ersten Einstieg **Called by a workflow**, wobei der Standardeinstieg zuerst kommt, da Aufrufe untergeordneter Workflows keinen anderen Einstieg auswählen können. Die Plattform-MCP-Erkennung zeigt nur die Manual/API-Einstiege, die ihr Ausführungswerkzeug unterstützt.
+Die HTTP-Erkennung zeigt nur den ersten Einstieg **Von einem Workflow aufgerufen**, wobei der Standardeinstieg zuerst kommt, da Aufrufe untergeordneter Workflows keinen anderen Einstieg auswählen können. Die Plattform-MCP-Erkennung zeigt nur die Manual/API-Einstiege, die ihr Ausführungswerkzeug unterstützt.
 
 Eigenständige `then`/`else`-Zweige und Zweige, die ein boolescher Literalwert
 für `if` ausschließt, werden auf sichere Referenzen geprüft, erzeugen aber keine
@@ -209,8 +209,8 @@ ausdrücklichen Ablehnung der Konfiguration.
 
 ### trigger.manual { #trigger-manual }
 
-**Manual.** Von einer Person gestartet - **Test draft** im Editor oder **Start a run** auf
-seiner Run-Seite. Er gibt dem Graphen dasselbe wie **API request** und nimmt
+**Manual.** Von einer Person gestartet - **Draft testen** im Editor oder **Run starten** auf
+seiner Run-Seite. Er gibt dem Graphen dasselbe wie **API-Anfrage** und nimmt
 dieselben Eingabefelder oder einen JSON-Schema-Vertrag. Der Editor fragt vor dem Start nach der Eingabe.
 
 ### trigger.chat { #trigger-chat }
@@ -227,7 +227,7 @@ zurückgeschrieben.
 gestartet, die die erste Veröffentlichung des Knotens zusammen mit seinem
 Signatur-Secret anlegt.
 
-Vor der Veröffentlichung öffnet **Listen for test event** im Output-Bereich des
+Vor der Veröffentlichung öffnet **Auf Testaufruf warten** (Listen for test event) im Output-Bereich des
 Triggers für zwei Minuten eine Test-URL für den Entwurf. Der eine Aufruf an sie,
 ein JSON-Objekt, wird als Ausgabe des Triggers angeheftet, sodass jeder Schritt
 danach mit einer echten Zustellung getestet werden kann. Die Test-URL prüft keine
@@ -259,14 +259,14 @@ sofern Spalten gewählt sind. Das Veröffentlichen braucht Lesezugriff auf die T
 
 **Called by a workflow.** Vom Schritt `workflow.run` eines anderen Workflows
 gestartet, mit seinem deklarierten Eingabevertrag - einfachen Feldern oder JSON
-Schema wie bei **Manual** - und nie von Hand oder über die API. Die Eingabe des
+Schema wie bei **Manuell** - und nie von Hand oder über die API. Die Eingabe des
 Aufrufers wird vor dem Start gegen diesen Vertrag geprüft.
 
 ### trigger.form { #trigger-form }
 
 **Form.** Gestartet, wenn jemand die öffentliche Seite des Workflows ausfüllt, unter
 dem Link, den die erste Veröffentlichung des Knotens anlegt. Die Seite zeigt Titel,
-Beschreibung und ein Feld je Feld - dieselben Felder wie **Manual** -, und eine
+Beschreibung und ein Feld je Feld - dieselben Felder wie **Manuell** -, und eine
 Einsendung, die zu ihnen passt, startet einen Lauf als das Mitglied, das ihn
 veröffentlicht hat. `triggered_by` ist `form`.
 
@@ -287,7 +287,7 @@ Organisation, wenn sie kann, oder zeigt das Geheimnis einmal zum Einfügen.
 ### trigger.gmail { #trigger-gmail }
 
 **Gmail.** Gestartet von einer neuen Nachricht im verbundenen Gmail-Postfach der
-Organisation, die zu allen gesetzten Filtern passt, im Prüfintervall **Check for new mail every** des Postfachs (standardmäßig eine Minute) gelesen. Die Veröffentlichung wird abgelehnt, bis ein Postfach verbunden ist. `triggered_by` ist
+Organisation, die zu allen gesetzten Filtern passt, im Prüfintervall **Auf neue Mails prüfen** (Check for new mail every) des Postfachs (standardmäßig eine Minute) gelesen. Die Veröffentlichung wird abgelehnt, bis ein Postfach verbunden ist. `triggered_by` ist
 `gmail`. **Absender enthält** (Sender contains) prüft die Adresse des Absenders, nicht den Anzeigenamen:
 `@acme.com` ist genau diese Domain, ohne Subdomains. Ist es gesetzt, muss die
 Nachricht außerdem die Prüfung des authentifizierten Absenders bestehen (DMARC oder
@@ -329,9 +329,9 @@ fehlschlagen, was wiederholt wird. Beide Mail-Trigger nehmen Eingaben von außen
 
 **Outlook.** Gestartet von einer neuen Nachricht in einem Ordner des verbundenen
 Microsoft-365-Postfachs der Organisation, die zu allen gesetzten Filtern passt,
-im Prüfintervall **Check for new mail every** des Postfachs (standardmäßig eine Minute) gelesen. Die Veröffentlichung wird abgelehnt, bis ein Postfach
+im Prüfintervall **Auf neue Mails prüfen** des Postfachs (standardmäßig eine Minute) gelesen. Die Veröffentlichung wird abgelehnt, bis ein Postfach
 verbunden ist. `triggered_by` ist `outlook`. Microsoft Graph wird Ordner für Ordner
-gelesen, deshalb sind **Folder** und **Shared mailbox** zugleich der Ort, an dem der
+gelesen, deshalb sind **Ordner** (Folder) und **Freigegebenes Postfach** (Shared mailbox) zugleich der Ort, an dem der
 Poller sucht, und ein Filter; das erste Lesen eines Ordners beginnt mit dem Zeitpunkt
 der Veröffentlichung oder des letzten Einschaltens des Workflows. Ein gemeinsames Postfach, das der
 Microsoft-Grant der Organisation öffnen kann, zu nennen, erfordert die Berechtigung,
@@ -417,7 +417,7 @@ nennt das Feld.
 
 ## data.value { #data-value }
 
-**Data** hält einen Wert für spätere Schritte bereit: ein Objekt, eine Liste
+**Daten** (Data) hält einen Wert für spätere Schritte bereit: ein Objekt, eine Liste
 oder eine einzelne Zahl, einen Text oder einen Wahrheitswert. Geben Sie ihn als
 JSON ein oder binden Sie ihn als Ganzes an eine frühere Ausgabe. Der Schritt
 gibt ihn unverändert als `value` weiter, und ein späterer Schritt bindet den
@@ -433,9 +433,9 @@ Um Werte aus den Elementen einer Schleife zu sammeln, verwenden Sie
 
 ## data.filter und data.combine { #data-filter-and-data-combine }
 
-**Filter a list** behält die Elemente einer gebundenen Liste, für die eine
+**Liste filtern** (Filter a list) behält die Elemente einer gebundenen Liste, für die eine
 JMESPath-Bedingung über `item` und `index` gilt, und sagt, wie viele es verworfen
-hat. **Combine lists** macht aus `first` und `second` eine Liste: `append` hängt die
+hat. **Listen kombinieren** (Combine lists) macht aus `first` und `second` eine Liste: `append` hängt die
 zweite an, `by_position` vereint die Objekte an derselben Position, und `by_key`
 vereint jedes Objekt der ersten mit dem Objekt der zweiten mit demselben `key`. Hat
 ein Feld beide, gewinnt die zweite; elementweises Vereinen braucht Objekte und
@@ -447,7 +447,7 @@ scheitert sonst mit `COMBINE_NEEDS_OBJECTS`.
 
 ## text.compare { #text-compare }
 
-**Compare texts** bewertet, wie ähnlich sich zwei Texte, `a` und `b`, sind: 1, wenn sie
+**Texte vergleichen** (Compare texts) bewertet, wie ähnlich sich zwei Texte, `a` und `b`, sind: 1, wenn sie
 nach Abzug der ignorierten Unterschiede gleich sind, 0, wenn sie nichts gemeinsam
 haben. Es ruft kein Modell auf und kostet nichts, und dieselben zwei Texte ergeben
 immer dieselben Zahlen (Werte werden auf sechs Stellen gerundet). Die **Methode**
@@ -468,7 +468,7 @@ standardmäßig aus. Die Wörter von `token_f1` sind Folgen aus Buchstaben, Ziff
 Unterstrichen: Es trennt an Apostrophen und zerlegt Text ohne Leerzeichen nicht in
 Wörter.
 
-**Leave out quoted mail and signatures** lässt jede Zeile weg, deren erstes
+**Zitierte Mails und Signaturen weglassen** (Leave out quoted mail and signatures) lässt jede Zeile weg, deren erstes
 Nicht-Leerzeichen ein `>` ist (auch eingerückte Zitate), die Einleitungszeile über
 einem Zitat und alles nach einem Signaturtrenner `-- ` oder einem bloßen `--` oder
 nach einer Zeile `----- Original Message -----`. Das ist eine Heuristik für
@@ -492,7 +492,7 @@ Palette zeigt den Schritt mit einem Diff-Symbol bei den Datenschritten.
 
 Seit Version 1.72.0 schließen Dokumentselektoren und die Linkextraktion inaktive Inhalte von `<template>` aus. Die Auswahl des Elements `template` selbst liefert weiterhin dessen HTML und Text. Soup Sieve 4 gleicht Formularzustandsselektoren an das Browserverhalten an; prüfen Sie beim Upgrade Workflows, die von den bisherigen Auswahlregeln abhängen. Die Selektorauswertung nutzt einen Cache; Zeit- und Speicherlimits des Leseprozesses bleiben bestehen.
 
-**Parse HTML** liest HTML als Text, als Links und als die Elemente, die ein
+**HTML parsen** (Parse HTML) liest HTML als Text, als Links und als die Elemente, die ein
 CSS-Selektor auswählt. Es ist für das HTML gedacht, dem ein Ablauf begegnet: ein
 Mail-Text, ein `http.request`-Body, eine von `http.download` gespeicherte Seite.
 `text.extract` liest Dokumente, kein Markup - es würde die Tags als Text
@@ -505,22 +505,22 @@ NUL-Zeichen wird als U+FFFD gelesen.
 
 Der Schritt hat drei Ausgaben, alle begrenzt:
 
-- `text` ist der lesbare Text als Markdown, gekürzt auf **Most characters of text**
+- `text` ist der lesbare Text als Markdown, gekürzt auf **Max. Textzeichen** (Most characters of text)
   (standardmäßig 100.000; `text_truncated` sagt, dass gekürzt wurde). Überschriften,
   Listen und Code bleiben; Skripte, Stile, Menüs (`nav`), Fußzeilen und der `<head>`
   nicht. Der Web-Konnektor einer Wissenssammlung liest eine Seite genauso. `title`
   ist der `<title>` der Seite, auf 500 Zeichen gekürzt, oder null, wenn die Seite keinen
   hat (auch bei einem leeren `<title>`).
 - `links` enthält jedes `a[href]` einmal, in Dokumentreihenfolge, mit dem Text seines
-  ersten Ankers (auf 500 Zeichen gekürzt). Ein Link wird gegen **Base address**
+  ersten Ankers (auf 500 Zeichen gekürzt). Ein Link wird gegen **Basisadresse** (Base address)
   aufgelöst, wenn eine gesetzt ist, sonst bleibt er, wie er geschrieben ist. Links
   auf `javascript:`-, `vbscript:`- und `data:`-Adressen werden weggelassen, damit ein
   späterer Schritt, der jeden Link abruft, nie ein Skript bekommt; ebenso ein `href`
   über 2.048 Zeichen und einer, der sich nicht als Adresse lesen lässt. Höchstens 500
   Links werden behalten und die ersten 5.000 Anker angesehen; `links_truncated` sagt,
   dass die Seite mehr hatte.
-- `matches` enthält die Elemente, die **CSS selector** auswählt, in
-  Dokumentreihenfolge, höchstens **Most matches** (standardmäßig 20, bis 200);
+- `matches` enthält die Elemente, die **CSS-Selektor** (CSS selector) auswählt, in
+  Dokumentreihenfolge, höchstens **Max. Treffer** (Most matches, standardmäßig 20, bis 200);
   `match_count` sagt, wie viele der Selektor vor dem Kürzen ausgewählt hat. Jeder
   Treffer hat seinen `text` und sein äußeres `html` (beide auf 10.000 Zeichen
   gekürzt) und seine ersten 50 `attributes`, wobei ein mehrwertiges wie `class` mit
@@ -529,7 +529,7 @@ Der Schritt hat drei Ausgaben, alle begrenzt:
   Veröffentlichen unter Nennung des Felds abgelehnt.
 
 Nichts wird abgerufen und nichts ausgeführt. Kein Bild, kein Stylesheet, keine
-**Base address** und kein Link wird angefragt, ein Skript ist nur Text, und der
+**Basisadresse** und kein Link wird angefragt, ein Skript ist nur Text, und der
 Parser stammt aus der Standardbibliothek, ist kein XML-Parser, sodass keine Entität
 von außerhalb der Seite aufgelöst wird.
 
@@ -559,7 +559,7 @@ Die Palette zeigt den Schritt mit einem Code-Symbol bei den Datenschritten.
 
 ## Transform { #transform }
 
-Die **Transform**-Schritte formen eine Liste von Objekten ohne Code-Schritt um. Jeder
+Die **Umformen**-Schritte (Transform) formen eine Liste von Objekten ohne Code-Schritt um. Jeder
 nimmt `items`, eine aus einem früheren Schritt gebundene Liste, und die meisten geben
 `items` weiter, sodass sie sich verketten lassen.
 
@@ -583,13 +583,13 @@ Geheimnisse gedacht: Nichts darin verwendet einen Schlüssel.
 
 Verkettet beantworten sie häufige Fragen ohne Code-Schritt:
 
-- **Die besten Leads, jeder einmal** - **Remove duplicates** nach `email`, **Sort**
-  nach `score` absteigend, **Limit** auf 10, dann **Edit fields**, das nur `name` und
+- **Die besten Leads, jeder einmal** - **Duplikate entfernen** (Remove duplicates) nach `email`, **Sortieren** (Sort)
+  nach `score` absteigend, **Limit** auf 10, dann **Felder bearbeiten** (Edit fields), das nur `name` und
   `score` behält, bereit für eine Nachricht.
-- **Summen je Region** - **Split out** `lines`, sodass jede Bestellposition ein Element
-  ist, dann **Summarize** die `sum` von `amount`, gruppiert nach `region`: ein Element
+- **Summen je Region** - **Auffächern** (Split out) `lines`, sodass jede Bestellposition ein Element
+  ist, dann **Zusammenfassen** (Summarize) die `sum` von `amount`, gruppiert nach `region`: ein Element
   je Region mit `sum_amount`.
-- **Eine Liste von Adressen** - **Aggregate** `email` gibt `values.email` weiter, alle
+- **Eine Liste von Adressen** - **Aggregieren** (Aggregate) `email` gibt `values.email` weiter, alle
   Adressen in einer Liste, für jede Einstellung, die eine Liste nimmt.
 
 Jeder Schritt liest `items` aus dem vorigen. `tests/integration/test_workflow_transform_composed.py`
@@ -625,7 +625,7 @@ einmal, für den Port, den der Schritt genommen hat. Zwei Kanten vom selben Port
 werden weiterhin abgelehnt.
 
 Zweige, die nebeneinander laufen, etwa die Beine eines [Split](#logic-split),
-brauchen **Wait for** auf **All branches** (`wait_for: all`). Der Merge läuft dann,
+brauchen **Warten auf** (Wait for) auf **Alle Zweige** (All branches, `wait_for: all`). Der Merge läuft dann,
 sobald jeder Eingang abgeschlossen ist, und gibt die Ausgabe jedes Zweigs unter
 `branches` weiter, einem Objekt nach Zweignamen, statt unter `value`. Den Namen
 eines Zweigs liefert sein Eintrag in `branch_keys`: Der Editor legt für jede
@@ -633,9 +633,9 @@ Verbindung einen an, aus dem Namen des Schritts oder dem Zweig des Split, und ei
 nachfolgender Schritt liest `branches.<Name>`. Das Veröffentlichen lehnt einen
 Namen ab, den nichts hat, und zwei Zweige mit demselben Namen.
 
-Es lehnt außerdem **All branches** ab, wenn ein Eingang nicht sicher ankommt,
+Es lehnt außerdem **Alle Zweige** ab, wenn ein Eingang nicht sicher ankommt,
 sooft der Merge läuft - mit seinem Namen -, und wenn nur ein Eingang je laufen kann,
-denn dann braucht es **The branch that ran**. `branches` wird wie das Ergebnis
+denn dann braucht es **Der Zweig, der lief** (The branch that ran). `branches` wird wie das Ergebnis
 jedes Schritts gespeichert: Ein Ergebnis über dem Inline-Limit lässt den Schritt mit
 `NODE_OUTPUT_TOO_LARGE` scheitern, reichen Sie Dateien also als Referenzen weiter.
 
@@ -834,7 +834,7 @@ Schritt mit `CHANNEL_NOT_USABLE` fehlschlagen. Eine Plattform, die einen Aufruf 
 Laufzeit ablehnt, mit `CHANNEL_UNSUPPORTED`, und eine, die nicht antwortet, mit
 `CHANNEL_CALL_FAILED`. Senden wird nie von selbst wiederholt.
 
-**Send a message** antwortet in einem Thread, wenn `thread_id` gesetzt ist: der
+**Nachricht senden** (Send a message) antwortet in einem Thread, wenn `thread_id` gesetzt ist: der
 Thread-Zeitstempel bei Slack, die ID des Root-Posts bei Mattermost oder die Nummer
 eines Telegram-Forenthemas. Die Nachricht wird in den Thread gepostet, nie als
 zitierte Antwort. Eine leere `thread_id` postet in den Kanal selbst. Eine Kanal- oder
@@ -909,7 +909,7 @@ Konflikte und verspätete Beobachtungen haben eigene Statuswerte. Die
 vorhandenen Zustell- und Wiederholungsregeln des Workflows gelten.
 
 Für mehrere Objekte desselben Typs und derselben Eigenschaft aktiviere
-**Allow a signed webhook namespace** und setze ein Präfix wie `crm:deals/`.
+**Namensraum für signierten Webhook zulassen** (Allow a signed webhook namespace) und setze ein Präfix wie `crm:deals/`.
 Der signierte Inhalt enthält dann `object_name` und einen `object_key` wie
 `crm:deals/42`. Ohne diese Einstellung bleiben Schlüssel und Anzeigename
 im Workflow festgelegt. Gmail verwendet einen festen Schlüssel.
@@ -1006,7 +1006,7 @@ ihre Links und Elemente zu lesen.
 
 Die Zugangsdaten gehen als Bearer-Token, Basic-Authentifizierung, ein Header mit
 einem Namen deiner Wahl oder, mit `query`, ein URL-Parameter mit einem Namen deiner
-Wahl. **Import cURL** im Editor liest einen aus der Doku einer API eingefügten
+Wahl. **cURL importieren** (Import cURL) im Editor liest einen aus der Doku einer API eingefügten
 Befehl in Methode, URL, Header und JSON-Body ein. Zugangsdaten im Befehl bleiben nie
 im Schritt: Der Schritt wird so eingestellt, dass er sie genauso sendet, und das
 Vault-Formular öffnet sich mit ihnen ausgefüllt.
@@ -1040,11 +1040,11 @@ nächste Seite auf einem anderen Origin bekommt keine Zugangsdaten.
 
 ## mcp.call { #mcp-call }
 
-**Call an MCP tool** ruft ein Tool auf einem der
+**MCP-Tool aufrufen** (Call an MCP tool) ruft ein Tool auf einem der
 [MCP-Server](../mcp.md) der Organisation auf, mit `arguments`, die aus früheren
 Schritten gebunden sind. Der Editor bietet die Server mit dem Zeichen ihres
 Dienstes an, dann die Tools, die der Server beim letzten Test gelistet hat;
-**Refresh tools** testet ihn erneut. Jedes Argument des Tools ist dann ein
+**Tools aktualisieren** (Refresh tools) testet ihn erneut. Jedes Argument des Tools ist dann ein
 eigenes Feld, eingetippt oder gebunden als `arguments/<name>`. Nur ein Server der Organisation kommt in
 Frage, nie der eigene eines Mitglieds, und die Veröffentlichung lehnt einen
 Server ab, der nicht der Organisation gehört, ausgeschaltet ist oder das Tool
@@ -1052,7 +1052,7 @@ nicht gelistet hat. Die Zugangsdaten kommen aus dem Vault, wie bei einem Agent.
 
 `approval` bestimmt, wann eine Person den Aufruf vorher freigibt: `writes`, der
 Standard, vor jedem Tool, das der Server nicht als nur lesend markiert; `all`
-vor jedem Aufruf; `none` nie. Die Anfrage landet im Tab **Approvals**, wie bei
+vor jedem Aufruf; `none` nie. Die Anfrage landet im Tab **Freigaben** (Approvals), wie bei
 [human.approval](#human-approval), bei `approvers` oder bei allen mit
 `approvals:decide`. Freigegeben, wird das Tool aufgerufen; abgelehnt, scheitert
 der Schritt mit `MCP_CALL_REJECTED`. Eine Nur-lesen-Markierung ist die eigene
@@ -1065,7 +1065,7 @@ Schritt mit `MCP_TOOL_ERROR` scheitern, außer `on_tool_error` ist `complete`.
 
 MCP hat keinen eigenen Idempotenzschlüssel. Ein Server, der einen solchen
 Schlüssel als Tool-Argument annimmt, lässt sich trotzdem wiederholungssicher
-machen: Setzen Sie **Idempotency key argument** (`idempotency_key_argument`) auf
+machen: Setzen Sie **Argument für Idempotenzschlüssel** (Idempotency key argument, `idempotency_key_argument`) auf
 den Namen dieses Arguments, und der Schritt sendet dort seinen stabilen
 Operationsschlüssel - bei jedem Versuch des Schritts derselbe, in jeder Iteration
 einer Schleife ein anderer -, gleich welcher Wert daran gebunden war. Das Tool
@@ -1122,7 +1122,7 @@ App, per E-Mail, Push, Slack, Telegram, Mattermost, Microsoft Teams, SMS oder iM
 angegeben werden. Zur Laufzeit muss jeder noch ein aktives Mitglied sein, das
 den Workflow sehen kann, alle anderen werden ausgelassen. Bleibt niemand übrig,
 schlägt der Schritt mit `NO_PERMITTED_RECIPIENTS` fehl. Die Einstellungen jeder
-Person für **Workflow notifications** gelten weiterhin. Der Schritt ist
+Person für **Workflow-Benachrichtigungen** (Workflow notifications) gelten weiterhin. Der Schritt ist
 abgeschlossen, wenn die Benachrichtigung geschrieben ist, die E-Mail wird danach
 zugestellt. Ein wiederholter Schritt schreibt keine zweite Benachrichtigung.
 
@@ -1138,7 +1138,7 @@ Abschluss des Schritts; der Abschluss bestätigt keinen Empfang.
 
 Versendende Anbieter reservieren vor dem gesamten Versand jeden eindeutigen Empfänger über gemeinsame Redis-Limits: `WORKFLOW_EMAIL_MAX_PER_PRINCIPAL_PER_HOUR` (100), `WORKFLOW_EMAIL_MAX_PER_ORG_PER_HOUR` (500) und `WORKFLOW_EMAIL_MAX_PER_DEPLOYMENT_PER_HOUR` (1000). Das Benutzerlimit umfasst Schlüssel und Organisationen desselben Ausstellers. Feste Stundenfenster gelten über Ausführungen und Worker hinweg; am Fensterübergang ist die doppelte Menge möglich. Erschöpfung ergibt `EMAIL_DELIVERY_LIMIT`, nicht verfügbare Zähler `EMAIL_ALLOWANCE_UNAVAILABLE`, ohne Versand. Reservierungen werden nach Teilreservierung, Anbieterfehler oder Abbruch nicht erstattet. Nur protokollierende Anbieter verbrauchen kein Versandlimit. Die Deployment-Grenze sollte unter dem SMTP-Kontingent liegen und Spielraum für Transaktionsmails lassen.
 
-**Send an email** schickt eine Mail an bis zu zehn Adressen, vom eigenen Absender
+**E-Mail senden** (Send an email) schickt eine Mail an bis zu zehn Adressen, vom eigenen Absender
 und [E-Mail-Anbieter](../configuration.md#email-smtp) des Deployments, je eine
 Kopie, sodass kein Empfänger die Adresse eines anderen sieht. Der Schritt ist für
 Personen außerhalb der Organisation gedacht, etwa einen Lead oder einen Kunden:
@@ -1223,10 +1223,10 @@ im Fehler diese Änderungen (`categories`, `read`, `unread`).
 
 ## human.approval { #human-approval }
 
-**Ask for approval** hält den Run an, bis eine Person freigibt oder ablehnt, was
+**Freigabe anfordern** (Ask for approval) hält den Run an, bis eine Person freigibt oder ablehnt, was
 er gleich tun wird, und geht dann über `approved` oder `rejected` weiter. Wer
 freigibt, liest den `title` des Schritts und die daran gebundenen `details` im
-Tab **Approvals** unter Activity oder über `GET /api/v1/workflow-approvals`.
+Tab **Freigaben** unter Activity oder über `GET /api/v1/workflow-approvals`.
 `approvers` und `approver_groups` nennen, wer entscheiden darf: diese Personen und
 die Gruppenmitglieder mit `approvals:decide`
 ([Genehmigungsgruppen](../governance.md#approval-groups)). Sie werden in der App
@@ -1282,8 +1282,8 @@ Ein Schritt kann statt einer schlichten Freigabe **Auswahlmöglichkeiten (`choic
 anbieten, jede ein Weg der Freigabe: etwa einen Entwurf behalten oder ihn sofort
 senden. Bis zu fünf sind möglich, jede mit einer `id` (Kleinbuchstaben, Ziffern und
 Unterstriche, nicht `in`, `approved` oder `rejected`) und einem `label` mit bis zu
-40 Zeichen. Die Warteschlange zeigt statt **Approve** eine Schaltfläche je Auswahl,
-mit der Beschriftung genau so, wie sie geschrieben wurde, ohne Übersetzung; **Reject**
+40 Zeichen. Die Warteschlange zeigt statt **Freigeben** (Approve) eine Schaltfläche je Auswahl,
+mit der Beschriftung genau so, wie sie geschrieben wurde, ohne Übersetzung; **Ablehnen** (Reject)
 bleibt. Der Schritt hat dann einen Ausgangsport je Auswahl, in dieser Reihenfolge,
 danach `rejected`, und keinen Port `approved`: Eine Kante von `approved` wird beim
 Veröffentlichen des Workflows abgelehnt.
@@ -1314,8 +1314,8 @@ weiter. Ein bereits vergangener Zeitpunkt geht sofort weiter, und die Frist des 
 gilt weiterhin.
 Ein gebundenes `until`, das mehr als dreißig Tage nach Erreichen des Schritts liegt, lässt den Schritt mit `WAIT_TOO_LONG` scheitern.
 
-Mit **Wait for a call to the run's resume link** wartet der Schritt stattdessen, bis
-die Adresse aufgerufen wird, die ein **Resume link**-Schritt gab, höchstens `seconds`
+Mit **Auf einen Aufruf des Fortsetzungslinks des Runs warten** (Wait for a call to the run's resume link) wartet der Schritt stattdessen, bis
+die Adresse aufgerufen wird, die ein **Fortsetzungslink**-Schritt (Resume link) gab, höchstens `seconds`
 (dreißig Tage ohne Angabe). Sende an diese Adresse `POST` mit einem JSON-Objekt oder
 ohne Inhalt: Der Schritt gibt den Inhalt als `body` weiter, mit `called` true, und der
 Lauf geht weiter. Ruft niemand rechtzeitig auf, geht er mit `called` false weiter. Ein
@@ -1706,7 +1706,7 @@ Python oder JavaScript, in beiden Themes hervorgehoben, Tab und Shift+Tab zum
 Einrücken, Enter behält die Einrückung, Klammern und Anführungszeichen schließen
 sich beim Tippen, die Klammer am Cursor wird mit ihrem Gegenstück umrahmt, und die Schlüssel des gebundenen `args` werden angeboten, sobald
 `args["` oder, in JavaScript, `args.` getippt wird. Esc und dann Tab verlässt den
-Editor. **Test step** führt das Skript allein mit dem aus, was die Schritte davor
+Editor. **Schritt testen** (Test step) führt das Skript allein mit dem aus, was die Schritte davor
 weitergegeben haben.
 
 `code.python.sandbox` führt vollständiges Python mit Paketen und den Dateien des Runs
@@ -1770,10 +1770,10 @@ Ausgabegrenzen sind `JAVASCRIPT_SANDBOX_TIMEOUT` und `JAVASCRIPT_OUTPUT_TOO_LARG
 ## workflow.run { #workflow-run }
 
 **Run a workflow.** Führt die veröffentlichte Version eines anderen Workflows aus, die
-mit **Called by a workflow** beginnt, mit dem gebundenen `input`, so wie dieser Lauf
+mit **Von einem Workflow aufgerufen** beginnt, mit dem gebundenen `input`, so wie dieser Lauf
 handelt. Der Schritt wartet, bis der aufgerufene Lauf endet, und gibt dessen `output`
 weiter oder scheitert mit `CALLED_WORKFLOW_FAILED` und dem Fehler des aufgerufenen
-Laufs; ist **Wait for it to finish** aus, gibt er den gestarteten Lauf sofort weiter.
+Laufs; ist **Auf sein Ende warten** (Wait for it to finish) aus, gibt er den gestarteten Lauf sofort weiter.
 Der aufgerufene Lauf ist mit dem Schritt und der Kette dieses Laufs verknüpft. Ein
 Aufruf eines Workflows, der weiter oben in der Kette schon läuft, scheitert mit
 `WORKFLOW_CALL_LOOP`, einer tiefer als fünf Aufrufe mit `WORKFLOW_CALL_TOO_DEEP`. Ein

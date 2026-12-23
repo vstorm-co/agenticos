@@ -98,7 +98,7 @@ Referenzfakten für den späteren Abgleich: 25 % schneller (12 s auf 9 s), 40.00
 
 1. Erstellen Sie unter **Agents → New agent** einen Agent und wählen Sie Ihr Modellprofil.
 2. Aktivieren Sie in der **Toolbox** **Skills** und binden Sie den gerade erstellten Skill `brand-voice`.
-3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Publish**.
+3. Setzen Sie die Instruktionen unten und klicken Sie dann auf **Veröffentlichen** (Publish).
 
 ```text
 You repurpose one article into social posts.

@@ -315,7 +315,7 @@ sposobem wysyłania gdzie indziej i nie mogła zużyć więcej, niż formularz p
 
 - **Zadeklarowany, nie wybrany.** Formularz jest wskazywany przy publikacji, przez run
   działający w imieniu członka, spośród workflowów podpiętych w capability Workflows agenta,
-  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Form**. Żądanie wysłania
+  i zapisywany z wersją jako ten workflow i krok jego wyzwalacza **Formularz** (Form). Żądanie wysłania
   nie wskazuje żadnego formularza. Serwer znajduje ten, który deklaruje serwowana wersja,
   więc strona nie sięgnie do formularza, którego nie zadeklarowała, a nieaktualna strona,
   której wersja nie jest już serwowana, nie sięgnie do żadnego.

@@ -27,7 +27,7 @@ Kryterium: T-1001 dotyczy rozliczeń, priorytet średni. T-1002 jest techniczne,
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu. Ta próba nie wymaga żadnej capability.
-2. Wpisz poniższe instrukcje, a potem **Publish**.
+2. Wpisz poniższe instrukcje, a potem **Opublikuj** (Publish).
 
 ```text
 You triage inbound support tickets for a small SaaS product.
@@ -63,7 +63,7 @@ curl -sS -X POST "$URL" \
   --data-raw "$BODY"
 ```
 
-Powtórz dla T-1002 i T-1003. Każda przyjęta dostawa odpowiada `202`, czyli „przyjęto”, a nie „zakończono”. Uruchomione runy przeczytasz w **Activity** albo w rozmowie samego triggera w **Rutyny** (Routines).
+Powtórz dla T-1002 i T-1003. Każda przyjęta dostawa odpowiada `202`, czyli „przyjęto”, a nie „zakończono”. Uruchomione runy przeczytasz w **Aktywność** (Activity) albo w rozmowie samego triggera w **Rutyny** (Routines).
 
 ## Sprawdź wynik { #check-the-result }
 

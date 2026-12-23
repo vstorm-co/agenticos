@@ -132,12 +132,12 @@ Vier Oberflächen, eine Liste:
 | Wo                                                  | Wofür es da ist                                                                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Routinen** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
-| Der Tab **Availability** eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
+| Der Tab **Verfügbarkeit** (Availability) eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
 | Der Abschnitt Routines in der **Chat**-Seitenleiste | Was der Agent, mit dem Sie sprechen, von sich aus tut                                                                                              |
 | Die Dashboard-Karte **Routinen**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
 
 Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
-Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
+Standardanordnung unter **Braucht Aufmerksamkeit** (Needs attention). Sie liest dieselbe organisationsweite
 Liste, wer also die Agents sehen darf, sieht ihre Routinen; Ausgang und Kosten in
 jeder Zeile brauchen `runs:view` und fehlen ohne es schlicht.
 
@@ -387,7 +387,7 @@ nichts.
 Es gibt keine URL zum Einfügen und kein Secret zum Speichern, weil nichts an uns
 postet. Was Sie darüber wissen sollten, wie es liest:
 
-- **Jede Minute oder so oft, wie Sie es festlegen.** Der Heartbeat fragt Gmail, was seit dem letzten Blick angekommen ist, die schlimmstenfalls auftretende Latenz ist also das Intervall - eine Minute, solange Sie es nicht ändern. **Check for new mail every** (1, 5, 15, 30 oder 60 Minuten) ist eine Einstellung des Postfachs, auf seiner Portalkarte und in einem Gmail-Trigger-Schritt, und gilt für jeden Trigger auf diesem Postfach; sie zu ändern braucht `mcp:manage`. Das Abfragen ist Absicht: die Alternative - `users.watch` in ein Google-Cloud-Pub/Sub-Topic -
+- **Jede Minute oder so oft, wie Sie es festlegen.** Der Heartbeat fragt Gmail, was seit dem letzten Blick angekommen ist, die schlimmstenfalls auftretende Latenz ist also das Intervall - eine Minute, solange Sie es nicht ändern. **Auf neue Mails prüfen** (Check for new mail every, 1, 5, 15, 30 oder 60 Minuten) ist eine Einstellung des Postfachs, auf seiner Portalkarte und in einem Gmail-Trigger-Schritt, und gilt für jeden Trigger auf diesem Postfach; sie zu ändern braucht `mcp:manage`. Das Abfragen ist Absicht: die Alternative - `users.watch` in ein Google-Cloud-Pub/Sub-Topic -
   ist echtzeitfähig und kostet ein Topic und ein Abonnement als _Deployment_-
   Voraussetzungen, dazu eine Registrierung, die alle sieben Tage abläuft und etwas
   braucht, das sie erneuert.
@@ -458,7 +458,7 @@ Gmail, die Einrichtung ist also wieder ein Zustimmungsbildschirm.
 
 Was anders ist als bei Gmail:
 
-- **Dasselbe Prüfintervall.** **Check for new mail every** gilt für ein
+- **Dasselbe Prüfintervall.** **Auf neue Mails prüfen** gilt für ein
   Outlook-Postfach wie für Gmail: eine Einstellung für das verbundene Postfach,
   geteilt von jedem Trigger darauf.
 - **Er liest Ordner, nicht ein Postfach.** Microsoft Graph meldet neue Mail

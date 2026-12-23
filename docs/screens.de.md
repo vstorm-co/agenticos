@@ -151,7 +151,7 @@ Innerhalb der Schleife: das aktuelle Unternehmen, die Zuordnung für seinen Date
 
 ### Runs { #runs }
 
-Jeder Run eines Workflows, die neuesten zuerst: ob er den Draft oder die veröffentlichte Version ausgeführt hat, was ihn gestartet hat, wann, wie lange und zu welchen Kosten. **Start a run** testet den Draft mit einem eigenen Input.
+Jeder Run eines Workflows, die neuesten zuerst: ob er den Draft oder die veröffentlichte Version ausgeführt hat, was ihn gestartet hat, wann, wie lange und zu welchen Kosten. **Run starten** (Start a run) testet den Draft mit einem eigenen Input.
 
 ![Workflow runs](assets/screens/light/workflow-runs.webp?v=20261102-industrial#only-light)
 ![Workflow runs](assets/screens/dark/workflow-runs.webp?v=20261102-industrial#only-dark)

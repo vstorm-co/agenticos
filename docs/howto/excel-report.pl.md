@@ -42,8 +42,8 @@ Sumy referencyjne policzone ręcznie: według regionów North 54 000, South 39 0
 ## Zbuduj agenta { #build-the-agent }
 
 1. Utwórz agenta w **Agents → New agent** i wybierz swój profil modelu.
-2. W **Toolbox** włącz **Sandbox**. Wybierz **Container**, swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
-3. Ustaw budżet na czas próby, a potem wpisz poniższe instrukcje i kliknij **Publish**.
+2. W **Narzędzia** (Toolbox) włącz **Sandbox**. Wybierz **Kontener** (Container), swoje połączenie sandboksa i runtime `workbench`, a zakres zostaw na poziomie rozmowy.
+3. Ustaw budżet na czas próby, a potem wpisz poniższe instrukcje i kliknij **Opublikuj** (Publish).
 
 ```text
 You build spreadsheets and slide decks in your workspace from data the user
@@ -66,7 +66,7 @@ hand-typed numbers) plus a bar chart of revenue by region. Then build a
 slide with the chart or its key numbers. Save both files in the workspace.
 ```
 
-Gdy agent uruchamia swój skrypt, czat pokazuje **Tool approval required**. Przeczytaj polecenie, a potem **Approve**. Zobacz [zatwierdzenia](../governance.md#approvals).
+Gdy agent uruchamia swój skrypt, czat pokazuje **Wymagane zatwierdzenie narzędzia** (Tool approval required). Przeczytaj polecenie, a potem **Zatwierdź** (Approve). Zobacz [zatwierdzenia](../governance.md#approvals).
 
 ## Sprawdź wynik { #check-the-result }
 
@@ -92,9 +92,9 @@ Otwórz `report.xlsx` i `summary.pptx` z panelu plików czatu i sprawdź je sam.
 
 ## Gdy coś pójdzie nie tak { #when-it-goes-wrong }
 
-- **Agent mówi, że nie ma powłoki.** Capability używa **Files** zamiast **Container**. Przełącz na Container i wybierz runtime `workbench`.
+- **Agent mówi, że nie ma powłoki.** Capability używa **Pliki** (Files) zamiast **Kontener**. Przełącz na Container i wybierz runtime `workbench`.
 - **Suma jest wpisaną liczbą, a nie formułą.** Poproś agenta, żeby przebudował arkusz podsumowania z formułami `SUM` albo `SUMPRODUCT` odwołującymi się do arkusza z danymi. Ręcznie wpisana liczba nie zmieni się, gdy zmieni się wiersz.
-- **Workspace przez chwilę odrzuca każdy zapis.** Zdarzyło się to raz podczas weryfikacji, gdy host sandboksa stracił uprawnienia do gniazda Dockera. Każde `write_file` kończyło się błędem, a agent zamiast uruchomić skrypt, wypisał go jako tekst. `agenticos cmd doctor` i status połączenia w **Sandboxes** pokazują, czy usługa faktycznie może uruchomić sesję.
+- **Workspace przez chwilę odrzuca każdy zapis.** Zdarzyło się to raz podczas weryfikacji, gdy host sandboksa stracił uprawnienia do gniazda Dockera. Każde `write_file` kończyło się błędem, a agent zamiast uruchomić skrypt, wypisał go jako tekst. `agenticos cmd doctor` i status połączenia w **Sandboxy** (Sandboxes) pokazują, czy usługa faktycznie może uruchomić sesję.
 - **Liczby w prezentacji nie zgadzają się ze skoroszytem.** Agent mógł wpisać sumy do prezentacji osobno. Poproś go, żeby liczby w prezentacji brał z tych samych wartości, które dają formuły skoroszytu.
 - **Pierwsza tura jest powolna.** Buduje się obraz `workbench`. Kolejne sesje używają go ponownie.
 

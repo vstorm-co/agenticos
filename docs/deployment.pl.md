@@ -900,9 +900,9 @@ i najbliższy termin każdego harmonogramu. Pod nim są zadania, od najnowszych,
 filtrowane po stanie i puli, każde z liczbą prób i błędem, na którym ostatnio się
 skończyło.
 
-Pod licznikami **Activity** pokazuje na wykresie, co zakończyło się w
+Pod licznikami **Aktywność** (Activity) pokazuje na wykresie, co zakończyło się w
 ostatnich 24 godzinach albo 7 dniach, z podziałem na to, jak się skończyło, a
-obok najdłuższe czekanie zadania, które jest już do wykonania. **By kind**
+obok najdłuższe czekanie zadania, które jest już do wykonania. **Według rodzaju** (By kind)
 podaje dla każdego rodzaju liczbę zadań, liczbę martwych, czas wykonania w
 medianie i 95. percentylu oraz to, jak długo jego zadania czekały na workera:
 rosnące czekanie mówi, że pula potrzebuje więcej workerów. Dashboard wdrożenia
@@ -910,11 +910,11 @@ pokazuje ten sam dzień jako kartę.
 
 Trzy akcje, każda zapisywana w audycie z tym, kto ją wykonał:
 
-- **Retry** daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
+- **Ponów** (Retry) daje martwemu zadaniu nowy zestaw prób. Martwy ingest dokumentu
   jest odrzucany: jego kopia do parsowania zniknęła razem z nim, więc ponów
   dokument z jego bazy wiedzy, co ponownie parsuje zapisany plik.
-- **Cancel** wycofuje zadanie, którego nikt jeszcze nie zaczął.
-- **Resume** pozwala workerom znowu pobierać wstrzymany rodzaj.
+- **Anuluj** (Cancel) wycofuje zadanie, którego nikt jeszcze nie zaczął.
+- **Wznów** (Resume) pozwala workerom znowu pobierać wstrzymany rodzaj.
 
 Rodzaj wstrzymuje bezpiecznik workera: jego zadania zabiły swojego workera
 `WORKER_BREAKER_DEATHS` razy z rzędu, najczęściej dokument, przy którym
