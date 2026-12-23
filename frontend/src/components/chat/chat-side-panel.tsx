@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { BrowserPanelFrame, type PanelSizing } from "./browser-panel-frame";
 
@@ -12,6 +12,7 @@ export function ChatSidePanel({
   onClose,
   children,
   sizing = "wide",
+  ...frame
 }: {
   label: string;
   panelId?: string;
@@ -19,7 +20,7 @@ export function ChatSidePanel({
   contained: boolean;
   onClose: () => void;
   children: ReactNode;
-}) {
+} & Pick<ComponentProps<typeof BrowserPanelFrame>, "savedWidth" | "onWidthChange" | "fullScreen">) {
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previousFocus = document.activeElement;
@@ -48,6 +49,7 @@ export function ChatSidePanel({
       panelId={panelId}
       layout="sources"
       sizing={sizing}
+      {...frame}
     >
       <div
         ref={content}

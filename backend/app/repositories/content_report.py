@@ -163,6 +163,21 @@ async def unblock(
     return result.scalar_one_or_none() is not None
 
 
+async def blockers_among(
+    db: AsyncSession, *, organization_id: UUID, blocked_user_id: UUID, user_ids: list[UUID]
+) -> set[UUID]:
+    """Who of these people blocked somebody."""
+    return set(
+        await db.scalars(
+            select(MemberBlock.blocker_user_id).where(
+                MemberBlock.organization_id == organization_id,
+                MemberBlock.blocked_user_id == blocked_user_id,
+                MemberBlock.blocker_user_id.in_(user_ids),
+            )
+        )
+    )
+
+
 async def list_blocks(
     db: AsyncSession, *, organization_id: UUID, blocker_user_id: UUID
 ) -> list[MemberBlock]:

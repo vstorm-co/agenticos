@@ -10,6 +10,7 @@ from app.services.virtual_tables.records import RecordOperations
 from app.services.virtual_tables.revisions import RevisionOperations
 from app.services.virtual_tables.sprint import SprintOperations
 from app.services.virtual_tables.tables import TableOperations
+from app.services.virtual_tables.viewers import ViewerOperations
 
 
 class VirtualTableService(
@@ -22,6 +23,7 @@ class VirtualTableService(
     CommentOperations,
     LinkedFromOperations,
     MediaOperations,
+    ViewerOperations,
 ):
     """Tables, schemas and records for the caller's organization.
 

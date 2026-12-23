@@ -168,13 +168,13 @@ def suppress_content(agent: PydanticAgent[Any, Any]) -> None:
     would otherwise fall back to that global default and export its prompts and
     tool arguments to the operator's project. Pinning the agent to a content-free
     instrumentation on the same default tracer keeps the timing, tokens and cost
-    and drops the content, so `none` holds wherever the run's spans land. Swallows
-    a failure for the same reason `instrument_agent` does: an agent that cannot be
-    instrumented still answers.
+    and drops the content. If Logfire cannot apply the policy, set it directly on
+    the agent so it cannot inherit a content-enabled global default.
     """
     try:
         logfire.instrument_pydantic_ai(agent, include_content=False)
     except Exception:
+        agent.instrument = InstrumentationSettings(include_content=False)
         logger.exception("agent_content_suppress_failed")
 
 

@@ -247,6 +247,7 @@ from app.agents.factory import (
     answer_text,
     build_agent,
     redacts_question_secrets,
+    without_trace_content,
 )
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
@@ -274,6 +275,8 @@ from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.person_briefing import Person, person_briefing
+from app.agents.room_poll import RoomPollTool
+from app.agents.room_reader import RoomReader
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
 from app.agents.run_counts import (
@@ -286,6 +289,7 @@ from app.agents.run_counts import (
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.spec import (
     AgentSpec,
+    ApprovalReviewerSpec,
     BudgetSpec,
     CapabilityBindingSpec,
     ExternalAgentRef,
@@ -294,6 +298,7 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
     PlatformMcpServerRef,
+    RunReviewerSpec,
     SkillBindingSpec,
     SpecialistSpec,
     SubagentRef,
@@ -330,6 +335,7 @@ from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AppException,
+    ApprovedOutsideTheQueueError,
     AuthorizationError,
     BadRequestError,
     ConflictError,
@@ -341,6 +347,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.logfire_setup import tracing_person
+from app.core.memory_keys import room_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
@@ -362,7 +369,7 @@ from app.db.models.agent_run import (
     winning_partial_reason,
 )
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.credential import ModelProfile
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_base import KnowledgeBase
@@ -393,11 +400,17 @@ from app.repositories import (
     user_repo,
     voice_call_repo,
 )
+from app.repositories import task as task_repo
 from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
-from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance, MessageRead
+from app.schemas.conversation import (
+    ChatPerson,
+    HistoryCheckpointFrontier,
+    HistoryProvenance,
+    MessageRead,
+)
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
@@ -413,14 +426,16 @@ from app.services.agent_registry import (
     models_a_run_reaches,
 )
 from app.services.api_key import ApiKeyService, mint_for_run
-from app.services.approvals import (
-    ApprovalService,
+from app.services.approval_policy import (
     answers_for,
     described_for,
     may_approve,
     may_decide,
-    run_redacts_question_secrets,
     runs_as_its_person,
+)
+from app.services.approvals import (
+    ApprovalService,
+    run_redacts_question_secrets,
     withhold,
 )
 from app.services.attachment_reading import turn_files
@@ -508,6 +523,9 @@ from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
 from app.services.reaction_groups import reactions_by_message
+from app.services.room import RoomService, room_input_hidden
+from app.services.room_activity import RoomActivityService
+from app.services.room_reading import RoomReading
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
@@ -1489,6 +1507,8 @@ class ParkedApproval:
     naming the person who approved it (#3904)."""
     always_asks: bool = False
     """The tool requires a personal decision. See `ApprovalRequest.always_asks`."""
+    gated_by_spec_alone: bool = False
+    """Only the agent's tool policy parked it - see `ApprovalRequest.gated_by_spec_alone`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
     standing: bool = False
@@ -1501,6 +1521,12 @@ class ParkedApproval:
     `docs/governance.md` describes would quietly become untrue (#925). The row is
     written `approved` rather than `pending`, and nothing about it is resumable -
     the run never stopped."""
+
+    reviewed_by: str | None = None
+    """The in-run approval reviewer that approved this call, by its spec name, or `None`.
+
+    Like `standing`, the call ran without stopping the run, so its row is written
+    `approved` and survives a run that fails later; unlike it, no person decided."""
 
     subagent_agent_id: UUID | None = None
     """That delegate's own agent, or `None` for the run's own agent or an inline
@@ -1516,6 +1542,10 @@ class ParkedApproval:
     replayed response does not contain, so a delegate's parked call handed to the
     parent's replay fails the whole continuation.
     """
+
+
+def _reviewer_may_release(entry: ParkedApproval) -> bool:
+    return entry.gated_by_spec_alone and not entry.always_asks
 
 
 @dataclass
@@ -1570,6 +1600,13 @@ class ApprovalChannel:
     Only these are named to the people asked; one a remembered approval, the
     conversation's mode or an approved plan let through stays as private as it ran.
     """
+
+    released: dict[tuple[str | None, str], ApprovalGranted] = field(default_factory=dict)
+    """An approval reviewer's grants, by the delegate level and call id it released.
+
+    Kept apart from `decided`, which is read by call id alone: delegates number
+    their calls separately, so a sibling delegate's call can carry the same id and
+    must not run on a grant that was given for another level's call."""
 
     nobody_waits: bool = False
     """Refuse a gated call at once instead of parking the run (#3959).
@@ -1679,6 +1716,24 @@ class ApprovalChannel:
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args, on_card=request.tool_call_id in self.carded)
+        # Which delegate is asking, if the ask came from inside a delegation. Read
+        # from the delegation in flight rather than carried on the request, because
+        # the gate that builds the request belongs to whichever agent it was built
+        # for and has no way to know it is a delegate. Three things need it: the row,
+        # so a reviewer sees who is sending the email as well as that one is being
+        # sent; the parked state, which has to know which agent's replay this call
+        # belongs to; and the check below, because delegates number their calls
+        # separately.
+        delegate = acting_delegate()
+        released = self.released.pop(
+            (None if delegate is None else delegate.task_id, request.tool_call_id), None
+        )
+        if released is not None:
+            return released
+        if self._is_parked(request):
+            if request.approved_in_run is not None:
+                raise _approved_outside_the_queue(request)
+            return ApprovalPending()
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
@@ -1686,14 +1741,6 @@ class ApprovalChannel:
         # standing consent - and never for a call the resume already decided.
         context = None if request.describe is None else await request.describe()
 
-        # Which delegate is asking, if the ask came from inside a delegation. Read
-        # from the delegation in flight rather than carried on the request, because
-        # the gate that builds the request belongs to whichever agent it was built
-        # for and has no way to know it is a delegate. Two things need it: the row,
-        # so a reviewer sees who is sending the email as well as that one is being
-        # sent, and the parked state, which has to know which agent's replay this
-        # call belongs to.
-        delegate = acting_delegate()
         # Allocated here, not by the database, because the row is written after the
         # run ends. Everything below is synchronous - a `uuid4`, a dict set and a
         # list append, each atomic under the GIL - so with no `await` past the describer
@@ -1748,6 +1795,56 @@ class ApprovalChannel:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
 
+    def _is_parked(self, request: ApprovalRequest) -> bool:
+        """Whether this run already parked `request`'s call, at the level asking about it.
+
+        A call parks once: the run ends on it, so meeting it again in the same run
+        means something re-ran it - an in-run approver, whose decision did not come
+        through here. A resumed run starts with nothing parked, so its calls never match.
+        A call recorded under consent is not parked: nothing waits on it, and asking
+        again is a second execution that gets its own row.
+        """
+        return self._parked_entry(request.tool_call_id) is not None
+
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments the call parked with, if an in-run approval reviewer may release
+        it - see `release_reviewed` - or `None`."""
+        found = self._parked_entry(tool_call_id)
+        return None if found is None or not _reviewer_may_release(found[1]) else found[1].tool_args
+
+    def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
+        """Approve a call this run parked, as the in-run approval reviewer `reviewer`.
+
+        Done the way the voice call's bridge does it: the call leaves `parked`, so
+        nothing waits on it, its entry stays in `requested` to be written `approved`
+        with the reviewer as decider, and the grant goes in `released` under the
+        call's level, so the gate's replay at that level runs exactly the parked
+        arguments, once. A call parked by anything but the agent's own tool policy -
+        a tool that always asks, a session that asks about everything, a routine's
+        "Ask first" - is refused here as well as by the reviewer: it is a person's.
+        """
+        found = self._parked_entry(tool_call_id)
+        if found is None or not _reviewer_may_release(found[1]):
+            return False
+        index, entry = found
+        del self.parked[str(entry.approval_id)]
+        self.requested[index] = replace(entry, reviewed_by=reviewer)
+        self.released[(entry.task_id, tool_call_id)] = ApprovalGranted(entry.tool_args)
+        return True
+
+    def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
+        """The call's entry, by its position in `requested`, if it is parked at the asking level."""
+        delegate = acting_delegate()
+        task_id = None if delegate is None else delegate.task_id
+        for index, entry in enumerate(self.requested):
+            if (
+                entry.tool_call_id == tool_call_id
+                and entry.task_id == task_id
+                and str(entry.approval_id) in self.parked
+            ):
+                return index, entry
+        return None
+
     def hold_back(self) -> None:
         """Count one gated call refused because nobody follows the run."""
         self.held_back += 1
@@ -1797,6 +1894,7 @@ class ApprovalChannel:
                 context=context,
                 account=request.account,
                 always_asks=request.always_asks,
+                gated_by_spec_alone=request.gated_by_spec_alone,
                 platform_call=request.platform_call,
                 standing=consenting is not None,
                 routine_consented_by=request.routine_consented_by,
@@ -1814,6 +1912,28 @@ class ApprovalChannel:
     def _plan_uses(self, plan_approval_id: UUID) -> int:
         """The plan's steps this run granted since it last parked, whichever step."""
         return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
+
+
+def _approved_outside_the_queue(request: ApprovalRequest) -> ApprovedOutsideTheQueueError:
+    approvers = list(request.approved_in_run or ())
+    named = (
+        f"one of: {', '.join(approvers)}"
+        if approvers
+        else "a capability other than the approval queue"
+    )
+    return ApprovedOutsideTheQueueError(
+        message=(
+            f"'{request.tool_name}' was approved inside the run by {named}, not through the "
+            "approval queue, so the run stopped instead of asking for it twice. A capability "
+            "that approves tool calls during a run has to record its decision in the approval "
+            "queue first; remove it from this agent until it does."
+        ),
+        details={
+            "tool": request.tool_name,
+            "tool_call_id": request.tool_call_id,
+            "approvers": approvers,
+        },
+    )
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:
@@ -2421,6 +2541,9 @@ class PreparedRun:
     delegating `PlanStore`: `write_plan` goes through `set_items`, which the
     library emits no event for.
     """
+
+    room_poll: RoomPollTool | None = None
+    """The poll a continued answer in a room may carry, hung on it once it is stored."""
 
     completion_judge: ModelRequestSpec | None = None
     """The model that judges this run's answer, when its completion check asks for one."""
@@ -4183,6 +4306,7 @@ def _delegate_builder(
             # ask, so the gate reaches the same queue rather than refusing
             # because a delegation has no channel of its own.
             request_approval=delegation.approvals,
+            in_room=delegation.run.was_in_room is True,
             # The run's guard, so this delegate checks and records against the
             # one ledger the parent's caps are measured on. Without it a
             # delegate meters nothing the parent can see, and the parent's cap
@@ -4491,6 +4615,15 @@ async def platform_name(db: AsyncSession) -> str:
     return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _is_room(conversation: Conversation | None, ctx: AuthContext) -> bool:
+    """Whether `conversation` is one of the caller's organization's rooms (#3902)."""
+    return (
+        conversation is not None
+        and conversation.organization_id == ctx.organization_id
+        and getattr(conversation, "kind", "chat") == "room"
+    )
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -4545,7 +4678,7 @@ class AgentRunnerService:
 
     async def _variable_renderer(
         self,
-        ctx: AuthContext,
+        ctx: AuthContext | None,
         *,
         organization_name: str | None,
         surface: RunSurface,
@@ -4563,14 +4696,14 @@ class AgentRunnerService:
         """
         person = (
             await user_repo.get_by_id(self.db, ctx.user_id)
-            if ctx.user_id is not None and not ctx.subject_is_publisher_fallback
+            if ctx is not None and ctx.user_id is not None and not ctx.subject_is_publisher_fallback
             else None
         )
         groups = (
             await group_repo.names_for_member(
                 self.db, organization_id=ctx.organization_id, user_id=person.id
             )
-            if person is not None
+            if ctx is not None and person is not None
             else []
         )
         now = datetime.now(UTC)
@@ -5109,6 +5242,9 @@ class AgentRunnerService:
                 # And this one because preparing already opens the sandbox session.
                 on_sandbox_wait=on_sandbox_wait,
                 person_time_zone=person_time_zone,
+                # A run made from another run's answer reads what that one read.
+                from_room_run=source_run is not None
+                and (source_run.was_in_room is True or bool(source_run.source_room_ids)),
                 is_test=test or draft,
                 test_spec=test_spec,
                 skill_bodies=skill_bodies,
@@ -5184,14 +5320,17 @@ class AgentRunnerService:
     async def _reviewer_models(
         self, ctx: AuthContext, spec: AgentSpec
     ) -> dict[UUID, ModelRequestSpec]:
-        """Each run reviewer's model, by profile id - those that still resolve (#2106).
+        """Each run reviewer's and the approval reviewer's model, by profile id - those that still resolve.
 
         A reviewer is optional to the run it watches: one whose profile was deleted
         since publish, or whose key no longer unseals, is left out with a warning
         rather than taking the agent offline.
         """
         models: dict[UUID, ModelRequestSpec] = {}
-        for reviewer in spec.reviewers:
+        reviewers: list[RunReviewerSpec | ApprovalReviewerSpec] = list(spec.reviewers)
+        if spec.approval_reviewer is not None:
+            reviewers.append(spec.approval_reviewer)
+        for reviewer in reviewers:
             profile_id = reviewer.model_profile_id
             if profile_id is None or profile_id in models:
                 continue
@@ -5371,6 +5510,7 @@ class AgentRunnerService:
         impersonated: bool = False,
         voice: VoiceRun | None = None,
         person_time_zone: str | None = None,
+        from_room_run: bool = False,
         is_test: bool = False,
         test_spec: dict[str, Any] | None = None,
         skill_bodies: Mapping[UUID, SkillBody] | None = None,
@@ -5415,6 +5555,57 @@ class AgentRunnerService:
         # surface - here, so a resumed run and every fresh surface are held to it.
         if surface != RunSurface.EVAL:
             refuse_system_agent(agent, action=f"a {surface.value} run")
+        # Everybody in a room reads the answer (#3902), so the run is the room's: it
+        # remembers the room rather than the person who asked, its input quotes
+        # other people - nothing of the asker's own is offered, and every platform
+        # write waits for them - and it works in a workspace of its own run, since a
+        # room keeps none for its members to share. Read on a resume too, from the
+        # conversation, so a parked run comes back as it was admitted.
+        in_room = await self._in_room(ctx, conversation_id)
+        if existing_run is not None and existing_run.was_in_room is True and not in_room:
+            raise AuthorizationError(message="The original room is no longer available")
+        # Rooms whose text the prompt quotes without the run being in one: a task made
+        # from a room's message, and an evaluation of what was said there.
+        source_rooms: tuple[UUID | None, ...] = ()
+        if existing_run is not None:
+            source_rooms = tuple(existing_run.source_room_ids or ())
+        elif isolation is not None:
+            source_rooms = isolation.source_room_ids
+        else:
+            if conversation_id is not None and not in_room:
+                source_rooms = await conversation_repo.rooms_quoted_in(self.db, conversation_id)
+            if ctx.routine_kind == "trigger" and ctx.routine_id is not None:
+                task_room = await task_repo.room_of_trigger(
+                    self.db, ctx.routine_id, ctx.organization_id
+                )
+                if task_room is not None and task_room not in source_rooms:
+                    source_rooms = (*source_rooms, task_room)
+        speaker: UUID | None = None
+        if in_room:
+            if local is not None:
+                raise BadRequestError(message="Rooms cannot use a personal computer")
+            if spec.model_credential_mode == "personal":
+                raise BadRequestError(message="Rooms cannot use a personal model key")
+            # Each handover is a new admission. On resume, the person deciding
+            # may be outside the room, so recheck the original speaker instead.
+            speaker = existing_run.user_id if existing_run is not None else ctx.user_id
+            if speaker is None or conversation_id is None:
+                raise AuthorizationError(message="The original room speaker is unavailable")
+            await ConversationService(self.db).get_conversation(
+                conversation_id,
+                organization_id=ctx.organization_id,
+                user_id=speaker,
+                for_write=True,
+                turn=True,
+                include_favourite=False,
+            )
+            request_computer_access = None
+            memory_room_key = room_owner_key("web", str(conversation_id))
+            # The room supplies the speaker on each turn. No personal standing
+            # text, group names or browser preferences belong in shared output.
+            user_name = None
+            person_time_zone = None
+            quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
         if system:
             spec = for_the_platform(spec)
@@ -5511,6 +5702,7 @@ class AgentRunnerService:
                 or public_origin
                 or spec.output_schema is not None
                 or spec.reviewers
+                or spec.approval_reviewer is not None
                 or spec.code_mode.enabled
                 or bool(spec.model_settings.model_dump())
                 or any(
@@ -5614,17 +5806,18 @@ class AgentRunnerService:
         ):
             raise NoSpendingLimitError(details={"agent_id": str(agent.id)})
 
-        rendering = await self._variable_renderer(
-            # Who the run is about: on a resume `ctx` is the approver's, and the
-            # agent was told the person who started it - their name and address,
-            # or "a visitor" - before it parked.
+        # Outside a room, a resumed prompt is about the original speaker, not the approver.
+        subject = (
             ctx
             if existing_run is None
             else replace(
                 ctx,
                 user_id=existing_run.user_id,
                 subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
-            ),
+            )
+        )
+        rendering = await self._variable_renderer(
+            None if in_room else subject,
             organization_name=organization.name if organization is not None else None,
             surface=surface,
             user_name=user_name,
@@ -5842,7 +6035,7 @@ class AgentRunnerService:
         )
         personal_mcp_user_id = (
             (owner_user_id or ctx.user_id)
-            if acts_for_sender and not subject_is_publisher_fallback
+            if acts_for_sender and not subject_is_publisher_fallback and not in_room
             else None
         )
         personal_mcp = None
@@ -5851,7 +6044,8 @@ class AgentRunnerService:
         if personal_mcp_key_id is not None:
             person = owner_user_id or ctx.user_id
             if (
-                surface is not RunSurface.API
+                in_room
+                or surface is not RunSurface.API
                 or person is None
                 or subject_is_publisher_fallback
                 or current_impersonator() is not None
@@ -5946,6 +6140,7 @@ class AgentRunnerService:
             with_the_person=with_the_person,
             read_alone=read_alone,
             quotes_others=quotes_others,
+            in_room=in_room,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,
@@ -6165,6 +6360,9 @@ class AgentRunnerService:
                         "acts_as_creator": routine.acts_as_creator,
                         "result_mode": routine.result_mode,
                         "chat_mode": routine.chat_mode,
+                        "delivers_to": None
+                        if routine.delivers_to is None
+                        else str(routine.delivers_to),
                         "approved_sources": None
                         if routine.source_policy is None
                         else routine.source_policy.model_dump(mode="json"),
@@ -6185,6 +6383,8 @@ class AgentRunnerService:
                     else sorted(scope.value for scope in ctx.key_scopes)
                 ),
                 conversation_id=conversation_id,
+                was_in_room=in_room,
+                source_room_ids=source_rooms,
                 environment_id=environment_id,
                 exposure_id=exposure.id if exposure else None,
                 channel_identity_id=ctx.channel_identity_id,
@@ -6215,6 +6415,8 @@ class AgentRunnerService:
             )
             if new_run is not None:
                 new_run.row = run
+            if source_rooms and conversation_id is not None:
+                await conversation_repo.quote_rooms(self.db, conversation_id, source_rooms)
         elif run.skill_uses_recorded:
             # Recorded up to the park; this segment's uses are unknown until its own
             # finish writes them. A segment already lost stays lost.
@@ -6357,7 +6559,7 @@ class AgentRunnerService:
             # and must never share the agent's or caller's persistent files.
             scope_override=(
                 "run"
-                if isolation is not None
+                if isolation is not None or in_room
                 else "conversation"
                 if runs_as_agent
                 else "project"
@@ -6456,6 +6658,12 @@ class AgentRunnerService:
         # Local inference was resolved only after the workspace authenticated its owner.
         assert model_spec is not None
 
+        # Apply the room policy after checking the original configuration for
+        # replay, but before the run or its specialists inherit tracing settings.
+        # The exporter can belong to someone outside the room.
+        if in_room or source_rooms or from_room_run:
+            spec = without_trace_content(spec)
+
         # What a call's realtime model is told: the briefings below describe a
         # workspace and skill files only its text twin can reach.
         spec = _with_execution_environment(spec, local, stranger=runs_as_agent)
@@ -6524,8 +6732,10 @@ class AgentRunnerService:
             # park; one released by another approver opens the approver's
             # workspace, and `chat_file_repo` does not let that run's finishing
             # close the window.
+            # A room file goes to a model only on its explicitly addressed post.
             if (
-                conversation_id is not None
+                not in_room
+                and conversation_id is not None
                 and ctx.user_id is not None
                 and ctx.api_key_id is None
                 and not subject_is_publisher_fallback
@@ -6686,7 +6896,11 @@ class AgentRunnerService:
                 and run.conversation_id is not None
                 else None
             ),
-            full_chat_consent=ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING else None,
+            # A blanket waiver in a private chat cannot authorize reads
+            # whose results the agent will share with other room members.
+            full_chat_consent=(
+                ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING and not in_room else None
+            ),
             # Only ever set by a checked `APPROVE_ALL` - `_allowed_approval_mode`
             # has already refused a caller who may not waive, an organization that
             # does not allow it, and every surface but the web chat.
@@ -6723,7 +6937,8 @@ class AgentRunnerService:
             request_computer_access=request_computer_access,
             models_ctx=models_ctx,
             personal_models_blocked=(
-                public_origin
+                in_room
+                or public_origin
                 or voice is not None
                 or (
                     local is not None
@@ -6950,6 +7165,7 @@ class AgentRunnerService:
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+                    in_room=in_room,
                     may_see_hidden_calls=may_see_hidden_calls,
                     shared_budget=run_budget.guard,
                     answering_call=call,
@@ -6990,6 +7206,26 @@ class AgentRunnerService:
                 workspace=None if workspace is None else workspace.workspace,
                 capability_names=[capability_def(capability_id).name for capability_id in handed],
                 report=report_hand_off,
+            )
+        room_reader: RoomReader | None = None
+        if (
+            in_room
+            and conversation_id is not None
+            and speaker is not None
+            and not answer_only
+            and not organization_mcp_only
+        ):
+            room_reader = RoomReader(
+                RoomReading(ctx.organization_id, conversation_id, speaker),
+                workspace=None if workspace is None else workspace.workspace,
+                can_parse=can_parse_documents,
+                screen=input_screen_for(spec),
+                read=partial(
+                    turn_files,
+                    organization_id=ctx.organization_id,
+                    spec=spec,
+                    reads_originals=can_parse_documents and workspace is not None,
+                ),
             )
         if answer_only:
             spec = _answer_only(spec)
@@ -7133,6 +7369,7 @@ class AgentRunnerService:
             extra_toolsets=[
                 *(extra_toolsets or []),
                 *spec_toolsets,
+                *(() if room_reader is None else (room_reader.toolset(),)),
                 *(() if hand_off is None else (hand_off.toolset(),)),
             ],
             extra_capabilities=(
@@ -7168,6 +7405,7 @@ class AgentRunnerService:
             request_approval=None if organization_mcp_only else channel,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+            in_room=in_room,
             may_see_hidden_calls=may_see_hidden_calls,
             # Both from one read of the conversation (see
             # `_recorded_conversation_state`): the request overhead, without which
@@ -7192,6 +7430,10 @@ class AgentRunnerService:
         run_budget.guard = built.budget
         for entry in runtimes:
             entry.ledger = built.ledger
+        # What a live view of this run checks its viewers against.
+        built.deps.source_room_ids = tuple(
+            dict.fromkeys((*built.deps.source_room_ids, *source_rooms))
+        )
 
         prepared = PreparedRun(
             run=run,
@@ -7965,6 +8207,9 @@ class AgentRunnerService:
         published = AgentSpec.model_validate(version.spec)
         pinned = _with_shared(published, shared)
         pinned = await self.registry.with_assistant_guidance(delegate, pinned)
+        # A published delegate brings its own exporter and content setting.
+        if delegation.run.was_in_room is True or delegation.run.source_room_ids:
+            pinned = without_trace_content(pinned)
         model = await self._delegated_model(delegation, pinned)
         delegate_resources = await self._delegate_resources(
             ctx,
@@ -8060,6 +8305,7 @@ class AgentRunnerService:
             with_the_person=delegation.with_the_person,
             read_alone=delegation.read_alone,
             quotes_others=delegation.quotes_others,
+            in_room=delegation.run.was_in_room is True,
             # The run's own person, as for the parent: on a resume `ctx` is the
             # approver's, and a delegate must not carry their authority either.
             platform_credential=await self._platform_credential(
@@ -8295,12 +8541,14 @@ class AgentRunnerService:
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
 
     async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
-        """Whether people besides the person read the conversation: a chat in a
-        project, or one shared at all - a public link or a view share shows the
+        """Whether people besides the person read the conversation: a room, a chat
+        in a project, or one shared at all - a public link or a view share shows the
         next turns as surely as an edit share does."""
         if conversation_id is None:
             return False
         conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        if _is_room(conversation, ctx):
+            return True
         in_project = (
             conversation is not None
             and conversation.organization_id == ctx.organization_id
@@ -8309,6 +8557,13 @@ class AgentRunnerService:
         return in_project or await conversation_share_repo.has_reader_share(
             self.db, conversation_id, organization_id=ctx.organization_id
         )
+
+    async def _in_room(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+        """Whether the run is asked in one of this organization's rooms (#3902)."""
+        if conversation_id is None:
+            return False
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        return _is_room(conversation, ctx)
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""
@@ -8495,6 +8750,10 @@ class AgentRunnerService:
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
+                        # Its task is the run's own work, so whoever may not read the
+                        # rooms that quotes may not read this either.
+                        was_in_room=parent.was_in_room,
+                        source_room_ids=parent.source_room_ids or (),
                         # The binding that admitted the run admitted this too, so "what
                         # has this Slack app spent" keeps a delegated turn.
                         exposure_id=parent.exposure_id,
@@ -8542,6 +8801,9 @@ class AgentRunnerService:
         records = list(log.records)
         log.records.clear()
         run = prepared.run
+        # Gap reports are shared with knowledge readers who may not be room members.
+        if run.was_in_room is True or run.source_room_ids:
+            return
         if run.surface == RunSurface.EVAL.value or run.is_test or prepared.isolation is not None:
             # A gap is a question a person asked; an eval replays or generates them,
             # and a builder testing a draft is not asking.
@@ -8738,7 +9000,7 @@ class AgentRunnerService:
         channel = prepared.approvals
         # A workspace failure can turn a parked run into a terminal failure.
         # Keep standing-consent audit records, but never enqueue an impossible decision.
-        requested = [p for p in channel.requested if include_pending or p.standing]
+        requested = [p for p in channel.requested if include_pending or p.standing or p.reviewed_by]
         named = {p.subagent_agent_id for p in requested if p.subagent_agent_id is not None}
         present = await agent_repo.existing_ids_locked(
             self.db, named, organization_id=channel.organization_id
@@ -8778,6 +9040,7 @@ class AgentRunnerService:
                     else None
                 ),
                 plan_approval_id=parked.plan_approval_id,
+                reviewed_by=parked.reviewed_by,
             )
 
     @staticmethod
@@ -9711,24 +9974,34 @@ class AgentRunnerService:
         was parked before that map was stored, which is a step a surface cannot mark
         rather than a call it cannot decide.
 
-        Each row says whether this caller may decide and approve it. Read
-        `for_decision` - the rows offered to be decided, apart from the run that
-        produced them - it needs `approvals:decide` or the run's own person signed
-        in as themselves.
+        Each row says whether this caller may decide and approve it, and whose
+        answer it waits for when only one person's will do. Read `for_decision` -
+        the rows offered to be decided, apart from the run that produced them - it
+        needs `approvals:decide`, the run's own person signed in as themselves, or a
+        member of the room the run answers in (#3902): everybody there reads the
+        agent's answer, so they read what it waits on, without the means to decide.
 
         Raises:
-            AuthorizationError: Read `for_decision` by a caller who is neither.
+            AuthorizationError: Read `for_decision` by a caller who is none of these.
         """
         if (
             for_decision
             and not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
             and not answers_for(ctx, run.user_id)
+            and not (
+                run.conversation_id is not None
+                and await RoomService(self.db).has_member(
+                    ctx.organization_id, run.conversation_id, ctx.subject_id
+                )
+            )
         ):
             raise AuthorizationError(
                 message="Reading what a run waits on needs approvals:decide",
                 details={"permission": Perm.APPROVALS_DECIDE.value},
             )
-        if run.status != RunStatus.AWAITING_APPROVAL.value:
+        if run.status != RunStatus.AWAITING_APPROVAL.value or await room_input_hidden(
+            self.db, ctx, run
+        ):
             return []
         approvals = await agent_run_repo.list_approvals_for_run(
             self.db, run_id=run.id, organization_id=ctx.organization_id
@@ -9736,6 +10009,8 @@ class AgentRunnerService:
         state = run.paused_state or {}
         by_approval = state.get("tool_call_ids", {}) if isinstance(state, dict) else {}
         reader = ApprovalService(self.db)
+        # Read once, and only when a call waits for the run's own person by name.
+        waits_for: ChatPerson | None = None
         parked: list[ParkedCall] = []
         for approval in approvals:
             if approval.status != ApprovalStatus.PENDING.value:
@@ -9748,6 +10023,12 @@ class AgentRunnerService:
             )
             if not described_for(ctx, run.user_id, platform_call=approval.platform_call):
                 context = None
+            only_theirs = run.user_id is not None and runs_as_its_person(
+                always_asks=approval.always_asks, platform_call=approval.platform_call
+            )
+            if only_theirs and waits_for is None and run.user_id is not None:
+                person = await user_repo.get_by_id(self.db, run.user_id)
+                waits_for = None if person is None else ChatPerson.of(person)
             parked.append(
                 ParkedCall(
                     id=approval.id,
@@ -9779,6 +10060,7 @@ class AgentRunnerService:
                         person_id=run.user_id,
                         content_hidden=bool(hidden),
                     ),
+                    waits_for=waits_for if only_theirs else None,
                 )
             )
         return parked
@@ -9801,9 +10083,17 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
+        reply = (
+            await ConversationService(self.db).thread_quote(run.conversation_id, run.id)
+            if run.was_in_room is True
+            else None
+        )
         # HTTP continuations have no socket sink, but still belong to the run's starter.
+        # In a room they are the room's: any member may stop them, as any turn there.
         owner = (
-            live_turn.TurnOwner(run.organization_id, run.user_id)
+            live_turn.TurnOwner(
+                run.organization_id, None if run.was_in_room is True else run.user_id
+            )
             if run.user_id is not None
             else None
         )
@@ -9837,6 +10127,11 @@ class AgentRunnerService:
                     "conversation_id": conversation_id,
                     "agent_id": str(run.agent_id),
                     "resumed_run_id": str(run.id),
+                    **(
+                        {"reply_to": reply.model_dump(mode="json") if reply else None}
+                        if run.was_in_room is True
+                        else {}
+                    ),
                 },
             )
             if run.user_id is not None:
@@ -10066,6 +10361,7 @@ class AgentRunnerService:
         spec = _with_channel_tools(spec, exposure)
         if state.output_schema is not None:
             spec = spec.model_copy(update={"output_schema": state.output_schema})
+        polling = RoomPollTool() if run.was_in_room is True else None
         prepared = await self._assemble(
             ctx,
             agent=agent,
@@ -10121,7 +10417,7 @@ class AgentRunnerService:
             ),
             quotes_others=state.admitted_as.quotes_others,
             impersonated=state.admitted_as.impersonated,
-            extra_toolsets=None,
+            extra_toolsets=None if polling is None else [polling.toolset()],
             exposure=exposure,
             channel_file_attempts=state.channel_file_attempts,
             restored_channel_context=state.channel_context,
@@ -10174,6 +10470,7 @@ class AgentRunnerService:
                 delegation_context_pinned=state.project_delegation_pinned,
                 require_fresh_reads=True,
             )
+        prepared.room_poll = polling
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
         prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
@@ -10309,21 +10606,25 @@ class AgentRunnerService:
                 details={"run_id": str(run.id), "status": run.status},
             ) from exc
 
+    async def _may_stop_parked(self, ctx: AuthContext, run: AgentRun) -> bool:
+        """A decider may stop someone else's run only while its input is visible."""
+        if run.user_id == ctx.user_id:
+            return True
+        return (
+            run.status in (RunStatus.AWAITING_APPROVAL.value, RunStatus.CANCELLED.value)
+            and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+            and not await room_input_hidden(self.db, ctx, run)
+        )
+
     async def can_stop_parked(self, ctx: AuthContext, run_id: UUID) -> bool:
         """Whether this session may stop a parked run, without exposing its data."""
-        if ctx.api_key_id is not None:
+        if ctx.api_key_id is not None or ctx.user_id is None:
             return False
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         return (
             run is not None
             and run.status in (RunStatus.AWAITING_ANSWER.value, RunStatus.AWAITING_APPROVAL.value)
-            and (
-                run.user_id == ctx.user_id
-                or (
-                    run.status == RunStatus.AWAITING_APPROVAL.value
-                    and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
-                )
-            )
+            and await self._may_stop_parked(ctx, run)
         )
 
     async def cancel_parked(self, ctx: AuthContext, run_id: UUID) -> str | None:
@@ -10334,7 +10635,7 @@ class AgentRunnerService:
         The same row lock as resume serializes stopping against a continuation;
         a second stop is idempotent, while a run already resumed is refused.
         """
-        if ctx.api_key_id is not None:
+        if ctx.api_key_id is not None or ctx.user_id is None:
             raise AuthorizationError(
                 message="Stop this run from a signed-in session", details={"run_id": run_id}
             )
@@ -10343,13 +10644,9 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and run.status in (
-            RunStatus.AWAITING_APPROVAL.value,
-            RunStatus.CANCELLED.value,
-        )
-        if run.user_id != ctx.user_id and not decider:
+        if not await self._may_stop_parked(ctx, run):
             raise AuthorizationError(
-                message="Only the person who started this run may stop it",
+                message="You do not have permission to stop this run",
                 details={"run_id": run_id},
             )
         if run.status == RunStatus.CANCELLED.value:
@@ -10747,6 +11044,7 @@ class AgentRunnerService:
             or run.paused_state is None
             or run.user_id != ctx.user_id
             or not _key_may_continue(ctx, run)
+            or await room_input_hidden(self.db, ctx, run)
         ):
             return []
         state = PausedRunState.model_validate(run.paused_state)
@@ -11316,6 +11614,11 @@ class AgentRunnerService:
                             # is measured against - see `build_message_history`.
                             context_used_tokens=prepared.built.context.latest,
                         )
+                        polling = prepared.room_poll
+                        if message_id is not None and polling is not None and polling.asked:
+                            await RoomActivityService(self.db).attach_poll(
+                                message_id, polling.asked, asked_by=prepared.run.user_id
+                            )
                         # After the rows, because what is stored beside a summary is how
                         # far it reaches: recorded before them it would stop short of this
                         # turn and replay it twice. A channel thread is long-lived and
@@ -11500,7 +11803,7 @@ class AgentRunnerService:
         }
 
     async def previews(
-        self, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
+        self, ctx: AuthContext, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
     ) -> dict[UUID, str]:
         """What each of these runs was asked, as a list shows it beside the run.
 
@@ -11508,12 +11811,15 @@ class AgentRunnerService:
         question, for a run that answered or graded one. The rest show the first
         user turn they recorded - the transcript's own text, read under the
         `runs:view` the transcript is. A run that kept no conversation has none.
-        The ids come from a listing already narrowed to the caller's organization.
+        The listing is scoped to the organization. A preview of a room message
+        also requires current membership, just like its transcript.
         """
         turns = await conversation_repo.first_user_turns(
             self.db,
             [run_id for run_id in run_ids if run_id not in questions],
             chars=_PREVIEW_CHARS * 4,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
         )
         return {run_id: _preview(text) for run_id, text in {**turns, **questions}.items()}
 
@@ -11578,6 +11884,8 @@ class AgentRunnerService:
         so a reviewer of the run must be able to read them, and `runs:view` is
         the wider lens that authorizes it - which is exactly why the whole-thread
         read lives on this route and not on the owner-scoped conversation one.
+        Only current members read a room transcript, including turns tagged
+        with the run. Other reviewers see no messages or counts in either scope.
 
         Reading a run is the organization's right rather than its starter's: a
         colleague holding `runs:view` reads a run somebody else began, which is
@@ -11625,7 +11933,7 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        if run.conversation_id is None:
+        if run.conversation_id is None or await room_input_hidden(self.db, ctx, run):
             return run, [], 0
         if whole_conversation:
             messages = await conversation_repo.get_messages_by_conversation(
@@ -11663,7 +11971,8 @@ class AgentRunnerService:
         somebody else's transcript and every preview answered 404. This route
         replaces ownership with the turn, and grants exactly what the transcript
         already grants - the file has to hang on a message of the run's own
-        conversation.
+        conversation. For a room, even files attached to the run itself
+        require current membership.
 
         The refusals are ordered as they are wherever a run is read: existence is
         resolved against the caller's organization first, so a run in another
@@ -11687,13 +11996,12 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        file = (
-            None
-            if run.conversation_id is None
-            else await chat_file_repo.get_in_conversation(
+        if run.conversation_id is None or await room_input_hidden(self.db, ctx, run):
+            file = None
+        else:
+            file = await chat_file_repo.get_in_conversation(
                 self.db, file_id, conversation_id=run.conversation_id
             )
-        )
         if file is None:
             raise NotFoundError(message="File not found", details={"file_id": str(file_id)})
         return file
@@ -11723,6 +12031,9 @@ class AgentRunnerService:
         `messages`, `transcript`, `code_runs` and `reviews`, and a platform agent's
         without its prompt too.
 
+        A run in a room the reader is not in, or an eval of a case from that
+        room, exposes only the operational projection. That excludes `messages` and `transcript` as well as code, prompts and reviews.
+
         Raises:
             NotFoundError: The run is not in the caller's organization, or
                 nothing was recorded for it.
@@ -11749,7 +12060,9 @@ class AgentRunnerService:
             else ctx.user_id is not None
             and PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) is Scope.ALL
         )
-        if not configuration_allowed:
+        # Prompts, generated code, nested argument previews and review notes can
+        # all quote the room. Keep the same allowlist for future manifest fields.
+        if not configuration_allowed or await room_input_hidden(self.db, ctx, run):
             return RunManifest(
                 id=manifest.id,
                 run_id=manifest.run_id,
@@ -11803,9 +12116,9 @@ class AgentRunnerService:
         and their prompts carry a dataset's name, guidance and knowledge. A run records
         no dataset, so reading any of it needs view access to every dataset.
         """
+        sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return {}
-        sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
         if agent is None or agent.kind != AgentKind.AGENT.value:
             return {**sent, "instructions": None, "system_prompts": []}

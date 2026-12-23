@@ -50,6 +50,22 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
     __table_args__ = (
         Index(
+            "conversations_room_creator_user_idx",
+            "room_creator_id",
+            postgresql_where=text("room_creator_id IS NOT NULL"),
+        ),
+        Index(
+            "conversations_room_creator_idx",
+            "organization_id",
+            "room_creator_id",
+            postgresql_where=text("kind = 'room'"),
+        ),
+        Index(
+            "conversations_room_storage_idx",
+            "organization_id",
+            postgresql_where=text("room_post_bytes > 0"),
+        ),
+        Index(
             "conversations_fork_storage_idx",
             "organization_id",
             "user_id",
@@ -58,6 +74,48 @@ class Conversation(Base, TimestampMixin):
         UniqueConstraint("organization_id", "id", name="uq_conversation_org_id"),
         CheckConstraint(
             "work_status IN ('todo', 'in_progress', 'done')", name="ck_conversation_work_status"
+        ),
+        CheckConstraint("kind IN ('chat', 'room', 'direct')", name="ck_conversation_kind"),
+        # A room is named and open or private; nothing else carries a visibility,
+        # so a chat cannot be made to look like a room by setting one (#3902). It
+        # is in no project: every path that reads a project's chats would show it
+        # to the project's members, and a project's room is #3901's to design.
+        CheckConstraint(
+            "(kind = 'room') = (visibility IS NOT NULL)"
+            " AND (kind <> 'room' OR (title IS NOT NULL AND project_id IS NULL))"
+            " AND (visibility IS NULL OR visibility IN ('open', 'private'))",
+            name="ck_conversation_room_shape",
+        ),
+        # Two people have one direct conversation, whoever opens it first.
+        Index(
+            "uq_conversation_direct_key",
+            "organization_id",
+            "direct_key",
+            unique=True,
+            postgresql_where=text("direct_key IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "direct_key IS NULL OR (kind = 'room' AND visibility = 'private')",
+            name="ck_conversation_direct",
+        ),
+        # One room holds the whole organization, for as long as there is one.
+        Index(
+            "uq_conversation_global",
+            "organization_id",
+            unique=True,
+            postgresql_where=text("is_global"),
+        ),
+        CheckConstraint(
+            "NOT is_global OR (kind = 'room' AND visibility = 'open' AND NOT is_archived)",
+            name="ck_conversation_global",
+        ),
+        # Conflicts on private names would reveal rooms to non-members.
+        Index(
+            "uq_conversation_room_name",
+            "organization_id",
+            text("lower(title)"),
+            unique=True,
+            postgresql_where=text("kind = 'room' AND visibility = 'open'"),
         ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],
@@ -125,11 +183,48 @@ class Conversation(Base, TimestampMixin):
         index=True,
     )
     """The answer of the source conversation the fork's copied history ends with."""
+    room_creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    """Quota attribution only. Leaving or transferring ownership does not release a slot."""
+    room_post_bytes: Mapped[int] = mapped_column(
+        BigInteger, default=0, server_default="0", nullable=False
+    )
+    """Space reserved for human room posts, held until room deletion."""
     fork_copy_bytes: Mapped[int] = mapped_column(
         BigInteger, default=0, server_default="0", nullable=False
     )
     """Copied payload and row reservations charged until the fork itself is deleted."""
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="chat", server_default="chat"
+    )
+    """`chat` for a person's conversation with agents, `room` for one people share
+    by membership (#3902), two people writing directly included (`direct_key`).
+    `direct` is unused. A room has no
+    `user_id`: who owns it is its `owner` members, so it outlives its creator."""
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """What a room is for, shown where people find it. Rooms only."""
+    visibility: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """A room's `open` (anyone in the organization may find and join it) or
+    `private` (members add people). Null for everything that is not a room.
+    Either way only members read and write it."""
+    is_global: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    """The organization's own room: everybody joins it with the organization and
+    leaves it with the organization, never on their own."""
+    direct_key: Mapped[str | None] = mapped_column(String(73), nullable=True)
+    """The two people of a direct conversation, ids in order; null for a room.
+
+    A direct conversation is a private room of two, so everything that decides who
+    reads a room, and keeps what is said there out of traces, holds for it unchanged."""
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=True
+    )
+    """The rooms whose text this chat holds without being one: a task made from a room's
+    message, and a copy of such a chat. Kept here because the runs that brought the text
+    in may be deleted before the chat is."""
     work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
 
@@ -236,6 +331,19 @@ class Conversation(Base, TimestampMixin):
         return f"<Conversation(id={self.id}, title={self.title})>"
 
 
+class RoomMessageHide(Base):
+    """A reader's own dismissal. Membership still controls access to the room."""
+
+    __tablename__ = "room_message_hides"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
 class Message(Base, TimestampMixin):
     """Message model - individual message in a conversation.
 
@@ -251,9 +359,21 @@ class Message(Base, TimestampMixin):
         tool_calls: List of tool calls made in this message
     """
 
+    if TYPE_CHECKING:
+        room_hidden: bool
+
+    room_removed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
     __tablename__ = "messages"
     __table_args__ = (
         Index("messages_conversation_id_ordinal_idx", "conversation_id", "ordinal"),
+        # Few messages quote another; it is there for deleting the quoted one.
+        Index(
+            "messages_quoted_message_id_idx",
+            "quoted_message_id",
+            postgresql_where=text("quoted_message_id IS NOT NULL"),
+        ),
         Index("messages_search_vector_idx", "search_vector", postgresql_using="gin"),
         # A spoken turn lands once per conversation (#54). Partial: typed turns have
         # no `turn_id`, and the index would otherwise cover the whole table.
@@ -351,6 +471,13 @@ class Message(Base, TimestampMixin):
         nullable=True,
         # Every message deletion looks its replies up through this column.
         index=True,
+    )
+    # In a room's thread, the reply this one answers. The thread itself is
+    # `reply_to_message_id`: a thread is one level deep, so this only quotes.
+    quoted_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("messages.id", ondelete="SET NULL"),
+        nullable=True,
     )
     # Which frozen spec answered, not just which agent. An agent is rewritten;
     # what it said last Tuesday was said by one version of it, and "why did it

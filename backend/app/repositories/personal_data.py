@@ -117,6 +117,7 @@ from app.db.models.task_board import TaskBoard
 from app.db.models.telephony import PhoneCall, PhoneContact
 from app.db.models.user import User
 from app.db.models.user_slash_command import UserSlashCommand
+from app.db.models.user_status import UserStatus
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableRecord,
@@ -129,7 +130,7 @@ from app.repositories import run_outcome as run_outcome_repo
 
 
 async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation]:
-    """The threads this person started, and the project chats they typed in, newest first.
+    """The threads started and shared chats or rooms written in by this person.
 
     A project's chat is several people's, so whoever started it is not the only
     one with turns there: typing in one makes it part of this person's export
@@ -146,7 +147,9 @@ async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation
         .where(
             or_(
                 Conversation.user_id == user_id,
-                and_(Conversation.project_id.is_not(None), typed_in),
+                and_(
+                    or_(Conversation.project_id.is_not(None), Conversation.kind == "room"), typed_in
+                ),
             )
         )
         .order_by(Conversation.created_at.desc())
@@ -154,12 +157,16 @@ async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation
     return list(result.scalars().all())
 
 
+def _exportable_message(user_id: UUID) -> ColumnElement[bool]:
+    return or_(Conversation.kind != "room", Message.author_user_id == user_id)
+
+
 async def messages_in(
     db: AsyncSession, conversation_ids: list[UUID], *, user_id: UUID
 ) -> list[Message]:
     """This person's turns of those threads, in the order they happened.
 
-    Outside a project, every turn: a thread's answers are part of what the
+    A room exports only what they wrote. Outside a project or room, every turn: a thread's answers are part of what the
     person is asking to see, and a transcript with every second turn removed
     answers nothing. In a project's chat the other members' turns are theirs,
     not this person's, so it holds what this person typed and the turns that
@@ -170,7 +177,10 @@ async def messages_in(
     result = await db.execute(
         select(Message, Conversation.project_id)
         .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(Message.conversation_id.in_(conversation_ids))
+        .where(
+            Message.conversation_id.in_(conversation_ids),
+            _exportable_message(user_id),
+        )
         .order_by(Message.conversation_id, Message.ordinal)
     )
     kept: list[Message] = []
@@ -500,6 +510,12 @@ async def slash_commands_of(db: AsyncSession, user_id: UUID) -> list[UserSlashCo
 
 async def dashboard_layouts_of(db: AsyncSession, user_id: UUID) -> list[DashboardLayout]:
     result = await db.execute(select(DashboardLayout).where(DashboardLayout.user_id == user_id))
+    return list(result.scalars().all())
+
+
+async def statuses_of(db: AsyncSession, user_id: UUID) -> list[UserStatus]:
+    """The Focus or Away they set, one per organization, ended ones included."""
+    result = await db.execute(select(UserStatus).where(UserStatus.user_id == user_id))
     return list(result.scalars().all())
 
 
@@ -1808,7 +1824,7 @@ async def attachment_paths_in(db: AsyncSession, conversation_id: UUID) -> list[s
     return [path for path in result.scalars().all() if path]
 
 
-async def export_size(db: AsyncSession, conversation_ids: list[UUID]) -> int:
+async def export_size(db: AsyncSession, conversation_ids: list[UUID], *, user_id: UUID) -> int:
     """How many characters of message content one export would carry.
 
     The export is assembled in memory and serialized in one response, and
@@ -1820,9 +1836,9 @@ async def export_size(db: AsyncSession, conversation_ids: list[UUID]) -> int:
     if not conversation_ids:
         return 0
     total = await db.scalar(
-        select(func.coalesce(func.sum(func.length(Message.content)), 0)).where(
-            Message.conversation_id.in_(conversation_ids)
-        )
+        select(func.coalesce(func.sum(func.length(Message.content)), 0))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.conversation_id.in_(conversation_ids), _exportable_message(user_id))
     )
     return int(total or 0)
 

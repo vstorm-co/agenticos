@@ -232,6 +232,7 @@ def test_a_saved_turn_reads_without_a_session():
     )
 
     read = _read(message, tool_calls=[])
+    assert read.room_removed is False and "room_removed" not in read.model_dump()
 
     assert (read.turn_id, read.interrupted, read.tool_calls, read.files) == (
         "c:2:assistant",

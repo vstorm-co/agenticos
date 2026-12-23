@@ -1,5 +1,5 @@
 ---
-source_sha: "687510422f79"
+source_sha: "880bf94b795e"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -31,6 +31,12 @@ W Agent Builderze **Budowa** zawiera konfigurację, a **Test** otwiera interakty
 **Improve** otwiera sesję ulepszania. Model ulepszania i ewentualne wskazówki datasetu należą do **Ustawień** wybranego datasetu; wskazówki dochodzą pod regułami platformy dla pomocnika i nigdy ich nie zastępują; pomocnicy mają domyślne instrukcje w kodzie i nie mają strony edycji w katalogu agentów. Dialog ulepszania pliku kontekstowego wybiera model bezpośrednio. Nadal obowiązują budżety i zapisy runów w Aktywności.
 
 ## Co czyta { #what-it-reads }
+
+Asystent może w jednym żądaniu korzystać z kilku [pokoi](console.md#rooms). Żeby przeczytać zapisany raport lub zdecydować o sugestii, musisz należeć do wszystkich pokoi, z których korzystał, także tych, których nie cytuje. Dotyczy to również umiejętności i plików kontekstu. Po wyjściu z pokoju tracisz dostęp do tych wyników.
+
+Jeśli wyszukiwanie wykorzystuje przykłady treningowe z pokoju, ta sama zasada obejmuje wygenerowane warianty, ich uzasadnienia i wybrane zmiany. Osoby spoza pokoju nadal widzą oceny i postęp wyszukiwania.
+
+Gdy testujesz sugerowaną zmianę, jej instrukcje pozostają prywatne nawet przy publicznych pytaniach. Żeby otworzyć ewaluację, musisz należeć do wszystkich pokoi, z których pochodzi zmiana. Żeby zobaczyć odpowiedź i jej ocenę, potrzebujesz też dostępu do pokoi, z których pochodzi pytanie.
 
 To, co asystent czyta, jest dla niego zebrane z runów agenta z
 ostatnich 30 dni:

@@ -53,6 +53,8 @@ def test_default_and_retired_navigation_keys() -> None:
         StoredConsolePreferences(),
     )
     assert default.navigation == list(NAVIGATION_ENTRIES)
+    assert "rooms" in default.navigation
+    assert "rooms" in default.simple_navigation
     assert "eventSources" in default.navigation
     assert "eventSources" in default.navigation_default
     assert "eventSources" in default.navigation_base_default
@@ -62,7 +64,7 @@ def test_default_and_retired_navigation_keys() -> None:
         StoredConsolePreferences(),
         StoredRoleConsole(navigation=["retired", "chat"]),
         ConsoleNotices(),
-        StoredConsolePreferences(navigation=["chat", "retired"]),
+        StoredConsolePreferences(navigation=["chat", "rooms", "retired"]),
     )
     assert result.navigation == ["chat"]
     assert stored_role_defaults(None) == {}

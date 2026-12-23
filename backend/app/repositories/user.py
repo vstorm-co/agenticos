@@ -41,6 +41,16 @@ async def get_by_id(db: AsyncSession, user_id: UUID, *, refresh: bool = False) -
     return await db.get(User, user_id)
 
 
+async def calendar_presence_enabled(db: AsyncSession, user_id: UUID) -> bool:
+    """Read live consent even if the worker has already loaded this user."""
+    return (
+        await db.scalar(
+            select(User.calendar_presence).where(User.id == user_id, User.is_active.is_(True))
+        )
+        is True
+    )
+
+
 async def get_by_ids(db: AsyncSession, user_ids: Sequence[UUID]) -> list[User]:
     """The users with these ids, in one query; an id with no user is left out."""
     if not user_ids:
