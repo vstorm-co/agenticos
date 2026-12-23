@@ -12,9 +12,10 @@ It is research for issue #4328. For each candidate it says adopt, wrap or no, an
 
 Harness is read at the tag `v2.84.0` (commit `8876392c1b`, released 2026-12-22), which is the Harness 1.0.0 release: Harness ships with `pydantic-ai-slim` at a fixed minor offset.
 
-- It is the first release that holds both changes the issue names:
-  - [pydantic/pydantic-ai#14835](https://github.com/pydantic/pydantic-ai/pull/14835) (`max_mode`, `managed_rules`, merged 2026-12-14);
-  - [pydantic/pydantic-ai#16458](https://github.com/pydantic/pydantic-ai/pull/16458) (`Permissions(review=...)`, merged 2026-12-17).
+- The changes the issue names first ship together in `v2.83.0` / Harness 0.83.0 (2026-12-19):
+  - [pydantic/pydantic-ai#14835](https://github.com/pydantic/pydantic-ai/pull/14835) (`max_mode`, `managed_rules`) shipped in `v2.82.0` (2026-12-16);
+  - [pydantic/pydantic-ai#16458](https://github.com/pydantic/pydantic-ai/pull/16458) (`Permissions(review=...)`) and #18436 (the non-string typing check on rule arguments) shipped in `v2.83.0`.
+- This page reads `v2.84.0` rather than `v2.83.0` because it is the version #4327 moves to. Harness 1.0 also removes the 0.x shims, which matters for the private imports below.
 - AgenticOS pins `pydantic-ai-slim>=2.81.0` and has `pydantic-ai-harness` 0.81.0 installed, which predates both PRs.
   - That pin is a transitional state: the move to 2.84 / Harness 1.0 is #4327 and runs in parallel.
   - Nothing below can be adopted before that move lands.
@@ -178,22 +179,31 @@ Our gate raises a bare `ApprovalRequired()` (`_capability.py:415`), so a third-p
 
 `remember=True` keeps an approval in process memory, or in durable runs in message-history metadata that "nothing verifies that the run recorded" (THREAT_MODEL L178). Our standing consent is a person's choice on a conversation, recorded as a `standing` row with the account that gave it (`agent_run.py:657-683`), and revocable with an audit entry (`approval.consent_revoked`, `services/approvals.py:782`; main). A history marker would be a second, unaudited consent.
 
-## What we use from Harness privately, and Harness 1.0
+## What the approval path uses from Harness privately, and Harness 1.0
 
-Three private imports:
+This section covers the approval path only. The repository has other private Harness imports (guardrails, durable code, loop guard, run reviewer, sandbox). Their names still exist at `v2.84.0`; their signatures were not checked.
 
+The approval path's private imports:
+
+- from the private module `pydantic_ai_harness._judge`: `TRANSCRIPT_FORMAT_NOTE` and `tool_call_prompt` (`_reviewer.py:47`, #4296), and the same two plus `JudgeAnswer` (`_judge.py:37`, #4322);
 - `_REVIEWER_INSTRUCTIONS` (`_reviewer.py:48`, #4296);
 - `person_only_request`, from `permissions._capability` rather than the package root (`_reviewer.py:49`);
 - `_JUDGE_INSTRUCTIONS` (`_judge.py:38`, #4322).
 
-In Harness 1.0, `_REVIEWER_INSTRUCTIONS` gains a `{consequence}` placeholder ([L47-53](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/approval_reviewer/_capability.py#L47-L53); 0.81.0 has only `{question}` and `{transcript_format}`). Our reviewer formats it with those two names (`_reviewer.py:131`), outside its `try`. After the #4327 bump, every reviewed call would raise `KeyError` and fail the run.
+**The hard break: an `ImportError`.** At `v2.84.0`, `_judge.py` no longer defines `TRANSCRIPT_FORMAT_NOTE`, and nothing else in the tree does. Harness's own reviewer and judge use `HARNESS_HISTORY_NOTE` from `compaction/_shared.py` ([L614](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/compaction/_shared.py#L614)). `JudgeAnswer` and `tool_call_prompt` are still there (`_judge.py` L31, L67).
 
-`_JUDGE_INSTRUCTIONS` still takes the same two names. This is reported to #4327 rather than filed separately: the fix belongs in the bump, either by passing `consequence` or by keeping our own copy of the text.
+`agents/factory.py` imports the reviewer module (`:53`, #4296) and the judge module (`:54`, #4322). So after the #4327 bump, the application fails to load `app.agents.factory` before any call is reviewed.
+
+**Behind it, a `KeyError`.** In Harness 1.0, `_REVIEWER_INSTRUCTIONS` gains a `{consequence}` placeholder ([L47-53](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/approval_reviewer/_capability.py#L47-L53); 0.81.0 has only `{question}` and `{transcript_format}`). Our reviewer formats it with those two names (`_reviewer.py:131`), outside its `try`. After the #4327 bump, every reviewed call would raise `KeyError` and fail the run.
+
+`_JUDGE_INSTRUCTIONS` still takes the same two names.
+
+Both breaks are reported to #4327 rather than filed separately: the fix belongs in the bump. It can take `HARNESS_HISTORY_NOTE` and pass `consequence`, or keep our own copy of the text.
 
 ## What we would ask upstream (not filed)
 
 - **Export the rule matcher.** A public `PermissionRule.matches(tool_def, args)` or a `decide(rules, ...)` function would let a platform enforce rules in its own gate instead of re-implementing glob, path and case semantics.
-- **Make the reviewer and judge prompts public.** Export them, with their placeholders documented. A private prompt we format ourselves breaks on a release, as `{consequence}` shows.
+- **Make the reviewer and judge prompts public.** Export them, with the transcript note they append and their placeholders documented. A private prompt we format ourselves breaks on a release, as the removed `TRANSCRIPT_FORMAT_NOTE` and the new `{consequence}` show.
 - **Re-export `person_only_request` from `pydantic_ai_harness.permissions`.** It is documented for approval handlers ([L1227-1238](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_capability.py#L1227-L1238)) but lives in a private module.
 - **Catch a failing `review` in `Permissions`, or document that it does not.** `_cleared` awaits it uncaught (L565), while `ApprovalReviewer` maps its own failures to "ask the person".
 - **Reconcile two upstream statements about delegates.** The docs say `SubAgents` holds delegates to the managed layer whether or not it shares the `Permissions` (docs L318). The threat model says a sub-agent is held to them only when the parent's `Permissions` reaches it through `shared_capabilities` (THREAT_MODEL L176).
@@ -233,7 +243,7 @@ For the coordinator to file. Effort is a first estimate.
   - a misspelled argument name is refused at publish.
 - **Depends on:** A.
 
-**C. Harness 1.0 reviewer prompt.** Folded into #4327 rather than filed (see above).
+**C. Harness 1.0 private imports in the approval path.** The removed `TRANSCRIPT_FORMAT_NOTE` and the new `{consequence}`. Folded into #4327 rather than filed (see above).
 
 **D. Scrub secret-shaped values from the reviewer's and the judge's prompt.** `security`, `effort:s`.
 
