@@ -47,7 +47,7 @@ export function RoomTaskRow({
   const agent = agents.find((candidate) => candidate.id === task.agent_id);
   const over = task.status === "done" || task.status === "cancelled";
   const who = agent?.name ?? task.assignee?.name;
-  const title = cn("min-w-0 flex-1 truncate text-sm", over && "text-muted-foreground line-through");
+  const title = cn("min-w-0 truncate text-sm", over && "text-muted-foreground line-through");
   return (
     <div className="flex min-h-9 items-center gap-2">
       <span className="grid size-5 shrink-0 place-items-center" title={who}>
@@ -73,7 +73,7 @@ export function RoomTaskRow({
         <Link
           href={roomHref(roomId, task.message_id)}
           onClick={onOpenMessage}
-          className={cn(title, "hover:underline")}
+          className={cn(title, "flex-1 hover:underline")}
         >
           {task.title}
         </Link>
@@ -91,7 +91,7 @@ export function RoomTaskRow({
             {t(`status.${task.status}`)}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" data-phone-actions>
+        <DropdownMenuContent align={onOpenMessage ? "end" : "start"} data-phone-actions>
           {STATUSES.map((status) => (
             <DropdownMenuItem
               key={status}
