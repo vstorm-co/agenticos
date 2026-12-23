@@ -6038,7 +6038,7 @@ class TestAListingCarriesWhatEachTileDraws:
             "workbench",
             None,
             404,
-            ["workbench", "desktop", "workbench"],
+            ["workbench", "desktop", "workbench", "workbench"],
             id="erased-concurrently",
         ),
     ],
@@ -6089,6 +6089,8 @@ async def test_retained_sandbox_files_are_purged(
                 return httpx.Response(
                     400, json={"detail": "Unknown runtime 'retired'. Allowed: desktop, workbench"}
                 )
+            if purged:
+                return httpx.Response(404, json={"detail": "Session not found"})
             if deletes and not purged:
                 return httpx.Response(
                     409, json={"detail": "Session erasure is incomplete; retry deletion with purge"}
@@ -6174,6 +6176,114 @@ async def test_retained_sandbox_files_are_purged(
             assert deletes == [session_path, session_path]
             assert tombstones.removed == [pending.id]
     assert attached == expected_attaches
+
+
+@pytest.mark.parametrize("retry", [False, True], ids=["after_commit", "retry"])
+async def test_incomplete_erasure_404_after_sandboxd_restart_reattaches_and_purges(
+    retry: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_db_session: AsyncMock,
+    tombstones: _Tombstones,
+) -> None:
+    resolved = _resolved(default_runtime="workbench")
+    _serve(monkeypatch, resolved)
+    organization_id = uuid4()
+    session_id = "retained-session"
+    scope_key = "sc-retained"
+    attached: list[str] = []
+    deletes: list[str] = []
+    erasure_fenced = True
+    purged = False
+    pending = PendingSandboxDestroy(
+        id=uuid4(),
+        organization_id=organization_id,
+        connection_id=resolved.row.id,
+        ref_id=session_id,
+        scope_key=scope_key,
+        attempts=1,
+        next_attempt_at=datetime.now(UTC) - timedelta(minutes=1),
+    )
+    session_path = f"/sessions/{session_id}"
+
+    def host(request: httpx.Request) -> httpx.Response:
+        nonlocal erasure_fenced, purged
+        assert request.headers["X-Sandbox-Token"] == resolved.token
+        if request.method == "POST" and request.url.path == "/sessions":
+            body = json.loads(request.content)
+            assert body["tenant"] == str(organization_id)
+            attached.append(body["runtime"])
+            if erasure_fenced:
+                return httpx.Response(
+                    409, json={"detail": "Session erasure is incomplete; retry deletion with purge"}
+                )
+            if body["runtime"] != "desktop":
+                return httpx.Response(409, json={"detail": "Retained session scope does not match"})
+            return httpx.Response(
+                201,
+                json={
+                    "session": {
+                        "session_id": session_id,
+                        "runtime": "desktop",
+                        "tenant": str(organization_id),
+                        "alive": True,
+                        "created_at": 0,
+                        "last_activity": 0,
+                        "idle_seconds": 0,
+                    },
+                    "token": "session-token",
+                },
+            )
+        if request.method == "GET" and request.url.path == "/policy":
+            return httpx.Response(
+                200,
+                json={
+                    "default_runtime": "workbench",
+                    "runtimes": [
+                        {"alias": "workbench", "image": "workbench-image"},
+                        {"alias": "desktop", "image": "desktop-image"},
+                    ],
+                },
+            )
+        assert request.method == "DELETE"
+        assert request.url.path == session_path
+        assert request.url.params.get("purge") == "true"
+        deletes.append(request.url.path)
+        if len(deletes) == 1:
+            # Simulate sandboxd restarting before fallback DELETE: in-memory fence is gone,
+            # DELETE returns 404, but retained workspace files are still on disk.
+            erasure_fenced = False
+            return httpx.Response(404, json={"detail": "Session not found"})
+        purged = True
+        return httpx.Response(204)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(host)) as client:
+        monkeypatch.setattr(sandbox_workspace, "_sandboxd_http", lambda: client)
+        if retry:
+            tombstones.due = [pending]
+            assert await retry_pending_destroys() == 1
+        else:
+            monkeypatch.setattr(
+                sandbox_workspace.pending_destroy_repo, "add", AsyncMock(return_value=pending)
+            )
+            _conversation_holds(
+                monkeypatch,
+                _row(
+                    organization_id=organization_id,
+                    backend="service",
+                    session_id=session_id,
+                    connection_id=resolved.row.id,
+                    scope_key=scope_key,
+                ),
+            )
+            await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
+                _ctx(organization_id), conversation_id=uuid4()
+            )
+            await _committed(mock_db_session)
+    assert purged is True
+    assert tombstones.removed == [pending.id]
+    assert tombstones.postponed == []
+    assert attached == ["workbench", "workbench", "desktop"]
+    assert deletes == [session_path, session_path]
 
 
 class TestADestroyThatFailsIsRetried:

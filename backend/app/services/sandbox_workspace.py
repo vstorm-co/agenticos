@@ -3558,7 +3558,13 @@ async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None
             headers={TOKEN_HEADER: sandbox.token},
             timeout=30.0,
         )
-        if response.status_code not in (404, 410):
+        if response.status_code == 404:
+            # Ambiguous 404: either a concurrent purge finished or sandboxd restarted
+            # and lost its in-memory erasure record while retained files stay on disk.
+            # Reattach and purge to confirm the scoped workspace is actually gone.
+            await _destroy_with_runtime_fallback(sandbox, ref)
+            return
+        if response.status_code != 410:
             response.raise_for_status()
 
 
