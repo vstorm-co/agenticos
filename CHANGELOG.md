@@ -26,6 +26,12 @@ Two things are versioned separately from this file and worth knowing about:
   needs a QuestionPunk account. Voice interviews, premium AI models, AI persona
   tests and AI analysis use credits.
 
+### Fixed
+
+- **Admin → Users** now shows the CLI command to grant or revoke deployment
+  admin access. The previous buttons reported success even though the
+  account's access stayed the same.
+
 ## [1.132.0] - 2026-12-23
 
 ### Added
