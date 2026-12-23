@@ -526,13 +526,18 @@ async def test_stored_probe_checks_every_tracked_file_whatever_its_size(
 async def test_stored_probe_query_is_scoped_and_never_reads_the_files_column() -> None:
     db = AsyncMock()
     args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
-    db.scalar.return_value = None
-    digests = await module.workspace_repo.tracked_file_digests(db, **args)
-    assert digests == {}
-    db.scalar.return_value = {"/a": "00", "/b": None}
-    digests = await module.workspace_repo.tracked_file_digests(db, **args)
-    assert digests == {"/a": "00", "/b": None}
-    statement = db.scalar.await_args.args[0]
+    row = MagicMock()
+    db.execute.return_value.one_or_none = row
+    # No workspace, one written before digests were kept, one with none of these, and one with.
+    for stored, expected in (
+        (None, {}),
+        ((None, True), None),
+        ((None, False), {}),
+        (({"/a": "00", "/b": None}, False), {"/a": "00", "/b": None}),
+    ):
+        row.return_value = stored
+        assert await module.workspace_repo.tracked_file_digests(db, **args) == expected
+    statement = db.execute.await_args.args[0]
     query = str(statement)
     assert "workspace_generation" in query and "organization_id" in query
     assert "agent_workspaces.file_digests" in query

@@ -15,7 +15,7 @@ vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
   return {
     ...actual,
-    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+    apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -153,6 +153,16 @@ describe("the rooms section", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Options for Launch" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Members" }));
     expect(await screen.findByRole("dialog", { name: "People in Launch" })).toBeVisible();
+  });
+
+  it("mutes a room from its row", async () => {
+    vi.mocked(apiClient.put).mockResolvedValue(rooms[0]);
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mute notifications" }));
+    await waitFor(() =>
+      expect(apiClient.put).toHaveBeenCalledWith("/rooms/r-launch/muted", { muted: true }),
+    );
   });
 
   it("offers a new room only to somebody who may create one", async () => {

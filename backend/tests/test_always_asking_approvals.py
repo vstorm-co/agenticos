@@ -243,6 +243,7 @@ class TestRemembering:
             paused_state={},
             conversation_id=None,
             was_in_room=False,
+            source_room_ids=None,
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())
@@ -273,6 +274,7 @@ class TestRemembering:
             paused_state={},
             conversation_id=None,
             was_in_room=False,
+            source_room_ids=None,
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())
