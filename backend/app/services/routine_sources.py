@@ -88,6 +88,7 @@ _NON_SOURCE_FIELDS = _PRESENTATION_FIELDS | frozenset(
         "output_schema",
         "loop_guard",
         "reviewers",
+        "tool_call_judge",
         "budget",
         "notifications",
         "observability",

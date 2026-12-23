@@ -1161,6 +1161,15 @@ def _model_refs(spec: AgentSpec, *, include_inline: bool = True) -> list[_ModelR
                     reviewer.model_profile_id,
                 )
             )
+    judge = spec.tool_call_judge
+    if judge is not None and judge.model_profile_id is not None:
+        refs.append(
+            _ModelRef(
+                "tool_call_judge.model_profile_id",
+                f"Tool-call judge '{judge.name}': ",
+                judge.model_profile_id,
+            )
+        )
     refs.extend(_binding_model_refs(spec.capabilities))
     config = _subagents_config(spec)
     for specialist in config.inline if include_inline and config is not None else ():
@@ -2862,6 +2871,17 @@ class AgentRegistryService:
                 problems.add(await self.model_profile_problems(ctx, reviewer.model_profile_id))
             if not reviewer.instructions.strip():
                 problems.add([f"Reviewer '{reviewer.name}': say what it looks for"])
+        judge = spec.tool_call_judge
+        if judge is not None:
+            label = f"Tool-call judge '{judge.name}'"
+            if judge.model_profile_id is None:
+                problems.add([f"{label}: pick the model it judges with"])
+            else:
+                problems.add(await self.model_profile_problems(ctx, judge.model_profile_id))
+            if not judge.question.strip():
+                problems.add([f"{label}: ask the question a call must answer yes to be refused"])
+            if judge.tools is not None and not judge.tools:
+                problems.add([f"{label}: list the tools it judges, or judge every tool"])
 
         problems.add(await self._collection_problems(ctx, spec.collection_ids))
         problems.add(

@@ -168,3 +168,18 @@ async def test_attachment_preference_does_not_change_routine_behavior(
     assert await service._behavior(ctx, [spec], ["root"]) == await service._behavior(
         ctx, [changed], ["root"]
     )
+
+
+@pytest.mark.security
+def test_a_tool_call_judge_neither_changes_nor_appears_in_a_routines_fingerprint() -> None:
+    """It only takes calls away, so adding one asks for no new review of what a routine reaches."""
+    from app.agents.spec import AgentSpec, ToolCallJudgeSpec
+    from app.services.routine_sources import spec_fingerprint
+
+    spec = AgentSpec(name="Worker", instructions="Answer briefly.")
+    judged = spec.model_copy(
+        update={"tool_call_judge": ToolCallJudgeSpec(name="injection", question="Injected?")}
+    )
+
+    assert "tool_call_judge" not in spec.model_dump(mode="json")
+    assert spec_fingerprint(judged) == spec_fingerprint(spec)

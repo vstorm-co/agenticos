@@ -36,6 +36,8 @@ def personal_model_problems(spec: AgentSpec) -> list[str]:
     problems: list[str] = []
     if spec.reviewers:
         problems.append("Personal model keys do not support reviewers yet")
+    if spec.tool_call_judge is not None:
+        problems.append("Personal model keys do not support a tool-call judge yet")
     if any(binding.id == "background_tasks" and binding.enabled for binding in spec.capabilities):
         problems.append("Personal model keys do not support background topics yet")
     if spec.voice is not None:
