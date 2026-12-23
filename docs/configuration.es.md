@@ -1,5 +1,5 @@
 ---
-source_sha: "054471e2a9cf"
+source_sha: "e6a224f1bf25"
 ---
 
 # Configuración { #configuration }
@@ -554,6 +554,7 @@ proceso de worker.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` en los archivos compose que se distribuyen) | Procesos hijos para parseo y embeddings, cada uno con un job a la vez |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Lo que puede ocupar un proceso hijo, con todo lo que haya arrancado, antes de que el watchdog lo detenga |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs que ejecuta un proceso hijo antes de ser sustituido |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Segundos sin jobs tras los que se detiene un proceso hijo y se libera su memoria. El siguiente archivo espera a que uno nuevo arranque e importe la aplicación. `0` mantiene los procesos hijos en ejecución |
 | `WORKER_LEASE_SECONDS` | `60` | Cuánto tiempo se retiene un job recogido sin heartbeat |
 | `WORKER_BREAKER_DEATHS` | `5` | Muertes seguidas del worker, en los jobs de un tipo, que pausan ese tipo |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | El archivo que lee la sonda del contenedor |

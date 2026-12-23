@@ -1,5 +1,5 @@
 ---
-source_sha: "054471e2a9cf"
+source_sha: "e6a224f1bf25"
 ---
 
 # Konfiguracja { #configuration }
@@ -538,6 +538,7 @@ ustawienie poniżej dotyczy jednego procesu workera.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` w dostarczanych plikach compose) | Procesy potomne do parsowania i embeddingów, każdy z jednym zadaniem naraz |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Ile może zająć jeden proces potomny razem z tym, co uruchomił, zanim zatrzyma go watchdog |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Zadania, które proces potomny wykona, zanim zostanie zastąpiony |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Sekundy bez zadania, po których proces potomny jest zatrzymywany i zwalnia pamięć. Następny plik czeka, aż nowy proces się uruchomi i zaimportuje aplikację. `0` pozostawia procesy potomne uruchomione |
 | `WORKER_LEASE_SECONDS` | `60` | Jak długo pobrane zadanie jest trzymane bez heartbeatu |
 | `WORKER_BREAKER_DEATHS` | `5` | Śmierci workera z rzędu, w zadaniach jednego rodzaju, które wstrzymują ten rodzaj |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | Plik, który czyta sonda kontenera |

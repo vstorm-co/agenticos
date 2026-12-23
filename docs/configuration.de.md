@@ -1,5 +1,5 @@
 ---
-source_sha: "054471e2a9cf"
+source_sha: "e6a224f1bf25"
 ---
 
 # Konfiguration { #configuration }
@@ -559,6 +559,7 @@ Einstellung unten gilt pro Worker-Prozess.
 | `WORKER_INGEST_CHILDREN` | `2` (`1` in den mitgelieferten Compose-Dateien) | Kindprozesse für Parsen und Embeddings, jeder mit einem Job zur Zeit |
 | `WORKER_INGEST_MEMORY_MB` | `1536` | Wie viel ein Kindprozess samt allem, was er gestartet hat, halten darf, bevor der Watchdog ihn stoppt |
 | `WORKER_INGEST_MAX_JOBS` | `100` | Jobs, die ein Kindprozess ausführt, bevor er ersetzt wird |
+| `WORKER_INGEST_IDLE_SECONDS` | `0` | Sekunden ohne Job, nach denen ein Kindprozess beendet wird und seinen Speicher freigibt. Die nächste Datei wartet, bis ein neuer Prozess gestartet ist und die Anwendung importiert hat. `0` lässt die Kindprozesse laufen |
 | `WORKER_LEASE_SECONDS` | `60` | Wie lange ein abgeholter Job ohne Heartbeat gehalten wird |
 | `WORKER_BREAKER_DEATHS` | `5` | Tode des Workers in Folge, über die Jobs einer Art, die diese Art pausieren |
 | `WORKER_HEALTH_FILE` | `/tmp/agenticos-worker-alive` | Die Datei, die die Probe des Containers liest |

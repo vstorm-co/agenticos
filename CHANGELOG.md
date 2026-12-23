@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- `WORKER_INGEST_IDLE_SECONDS` stops an ingest child process that has had nothing to parse for that many seconds, which gives back about 450 MB. The next file waits for a new child to start. The default, 0, keeps the children running. See [Background work](docs/configuration.md#background-work).
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
