@@ -33,6 +33,8 @@ export interface FilePreviewState {
   open: (file: ChatMessageFile) => void;
   select: (index: number) => void;
   close: () => void;
+  /** Forget the files too: they belong to whoever was here before. */
+  reset: () => void;
   /** The picture shown over the whole window, apart from the file being read. */
   picture: ChatMessageFile | null;
   showPicture: (picture: ChatMessageFile | null) => void;
@@ -55,6 +57,7 @@ const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
       return file === undefined ? {} : { openId: file.id, openRequest: state.openRequest + 1 };
     }),
   close: () => set({ openId: null }),
+  reset: () => set({ available: [], openId: null, picture: null }),
   picture: null,
   showPicture: (picture) => set({ picture }),
 });

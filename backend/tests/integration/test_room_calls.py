@@ -167,6 +167,37 @@ async def test_a_call_ends_in_a_room_archived_meanwhile_without_its_starter(
     assert mark.marked_by == world.id("ada")
 
 
+async def test_the_decision_is_whoever_wrote_the_notes_last(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.join(world.ctx("grace"), room, "tab-g")
+    await service.take_notes(world.ctx("grace"), room, "Draft")
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.leave(org, room, "tab-a")
+    await service.leave(org, room, "tab-g")
+    [mark] = await db.scalars(select(RoomMark))
+    assert mark.marked_by == world.id("ada")
+
+
+async def test_a_call_outlives_a_redis_that_does_not_answer(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room, org = world.room.id, world.organization.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.join(world.ctx("grace"), room, "tab-g")
+    store.fail = True
+    assert await service.live(room) is None
+    await service.leave(org, room, "tab-g")
+    store.fail = False
+    assert await service.live(room) is not None
+
+
 async def test_a_call_nobody_is_left_to_name_keeps_no_decision(
     db: AsyncSession, store: _Store
 ) -> None:
@@ -175,6 +206,8 @@ async def test_a_call_nobody_is_left_to_name_keeps_no_decision(
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
     await service.take_notes(world.ctx("ada"), room, "Ship")
+    await db.execute(update(RoomCall).values(notes_by=None))
+    db.expire_all()
     with patch.object(
         room_call_module.conversation_repo, "users_by_id", AsyncMock(return_value={})
     ):

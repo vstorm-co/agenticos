@@ -32,17 +32,17 @@ it("counts the chats with a new answer, and stops at 99", async () => {
   expect(await screen.findByLabelText("120 chats with new answers")).toHaveTextContent("99+");
 });
 
-it("adds up the rooms' unread messages, leaving archived rooms out", async () => {
+it("adds up the rooms' unread messages, leaving out archived and muted ones", async () => {
   rooms = [
-    room({ unread_count: 3, muted: true }),
-    room({ id: "r-2", unread_count: 2, mentioned: true }),
+    room({ unread_count: 3, muted: true, mentioned: true }),
+    room({ id: "r-2", unread_count: 2 }),
     room({ id: "r-3", unread_count: 9, is_archived: true }),
   ];
   const { unmount } = render(<UnreadRoomsCount collapsed={false} />, { wrapper });
-  expect(await screen.findByLabelText("5 unread messages")).toHaveTextContent("5");
+  expect(await screen.findByLabelText("2 unread messages")).toHaveTextContent("2");
   unmount();
   render(<UnreadRoomsCount collapsed />, { wrapper });
-  expect(await screen.findByLabelText("5 unread messages")).toBeEmptyDOMElement();
+  expect(await screen.findByLabelText("2 unread messages")).toBeEmptyDOMElement();
 });
 
 it("says nothing when all is read", async () => {

@@ -91,6 +91,7 @@ from app.repositories import (
     mcp_connection_repo,
     member_repo,
     organization_secret_repo,
+    room_repo,
     session_repo,
     teams_conversation_repo,
     user_repo,
@@ -4249,6 +4250,13 @@ class AgentTriggerService:
     ) -> AnswerDelivery:
         """Post a routine's answer in the room its creator chose, for as long as they are in it."""
         unavailable = AnswerDelivery(TriggerDeliveryStatus.UNAVAILABLE)
+        # The answer was written for the room the routine named when it began. One
+        # chosen since, by whoever edited the routine, gets the next answer.
+        if (run.routine_policy or {}).get("delivers_to") != str(room.id):
+            return unavailable
+        # Held until the message is in, so nobody is removed, and the room not
+        # archived, between being asked about and written to.
+        await room_repo.lock(self.db, room.id, organization_id=trigger.organization_id)
         current = await agent_trigger_repo.get_by_id(self.db, trigger.id, fresh=True)
         if (
             current is None

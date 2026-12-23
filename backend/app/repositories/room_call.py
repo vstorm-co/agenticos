@@ -32,8 +32,9 @@ async def take_part(db: AsyncSession, call: RoomCall, user_id: UUID) -> None:
         await db.flush()
 
 
-async def note(db: AsyncSession, call: RoomCall, notes: str) -> None:
+async def note(db: AsyncSession, call: RoomCall, notes: str, *, by: UUID) -> None:
     call.notes = notes
+    call.notes_by = by
     await db.flush()
 
 

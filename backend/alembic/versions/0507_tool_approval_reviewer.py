@@ -26,11 +26,18 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # A reviewer's rows have no person to fall back on: they read as a click, the
-    # value every row had before, and lose the reviewer's name with the column.
+    # The older code knows no reviewer, and writing these rows down as somebody's
+    # click would say a person approved what no person saw.
+    if op.get_bind().scalar(
+        sa.text("SELECT EXISTS (SELECT 1 FROM tool_approvals WHERE decided_via = 'reviewer')")
+    ):
+        raise RuntimeError(
+            "An approval reviewer has decided tool calls, and the version before "
+            "0507_tool_approval_reviewer can only record people's decisions. Restore a "
+            "backup taken before the upgrade instead of downgrading."
+        )
     op.drop_constraint("ck_tool_approval_reviewer", "tool_approvals", type_="check")
     op.drop_constraint("ck_tool_approval_decided_via", "tool_approvals", type_="check")
-    op.execute("UPDATE tool_approvals SET decided_via = 'click' WHERE decided_via = 'reviewer'")
     op.create_check_constraint(
         "ck_tool_approval_decided_via",
         "tool_approvals",

@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, NotFoundError
 from app.db.models.user import User
+from app.repositories import content_report as content_report_repo
 from app.repositories import member as member_repo
 from app.schemas.mention import Mentionable, MentionAccess, MentionRef, MentionRequest
 from app.services.conversation import ConversationService
@@ -190,7 +191,14 @@ class ConversationMentionService:
         notifications = NotificationService(self.db)
         told = [user_id for user_id in names if user_id in readers]
         author_name = author.full_name or author.email
+        # Somebody who blocked the author hears nothing from them. The author is not
+        # shown that: a block is its owner's to know.
+        deaf = await content_report_repo.blockers_among(
+            self.db, organization_id=organization_id, blocked_user_id=author.id, user_ids=told
+        )
         for user_id in told:
+            if user_id in deaf:
+                continue
             await notifications.mentioned(
                 recipient=user_id,
                 organization_id=organization_id,

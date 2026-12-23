@@ -89,6 +89,7 @@ from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, To
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
+from app.agents.room_poll import RoomPollTool
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
@@ -386,6 +387,37 @@ async def test_worker_run_stores_its_exported_trace() -> None:
     assert root.parent is None
     assert child.parent == root.context
     assert root.attributes == {"run_id": str(prepared.run.id)}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("asked", [True, False])
+async def test_a_poll_asked_after_an_approval_hangs_on_the_saved_answer(asked: bool) -> None:
+    service = AgentRunnerService(_db())
+    prepared = _prepared()
+    poll = RoomPollTool()
+    prepared.room_poll = poll
+    saved = uuid.uuid4()
+
+    async def answer(*args: object, **kwargs: object) -> MagicMock:
+        if asked:
+            await poll._start("Ship?", ["Yes", "No"])
+        return MagicMock(output="Vote below.")
+
+    prepared.built.agent.run = answer
+    with (
+        patch("app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()),
+        patch.object(service.transcript, "record", new=AsyncMock(return_value=saved)),
+        patch(
+            "app.services.agent_runner.RoomActivityService.attach_poll", new=AsyncMock()
+        ) as attach,
+    ):
+        await service._run(
+            prepared, user_prompt=None, said=None, message_history=[], deferred_tool_results=None
+        )
+
+    assert [call.args for call in attach.await_args_list] == (
+        [(saved, poll.asked)] if asked else []
+    )
 
 
 def _parked_run(**overrides):
@@ -6679,6 +6711,29 @@ class TestResume:
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert toolsets.await_args.kwargs["quotes_others"] is True
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("was_in_room", [True, False])
+    async def test_only_a_resumed_room_run_may_still_ask_for_a_vote(
+        self, was_in_room: bool
+    ) -> None:
+        with (
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()),
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=was_in_room)),
+            patch.object(ConversationService, "thread_quote", new=AsyncMock(return_value=None)),
+        ):
+            build = await self._resumed(
+                paused_state={"messages": [], "tool_call_ids": {}},
+                surface=RunSurface.WEB,
+                conversation_id=uuid.uuid4(),
+                was_in_room=was_in_room,
+            )
+        offered = {
+            name
+            for toolset in build.call_args.kwargs["extra_toolsets"] or []
+            for name in getattr(toolset, "tools", {})
+        }
+        assert ("start_poll" in offered) is was_in_room
+
     @pytest.mark.security
     @pytest.mark.anyio
     @pytest.mark.parametrize("from_room", [True, False])
@@ -8394,7 +8449,7 @@ class TestTheBrowsersStepModel:
 
     @staticmethod
     async def _built(
-        spec: AgentSpec, *, source_run=None, source_spec=None
+        spec: AgentSpec, *, source_run=None, source_spec=None, traced: str | None = None
     ) -> tuple[dict[str, Any], AsyncMock]:
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -8436,7 +8491,9 @@ class TestTheBrowsersStepModel:
                 source_run=source_run,
             )
             if source_spec is not None:
-                assert build.call_args.args[0].trace_content == source_spec.trace_content
+                assert build.call_args.args[0].trace_content == (
+                    traced or source_spec.trace_content
+                )
         return build.call_args.kwargs["resources"], resolve
 
     async def _built_call(self, spec: AgentSpec, *, resolve: Any = None) -> tuple[Any, AsyncMock]:
@@ -8584,8 +8641,30 @@ class TestTheBrowsersStepModel:
             organization_id=ctx.organization_id,
             agent_version_id=uuid.uuid4(),
             test_spec=None,
+            was_in_room=False,
+            source_room_ids=None,
         )
         await self._built(current, source_run=source, source_spec=old)
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            {"was_in_room": True, "source_room_ids": None},
+            {"was_in_room": False, "source_room_ids": [None]},
+        ],
+    )
+    async def test_an_auxiliary_run_over_a_rooms_answer_traces_none_of_it(self, origin):
+        spec = AgentSpec(name="Helper", observability={"content": "full"})
+        source = MagicMock(
+            agent_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            agent_version_id=uuid.uuid4(),
+            test_spec=None,
+            **origin,
+        )
+        await self._built(spec, source_run=source, source_spec=spec, traced="none")
 
     @pytest.mark.anyio
     @pytest.mark.security

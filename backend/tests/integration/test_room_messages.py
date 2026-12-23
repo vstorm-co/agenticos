@@ -587,3 +587,33 @@ async def test_an_explicit_agent_turn_attaches_only_its_own_upload(db: AsyncSess
     assert (
         await FileUploadService(db).get_readable_file(upload.id, user_id=org.id("grace"))
     ).message_id == prompt.message_id
+
+
+async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await _org(db, "ada")
+    speaker = org.ctx("ada")
+    room = await RoomService(db).create(speaker, RoomCreate(name="Drafts"))
+    row = await db.get(Conversation, room.id)
+    assert row is not None
+
+    @asynccontextmanager
+    async def session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    async def ask() -> None:
+        with patch("app.services.agent.get_db_context", session):
+            await persist_user_turn(
+                org.people["ada"], "@Support go", [], str(room.id), None, speaker.organization_id
+            )
+
+    await ask()
+    assert row.room_post_bytes == 1024 + len("@Support go")
+    monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", row.room_post_bytes)
+    with pytest.raises(BadRequestError, match="storage limit"):
+        await ask()
+    with pytest.raises(NotFoundError):
+        await RoomService(db).charge_prompt(
+            uuid.uuid4(), room.id, content="x", files=[], client_id=None, mentions=[]
+        )

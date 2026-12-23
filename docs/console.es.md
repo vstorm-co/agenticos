@@ -1,5 +1,5 @@
 ---
-source_sha: "60723c74db0d"
+source_sha: "715b3da66bd7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1436,7 +1436,7 @@ Una sola búsqueda encuentra una sala o una persona por su nombre. **Filter and 
 - **Nueva sala**, tras el signo más junto al encabezado, abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
 - **Explorar salas**, tras el mismo signo más, muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. La opción está desactivada cuando no hay ninguna sala a la que unirse.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
-- **Mute notifications**, en el menú de una sala, evita que sus mensajes lleguen a tu móvil y a tu navegador. Siguen contando como no leídos, y un mensaje que te nombra se avisa igualmente. La sala **Global** empieza silenciada para todos. Consulta [push](mobile.md#push).
+- **Mute notifications**, en el menú de una sala, evita que sus mensajes lleguen a tu móvil y a tu navegador. La sala sigue mostrando cuántos no has leído, sin sumarlos al número junto a **Rooms**, y un mensaje que te nombra se avisa igualmente. La sala **Global** empieza silenciada para todos. Consulta [push](mobile.md#push).
 
 **Global** es la sala de toda la organización, marcada con un globo terráqueo y siempre al principio de la lista. Existe desde el primer día de la organización y todos están en ella: unirte a la organización te añade a la sala, y dejarla te saca de ella. Una organización personal la recibe con su segundo miembro. Nadie puede salir por su cuenta ni ser expulsado de ella, y no se puede hacer privada ni archivar. Sus propietarios, al principio los de la organización, pueden cambiar el nombre y la descripción.
 

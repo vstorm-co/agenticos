@@ -74,7 +74,7 @@ export function CallFace({
 export function CallControls({ roomId, compact = false }: { roomId: string; compact?: boolean }) {
   const t = useTranslations("rooms.call");
   const { joined, muted, leave, toggleMute } = useRoomCallStore();
-  const saving = useRef<Promise<void>>(Promise.resolve());
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
   const [noting, setNoting] = useState(false);
   const button = cn("touch:min-h-11 gap-1.5", compact && "size-9 p-0");
   const word = compact ? "sr-only" : "max-sm:sr-only";
@@ -109,7 +109,7 @@ export function CallControls({ roomId, compact = false }: { roomId: string; comp
           size="sm"
           title={t("leave")}
           // The notes go before the last person does: after that the call has ended.
-          onClick={() => void saving.current.then(leave)}
+          onClick={() => leave(saving.current)}
           className={button}
         >
           <PhoneOff aria-hidden />
@@ -127,19 +127,25 @@ function CallNotes({
   onSaving,
 }: {
   roomId: string;
-  onSaving: (saved: Promise<void>) => void;
+  onSaving: (saved: Promise<unknown>) => void;
 }) {
   const queryClient = useQueryClient();
   const t = useTranslations("rooms.call");
   const tErrors = useTranslations("errors");
   const saved = useRoomActivity(roomId).call?.notes ?? "";
   const [draft, setDraft] = useState<string | null>(null);
+  // One write after another, so an older text never lands over a newer one.
+  const writing = useRef<Promise<unknown>>(Promise.resolve());
   async function save() {
     if (draft === null || draft === saved) return setDraft(null);
+    const written = writing.current.then(() => writeCallNotes(roomId, draft));
+    writing.current = written.catch(() => undefined);
+    onSaving(writing.current);
     try {
-      await writeCallNotes(roomId, draft);
+      await written;
       await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
-      setDraft(null);
+      // Unless they went on writing meanwhile.
+      setDraft((now) => (now === draft ? null : now));
     } catch (failure) {
       toast.error(getErrorMessage(failure, tErrors));
     }
@@ -152,7 +158,7 @@ function CallNotes({
       rows={3}
       placeholder={t("notesHint")}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => onSaving(save())}
+      onBlur={() => void save()}
       className="max-h-40 basis-full text-sm"
     />
   );

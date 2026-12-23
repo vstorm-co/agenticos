@@ -53,10 +53,16 @@ class Payload(BaseModel):
 
 
 class TellRoom(Payload):
-    """A room message its people may hear of on their phones."""
+    """A room message its people may hear of on their phones.
+
+    Without `user_id` it finds who should hear and queues one job for each of them:
+    a slow phone keeps nobody else waiting, and whether a person may still read
+    the message is asked right before it is sent to them.
+    """
 
     organization_id: UUID
     message_id: UUID
+    user_id: UUID | None = None
 
 
 class WakeTask(Payload):

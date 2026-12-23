@@ -92,10 +92,16 @@ async def test_a_room_keeps_a_bounded_number_of_pins(db: AsyncSession) -> None:
         for one in messages
     )
     message = await world.say("ada", "one more")
+    service = RoomActivityService(db)
     with pytest.raises(BadRequestError, match="too many"):
-        await RoomActivityService(db).mark(
-            world.ctx("ada"), world.room.id, message, "pin", RoomMarkSet()
-        )
+        await service.mark(world.ctx("ada"), world.room.id, message, "pin", RoomMarkSet())
+    # Pinning what is pinned adds nothing, and the pins crowd out no decision.
+    await service.mark(world.ctx("ada"), world.room.id, messages[0].id, "pin", RoomMarkSet())
+    shown = await service.mark(
+        world.ctx("ada"), world.room.id, message, "decision", RoomMarkSet(text="Ship")
+    )
+    assert len(shown.pins) == MARKS_MAX
+    assert [mark.text for mark in shown.decisions] == ["Ship"]
 
 
 async def test_what_was_hidden_or_withdrawn_is_shown_nowhere(db: AsyncSession) -> None:

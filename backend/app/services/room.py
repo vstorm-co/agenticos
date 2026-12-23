@@ -11,7 +11,7 @@ A room nobody may see answers as missing, in every call here: "you may not see
 this" would tell somebody outside a private room that it exists.
 """
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Literal
@@ -32,6 +32,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun, RunSurface
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.updates import writable
@@ -709,19 +710,13 @@ class RoomService:
             if ids
             else []
         )
-        size = (
-            _POST_ROW_BYTES
-            + len(data.content.encode())
-            + sum(file.size + _POST_ROW_BYTES for file in attachments)
-            + len((data.client_message_id or "").encode())
-            + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions or ())
+        await self._charge(
+            room,
+            content=data.content,
+            files=attachments,
+            client_id=data.client_message_id,
+            mentions=mentions or (),
         )
-        limit = settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION
-        if not await room_repo.reserve_post(self.db, room, size=size, limit=limit):
-            raise BadRequestError(
-                message="Room message storage limit reached. Contact your administrator.",
-                details={"max_bytes": limit},
-            )
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=room.id,
@@ -765,6 +760,53 @@ class RoomService:
             run_after=datetime.now(UTC) + SEEN_WITHIN,
         )
         return await self._posted(message, ctx.subject_id), True
+
+    async def charge_prompt(
+        self,
+        organization_id: UUID,
+        room_id: UUID,
+        *,
+        content: str,
+        files: Sequence[ChatFile],
+        client_id: str | None,
+        mentions: Sequence[Mentionable],
+    ) -> None:
+        """Count a question asked of an agent in a room as the message it is.
+
+        Raises:
+            NotFoundError: The room is gone.
+            BadRequestError: The organization has reached its room message storage limit.
+        """
+        await room_repo.lock(self.db, room_id, organization_id=organization_id)
+        room = await room_repo.get(self.db, organization_id=organization_id, room_id=room_id)
+        if room is None:
+            raise _missing(room_id)
+        await self._charge(
+            room, content=content, files=files, client_id=client_id, mentions=mentions
+        )
+
+    async def _charge(
+        self,
+        room: Conversation,
+        *,
+        content: str,
+        files: Sequence[ChatFile],
+        client_id: str | None,
+        mentions: Sequence[Mentionable],
+    ) -> None:
+        size = (
+            _POST_ROW_BYTES
+            + len(content.encode())
+            + sum(file.size + _POST_ROW_BYTES for file in files)
+            + len((client_id or "").encode())
+            + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions)
+        )
+        limit = settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION
+        if not await room_repo.reserve_post(self.db, room, size=size, limit=limit):
+            raise BadRequestError(
+                message="Room message storage limit reached. Contact your administrator.",
+                details={"max_bytes": limit},
+            )
 
     async def _posted(self, message: Message, author_id: UUID) -> MessageRead:
         from app.services.conversation import ConversationService
@@ -902,13 +944,17 @@ class RoomService:
         """The room, for one of its members and nobody else.
 
         `writing` also refuses an archived room, whose members only read it, and
-        charges the change to the member's and the organization's budget.
+        charges the change to the member's and the organization's budget. It holds
+        the room until the transaction ends, so nobody writes past a removal or an
+        archive that committed first, and changes to one room do not cross.
 
         Raises:
             NotFoundError: No such room, or this person is not in it.
             BadRequestError: They mean to change a room that is archived.
             RateLimitError: Too many changes by the member or the organization.
         """
+        if writing:
+            await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, member = await self._visible(ctx, room_id)
         if member is None:
             raise _missing(room_id)

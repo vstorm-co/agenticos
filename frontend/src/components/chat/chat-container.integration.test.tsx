@@ -3568,6 +3568,30 @@ describe("the chat container - a conversation shared with the reader", () => {
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
   });
 
+  it("calls a room opened in a hidden tab read only once it is seen, and still open", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const seen = () => {
+      visibility.mockReturnValue("visible");
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    const read = "/conversations/c-theirs/read";
+    expect(apiClient.post).not.toHaveBeenCalledWith(read, {});
+    act(seen);
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
+
+    vi.mocked(apiClient.post).mockClear();
+    act(() => useConversationStore.getState().setCurrentConversationId(null));
+    visibility.mockReturnValue("hidden");
+    act(() => useConversationStore.getState().setCurrentConversationId("c-theirs"));
+    act(() => useConversationStore.getState().setCurrentConversationId(null));
+    act(seen);
+    expect(apiClient.post).not.toHaveBeenCalledWith(read, {});
+    visibility.mockRestore();
+  });
+
   it("reads a teammate's room message as it arrives in the open room", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     mount();

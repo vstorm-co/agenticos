@@ -40,8 +40,9 @@ function CallInProgress({ room }: { room: { id: string; name: string } }) {
   }, [news, room.id, queryClient]);
   // Closing the tab hangs up; the others would otherwise wait for its heartbeat to end.
   useEffect(() => {
-    window.addEventListener("pagehide", leave);
-    return () => window.removeEventListener("pagehide", leave);
+    const hangUp = () => leave();
+    window.addEventListener("pagehide", hangUp);
+    return () => window.removeEventListener("pagehide", hangUp);
   }, [leave]);
   return (
     <>

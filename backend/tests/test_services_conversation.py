@@ -193,6 +193,7 @@ class TestConversationServiceGetConversation:
             channel_identity_id=identity_id,
             author_user_id=None,
             reply_to_message_id=None,
+            quoted_message_id=None,
         )
         # `author=None` explicitly: a bare mock invents the attribute, and then the
         # assertion below would pass whatever the code did.
@@ -202,6 +203,7 @@ class TestConversationServiceGetConversation:
             author=None,
             author_user_id=None,
             reply_to_message_id=None,
+            quoted_message_id=None,
         )
         conversation.messages = [wrote, typed]
 
@@ -225,7 +227,11 @@ class TestConversationServiceGetConversation:
         conversation = MockConversation()
         conversation.messages = [
             MagicMock(
-                id=uuid4(), channel_identity_id=None, author_user_id=None, reply_to_message_id=None
+                id=uuid4(),
+                channel_identity_id=None,
+                author_user_id=None,
+                reply_to_message_id=None,
+                quoted_message_id=None,
             )
         ]
 

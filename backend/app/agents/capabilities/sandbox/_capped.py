@@ -108,6 +108,7 @@ class CappedStateBackend(StateBackend):
         # `directories` without touching the others.
         files_before = dict(self.files)
         directories_before = set(self.directories)
+        size_before = self.stored_size()
         super().write_bytes(path, data)
         if b"\x00" in data:
             # PostgreSQL JSONB cannot store NUL even when the bytes are valid
@@ -118,15 +119,14 @@ class CappedStateBackend(StateBackend):
                     entry["content"] = [base64.b64encode(data).decode("ascii")]
                     entry["encoding"] = "base64"
         size = self.stored_size()
-        if size <= self._max_bytes:
+        if size <= max(self._max_bytes, size_before - 1):
             return
         self.files.clear()
         self.files.update(files_before)
         self.directories.clear()
         self.directories.update(directories_before)
-        # The measure is the absolute size rather than the change, so a document
-        # that is *already* over the ceiling - `SANDBOX_STATE_MAX_BYTES` lowered
-        # beneath one stored under the old value - can only shrink. "Shorten or
+        # A document that is *already* over the ceiling - `SANDBOX_STATE_MAX_BYTES`
+        # lowered beneath one stored under the old value - can only shrink. "Shorten or
         # overwrite", not "delete": the console offers no delete, and naming one
         # would send the model looking for something that is not there.
         raise OSError(

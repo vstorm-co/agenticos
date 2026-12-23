@@ -27,6 +27,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.user import User
 from app.repositories.conversation_member import is_member
+from app.repositories.room_activity import shown_in_room
 
 SEARCH_CONFIG = "simple"
 """The text search configuration, which must be the one the column was generated
@@ -151,6 +152,7 @@ async def search(
     *,
     query: str,
     organization_id: UUID,
+    reader_id: UUID,
     readable: ColumnElement[bool],
     limit: int,
 ) -> list[ConversationHit]:
@@ -177,6 +179,9 @@ async def search(
         Message.guardrail_refused.is_(False),
         Conversation.organization_id == organization_id,
         readable,
+        # In a room a reader hides messages and authors withdraw them, and it says
+        # who came and went; none of that is found there, so none of it is here.
+        or_(Conversation.kind != "room", shown_in_room(reader_id)),
     )
     ranked = (
         select(

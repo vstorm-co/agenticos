@@ -3,7 +3,7 @@
 from collections.abc import Collection, Mapping
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -258,8 +258,8 @@ async def set_muted(db: AsyncSession, member: ConversationMember, *, muted: bool
     await db.flush()
 
 
-async def untold(db: AsyncSession, message: Message) -> list[UUID]:
-    """Who in the room still has to hear of this message.
+async def untold(db: AsyncSession, message: Message, *, only: UUID | None = None) -> list[UUID]:
+    """Who in the room - or whether `only` this person - still has to hear of this message.
 
     Not its author, nobody who muted the room, blocked the author or hid the
     message, nobody who has read it since, and nobody it names: a mention has a
@@ -290,6 +290,7 @@ async def untold(db: AsyncSession, message: Message) -> list[UUID]:
             ~blocked.exists(),
             ~hidden.exists(),
             ~read.exists(),
+            true() if only is None else member == only,
         )
     )
     if message.reply_to_message_id is not None:

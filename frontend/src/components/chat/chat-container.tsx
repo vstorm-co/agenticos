@@ -317,7 +317,14 @@ export function ChatContainer({
     markRead,
     forkConversation,
   } = useConversations();
-  const readWhenSeen = useReadWhenSeen(markRead);
+  // Seen later, perhaps, than it was opened: by then only if it is still open.
+  const readOpen = useCallback(
+    (id: string) => {
+      if (conversationApi.getState().currentConversationId === id) void markRead(id);
+    },
+    [conversationApi, markRead],
+  );
+  const readWhenSeen = useReadWhenSeen(readOpen);
   const linkedMessageId =
     requestedConversationId === currentConversationId ? requestedMessageId : null;
   const linked = currentMessages.find((message) => message.id === linkedMessageId);
@@ -432,8 +439,8 @@ export function ChatContainer({
     }
     if (!openIsUnread && readOnOpen.current === currentConversationId) return;
     readOnOpen.current = currentConversationId;
-    void markRead(currentConversationId);
-  }, [currentConversationId, openIsUnread, markRead]);
+    readWhenSeen(currentConversationId);
+  }, [currentConversationId, openIsUnread, readWhenSeen]);
 
   const handleConversationListable = useCallback(() => {
     fetchConversations();
@@ -1742,7 +1749,13 @@ function ChatUIContent({
     inRoom && openThread?.conversationId === conversationId
       ? transcript.find((message) => message.id === openThread.rootId)
       : undefined;
-  const thread = threadRoot && roomThread(threadRoot, openThread?.quoted);
+  // The reply being answered may be withdrawn while its answer is written.
+  const quoted = transcript.some(
+    (message) => message.id === openThread?.quoted?.messageId && message.roomRemoved,
+  )
+    ? undefined
+    : openThread?.quoted;
+  const thread = threadRoot && roomThread(threadRoot, quoted);
   const quoteInThread = useCallback(
     (quoted?: MessageReply) => setOpenThread((open) => open && { ...open, quoted }),
     [],
@@ -2960,7 +2973,7 @@ function ChatUIContent({
                 sendMessage(content, fileIds, files, mentions, thread);
                 quoteInThread(undefined);
               },
-              answering: { to: openThread?.quoted ?? null, cancel: () => quoteInThread(undefined) },
+              answering: { to: quoted ?? null, cancel: () => quoteInThread(undefined) },
               roomId: conversationId ?? undefined,
               roomMentions: true,
               roomConsentRequired: needsRoomConsent

@@ -148,6 +148,13 @@ describe("the rooms section", () => {
     expect(counts.map((count) => count.textContent)).toEqual(["@3", "1"]);
   });
 
+  it("shows who is in a room from its row", async () => {
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "Options for Launch" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Members" }));
+    expect(await screen.findByRole("dialog", { name: "People in Launch" })).toBeVisible();
+  });
+
   it("offers a new room only to somebody who may create one", async () => {
     rooms = [];
     renderSection();

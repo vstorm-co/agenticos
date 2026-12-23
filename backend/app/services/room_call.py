@@ -80,11 +80,12 @@ class RoomCallService:
             BadRequestError: The room is archived or the call is full.
             ExternalServiceError: Redis is away, so nobody could be introduced.
         """
+        # Holds the room: two people pressing Call at once, or one joining as the
+        # last leaves, settle one after the other.
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
-        # Two people pressing Call at once, or one joining as the last leaves,
-        # settle one after the other.
-        await room_repo.lock(self.db, room_id, organization_id=room.organization_id)
         peers = await chat_room.call_peers(str(room_id))
+        if peers is None:
+            raise ExternalServiceError(message="Calls are unavailable right now")
         if len(peers) >= PEOPLE_MAX:
             raise BadRequestError(message="This call is full", details={"max_people": PEOPLE_MAX})
         call = await room_call_repo.live(self.db, room_id)
@@ -111,7 +112,9 @@ class RoomCallService:
         await room_repo.lock(self.db, room_id, organization_id=organization_id)
         await chat_room.call_leave(str(room_id), socket)
         call = await room_call_repo.live(self.db, room_id)
-        if call is not None and not await chat_room.call_peers(str(room_id)):
+        # Only a roster that was read and is empty ends a call: with Redis away the
+        # others may still talk, and whoever joins next settles it.
+        if call is not None and await chat_room.call_peers(str(room_id)) == {}:
             lasted = datetime.now(UTC) - call.started_at
             await self._finish(
                 organization_id, call, minutes=max(1, round(lasted.total_seconds() / 60))
@@ -132,7 +135,7 @@ class RoomCallService:
             raise NotFoundError(message="No call is going on in this room")
         if ctx.subject_id not in call.participant_ids:
             raise AuthorizationError(message="Only people in the call can write its notes")
-        await room_call_repo.note(self.db, call, notes.strip())
+        await room_call_repo.note(self.db, call, notes.strip(), by=ctx.subject_id)
         spawn_after_commit(self.db, chat_room.activity(str(room.id)), name="room-activity")
         return shown.model_copy(update={"notes": call.notes})
 
@@ -209,7 +212,7 @@ class RoomCallService:
             limit=settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION,
         )
         message.content = full if fits else _words(call, people)
-        writer = next((one for one in reversed(call.participant_ids) if one in people), None)
+        writer = call.notes_by
         if writer is not None:
             await room_activity_repo.set_mark(
                 self.db,

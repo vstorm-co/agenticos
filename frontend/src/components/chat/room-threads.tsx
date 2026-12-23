@@ -60,7 +60,8 @@ export function useRoomThreads(): RoomThreads | null {
 
 /**
  * The thread a reply under `root` is written in, and who answers it unnamed:
- * the agent whose reply it quotes, or else the one whose thread it is.
+ * the agent whose thread it is. In a thread a person started that is nobody, even
+ * where the message quoted is an agent's: there an agent is asked by its name.
  */
 export function roomThread(root: ChatMessage, quoted?: MessageReply): RoomThread {
   const agentId = root.role === "assistant" ? root.agentId : undefined;
@@ -75,7 +76,7 @@ export function roomThread(root: ChatMessage, quoted?: MessageReply): RoomThread
       agentId,
       quoted,
     },
-    agentId: quoted?.agentId ?? agentId ?? asked,
+    agentId: agentId ?? asked,
   };
 }
 

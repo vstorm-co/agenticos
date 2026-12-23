@@ -43,7 +43,7 @@ async def test_stored_digests_of_tracked_paths_match_the_bytes_a_run_reads(
     state.write_bytes("/binary", b"\xff\xfe")
     state.write_bytes("/empty", b"")
     state.write_bytes("/untracked", b"x" * 8)
-    await agent_workspace.create(
+    row = await agent_workspace.create(
         db,
         organization_id=owner.organization_id,
         agent_id=None,
@@ -65,6 +65,15 @@ async def test_stored_digests_of_tracked_paths_match_the_bytes_a_run_reads(
             db, organization_id=uuid4(), project_id=project.id, paths=paths
         )
         == {}
+    )
+    # A document last written before digests were kept has to be read instead.
+    row.file_digests = None
+    await db.flush()
+    assert (
+        await agent_workspace.tracked_file_digests(
+            db, organization_id=owner.organization_id, project_id=project.id, paths=paths
+        )
+        is None
     )
 
 

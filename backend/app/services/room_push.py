@@ -15,9 +15,11 @@ from app.repositories import conversation_repo
 from app.repositories import room as room_repo
 from app.repositories import user as user_repo
 from app.schemas.conversation import ChatPerson
+from app.services.background_jobs import enqueue
 from app.services.presence import PresenceService
 from app.services.push import PushService
 from app.services.web_push import PushMessage
+from app.worker.jobs import TELL_ROOM, TellRoom
 
 _EXCERPT = 200
 _SEND_SECONDS = 20.0
@@ -29,31 +31,62 @@ class RoomPushService:
         self.push = push or PushService(db)
 
     async def tell(self, organization_id: UUID, message_id: UUID) -> int:
-        """Push a message to who should hear of it now, and say how many were tried."""
+        """Queue a push for each person who should hear of a message, and say how many."""
+        found = await self._message(organization_id, message_id)
+        if found is None:
+            return 0
+        _, message = found
+        waiting = await conversation_member_repo.untold(self.db, message)
+        told = await self.push.subscribed(waiting) if waiting else set()
+        for user_id in told:
+            await enqueue(
+                self.db,
+                TELL_ROOM,
+                TellRoom(organization_id=organization_id, message_id=message_id, user_id=user_id),
+                organization_id=organization_id,
+            )
+        return len(told)
+
+    async def tell_one(self, organization_id: UUID, message_id: UUID, user_id: UUID) -> bool:
+        """Push a message to one person, if as of now they should still hear of it."""
+        found = await self._message(organization_id, message_id)
+        if found is None:
+            return False
+        room, message = found
+        if not await conversation_member_repo.untold(self.db, message, only=user_id):
+            return False
+        author = (
+            None
+            if message.author_user_id is None
+            else await user_repo.get_by_id(self.db, message.author_user_id)
+        )
+        if author is None:
+            return False
+        # Read here: a file's name is what a message without words is called by.
+        await self.db.refresh(message, ["files"])
+        await self.push.send(
+            user_id,
+            _worded(
+                room,
+                message,
+                author=ChatPerson.of(author).name,
+                silent=await PresenceService(self.db).in_focus(organization_id, user_id),
+            ),
+            timeout=_SEND_SECONDS,
+        )
+        return True
+
+    async def _message(
+        self, organization_id: UUID, message_id: UUID
+    ) -> tuple[Conversation, Message] | None:
+        """A person's message still standing in a room still open, with its room."""
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None or message.room_removed or message.author_user_id is None:
-            return 0
+            return None
         room = await room_repo.get(
             self.db, organization_id=organization_id, room_id=message.conversation_id
         )
-        author = await user_repo.get_by_id(self.db, message.author_user_id)
-        if room is None or room.is_archived or author is None:
-            return 0
-        waiting = await conversation_member_repo.untold(self.db, message)
-        told = await self.push.subscribed(waiting) if waiting else set()
-        presence = PresenceService(self.db)
-        for user_id in told:
-            await self.push.send(
-                user_id,
-                _worded(
-                    room,
-                    message,
-                    author=ChatPerson.of(author).name,
-                    silent=await presence.in_focus(organization_id, user_id),
-                ),
-                timeout=_SEND_SECONDS,
-            )
-        return len(told)
+        return None if room is None or room.is_archived else (room, message)
 
 
 def _worded(room: Conversation, message: Message, *, author: str, silent: bool) -> PushMessage:

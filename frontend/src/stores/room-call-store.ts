@@ -29,7 +29,11 @@ interface RoomCallStore {
   /** Counts the room's news heard in the call, for whoever shows its notes. */
   news: number;
   join: (room: { id: string; name: string }, url: string, token: string | null) => Promise<void>;
-  leave: () => void;
+  /**
+   * Stop talking and listening at once. The others see the reader go once `after`
+   * is done: the call's last notes, which nobody can write to a call that has ended.
+   */
+  leave: (after?: Promise<unknown>) => void;
   toggleMute: () => void;
   dock: (roomId: string | null) => void;
 }
@@ -41,6 +45,9 @@ interface Wire {
 }
 
 type Signal = { description: RTCSessionDescriptionInit } | { candidate: RTCIceCandidateInit };
+
+/** How long the notes being saved as the reader leaves may keep them in the call. */
+const LAST_NOTES_MS = 5000;
 
 const NOBODY = { room: null, joined: false, muted: false, peers: [], mine: null };
 
@@ -59,13 +66,15 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
   // Raised by every join and leave, so whatever an earlier one was waiting for is dropped.
   let generation = 0;
 
-  const say = (type: string, fields: object) => socket?.send(JSON.stringify({ type, ...fields }));
+  const say = (type: string, fields: object) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type, ...fields }));
+  };
   const patch = (peer: string, change: Partial<CallPeer>) =>
     set((state) => ({
       peers: state.peers.map((one) => (one.peer === peer ? { ...one, ...change } : one)),
     }));
 
-  function hangUp(problem: CallProblem | null) {
+  function hangUp(problem: CallProblem | null, after?: Promise<unknown>) {
     generation += 1;
     for (const { pc } of wires.values()) pc.close();
     wires.clear();
@@ -74,9 +83,19 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
     const closing = socket;
     socket = null;
     if (closing) {
+      closing.onopen = null;
       closing.onclose = null;
       closing.onmessage = null;
-      closing.close();
+      const close = () => {
+        if (closing.readyState === WebSocket.OPEN)
+          closing.send(JSON.stringify({ type: "call_leave" }));
+        closing.close();
+      };
+      if (after === undefined) close();
+      else {
+        const waited = new Promise((done) => setTimeout(done, LAST_NOTES_MS));
+        void Promise.race([after.catch(() => undefined), waited]).then(close);
+      }
     }
     set({ ...NOBODY, problem });
   }
@@ -175,6 +194,10 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
         return;
       }
       microphone = heard;
+      // Muted while the browser still asked for the microphone is muted now.
+      heard.getAudioTracks().forEach((track) => {
+        track.enabled = !get().muted;
+      });
       set({ mine: heard });
       const opened = new WebSocket(url, token ? [`access_token.${token}`, "chat"] : undefined);
       socket = opened;
@@ -191,10 +214,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
       };
     },
     dock: (docked) => set({ docked }),
-    leave: () => {
-      say("call_leave", {});
-      hangUp(null);
-    },
+    leave: (after) => hangUp(null, after),
     toggleMute: () => {
       const muted = !get().muted;
       microphone?.getAudioTracks().forEach((track) => {

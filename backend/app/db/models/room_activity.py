@@ -163,6 +163,10 @@ class RoomCall(Base):
     """Everybody who joined, in order: who the note afterwards says took part."""
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     """What the people in the call agreed, written by any of them while it goes on."""
+    notes_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    """Who wrote them last, and so whose the decision they become is."""
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=sql("clock_timestamp()"), nullable=False
     )

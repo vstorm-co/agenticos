@@ -3007,9 +3007,13 @@ class AgentSession:
         if self._call is not None and self._call != conversation_id:
             await self._leave_call()
         room_id = UUID(conversation_id)
-        # In the room first, so nobody's reply is announced before this listens.
-        await self._enter_room(conversation_id)
         try:
+            # Before being counted as here: entering shows who else is.
+            async with get_db_context() as db:
+                await RoomService(db).entered(await self._chat_context(db), room_id)
+            # In the room before the call, so nobody's reply is announced before
+            # this listens.
+            await self._enter_room(conversation_id)
             async with get_db_context() as db:
                 ctx = await self._chat_context(db)
                 peers = await RoomCallService(db).join(ctx, room_id, self._socket)

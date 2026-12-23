@@ -13,4 +13,8 @@ async def send_room_post(payload: SendRoomPost) -> None:
 
 async def tell_room(payload: TellRoom) -> None:
     async with get_worker_db_context() as db:
-        await RoomPushService(db).tell(payload.organization_id, payload.message_id)
+        push = RoomPushService(db)
+        if payload.user_id is None:
+            await push.tell(payload.organization_id, payload.message_id)
+        else:
+            await push.tell_one(payload.organization_id, payload.message_id, payload.user_id)

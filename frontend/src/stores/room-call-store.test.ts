@@ -29,6 +29,8 @@ class FakePeer {
 
 class FakeSocket {
   static last: FakeSocket;
+  static OPEN = 1;
+  readyState = 1;
   onopen: (() => void) | null = null;
   onclose: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
@@ -164,6 +166,58 @@ describe("a call in a room (#3902)", () => {
     expect(socket.close).toHaveBeenCalled();
     expect(track.stop).toHaveBeenCalled();
     expect(store()).toMatchObject({ room: null, problem: null });
+  });
+
+  it("leaves at once while its socket is still connecting", async () => {
+    await store().join(ROOM, "ws://api/ws", "t");
+    const socket = FakeSocket.last;
+    socket.readyState = 0;
+    store().leave();
+    expect(socket.sent).toEqual([]);
+    expect([socket.onopen, socket.close.mock.calls.length]).toEqual([null, 1]);
+    expect(track.stop).toHaveBeenCalled();
+    expect(store().room).toBeNull();
+  });
+
+  it("stops listening at once, and is gone for the others once its notes are kept", async () => {
+    await join();
+    const socket = FakeSocket.last;
+    let kept!: () => void;
+    store().leave(new Promise<void>((done) => (kept = done)));
+    expect(track.stop).toHaveBeenCalled();
+    expect(store().room).toBeNull();
+    expect(socket.close).not.toHaveBeenCalled();
+    // A call joined meanwhile is another one, and stays.
+    await join();
+    kept();
+    await vi.waitFor(() => expect(socket.close).toHaveBeenCalled());
+    expect(socket.sent.at(-1)).toEqual({ type: "call_leave" });
+    expect(FakeSocket.last.close).not.toHaveBeenCalled();
+    expect(store().room).toEqual(ROOM);
+  });
+
+  it("does not wait for notes that never arrive, nor mind ones refused", async () => {
+    await join();
+    const refused = FakeSocket.last;
+    store().leave(Promise.reject(new Error("offline")));
+    await vi.waitFor(() => expect(refused.close).toHaveBeenCalled());
+    await join();
+    const stuck = FakeSocket.last;
+    vi.useFakeTimers();
+    store().leave(new Promise(() => undefined));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(stuck.close).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it("starts muted when muted before the microphone was granted", async () => {
+    let grant!: (value: unknown) => void;
+    getUserMedia.mockReturnValueOnce(new Promise((resolve) => (grant = resolve)));
+    const joining = store().join(ROOM, "ws://api/ws", "t");
+    store().toggleMute();
+    grant(stream);
+    await joining;
+    expect([store().muted, track.enabled]).toEqual([true, false]);
   });
 
   it("says why it ended when the reader did not end it", async () => {

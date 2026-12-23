@@ -36,10 +36,16 @@ from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
 from app.db.vector_tables import VectorScope
-from app.repositories import project_repo, retention_repo
+from app.repositories import (
+    conversation_member_repo,
+    project_repo,
+    retention_repo,
+    room_repo,
+)
 from app.schemas.retention import RetentionUpdate
 from app.services.file_storage import LocalFileStorage
 from app.services.retention import RetentionService
+from app.services.room import RoomService
 from app.services.spend import organization_spend_since
 from app.worker.tasks.teardown_tasks import cleanup_external_state
 
@@ -713,3 +719,26 @@ async def test_every_swept_conversations_media_prefix_goes_however_the_cleanup_i
         assert not await storage.exists(path)
     assert await storage.exists(offloaded(fresh))
     assert await storage.exists(offloaded(elsewhere))
+
+
+async def test_the_room_everybody_is_in_expires_empty_not_missing(db: AsyncSession) -> None:
+    organization, user = await _tenant(db)
+    db.add(OrganizationMember(organization_id=organization.id, user_id=user.id, role="owner"))
+    organization.retention_days = {"conversations": 30}
+    await db.flush()
+    await RoomService(db).join_global(organization.id)
+    before = await room_repo.global_room(db, organization.id)
+    assert before is not None
+    db.add(Message(conversation_id=before.id, ordinal=1, role="user", content="old news"))
+    await db.flush()
+    before.updated_at = NOW - timedelta(days=120)
+    await db.commit()
+
+    await RetentionService(db).sweep(now=NOW)
+    await db.commit()
+
+    after = await room_repo.global_room(db, organization.id)
+    assert after is not None and after.id != before.id
+    assert await _count(db, Message) == 0
+    member = await conversation_member_repo.get(db, conversation_id=after.id, user_id=user.id)
+    assert member is not None

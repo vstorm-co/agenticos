@@ -14,7 +14,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, ModelResponse, ToolCallPart
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
@@ -23,6 +23,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import conversation_repo
@@ -32,6 +33,7 @@ from app.schemas.room import RoomCreate
 from app.services import approvals as approvals_module
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
+from app.services.parked_runs import ParkedRunService
 from app.services.room import RoomService
 from app.services.run_export import RunExportService
 from app.services.transcript import TranscriptService
@@ -519,3 +521,26 @@ class TestTheAnswerAfterADecision:
         continued = await conversation_repo.get_message_by_id(db, written)
         assert continued is not None
         assert continued.reply_to_message_id is None
+
+
+async def test_whoever_left_the_room_neither_continues_nor_reads_its_parked_run(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db)
+    ada = await org.person(db, "Ada", OrgRoleName.ADMIN)
+    await org.person(db, "Grace", OrgRoleName.ADMIN)
+    room_id = await _room_with(db, org, "Grace", "Ada")
+    run = await _parked_in(
+        db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+    )
+    run.was_in_room = True
+    await db.execute(delete(ConversationMember).where(ConversationMember.user_id == ada.user_id))
+    await db.flush()
+
+    with pytest.raises(NotFoundError):
+        await ParkedRunService(
+            db, runner=AgentRunnerService(db), approvals=ApprovalService(db)
+        ).resume(ada, run.id)
+    run.status = RunStatus.AWAITING_ANSWER.value
+    await db.flush()
+    assert await AgentRunnerService(db).parked_questions(ada, run) == []

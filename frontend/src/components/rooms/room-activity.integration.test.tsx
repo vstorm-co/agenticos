@@ -149,6 +149,21 @@ describe("what a room keeps (#3902)", () => {
     ).toBeVisible();
   });
 
+  it("stays beside the message it led to, and leaves the way when it covers it", async () => {
+    now = activity({ pins: [mark()] });
+    await beside();
+    const panel = await tab("Pinned");
+    const link = await within(panel).findByRole("link", { name: /The plan/ });
+    const frame = panel.closest<HTMLElement>("[id*='-panel-']")!;
+    const button = screen.getByRole("button", { name: /^Tasks, decisions and files/ });
+    frame.style.position = "relative";
+    await userEvent.click(link);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    frame.style.position = "absolute";
+    await userEvent.click(link);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("is a quiet line under a phone's room name, and nothing where the room is empty", async () => {
     now = activity({ tasks: [task()] });
     render(<Beside of={room()} />, { wrapper });

@@ -68,11 +68,10 @@ class RoomActivityService:
         from app.services.room_schedule import RoomScheduleService
 
         await self.rooms.entered(ctx, room_id)
-        marks = await self._marks(ctx, room_id)
         calls = RoomCallService(self.db)
         return RoomActivity(
-            pins=[mark for mark in marks if mark.kind == "pin"],
-            decisions=[mark for mark in marks if mark.kind == "decision"],
+            pins=await self._marks(ctx, room_id, kind="pin"),
+            decisions=await self._marks(ctx, room_id, kind="decision"),
             polls=await self._polls(ctx, room_id),
             tasks=await self._tasks(ctx, room_id),
             scheduled=await RoomScheduleService(self.db).waiting(ctx, room_id),
@@ -105,7 +104,12 @@ class RoomActivityService:
         await self.rooms.entered(ctx, room_id, writing=True)
         message = await self._message(ctx, room_id, message_id)
         said = (data.text or "").strip()
-        if await room_activity_repo.mark_count(self.db, room_id=room_id, kind=kind) >= MARKS_MAX:
+        kept = await room_activity_repo.is_marked(self.db, message_id=message.id, kind=kind)
+        if (
+            not kept
+            and await room_activity_repo.mark_count(self.db, room_id=room_id, kind=kind)
+            >= MARKS_MAX
+        ):
             raise BadRequestError(message="This room keeps too many of these. Remove some first.")
         await room_activity_repo.set_mark(
             self.db,
@@ -243,11 +247,7 @@ class RoomActivityService:
             message_count=news.message_count,
             people=[ChatPerson.of(people[one]) for one in news.author_ids if one in people],
             agent_ids=news.agent_ids,
-            decisions=[
-                mark
-                for mark in await self._marks(ctx, room_id, since=since)
-                if mark.kind == "decision"
-            ],
+            decisions=await self._marks(ctx, room_id, kind="decision", since=since),
             for_you=await self._hits(naming),
             files=await self._hits(attached),
             polls=[
@@ -296,10 +296,10 @@ class RoomActivityService:
         return member is not None and member.role == OWNER
 
     async def _marks(
-        self, ctx: AuthContext, room_id: UUID, *, since: datetime | None = None
+        self, ctx: AuthContext, room_id: UUID, *, kind: RoomMarkKind, since: datetime | None = None
     ) -> list[RoomMarkRead]:
         rows = await room_activity_repo.marks(
-            self.db, room_id=room_id, reader_id=ctx.subject_id, since=since
+            self.db, room_id=room_id, reader_id=ctx.subject_id, kind=kind, since=since
         )
         people = await self._people([mark.marked_by for mark, _ in rows], (m for _, m in rows))
         return [_mark_read(mark, message, people) for mark, message in rows]
