@@ -59,8 +59,10 @@ function serve(detail: unknown = DETAIL, conversations: unknown[] = []) {
   });
 }
 
-function mount(user: AdminUser = USER) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function mount(
+  user: AdminUser = USER,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
@@ -213,8 +215,12 @@ describe("account actions", () => {
       );
       vi.mocked(apiClient.put)
         .mockRejectedValueOnce(new Error("Confirmation refused"))
-        .mockResolvedValueOnce(undefined);
-      mount({ ...USER, is_app_admin: admin });
+        .mockImplementationOnce(async () =>
+          serve({ ...DETAIL, active_sessions: 0, newest_session_at: null }),
+        );
+      const client = new QueryClient({ defaultOptions: { queries: { staleTime: 5 * 60 * 1000 } } });
+      const drawer = mount({ ...USER, is_app_admin: admin }, client);
+      expect(await screen.findByText(/2 sessions open/)).toBeVisible();
       await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
       const name = admin ? "Revoke deployment admin access" : "Grant deployment admin access";
       await userEvent.click(await screen.findByRole("button", { name }));
@@ -235,6 +241,9 @@ describe("account actions", () => {
           expect(await dialog.findByRole("alert")).toHaveTextContent("Confirmation refused");
           expect(dialog.getByLabelText("Current password")).toHaveValue("");
           expect(accessChanged).not.toHaveBeenCalled();
+          expect(
+            vi.mocked(apiClient.get).mock.calls.filter(([url]) => url.endsWith("/detail")),
+          ).toHaveLength(1);
         }
       }
       expect(apiClient.put).toHaveBeenLastCalledWith("/admin/users/u-1/deployment-admin", {
@@ -245,6 +254,10 @@ describe("account actions", () => {
       expect(accessChanged).toHaveBeenCalledOnce();
       expect(openChange).toHaveBeenCalledWith(false);
       expect(update).not.toHaveBeenCalled();
+
+      drawer.unmount();
+      mount({ ...USER, is_app_admin: !admin }, client);
+      expect(await screen.findByText("No sessions open")).toBeVisible();
     },
   );
 

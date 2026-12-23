@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ import { useMfaSettings } from "@/hooks/use-mfa-settings";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
+import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth-store";
 import type { AdminUser } from "@/types";
 
@@ -39,6 +41,7 @@ export function DeploymentAdminAccess({
   const t = useTranslations("admin");
   const mfa = useTranslations("auth.mfa");
   const errors = useTranslations("errors");
+  const queryClient = useQueryClient();
   const actor = useAuthStore((state) => state.user);
   const { passwordSignInEnabled } = useBranding();
   const canConfirm = !!actor?.is_app_admin && !actor.impersonation && passwordSignInEnabled;
@@ -76,6 +79,7 @@ export function DeploymentAdminAccess({
         password: data.get("password"),
         code: data.get("code"),
       });
+      void queryClient.resetQueries({ queryKey: qk.admin.userDetail(subject.id), exact: true });
       toast.success(t("userUpdated"));
       onChanged();
     } catch (cause) {
