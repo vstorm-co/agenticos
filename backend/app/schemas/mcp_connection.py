@@ -4,7 +4,14 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import ConfigDict, Field, SecretStr, StringConstraints, field_validator, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
@@ -49,7 +56,8 @@ class McpPersonalField(BaseSchema):
     sensitive: bool = True
     required: bool = True
     header: Annotated[
-        str, StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN)
+        str,
+        StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN),
     ]
 
     @field_validator("header")

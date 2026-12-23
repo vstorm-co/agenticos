@@ -17,6 +17,7 @@ The page and the calls it makes back go through `app.services.mcp_app`.
 
 import dataclasses
 import json
+import re
 from collections.abc import AsyncIterator, Mapping
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final, TypedDict
@@ -39,6 +40,7 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
 )
+from app.schemas.mcp_connection import PERSONAL_HEADER_PATTERN
 
 if TYPE_CHECKING:
     from app.agents.mcp import McpSourceIdentity
@@ -219,12 +221,7 @@ async def _bound_app_response(response: httpx2.Response) -> None:
 
 
 def personal_headers(headers: Mapping[str, str] | None) -> bool:
-    return any(
-        key.lower().startswith(
-            ("x-service-", "x-tenant-", "x-account-", "x-api-", "x-client-", "x-user-")
-        )
-        for key in headers or ()
-    )
+    return any(re.fullmatch(PERSONAL_HEADER_PATTERN, key) for key in headers or ())
 
 
 def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:

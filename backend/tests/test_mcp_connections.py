@@ -6,10 +6,10 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -24,8 +24,8 @@ import httpx2
 # MCP client after it opened two strings as streams (`test_platform_mcp`).
 import pydantic_ai.mcp  # noqa: F401
 import pytest
-from mcp.shared.auth import OAuthMetadata, OAuthToken
 from fastmcp.client.transports import StreamableHttpTransport
+from mcp.shared.auth import OAuthMetadata, OAuthToken
 from pydantic import AnyUrl, SecretStr, TypeAdapter, ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
@@ -3670,8 +3670,13 @@ class TestMcpConnectionService:
         return entry
 
     @pytest.mark.security
-    def test_only_unique_application_headers_on_fixed_servers(self, field_server: CatalogEntry) -> None:
-        assert McpPersonalField(name="KEY", label="Key", header="x-SeRvIcE-Key").header == "x-SeRvIcE-Key"
+    def test_only_unique_application_headers_on_fixed_servers(
+        self, field_server: CatalogEntry
+    ) -> None:
+        assert (
+            McpPersonalField(name="KEY", label="Key", header="x-SeRvIcE-Key").header
+            == "x-SeRvIcE-Key"
+        )
         for header in (
             "Authorization",
             "Host",
@@ -3886,7 +3891,9 @@ class TestMcpConnectionService:
         clients: list[httpx2.AsyncClient] = []
 
         @contextlib.asynccontextmanager
-        async def fake_stream(_url: str, *, http_client: httpx2.AsyncClient) -> AsyncIterator[tuple[str, str]]:
+        async def fake_stream(
+            _url: str, *, http_client: httpx2.AsyncClient
+        ) -> AsyncIterator[tuple[str, str]]:
             clients.append(http_client)
             yield "read", "write"
 
@@ -5771,11 +5778,12 @@ class TestOrganizationConnections:
 
     @pytest.mark.anyio
     async def test_a_personal_connection_keeps_the_catalog_key_it_was_created_with(
-        self, service, ctx, repo, mirror
+        self, service, ctx, repo, mirror, monkeypatch
     ):
         """Without it the substitution join matches nothing, so
         `use_personal_when_available` was a switch that could never fire: every
         personal row carried `catalog_key = NULL`."""
+        _allow_any_url(monkeypatch)
         await service.create(
             user_id=ctx.user_id,
             data=McpConnectionCreate(
@@ -5786,9 +5794,12 @@ class TestOrganizationConnections:
         assert repo.create.call_args.kwargs["catalog_key"] == "notion"
 
     @pytest.mark.anyio
-    async def test_a_second_account_on_a_service_needs_a_label(self, service, ctx, repo, mirror):
+    async def test_a_second_account_on_a_service_needs_a_label(
+        self, service, ctx, repo, mirror, monkeypatch
+    ):
         """Two Outlook accounts read as "Outlook" twice in every picker and approval
         without one."""
+        _allow_any_url(monkeypatch)
         repo.list_user_scoped_by_catalog_key = AsyncMock(
             return_value=[_connection(name="notion", catalog_key="notion")]
         )
@@ -5806,8 +5817,9 @@ class TestOrganizationConnections:
 
     @pytest.mark.anyio
     async def test_a_labelled_second_account_or_a_first_one_is_stored(
-        self, service, ctx, repo, mirror
+        self, service, ctx, repo, mirror, monkeypatch
     ):
+        _allow_any_url(monkeypatch)
         await service.create(
             user_id=ctx.user_id,
             data=McpConnectionCreate(
@@ -5847,7 +5859,10 @@ class TestOrganizationConnections:
         repo.get_org_scoped_by_catalog_key.assert_not_awaited()
 
     @pytest.mark.anyio
-    async def test_a_second_organization_account_needs_a_label(self, service, ctx, repo, mirror):
+    async def test_a_second_organization_account_needs_a_label(
+        self, service, ctx, repo, mirror, monkeypatch
+    ):
+        _allow_any_url(monkeypatch)
         repo.get_org_scoped_by_catalog_key = AsyncMock(
             return_value=_connection(name="github", catalog_key="github", scope="org")
         )
@@ -5877,13 +5892,14 @@ class TestOrganizationConnections:
 
     @pytest.mark.anyio
     async def test_a_mirrored_registry_key_is_accepted_for_an_organization(
-        self, service, ctx, repo, audit, mirror
+        self, service, ctx, repo, audit, mirror, monkeypatch
     ):
         """The listing serves 5,703 mirrored servers beside the 99 curated ones
         and hands back the registry row's own id as the key. Validating against
         the curated catalog alone refused every one of them, so the mirror was
         searchable, connectable personally, and unusable for the organization
         connections agents actually bind to."""
+        _allow_any_url(monkeypatch)
         mirror.get = AsyncMock(return_value=object())
 
         await service.create_for_org(
