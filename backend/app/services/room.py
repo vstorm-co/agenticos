@@ -231,6 +231,22 @@ class RoomService:
         if user_id is not None and user_id in added:
             await self._note(room, [user_id], "joined")
 
+    async def hand_over_global(
+        self, organization_id: UUID, *, from_user_id: UUID, to_user_id: UUID
+    ) -> None:
+        """Give the organization's own room to its new owner, with the organization."""
+        room = await room_repo.global_room(self.db, organization_id)
+        if room is None:
+            return
+        await room_repo.lock(self.db, room.id, organization_id=organization_id)
+        for user_id, role in ((from_user_id, MEMBER), (to_user_id, OWNER)):
+            member = await conversation_member_repo.current(
+                self.db, conversation_id=room.id, user_id=user_id
+            )
+            if member is not None:
+                await conversation_member_repo.set_role(self.db, member, role=role)
+        self._announce(room)
+
     async def _note(
         self, room: Conversation, user_ids: Collection[UUID], event: Literal["joined", "left"]
     ) -> None:

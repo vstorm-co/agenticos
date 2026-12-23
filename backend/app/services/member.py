@@ -498,6 +498,9 @@ class MemberService:
         await member_repo.update_role(
             self.db, new_owner, role=OrgRole.OWNER.value, source=MembershipSource.MANUAL
         )
+        await RoomService(self.db).hand_over_global(
+            organization_id, from_user_id=ctx.subject_id, to_user_id=new_owner_user_id
+        )
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,

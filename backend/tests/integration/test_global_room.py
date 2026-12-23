@@ -3,17 +3,18 @@
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
+from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import OrganizationMember
 from app.repositories import conversation_repo, member_repo, room_repo
 from app.schemas.organization import OrganizationCreate
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
-from app.services.member import end_membership
+from app.services.member import MemberService, end_membership
 from app.services.organization import OrganizationService
 from app.services.room import RoomService
 from tests.integration.test_rooms import _members, _org, _user
@@ -170,3 +171,33 @@ async def test_what_a_room_says_is_nobodys_news_no_agents_history_and_no_thread(
         await service.post_message(
             ada, room.id, RoomMessagePost(content="Welcome", reply_to_message_id=said)
         )
+
+
+async def test_the_room_is_handed_over_with_the_organization(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    organization, ada, grace = org.organization.id, org.id("ada"), org.id("grace")
+    owner = await member_repo.get(db, organization_id=organization, user_id=ada)
+    assert owner is not None
+    owner.role = "owner"
+    await db.flush()
+    service, members = RoomService(db), MemberService(db)
+
+    async def transfer(giver: uuid.UUID, taker: uuid.UUID) -> None:
+        ctx = AuthContext(user_id=giver, organization_id=organization, role="owner")
+        await members.transfer_ownership(organization, taker, ctx=ctx)
+
+    # An organization without its room yet has nothing to hand over there.
+    await transfer(ada, grace)
+    assert await room_repo.global_room(db, organization) is None
+    await transfer(grace, ada)
+
+    await service.join_global(organization)
+    room = await _global(db, organization)
+    assert await _members(db, room.id) == {ada: "owner", grace: "member"}
+    await transfer(ada, grace)
+    assert await _members(db, room.id) == {ada: "member", grace: "owner"}
+
+    # Whoever is not in the room is not put in it by this.
+    await db.execute(delete(ConversationMember).where(ConversationMember.user_id == ada))
+    await transfer(grace, ada)
+    assert await _members(db, room.id) == {grace: "member"}
