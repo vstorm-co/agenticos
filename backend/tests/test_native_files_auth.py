@@ -888,6 +888,7 @@ async def test_source_account_renewals_use_fresh_short_database_sessions(monkeyp
             "organization_id": organization,
             "connection_id": first.connection_id,
             "provider": "google",
+            "person_id": None,
         }
         for call in grant.await_args_list
     )

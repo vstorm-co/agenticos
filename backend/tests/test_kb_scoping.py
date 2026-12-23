@@ -2173,11 +2173,19 @@ class TestCollectionCounts:
         """
         empty = _readable_kb("empty_000000")
         filled = _readable_kb("filled_111111")
+        query = MagicMock()
+        listed = MagicMock()
+        listed.scalars.return_value.all.return_value = [empty, filled]
+        mock_db.execute = AsyncMock(return_value=listed)
 
         with (
             patch(
-                "app.repositories.knowledge_base_repo.get_accessible",
-                new=AsyncMock(return_value=[empty, filled]),
+                "app.repositories.knowledge_base_repo.accessible_select",
+                return_value=query,
+            ),
+            patch(
+                "app.services.knowledge_base.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=query),
             ),
             patch(
                 "app.repositories.rag_document_repo.counts_by_scope",
@@ -2261,8 +2269,14 @@ async def test_detail_keeps_the_listing_counts_and_usage(
     kb.owner_user_id = ctx.user_id
     kb.organization_id = ctx.organization_id
     agents = [AgentUsage(id=uuid.uuid4(), name="Research", slug="research")]
+    query = MagicMock()
+    listed = MagicMock()
+    listed.scalars.return_value.all.return_value = [kb]
+    mock_db_session.execute = AsyncMock(return_value=listed)
+    monkeypatch.setattr("app.repositories.knowledge_base_repo.accessible_select", lambda **_: query)
     monkeypatch.setattr(
-        "app.repositories.knowledge_base_repo.get_accessible", AsyncMock(return_value=[kb])
+        "app.services.knowledge_base.AuthorizationService.filter_query",
+        AsyncMock(return_value=query),
     )
     monkeypatch.setattr(
         "app.repositories.rag_document_repo.counts_by_scope",

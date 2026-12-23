@@ -16,7 +16,6 @@ from app.core.exceptions import AlreadyExistsError, NotFoundError
 from app.core.permissions import OrgRoleName
 from app.db.models.resource_grant import Visibility
 from app.schemas.context import ContextFileUpdate
-from app.services.authz import SeeAll
 from app.services.authz.types import Credential, Execution, Principal
 from app.services.context import ContextService, _summary
 
@@ -229,7 +228,10 @@ class TestListing:
         service = _service()
         granted = uuid.uuid4()
         with (
-            patch(f"{CONTEXT_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
+            patch(
+                f"{CONTEXT_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
             patch(
                 f"{CONTEXT_PATH}.resource_grant_repo.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),

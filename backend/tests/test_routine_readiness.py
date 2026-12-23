@@ -276,10 +276,17 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     service = AgentTriggerService(MagicMock())
     first, second = (_row(), _row(runs_as_creator=True, trigger_type="event"))
     other = _row(created_by_user_id=uuid.uuid4())
-    shared = uuid.uuid4()
-    repo = MagicMock(list_visible_by_ids=AsyncMock(return_value=[first, second, other]))
+    query = MagicMock()
+    repo = MagicMock(
+        visible_by_ids_select=MagicMock(return_value=query),
+        fetch_select=AsyncMock(return_value=[first, second, other]),
+    )
     monkeypatch.setattr(agent_trigger, "agent_trigger_repo", repo)
-    monkeypatch.setattr(agent_trigger, "shareable_list_reach", AsyncMock(return_value=[shared]))
+    monkeypatch.setattr(
+        agent_trigger.AuthorizationService,
+        "filter_query",
+        AsyncMock(return_value=query),
+    )
     monkeypatch.setattr(agent_trigger.TriggerRead, "model_validate", lambda row: MagicMock())
 
     async def spent(reads: list[tuple[MagicMock, MagicMock]]) -> None:
@@ -306,11 +313,9 @@ async def test_the_service_evaluates_each_visible_routine_as_its_creator(
     result = await service.readiness(caller, asked)
     assert [item.trigger_id for item in result] == [first.id, second.id, other.id]
     assert [len(item.blockers) for item in result] == [0, 1, 0]
-    assert repo.list_visible_by_ids.await_args.kwargs == {
+    assert repo.visible_by_ids_select.call_args.kwargs == {
         "organization_id": _ORG,
         "user_id": caller.user_id,
-        "see_all": False,
-        "shared_ids": [shared],
         "trigger_ids": asked,
     }
     assert creator.await_count == 2
@@ -335,11 +340,17 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
     from app.services import agent_trigger
 
     service = AgentTriggerService(MagicMock())
-    repo = MagicMock(list_visible_by_ids=AsyncMock(return_value=[]))
+    query = MagicMock()
+    repo = MagicMock(
+        visible_by_ids_select=MagicMock(return_value=query),
+        fetch_select=AsyncMock(return_value=[]),
+    )
     monkeypatch.setattr(agent_trigger, "agent_trigger_repo", repo)
-    from app.services.authz.list_reach import SeeAll
-
-    monkeypatch.setattr(agent_trigger, "shareable_list_reach", AsyncMock(return_value=SeeAll))
+    monkeypatch.setattr(
+        agent_trigger.AuthorizationService,
+        "filter_query",
+        AsyncMock(return_value=query),
+    )
     monkeypatch.setattr(service, "_mark_spend", AsyncMock())
     caller = Principal(
         user_id=uuid.uuid4(),
@@ -352,9 +363,9 @@ async def test_a_role_that_sees_every_agent_reads_without_a_grant_list(
         key_scopes=None,
         deployment_admin_granted=False,
     )
-    assert await service.readiness(caller, [uuid.uuid4()]) == []
-    assert repo.list_visible_by_ids.await_args.kwargs["see_all"] is True
-    assert repo.list_visible_by_ids.await_args.kwargs["shared_ids"] == []
+    asked = [uuid.uuid4()]
+    assert await service.readiness(caller, asked) == []
+    assert repo.visible_by_ids_select.call_args.kwargs["trigger_ids"] == asked
 
 
 @pytest.mark.parametrize("last", [None, "completed", "missing"])

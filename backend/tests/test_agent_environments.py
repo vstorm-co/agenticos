@@ -327,14 +327,12 @@ class TestPromoteAndRename:
         ctx = _ctx()
         if delegated == "run_credential":
             ctx = replace(ctx, api_key_id=uuid.uuid4(), key_internal=True)
+        else:
+            ctx = replace(ctx, impersonator_id=uuid.uuid4())
         agent = _agent()
-        with patch(
-            "app.services.agent_registry.current_impersonator",
-            return_value=uuid.uuid4() if delegated == "impersonation" else None,
-        ):
-            await AgentRegistryService(MagicMock()).withdraw_creator_consent(
-                ctx, agent, environment_ids={uuid.uuid4()}
-            )
+        await AgentRegistryService(MagicMock()).withdraw_creator_consent(
+            ctx, agent, environment_ids={uuid.uuid4()}
+        )
         assert _consent.await_args.kwargs["kept_for"] is None
 
     @pytest.mark.security
@@ -347,13 +345,15 @@ class TestPromoteAndRename:
         from app.services.agent_registry import AgentRegistryService
 
         ctx = replace(
-            _ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.PERSONAL_CONSENT})
+            _ctx(),
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.PERSONAL_CONSENT}),
+            credential=Credential.API_KEY,
         )
         agent = _agent()
-        with patch("app.services.agent_registry.current_impersonator", return_value=None):
-            await AgentRegistryService(MagicMock()).withdraw_creator_consent(
-                ctx, agent, environment_ids={uuid.uuid4()}
-            )
+        await AgentRegistryService(MagicMock()).withdraw_creator_consent(
+            ctx, agent, environment_ids={uuid.uuid4()}
+        )
         assert _consent.await_args.kwargs["kept_for"] == ctx.user_id
 
     async def test_a_promotion_withdraws_other_peoples_run_as_me(self, _consent: AsyncMock):
@@ -604,7 +604,7 @@ class TestObservabilityOverride:
 
 _MCP = "app.services.agent_environment.mcp_connection_repo.get_org_scoped_by_ids"
 _SECRETS = "app.services.agent_environment.organization_secret_repo.get"
-_ACCESS = "app.services.agent_environment.resolve_access"
+_ACCESS = "app.services.agent_environment._authorized"
 
 
 def _secret(*, name: str, kind: str = "api_key", purpose: str = "custom") -> MagicMock:

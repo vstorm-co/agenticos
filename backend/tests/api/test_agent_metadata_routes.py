@@ -155,7 +155,7 @@ async def test_a_viewer_with_an_edit_grant_reaches_the_route(viewer_client: Open
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.services.authz.shareable.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock(return_value=agent)),
@@ -317,7 +317,7 @@ async def test_edit_grant_can_discard_to_the_latest_version_without_publishing(
     with (
         patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)) as read,
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.services.authz.shareable.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(

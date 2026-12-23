@@ -39,8 +39,7 @@ from app.services.agent_trigger import (
     _next_fire_from,
     _update_action,
 )
-from app.services.authz import PrincipalService
-from app.services.authz.list_reach import SeeAll
+from app.services.authz import Action, PrincipalService
 from app.services.authz.types import Credential, Execution, Principal
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals import (
@@ -694,24 +693,29 @@ class TestReading:
 class TestOrgListing:
     async def test_the_org_listing_is_filtered_to_agents_the_caller_can_reach(self):
         service = _service()
-        reachable = uuid.uuid4()
         shared_agent = _agent(name="Nightly")
+        listing = object()
+        filtered = object()
         resolve = AsyncMock(return_value=SimpleNamespace(allowed=True))
         with (
             patch(
-                "app.services.agent_trigger.shareable_list_reach",
-                new=AsyncMock(return_value=[reachable]),
+                "app.services.agent_trigger.agent_trigger_repo.listing_select",
+                return_value=listing,
             ),
-            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.authz.engine.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=filtered),
+            ) as filter_query,
+            patch(
+                "app.services.agent_trigger.agent_trigger_repo.page_listing",
+                new=AsyncMock(return_value=([(_read(), shared_agent), (_read(), shared_agent)], 2)),
+            ) as page_listing,
             patch("app.services.authz.engine.AuthorizationService.authorize", new=resolve),
         ):
-            repo.list_for_organization = AsyncMock(
-                return_value=([(_read(), shared_agent), (_read(), shared_agent)], 2)
-            )
             items, total = await service.list_for_organization(_ctx())
-        assert repo.list_for_organization.call_args.kwargs["shared_ids"] == [reachable]
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is False
-        assert repo.list_for_organization.call_args.kwargs["user_id"] == _CALLER
+        assert filter_query.await_args.args[1] is Action.AGENTS_VIEW
+        assert filter_query.await_args.args[2] is listing
+        assert page_listing.await_args.args[1] is filtered
         assert total == 2
         assert items[0].agent_name == "Nightly"
         assert items[0].agent_has_avatar is True
@@ -720,37 +724,53 @@ class TestOrgListing:
         assert resolve.await_count == 2
 
     async def test_a_role_that_reaches_every_agent_asks_for_no_predicate(self):
-        """`visible_resource_ids` returning None means "sees all" - `see_all` True."""
+        """Scope.ALL still goes through `filter_query`; the engine ANDs tenant reach."""
         service = _service()
+        listing = object()
         with (
             patch(
-                "app.services.agent_trigger.shareable_list_reach",
-                new=AsyncMock(return_value=SeeAll),
+                "app.services.agent_trigger.agent_trigger_repo.listing_select",
+                return_value=listing,
             ),
-            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.authz.engine.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filter_query,
+            patch(
+                "app.services.agent_trigger.agent_trigger_repo.page_listing",
+                new=AsyncMock(return_value=([], 0)),
+            ) as page_listing,
         ):
-            repo.list_for_organization = AsyncMock(return_value=([], 0))
             await service.list_for_organization(_ctx())
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is True
-        assert repo.list_for_organization.call_args.kwargs["shared_ids"] == []
+        assert filter_query.await_args.args[1] is Action.AGENTS_VIEW
+        page_listing.assert_awaited_once()
+        assert page_listing.await_args.args[1] is listing
 
     async def test_a_caller_with_no_grants_still_reads_owned_and_org_visible(self):
-        """An empty grant set is not "nothing" - the repo predicate still shows the
-        caller's own and the org-visible agents, so the listing is not
-        short-circuited to empty (that under-included, disagreeing with the agent
-        page)."""
+        """An empty grant set is not "nothing" - `filter_query` still lists owned
+        and org-visible agents, so the listing is not short-circuited to empty."""
         service = _service()
+        listing = object()
+        filtered = object()
         with (
             patch(
-                "app.services.agent_trigger.shareable_list_reach", new=AsyncMock(return_value=[])
+                "app.services.agent_trigger.agent_trigger_repo.listing_select",
+                return_value=listing,
             ),
-            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch(
+                "app.services.authz.engine.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=filtered),
+            ) as filter_query,
+            patch(
+                "app.services.agent_trigger.agent_trigger_repo.page_listing",
+                new=AsyncMock(return_value=([], 0)),
+            ) as page_listing,
         ):
-            repo.list_for_organization = AsyncMock(return_value=([], 0))
-            await service.list_for_organization(_ctx())
-        repo.list_for_organization.assert_awaited_once()
-        assert repo.list_for_organization.call_args.kwargs["see_all"] is False
-        assert repo.list_for_organization.call_args.kwargs["shared_ids"] == []
+            await service.list_for_organization(_ctx(OrgRoleName.MEMBER))
+        filter_query.assert_awaited()
+        assert filter_query.await_args.args[1] is Action.AGENTS_VIEW
+        page_listing.assert_awaited_once()
+        assert page_listing.await_args.args[1] is filtered
 
 
 class TestChangingASchedule:
@@ -4415,9 +4435,10 @@ class TestRunningAsTheCreator:
             else _ctx()
         )
         acting_admin = uuid.uuid4() if through == "impersonation" else None
+        if acting_admin is not None:
+            ctx = replace(ctx, impersonator_id=acting_admin)
         with (
             patch("app.services.agent_trigger.agent_trigger_repo") as repo,
-            patch("app.services.agent_trigger.current_impersonator", return_value=acting_admin),
             pytest.raises(AuthorizationError),
         ):
             repo.create = AsyncMock()
@@ -5490,9 +5511,24 @@ async def test_a_completed_routine_does_not_post_after_source_chat_access_is_rev
             "app.services.agent_trigger.agent_trigger_repo.get_by_id",
             new=AsyncMock(return_value=trigger),
         ),
-        patch(
-            "app.services.agent_trigger.member_repo.get_active",
-            new=AsyncMock(return_value=MagicMock(role="member")),
+        patch.object(
+            PrincipalService,
+            "for_trigger_fire",
+            new=AsyncMock(
+                return_value=Principal(
+                    user_id=trigger.created_by_user_id,
+                    organization_id=trigger.organization_id,
+                    active_member_role="member",
+                    account_is_app_admin=False,
+                    execution=Execution.TRIGGER_FIRE,
+                    credential=Credential.NONE,
+                    impersonator_id=None,
+                    key_scopes=None,
+                    deployment_admin_granted=False,
+                    routine_id=trigger.id,
+                    subject_is_publisher_fallback=not trigger.runs_as_creator,
+                )
+            ),
         ),
         patch("app.services.agent_trigger.ConversationService") as access,
         patch(
@@ -5515,7 +5551,9 @@ async def test_a_completed_routine_does_not_post_after_source_chat_access_is_rev
     post.assert_not_awaited()
     options = access.return_value.get_conversation.call_args.kwargs
     assert options["ctx"].active_member_role == "member"
-    assert options["ctx"].subject_is_publisher_fallback is False
+    assert options["ctx"].user_id == trigger.created_by_user_id
+    assert options["ctx"].routine_id == trigger.id
+    assert options["ctx"].subject_is_publisher_fallback is (not trigger.runs_as_creator)
     assert options["for_write"] and options["turn"]
 
 

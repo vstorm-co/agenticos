@@ -52,6 +52,11 @@ def live(monkeypatch: pytest.MonkeyPatch) -> LiveFixture:
     service.hidden_fields.return_value = frozenset()
     monkeypatch.setattr(approvals, "get_db_context", sessions)
     monkeypatch.setattr(PrincipalService, "for_member", member)
+    monkeypatch.setattr(
+        approvals.agent_run_repo,
+        "get_run",
+        AsyncMock(return_value=MagicMock(user_id=uuid4())),
+    )
     monkeypatch.setattr(approvals, "ApprovalService", MagicMock(return_value=service))
     return (channel, member, service, events)
 

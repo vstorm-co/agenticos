@@ -118,6 +118,9 @@ async def test_public_card_does_not_serialize_configuration(
         AsyncMock(return_value={agent.current_version_id: ["Help me"]}),
     )
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     monkeypatch.setattr(
         agent_repo,
         "get_version",
@@ -160,6 +163,9 @@ async def test_unpublished_public_card_has_no_published_version(
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(agent_repo, "published_starters", AsyncMock(return_value={}))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     version = AsyncMock()
     monkeypatch.setattr(agent_repo, "get_version", version)
     card = await AgentRegistryService(MagicMock()).card(ctx, agent.id)
@@ -176,6 +182,9 @@ async def test_archived_public_card_is_hidden_from_chat_only_callers(
     agent.status = AgentStatus.ARCHIVED
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     with pytest.raises(NotFoundError):
         await AgentRegistryService(MagicMock()).card(ctx, agent.id)
 

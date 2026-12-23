@@ -28,22 +28,29 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
+from app.core.permissions import OrgRoleName
 from app.main import app
 from app.schemas.console_experience import ChatCostRead
+from app.services.authz import Principal
+from app.services.authz.types import Credential, Execution
 from app.services.chat_cost_visibility import ChatCostVisibilityService
 
 pytestmark = pytest.mark.anyio
 
 
-def _stub_context() -> MagicMock:
-    """A stand-in Principal for the override below.
-
-    A named callable rather than `MagicMock` itself: FastAPI reads a dependency
-    override's signature to resolve it, so the bare class is taken for a provider
-    with parameters to fill instead of being called for a value, and every read
-    then 500s.
-    """
-    return MagicMock()
+def _stub_context() -> Principal:
+    """A session Principal so `key_needs` admits the conversation routes."""
+    return Principal(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=True,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
 
 
 @asynccontextmanager

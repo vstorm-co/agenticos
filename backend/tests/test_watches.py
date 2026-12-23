@@ -369,15 +369,15 @@ class TestPersonalConsent:
 
     async def test_impersonation_cannot_set_up_or_rearm_a_watch(self) -> None:
         with (
-            patch(f"{SERVICE}.current_impersonator", return_value=uuid.uuid4()),
             patch(f"{SERVICE}.organization_repo.get_by_id", new=AsyncMock()) as lookup,
         ):
             service = WatchService(MagicMock())
+            impersonated = replace(_ctx(), impersonator_id=uuid.uuid4())
             with pytest.raises(AuthorizationError, match="own consent"):
-                await service.create(_ctx(), _create())
+                await service.create(impersonated, _create())
             with pytest.raises(AuthorizationError, match="own consent"):
                 await service.update(
-                    _ctx(), uuid.uuid4(), WatchUpdate(instructions="Read more mail")
+                    impersonated, uuid.uuid4(), WatchUpdate(instructions="Read more mail")
                 )
         lookup.assert_not_awaited()
 
@@ -552,10 +552,32 @@ class TestOneLook:
                     new=AsyncMock(return_value=MagicMock(role="member") if member else None),
                 ),
                 patch(
+                    "app.services.authz.principals.member_repo.get_active",
+                    new=AsyncMock(return_value=MagicMock(role="member") if member else None),
+                ),
+                patch(
                     f"{LOOK}.user_repo.get_by_id",
                     new=AsyncMock(
                         return_value=MagicMock(
-                            id=USER, is_active=True, locale="pl", time_zone="Europe/Warsaw"
+                            id=USER,
+                            is_active=True,
+                            is_app_admin=False,
+                            locale="pl",
+                            time_zone="Europe/Warsaw",
+                        )
+                        if user
+                        else None
+                    ),
+                ),
+                patch(
+                    "app.services.authz.principals.user_repo.get_by_id",
+                    new=AsyncMock(
+                        return_value=MagicMock(
+                            id=USER,
+                            is_active=True,
+                            is_app_admin=False,
+                            locale="pl",
+                            time_zone="Europe/Warsaw",
                         )
                         if user
                         else None

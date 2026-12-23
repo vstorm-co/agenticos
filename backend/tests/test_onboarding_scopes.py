@@ -61,7 +61,7 @@ async def test_current_membership_and_admin_flag_override_stale_context(start: S
     member.role = "member"
     person = await user_repo.get_by_id(service.db, member.user_id)
     person.is_active = True
-    stale = replace(ctx, is_app_admin=True)
+    stale = replace(ctx, account_is_app_admin=True)
     result = await service.state(stale)
     assert [scope.applicable for scope in result.scopes] == [False, False, True]
     for scope in ("deployment", "organization"):

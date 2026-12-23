@@ -158,6 +158,7 @@ class TestWhoMayConfirm:
         ctx = replace(
             _ctx(role),
             api_key_id=uuid.uuid4(),
+            credential=Credential.API_KEY,
             key_scopes=frozenset({Perm.ARTIFACTS_VIEW, Perm.ARTIFACTS_EDIT}),
         )
         artifact = _artifact(ctx.user_id)

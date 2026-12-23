@@ -279,7 +279,7 @@ async def test_static_api_key_is_never_a_deduplication_fingerprint(db, source, r
 async def test_private_source_is_not_visible_to_another_member(db, ctx, source, repos):
     source.owner_user_id = uuid4()
     with (
-        patch("app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)),
+        patch("app.repositories.resource_grant_repo.get_level", AsyncMock(return_value=None)),
         pytest.raises(NotFoundError),
     ):
         await EventSourceService(db).get(ctx, source.id)

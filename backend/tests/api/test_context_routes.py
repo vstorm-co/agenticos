@@ -103,8 +103,18 @@ def _url(suffix: str = "") -> str:
 class TestListing:
     async def test_the_listing_carries_mode_and_size_without_the_body(self, client: OpenClient):
         rows = [_row("glossary", mode="inject"), _row("runbook", mode="link")]
-        with patch(
-            f"{CONTEXT_PATH}.context_repo.list_visible", new=AsyncMock(return_value=(rows, 2))
+        query = MagicMock()
+        with (
+            patch(f"{CONTEXT_PATH}.context_repo.listing_select", return_value=query),
+            patch(
+                f"{CONTEXT_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=query),
+            ),
+            patch(
+                f"{CONTEXT_PATH}.context_repo.page_listing",
+                new=AsyncMock(return_value=(rows, 2)),
+            ),
+            patch(f"{CONTEXT_PATH}.resource_grant_repo.list_shared_ids", new=AsyncMock()),
         ):
             async with client() as http:
                 response = await http.get(_url())

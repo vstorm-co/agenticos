@@ -9,7 +9,7 @@ what it prints, since that output *is* the feature.
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -26,10 +26,18 @@ OWNER_ID = uuid4()
 def _session(monkeypatch):
     @asynccontextmanager
     async def session() -> AsyncGenerator[object]:
-        yield object()
+        yield MagicMock()
 
     monkeypatch.setattr(cmd, "get_db_context", session)
     monkeypatch.setattr(cmd.settings, "FRONTEND_URL", "https://agenticos.example/")
+
+
+def _user(user_id=OWNER_ID):
+    return SimpleNamespace(id=user_id, is_app_admin=False, is_active=True)
+
+
+def _member(role: str = "owner"):
+    return SimpleNamespace(role=role)
 
 
 def _org(monkeypatch, *, found: bool = True) -> None:
@@ -42,6 +50,9 @@ def _org(monkeypatch, *, found: bool = True) -> None:
 
 def _owner(monkeypatch, owner_id=OWNER_ID) -> None:
     monkeypatch.setattr(cmd.member_repo, "first_owner_id", AsyncMock(return_value=owner_id))
+    if owner_id is not None:
+        monkeypatch.setattr(cmd.user_repo, "get_by_id", AsyncMock(return_value=_user(owner_id)))
+        monkeypatch.setattr(cmd.member_repo, "get", AsyncMock(return_value=_member("owner")))
 
 
 def _invites(monkeypatch, outcomes: list[object]) -> None:
@@ -51,7 +62,7 @@ def _invites(monkeypatch, outcomes: list[object]) -> None:
     """
     calls = iter(outcomes)
 
-    async def invite(organization_id, email, role, requester_id):
+    async def invite(organization_id, email, role, ctx):
         outcome = next(calls)
         if isinstance(outcome, Exception):
             raise outcome
@@ -186,16 +197,12 @@ def test_acting_as_somebody_outside_the_organization(monkeypatch) -> None:
 def test_acting_as_a_named_member_invites_under_their_authority(monkeypatch) -> None:
     acting_id = uuid4()
     _org(monkeypatch)
-    monkeypatch.setattr(
-        cmd.user_repo, "get_by_email", AsyncMock(return_value=SimpleNamespace(id=acting_id))
-    )
-    monkeypatch.setattr(
-        cmd.member_repo, "get", AsyncMock(return_value=SimpleNamespace(role="admin"))
-    )
+    monkeypatch.setattr(cmd.user_repo, "get_by_email", AsyncMock(return_value=_user(acting_id)))
+    monkeypatch.setattr(cmd.member_repo, "get", AsyncMock(return_value=_member("admin")))
     seen: list[tuple[str, UUID]] = []
 
-    async def invite(organization_id, email, role, requester_id):
-        seen.append((role, requester_id))
+    async def invite(organization_id, email, role, ctx):
+        seen.append((role, ctx.user_id))
         return SimpleNamespace(email=email, token="tok"), True
 
     monkeypatch.setattr(cmd, "InvitationService", lambda db: SimpleNamespace(invite=invite))

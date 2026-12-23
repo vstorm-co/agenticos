@@ -1125,7 +1125,7 @@ class TestEditingAProfileInPlace:
         assert result is profile
         assert update.await_args.kwargs["update_data"] == {"secret_id": secret.id}
         assert update.await_args.kwargs["organization_id"] == ctx.organization_id
-        assert access.await_args.args[2] is secret
+        assert access.await_args.args[2].row is secret
         assert audit.await_args.kwargs["action"] == "model_profile.updated"
         assert audit.await_args.kwargs["target_id"] == str(profile.id)
         # The names of what changed, never the values: an endpoint can carry
@@ -1886,16 +1886,21 @@ class TestASignInIsItsOwnersAlone:
     async def test_a_stand_in_for_somebody_else_reaches_nobody_s(self, stand_in):
         """The publisher behind a public page, or a key's issuer, is the account a
         run is billed to - not the person asking, whose subscription it is not."""
-        ctx = Principal(
-            user_id=uuid.uuid4(),
-            organization_id=uuid.uuid4(),
-            active_member_role=OrgRoleName.OWNER,
-            account_is_app_admin=False,
-            execution=Execution.REQUEST,
-            credential=Credential.SESSION,
-            impersonator_id=None,
-            key_scopes=None,
-            deployment_admin_granted=False,
+        from dataclasses import replace
+
+        ctx = replace(
+            Principal(
+                user_id=uuid.uuid4(),
+                organization_id=uuid.uuid4(),
+                active_member_role=OrgRoleName.OWNER,
+                account_is_app_admin=False,
+                execution=Execution.REQUEST,
+                credential=Credential.SESSION,
+                impersonator_id=None,
+                key_scopes=None,
+                deployment_admin_granted=False,
+            ),
+            **stand_in,
         )
         with pytest.raises(AuthorizationError):
             await self._resolve(self._spec(self._sign_in()), sees=True, ctx=ctx)

@@ -35,7 +35,7 @@ def _ctx(
         active_member_role=role,
         account_is_app_admin=app_admin,
         execution=Execution.REQUEST,
-        credential=Credential.API_KEY,
+        credential=Credential.SESSION,
         impersonator_id=None,
         key_scopes=key_scopes,
         deployment_admin_granted=False,

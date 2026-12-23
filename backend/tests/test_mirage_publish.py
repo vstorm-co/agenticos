@@ -101,8 +101,12 @@ async def test_a_terminal_whose_every_reference_holds_publishes() -> None:
         ctx,
         _config(),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="gh"),
-            APP: SimpleNamespace(purpose="custom", kind=SecretKind.ENTRA_APP.value, name="entra"),
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="gh"
+            ),
+            APP: SimpleNamespace(
+                id=APP, purpose="custom", kind=SecretKind.ENTRA_APP.value, name="entra"
+            ),
         },
         account=SimpleNamespace(organization_id=ctx.organization_id),
         hosts=["build.acme.internal"],
@@ -116,7 +120,9 @@ async def test_what_the_publisher_cannot_lend_is_named_folder_by_folder() -> Non
         ctx,
         _config(),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.ENTRA_APP.value, name="wrong")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.ENTRA_APP.value, name="wrong"
+            )
         },
         account=SimpleNamespace(organization_id=uuid.uuid4()),
     )
@@ -145,7 +151,9 @@ async def test_a_secret_the_publisher_may_not_see_is_reported_as_missing() -> No
             }
         ),
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="gh")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="gh"
+            )
         },
         access=False,
     )
@@ -241,7 +249,9 @@ async def test_a_mount_may_only_lend_a_secret_to_its_intended_service(purpose, a
         _ctx(),
         config,
         secrets={
-            TOKEN: SimpleNamespace(purpose=purpose, kind=SecretKind.API_KEY.value, name="key"),
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose=purpose, kind=SecretKind.API_KEY.value, name="key"
+            ),
         },
     )
     assert (problems == []) is accepted
@@ -268,7 +278,9 @@ async def test_lancedb_cloud_endpoint_must_be_allowlisted_before_publishing(allo
         _ctx(),
         config,
         secrets={
-            TOKEN: SimpleNamespace(purpose="custom", kind=SecretKind.API_KEY.value, name="LanceDB")
+            TOKEN: SimpleNamespace(
+                id=TOKEN, purpose="custom", kind=SecretKind.API_KEY.value, name="LanceDB"
+            )
         },
         hosts=[endpoint] if allowed else [],
     )

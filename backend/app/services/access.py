@@ -11,7 +11,7 @@ Builder's org-wide view is not taken away by the absence of a grant.
 """
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +20,9 @@ from app.core.permissions import Perm, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.workflow_run import WorkflowRun
 from app.repositories import project as project_repo
-from app.services.authz.types import Principal
+
+if TYPE_CHECKING:
+    from app.services.authz.types import Principal
 
 
 def _principal_service():

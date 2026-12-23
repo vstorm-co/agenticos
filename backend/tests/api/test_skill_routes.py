@@ -83,7 +83,7 @@ def _row(
 def repo() -> MagicMock:
     """The two queries the listing makes, stubbed at the database edge."""
     stub = MagicMock()
-    stub.list_visible = AsyncMock(
+    stub.page_listing = AsyncMock(
         return_value=(
             [
                 # A real library name next to one no deployment ships: the
@@ -94,7 +94,9 @@ def repo() -> MagicMock:
             2,
         )
     )
-    stub.list_categories = AsyncMock(return_value=["operations", "support"])
+    stub.list_categories_for_listing = AsyncMock(return_value=["operations", "support"])
+    stub.listing_select = MagicMock(return_value=MagicMock())
+    stub.listing_keys_select = MagicMock(return_value=MagicMock())
     return stub
 
 
@@ -115,7 +117,12 @@ def client(repo: MagicMock, mock_redis: MagicMock) -> Iterator[OpenClient]:
     )
     app.dependency_overrides[deps.get_auth_context] = lambda: context
     app.dependency_overrides[deps.get_redis] = lambda: mock_redis
-    app.dependency_overrides[deps.get_skill_service] = lambda: SkillService(MagicMock())
+    db = MagicMock()
+    executed = MagicMock()
+    executed.tuples.return_value.all.return_value = []
+    db.execute = AsyncMock(return_value=executed)
+    repo.db = db
+    app.dependency_overrides[deps.get_skill_service] = lambda: SkillService(db)
 
     @asynccontextmanager
     async def open_client() -> AsyncIterator[AsyncClient]:
@@ -123,8 +130,17 @@ def client(repo: MagicMock, mock_redis: MagicMock) -> Iterator[OpenClient]:
             yield opened
 
     with (
-        patch("app.services.skills.skill_repo.list_visible", repo.list_visible),
-        patch("app.services.skills.skill_repo.list_categories", repo.list_categories),
+        patch(
+            "app.services.skills.AuthorizationService.filter_query",
+            new=AsyncMock(side_effect=lambda _principal, _action, query: query),
+        ),
+        patch("app.services.skills.skill_repo.listing_select", repo.listing_select),
+        patch("app.services.skills.skill_repo.listing_keys_select", repo.listing_keys_select),
+        patch("app.services.skills.skill_repo.page_listing", repo.page_listing),
+        patch(
+            "app.services.skills.skill_repo.list_categories_for_listing",
+            repo.list_categories_for_listing,
+        ),
         # The whole catalog already present, so the listing's top-up stays
         # quiet - it has its own tests, and here it would reach for the
         # database this suite deliberately does not have.
@@ -191,7 +207,7 @@ class TestListing:
         body = await _listed(client)
 
         assert body["categories"] == ["operations", "support"]
-        assert repo.list_categories.await_count == 1
+        assert repo.list_categories_for_listing.await_count == 1
 
     async def test_the_category_filter_and_sort_reach_the_query(
         self, client: OpenClient, repo: MagicMock
@@ -201,7 +217,7 @@ class TestListing:
         silently narrow the filter."""
         await _listed(client, "?category=support&category=devops&sort=updated")
 
-        kwargs = repo.list_visible.call_args.kwargs
+        kwargs = repo.listing_select.call_args_list[0].kwargs
         assert kwargs["categories"] == ["support", "devops"]
         assert kwargs["sort"] == "updated"
 
@@ -234,17 +250,24 @@ class TestSections:
         }
 
     @pytest.fixture
-    def arranged(self, rows: dict[str, MagicMock]) -> Iterator[MagicMock]:
+    def arranged(
+        self, client: OpenClient, repo: MagicMock, rows: dict[str, MagicMock]
+    ) -> Iterator[MagicMock]:
         from app.repositories.skill import SkillKey
 
         keys = [
             SkillKey(id=row.id, name=row.name, category=row.category, visibility=row.visibility)
             for row in rows.values()
         ]
-        listed = AsyncMock(return_value=keys)
+        listed = MagicMock(return_value=MagicMock())
         by_id = {row.id: row for row in rows.values()}
+        executed = MagicMock()
+        executed.tuples.return_value.all.return_value = [
+            (key.id, key.name, key.category, key.visibility) for key in keys
+        ]
+        repo.db.execute = AsyncMock(return_value=executed)
         with (
-            patch("app.services.skills.skill_repo.list_visible_keys", listed),
+            patch("app.services.skills.skill_repo.listing_keys_select", listed),
             patch(
                 "app.services.skills.skill_repo.get_many",
                 AsyncMock(side_effect=lambda _db, ids, **_kw: {i: by_id[i] for i in ids}),
@@ -288,11 +311,9 @@ class TestSections:
 
         assert response.status_code == 200
         kwargs = arranged.call_args.kwargs
-        assert (kwargs["search"], kwargs["categories"], kwargs["sort"]) == (
-            "refund",
-            ["Support"],
-            "updated",
-        )
+        assert kwargs["search"] == "refund"
+        assert kwargs["categories"] == ["Support"]
+        assert kwargs["sort"] == "updated"
 
     async def test_an_arrangement_or_a_size_out_of_bounds_is_refused(self, client: OpenClient):
         async with client() as http:
@@ -305,12 +326,17 @@ class TestSections:
     async def test_a_section_of_the_flat_listing_is_one_arranged_section(
         self, client: OpenClient, arranged: MagicMock, repo: MagicMock, rows: dict[str, MagicMock]
     ):
-        repo.list_visible.return_value = ([rows["quarterly-report"]], 1)
+        repo.page_listing.return_value = ([rows["quarterly-report"]], 1)
         async with client() as http:
             response = await http.get(_url("?section=origin:private"))
 
         assert response.status_code == 200
-        assert repo.list_visible.call_args.kwargs["only_ids"] == [rows["quarterly-report"].id]
+        paged = next(
+            call
+            for call in repo.listing_select.call_args_list
+            if call.kwargs.get("only_ids") is not None
+        )
+        assert paged.kwargs["only_ids"] == [rows["quarterly-report"].id]
         assert [item["name"] for item in response.json()["items"]] == ["quarterly-report"]
 
     async def test_a_section_key_that_names_no_section_is_refused(self, client: OpenClient):

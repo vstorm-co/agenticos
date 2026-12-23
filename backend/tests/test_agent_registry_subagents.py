@@ -255,7 +255,7 @@ class TestInlineSpecialists:
             ),
         )
         monkeypatch.setattr(
-            "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+            "app.repositories.resource_grant.get_level", AsyncMock(return_value=None)
         )
         problems = await _problems(
             ctx, _delegating({"inline": [_specialist(collection_ids=[str(collection_id)])]})
@@ -277,7 +277,7 @@ class TestInlineSpecialists:
             agent_registry.skill_repo, "get_many", AsyncMock(return_value={private.id: private})
         )
         monkeypatch.setattr(
-            "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+            "app.repositories.resource_grant.get_level", AsyncMock(return_value=None)
         )
         problems = await _problems(
             ctx, _delegating({"inline": [_specialist(skill_ids=[str(private.id)])]})
@@ -306,7 +306,7 @@ class TestInlineSpecialists:
             ),
         )
         monkeypatch.setattr(
-            "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+            "app.repositories.resource_grant.get_level", AsyncMock(return_value=None)
         )
         problems = await _problems(
             ctx,
@@ -756,7 +756,7 @@ class TestDelegatePins:
         forbidden.owner_user_id = uuid4()
         version = _version(forbidden.id)
         monkeypatch.setattr(
-            "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+            "app.repositories.resource_grant.get_level", AsyncMock(return_value=None)
         )
         _repos(monkeypatch, agents=_agents(forbidden), versions=_versions(version))
         refused = await _problems(ctx, _delegating({}, subagents=[_pin(forbidden.id, version.id)]))

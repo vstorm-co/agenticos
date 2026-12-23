@@ -229,7 +229,7 @@ async def test_a_viewer_with_an_edit_grant_can_still_update_the_draft(viewer_cli
             f"{REGISTRY_PATH}.workflow_repo.get_for_update", new=AsyncMock(return_value=workflow)
         ),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ),
         patch(f"{REGISTRY_PATH}.workflow_repo.update", new=AsyncMock(side_effect=_update)),
@@ -566,7 +566,7 @@ async def test_a_viewer_without_an_edit_grant_cannot_restore(viewer_client: Open
             f"{REGISTRY_PATH}.workflow_repo.get_for_update", new=AsyncMock(return_value=workflow)
         ),
         patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant_repo.get_level",
             new=AsyncMock(return_value=GrantLevel.READ),
         ),
         patch(f"{REGISTRY_PATH}.workflow_repo.update") as update,
@@ -843,7 +843,7 @@ def _server(**overrides: object) -> McpConnection:
 
 
 _USABLE = "app.services.mcp_connection.McpConnectionService.list_usable"
-_GRANT = "app.services.access.resource_grant_repo.get_level"
+_GRANT = "app.repositories.resource_grant_repo.get_level"
 
 
 async def test_a_viewer_with_an_edit_grant_lists_the_servers_a_step_may_bind(

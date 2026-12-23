@@ -408,7 +408,7 @@ def _allowed_world(monkeypatch, broken: str | None):
         config={"kind": "page", "voice_conversation": True},
         owner_user_id=uuid4(),
     )
-    auth = AsyncMock(return_value=SimpleNamespace(id=uuid4(), is_app_admin=False))
+    auth = AsyncMock(return_value=SimpleNamespace(id=uuid4(), is_app_admin=False, is_active=True))
     access = AsyncMock(return_value=SimpleNamespace(allowed=broken != "grant"))
     if broken == "token":
         auth.side_effect = AuthenticationError(message="Session revoked")
@@ -450,8 +450,9 @@ async def test_an_aged_token_on_a_live_session_still_allows_the_call(monkeypatch
 
     from app.services.voice.session import still_allowed
 
-    auth = _allowed_world(monkeypatch, None)
     caller = _caller()
+    auth = _allowed_world(monkeypatch, None)
+    auth.return_value = SimpleNamespace(id=caller.user_id, is_app_admin=False, is_active=True)
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
     auth.assert_awaited_once_with(ANY, "t", allow_expired=True, organization_id=ctx.organization_id)
     assert (
@@ -483,9 +484,11 @@ async def test_a_telephone_caller_s_flag_is_read_off_the_account_at_each_heartbe
     from app.services.voice.session import still_allowed
 
     _allowed_world(monkeypatch, None)
-    account = AsyncMock(return_value=SimpleNamespace(is_app_admin=still_admin))
-    monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
     caller = _caller()
+    account = AsyncMock(
+        return_value=SimpleNamespace(id=caller.user_id, is_active=True, is_app_admin=still_admin)
+    )
+    monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
     caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, account_is_app_admin=True))
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
     assert ctx is not None and ctx.account_is_app_admin is still_admin

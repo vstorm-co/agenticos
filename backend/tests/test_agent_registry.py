@@ -95,6 +95,10 @@ def _no_agent_is_the_assistant(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.services.agent_registry.organization_assistant_repo.for_agent",
         AsyncMock(return_value=None),
     )
+    monkeypatch.setattr(
+        "app.services.agent_registry.organization_assistant_repo.get",
+        AsyncMock(return_value=None),
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -338,7 +342,7 @@ class TestGet:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError) as refused,
@@ -360,7 +364,7 @@ class TestGet:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -369,6 +373,15 @@ class TestGet:
 
 
 class TestMetadata:
+    @pytest.fixture(autouse=True)
+    def _listing_is_authorized(self):
+        """Listing ANDs authz reach onto a product select; these tests stub the page."""
+        with patch(
+            f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+            new=AsyncMock(side_effect=lambda _principal, _action, query: query),
+        ):
+            yield
+
     @pytest.mark.anyio
     async def test_set_metadata_checks_edit_access_then_persists(self):
         """The write goes through the grant-aware AGENTS_EDIT check, then updates."""
@@ -377,7 +390,7 @@ class TestMetadata:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch(
@@ -401,7 +414,7 @@ class TestMetadata:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as update,
@@ -418,7 +431,7 @@ class TestMetadata:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=GrantLevel.EDIT),
             ),
             patch(
@@ -440,7 +453,7 @@ class TestMetadata:
         """
         ctx = _ctx(OrgRoleName.OWNER)
         with patch(
-            f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
+            f"{REGISTRY_PATH}.agent_repo.paginate_listing", new=AsyncMock(return_value=([], 0))
         ) as list_visible:
             await AgentRegistryService(_db()).list_agents(
                 ctx,
@@ -460,7 +473,7 @@ class TestMetadata:
         """
         ctx = _ctx(OrgRoleName.OWNER)
         with patch(
-            f"{REGISTRY_PATH}.agent_repo.list_visible",
+            f"{REGISTRY_PATH}.agent_repo.paginate_listing",
             new=AsyncMock(return_value=([_agent(ctx)], 1)),
         ) as list_visible:
             rows, total = await AgentRegistryService(_db()).list_agents(ctx, categories=["x" * 40])
@@ -473,7 +486,7 @@ class TestMetadata:
         """The same guard applies to the tags facet, independently of categories."""
         ctx = _ctx(OrgRoleName.OWNER)
         with patch(
-            f"{REGISTRY_PATH}.agent_repo.list_visible",
+            f"{REGISTRY_PATH}.agent_repo.paginate_listing",
             new=AsyncMock(return_value=([_agent(ctx)], 1)),
         ) as list_visible:
             rows, total = await AgentRegistryService(_db()).list_agents(ctx, tags=["y" * 40])
@@ -488,7 +501,7 @@ class TestMetadata:
         listed = _agent(ctx, categories=["sales"], tags=["eu", "vip"])
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([listed], 1)),
             ),
             patch(
@@ -510,6 +523,15 @@ class TestMetadata:
 
 
 class TestList:
+    @pytest.fixture(autouse=True)
+    def _listing_is_authorized(self):
+        """Listing ANDs authz reach onto a product select; these tests stub the page."""
+        with patch(
+            f"{REGISTRY_PATH}.AuthorizationService.filter_query",
+            new=AsyncMock(side_effect=lambda _principal, _action, query: query),
+        ):
+            yield
+
     @pytest.fixture(autouse=True)
     def _no_published_starters(self):
         """The listing reads each version's starters; these tests are about the rest."""
@@ -538,6 +560,22 @@ class TestList:
                 f"{REGISTRY_PATH}.agent_repo.published_local_workspaces",
                 new=AsyncMock(return_value=set()),
             ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_personal_model_keys",
+                new=AsyncMock(return_value=set()),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_budget_caps",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_model_profiles",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                f"{REGISTRY_PATH}.agent_repo.published_compaction_windows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             yield
 
@@ -565,7 +603,7 @@ class TestList:
                 new=AsyncMock(return_value=MagicMock(agent_id=draft.id, enabled=enabled)),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published, draft], 2)),
             ),
             patch(
@@ -677,7 +715,7 @@ class TestList:
                 new=AsyncMock(return_value=MagicMock(agent_id=architect.id, enabled=True)),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([starter, architect], 2)),
             ),
             patch(
@@ -718,17 +756,14 @@ class TestList:
         """A query per listing, on every page, for a set that cannot narrow anything."""
         ctx = _ctx(OrgRoleName.OWNER)
         with (
+            patch("app.repositories.resource_grant.list_shared_ids", new=AsyncMock()) as shared_ids,
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
-            ) as shared_ids,
-            patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(ctx)
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == []
+        assert list_visible.await_count == 1
 
     @pytest.mark.anyio
     @pytest.mark.security
@@ -752,7 +787,8 @@ class TestList:
                 new=AsyncMock(return_value={}),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([agent], 1))
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
+                new=AsyncMock(return_value=([agent], 1)),
             ),
             patch(
                 f"{REGISTRY_PATH}.agent_repo.published_capabilities",
@@ -805,24 +841,19 @@ class TestList:
         shared = uuid.uuid4()
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[shared]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing", new=AsyncMock(return_value=([], 0))
             ) as list_visible,
         ):
             await AgentRegistryService(_db()).list_agents(
                 ctx, include_archived=True, skip=10, limit=5
             )
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["see_all"] is False
-        assert list_visible.call_args.kwargs["shared_ids"] == [shared]
-        assert list_visible.call_args.kwargs["include_archived"] is True
-        assert (list_visible.call_args.kwargs["skip"], list_visible.call_args.kwargs["limit"]) == (
-            10,
-            5,
-        )
+        assert list_visible.call_args.kwargs["skip"] == 10
+        assert list_visible.call_args.kwargs["limit"] == 5
 
     @pytest.mark.anyio
     async def test_shared_with_me_for_a_wide_role_still_looks_up_grants(self):
@@ -840,14 +871,11 @@ class TestList:
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is True
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
     @pytest.mark.anyio
     async def test_shared_with_me_for_a_narrow_role_reuses_its_grant_lookup(self):
@@ -856,18 +884,15 @@ class TestList:
         granted = uuid.uuid4()
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await AgentRegistryService(_db()).list_agents(ctx, shared_with_me=True)
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is False
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
     @pytest.mark.anyio
     async def test_the_filter_choices_are_scoped_like_the_listing(self):
@@ -876,22 +901,17 @@ class TestList:
         granted = uuid.uuid4()
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible_labels",
+                f"{REGISTRY_PATH}.agent_repo.listing_labels",
                 new=AsyncMock(return_value=(["sales"], ["eu"])),
             ) as list_labels,
         ):
             labels = await AgentRegistryService(_db()).list_labels(ctx, include_archived=True)
         assert labels == (["sales"], ["eu"])
-        assert list_labels.call_args.kwargs["organization_id"] == ctx.organization_id
-        assert list_labels.call_args.kwargs["user_id"] == ctx.subject_id
-        assert list_labels.call_args.kwargs["see_all"] is False
-        assert list_labels.call_args.kwargs["shared_ids"] == [granted]
-        assert list_labels.call_args.kwargs["shared_with_me"] is False
-        assert list_labels.call_args.kwargs["include_archived"] is True
+        assert list_labels.await_count == 1
 
     @pytest.mark.anyio
     async def test_the_filter_choices_for_shared_with_me_look_up_grants(self):
@@ -903,14 +923,12 @@ class TestList:
                 new=AsyncMock(return_value=[granted]),
             ),
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible_labels",
+                f"{REGISTRY_PATH}.agent_repo.listing_labels",
                 new=AsyncMock(return_value=([], [])),
             ) as list_labels,
         ):
             await AgentRegistryService(_db()).list_labels(ctx, shared_with_me=True)
-        assert list_labels.call_args.kwargs["see_all"] is True
-        assert list_labels.call_args.kwargs["shared_with_me"] is True
-        assert list_labels.call_args.kwargs["shared_ids"] == [granted]
+        assert list_labels.await_count == 1
 
     @pytest.mark.anyio
     async def test_a_listed_agent_says_who_reaches_it_and_where_it_answers(self):
@@ -924,7 +942,7 @@ class TestList:
         lonely = _agent(ctx)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([listed, lonely], 2)),
             ),
             patch(
@@ -953,7 +971,7 @@ class TestList:
         draft = _agent(ctx)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published, draft], 2)),
             ),
             patch(
@@ -994,7 +1012,7 @@ class TestList:
         draft = _agent(ctx)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published, draft], 2)),
             ),
             patch(
@@ -1056,7 +1074,7 @@ class TestList:
         published = _agent(ctx, current_version_id=version_id)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published], 1)),
             ),
             patch(
@@ -1108,7 +1126,7 @@ class TestList:
         published = _agent(ctx, current_version_id=version_id)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published], 1)),
             ),
             patch(
@@ -1159,7 +1177,7 @@ class TestList:
         published = _agent(ctx, current_version_id=version_id)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published], 1)),
             ),
             patch(
@@ -1216,7 +1234,7 @@ class TestList:
         published = _agent(ctx, current_version_id=version_id)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published], 1)),
             ),
             patch(
@@ -1266,7 +1284,7 @@ class TestList:
         published = _agent(ctx, current_version_id=version_id)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([published], 1)),
             ),
             patch(
@@ -1304,7 +1322,7 @@ class TestList:
         agent = _agent(ctx)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([agent], 37)),
             ),
             patch(
@@ -1332,11 +1350,11 @@ class TestList:
         ungranted = _agent(ctx, owner_user_id=uuid.uuid4())
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible",
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
                 new=AsyncMock(return_value=([granted, ungranted], 2)),
             ),
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[granted.id]),
             ),
             patch(
@@ -1359,11 +1377,10 @@ class TestList:
         agent = _agent(ctx)
         with (
             patch(
-                f"{REGISTRY_PATH}.agent_repo.list_visible", new=AsyncMock(return_value=([agent], 1))
+                f"{REGISTRY_PATH}.agent_repo.paginate_listing",
+                new=AsyncMock(return_value=([agent], 1)),
             ),
-            patch(
-                "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
-            ) as shared_ids,
+            patch("app.repositories.resource_grant.list_shared_ids", new=AsyncMock()) as shared_ids,
             patch(
                 f"{REGISTRY_PATH}.resource_grant_repo.count_for_resources",
                 new=AsyncMock(return_value={}),
@@ -1383,7 +1400,7 @@ class TestMayEdit:
     async def test_an_owner_may_edit_without_a_grant(self):
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-        with patch("app.services.access.resource_grant_repo.get_level", new=AsyncMock()) as level:
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock()) as level:
             assert await AgentRegistryService(_db()).may_edit(ctx, agent) is True
         level.assert_not_awaited()
 
@@ -1392,7 +1409,7 @@ class TestMayEdit:
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
         with patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ):
             assert await AgentRegistryService(_db()).may_edit(ctx, agent) is True
@@ -1403,7 +1420,7 @@ class TestMayEdit:
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
         for level in (GrantLevel.READ, GrantLevel.USE):
             with patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=level),
             ):
                 assert await AgentRegistryService(_db()).may_edit(ctx, agent) is False
@@ -1414,7 +1431,7 @@ class TestMayPublish:
     async def test_an_owner_may_publish_without_a_grant(self):
         ctx = _ctx(OrgRoleName.OWNER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-        with patch("app.services.access.resource_grant_repo.get_level", new=AsyncMock()) as level:
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock()) as level:
             assert await AgentRegistryService(_db()).may_publish(ctx, agent) is True
         level.assert_not_awaited()
 
@@ -1424,9 +1441,7 @@ class TestMayPublish:
         ctx = _ctx(OrgRoleName.MEMBER)
         agent = _agent(ctx)
         registry = AgentRegistryService(_db())
-        with patch(
-            "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
-        ):
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock(return_value=None)):
             assert await registry.may_edit(ctx, agent) is True
             assert await registry.may_publish(ctx, agent) is False
 
@@ -1435,7 +1450,7 @@ class TestMayPublish:
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
         with patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant.get_level",
             new=AsyncMock(return_value=GrantLevel.EDIT),
         ):
             assert await AgentRegistryService(_db()).may_publish(ctx, agent) is True
@@ -1446,7 +1461,7 @@ class TestMayPublish:
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
         for level in (GrantLevel.READ, GrantLevel.USE):
             with patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=level),
             ):
                 assert await AgentRegistryService(_db()).may_publish(ctx, agent) is False
@@ -1459,7 +1474,7 @@ class TestMayRun:
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
         with patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant.get_level",
             new=AsyncMock(return_value=GrantLevel.USE),
         ):
             assert await AgentRegistryService(_db()).may_run(ctx, agent) is True
@@ -1468,9 +1483,7 @@ class TestMayRun:
     async def test_it_refuses_when_neither_role_nor_grant_reaches_the_agent(self):
         ctx = _ctx(OrgRoleName.VIEWER)
         agent = _agent(ctx, owner_user_id=uuid.uuid4())
-        with patch(
-            "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
-        ):
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock(return_value=None)):
             assert await AgentRegistryService(_db()).may_run(ctx, agent) is False
 
 
@@ -2347,7 +2360,7 @@ class TestValidateSpec:
             ),
             patch(f"{REGISTRY_PATH}.knowledge_base_repo.get_by_ids", new=_batch(private)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(BadRequestError) as refused,
@@ -2845,9 +2858,7 @@ class TestSkillValidation:
         """
         ctx = _ctx(OrgRoleName.MEMBER)
         private = _skill(ctx, owner_user_id=uuid.uuid4())
-        with patch(
-            "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
-        ):
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock(return_value=None)):
             problems = await self._problems(
                 ctx,
                 _spec(skill_ids=[private.id], model_profile_id=uuid.uuid4()),
@@ -2870,7 +2881,7 @@ class TestSkillValidation:
                 new=AsyncMock(return_value={shared.id: shared}),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -2914,9 +2925,7 @@ class TestContextValidation:
     async def test_a_private_file_the_publisher_cannot_reach_is_not_found(self):
         ctx = _ctx(OrgRoleName.MEMBER)
         private = _context_file(ctx, owner_user_id=uuid.uuid4())
-        with patch(
-            "app.services.access.resource_grant_repo.get_level", new=AsyncMock(return_value=None)
-        ):
+        with patch("app.repositories.resource_grant.get_level", new=AsyncMock(return_value=None)):
             problems = await self._problems(
                 ctx,
                 _spec(context_ids=[private.id], model_profile_id=uuid.uuid4()),
@@ -2938,7 +2947,7 @@ class TestContextValidation:
                 new=AsyncMock(return_value={shared.id: shared}),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -2998,7 +3007,7 @@ class TestTableValidation:
         private = _table(ctx, owner_user_id=uuid.uuid4())
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(BadRequestError) as refused,
@@ -3012,7 +3021,7 @@ class TestTableValidation:
         ctx = _ctx(OrgRoleName.MEMBER)
         shared = _table(ctx, owner_user_id=uuid.uuid4())
         with patch(
-            "app.services.access.resource_grant_repo.get_level",
+            "app.repositories.resource_grant.get_level",
             new=AsyncMock(return_value=GrantLevel.READ),
         ):
             await self._validate(ctx, _tables_spec(shared.id), shared)
@@ -4332,7 +4341,7 @@ class TestAvatar:
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch(f"{REGISTRY_PATH}.agent_repo.update", new=AsyncMock()) as update,

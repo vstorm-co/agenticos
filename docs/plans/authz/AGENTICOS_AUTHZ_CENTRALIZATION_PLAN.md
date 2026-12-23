@@ -1,20 +1,19 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-21 (Q7-A / Q2-as-today
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-24 (Q7-A / Q2-as-today
 closed; **M7 F0–F5** landed; Q5 closed **engine-filter-query**; **M8** deleted the
 three legacy helpers; **[M9](#m9-retire-list-reach-kwargs)** landed 2026-12-21;
-**[M10](#m10-resolve-the-principal-once)** in progress (dispatch, trigger fire,
-jobs, continuation, public surface, agent identity, socket, channel prompt
-reader, notification visibility, deferred member, tool member, live member,
-membership role, provisioning owner, API key, console request); former
+**[M10](#m10-resolve-the-principal-once)** in progress (principal resolved once;
+`AuthContext` and `context_facts` retired; exit verification still open); former
 `OPEN.md` / `FILTER_QUERY_PLAN.md` folded into this plan) · Target repo:
 `agenticos` (backend: `backend/app`)
 
 M0–M3 are done. M4 (execution identities / `org:act` / F-106–F-108) is
 snapshotted as the m5 base; remaining M4 exit items stay on the m4 worktree.
 M5 domain backlog is complete; **M6 in progress** on `authz-centralization`
-(reader + bypass unification). **[M10](#m10-resolve-the-principal-once)** is
-planned to finish the `AuthContext` ↔ `Principal` collapse and delete `context_facts`.
+(reader + bypass unification). **[M10](#m10-resolve-the-principal-once)** has
+collapsed `AuthContext` into `Principal` and deleted `context_facts`; exit
+verification is still open.
 **M7** shipped engine-owned list reach and the Q5 tenant predicate on 2026-12-16.
 **M8** deleted `resolve_access` / legacy `accessible_ids` / `visible_resource_ids`
 (2026-12-17). **[M9](#m9-retire-list-reach-kwargs)** dropped authz-encoded `see_all` /
@@ -1310,11 +1309,11 @@ attribution stamps, or unrelated domains onto the engine.
 
 ### M10: Resolve the principal once
 
-**Status:** in progress (widened `Principal`; every `PrincipalService` origin,
-including API key and console request, resolves a `Principal` once; KB /
-shareable row policies take `Principal`. Unmigrated consumers still receive an
-`AuthContext` projection. `context_facts` remains until those consumers take
-the resolved principal.)
+**Status:** in progress. `Principal` is the identity type. Origins, helpers,
+policies, and consumers take the resolved principal. `AuthContext`,
+`context_facts`, and `as_auth_context` are gone from `backend/app` and from
+`backend/tests` except the construction allowlist guard. Exit verification
+below is still open, so the checklist stays unchecked.
 **Goal:** call the appropriate `PrincipalService.for_...()`
 once at each identity boundary and pass the returned `Principal` through the
 entire flow. Delete `PrincipalService.context_facts` without replacing it with
@@ -1408,6 +1407,34 @@ left to the implementing agent, as long as those outcomes hold.
   one flow do not trigger another identity resolution. M0 outcomes,
   admission/denial, impersonation, and fresh role/key checks on resume stay
   intact.
+
+**Verification todos** (2026-12-24). Leave the exit boxes unchecked until these
+pass. Do not treat the local unit run as milestone exit.
+
+- [ ] Re-run the unit suite where Docker, `jq`, and podman are available. The
+  last local run was `25 failed, 43802 passed, 171 skipped`. Remaining failures
+  were mostly environment: `test_compose_browser_network.py`,
+  `test_images_workflow.py` (`jq` missing), `test_app_release.py` (`jq` missing),
+  `test_release_throughput.py` (`docker buildx`), `test_projectfs_deployment.py`
+  (`docker compose`), and `test_podman_compose.py`. Two non-Principal leftovers
+  also need a decision, not an M10 rewrite: `test_deployment_profile.py`
+  audit-chain (`LOGFIRE_TOKEN` is set, so the mocked scalar order shifts) and
+  `test_bedrock_models.py` cancellation (`_ListingStopped`).
+- [ ] Run the integration suite against the test Postgres on `localhost:5433`
+  (`POSTGRES_HOST=localhost POSTGRES_PORT=5433`). It was not run: the Docker
+  daemon was unreachable and nothing was listening on 5433. Include
+  `tests/integration/test_routine_sources.py` after the grant patch moved to
+  `app.repositories.resource_grant.list_shared_ids`.
+- [ ] Re-run the M0 characterization matrices and confirm admission/denial,
+  impersonation, and fresh role/key checks on resume still match.
+- [ ] Confirm resolve-once beyond the existing conversation case:
+  `tests/test_services_conversation.py::TestConversationServiceListConversations::test_the_requests_context_spares_a_second_membership_read`
+  passed in the unit suite and asserts a passed `Principal` does not call
+  `member_repo.get_active` again. Add or point at coverage that repeated
+  `authorize` / `filter_query` / `accessible_ids` checks in one flow do not
+  resolve identity again.
+- [ ] Update the `permissions-rbac` skill. It still describes `AuthContext`,
+  `PrincipalService.context_facts`, and `_context`.
 
 **Boundary:** M10 finishes the dual identity representation. Full tenant-door
 peel and the Q5 full-coverage inventory stay out of this milestone.

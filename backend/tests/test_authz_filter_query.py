@@ -25,7 +25,7 @@ from app.services.authz import (
 from app.services.authz.list_reach import collections_view_reach
 from app.services.authz.types import Credential, Execution
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 def _ctx(

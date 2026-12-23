@@ -191,7 +191,7 @@ class TestWhatIsRefused:
         version = _version(forbidden.id)
         root = _root(ctx, _delegating_spec(subagents=[_pin(forbidden.id, version.id)]))
         monkeypatch.setattr(
-            "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+            "app.repositories.resource_grant.get_level", AsyncMock(return_value=None)
         )
         _repos(monkeypatch, agents=_agents(root, forbidden), versions=_versions(version))
         (refused,) = (await _tree(ctx, root)).nodes

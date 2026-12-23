@@ -67,7 +67,7 @@ class TestGetSharing:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch(
@@ -171,7 +171,7 @@ class TestShare:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(AuthorizationError),
@@ -260,7 +260,7 @@ class TestShareWithGroup:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch("app.services.sharing.group_repo.get", new=AsyncMock()) as found,
@@ -359,7 +359,7 @@ class TestVisibility:
         resource = _resource(ctx.organization_id, owner_user_id=uuid.uuid4())
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(AuthorizationError),

@@ -60,7 +60,7 @@ def caller() -> Principal:
         {"routine_id": uuid.uuid4()},
         {"fired_as_creator": "schedule"},
         {"source_conversation_id": uuid.uuid4()},
-        {"role": "viewer"},
+        {"active_member_role": "viewer"},
     ],
 )
 def test_personal_mcp_is_not_implicitly_delegated(fields: dict[str, object]) -> None:

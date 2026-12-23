@@ -122,13 +122,19 @@ async def test_worker_rebuilds_live_membership_and_user_authority(
     row = _row(ctx)
     if missing in ("organization_id", "user_id"):
         setattr(row, missing, None)
+    from app.services.authz import principals as principal_mod
+
     monkeypatch.setattr(
-        transfers.member_repo,
+        principal_mod.member_repo,
         "get_active",
-        AsyncMock(return_value=None if missing == "membership" else SimpleNamespace(role="owner")),
+        AsyncMock(
+            return_value=None
+            if missing in ("membership", "active")
+            else SimpleNamespace(role="owner")
+        ),
     )
     monkeypatch.setattr(
-        transfers.user_repo,
+        principal_mod.user_repo,
         "get_by_id",
         AsyncMock(
             return_value=None
@@ -151,7 +157,9 @@ async def test_deleted_api_key_never_falls_back_to_session_authority(
     key = AsyncMock(side_effect=AuthenticationError(message="Revoked"))
     member = AsyncMock()
     monkeypatch.setattr(transfers.ApiKeyService, "context_for_key", key)
-    monkeypatch.setattr(transfers.member_repo, "get_active", member)
+    from app.services.authz import principals as principal_mod
+
+    monkeypatch.setattr(principal_mod.member_repo, "get_active", member)
     service = transfers.PortableTransferService(mock_db_session, storage=LocalFileStorage(tmp_path))
     with pytest.raises(AuthenticationError, match="Revoked"):
         await service.context(row)

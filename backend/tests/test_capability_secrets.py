@@ -484,7 +484,7 @@ class TestPublishValidation:
                 new=AsyncMock(return_value=secret_row),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(BadRequestError) as refused,
@@ -528,7 +528,7 @@ class TestPublishValidation:
                 new=AsyncMock(return_value=secret_row),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -660,7 +660,7 @@ class TestObservabilityPublishValidation:
                 new=AsyncMock(return_value=secret_row),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.services.authz.shareable.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(BadRequestError) as refused,

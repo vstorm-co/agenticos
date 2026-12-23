@@ -508,12 +508,17 @@ class TestPrincipalContext:
     async def test_a_called_run_rechecks_access_to_its_callers_workflow(self, lookups, gone):
         parent = _run()
         run = _run(parent_node_run_id=uuid.uuid4())
-        lookups["access"].side_effect = [
-            SimpleNamespace(allowed=True),
-            SimpleNamespace(allowed=False),
+
+        async def access(_principal, action, target):
+            if action is Action.ORG_ACT:
+                return SimpleNamespace(allowed=True)
+            return SimpleNamespace(allowed=target.workflow_id != parent.workflow_id)
+
+        lookups["access"].side_effect = access
+        lookups["workflow"].side_effect = [
+            MagicMock(id=run.workflow_id),
+            None if gone else MagicMock(id=parent.workflow_id),
         ]
-        if gone:
-            lookups["workflow"].side_effect = [MagicMock(), None]
         with (
             patch(
                 f"{DISPATCHER_PATH}.workflow_run_repo.get_node_run_by_id",
@@ -534,13 +539,15 @@ class TestPrincipalContext:
             "member",
             False,
         )
-        assert [call.args[2] for call in lookups["access"].await_args_list] == [
-            Action.WORKFLOWS_RUN
+        assert [call.args[1] for call in lookups["access"].await_args_list] == [
+            Action.ORG_ACT,
+            Action.WORKFLOWS_RUN,
         ]
 
     async def test_a_test_mode_run_also_needs_edit_on_the_workflow(self, lookups):
         await _REAL_PRINCIPAL_CONTEXT(object(), _run(mode=WorkflowRunMode.TEST.value))
-        assert [call.args[2] for call in lookups["access"].await_args_list] == [
+        assert [call.args[1] for call in lookups["access"].await_args_list] == [
+            Action.ORG_ACT,
             Action.WORKFLOWS_RUN,
             Action.WORKFLOWS_EDIT,
         ]
@@ -548,7 +555,8 @@ class TestPrincipalContext:
     async def test_an_app_admin_who_is_a_member_runs_with_member_role_only(self, lookups):
         lookups["user"].return_value = _principal(is_app_admin=True)
         auth = await _REAL_PRINCIPAL_CONTEXT(object(), _run())
-        assert (auth.active_member_role, auth.account_is_app_admin) == ("member", False)
+        assert (auth.active_member_role, auth.account_is_app_admin) == ("member", True)
+        assert auth.execution is Execution.WORKFLOW_DISPATCH
 
     async def test_an_app_admin_removed_from_the_organization_is_refused(self, lookups):
         """A request by the same person would be refused the organization, so

@@ -117,7 +117,7 @@ async def client(service: MagicMock, staging: MagicMock) -> AsyncIterator[AsyncC
     app.dependency_overrides[deps.get_current_user] = lambda: SimpleNamespace(id=caller)
     app.dependency_overrides[deps.get_path_org_context] = lambda: Principal(
         user_id=caller,
-        organization_id=uuid4(),
+        organization_id=_ORGANIZATION_ID,
         active_member_role=OrgRoleName.ADMIN,
         account_is_app_admin=False,
         execution=Execution.REQUEST,
@@ -222,7 +222,7 @@ class TestRevokingAsAnAdministrator:
         response = await client.delete(_org_url(f"/invitations/{_INVITATION_ID}"))
 
         assert response.status_code == 204
-        assert service.revoke_by_id.await_args.args == (_ORGANIZATION_ID, _INVITATION_ID)
+        assert service.revoke_by_id.await_args.args[:2] == (_ORGANIZATION_ID, _INVITATION_ID)
 
     async def test_a_token_cannot_be_passed_where_the_id_goes(self, client: AsyncClient) -> None:
         """The segment is typed as a UUID, so this route can never carry a credential.

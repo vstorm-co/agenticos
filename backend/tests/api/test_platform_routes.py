@@ -1966,7 +1966,7 @@ class TestStatsScopeIsDecidedInTheService:
             ("eval_suite_repo.list_for_organization", []),
             ("eval_suite_repo.latest_results", {}),
             ("agent_repo.get_many", {}),
-            ("accessible_ids", set()),
+            ("AuthorizationService.accessible_ids", set()),
         ):
             monkeypatch.setattr(f"app.services.stats.{target}", AsyncMock(return_value=value))
         async with as_role(all_but(Perm.RUNS_VIEW), self._service()) as client:

@@ -208,7 +208,7 @@ def _stubs(
             ),
             "group_repo.get_names": AsyncMock(return_value={SALES: "Sales"}),
             "resource_grant_repo.lower_edit_data": AsyncMock(return_value=2),
-            "resolve_access": access,
+            "_authorized": access,
             "record_audit": audit,
             "settle_version_request": settled,
             "_notify_followers": told,

@@ -18,7 +18,7 @@ from app.services.approval_policy import (
 from app.services.authz import Action, AuthorizationService, ParkedCallTarget
 from app.services.authz.types import Credential, Execution, Principal, Reason
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 _ORG = uuid4()
 _PERSON = uuid4()
 _OTHER = uuid4()

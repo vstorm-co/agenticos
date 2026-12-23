@@ -78,7 +78,9 @@ def _option(*, effect: bool, agent: str = "free") -> RoutineCapabilityToolOption
 
 
 def _ctx(role: str = "owner", **update: object) -> Principal:
-    return Principal(
+    from dataclasses import replace
+
+    ctx = Principal(
         user_id=uuid4(),
         organization_id=uuid4(),
         active_member_role=role,
@@ -89,6 +91,7 @@ def _ctx(role: str = "owner", **update: object) -> Principal:
         key_scopes=None,
         deployment_admin_granted=False,
     )
+    return replace(ctx, **update) if update else ctx
 
 
 def test_each_kind_of_setting_and_option_names_the_same_tool() -> None:
@@ -431,7 +434,18 @@ async def test_allowing_an_effect_needs_approvals_decide_and_the_organizations_c
 async def test_a_creators_allow_holds_at_call_time_only_while_they_still_may(
     monkeypatch: pytest.MonkeyPatch, member: object, holds: bool
 ) -> None:
-    monkeypatch.setattr(routine_access.member_repo, "get_active", AsyncMock(return_value=member))
+    from app.services.authz import principals as principal_mod
+
+    monkeypatch.setattr(principal_mod.member_repo, "get_active", AsyncMock(return_value=member))
+    monkeypatch.setattr(
+        principal_mod.user_repo,
+        "get_by_id",
+        AsyncMock(
+            return_value=None
+            if member is None
+            else SimpleNamespace(is_active=True, is_app_admin=False)
+        ),
+    )
     monkeypatch.setattr(
         routine_access.organization_repo,
         "get_by_id",

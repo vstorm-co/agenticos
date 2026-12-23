@@ -341,7 +341,7 @@ class TestGet:
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError) as refused,
@@ -361,7 +361,7 @@ class TestGet:
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
         ):
@@ -391,7 +391,7 @@ class TestGet:
         with (
             patch(f"{REGISTRY_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=grant),
             ),
         ):
@@ -592,7 +592,7 @@ class TestUpdateDraft:
                 new=AsyncMock(return_value=workflow),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError),
@@ -938,7 +938,7 @@ class TestRestoreVersion:
                 new=AsyncMock(return_value=workflow),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant_repo.get_level",
                 new=AsyncMock(return_value=GrantLevel.READ),
             ),
             patch(f"{REGISTRY_PATH}.workflow_repo.update") as update,

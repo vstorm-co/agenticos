@@ -66,7 +66,7 @@ def test_is_person_is_creator_in_person() -> None:
 
 def test_may_confirm_page_data_owner_or_edit_all() -> None:
     assert policy.may_confirm_page_data_for(_ctx(), owner_user_id=_PERSON)
-    admin = _ctx(role=OrgRoleName.ADMIN.value)
+    admin = _ctx(active_member_role=OrgRoleName.ADMIN.value)
     assert policy.may_confirm_page_data_for(admin, owner_user_id=_OTHER)
     assert not policy.may_confirm_page_data(
         as_themselves=True,

@@ -16,8 +16,8 @@ from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.event_source import EventSource, EventSourceCredential, EventSubscription
 from app.db.models.resource_grant import GrantLevel
+from app.repositories import resource_grant_repo
 from app.schemas.event_source import EventSourceUpdate, SourceAuth, SourceCredentials
-from app.services import access
 from app.services import event_sources as module
 from app.services.authz import Action, AuthorizationService, Principal
 from app.services.authz.types import Credential, Execution
@@ -86,8 +86,8 @@ def setup(monkeypatch, ctx, source):
     monkeypatch.setattr(module.repo, "target_subscription", AsyncMock(return_value=None))
     monkeypatch.setattr(module.repo, "unbind", AsyncMock())
     monkeypatch.setattr(module, "record_audit", AsyncMock())
-    monkeypatch.setattr(access.resource_grant_repo, "get_level", AsyncMock(return_value=None))
-    monkeypatch.setattr(access.resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
+    monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    monkeypatch.setattr(resource_grant_repo, "list_shared_ids", AsyncMock(return_value=[]))
     return EventSourceService(db), credential, saved
 
 
@@ -181,13 +181,13 @@ async def test_explicit_source_grants_widen_use_without_promoting_a_viewer(
 ):
     service, _, _ = setup
     viewer = replace(ctx, active_member_role=OrgRoleName.VIEWER.value, user_id=uuid4())
-    access.resource_grant_repo.get_level.return_value = grant
+    resource_grant_repo.get_level.return_value = grant
     if allowed:
         assert await service.require_use(viewer, source.id) is source
     else:
         with pytest.raises(NotFoundError):
             await service.require_use(viewer, source.id)
-    assert access.resource_grant_repo.get_level.await_args.kwargs["resource_type"] == "event_source"
+    assert resource_grant_repo.get_level.await_args.kwargs["resource_type"] == "event_source"
 
 
 async def test_source_listing_reports_an_owned_source_as_usable_and_editable(ctx, source, setup):
@@ -277,11 +277,11 @@ async def test_routine_binding_requires_both_target_edit_and_run(ctx, source, se
     )
     monkeypatch.setattr(module.trigger_repo, "get_by_id", AsyncMock(return_value=trigger))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=target))
-    access.resource_grant_repo.get_level.return_value = GrantLevel.USE
+    resource_grant_repo.get_level.return_value = GrantLevel.USE
     with pytest.raises(AuthorizationError, match="Editing and running"):
         await service.bind_routine(ctx, source.id, trigger.id)
     assert saved == []
-    access.resource_grant_repo.get_level.return_value = GrantLevel.EDIT
+    resource_grant_repo.get_level.return_value = GrantLevel.EDIT
     await service.bind_routine(ctx, source.id, trigger.id)
     assert len(saved) == 1 and isinstance(saved[0], EventSubscription)
     assert (saved[0].trigger_id, saved[0].source_id, saved[0].organization_id) == (
@@ -578,7 +578,7 @@ async def test_workflow_binding_refuses_missing_target_or_insufficient_authority
         "get",
         AsyncMock(return_value=None if state == "removed_workflow" else workflow),
     )
-    access.resource_grant_repo.get_level.return_value = GrantLevel.USE
+    resource_grant_repo.get_level.return_value = GrantLevel.USE
     error = NotFoundError if state in {"removed_entry", "foreign_entry"} else AuthorizationError
     with pytest.raises(error):
         await service.bind_workflow(ctx, source.id, exposure.id)

@@ -27,9 +27,11 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
 from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
 from app.main import app
+from app.repositories import workflow_log_entry as workflow_log_repo
+from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.workflow_approval import StepDecision
 from app.schemas.reply_expectation import ReplyExpectation
-from app.services.authz import SeeAll
+from app.services.authz import Action
 from app.services.authz.types import Credential, Execution, Principal
 from app.services.workflow_execution.facade import WorkflowExecutionService, _read
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
@@ -524,10 +526,13 @@ class TestListRoute:
     async def test_listing_answers_the_page(self, owner_client: OpenClient):
         run = _run_row()
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs",
+                new=AsyncMock(return_value=([run], 1)),
             ),
         ):
             async with owner_client() as http:
@@ -545,9 +550,18 @@ class TestListRoute:
         sources = AsyncMock(return_value={source_id: source_workflow})
         with (
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=(runs, 2))
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs",
+                new=AsyncMock(return_value=(runs, 2)),
             ),
             patch(f"{FACADE_PATH}.workflow_run_repo.workflows_for_runs", new=sources),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.accessible_ids",
+                new=AsyncMock(return_value={source_workflow.id}),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(_url())
@@ -563,11 +577,17 @@ class TestListRoute:
         assert sources.await_args.kwargs["run_ids"] == {source_id}
 
     async def test_listing_passes_the_filters_through(self, owner_client: OpenClient):
-        listed = AsyncMock(return_value=([], 0))
+        listed = MagicMock(side_effect=workflow_run_repo.list_runs_select)
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
-            patch(f"{FACADE_PATH}.workflow_run_repo.list_runs", new=listed),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ),
+            patch(f"{FACADE_PATH}.workflow_run_repo.list_runs_select", new=listed),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs",
+                new=AsyncMock(return_value=([], 0)),
+            ),
         ):
             async with owner_client() as http:
                 response = await http.get(
@@ -581,7 +601,7 @@ class TestListRoute:
                     ],
                 )
         assert response.status_code == 200
-        filters = listed.await_args.kwargs["filters"]
+        filters = listed.call_args.kwargs["filters"]
         assert [item.value for item in filters.statuses] == ["failed", "cancelled"]
         assert (filters.mode.value, filters.triggered_by.value) == ("test", "webhook")
         assert filters.created_after.year == 2026 and filters.created_before is None
@@ -1618,11 +1638,18 @@ class TestRecentLogsRoute:
         row = _log_row()
         listed = AsyncMock(return_value=[(row, "Inbox triage")])
         counted = AsyncMock(return_value={"out": 4, "error": 1})
+        counts_select = MagicMock(side_effect=workflow_log_repo.count_recent_by_outcome_select)
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
-            patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
-            patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filter_query,
+            patch(f"{FACADE_PATH}.workflow_log_repo.fetch_recent", new=listed),
+            patch(
+                f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome_select",
+                new=counts_select,
+            ),
+            patch(f"{FACADE_PATH}.workflow_log_repo.fetch_counts_by_outcome", new=counted),
         ):
             async with owner_client() as http:
                 response = await http.get(self._url("?skip=2&limit=5"))
@@ -1634,29 +1661,32 @@ class TestRecentLogsRoute:
         assert body["items"][0]["run_id"] == str(row.run_id)
         assert listed.await_args.kwargs["skip"] == 2
         assert listed.await_args.kwargs["limit"] == 5
-        # A role that reaches every workflow is not narrowed.
-        assert listed.await_args.kwargs["visible_to_user_id"] is None
-        window = datetime.now(UTC) - counted.await_args.kwargs["since"]
+        # A role that reaches every workflow is not narrowed past the engine.
+        assert filter_query.await_args_list[0].args[1] is Action.WORKFLOWS_VIEW
+        window = datetime.now(UTC) - counts_select.call_args.kwargs["since"]
         assert timedelta(hours=23, minutes=59) < window < timedelta(hours=24, minutes=1)
 
     @pytest.mark.security
     async def test_a_member_is_narrowed_to_the_workflows_they_may_see(
         self, owner_client: OpenClient
     ):
-        shared = [uuid.uuid4()]
+        filtered = object()
         listed = AsyncMock(return_value=[])
         counted = AsyncMock(return_value={})
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=shared)),
-            patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
-            patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=filtered),
+            ) as filter_query,
+            patch(f"{FACADE_PATH}.workflow_log_repo.fetch_recent", new=listed),
+            patch(f"{FACADE_PATH}.workflow_log_repo.fetch_counts_by_outcome", new=counted),
         ):
             async with owner_client() as http:
                 response = await http.get(self._url())
         assert response.status_code == 200
-        for call in (listed, counted):
-            assert call.await_args.kwargs["visible_to_user_id"] is not None
-            assert call.await_args.kwargs["shared_workflow_ids"] == shared
+        assert all(call.args[1] is Action.WORKFLOWS_VIEW for call in filter_query.await_args_list)
+        assert listed.await_args.args[1] is filtered
+        assert counted.await_args.args[1] is filtered
 
     async def test_a_limit_over_the_page_ceiling_is_refused(self, owner_client: OpenClient):
         async with owner_client() as http:

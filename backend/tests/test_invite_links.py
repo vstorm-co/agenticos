@@ -26,12 +26,13 @@ from app.services.authz.types import Credential, Execution
 from app.services.invitation import InvitationService
 
 MODULE = "app.services.invitation"
+_ORG = uuid.uuid4()
 
 
-def _ctx(*, role: str = OrgRole.OWNER.value) -> Principal:
+def _ctx(*, role: str = OrgRole.OWNER.value, organization_id=None) -> Principal:
     return Principal(
         user_id=uuid.uuid4(),
-        organization_id=uuid.uuid4(),
+        organization_id=organization_id or _ORG,
         active_member_role=role,
         account_is_app_admin=False,
         execution=Execution.REQUEST,
@@ -50,7 +51,7 @@ def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _member(role: str = OrgRole.OWNER.value):
     member = MagicMock()
-    member.active_member_role = role
+    member.role = role
     return member
 
 
@@ -88,7 +89,7 @@ class TestMinting:
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(), max_uses=10
+                _ORG, OrgRole.MEMBER.value, _ctx(), max_uses=10
             )
 
         # No address: that is what makes the row a link rather than an invitation.
@@ -105,7 +106,7 @@ class TestMinting:
             pytest.raises(AuthorizationError),
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(role=OrgRole.MEMBER.value)
+                _ORG, OrgRole.MEMBER.value, _ctx(role=OrgRole.MEMBER.value)
             )
 
     @pytest.mark.anyio
@@ -120,7 +121,7 @@ class TestMinting:
             pytest.raises(AuthorizationError),
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.OWNER.value, _ctx(role=OrgRole.ADMIN.value)
+                _ORG, OrgRole.OWNER.value, _ctx(role=OrgRole.ADMIN.value)
             )
 
     @pytest.mark.anyio
@@ -134,7 +135,7 @@ class TestMinting:
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(),
+                _ORG,
                 OrgRole.MEMBER.value,
                 _ctx(),
                 email_domain="@Acme.COM",

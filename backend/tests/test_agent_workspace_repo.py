@@ -136,7 +136,10 @@ class TestWhoAListingIsFor:
         session = _RecordingSession(_scalars([]))
 
         await agent_workspace_repo.list_for_reader(
-            session, organization_id=organization_id, user_id=user_id, see_all=True
+            session,
+            agent_workspace_repo.listing_select(
+                organization_id=organization_id, user_id=user_id, operator=True
+            ),
         )
 
         # Operator access widens ordinary workspace visibility, while personal
@@ -154,7 +157,10 @@ class TestWhoAListingIsFor:
         session = _RecordingSession(_scalars([]))
 
         await agent_workspace_repo.list_for_reader(
-            session, organization_id=organization_id, user_id=user_id, see_all=False
+            session,
+            agent_workspace_repo.listing_select(
+                organization_id=organization_id, user_id=user_id, operator=False
+            ),
         )
 
         where = str(session.statements[-1]).split("WHERE", 1)[1]
@@ -172,7 +178,10 @@ class TestWhoAListingIsFor:
         session = _RecordingSession(_scalars([]))
 
         await agent_workspace_repo.list_for_reader(
-            session, organization_id=uuid.uuid4(), user_id=uuid.uuid4(), see_all=False
+            session,
+            agent_workspace_repo.listing_select(
+                organization_id=uuid.uuid4(), user_id=uuid.uuid4(), operator=False
+            ),
         )
 
         assert "'channel'" not in str(session.statements[-1])
@@ -183,7 +192,10 @@ class TestWhoAListingIsFor:
         session = _RecordingSession()
 
         found = await agent_workspace_repo.list_for_reader(
-            session, organization_id=uuid.uuid4(), user_id=None, see_all=False
+            session,
+            agent_workspace_repo.listing_select(
+                organization_id=uuid.uuid4(), user_id=None, operator=False
+            ),
         )
 
         assert found == []

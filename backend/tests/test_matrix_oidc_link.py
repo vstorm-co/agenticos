@@ -686,8 +686,15 @@ class TestTheRouter:
             "get_by_platform_user",
             AsyncMock(return_value=identity),
         )
+        from app.services.authz import principals as principal_mod
+
         membership = AsyncMock(return_value=SimpleNamespace(role="viewer"))
-        monkeypatch.setattr(prompts_module.member_repo, "get_active", membership)
+        monkeypatch.setattr(principal_mod.member_repo, "get_active", membership)
+        monkeypatch.setattr(
+            principal_mod.user_repo,
+            "get_by_id",
+            AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+        )
 
         actor = await prompts_module.linked_member(db, bot, "matrix", "@alice:example.org")
 

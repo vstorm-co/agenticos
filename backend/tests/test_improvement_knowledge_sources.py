@@ -13,17 +13,33 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.core.permissions import Scope
+from app.core.permissions import OrgRoleName
 from app.repositories import knowledge_base_repo, knowledge_gap_repo
 from app.schemas.knowledge_gap import GapCause
 from app.services import improvement_pipeline
 from app.services.authoring_evidence import EvidencePack, PackedRun
+from app.services.authz.types import Credential, Execution, Principal
 from app.services.improvement_pipeline import (
     UNHELD_KEYS,
     ImprovementPipelineService,
     KnowledgeSources,
 )
 from app.services.knowledge_gaps import KnowledgeGapService
+
+
+def _ctx(organization_id):
+    return Principal(
+        user_id=uuid.uuid4(),
+        organization_id=organization_id,
+        active_member_role=OrgRoleName.OWNER,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
 
 pytestmark = pytest.mark.anyio
 
@@ -69,7 +85,7 @@ async def test_a_session_sorts_its_failed_training_answers_beside_its_bad_chat_a
     monkeypatch.setattr(
         knowledge_gap_repo, "answers_for_runs", AsyncMock(return_value={rated_down.run_id: message})
     )
-    ctx = SimpleNamespace(organization_id=kb.organization_id, scope_for=lambda perm: Scope.ALL)
+    ctx = _ctx(kb.organization_id)
     agent = SimpleNamespace(draft_spec={"name": "Clerk", "collection_ids": [str(kb.id)]})
 
     sources = await _service(mock_db_session, pack, monkeypatch)._knowledge_sources(
@@ -89,7 +105,7 @@ async def test_a_session_with_nothing_bad_to_sort_reads_no_knowledge_base(
     )
     bases = AsyncMock()
     monkeypatch.setattr(knowledge_base_repo, "get_by_ids", bases)
-    ctx = SimpleNamespace(organization_id=uuid.uuid4(), scope_for=lambda perm: Scope.ALL)
+    ctx = _ctx(uuid.uuid4())
 
     sources = await _service(mock_db_session, pack, monkeypatch)._knowledge_sources(
         ctx, SimpleNamespace(draft_spec={}), uuid.uuid4()
@@ -147,7 +163,7 @@ async def test_training_answers_stay_the_improver_s_and_count_as_missing_knowled
     )
 
     agent, missing, excluded = await service._knowledge_branches(
-        SimpleNamespace(organization_id=uuid.uuid4()),
+        _ctx(uuid.uuid4()),
         SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4()),
     )
 

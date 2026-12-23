@@ -354,6 +354,9 @@ async def test_archived_agent_keeps_operational_eval_history_but_not_public_disc
 ) -> None:
     agent.status = AgentStatus.ARCHIVED
     agent.avatar_url = "private/avatar.png"
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     storage = MagicMock()
     storage.exists = AsyncMock(return_value=True)
     monkeypatch.setattr(agent_registry, "get_file_storage", lambda: storage)
@@ -375,6 +378,9 @@ async def test_configuration_reader_can_still_discover_an_archived_agent(
     agent.avatar_url = "private/avatar.png"
     agent.categories, agent.tags = [], []
     monkeypatch.setattr(agent_repo, "published_starters", AsyncMock(return_value={}))
+    from app.repositories import organization_assistant_repo
+
+    monkeypatch.setattr(organization_assistant_repo, "for_agent", AsyncMock(return_value=None))
     storage = MagicMock()
     storage.exists = AsyncMock(return_value=True)
     monkeypatch.setattr(agent_registry, "get_file_storage", lambda: storage)

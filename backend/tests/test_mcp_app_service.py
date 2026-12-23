@@ -793,7 +793,7 @@ class TestResourceRead:
 
     @pytest.mark.security
     async def test_resource_access_rechecks_the_source_agents_run_permission(self, world):
-        world.source_access.return_value = False
+        world.source_access.return_value = SimpleNamespace(allowed=False)
         with pytest.raises(AuthorizationError):
             await world.service.read_resource(
                 world.ctx,
@@ -996,7 +996,7 @@ async def test_remote_failure_text_never_reaches_host_logs(
 @pytest.mark.security
 class TestSourceAgentAuthority:
     async def test_a_participant_losing_agent_run_access_cannot_relay(self, world):
-        world.source_access.return_value = False
+        world.source_access.return_value = SimpleNamespace(allowed=False)
         with pytest.raises(AuthorizationError):
             await _relay(world)
         world.action_authorizer.assert_not_awaited()
@@ -1134,10 +1134,9 @@ class TestDelegateLoans:
             assert organization_id == world.ctx.organization_id
             return versions.get(identifier)
 
-        async def allowed(
-            db: object, ctx: Principal, agent: Any, *args: object, **kwargs: object
-        ) -> bool:
-            return agent.id == world.source_agent.id
+        async def allowed(*args: object, **kwargs: object) -> SimpleNamespace:
+            target = args[2]
+            return SimpleNamespace(allowed=target.agent_id == world.source_agent.id)
 
         monkeypatch.setattr(module.agent_repo, "get", get_agent)
         monkeypatch.setattr(module.agent_repo, "get_version", get_version)
@@ -1160,9 +1159,9 @@ class TestDelegateLoans:
     async def test_a_private_grandchild_works_through_the_current_pinned_loan(self, world, loan):
         await _relay(world)
         assert world.server.called == ("data_query", {})
-        assert [item.args[2] for item in world.source_access.await_args_list] == [
-            world.source_agent,
-            loan.target,
+        assert [item.args[2].agent_id for item in world.source_access.await_args_list] == [
+            world.source_agent.id,
+            loan.target.id,
         ]
 
     async def test_removing_the_pin_revokes_the_private_delegates_page(self, world, loan):
@@ -1175,7 +1174,7 @@ class TestDelegateLoans:
     async def test_direct_delegate_access_still_works_without_a_publishers_loan(self, world, loan):
         loan.root_version.spec["subagents"] = []
         world.source_access.side_effect = None
-        world.source_access.return_value = True
+        world.source_access.return_value = SimpleNamespace(allowed=True)
         await _relay(world)
         assert world.server.called == ("data_query", {})
 

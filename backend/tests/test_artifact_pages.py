@@ -429,7 +429,7 @@ class TestMay:
                 new=AsyncMock(return_value=MagicMock(is_app_admin=app_admin)),
             ),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
         ):
@@ -1340,9 +1340,11 @@ class TestAgentFilter:
     async def test_the_filter_offers_the_publishers_of_what_the_caller_can_see(self) -> None:
         ctx = _ctx(OrgRoleName.MEMBER)
         agent_id = uuid.uuid4()
-        shared = [uuid.uuid4()]
         with (
-            patch(f"{PATH}.shareable_list_reach", new=AsyncMock(return_value=shared)),
+            patch(
+                f"{PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filtered,
             patch(
                 f"{PATH}.artifact_repo.publishing_agents",
                 new=AsyncMock(
@@ -1363,8 +1365,8 @@ class TestAgentFilter:
             (item.id, item.name, item.slug, item.has_avatar, item.avatar_color)
             for item in result.items
         ] == [(agent_id, "Reporter", "reporter", True, 3)]
-        assert agents.await_args.kwargs["see_all"] is False
-        assert agents.await_args.kwargs["shared_ids"] == shared
+        filtered.assert_awaited_once()
+        assert agents.await_count == 1
 
     async def test_the_listing_passes_the_agent_and_names_each_environment(self) -> None:
         ctx = _ctx()

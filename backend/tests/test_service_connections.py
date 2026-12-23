@@ -327,7 +327,7 @@ class TestTheKeyAConnectionCarries:
     async def test_an_openai_compatible_connection_with_its_orgs_key_is_created_keyed(self):
         keyed = _row(provider="openai_compatible", secret_id=_SECRET_ID, requires_key=True)
         with (
-            patch(_KEY, new=AsyncMock(return_value=_secret())),
+            patch(_KEY, new=AsyncMock(return_value=_secret(id=_SECRET_ID))),
             patch(_ACCESS, new=AsyncMock(return_value=True)) as access,
             patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
             patch(f"{_REPO}.create", new=AsyncMock(return_value=keyed)) as create,
@@ -336,7 +336,7 @@ class TestTheKeyAConnectionCarries:
             await _service().create(_ctx(), _custom())
         assert create.call_args.kwargs["requires_key"] is True
         assert create.call_args.kwargs["secret_id"] == _SECRET_ID
-        assert access.call_args.args[3] == "secrets:view"
+        assert access.call_args.args[2].id == _SECRET_ID
         details = audit.call_args.kwargs["details"]
         assert details["has_key"] is True
         assert "base_url" not in details

@@ -132,6 +132,10 @@ def _turns(answer: str = "hi", history: list[MagicMock] | None = None):
             "app.repositories.member.get_active",
             new=AsyncMock(return_value=MagicMock(role="builder")),
         ),
+        patch(
+            "app.repositories.user.get_by_id",
+            new=AsyncMock(return_value=MagicMock(is_app_admin=False)),
+        ),
     ):
         runner_cls.return_value.execute = AsyncMock(return_value=(answer, MagicMock()))
         yield runner_cls

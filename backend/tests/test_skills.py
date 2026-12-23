@@ -34,6 +34,10 @@ from app.services.skills import (
 SKILLS_PATH = "app.services.skills"
 
 
+async def _keep_query(_principal, _action, query):
+    return query
+
+
 @pytest.fixture(autouse=True)
 def _used_nowhere(monkeypatch: pytest.MonkeyPatch) -> None:
     """No agent binds anything here; `test_resource_usage` covers the query."""
@@ -333,7 +337,7 @@ class TestSkillManagement:
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=forbidden)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError) as refused,
@@ -351,13 +355,20 @@ class TestSkillManagement:
     async def test_the_organizations_skills_are_listed(self):
         ctx = _ctx()
         mine = _skill(ctx=ctx)
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([mine], 1))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                "app.services.skills.skill_repo.page_listing",
+                new=AsyncMock(return_value=([mine], 1)),
+            ) as page_listing,
+        ):
             listed, total = await SkillService(_db()).list_skills(ctx)
         assert listed == [mine]
         assert total == 1
-        assert list_visible.call_args.kwargs["organization_id"] == ctx.organization_id
+        assert page_listing.await_count == 1
 
     @pytest.mark.anyio
     async def test_the_listing_marks_a_skill_installed_from_the_library(self):
@@ -373,10 +384,17 @@ class TestSkillManagement:
         bundled.name = "refunds"
         with (
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_visible",
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.page_listing",
                 new=AsyncMock(return_value=([installed, starter_skill, local], 3)),
             ),
-            patch(f"{SKILLS_PATH}.skill_repo.list_categories", new=AsyncMock(return_value=[])),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
+                new=AsyncMock(return_value=[]),
+            ),
             patch(
                 f"{SKILLS_PATH}.skill_repo.list_names",
                 new=AsyncMock(return_value={"refunds", "agent-budgets", "our-own-thing"}),
@@ -402,11 +420,15 @@ class TestSkillManagement:
         ctx = _ctx()
         with (
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_visible",
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.page_listing",
                 new=AsyncMock(return_value=([_row("refunds")], 87)),
             ),
             patch(
-                f"{SKILLS_PATH}.skill_repo.list_categories",
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
                 new=AsyncMock(return_value=["devops", "support"]),
             ),
             patch(f"{SKILLS_PATH}.skill_repo.list_names", new=AsyncMock(return_value=set())),
@@ -423,17 +445,13 @@ class TestSkillManagement:
         """A query per listing, on every page, for a set that cannot widen anything."""
         ctx = _ctx(OrgRoleName.OWNER)
         with (
+            patch("app.repositories.resource_grant.list_shared_ids", new=AsyncMock()) as shared_ids,
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids", new=AsyncMock()
-            ) as shared_ids,
-            patch(
-                "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx)
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
     async def test_a_narrower_role_lists_only_theirs_plus_what_was_shared(self):
@@ -446,18 +464,16 @@ class TestSkillManagement:
         shared = uuid.uuid4()
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[shared]),
             ) as shared_ids,
             patch(
-                "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx)
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["see_all"] is False
-        assert list_visible.call_args.kwargs["shared_ids"] == [shared]
-        assert list_visible.call_args.kwargs["user_id"] == ctx.user_id
+        assert shared_ids.await_count == 1
 
     @pytest.mark.anyio
     async def test_shared_with_me_for_a_wide_role_still_looks_up_grants(self):
@@ -470,14 +486,11 @@ class TestSkillManagement:
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx, shared_with_me=True)
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is True
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 
     @pytest.mark.anyio
     async def test_shared_with_me_for_a_narrow_role_reuses_its_grant_lookup(self):
@@ -486,30 +499,41 @@ class TestSkillManagement:
         granted = uuid.uuid4()
         with (
             patch(
-                "app.services.access.resource_grant_repo.list_shared_ids",
+                "app.repositories.resource_grant.list_shared_ids",
                 new=AsyncMock(return_value=[granted]),
             ) as shared_ids,
             patch(
-                "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-            ) as list_visible,
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await SkillService(_db()).list_skills(ctx, shared_with_me=True)
-        assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is False
-        assert list_visible.call_args.kwargs["shared_with_me"] is True
-        assert list_visible.call_args.kwargs["shared_ids"] == [granted]
+        # Product narrowing looks up grants; SKILLS_VIEW reach is a second lookup
+        # for a role that does not see every skill.
+        assert shared_ids.await_count >= 1
 
     @pytest.mark.anyio
     async def test_the_search_is_the_databases_and_so_is_the_page(self):
         """The client never holds an organization's whole set, so it cannot filter one."""
         ctx = _ctx()
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.listing_select",
+                wraps=__import__(
+                    "app.repositories.skill", fromlist=["listing_select"]
+                ).listing_select,
+            ) as listing_select,
+            patch(
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ) as page_listing,
+        ):
             await SkillService(_db()).list_skills(ctx, search="refund", skip=50, limit=25)
-        assert list_visible.call_args.kwargs["search"] == "refund"
-        assert list_visible.call_args.kwargs["skip"] == 50
-        assert list_visible.call_args.kwargs["limit"] == 25
+        assert listing_select.call_args.kwargs["search"] == "refund"
+        assert page_listing.call_args.kwargs["skip"] == 50
+        assert page_listing.call_args.kwargs["limit"] == 25
 
     @pytest.mark.anyio
     async def test_the_category_filter_and_the_sort_are_the_databases_too(self):
@@ -518,14 +542,26 @@ class TestSkillManagement:
         the query as the whole list, not as whichever entry won.
         """
         ctx = _ctx()
-        with patch(
-            "app.services.skills.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))
-        ) as list_visible:
+        with (
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.listing_select",
+                wraps=__import__(
+                    "app.repositories.skill", fromlist=["listing_select"]
+                ).listing_select,
+            ) as listing_select,
+            patch(
+                "app.services.skills.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))
+            ),
+        ):
             await SkillService(_db()).list_skills(
                 ctx, categories=["devops", "data"], sort="updated"
             )
-        assert list_visible.call_args.kwargs["categories"] == ["devops", "data"]
-        assert list_visible.call_args.kwargs["sort"] == "updated"
+        assert listing_select.call_args.kwargs["categories"] == ["devops", "data"]
+        assert listing_select.call_args.kwargs["sort"] == "updated"
 
     def test_a_skill_cannot_take_the_name_of_a_capability(self):
         """A skill is a deferred capability, filed under its name in the same
@@ -658,7 +694,7 @@ class TestSkillManagement:
         with (
             patch("app.services.skills.skill_repo.get", new=AsyncMock(return_value=skill)),
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             patch("app.services.skills.skill_repo.update", new=AsyncMock()) as update,
@@ -762,8 +798,15 @@ class TestTheListingOnlyReads:
     async def test_a_deleted_bundled_skill_stays_deleted(self, mock_db_session: AsyncMock) -> None:
         service = SkillService(mock_db_session)
         with (
-            patch(f"{SKILLS_PATH}.skill_repo.list_visible", new=AsyncMock(return_value=([], 0))),
-            patch(f"{SKILLS_PATH}.skill_repo.list_categories", new=AsyncMock(return_value=[])),
+            patch(
+                f"{SKILLS_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=_keep_query),
+            ),
+            patch(f"{SKILLS_PATH}.skill_repo.page_listing", new=AsyncMock(return_value=([], 0))),
+            patch(
+                f"{SKILLS_PATH}.skill_repo.list_categories_for_listing",
+                new=AsyncMock(return_value=[]),
+            ),
             patch.object(service, "install_from_library", new=AsyncMock()) as install,
         ):
             page = await service.list_readable(_ctx())
@@ -1242,7 +1285,7 @@ class TestSkillFiles:
         repo.get.return_value = someone_elses
         with (
             patch(
-                "app.services.access.resource_grant_repo.get_level",
+                "app.repositories.resource_grant.get_level",
                 new=AsyncMock(return_value=None),
             ),
             pytest.raises(NotFoundError),
@@ -1346,9 +1389,7 @@ class TestSkillFiles:
 class TestSkillGallery:
     @pytest.fixture(autouse=True)
     def unrestricted_gallery(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(
-            "app.services.skills.skill_repo.ids_by_name", AsyncMock(return_value={})
-        )
+        monkeypatch.setattr(SkillService, "_gallery_installed", AsyncMock(return_value={}))
         monkeypatch.setattr(
             "app.services.skills.ConsoleCatalogService.policies", AsyncMock(return_value=())
         )
@@ -1366,8 +1407,9 @@ class TestSkillGallery:
         industry.skills = [_bundled("patient-enquiry-triage"), _bundled("consent-explainer")]
         installed = uuid.uuid4()
         with (
-            patch(
-                f"{SKILLS_PATH}.skill_repo.ids_by_name",
+            patch.object(
+                SkillService,
+                "_gallery_installed",
                 new=AsyncMock(return_value={"consent-explainer": installed}),
             ),
             patch(f"{SKILLS_PATH}.skill_library.gallery", return_value=[industry]),

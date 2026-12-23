@@ -32,7 +32,7 @@ from app.db.models.workflow_run import (
 )
 from app.repositories.workflow_run import TaskWorkReader
 from app.schemas.workflow_run import WorkflowStepResolve
-from app.services.authz import Principal, SeeAll
+from app.services.authz import Action, Principal
 from app.services.authz.types import Credential, Execution
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
@@ -941,7 +941,7 @@ class TestGet:
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
-                f"{FACADE_PATH}.project_repo.get",
+                "app.services.access.project_repo.get",
                 new=AsyncMock(return_value=MagicMock() if project_found else None),
             ),
             patch(
@@ -1041,6 +1041,12 @@ class TestGet:
         assert result.can_cancel is expected
 
 
+def _project_ids(ids: list | None = None) -> AsyncMock:
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = ids or []
+    return AsyncMock(return_value=result)
+
+
 class TestList:
     @pytest.mark.security
     async def test_listing_narrowed_to_an_unreachable_workflow_is_not_found(self):
@@ -1053,24 +1059,31 @@ class TestList:
 
     async def test_an_unfiltered_list_is_narrowed_to_visible_workflows(self):
         service = WorkflowExecutionService(MagicMock())
+        service.db.execute = _project_ids()
         ctx = _ctx(OrgRoleName.MEMBER.value)
-        visible_ids = [uuid.uuid4()]
+        listing = object()
+        filtered = object()
         with (
             patch(
-                f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=visible_ids)
-            ) as visible,
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
+                f"{FACADE_PATH}.workflow_run_repo.list_runs_select",
+                return_value=listing,
+            ) as list_runs_select,
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
-            ) as list_runs,
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(return_value=filtered),
+            ) as filter_query,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs", new=AsyncMock(return_value=([], 0))
+            ) as page_runs,
         ):
             result = await service.list(ctx)
-        assert visible.await_count == 2
-        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader(
+        assert filter_query.await_count == 2
+        assert filter_query.await_args_list[0].args[1] is Action.PROJECTS_VIEW
+        assert filter_query.await_args_list[1].args[1] is Action.WORKFLOWS_VIEW
+        assert list_runs_select.call_args.kwargs["task_reader"] == TaskWorkReader(
             user_id=ctx.user_id, project_ids=[]
         )
-        assert list_runs.await_args.kwargs["visible_to_user_id"] == ctx.user_id
-        assert list_runs.await_args.kwargs["shared_workflow_ids"] == visible_ids
+        assert page_runs.await_args.args[1] is filtered
         assert result.total == 0
 
     @pytest.mark.security
@@ -1087,59 +1100,94 @@ class TestList:
             key_scopes=None,
             deployment_admin_granted=False,
         )
+        listing = object()
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
-            ) as list_runs,
+                f"{FACADE_PATH}.workflow_run_repo.list_runs_select",
+                return_value=listing,
+            ) as list_runs_select,
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(),
+            ) as filter_query,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs", new=AsyncMock(return_value=([], 0))
+            ) as page_runs,
         ):
             await service.list(ctx)
-        projects.assert_not_awaited()
-        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader()
+        filter_query.assert_not_awaited()
+        assert list_runs_select.call_args.kwargs["task_reader"] == TaskWorkReader()
+        assert page_runs.await_args.args[1] is listing
 
     @pytest.mark.security
     async def test_a_role_reading_every_run_lists_every_tasks_run(self):
         service = WorkflowExecutionService(MagicMock())
+        listing = object()
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock()) as projects,
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
-            ) as list_runs,
+                f"{FACADE_PATH}.workflow_run_repo.list_runs_select",
+                return_value=listing,
+            ) as list_runs_select,
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filter_query,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs", new=AsyncMock(return_value=([], 0))
+            ),
         ):
             await service.list(_ctx(OrgRoleName.BUILDER.value))
-        projects.assert_not_awaited()
-        assert list_runs.await_args.kwargs["task_reader"] == TaskWorkReader(every=True)
+        assert all(
+            call.args[1] is not Action.PROJECTS_VIEW for call in filter_query.await_args_list
+        )
+        assert list_runs_select.call_args.kwargs["task_reader"] == TaskWorkReader(every=True)
 
     async def test_a_role_that_reaches_every_workflow_lists_unfiltered(self):
         service = WorkflowExecutionService(MagicMock())
+        listing = object()
         with (
-            patch(f"{FACADE_PATH}.shareable_list_reach", new=AsyncMock(return_value=SeeAll)),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
-            ) as list_runs,
+                f"{FACADE_PATH}.workflow_run_repo.list_runs_select",
+                return_value=listing,
+            ),
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(side_effect=lambda _p, _a, q: q),
+            ) as filter_query,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs", new=AsyncMock(return_value=([], 0))
+            ) as page_runs,
         ):
             await service.list(_ctx())
-        assert list_runs.await_args.kwargs["visible_to_user_id"] is None
+        assert filter_query.await_args.args[1] is Action.WORKFLOWS_VIEW
+        assert page_runs.await_args.args[1] is listing
 
     async def test_a_workflow_scoped_list_is_authorized_against_that_workflow(self):
         workflow = _workflow()
         service = WorkflowExecutionService(MagicMock())
+        listing = object()
         with (
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
             patch(
                 f"{FACADE_PATH}.AuthorizationService.authorize",
                 new=AsyncMock(return_value=SimpleNamespace(allowed=True)),
             ),
-            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(
-                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([], 0))
-            ) as list_runs,
+                f"{FACADE_PATH}.workflow_run_repo.list_runs_select",
+                return_value=listing,
+            ) as list_runs_select,
+            patch(
+                f"{FACADE_PATH}.AuthorizationService.filter_query",
+                new=AsyncMock(),
+            ) as filter_query,
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.page_runs", new=AsyncMock(return_value=([], 0))
+            ) as page_runs,
         ):
             await service.list(_ctx(), workflow_id=workflow.id)
-        assert list_runs.await_args.kwargs["workflow_id"] == workflow.id
+        filter_query.assert_not_awaited()
+        assert list_runs_select.call_args.kwargs["workflow_id"] == workflow.id
+        assert page_runs.await_args.args[1] is listing
 
 
 class TestEventsSince:

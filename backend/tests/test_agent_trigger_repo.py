@@ -35,6 +35,10 @@ class _RecordingSession:
         self.statements.append(statement)
         return self._results.pop(0)
 
+    async def scalar(self, statement):
+        self.statements.append(statement)
+        return self._results.pop(0)
+
     def add(self, instance) -> None:
         self.added.append(instance)
 
@@ -124,72 +128,33 @@ class TestReading:
         )
         assert set(_filters(session).values()) >= {agent_id, organization_id}
 
-    async def test_the_org_listing_applies_the_agent_visibility_predicate(self):
-        """The org-wide read joins the agent for its name and, unless the role sees
-        all, restricts to the same owned-or-org-visible-or-shared predicate the
-        agent listing uses - never the shared ids alone, which would under-include
-        an org-visible agent's triggers."""
-        organization_id, user_id = uuid.uuid4(), uuid.uuid4()
-        shared_ids = [uuid.uuid4(), uuid.uuid4()]
-        session = _RecordingSession(_count(0), _rows([]))
-        await agent_trigger_repo.list_for_organization(
-            session,
-            organization_id=organization_id,
-            user_id=user_id,
-            see_all=False,
-            shared_ids=shared_ids,
-        )
-        sql = _sql(session)  # the last statement is the rows query, not the count
+    async def test_the_org_listing_joins_the_agent_and_stays_in_the_organization(self):
+        """Product listing joins `Agent` so `filter_query` can AND agent reach.
+
+        Visibility is no longer a repository predicate; the service ANDs
+        `AuthorizationService.filter_query(..., Action.AGENTS_VIEW, q)` after this
+        `Select`. One-shot rows stay out of the org listing.
+        """
+        organization_id = uuid.uuid4()
+        query = agent_trigger_repo.listing_select(organization_id=organization_id)
+        sql = str(query.compile(dialect=postgresql.dialect())).lower()
         assert "join agents" in sql
         assert "order by agent_triggers.created_at desc" in sql
-        # The predicate is owned OR org-visible OR shared - all three legs present.
-        assert "agents.owner_user_id" in sql
-        assert "agents.visibility" in sql
-        assert "agent_triggers.agent_id in" in sql
-        flat: set[object] = set()
-        for value in _filters(session).values():
-            flat.update(value if isinstance(value, list) else [value])
-        assert {organization_id, user_id, *shared_ids} <= flat
-
-    async def test_the_org_listing_with_see_all_applies_no_visibility_predicate(self):
-        """`see_all` is the service saying the role reaches every agent.
-
-        The whole agent row is selected (the service resolves `can_manage` off it),
-        so `agents.owner_user_id` appears as a projected column - what must be absent
-        is the *predicate* on it, `owner_user_id =`, and the shared-id `IN` leg.
-        """
-        session = _RecordingSession(_count(0), _rows([]))
-        await agent_trigger_repo.list_for_organization(
-            session, organization_id=uuid.uuid4(), user_id=uuid.uuid4(), see_all=True, shared_ids=[]
-        )
-        sql = _sql(session)
+        assert "agent_triggers.one_shot" in sql
+        params = query.compile(dialect=postgresql.dialect()).params
+        assert organization_id in params.values()
         assert "owner_user_id =" not in sql
         assert "agent_triggers.agent_id in" not in sql
 
-    async def test_the_org_listing_without_shared_ids_still_reads_owned_and_org_visible(self):
-        """An empty shared set is not "nothing": the caller still sees agents they
-        own or that are org-visible, so the predicate stays and the IN leg is a
-        constant false rather than an empty IN."""
-        session = _RecordingSession(_count(0), _rows([]))
-        await agent_trigger_repo.list_for_organization(
-            session,
-            organization_id=uuid.uuid4(),
-            user_id=uuid.uuid4(),
-            see_all=False,
-            shared_ids=[],
-        )
-        sql = _sql(session)
-        assert "agents.owner_user_id" in sql
-        assert "agent_triggers.agent_id in" not in sql
-
     async def test_the_org_listing_returns_the_rows_and_the_total(self):
-        trigger = MagicMock()
-        session = _RecordingSession(_count(1), _rows([(trigger, "Nightly")]))
-        rows, total = await agent_trigger_repo.list_for_organization(
-            session, organization_id=uuid.uuid4(), user_id=uuid.uuid4(), see_all=True, shared_ids=[]
+        trigger, agent = MagicMock(), MagicMock()
+        session = _RecordingSession(1, _rows([(trigger, agent)]))
+        rows, total = await agent_trigger_repo.page_listing(
+            session,
+            agent_trigger_repo.listing_select(organization_id=uuid.uuid4()),
         )
         assert total == 1
-        assert rows == [(trigger, "Nightly")]
+        assert rows == [(trigger, agent)]
 
 
 class TestWriting:

@@ -38,6 +38,7 @@ SOURCE_GENERATION = uuid4()
 def live_source(monkeypatch):
     monkeypatch.setattr(service_module.settings, "OAUTH_BRIDGE_URL", "")
     from app.repositories import member_repo, organization_secret_repo
+    from app.services.authz import principals as principal_mod
 
     monkeypatch.setattr(
         PrincipalService,
@@ -55,6 +56,16 @@ def live_source(monkeypatch):
                 account_is_app_admin=False,
             )
         ),
+    )
+    monkeypatch.setattr(
+        principal_mod.member_repo,
+        "get_active",
+        AsyncMock(return_value=MagicMock(role="owner")),
+    )
+    monkeypatch.setattr(
+        principal_mod.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
     )
     monkeypatch.setattr(
         organization_secret_repo,

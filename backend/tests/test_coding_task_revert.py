@@ -419,6 +419,22 @@ def facade(monkeypatch: pytest.MonkeyPatch, stored: CodingTaskChange) -> SimpleN
     )
     admission = AsyncMock()
     monkeypatch.setattr(service_module, "admit", admission)
+
+    async def authority(self, *, organization_id, user_id, api_key_id):
+        return Principal(
+            user_id=user_id,
+            organization_id=organization_id,
+            active_member_role="viewer",
+            credential=Credential.API_KEY if api_key_id is not None else Credential.SESSION,
+            execution=Execution.JOB,
+            impersonator_id=None,
+            key_scopes=None,
+            deployment_admin_granted=False,
+            account_is_app_admin=False,
+            api_key_id=api_key_id,
+        )
+
+    monkeypatch.setattr(PrincipalService, "for_job", authority)
     return SimpleNamespace(
         service=CodingTaskChangeService(MagicMock()),
         ctx=Principal(

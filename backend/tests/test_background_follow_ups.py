@@ -17,6 +17,7 @@ from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
 from app.db.models.agent_run import RunStatus
 from app.services import follow_ups as module
+from app.services.authz import principals as authz_principals
 from app.services.follow_ups import FollowUpService, model_profile, write_next_steps
 
 pytestmark = pytest.mark.anyio
@@ -58,7 +59,7 @@ def scenario(monkeypatch):
             SimpleNamespace(organization_id=org, is_archived=False),
         ),
         (module.agent_repo, "get_version", SimpleNamespace(spec=spec.model_dump(mode="json"))),
-        (module.member_repo, "get_active", SimpleNamespace(role="owner")),
+        (authz_principals.member_repo, "get_active", SimpleNamespace(role="owner")),
         (
             module.user_repo,
             "get_by_id",

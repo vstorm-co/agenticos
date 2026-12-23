@@ -1111,26 +1111,30 @@ class TestWorkspacesAreScopedToTheirReader:
     ):
         from app.repositories import agent as agent_repo
 
+        selected = MagicMock(return_value=object())
         listed = AsyncMock(return_value=[])
+        monkeypatch.setattr(workspace_repo, "listing_select", selected)
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         await SandboxWorkspaceService(mock_db_session).visible_to(_ctx())
-        assert listed.await_args.kwargs["see_all"] is True
+        assert selected.call_args.kwargs["operator"] is True
 
     async def test_a_member_sees_only_what_they_are_part_of(self, monkeypatch, mock_db_session):
         """Their own user-scoped files, their own conversations, and the shared
         workspace of an agent they have talked to - not the organization's."""
         from app.repositories import agent as agent_repo
 
+        selected = MagicMock(return_value=object())
         listed = AsyncMock(return_value=[])
+        monkeypatch.setattr(workspace_repo, "listing_select", selected)
         monkeypatch.setattr(workspace_repo, "list_for_reader", listed)
         monkeypatch.setattr(agent_repo, "get_many", AsyncMock(return_value={}))
         ctx = _member_ctx()
         await SandboxWorkspaceService(mock_db_session).visible_to(ctx)
-        assert listed.await_args.kwargs == {
+        assert selected.call_args.kwargs == {
             "organization_id": ctx.organization_id,
             "user_id": ctx.user_id,
-            "see_all": False,
+            "operator": False,
         }
 
     async def test_a_member_reading_a_workspace_they_cannot_see_is_told_it_is_missing(

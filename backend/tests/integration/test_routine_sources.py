@@ -1854,7 +1854,7 @@ async def test_many_collection_labels_use_one_grant_lookup_and_preserve_scope_ru
         }
     )
     with patch(
-        "app.services.access.resource_grant_repo.list_shared_ids",
+        "app.repositories.resource_grant.list_shared_ids",
         wraps=resource_grant_repo.list_shared_ids,
     ) as grants:
         items = await RoutineSourceService(db)._named(member, [spec], delegates=[], credentials=[])
