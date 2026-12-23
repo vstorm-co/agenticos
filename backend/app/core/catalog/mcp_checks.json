@@ -132,6 +132,7 @@
 {"key":"mailchimp","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"make","source":"catalog","outcome":"self_hosted","checked_at":"2026-10-12T17:50:59.032801Z"},
 {"key":"meta-ads","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"mint","source":"catalog","outcome":"sign_in","checked_at":"2026-12-23T22:10:04.795561Z","auth":"oauth","tools":53,"read_only_tools":20},
 {"key":"miro","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"mixpanel","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"monday","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},

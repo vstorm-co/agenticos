@@ -36,6 +36,14 @@ def test_logbrew_uses_the_hosted_oauth_server() -> None:
     assert entry.icon == "logbrew" and not entry.token_hint
 
 
+def test_mint_uses_the_hosted_oauth_server_and_says_generation_is_paid() -> None:
+    entry = BY_KEY["mint"]
+    assert entry.category == "design"
+    assert entry.auth == "oauth" and entry.url == "https://mcp.mint.gg/mcp"
+    assert entry.docs_url == "https://docs.mint.gg/integrations/mcp"
+    assert "paid" in entry.description and not entry.token_hint
+
+
 def test_the_self_hosted_mail_servers_are_offered() -> None:
     for key in ("google-workspace", "ms-365"):
         entry = BY_KEY[key]
