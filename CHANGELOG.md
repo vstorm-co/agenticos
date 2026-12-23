@@ -25,6 +25,9 @@ Two things are versioned separately from this file and worth knowing about:
   surveys and AI-moderated interviews, and read the responses and reports. It
   needs a QuestionPunk account. Voice interviews, premium AI models, AI persona
   tests and AI analysis use credits.
+- Grant or revoke deployment admin access from another user's account actions.
+  Each change requires the acting administrator's password and any enrolled
+  second factor, signs the affected account out and records the change.
 
 ### Fixed
 

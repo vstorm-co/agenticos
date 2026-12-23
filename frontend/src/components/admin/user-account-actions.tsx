@@ -20,11 +20,8 @@ import {
 } from "@/components/ui";
 import type { AdminUser } from "@/types";
 
+import { DeploymentAdminAccess } from "./deployment-admin-access";
 import { UserPasswordReset } from "./user-password-reset";
-
-const GRANT_ADMIN_COMMAND = "agenticos cmd create-app-admin EMAIL";
-// i18n-exempt: --revoke is a literal CLI option in every locale.
-const REVOKE_ADMIN_COMMAND = `${GRANT_ADMIN_COMMAND} --revoke`;
 
 export function UserAccountActions({
   subject,
@@ -32,6 +29,7 @@ export function UserAccountActions({
   open,
   onClose,
   onUpdate,
+  onAccessChanged,
   onDelete,
   onImpersonate,
 }: {
@@ -39,6 +37,7 @@ export function UserAccountActions({
   isSelf: boolean;
   open: boolean;
   onClose: () => void;
+  onAccessChanged: () => void;
   onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
@@ -99,15 +98,16 @@ export function UserAccountActions({
               </Button>
             </DetailAction>
           )}
-          <div className="space-y-2 px-4 py-3 text-xs leading-5">
-            <p className="text-muted-foreground">
-              {subject.is_app_admin ? t("revokeAdminCli") : t("grantAdminCli")}
-            </p>
-            <code className="bg-muted block rounded-md px-2 py-1 break-words select-all" dir="ltr">
-              {subject.is_app_admin ? REVOKE_ADMIN_COMMAND : GRANT_ADMIN_COMMAND}
-            </code>
-            <p className="text-muted-foreground">{t("adminCliEmail")}</p>
-          </div>
+          {open && (subject.is_active || subject.is_app_admin) && (
+            <DeploymentAdminAccess
+              key={String(subject.is_app_admin)}
+              subject={subject}
+              onChanged={() => {
+                onAccessChanged();
+                onClose();
+              }}
+            />
+          )}
         </>
       )}
 
