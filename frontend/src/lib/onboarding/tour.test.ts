@@ -468,27 +468,26 @@ describe("stepsForPage", () => {
       "agents-filters",
       "agents-system",
       "agent-assistant-strip",
-      "agent-tool-call-judge",
       "agent-test",
     ]);
   });
 
-  it("stops at the tool-call judge only for an editor of an ordinary agent, when it renders", () => {
+  it("stops at the tool-call judge on an ordinary agent wherever the card renders", () => {
     const step = TOUR_STEPS.find((entry) => entry.id === "agent-tool-call-judge");
     expect(step).toMatchObject({
       target: "agent-tool-call-judge",
       activate: "agent-tab-limits",
-      permission: Perm.agentsEdit,
+      permission: Perm.agentsView,
       optional: true,
       agentKind: "ordinary",
     });
     expect(step?.inTour).toBeUndefined();
-    const editor = (permission: Permission) =>
-      permission === Perm.agentsView || permission === Perm.agentsEdit;
-    expect(stepsForPage("/agents/some-id", editor).map((entry) => entry.id)).toContain(
+    // A viewer with an edit grant on this agent sees the card without agents:edit.
+    const granted = (permission: Permission) => permission === Perm.agentsView;
+    expect(stepsForPage("/agents/some-id", granted).map((entry) => entry.id)).toContain(
       "agent-tool-call-judge",
     );
-    expect(stepsForPage("/agents/some-id", editor, true).map((entry) => entry.id)).not.toContain(
+    expect(stepsForPage("/agents/some-id", granted, true).map((entry) => entry.id)).not.toContain(
       "agent-tool-call-judge",
     );
   });
@@ -510,7 +509,6 @@ describe("stepsForPage", () => {
           id !== "agent-test-connections" &&
           id !== "agent-environment-guards" &&
           id !== "agent-test" &&
-          id !== "agent-tool-call-judge" &&
           id !== "agent-evals" &&
           id !== "agent-eval-suites" &&
           id !== "agent-test-draft" &&
