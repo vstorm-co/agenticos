@@ -1,5 +1,5 @@
 ---
-source_sha: "b4601284598c"
+source_sha: "7d28b5e97c01"
 ---
 
 # Skills { #skills }
@@ -122,6 +122,10 @@ Freigabe live, wenn alles, was es seit der veröffentlichten Version hinzufügt,
 oder entfernt, eine sichtbare `.md`- oder `.txt`-Datei ist. Ein Skript, eine
 Binärdatei, eine versteckte Datei oder versteckte Zeichen in einem Text lassen das ganze
 Update warten.
+
+Eine Datei zählt nach dem, was sie enthält, vorher und nachher, nicht nur nach ihrem
+Namen. Auch das Entfernen oder Ersetzen einer Binärdatei namens `notes.md` wartet. Eine
+Datei, die git als ausführbar markiert oder die mit `#!` beginnt, ist ein Skript.
 
 Jede solche Veröffentlichung prüft erneut, ob die Person, die das eingeschaltet hat,
 noch Owner oder Administrator ist und den Skill noch bearbeiten darf. Wenn nicht,

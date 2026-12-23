@@ -16,6 +16,7 @@ from urllib.parse import unquote
 
 import httpx
 
+EXECUTABLE = "100755"
 SYMLINK = "120000"
 SUBMODULE = "160000"
 

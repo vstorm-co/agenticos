@@ -1,5 +1,5 @@
 ---
-source_sha: "b4601284598c"
+source_sha: "7d28b5e97c01"
 ---
 
 # Skille { #skills }
@@ -119,6 +119,10 @@ może włączyć **Publikuj aktualizacje tekstu automatycznie**. Wtedy aktualiza
 na żywo bez zatwierdzania, gdy wszystko, co dodaje, zmienia lub usuwa względem
 opublikowanej wersji, to widoczne pliki `.md` lub `.txt`. Skrypt, plik binarny, plik
 ukryty albo ukryte znaki w tekście sprawiają, że czeka cała aktualizacja.
+
+Liczy się to, co plik zawiera, przed zmianą i po niej, a nie tylko jego nazwa. Usunięcie
+albo zastąpienie pliku binarnego o nazwie `notes.md` też czeka. Plik, który git oznacza
+jako wykonywalny albo który zaczyna się od `#!`, jest skryptem.
 
 Każda taka publikacja ponownie sprawdza, czy osoba, która to włączyła, nadal jest
 właścicielem lub administratorem i nadal może edytować skill. Jeśli nie, publikowanie

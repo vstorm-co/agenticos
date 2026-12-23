@@ -11938,7 +11938,7 @@
         "title": "Một bản cập nhật đang chờ phê duyệt",
         "publish": "Phê duyệt và xuất bản",
         "reach": "Thao tác này chỉ phê duyệt commit này. Các agent theo main nhận ngay; các agent đã ghim và fork giữ nguyên phiên bản của mình.",
-        "waits": "Bản này không được tự động xuất bản vì nó thay đổi nhiều hơn các tệp .md và .txt hiển thị.",
+        "waits": "Bản này không được tự động xuất bản vì nó thay đổi nhiều hơn văn bản hiển thị trong các tệp .md và .txt.",
         "change": {
           "added": "đã thêm",
           "changed": "đã thay đổi",

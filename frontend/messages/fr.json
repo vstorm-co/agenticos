@@ -11395,7 +11395,7 @@
         "title": "Une mise à jour attend une approbation",
         "publish": "Approuver et publier",
         "reach": "Cela n’approuve que ce commit. Les agents qui suivent main le reçoivent aussitôt ; les agents épinglés et les forks gardent leur version.",
-        "waits": "Elle n’a pas été publiée automatiquement, car elle change plus que des fichiers .md et .txt visibles.",
+        "waits": "Elle n’a pas été publiée automatiquement, car elle change plus que du texte visible dans des fichiers .md et .txt.",
         "change": {
           "added": "ajouté",
           "changed": "modifié",

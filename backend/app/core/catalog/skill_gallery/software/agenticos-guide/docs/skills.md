@@ -112,6 +112,10 @@ everything it adds, changes or removes since the published version is a visible 
 or `.txt` file. A script, a binary, a hidden file or hidden characters in a text make
 the whole update wait.
 
+A file is judged by what it holds, before and after, and not only by its name. Removing
+or replacing a binary called `notes.md` waits too. A file that git marks as executable,
+or that starts with `#!`, is a script.
+
 Every such publish checks again that the person who turned this on is still an owner
 or administrator and may still edit the skill. If not, it pauses and the page says so,
 until somebody who may turns it on again.

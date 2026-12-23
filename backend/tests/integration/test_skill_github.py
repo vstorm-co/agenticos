@@ -50,7 +50,15 @@ from app.services.skill_workspace import SkillChange
 from app.services.skills import LibraryRefresh, SkillService
 from app.worker.jobs import CHECK_GITHUB_SKILLS, CheckGitHubSkills
 from app.worker.tasks import skill_github_tasks
-from tests.github_fake import SUBMODULE, SYMLINK, FakeGitHub, Repository, skill_md
+from tests.github_fake import (
+    EXECUTABLE,
+    SUBMODULE,
+    SYMLINK,
+    Entry,
+    FakeGitHub,
+    Repository,
+    skill_md,
+)
 from tests.integration.test_authoring import _member, _owner
 from tests.integration.test_skill_bindings import _serving, _spec
 
@@ -625,11 +633,12 @@ class TestAnUpdate:
         read = await console.check(skill)
 
         assert read["update"]["commit_sha"] == second and read["update"]["text_only"] is False
+        instructions = read["update"]["files"][0]
+        assert (instructions["name"], instructions["change"]) == ("SKILL.md", "changed")
         assert [
             (file["name"], file["change"], file["previous_size_bytes"], file["size_bytes"])
-            for file in read["update"]["files"]
+            for file in read["update"]["files"][1:]
         ] == [
-            ("SKILL.md", "changed", 8, 9),
             ("logo.png", "changed", len(PNG), len(PNG) + 1),
             ("new.txt", "added", None, 4),
             ("notes.md", "changed", 6, 7),
@@ -650,6 +659,8 @@ class TestAnUpdate:
 
         manifest = await diff("SKILL.md")
         assert "Do it." in manifest["before"] and "Better." in manifest["after"]
+        assert instructions["previous_size_bytes"] == len(manifest["before"].encode())
+        assert instructions["size_bytes"] == len(manifest["after"].encode())
         assert await diff("notes.md") == {
             "name": "notes.md",
             "comparable": True,
@@ -676,6 +687,37 @@ class TestAnUpdate:
         now = await console.ask("GET", f"/{skill}")
         assert now["content"].strip() == "Better."
         assert now["github"]["update_available"] is False
+
+    async def test_the_size_of_the_instructions_is_that_of_the_file_with_its_frontmatter(
+        self, console: Console, repo: Repository
+    ) -> None:
+        skill = await console.linked(repo.push(REVIEW), "review")
+        repo.push({**REVIEW, "review/SKILL.md": skill_md("review", description="Prüft Code. ✓")})
+
+        [file] = (await console.check(skill))["update"]["files"]
+
+        # Only the description differs: 13 bytes before, 13 characters in 16 bytes after.
+        assert file["name"] == "SKILL.md"
+        assert file["size_bytes"] - file["previous_size_bytes"] == 3
+
+    async def test_the_limit_of_what_is_compared_counts_bytes(
+        self, console: Console, repo: Repository, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        skill = await console.linked(repo.push(REVIEW), "review")
+        second = repo.push({**REVIEW, "review/SKILL.md": skill_md("review", body="é" * 200)})
+        [file] = (await console.check(skill))["update"]["files"]
+
+        async def comparable(limit: int) -> bool:
+            monkeypatch.setattr(skill_github, "_COMPARED_BYTES", limit)
+            shown = await console.ask(
+                "GET",
+                f"/{skill}/github/update/file",
+                params={"name": "SKILL.md", "commit_sha": second},
+            )
+            return shown["comparable"]
+
+        assert await comparable(file["size_bytes"]) is True
+        assert await comparable(file["size_bytes"] - 1) is False
 
     async def test_text_too_large_to_compare_on_screen(
         self, console: Console, repo: Repository, monkeypatch: pytest.MonkeyPatch
@@ -1034,6 +1076,10 @@ class TestPublishingByItself:
             {"review/notes.md": "looks fine\u200b\u202e\n"},
             {"review/SKILL.md": skill_md("review", body="Hidden \u202e order.")},
             {"review/README": "no suffix\n"},
+            {"review/notes.md": "#!/bin/sh\necho hi\n"},
+            {"review/new.txt": "\ufeff#!/usr/bin/env python3\nprint()\n"},
+            {"review/notes.md": (EXECUTABLE, b"echo hi\n")},
+            {"review/SKILL.md": (EXECUTABLE, skill_md("review", body="Better.").encode())},
         ],
         ids=[
             "script-changed",
@@ -1046,6 +1092,10 @@ class TestPublishingByItself:
             "hidden-characters",
             "hidden-characters-in-the-instructions",
             "other-suffix",
+            "script-named-as-text",
+            "script-behind-a-byte-order-mark",
+            "executable-in-git",
+            "instructions-executable-in-git",
         ],
     )
     async def test_one_risky_file_makes_the_whole_update_wait(
@@ -1053,7 +1103,7 @@ class TestPublishingByItself:
         console: Console,
         db: AsyncSession,
         repo: Repository,
-        change: dict[str, str | bytes | None],
+        change: dict[str, str | bytes | Entry | None],
     ) -> None:
         skill = await self._auto(console, repo)
         files = {**REVIEW, "review/more.md": "harmless\n", **change}
@@ -1065,6 +1115,91 @@ class TestPublishingByItself:
         assert len(await _versions(db, skill)) == 1
         await console.publish(skill, sha)
         assert len(await _versions(db, skill)) == 2
+
+    @pytest.mark.parametrize("after", [None, "plain text\n"], ids=["removed", "replaced"])
+    @pytest.mark.parametrize(
+        "published",
+        [PNG, "#!/bin/sh\necho hi\n", "turned \u202e around\n"],
+        ids=["binary", "script", "hidden-characters"],
+    )
+    @pytest.mark.parametrize("name", ["notes.md", "notes.txt"])
+    async def test_what_an_update_takes_away_is_judged_by_what_it_was(
+        self,
+        console: Console,
+        db: AsyncSession,
+        repo: Repository,
+        name: str,
+        published: str | bytes,
+        after: str | None,
+    ) -> None:
+        """A published file is not text because it is called one."""
+        kept = {"review/SKILL.md": REVIEW["review/SKILL.md"]}
+        skill = await console.linked(repo.push({**kept, f"review/{name}": published}), "review")
+        await console.auto(skill, True)
+        sha = repo.push(kept if after is None else {**kept, f"review/{name}": after})
+
+        await skill_github_tasks.check_github_skills(
+            CheckGitHubSkills(repository=REPO, branch="main")
+        )
+
+        read = await console.ask("GET", f"/{skill}/github")
+        assert read["update"]["commit_sha"] == sha and read["update"]["text_only"] is False
+        assert len(await _versions(db, skill)) == 1
+        await console.publish(skill, sha)
+        assert len(await _versions(db, skill)) == 2
+
+    async def test_hidden_characters_taken_out_of_the_instructions_are_read_by_a_person(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        hidden = {**REVIEW, "review/SKILL.md": skill_md("review", body="Hidden \u202e order.")}
+        skill = await console.linked(repo.push(hidden), "review")
+        await console.auto(skill, True)
+        repo.push(REVIEW)
+
+        assert (await console.check(skill))["update"]["text_only"] is False
+        assert len(await _versions(db, skill)) == 1
+
+    async def test_a_text_that_was_one_is_removed_by_itself(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        skill = await self._auto(console, repo)
+        second = repo.push({path: REVIEW[path] for path in REVIEW if path != "review/notes.md"})
+
+        read = await console.check(skill)
+
+        assert (read["update"], read["published_commit_sha"]) == (None, second)
+        _, version = await _versions(db, skill)
+        assert set(version.resources) == {"scripts/run.sh", "logo.png"}
+
+    async def test_only_a_file_the_update_changes_has_to_be_text(
+        self, console: Console, repo: Repository
+    ) -> None:
+        """An executable whose content stays holds nothing back, and is no update itself."""
+        skill = await self._auto(console, repo)
+        script = {**REVIEW, "review/scripts/run.sh": (EXECUTABLE, b"#!/bin/sh\necho hi\n")}
+        first = (await console.ask("GET", f"/{skill}/github"))["published_commit_sha"]
+        repo.push(script)
+        read = await console.check(skill)
+        assert (read["update"], read["published_commit_sha"]) == (None, first)
+
+        second = repo.push({**script, "review/notes.md": "second\n"})
+
+        read = await console.check(skill)
+        assert (read["update"], read["published_commit_sha"]) == (None, second)
+
+    async def test_a_waiting_text_that_becomes_executable_goes_on_waiting(
+        self, console: Console, db: AsyncSession, repo: Repository
+    ) -> None:
+        skill = await console.linked(repo.push(REVIEW), "review")
+        repo.push({**REVIEW, "review/notes.md": "second\n"})
+        assert (await console.check(skill))["update"]["text_only"] is True
+        sha = repo.push({**REVIEW, "review/notes.md": (EXECUTABLE, b"second\n")})
+        await console.auto(skill, True)
+
+        read = await console.check(skill)
+
+        assert (read["update"]["commit_sha"], read["update"]["text_only"]) == (sha, False)
+        assert len(await _versions(db, skill)) == 1
 
     async def test_the_whole_way_from_the_published_version_is_judged(
         self, console: Console, db: AsyncSession, repo: Repository

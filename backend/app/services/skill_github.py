@@ -266,6 +266,8 @@ class Reading:
     commit_sha: str | None = None
     package: SkillPackage | None = None
     """Null when the commit was read before."""
+    executable: frozenset[str] = frozenset()
+    """The package's files that git marks as executable, by name."""
     problem: GitHubProblem | None = None
 
 
@@ -317,7 +319,11 @@ class BranchCheck:
             return Reading(problem=GitHubProblem.INVALID_SKILL)
         if package.metadata.name != follower.name:
             return Reading(problem=GitHubProblem.SKILL_RENAMED)
-        return Reading(commit_sha=self._head.commit_sha, package=package)
+        return Reading(
+            commit_sha=self._head.commit_sha,
+            package=package,
+            executable=frozenset(folder.name_of(file) for file in folder.files if file.executable),
+        )
 
 
 def _candidate_of(package: SkillPackage) -> SkillCandidate:
@@ -336,6 +342,7 @@ def _candidate_of(package: SkillPackage) -> SkillCandidate:
             )
             for file, listed in zip(package.resources, preview.files, strict=True)
         ],
+        executable=[],
     )
 
 
@@ -346,18 +353,32 @@ def _instructions(
     return description, content, json.dumps(dict(metadata), sort_keys=True)
 
 
-def _changes(version: SkillVersion, update: SkillCandidate) -> list[GitHubFileChange]:
-    """What publishing the update would change, the instructions first and then by name."""
+def _manifests(skill: Skill, update: SkillCandidate) -> tuple[str, str]:
+    """`SKILL.md` as main has it and as the update would, each whole with its frontmatter."""
+    body = SkillBody(
+        description=update["description"],
+        content=update["content"],
+        manifest_metadata=update["manifest_metadata"],
+    )
+    return render_body(skill), render_body(skill, body)
+
+
+def _changes(skill: Skill, version: SkillVersion, update: SkillCandidate) -> list[GitHubFileChange]:
+    """What publishing the update would change, the instructions first and then by name.
+
+    `version` is main's newest, which the `skill` row says too.
+    """
     changes: list[GitHubFileChange] = []
     before = _instructions(version.description, version.content, version.manifest_metadata or {})
     after = _instructions(update["description"], update["content"], update["manifest_metadata"])
     if before != after:
+        published, updated = _manifests(skill, update)
         changes.append(
             GitHubFileChange(
                 name=MANIFEST,
                 change="changed",
-                size_bytes=len(update["content"].encode()),
-                previous_size_bytes=len(version.content.encode()),
+                size_bytes=len(updated.encode()),
+                previous_size_bytes=len(published.encode()),
             )
         )
     new = {file["name"]: file for file in update["files"]}
@@ -379,23 +400,38 @@ def _changes(version: SkillVersion, update: SkillCandidate) -> list[GitHubFileCh
     return changes
 
 
-def _text_only(changes: Sequence[GitHubFileChange], update: SkillCandidate) -> bool:
-    """Whether every change is to a file a person can read as text, and hides nothing.
+def _text_only(
+    skill: Skill,
+    version: SkillVersion,
+    update: SkillCandidate,
+    changes: Sequence[GitHubFileChange],
+) -> bool:
+    """Whether every change is from and to text a person can read, and hides nothing.
 
-    A removed file is judged by its name: nothing of it is left to publish.
+    What is taken away counts as much as what comes: a binary or a script may be called
+    `notes.md`, and removing one or writing text over it is no change of text.
     """
-    new = {file["name"]: file for file in update["files"]}
-    texts: list[JsonValue] = []
-    for change in changes:
-        if change.name == MANIFEST:
-            texts += [update["description"], update["content"], update["manifest_metadata"]]
-            continue
-        if _hidden(change.name) or not change.name.lower().endswith(_TEXT_SUFFIXES):
-            return False
-        if change.name in new:
-            if new[change.name]["encoding"] != "utf8":
-                return False
-            texts.append(new[change.name]["content"])
+    changed = {change.name for change in changes}
+    names = changed - {MANIFEST}
+    if any(_hidden(name) or not name.lower().endswith(_TEXT_SUFFIXES) for name in names):
+        return False
+    if changed & set(update["executable"]):
+        return False
+    sides = (version.resources, {file["name"]: file for file in update["files"]})
+    if any(
+        side[name].get("encoding", "utf8") != "utf8"
+        for side in sides
+        for name in names & side.keys()
+    ):
+        return False
+    contents = [file.content for file in skill.resources if file.name in names]
+    contents += [file["content"] for file in update["files"] if file["name"] in names]
+    if any(content.lstrip("\ufeff").startswith("#!") for content in contents):
+        return False
+    texts: list[JsonValue] = [*contents]
+    if MANIFEST in changed:
+        texts += [skill.description, skill.content, skill.manifest_metadata]
+        texts += [update["description"], update["content"], update["manifest_metadata"]]
     return not holds_refused(unix_newlines_in(texts))
 
 
@@ -640,12 +676,12 @@ class SkillGitHubService:
             and source.candidate_sha is not None
             and source.candidate_found_at is not None
         ):
-            changes = _changes(version, source.candidate)
+            changes = _changes(skill, version, source.candidate)
             update = GitHubUpdate(
                 commit_sha=source.candidate_sha,
                 found_at=source.candidate_found_at,
                 files=changes,
-                text_only=_text_only(changes, source.candidate),
+                text_only=_text_only(skill, version, source.candidate, changes),
             )
         return SkillGitHubRead(
             repository=source.repository,
@@ -679,13 +715,8 @@ class SkillGitHubService:
         skill = await self.skills.get(ctx, skill_id)
         update = self._reviewed(await self._source(skill), commit_sha)
         if name == MANIFEST:
-            body = SkillBody(
-                description=update["description"],
-                content=update["content"],
-                manifest_metadata=update["manifest_metadata"],
-            )
-            before, after = render_body(skill), render_body(skill, body)
-            comparable = all(_comparable("utf8", len(text)) for text in (before, after))
+            before, after = _manifests(skill, update)
+            comparable = all(_comparable("utf8", len(text.encode())) for text in (before, after))
             return GitHubFileDiff(
                 name=name,
                 comparable=comparable,
@@ -880,7 +911,11 @@ class SkillGitHubService:
         }
         if reading.package is not None:
             update = _candidate_of(reading.package)
-            if not _changes(await self._main(skill), update):
+            changes = _changes(skill, await self._main(skill), update)
+            update["executable"] = [
+                change.name for change in changes if change.name in reading.executable
+            ]
+            if not changes:
                 values |= _NO_UPDATE
             elif update != source.candidate:
                 values |= {
@@ -908,7 +943,10 @@ class SkillGitHubService:
             await self._audit(ctx, skill, "skill.github_auto_publish_paused", {})
             return
         update = source.candidate
-        if update is not None and _text_only(_changes(await self._main(skill), update), update):
+        if update is None:
+            return
+        version = await self._main(skill)
+        if _text_only(skill, version, update, _changes(skill, version, update)):
             await self._publish(ctx, skill, source, update, automatic=True)
 
 

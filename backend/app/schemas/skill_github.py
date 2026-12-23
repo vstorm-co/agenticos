@@ -94,7 +94,10 @@ class GitHubUpdate(BaseSchema):
         description="Against main now, the instructions as `SKILL.md`"
     )
     text_only: bool = Field(
-        description="Every change is to a visible `.md` or `.txt`, so it may publish by itself"
+        description=(
+            "Every change is from and to visible text in a `.md` or `.txt`, so it may publish "
+            "by itself; a binary, a script or an executable by such a name is not text"
+        )
     )
 
 

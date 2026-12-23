@@ -11977,7 +11977,7 @@
         "title": "An update waits for approval",
         "publish": "Approve and publish",
         "reach": "This approves only this commit. Agents that follow main get it at once; pinned agents and forks keep their version.",
-        "waits": "It was not published automatically because it changes more than visible .md and .txt files.",
+        "waits": "It was not published automatically because it changes more than visible text in .md and .txt files.",
         "change": {
           "added": "added",
           "changed": "changed",

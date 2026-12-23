@@ -11861,7 +11861,7 @@
         "title": "Uma atualização espera por aprovação",
         "publish": "Aprovar e publicar",
         "reach": "Isto aprova somente este commit. Os agentes que seguem a main o recebem na hora; agentes fixados e forks mantêm a sua versão.",
-        "waits": "Ela não foi publicada automaticamente porque altera mais do que arquivos .md e .txt visíveis.",
+        "waits": "Ela não foi publicada automaticamente porque altera mais do que texto visível em arquivos .md e .txt.",
         "change": {
           "added": "adicionado",
           "changed": "alterado",

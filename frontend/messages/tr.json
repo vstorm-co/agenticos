@@ -1254,7 +1254,7 @@
         "title": "Bir güncelleme onay bekliyor",
         "publish": "Onayla ve yayımla",
         "reach": "Bu yalnızca bu commit'i onaylar. main'i izleyen Agent'lar onu hemen alır; sabitlenmiş Agent'lar ve fork'lar kendi sürümünde kalır.",
-        "waits": "Görünür .md ve .txt dosyalarından fazlasını değiştirdiği için otomatik yayımlanmadı.",
+        "waits": ".md ve .txt dosyalarındaki görünür metinden fazlasını değiştirdiği için otomatik yayımlanmadı.",
         "change": {
           "added": "eklendi",
           "changed": "değişti",

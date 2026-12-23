@@ -10781,7 +10781,7 @@
         "title": "Aktualizacja czeka na zatwierdzenie",
         "publish": "Zatwierdź i opublikuj",
         "reach": "Zatwierdza to tylko ten commit. Agenci podążający za main dostają go od razu; przypięci agenci i forki zachowują swoją wersję.",
-        "waits": "Nie opublikowano jej automatycznie, bo zmienia coś więcej niż widoczne pliki .md i .txt.",
+        "waits": "Nie opublikowano jej automatycznie, bo zmienia coś więcej niż widoczny tekst w plikach .md i .txt.",
         "change": {
           "added": "dodany",
           "changed": "zmieniony",

@@ -62,6 +62,9 @@ class SkillCandidate(TypedDict):
     content: str
     manifest_metadata: dict[str, JsonValue]
     files: list[CandidateFile]
+    executable: list[str]
+    """The changed files git marks as executable, `SKILL.md` included. One whose content
+    stays is not among them: a skill's versions do not record the mark."""
 
 
 class SkillGitHubSource(Base, TimestampMixin):

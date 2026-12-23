@@ -1,5 +1,5 @@
 ---
-source_sha: "b4601284598c"
+source_sha: "7d28b5e97c01"
 ---
 
 # Skills { #skills }
@@ -121,6 +121,10 @@ puede activar **Publish text updates automatically**. Entonces una actualizació
 publica sin aprobación cuando todo lo que añade, cambia o elimina respecto a la versión
 publicada es un archivo `.md` o `.txt` visible. Un script, un binario, un archivo oculto
 o caracteres ocultos en un texto hacen esperar a la actualización entera.
+
+Un archivo cuenta por lo que contiene, antes y después, no solo por su nombre. Eliminar o
+reemplazar un binario llamado `notes.md` también espera. Un archivo que git marca como
+ejecutable, o que empieza por `#!`, es un script.
 
 Cada publicación de este tipo vuelve a comprobar que quien lo activó sigue siendo
 propietario o administrador y aún puede editar el skill. Si no, se pausa y la página lo

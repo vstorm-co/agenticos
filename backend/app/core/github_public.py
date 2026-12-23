@@ -124,6 +124,10 @@ class TreeEntry(BaseModel):
         """An ordinary file: not a symlink, a submodule or a folder."""
         return self.type == "blob" and self.mode in ("100644", "100755")
 
+    @property
+    def executable(self) -> bool:
+        return self.mode == "100755"
+
 
 class _Repository(BaseModel):
     id: int

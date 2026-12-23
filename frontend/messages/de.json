@@ -11771,7 +11771,7 @@
         "title": "Ein Update wartet auf Freigabe",
         "publish": "Freigeben und veröffentlichen",
         "reach": "Damit geben Sie nur diesen Commit frei. Agents, die main folgen, bekommen ihn sofort; angeheftete Agents und Forks behalten ihre Version.",
-        "waits": "Es wurde nicht automatisch veröffentlicht, weil es mehr als sichtbare .md- und .txt-Dateien ändert.",
+        "waits": "Es wurde nicht automatisch veröffentlicht, weil es mehr als sichtbaren Text in .md- und .txt-Dateien ändert.",
         "change": {
           "added": "hinzugefügt",
           "changed": "geändert",

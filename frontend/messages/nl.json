@@ -11861,7 +11861,7 @@
         "title": "Een update wacht op goedkeuring",
         "publish": "Goedkeuren en publiceren",
         "reach": "Dit keurt alleen deze commit goed. Agents die main volgen, krijgen hem meteen; vastgezette agents en forks houden hun versie.",
-        "waits": "Hij is niet automatisch gepubliceerd, omdat hij meer wijzigt dan zichtbare .md- en .txt-bestanden.",
+        "waits": "Hij is niet automatisch gepubliceerd, omdat hij meer wijzigt dan zichtbare tekst in .md- en .txt-bestanden.",
         "change": {
           "added": "toegevoegd",
           "changed": "gewijzigd",
