@@ -336,11 +336,10 @@ async def upload_kb_document(
     added.
     """
     kb = await service.get_for_write(kb_id, ctx=ctx)
-    data = await file.read()
     return await rag_doc_service.dispatch_upload(
         ctx=ctx,
         collection=kb,
-        file_data=data,
+        file_data=file.file,
         filename=file.filename or "unknown",
         replace=replace,
         vector_store=vector_store,

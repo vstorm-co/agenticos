@@ -92,7 +92,7 @@ async def test_an_upload_not_to_be_indexed_is_stored_and_queues_nothing(
     monkeypatch.setattr(
         "app.repositories.collection_teardown_repo.is_reserved", AsyncMock(return_value=False)
     )
-    storage = SimpleNamespace(save=AsyncMock(return_value="rag/handbooks/policy.txt"))
+    storage = SimpleNamespace(save_stream=AsyncMock(return_value="rag/handbooks/policy.txt"))
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
     collection = SimpleNamespace(
         collection_name="handbooks",

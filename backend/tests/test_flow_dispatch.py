@@ -13,6 +13,8 @@ it: the job is queued on *this* session, as the right kind, carrying the ids
 the worker will read back.
 """
 
+import tempfile
+import tracemalloc
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -26,6 +28,7 @@ from app.core.permissions import AuthContext
 from app.repositories import rag_document_repo
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
+from app.services.file_storage import LocalFileStorage
 from app.services.ingestion_config import IngestionConfig, IngestionConfigService, IngestionOverride
 from app.services.rag_document import RAGDocumentService
 from app.services.rag_sync import RAGSyncService
@@ -300,7 +303,7 @@ async def test_an_uploaded_document_is_queued_for_parsing_on_the_session_that_wr
     monkeypatch.setattr(
         "app.repositories.collection_teardown_repo.is_reserved", AsyncMock(return_value=False)
     )
-    storage = SimpleNamespace(save=AsyncMock(return_value="rag/handbooks/policy.txt"))
+    storage = SimpleNamespace(save_stream=AsyncMock(return_value="rag/handbooks/policy.txt"))
     monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
 
     monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
@@ -325,6 +328,57 @@ async def test_an_uploaded_document_is_queued_for_parsing_on_the_session_that_wr
     assert options["organization_id"] == document.organization_id
 
 
+async def test_a_streamed_upload_is_stored_and_queued_without_being_held_whole(
+    session, queued, monkeypatch, tmp_path: Path
+) -> None:
+    """A request passes its spooled file, read or not, and both copies are complete."""
+    size = 24 * 2**20
+    document = SimpleNamespace(id=uuid4(), organization_id=uuid4())
+    collection = SimpleNamespace(
+        collection_name="handbooks",
+        embedding_model="text-embedding-3-small",
+        embedding_provider="openai",
+        scope="org",
+        embedding_dim=1536,
+        ingestion_config=IngestionConfig().model_dump(mode="json"),
+    )
+    create = AsyncMock(return_value=document)
+    monkeypatch.setattr(settings, "MEDIA_DIR", str(tmp_path))
+    monkeypatch.setattr(rag_document_repo, "create", create)
+    monkeypatch.setattr(
+        IngestionConfigService, "resolved_image_model", AsyncMock(return_value=None)
+    )
+    monkeypatch.setattr(
+        "app.repositories.collection_teardown_repo.is_reserved", AsyncMock(return_value=False)
+    )
+    monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
+    storage = LocalFileStorage(tmp_path / "stored")
+    monkeypatch.setattr("app.services.rag_document.get_file_storage", lambda: storage)
+
+    with tempfile.TemporaryFile() as upload:
+        for _ in range(24):
+            upload.write(b"x" * 2**20)
+        tracemalloc.start()
+        try:
+            await RAGDocumentService(session).dispatch_upload(
+                ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
+                collection=collection,
+                file_data=upload,
+                filename="policy.txt",
+                replace=False,
+                vector_store=SimpleNamespace(create_collection=AsyncMock()),
+            )
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+
+    assert create.await_args.kwargs["filesize"] == size
+    assert (tmp_path / "stored" / create.await_args.kwargs["storage_path"]).stat().st_size == size
+    [(_, _, payload, _)] = queued
+    assert Path(payload.filepath).stat().st_size == size
+    assert peak < size / 2
+
+
 async def test_an_upload_to_a_name_mid_teardown_is_refused(session, monkeypatch) -> None:
     """A write to a reserved collection name is refused the way a claim of one is: the
     durable drop frees the name only after the table is gone, and a write slipped into
@@ -344,7 +398,7 @@ async def test_an_upload_to_a_name_mid_teardown_is_refused(session, monkeypatch)
     )
     save = AsyncMock()
     monkeypatch.setattr(
-        "app.services.rag_document.get_file_storage", lambda: SimpleNamespace(save=save)
+        "app.services.rag_document.get_file_storage", lambda: SimpleNamespace(save_stream=save)
     )
 
     with pytest.raises(AlreadyExistsError):

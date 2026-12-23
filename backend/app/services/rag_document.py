@@ -5,6 +5,7 @@ import asyncio
 import io
 import logging
 import os
+import shutil
 import tempfile
 import weakref
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 from uuid import UUID, uuid4
 
 import anyio
@@ -86,6 +87,21 @@ from app.worker.jobs import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _stream_size(source: IO[bytes]) -> int:
+    """How many bytes `source` holds, leaving it at the start."""
+    size = source.seek(0, os.SEEK_END)
+    source.seek(0)
+    return size
+
+
+def _copy_whole(source: IO[bytes], destination: Path) -> None:
+    """Copy all of `source`, wherever an earlier reader left it."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    source.seek(0)
+    with destination.open("wb") as target:
+        shutil.copyfileobj(source, target)
 
 
 def _drawable(data: bytes) -> bool:
@@ -459,7 +475,7 @@ class RAGDocumentService:
         *,
         ctx: AuthContext,
         collection: KnowledgeBase,
-        file_data: bytes,
+        file_data: bytes | IO[bytes],
         filename: str,
         replace: bool,
         vector_store: Any,
@@ -481,6 +497,10 @@ class RAGDocumentService:
         resolved which collection it may write to; looking the name up again
         here would find whichever row the database returned first, and two
         organizations may share a collection name.
+
+        `file_data` may be a seekable stream, which is then copied in chunks and
+        never held whole: a request passes its spooled upload, so the memory of an
+        upload does not grow with the file. The caller keeps ownership of it.
 
         Performs:
           0. refusal if the organization's monthly budget is already spent -
@@ -534,10 +554,12 @@ class RAGDocumentService:
                 message=f"File type '{ext}' not supported",
                 details={"ext": ext, "allowed": sorted(allowed), "parser": config.pdf_parser.value},
             )
-        if len(file_data) > max_size:
+        source = io.BytesIO(file_data) if isinstance(file_data, bytes) else file_data
+        size = await anyio.to_thread.run_sync(_stream_size, source)
+        if size > max_size:
             raise BadRequestError(
                 message=f"File too large. Maximum {settings.MAX_UPLOAD_SIZE_MB}MB.",
-                details={"size": len(file_data), "max_mb": settings.MAX_UPLOAD_SIZE_MB},
+                details={"size": size, "max_mb": settings.MAX_UPLOAD_SIZE_MB},
             )
 
         image_model = await ingestion.resolved_image_model(ctx.organization_id, config)
@@ -558,13 +580,13 @@ class RAGDocumentService:
                 details={"collection": collection_name},
             )
 
-        await check_knowledge_upload(self.db, collection, len(file_data))
+        await check_knowledge_upload(self.db, collection, size)
         storage = get_file_storage()
-        storage_path = await storage.save(f"rag/{collection_name}", filename, file_data)
+        storage_path = await storage.save_stream(f"rag/{collection_name}", filename, source)
         rag_doc = await self.create_document(
             collection_name=collection_name,
             filename=filename,
-            filesize=len(file_data),
+            filesize=size,
             filetype=ext.lstrip("."),
             storage_path=storage_path,
             organization_id=organization_id,
@@ -595,7 +617,7 @@ class RAGDocumentService:
             organization_id=rag_doc.organization_id,
             collection_name=collection_name,
             filename=filename,
-            file_data=file_data,
+            source=source,
             replace=replace,
             attempt=1,
         )
@@ -615,7 +637,7 @@ class RAGDocumentService:
         organization_id: UUID | None,
         collection_name: str,
         filename: str,
-        file_data: bytes,
+        source: IO[bytes],
         replace: bool,
         attempt: int,
         replace_own_only: bool = False,
@@ -644,9 +666,7 @@ class RAGDocumentService:
         scratch = rag_scratch.scratch_path(doc_id, attempt=attempt, filename=filename)
         tmp_path = str(scratch)
         if settings.FILE_STORAGE_BACKEND == "local":
-            scratch.parent.mkdir(parents=True, exist_ok=True)
-            async with await anyio.open_file(tmp_path, "wb") as file:
-                await file.write(file_data)
+            await anyio.to_thread.run_sync(_copy_whole, source, scratch)
         await enqueue(
             self.db,
             INGEST_DOCUMENT,
@@ -1248,7 +1268,7 @@ class RAGDocumentService:
             organization_id=updated.organization_id,
             collection_name=updated.collection_name,
             filename=updated.filename,
-            file_data=file_data,
+            source=io.BytesIO(file_data),
             replace=True,
             attempt=new_attempt,
             # What the failed attempt itself may have left, not another upload of

@@ -12,6 +12,7 @@ whatever a lost job or a deployment from before the fix left behind.
 """
 
 import asyncio
+import io
 import logging
 import os
 import subprocess
@@ -699,7 +700,7 @@ class TestWorkerLocalS3Copies:
             organization_id=uuid.uuid4(),
             collection_name="handbook",
             filename="policy.md",
-            file_data=b"stored in S3",
+            source=io.BytesIO(b"stored in S3"),
             replace=False,
             attempt=1,
         )
