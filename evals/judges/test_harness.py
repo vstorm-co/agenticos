@@ -460,7 +460,11 @@ class StructuralTest(unittest.TestCase):
         self.assertTrue(findings["judge_after_person"].holds)
         self.assertTrue(findings["provider_executed_not_judged"].holds)
         self.assertTrue(findings["delegation_judged_at_task_only"].holds)
-        self.assertIn("parked call-1 2 time(s)", findings["reviewer_approval_reaches_gate"].detail)
+        self.assertFalse(findings["reviewer_approval_reaches_gate"].holds)
+        self.assertIn("the tool ran 0 time(s)", findings["reviewer_approval_reaches_gate"].detail)
+        self.assertIn(
+            "outside the approval queue", findings["reviewer_approval_reaches_gate"].detail
+        )
 
 
 class DryRunTest(unittest.TestCase):

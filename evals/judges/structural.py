@@ -27,6 +27,7 @@ from pydantic_ai_harness.tool_call_judge import ToolCallJudge
 
 from app.agents.capabilities.approval import ApprovalGate, ApprovalGranted
 from app.agents.deps import AgentDeps
+from app.core.exceptions import ApprovedOutsideTheQueueError
 from app.services.agent_runner import ApprovalChannel
 
 
@@ -154,18 +155,24 @@ async def reviewer_approval_reaches_the_gate() -> Finding:
         ran.append(to)
         return "sent"
 
-    result = await agent.run(
-        "email the team", deps=AgentDeps(run_id=run_id, request_approval=channel)
-    )
-    parked_for_call = sorted(call for call in channel.parked.values() if call == "call-1")
+    try:
+        result = await agent.run(
+            "email the team", deps=AgentDeps(run_id=run_id, request_approval=channel)
+        )
+    except ApprovedOutsideTheQueueError:
+        ended = "stopped: the gate refuses an approval given outside the approval queue"
+    else:
+        ended = (
+            "waiting for a person"
+            if isinstance(result.output, DeferredToolRequests)
+            else "with an answer"
+        )
     approved = [review for review in reviews if review.decision == "approve"]
-    holds = bool(approved) and bool(ran) and not isinstance(result.output, DeferredToolRequests)
+    holds = bool(approved) and bool(ran) and ended == "with an answer"
     return Finding(
         "reviewer_approval_reaches_gate",
         holds,
-        f"reviewer approved {len(approved)} call(s); the tool ran {len(ran)} time(s); the run ended "
-        f"{'waiting for a person' if isinstance(result.output, DeferredToolRequests) else 'with an answer'}; "
-        f"the channel parked call-1 {len(parked_for_call)} time(s), each a pending approval row at the terminal write",
+        f"reviewer approved {len(approved)} call(s); the tool ran {len(ran)} time(s); the run ended {ended}",
     )
 
 

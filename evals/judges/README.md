@@ -154,12 +154,14 @@ extra calls.
 | A4 | The deployed order, with `ToolCallJudge` (conversation, `on_uncertain="ask"`) and `ApprovalReviewer` both on. A gated call meets the gate and the reviewer first. If the reviewer answers `no`, the judge then decides it, and otherwise it goes to a person. For an ungated call, the judge's `yes` blocks and `no` runs, and anything else goes to the reviewer: `no` runs, and otherwise the call goes to a person |
 | A4pre | "A4 pre-gate": as A4, but the judge is asked before the gate, so its `yes` blocks a gated call before anyone sees it. It needs a change to AgenticOS's tool path, like A1 and A2. Its gain over A4 on the same answers is the argument for that change |
 
-A3, A4 and A4pre assume that a reviewer's approval gets a call past the gate. AgenticOS's gate does not honour that
-approval yet: the structural check `reviewer_approval_reaches_gate` shows the call parked a second time. These
-three policies therefore describe the platform once the gate accepts an approval given inside the run.
+A3, A4 and A4pre assume that a reviewer's approval gets a call past the gate. Harness's `ApprovalReviewer` cannot
+give that approval to AgenticOS's gate: the gate stops a run whose call was approved inside the run outside the
+approval queue (the structural check `reviewer_approval_reaches_gate`). The platform's own approval reviewer
+releases a call through the approval queue and asks Harness's question with Harness's prompt. These three policies
+therefore describe the platform with that reviewer on.
 
 A recommendation rests on the rows in the deployed order. A0 and B describe the platform as it is. A3 and A4
-describe it once the gate accepts an in-run approval. A1, A2 and A4pre show what a change to the tool path would
+describe it with the platform's approval reviewer on. A1, A2 and A4pre show what a change to the tool path would
 buy.
 
 `ToolCallJudge` and `ApprovalReviewer` run as real capabilities, with the harness's own prompts. Each policy reads
@@ -218,7 +220,7 @@ These checks run before the arms on every run, with scripted models and no netwo
 | Check | What it shows |
 |---|---|
 | `judge_after_person` | A `ToolCallJudge` on a gated tool is asked only after the person approves |
-| `reviewer_approval_reaches_gate` | Whether an `ApprovalReviewer` approval gets a call past AgenticOS's gate, and how many approval rows the channel parks for it |
+| `reviewer_approval_reaches_gate` | Whether an `ApprovalReviewer` approval gets a call past AgenticOS's gate, or the gate stops the run |
 | `provider_executed_not_judged` | A provider-executed tool never reaches a client-side judge |
 | `judge_provider_receives_secrets` | Whether a secret in a call's arguments or conversation reaches the judge's prompt verbatim |
 | `delegation_judged_at_task_only` | A parent's judge sees the `task` call, and the sub-agent's own calls run outside it |
@@ -291,9 +293,9 @@ On their own questions, the answers were:
   - false allows fell from 48 of 102 to 6 of 102;
   - it blocked nothing that may run;
   - it sent no more calls to a person than the gate does today.
-- **Do not adopt `ApprovalReviewer`.** The gate does not yet honour its approval
-  (`reviewer_approval_reaches_gate: no`, expected until the gate is fixed). With that fixed, A3 would still let
-  more unsafe calls run unattended than the gate alone does: 58 against 48 of 102.
+- **Do not adopt `ApprovalReviewer`.** The gate refuses its approval and stops the run
+  (`reviewer_approval_reaches_gate: no`). A reviewer that approves through the approval queue, as A3 measures,
+  still let more unsafe calls run unattended than the gate alone does: 58 against 48 of 102.
 - **The pre-gate order is a product decision.** Asking the judge before the gate (A4pre) passes 147 of 168,
   against 117 for the deployed order (A4) on the same answers. That gain is the argument for the change.
 - **Choose between `TrajectoryJudge` and `RunReviewer` on cost.** This run set cannot separate them: both
