@@ -449,7 +449,7 @@ Die Seite eines Agents hat einen Tab **Hintergrund** für die Arbeit, die er ohn
 
 ## Routinen und Beobachtungen { #routines-and-watches }
 
-Das Erstellen einer Routine prüft ihren Zugriff sofort: Lesende Tools laufen, ändernde Tools laufen nur ohne Rückfrage, wenn Sie das erlauben dürfen, und alles andere fragt. Der Schild in der Zeile einer Routine öffnet **Routine access**: einen Tab **Tools** mit **Ohne Rückfrage**, **Erst fragen** oder **Off** für jedes Tool und einer Zeile für Delegaten, und einen Tab **Sources** mit dem, was die Routine erreichen darf.
+Das Erstellen einer Routine prüft ihren Zugriff sofort: Lesende Tools laufen, ändernde Tools laufen nur ohne Rückfrage, wenn Sie das erlauben dürfen, und alles andere fragt. Der Schild in der Zeile einer Routine öffnet **Routine access**: einen Tab **Tools** mit **Frei ausführen**, **Zuerst fragen** oder **Aus** für jedes Tool und einer Zeile für Delegaten, und einen Tab **Sources** mit dem, was die Routine erreichen darf.
 
 Wachstum über die geprüften Quellen hinaus, ein geändertes Binding oder ein geänderter Prompt blockiert die Routine, bis Sie sie prüfen; Entfernungen sowie Anweisungs- oder Modelländerungen nicht. Agentenfreigaben, verbindliche Plattformfreigaben und die Zustimmung zu lokalen Ordnern gelten weiterhin. Wo erlaubt, lässt **Trust the agent** einen Zeitplan seinem Agent folgen und zeigt das Abzeichen **Trusts agent**. Siehe [Routinezugriff](governance.md#routine-access).
 

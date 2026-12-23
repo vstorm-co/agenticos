@@ -916,19 +916,19 @@ Tabellen, Konten - und markiert eine nicht verfügbare Quelle in ihrer Zeile mit
 Link zur Behebung. Ein Banner nennt den wichtigsten Grund für eine nötige Prüfung, und
 ein Blocker öffnet den Tab, den er betrifft.
 
-Jedes Tool steht auf **Ohne Rückfrage**, **Zuerst fragen** oder **Off**. Die Zeilen sind
+Jedes Tool steht auf **Frei ausführen**, **Zuerst fragen** oder **Aus**. Die Zeilen sind
 nach Capability, Konto und Plattform gruppiert und als Lesen oder Ändern gekennzeichnet.
-**Set all** bietet **As the agent**, **Ask for everything** und **Run freely where
-allowed**. Für einen Aufruf gilt:
+**Alle festlegen** bietet **Wie der Agent**, **Bei allem nachfragen** und **Frei
+ausführen, wo erlaubt**. Für einen Aufruf gilt:
 
-1. **Off** verbirgt das Tool vor dem Modell und lehnt den Aufruf ab, falls er trotzdem
+1. **Aus** verbirgt das Tool vor dem Modell und lehnt den Aufruf ab, falls er trotzdem
    erfolgt.
 2. Eine Bestätigung, die der Agent, ein MCP-Binding oder die Plattform verlangt, fragt
    immer. Ein Schloss kennzeichnet diese Tools: Eine Routine hebt nie eine Bestätigung
-   auf, die ihr Agent, eine Verbindung oder die Plattform verlangt, und **Ohne
-   Rückfrage** wird nur angenommen, wo der Agent das Tool ohne Rückfrage laufen lässt.
+   auf, die ihr Agent, eine Verbindung oder die Plattform verlangt, und **Frei
+   ausführen** wird nur angenommen, wo der Agent das Tool ohne Rückfrage laufen lässt.
 3. **Zuerst fragen** parkt den Aufruf zur Bestätigung.
-4. **Ohne Rückfrage** führt ein lesendes Tool aus. Ein Tool, das etwas ändert, läuft
+4. **Frei ausführen** führt ein lesendes Tool aus. Ein Tool, das etwas ändert, läuft
    ohne Rückfrage, und der Freigabeeintrag nennt den Ersteller als Zustimmenden
    (`decided_via = "standing"`). Dafür muss der Ersteller zum Zeitpunkt des Aufrufs
    `approvals:decide` haben und die Organisation `chat_may_waive_approvals` erlauben;
@@ -936,13 +936,13 @@ allowed**. Für einen Aufruf gilt:
 5. Ein Tool ohne eigene Einstellung folgt dem Standard des Modus: Ein lesendes Tool
    läuft, ein Tool, das etwas ändert, fragt.
 
-Gespeichert wird eine Einstellung nur, wo sie von diesem Standard abweicht. Auch **Erst
-fragen** bei einem Tool mit Schloss wird nicht gespeichert: Es ist dort neben **Off** die
+Gespeichert wird eine Einstellung nur, wo sie von diesem Standard abweicht. Auch **Zuerst
+fragen** bei einem Tool mit Schloss wird nicht gespeichert: Es ist dort neben **Aus** die
 einzige Wahl, also folgt die Routine dem Agent, sobald er nicht mehr fragt. Jede Zeile
 sagt außerdem, was ein Aufruf jetzt tut, die Bestätigungen des Agents eingeschlossen.
 
 **Delegate agents** ist eine weitere Zeile für die Delegaten als Ganzes: Ihre Tools,
-die etwas ändern, fragen, außer die Zeile steht auf **Ohne Rückfrage**; das braucht
+die etwas ändern, fragen, außer die Zeile steht auf **Frei ausführen**; das braucht
 dieselbe Berechtigung und Organisationseinstellung. Delegaten werden nicht Tool für Tool
 eingestellt. Schreibzugriffe auf AgenticOS Virtual Tables laufen innerhalb ihrer
 aktuellen Tabellen- und Operationsfreigaben; eine ausdrückliche Bestätigungsrichtlinie
@@ -957,10 +957,10 @@ Katalog jeder Verbindung; ein Konto mit unbekannter Liste wird genannt und brauc
 Verbindungsprüfung, bevor seine Tools angezeigt werden können.
 
 Das Erstellen einer Routine prüft ihren Zugriff sofort. Der Modus ist `reviewed`; jedes
-Tool, das der Ersteller ohne Rückfrage laufen lassen darf, steht auf **Ohne Rückfrage** -
+Tool, das der Ersteller ohne Rückfrage laufen lassen darf, steht auf **Frei ausführen** -
 jedes lesende Tool und jedes ändernde Tool, wenn der Ersteller die obigen Berechtigungen
 in einer Konsolensitzung hat - und alles andere auf **Zuerst fragen**, Delegaten
-eingeschlossen. Davon wird nur **Ohne Rückfrage** bei einem ändernden Tool gespeichert;
+eingeschlossen. Davon wird nur **Frei ausführen** bei einem ändernden Tool gespeichert;
 der Rest ist der Standard des Modus.
 
 `approvals:decide` haben Owner, Admin und Operator. Ein Builder kann also
@@ -971,8 +971,8 @@ eigene Einstellung für Tool-Bestätigungen mehr.
 
 Nur der Ersteller der Routine selbst liest und speichert ihre Prüfung: in einer
 Konsolensitzung oder mit einem von ihm ausgestellten Schlüssel mit dem Scope
-`personal:consent`. Das genügt für **Zuerst fragen**, **Off** und **Ohne Rückfrage** bei
-einem lesenden Tool. **Ohne Rückfrage** bei einem ändernden Tool, **Ohne Rückfrage** für
+`personal:consent`. Das genügt für **Zuerst fragen**, **Aus** und **Frei ausführen** bei
+einem lesenden Tool. **Frei ausführen** bei einem ändernden Tool, **Frei ausführen** für
 Delegaten und **Trust the agent** brauchen zusätzlich eine Konsolensitzung. Ein Agent,
 eine Sitzung mit Identitätsübernahme und ein Administrator, der für einen anderen
 Eigentümer handelt, werden abgelehnt.
@@ -988,11 +988,11 @@ Tools je Auswahl protokolliert.
 
 **Zuerst fragen**, gewählt für ein Tool, das der Agent ohne Rückfrage laufen
 lässt, wird gespeichert und gilt also auch dann, wenn das Tool später als Lesezugriff
-gemeldet wird. **Off** und **Zuerst fragen** für ein Tool einer MCP-Verbindung oder ein
+gemeldet wird. **Aus** und **Zuerst fragen** für ein Tool einer MCP-Verbindung oder ein
 Plattform-Tool gelten auch, wenn ein Delegat dieses Tool aufruft. Eine Routine, die auf
 eine andere Ereignisquelle verschoben wurde oder deren Ersteller die Organisation
 verlassen hat, wartet wieder auf die Prüfung ihres Erstellers und behält dafür ihr
-**Off** und **Zuerst fragen**, aber nicht ihr **Ohne Rückfrage**.
+**Aus** und **Zuerst fragen**, aber nicht ihr **Frei ausführen**.
 
 Jeder zugelassene Run behält die Prüfung, unter der er startete; ein geparkter Run kann
 keine spätere Prüfung übernehmen. Mitgliedschaft, Berechtigungen, Organisationsrichtlinie
@@ -1002,8 +1002,8 @@ seinen Argumenten.
 
 **Trust the agent** steht in der Gefahrenzone des Dialogs. Eine vertrauende Routine
 (`trust_agent`) nutzt die aktuellen Quellen und Tools des Agents ohne neue Prüfung;
-**Zuerst fragen** und **Off** gelten weiter, andere Tools folgen den Einstellungen des
-Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Ohne Rückfrage** **Wie der
+**Zuerst fragen** und **Aus** gelten weiter, andere Tools folgen den Einstellungen des
+Agents, Delegaten eingeschlossen. Ihr Dialog bietet statt **Frei ausführen** **Wie der
 Agent** an, was keine dauerhafte Zustimmung braucht, und hat keine Zeile für Delegaten. Die Zeile der Routine zeigt das Abzeichen **Trusts
 agent**. Angeboten wird das nur für einen Zeitplan, nicht für eine Ereignisroutine, deren
 Eingabe von außen kommt, einem Ersteller mit `approvals:decide`, in einer Organisation,
