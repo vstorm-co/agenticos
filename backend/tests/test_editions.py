@@ -1,5 +1,7 @@
 """Which files of a document count as older, and how names are compared (#4304)."""
 
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -19,13 +21,49 @@ from app.services.rag.editions import (
 RULES, MENU = uuid4(), uuid4()
 
 
-def _file(document_id: str, position: int, group: UUID = RULES) -> GroupedFile:
-    return GroupedFile(document_id, group, "Rules" if group == RULES else "Menu", "x", position)
+def _file(document_id: str, position: int, group: UUID = RULES, **more: Any) -> GroupedFile:
+    values: dict[str, Any] = {
+        "filename": f"{document_id}.pdf",
+        "source_path": None,
+        "added_at": datetime(2026, 1, 1, tzinfo=UTC),
+        **more,
+    }
+    name = "Rules" if group == RULES else "Menu"
+    return GroupedFile(document_id, group, name, "x", position, **values)
 
 
 def test_everything_below_the_last_place_is_older():
     older = older_editions([_file("b", 2), _file("a", 1), _file("c", 5), _file("d", 5)])
     assert [(o.document_id, o.current_ids) for o in older] == [("a", ("c", "d")), ("b", ("c", "d"))]
+
+
+def _again(document_id: str, minutes: int, **more: Any) -> GroupedFile:
+    added = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=minutes)
+    return _file(document_id, 2, filename="Rules C.pdf", added_at=added, **more)
+
+
+def test_a_file_added_again_replaces_its_earlier_copy():
+    older = older_editions([_file("a", 1), _again("late", 5), _again("early", 1)])
+    assert [(o.document_id, o.current_ids, o.is_copy) for o in older] == [
+        ("a", ("late",), False),
+        ("early", ("late",), True),
+    ]
+
+
+def test_one_name_in_two_places_of_a_source_is_two_files():
+    files = [_again("en", 1, source_path="/en/Rules C"), _again("de", 2, source_path="/de/Rules C")]
+    assert older_editions(files) == ()
+
+
+def test_a_copy_of_an_older_edition_is_no_edition_of_its_own():
+    older = older_editions([_again("late", 5), _again("early", 1), _file("d", 3)])
+    assert {o.document_id: o.is_copy for o in older} == {"late": False, "early": True}
+
+
+def test_a_duplicate_is_read_only_where_nothing_else_is():
+    twin = _file("twin", 2, is_duplicate=True)
+    assert [o.document_id for o in older_editions([_file("a", 2), twin])] == ["twin"]
+    assert [o.document_id for o in older_editions([_file("a", 1), twin])] == ["a"]
 
 
 def test_each_document_has_its_own_current_edition():

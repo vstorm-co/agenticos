@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -242,3 +243,7 @@ class RAGDocument(TimestampMixin, Base):
     edition_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # An `EditionDecision`, null while nobody and no pattern has placed the file.
     edition_decided_by: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # It says what another file at its place says, which is searched instead.
+    edition_is_duplicate: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )

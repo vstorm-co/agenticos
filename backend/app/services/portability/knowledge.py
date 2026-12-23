@@ -89,6 +89,7 @@ def _portable_edition(document: RAGDocument, groups: Mapping[UUID, str]) -> Port
             "label": document.edition_label,
             "position": document.edition_position,
             "decided_by": document.edition_decided_by,
+            "is_duplicate": document.edition_is_duplicate,
         }
     )
 
@@ -261,7 +262,9 @@ class KnowledgeTransfer:
                     )
                     assets.extend(selected)
             cursor = rows[-1].id
-        updated = content.model_copy(update={"documents": tuple(documents)})
+        updated = content.model_copy(
+            update={"documents": tuple(documents), "editions_enabled": kb.editions_enabled}
+        )
         return (
             resource.model_copy(
                 update={
@@ -307,6 +310,7 @@ class KnowledgeTransfer:
             async with await open_file(files[asset.sha256], "rb") as source:
                 await self.storage.save_stream_at(path, source.wrapped)
             by_document.setdefault(asset.name, {})[asset.layer] = path
+        kb.editions_enabled = content.editions_enabled
         groups: dict[str, UUID] = {}
         places: dict[UUID, Place] = {}
         for document in content.documents:
@@ -338,5 +342,6 @@ class KnowledgeTransfer:
                 label=edition.label,
                 position=edition.position,
                 decided_by=edition.decided_by,
+                is_duplicate=edition.is_duplicate,
             )
         await rag_document_group_repo.place(self.db, places)

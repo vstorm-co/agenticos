@@ -29,7 +29,13 @@ class KBDocumentQuery(BaseSchema):
     ) = None
     sort_by: Literal["filename", "parser", "status"] | None = None
     direction: Literal["asc", "desc"] = "asc"
-    ungrouped: bool = Field(False, description="Only files that are an edition of no document.")
+    versions: Literal["current", "older", "ungrouped"] | None = Field(
+        None,
+        description=(
+            "`current` leaves out the files a newer edition or a later copy replaces, "
+            "`older` lists only those, and `ungrouped` the files in no document."
+        ),
+    )
 
 
 class RAGSearchRequest(BaseSchema):
@@ -48,7 +54,7 @@ class RAGSearchRequest(BaseSchema):
         None, description="Search across multiple collections (overrides collection_name)"
     )
     query: str = Field(..., description="Natural language search query")
-    limit: int = Field(default=4, ge=1, le=20)
+    limit: int = Field(default=4, ge=1, le=50)
     min_score: float = Field(default=0.0, ge=0.0, le=1.0)
     filters: RetrievalFilters | None = Field(
         None, description="Structured business filters (narrowing only)."
@@ -83,6 +89,15 @@ class RAGSearchRequest(BaseSchema):
     )
 
 
+class ResultOlderEditions(BaseSchema):
+    """The older editions a search left out of the document one result comes from."""
+
+    document: str = Field(description="What to ask for as `document`.")
+    editions: list[str] = Field(
+        description="What to ask for as `edition`: their labels, the newest first."
+    )
+
+
 class RAGSearchResult(BaseSchema):
     """A single retrieved chunk with its associated metadata."""
 
@@ -90,6 +105,9 @@ class RAGSearchResult(BaseSchema):
     score: float
     metadata: dict[str, Any]
     parent_doc_id: str
+    older_editions: ResultOlderEditions | None = Field(
+        default=None, description="Null when no older edition of its document was left out."
+    )
 
     @computed_field  # type: ignore[prop-decorator]  # pydantic's documented form
     @property
@@ -224,8 +242,16 @@ class DocumentEdition(BaseSchema):
     group_id: UUID
     document: str
     label: str
+    number: int = Field(description="Which edition it is, counted from 1, the oldest.")
+    count: int = Field(description="How many editions the document has.")
     searched: bool = Field(
-        description="False for an older edition, which a newer one replaces, and for one not indexed."
+        description=(
+            "False for an older edition, which a newer one replaces, for a file added again "
+            "later as the same edition, and for one not indexed."
+        )
+    )
+    duplicate: bool = Field(
+        description="Whether another file of the same edition is searched in its place."
     )
     decided_by: Literal["person", "pattern"]
 

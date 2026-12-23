@@ -277,3 +277,34 @@ async def test_retrieval_stops_before_another_embedding_once_the_ambient_budget_
         )
     assert store.search.await_count == 1
     assert ledger.total_usd == Decimal("0.02")
+
+
+class TestOneFileStoredTwice:
+    @staticmethod
+    def _hit(
+        content: str, stored_as: str, page: int, *, name: str = "rules.pdf", chunk: int = 0
+    ) -> SearchResult:
+        return SearchResult(
+            content=content,
+            score=0.5,
+            parent_doc_id=stored_as,
+            metadata={"filename": name, "page_num": page, "chunk_num": chunk},
+        )
+
+    async def test_its_passages_are_returned_once(self):
+        first, again = self._hit("Quiet at ten.", "one", 1), self._hit("Quiet at ten.", "two", 1)
+        kept = [
+            first,
+            # The same words are kept on another page, under another name, or changed.
+            self._hit("Quiet at ten.", "one", 7),
+            self._hit("Quiet at ten.", "three", 1, name="terms.pdf"),
+            self._hit("Quiet at eleven.", "two", 1, chunk=1),
+        ]
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
+        store.search = AsyncMock(return_value=[first, again, *kept[1:]])
+        results = await _retrieval_over(store).retrieve(
+            query="quiet", collection_name="handbook", scope=TenantScope(organization_id=uuid4())
+        )
+        assert [(r.content, r.parent_doc_id) for r in results] == [
+            (r.content, r.parent_doc_id) for r in kept
+        ]

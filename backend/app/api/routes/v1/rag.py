@@ -77,6 +77,7 @@ from app.schemas.rag import (
     RAGSyncRequest,
     RAGSyncResponse,
     RAGTrackedDocumentList,
+    ResultOlderEditions,
     SupportedFormatsResponse,
 )
 from app.schemas.sync_source import (
@@ -374,7 +375,17 @@ async def search_documents(
         )
     left_out = reading.left_out(results)
     return RAGSearchResponse(
-        results=[RAGSearchResult(**hit.model_dump()) for hit in results],
+        results=[
+            RAGSearchResult(
+                **hit.model_dump(),
+                older_editions=(
+                    None
+                    if (older := reading.older_than(hit)) is None
+                    else ResultOlderEditions(document=older[0], editions=list(older[1]))
+                ),
+            )
+            for hit in results
+        ],
         older_editions=None if left_out is None else OlderEditions.model_validate(left_out),
     )
 

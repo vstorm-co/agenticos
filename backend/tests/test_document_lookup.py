@@ -20,7 +20,9 @@ ADDED = datetime(2026, 1, 1, tzinfo=UTC)
 def _edition(
     name: str, position: int, *, group: UUID = RULES, called: str = "House rules", label: str = ""
 ) -> KnownDocument:
-    return KnownDocument(name, name, ADDED, group, called, label or str(2020 + position), position)
+    return KnownDocument(
+        name, name, ADDED, None, group, called, label or str(2020 + position), position
+    )
 
 
 def _file(name: str, document_id: str | None = None) -> KnownDocument:
@@ -147,6 +149,15 @@ def test_only_the_documents_among_the_results_are_said_to_have_older_editions() 
     assert left_out is not None
     assert left_out.line() == "Older editions were left out: House rules (2000, 2001)."
     assert reading.left_out([_hit("elsewhere")]) is None
+
+
+def test_a_result_names_its_document_and_the_older_editions_to_ask_for() -> None:
+    copy = OlderEdition("again", "House rules", "2001", ("now",), is_copy=True)
+    reading = Reading(selections={}, older=(*_older(2), copy))
+    assert reading.older_than(_hit("now")) == ("House rules", ("2001", "2000"))
+    assert reading.older_than(_hit("elsewhere")) is None
+    left_out = reading.left_out([_hit("now")])
+    assert left_out is not None and left_out.documents[0].editions == ("2000", "2001")
 
 
 def test_with_no_result_only_what_was_asked_for_is_named() -> None:

@@ -23,6 +23,7 @@ from app.services.rag.editions import (
     name_key,
     older_editions,
     one_line,
+    without_copies,
 )
 from app.services.rag.filters import DocumentSelection
 from app.services.rag.models import SearchResult
@@ -114,6 +115,8 @@ class Reading:
         found = {result.parent_doc_id for result in results}
         editions: dict[str, list[str]] = {}
         for edition in self.older:
+            if edition.is_copy:
+                continue
             if not found.isdisjoint(edition.current_ids) if found else self.document is not None:
                 labels = editions.setdefault(edition.group_name, [])
                 labels += [edition.label] if edition.label not in labels else []
@@ -131,6 +134,17 @@ class Reading:
             ),
             more=len(editions) - len(shown),
         )
+
+    def older_than(self, result: SearchResult) -> tuple[str, tuple[str, ...]] | None:
+        """The document one result comes from and its older editions, the newest first."""
+        older = [
+            edition
+            for edition in reversed(self.older)
+            if not edition.is_copy and result.parent_doc_id in edition.current_ids
+        ]
+        if not older:
+            return None
+        return older[0].group_name, tuple(dict.fromkeys(edition.label for edition in older))
 
 
 @dataclass(frozen=True)
@@ -243,7 +257,7 @@ def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
     if edition is not None:
         asked = name_key(edition)
         labelled = {
-            collection: tuple(
+            collection: _one_each(
                 file for file in files if file.label is not None and name_key(file.label) == asked
             )
             for collection, files in candidate.files.items()
@@ -260,6 +274,10 @@ def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
                 group_name=candidate.name,
                 label=file.label or "",
                 position=file.position or 0,
+                filename=file.filename,
+                source_path=file.source_path,
+                added_at=file.added_at,
+                is_duplicate=file.is_duplicate,
             )
             for file in files
             if file.group_id is not None
@@ -276,6 +294,13 @@ def _chosen(candidate: _Candidate, edition: str | None) -> FoundDocument:
         },
         older=older,
     )
+
+
+def _one_each(files: Iterable[KnownDocument]) -> tuple[KnownDocument, ...]:
+    """These files of one edition without the duplicates among them."""
+    held = list(files)
+    originals = [file for file in held if not file.is_duplicate]
+    return tuple(without_copies(originals) or without_copies(held)[:1])
 
 
 def _no_such_edition(candidate: _Candidate) -> DocumentChoiceError:

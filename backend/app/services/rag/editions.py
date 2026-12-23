@@ -6,12 +6,26 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 from uuid import UUID
 
 MAX_LABEL_LENGTH = 64
 
 _SEPARATORS = re.compile(r"[\s_-]+")
 _ENDING = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,9}$")
+
+
+class StoredFile(Protocol):
+    """What tells a file from an earlier copy of it."""
+
+    @property
+    def vector_document_id(self) -> str: ...
+    @property
+    def filename(self) -> str: ...
+    @property
+    def source_path(self) -> str | None: ...
+    @property
+    def added_at(self) -> datetime: ...
 
 
 @dataclass(frozen=True)
@@ -23,6 +37,10 @@ class GroupedFile:
     group_name: str
     label: str
     position: int
+    filename: str
+    source_path: str | None
+    added_at: datetime
+    is_duplicate: bool = False
 
 
 @dataclass(frozen=True)
@@ -32,10 +50,12 @@ class KnownDocument:
     vector_document_id: str
     filename: str
     added_at: datetime
+    source_path: str | None = None
     group_id: UUID | None = None
     group_name: str | None = None
     label: str | None = None
     position: int | None = None
+    is_duplicate: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,20 +63,52 @@ class OlderEdition:
     """A stored document that a newer edition of the same document replaces in a search.
 
     `current_ids` are the editions searched in its place, which is what ties a
-    result to the older editions that were left out for it.
+    result to the older editions that were left out for it. `is_copy` is a file another
+    one at its own place stands for, so there is no edition of its own to name in it.
     """
 
     document_id: str
     group_name: str
     label: str
     current_ids: tuple[str, ...]
+    is_copy: bool = False
+
+
+def without_copies[File: StoredFile](files: Iterable[File]) -> list[File]:
+    """These files of one edition, without those a later copy of the same file replaces.
+
+    The same file is one of the same name, unless both come from a source and from
+    different places in it. A PDF beside its Word original is two files.
+    """
+    kept: list[File] = []
+    for file in sorted(files, key=lambda f: (f.added_at, f.vector_document_id), reverse=True):
+        if not any(
+            file.filename == other.filename
+            and (
+                file.source_path is None
+                or other.source_path is None
+                or file.source_path == other.source_path
+            )
+            for other in kept
+        ):
+            kept.append(file)
+    return kept
+
+
+def _standing(files: list[GroupedFile]) -> tuple[str, ...]:
+    """The files that stand for one edition: all at its place but the duplicates among them."""
+    originals = [file for file in files if not file.is_duplicate]
+    standing = without_copies(originals) or without_copies(files)[:1]
+    return tuple(file.vector_document_id for file in files if file in standing)
 
 
 def older_editions(files: Iterable[GroupedFile]) -> tuple[OlderEdition, ...]:
     """Every file below the highest position its group has a searchable file at.
 
     The one definition of "current". Files sharing the highest place - a PDF and
-    a DOCX, two languages - are all current. Ordered by position within a group.
+    a DOCX, two languages - are all current, but of one file added twice only the
+    later copy is, and a file somebody called a duplicate only where no other is
+    there to be read. Ordered by position within a group.
     """
     groups: dict[UUID, list[GroupedFile]] = defaultdict(list)
     for file in files:
@@ -64,16 +116,21 @@ def older_editions(files: Iterable[GroupedFile]) -> tuple[OlderEdition, ...]:
     older: list[OlderEdition] = []
     for members in groups.values():
         last = max(member.position for member in members)
-        current = tuple(m.vector_document_id for m in members if m.position == last)
+        places: dict[int, list[GroupedFile]] = defaultdict(list)
+        for member in members:
+            places[member.position].append(member)
+        standing = {at: _standing(files) for at, files in places.items()}
+        current = standing[last]
         older += [
             OlderEdition(
                 document_id=m.vector_document_id,
                 group_name=m.group_name,
                 label=m.label,
                 current_ids=current,
+                is_copy=m.vector_document_id not in standing[m.position],
             )
             for m in sorted(members, key=lambda member: (member.position, member.label))
-            if m.position != last and m.vector_document_id not in current
+            if m.vector_document_id not in current
         ]
     return tuple(older)
 

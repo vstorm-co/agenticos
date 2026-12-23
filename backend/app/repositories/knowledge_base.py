@@ -47,9 +47,19 @@ async def hold_for_editions(db: AsyncSession, kb_id: UUID) -> bool:
     return result.first() is not None
 
 
-async def edition_pattern(db: AsyncSession, kb_id: UUID) -> dict[str, object] | None:
-    """The base's name pattern as it is committed, read past the session's identity map."""
-    return await db.scalar(select(KnowledgeBase.edition_pattern).where(KnowledgeBase.id == kb_id))
+async def editions_enabled(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base has editions, as it is committed, read past the identity map."""
+    return bool(
+        await db.scalar(select(KnowledgeBase.editions_enabled).where(KnowledgeBase.id == kb_id))
+    )
+
+
+async def edition_patterns(db: AsyncSession, kb_id: UUID) -> list[dict[str, object]]:
+    """The base's name patterns as they are committed, read past the session's identity map."""
+    stored = await db.scalar(
+        select(KnowledgeBase.edition_patterns).where(KnowledgeBase.id == kb_id)
+    )
+    return stored or []
 
 
 async def hold_key_share(db: AsyncSession, kb_id: UUID) -> bool:
@@ -247,6 +257,7 @@ async def update(
     set_embedding_base_url: bool = False,
     clear_embedding_secret: bool = False,
     clear_embedding_endpoint: bool = False,
+    editions_enabled: bool | None = None,
 ) -> KnowledgeBase:
     """Apply what an update named, leaving what it did not alone.
 
@@ -256,6 +267,8 @@ async def update(
     """
     for field, selected in (system_agents or {}).items():
         setattr(db_kb, field, selected)
+    if editions_enabled is not None:
+        db_kb.editions_enabled = editions_enabled
     if name is not None:
         db_kb.name = name
     if description is not None:

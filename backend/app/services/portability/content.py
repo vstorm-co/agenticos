@@ -198,6 +198,7 @@ class PortableEdition(BaseModel):
     label: EditionLabel | None = None
     position: int | None = Field(default=None, ge=1)
     decided_by: Literal["person", "pattern"] = "person"
+    is_duplicate: bool = False
 
     @model_validator(mode="after")
     def complete(self) -> Self:
@@ -236,6 +237,8 @@ class KnowledgeBaseContent(BaseModel):
     embedding_endpoint_id: UUID | None = Field(
         default=None, json_schema_extra={"x-resource": "local_service"}
     )
+    # Left out while they are on, for the same reason as a document's `edition`.
+    editions_enabled: bool = Field(default=True, exclude_if=lambda value: value is True)
     documents: tuple[KnowledgeDocumentContent, ...] = Field(default=(), max_length=1000)
 
     @model_validator(mode="after")

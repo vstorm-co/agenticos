@@ -12,6 +12,7 @@ from app.services.rag.editions import MAX_LABEL_LENGTH, one_line
 
 MAX_GROUPS = 5000
 MAX_FILES = 5000
+MAX_PATTERNS = 20
 
 
 def _named(value: str) -> str:
@@ -49,6 +50,13 @@ class EditionChange(BaseSchema):
         le=1_000_000,
         description="Its place in the order, the highest being the newest. Files may share one.",
     )
+    is_duplicate: bool = Field(
+        default=False,
+        description=(
+            "It says what another file at its place says, so only that one is searched. "
+            "Files that share a place otherwise are all searched."
+        ),
+    )
 
 
 class GroupChange(BaseSchema):
@@ -77,19 +85,16 @@ class GroupingChange(BaseSchema):
         max_length=MAX_FILES,
         description="Files that are an edition of nothing. No name pattern groups them again.",
     )
-    pattern: EditionPattern | None = Field(
+    patterns: list[EditionPattern] | None = Field(
         default=None,
+        max_length=MAX_PATTERNS,
         description=(
-            "The base's name pattern, saved with the rest. The preview adds every indexed "
-            "file that fits it and that nobody has decided about. Null removes the pattern; "
-            "documents it made stay. Leave it out to keep the pattern as it is."
+            "All of the base's name patterns, saved with the rest and asked in this order: "
+            "the first one a file fits decides. The preview adds every indexed file that fits "
+            "one and that nobody has decided about. An empty list removes them; documents "
+            "they made stay. Leave it out to keep them as they are."
         ),
     )
-
-    @property
-    def sets_pattern(self) -> bool:
-        """Whether the pattern was sent at all: null is an answer too."""
-        return "pattern" in self.model_fields_set
 
 
 class GroupingSave(GroupingChange):
@@ -111,8 +116,10 @@ class FilePreview(BaseSchema):
     filename: str
     label: str | None = None
     position: int | None = None
+    is_duplicate: bool = False
     added_at: datetime
     chunk_count: int
+    indexed: bool = Field(description="Whether it has searchable text.")
     decided_by: Literal["person", "pattern"] | None = Field(
         default=None, description="Who placed it; null while nobody has."
     )
@@ -168,8 +175,8 @@ class EditionOverview(BaseSchema):
 
     groups: list[GroupPreview]
     groups_total: int
-    pattern: EditionPattern | None = Field(
-        default=None, description="The base's name pattern; null when none is set up."
+    patterns: list[EditionPattern] = Field(
+        description="The base's name patterns, in the order they are asked."
     )
     waiting: list[FilePreview] = Field(
         description="Indexed files in no document that nobody has decided about, newest first."

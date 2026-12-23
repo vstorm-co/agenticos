@@ -5,17 +5,30 @@ lock, taken before any group or document row: one order, the one a teardown uses
 """
 
 import typing
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Integer, String, and_, cast, column, func, or_, select, values
+from sqlalchemy import (
+    Boolean,
+    Integer,
+    String,
+    and_,
+    cast,
+    column,
+    exists,
+    func,
+    or_,
+    select,
+    values,
+)
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_group import RAGDocumentGroup
 from app.db.vector_tables import VectorScope, VectorWriterKind
@@ -31,6 +44,7 @@ class EditionFile:
 
     id: UUID
     filename: str
+    source_path: str | None
     vector_document_id: str | None
     chunk_count: int
     added_at: datetime
@@ -38,6 +52,7 @@ class EditionFile:
     label: str | None
     position: int | None
     decided_by: str | None
+    is_duplicate: bool
 
 
 @dataclass(frozen=True)
@@ -49,6 +64,22 @@ class Place:
     position: int | None
     decided_by: str | None
     """Null puts the file back among those nobody has decided about."""
+    is_duplicate: bool = False
+    """Whether it says what another file at its place says, and need not be searched."""
+
+
+type _Members = tuple[
+    UUID,
+    str,
+    list[str],
+    list[str],
+    list[int],
+    list[str],
+    list[str | None],
+    list[datetime],
+    list[bool],
+]
+"""A document's id and name, and then its files column by column."""
 
 
 async def files_of(db: AsyncSession, knowledge_base_id: UUID) -> list[EditionFile]:
@@ -57,6 +88,7 @@ async def files_of(db: AsyncSession, knowledge_base_id: UUID) -> list[EditionFil
         select(
             RAGDocument.id,
             RAGDocument.filename,
+            RAGDocument.source_path,
             RAGDocument.vector_document_id,
             RAGDocument.chunk_count,
             RAGDocument.created_at,
@@ -64,6 +96,7 @@ async def files_of(db: AsyncSession, knowledge_base_id: UUID) -> list[EditionFil
             RAGDocument.edition_label,
             RAGDocument.edition_position,
             RAGDocument.edition_decided_by,
+            RAGDocument.edition_is_duplicate,
         )
         .where(RAGDocument.knowledge_base_id == knowledge_base_id)
         .order_by(RAGDocument.created_at, RAGDocument.id)
@@ -91,7 +124,7 @@ async def searchable_editions(
     chunks go on answering. Asked by every search, so it is one lookup in the
     index over grouped files, which is empty where nobody grouped any, and one row
     per document rather than per file. A document with one searchable file leaves
-    nothing out and is not read.
+    nothing out and is not read, and a base with editions switched off has none.
     """
     rows = await db.execute(
         select(
@@ -100,9 +133,15 @@ async def searchable_editions(
             func.array_agg(RAGDocument.vector_document_id),
             func.array_agg(RAGDocument.edition_label),
             func.array_agg(RAGDocument.edition_position),
+            func.array_agg(RAGDocument.filename),
+            func.array_agg(RAGDocument.source_path),
+            func.array_agg(RAGDocument.created_at),
+            func.array_agg(RAGDocument.edition_is_duplicate),
         )
         .join(RAGDocumentGroup, RAGDocumentGroup.id == RAGDocument.document_group_id)
+        .join(KnowledgeBase, KnowledgeBase.id == RAGDocumentGroup.knowledge_base_id)
         .where(
+            KnowledgeBase.editions_enabled,
             RAGDocument.knowledge_base_id.in_(knowledge_base_ids),
             RAGDocument.document_group_id.is_not(None),
             RAGDocument.collection_name == collection_name,
@@ -112,14 +151,29 @@ async def searchable_editions(
         .having(func.count() > 1)
     )
     # Never null: a grouped row has a label and a position by the table's own check.
-    documents = typing.cast(
-        "Sequence[tuple[UUID, str, list[str], list[str], list[int]]]", rows.all()
-    )
+    documents = typing.cast("Sequence[_Members]", rows.all())
     return [
-        GroupedFile(vector_id, group_id, name, label, position)
-        for group_id, name, vector_ids, labels, positions in documents
-        for vector_id, label, position in zip(vector_ids, labels, positions, strict=True)
+        GroupedFile(vector_id, group_id, name, label, position, filename, source, added, duplicate)
+        for group_id, name, ids, labels, positions, filenames, sources, times, duplicates in documents
+        for vector_id, label, position, filename, source, added, duplicate in zip(
+            ids, labels, positions, filenames, sources, times, duplicates, strict=True
+        )
     ]
+
+
+async def places_of(db: AsyncSession, group_ids: Collection[UUID]) -> dict[UUID, list[int]]:
+    """The places each of these documents has files at, first to last: its editions."""
+    rows = await db.execute(
+        select(RAGDocument.document_group_id, RAGDocument.edition_position)
+        .where(RAGDocument.document_group_id.in_(group_ids))
+        .distinct()
+        .order_by(RAGDocument.edition_position)
+    )
+    places: dict[UUID, list[int]] = {group_id: [] for group_id in group_ids}
+    # Never null: the group is one that was asked for, and its files have a place.
+    for group_id, position in typing.cast("Sequence[tuple[UUID, int]]", rows.all()):
+        places[group_id].append(position)
+    return places
 
 
 async def known_documents(
@@ -152,12 +206,24 @@ async def known_documents(
             RAGDocument.vector_document_id,
             RAGDocument.filename,
             RAGDocument.created_at,
+            RAGDocument.source_path,
             RAGDocumentGroup.id,
             RAGDocumentGroup.name,
             RAGDocument.edition_label,
             RAGDocument.edition_position,
+            RAGDocument.edition_is_duplicate,
         )
-        .outerjoin(RAGDocumentGroup, RAGDocumentGroup.id == RAGDocument.document_group_id)
+        .outerjoin(
+            RAGDocumentGroup,
+            and_(
+                RAGDocumentGroup.id == RAGDocument.document_group_id,
+                # With editions switched off, every file is a document of its own.
+                exists().where(
+                    KnowledgeBase.id == RAGDocumentGroup.knowledge_base_id,
+                    KnowledgeBase.editions_enabled,
+                ),
+            ),
+        )
         .where(
             RAGDocument.collection_name == collection_name,
             RAGDocument.vector_document_id.is_not(None),
@@ -166,8 +232,10 @@ async def known_documents(
         .order_by(RAGDocument.created_at, RAGDocument.id)
     )
     return [
-        KnownDocument(vector_id, filename, added_at, group_id, group_name, label, position)
-        for vector_id, filename, added_at, group_id, group_name, label, position in rows
+        KnownDocument(vector_id, name, added, source, group_id, group_name, label, position, twin)
+        if group_id is not None
+        else KnownDocument(vector_id, name, added, source)
+        for vector_id, name, added, source, group_id, group_name, label, position, twin in rows
         if vector_id is not None
     ]
 
@@ -215,7 +283,7 @@ async def delete(db: AsyncSession, group_ids: Sequence[UUID]) -> None:
 async def place(db: AsyncSession, places: Mapping[UUID, Place]) -> None:
     """Write where these files stand."""
     rows = [
-        (doc, place.group_id, place.label, place.position, place.decided_by)
+        (doc, place.group_id, place.label, place.position, place.decided_by, place.is_duplicate)
         for doc, place in places.items()
     ]
     for start in range(0, len(rows), _BATCH):
@@ -225,6 +293,7 @@ async def place(db: AsyncSession, places: Mapping[UUID, Place]) -> None:
             column("label", String),
             column("position", Integer),
             column("decided_by", String),
+            column("is_duplicate", Boolean),
             name="placed",
         ).data(rows[start : start + _BATCH])
         await db.execute(
@@ -236,6 +305,7 @@ async def place(db: AsyncSession, places: Mapping[UUID, Place]) -> None:
                 edition_label=cast(placed.c.label, String),
                 edition_position=cast(placed.c.position, Integer),
                 edition_decided_by=cast(placed.c.decided_by, String),
+                edition_is_duplicate=placed.c.is_duplicate,
             )
             .execution_options(synchronize_session=False)
         )
@@ -259,6 +329,7 @@ async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_
             RAGDocument.edition_label,
             RAGDocument.edition_position,
             RAGDocument.edition_decided_by,
+            RAGDocument.edition_is_duplicate,
             RAGDocument.filename,
         )
         .join(
@@ -289,6 +360,7 @@ async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_
             edition_label=earlier.c.edition_label,
             edition_position=earlier.c.edition_position,
             edition_decided_by=earlier.c.edition_decided_by,
+            edition_is_duplicate=earlier.c.edition_is_duplicate,
         )
         .returning(RAGDocument.filename != earlier.c.filename)
         .execution_options(synchronize_session=False)
@@ -307,6 +379,7 @@ __all__ = [
     "lock_files",
     "names_of",
     "place",
+    "places_of",
     "rename",
     "searchable_editions",
 ]

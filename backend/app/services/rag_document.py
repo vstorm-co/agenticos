@@ -47,6 +47,7 @@ from app.repositories import (
     organization_repo,
     rag_document_group_repo,
     rag_document_repo,
+    sync_source_repo,
     user_repo,
 )
 from app.repositories import rag_document_picture as document_picture_repo
@@ -249,6 +250,11 @@ class RAGDocumentService:
 
     async def list_for_kb(self, *, kb_id: UUID, query: KBDocumentQuery) -> RAGTrackedDocumentList:
         """List documents ingested into a Knowledge Base, paginated, optionally by name."""
+        replaced = (
+            await self._replaced(kb_id)
+            if query.versions in ("current", "older")
+            else dict[str, bool]()
+        )
         rows, total = await rag_document_repo.get_for_kb(
             self.db,
             kb_id,
@@ -260,7 +266,9 @@ class RAGDocumentService:
             status=query.status,
             sort_by=query.sort_by,
             direction=query.direction,
-            ungrouped=query.ungrouped,
+            ungrouped=query.versions == "ungrouped",
+            only=replaced if query.versions == "older" else None,
+            without=replaced if query.versions == "current" else (),
         )
         editions = await self._editions(kb_id, rows)
         return RAGTrackedDocumentList(
@@ -269,6 +277,17 @@ class RAGDocumentService:
             ],
             total=total,
         )
+
+    async def _replaced(self, kb_id: UUID) -> dict[str, bool]:
+        """The stored documents of this base that a normal search leaves out, and whether
+        each is a duplicate."""
+        kb = await knowledge_base_repo.get_by_id(self.db, kb_id)
+        if kb is None:
+            return {}
+        files = await rag_document_group_repo.searchable_editions(
+            self.db, collection_name=kb.collection_name, knowledge_base_ids=[kb_id]
+        )
+        return {edition.document_id: edition.is_copy for edition in older_editions(files)}
 
     async def _editions(
         self, kb_id: UUID, rows: Sequence[RAGDocument]
@@ -281,19 +300,22 @@ class RAGDocumentService:
         }
         if not grouped:
             return {}
+        if not await knowledge_base_repo.editions_enabled(self.db, kb_id):
+            return {}
         names = await rag_document_group_repo.names_of(self.db, kb_id)
-        files = await rag_document_group_repo.searchable_editions(
-            self.db, collection_name=rows[0].collection_name, knowledge_base_ids=[kb_id]
-        )
-        left_out = {edition.document_id for edition in older_editions(files)}
+        places = await rag_document_group_repo.places_of(self.db, names.keys())
+        left_out = await self._replaced(kb_id)
         return {
             row_id: DocumentEdition.model_validate(
                 {
                     "group_id": group_id,
                     "document": names[group_id],
                     "label": row.edition_label,
+                    "number": places[group_id].index(row.edition_position or 0) + 1,
+                    "count": len(places[group_id]),
                     "searched": row.vector_document_id is not None
                     and row.vector_document_id not in left_out,
+                    "duplicate": left_out.get(row.vector_document_id or "", False),
                     "decided_by": row.edition_decided_by,
                 }
             )
@@ -710,6 +732,7 @@ class RAGDocumentService:
         replaced_document_id: str | None,
         warnings: IngestionWarnings | None,
         attempt: int,
+        claimed_by: Collection[UUID] = (),
     ) -> bool:
         """Mark a document as successfully ingested, retiring what it replaced.
 
@@ -741,6 +764,11 @@ class RAGDocumentService:
         that left the column alone would keep the last attempt's count of
         undescribed pictures on a document whose pictures are now all described.
         `None`, or warnings that say nothing, clear it.
+
+        `claimed_by` are other sync sources that list the document (`add_claims`).
+        They claim it here rather than in a call after this one, because placing a
+        file locks the audit chain, and a source's deletion locks the source and
+        then that chain.
         """
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
@@ -776,7 +804,9 @@ class RAGDocumentService:
                 doc_id,
                 attempt,
             )
+            await self.add_claims(doc_id, sync_source_ids=claimed_by)
             return True
+        await self.add_claims(doc_id, sync_source_ids=claimed_by)
         renamed = False
         if replaced_document_id:
             renamed = await rag_document_group_repo.inherit_place(
@@ -801,7 +831,7 @@ class RAGDocumentService:
 
     async def _place_by_pattern(
         self, knowledge_base_id: UUID, document_ids: list[UUID], *, renamed: bool
-    ) -> bool:
+    ) -> None:
         """Let the base's name pattern place files, without letting it fail what called it.
 
         In a savepoint: a file that cannot be placed is indexed and searched all the
@@ -811,12 +841,11 @@ class RAGDocumentService:
 
         try:
             async with self.db.begin_nested():
-                return await DocumentGroupService(self.db).place_new(
+                await DocumentGroupService(self.db).place_new(
                     knowledge_base_id, document_ids, renamed=renamed
                 )
         except Exception:
             logger.exception("Could not place files by the name pattern of %s", knowledge_base_id)
-            return False
 
     async def cached_image_descriptions(
         self, doc_id: str, key: DescriptionKey, digests: Collection[str]
@@ -1639,22 +1668,18 @@ class RAGDocumentService:
         renamed = await rag_document_repo.refresh_names(
             self.db, sync_source_id=sync_source_id, scope=scope, names=names
         )
-        if not renamed or not await self._place_by_pattern(
-            scope.knowledge_base_id, renamed, renamed=True
-        ):
+        if renamed:
+            await self._place_by_pattern(scope.knowledge_base_id, renamed, renamed=True)
+
+    async def add_claims(self, doc_id: str, *, sync_source_ids: Collection[UUID]) -> None:
+        """Claim a settled document for other sources that list its address (`add_claims`).
+
+        A source deleted meanwhile lists nothing any more and is passed over.
+        """
+        if not sync_source_ids:
             return
-        if scope.tenant is not None:
-            from app.services.eval_suite import EvalSuiteService
-
-            await EvalSuiteService(self.db).dependency_changed(
-                organization_id=scope.tenant,
-                kind="knowledge_base",
-                resource_id=scope.knowledge_base_id,
-            )
-
-    async def add_claims(self, doc_id: str, *, sync_source_ids: set[UUID]) -> None:
-        """Claim a settled document for other sources that list its address (`add_claims`)."""
-        await rag_document_repo.add_claims(self.db, UUID(doc_id), sync_source_ids=sync_source_ids)
+        held = await sync_source_repo.hold_key_share(self.db, sync_source_ids)
+        await rag_document_repo.add_claims(self.db, UUID(doc_id), sync_source_ids=held)
 
     async def claimants(self, doc_ids: list[str]) -> set[UUID]:
         """Every source claiming any of these documents."""

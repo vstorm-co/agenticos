@@ -27,6 +27,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import knowledge_base_repo, rag_document_group_repo
 from app.schemas.document_group import EditionQuery, GroupingChange, GroupingPreview, GroupingSave
+from app.schemas.knowledge_base import KnowledgeBaseUpdate
 from app.schemas.rag import KBDocumentQuery
 from app.schemas.resource_bundle import BundleContentLayer, BundleResource, BundleResourceKind
 from app.services.document_group import DocumentGroupService
@@ -778,6 +779,96 @@ async def test_editions_travel_with_the_documents_of_a_base(
     assert group_id not in {row.document_group_id for row in imported}
 
 
+async def test_a_duplicate_is_kept_beside_its_file_and_not_searched(db: AsyncSession) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    old, new, copy = [await file(db, kb, name) for name in ("old.pdf", "new.pdf", "copy.pdf")]
+    service = DocumentGroupService(db)
+    asked = GroupingChange.model_validate(
+        {
+            "groups": [
+                {
+                    "name": "Rules",
+                    "files": [
+                        {"document_id": old.id, "position": 1},
+                        {"document_id": new.id, "position": 2},
+                        {"document_id": copy.id, "position": 2, "is_duplicate": True},
+                    ],
+                }
+            ]
+        }
+    )
+    preview = await service.preview(ctx, kb.id, asked)
+    assert all("shares_place" not in file.notes for file in preview.groups[0].files)
+    saved = await service.save(ctx, kb.id, confirmed(preview, asked))
+    assert {f.filename: (f.is_duplicate, f.searched_now) for f in saved.groups[0].files} == {
+        "old.pdf": (False, False),
+        "new.pdf": (False, True),
+        "copy.pdf": (True, False),
+    }
+
+    documents = RAGDocumentService(db)
+    alone = await file(db, kb, "alone.pdf")
+    listed = {
+        versions: {
+            item.filename
+            for item in (
+                await documents.list_for_kb(kb_id=kb.id, query=KBDocumentQuery(versions=versions))
+            ).items
+        }
+        for versions in ("current", "older", "ungrouped")
+    }
+    assert listed == {
+        "current": {"new.pdf", alone.filename},
+        "older": {"old.pdf", "copy.pdf"},
+        "ungrouped": {alone.filename},
+    }
+    everything = await documents.list_for_kb(kb_id=kb.id, query=KBDocumentQuery())
+    assert {
+        item.filename: (item.edition.number, item.edition.count)
+        for item in everything.items
+        if item.edition
+    } == {"old.pdf": (1, 2), "new.pdf": (2, 2), "copy.pdf": (2, 2)}
+
+
+async def test_switched_off_every_file_is_its_own_and_the_groups_wait(db: AsyncSession) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    files = [await file(db, kb, name) for name in ("old.pdf", "new.pdf")]
+    group_id = await grouped(db, ctx, kb, "Rules", files)
+    kbs, groups = KnowledgeBaseService(db), DocumentGroupService(db)
+
+    async def seen() -> tuple[int, int, set[str | None]]:
+        editions = await rag_document_group_repo.searchable_editions(
+            db, collection_name=kb.collection_name, knowledge_base_ids=[kb.id]
+        )
+        known = await rag_document_group_repo.known_documents(
+            db, collection_name=kb.collection_name, scope=kb.vector_scope
+        )
+        listed = await RAGDocumentService(db).list_for_kb(kb_id=kb.id, query=KBDocumentQuery())
+        marked = sum(item.edition is not None for item in listed.items)
+        return len(editions), marked, {document.group_name for document in known}
+
+    assert await seen() == (2, 2, {"Rules"})
+    await kbs.update(kb.id, KnowledgeBaseUpdate(editions_enabled=False), ctx=ctx)
+    assert await seen() == (0, 0, {None})
+    asked = GroupingChange(delete=[group_id])
+    with pytest.raises(BadRequestError) as refused:
+        await groups.preview(ctx, kb.id, asked)
+    assert refused.value.code == "EDITIONS_OFF"
+
+    # Saying it again is no change; on again, everything is as it was.
+    await kbs.update(kb.id, KnowledgeBaseUpdate(editions_enabled=False), ctx=ctx)
+    await kbs.update(kb.id, KnowledgeBaseUpdate(editions_enabled=True), ctx=ctx)
+    assert await seen() == (2, 2, {"Rules"})
+    entries = await db.scalars(
+        select(AppAdminAuditLog.details)
+        .where(AppAdminAuditLog.action == "knowledge_base.editions_switched")
+        .order_by(AppAdminAuditLog.seq)
+    )
+    assert entries.all() == [{"enabled": False}, {"enabled": True}]
+
+
 async def test_the_listing_says_what_each_file_is_an_edition_of(db: AsyncSession) -> None:
     ctx = await owner(db)
     kb = await base(db, ctx)
@@ -796,10 +887,13 @@ async def test_the_listing_says_what_each_file_is_an_edition_of(db: AsyncSession
         "group_id": group_id,
         "document": "House rules",
         "label": "r 1",
+        "number": 1,
+        "count": 2,
         "searched": False,
+        "duplicate": False,
         "decided_by": "person",
     }
     assert editions["r 2.pdf"] is not None and editions["r 2.pdf"].searched
 
-    alone = await service.list_for_kb(kb_id=kb_id, query=KBDocumentQuery(ungrouped=True))
+    alone = await service.list_for_kb(kb_id=kb_id, query=KBDocumentQuery(versions="ungrouped"))
     assert ([item.filename for item in alone.items], alone.total) == (["stray.pdf"], 1)

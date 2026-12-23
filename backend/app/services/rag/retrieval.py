@@ -372,12 +372,21 @@ class RetrievalService(BaseRetrievalService):
         filtered_results = [res for res in pipeline_results if res.score >= min_score]
 
         seen_keys: set[_ResultKey] = set()
+        said: dict[tuple[str, str], str | None] = {}
         deduped_results: list[SearchResult] = []
         for r in filtered_results:
             key = _result_key(r)
-            if key not in seen_keys:
-                seen_keys.add(key)
-                deduped_results.append(r)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            # The same words in a file of the same name: one file stored twice. A
+            # passage a file repeats on another page is kept, for its page.
+            filename = r.metadata.get("filename")
+            if r.parent_doc_id and isinstance(filename, str) and filename:
+                stored_in = said.setdefault((filename, r.content), r.parent_doc_id)
+                if stored_in != r.parent_doc_id:
+                    continue
+            deduped_results.append(r)
 
         if len(deduped_results) < len(filtered_results):
             logger.info(

@@ -19,7 +19,7 @@ from app.schemas.document_group import EditionOverview, GroupingPreview, Groupin
 pytestmark = pytest.mark.anyio
 
 _PATH = f"{settings.API_V1_STR}/kb/{uuid.uuid4()}/editions"
-_EMPTY = EditionOverview(groups=[], groups_total=0, waiting=[], waiting_total=0)
+_EMPTY = EditionOverview(groups=[], groups_total=0, patterns=[], waiting=[], waiting_total=0)
 
 
 @pytest.fixture(autouse=True)
