@@ -1,22 +1,17 @@
-"""The fastmcp override holds only while no MCP server is reached over stdio.
+"""Every MCP server is reached over HTTP, never launched as a local process.
 
-`pydantic-ai-slim` caps `fastmcp-slim` below 4.2.6 because, from that release, a
-dropped kept-alive stdio client leaves its server process running.
-`backend/pyproject.toml` overrides the cap. That is safe only while every MCP
-server here is reached over HTTP, and needed only while slim still caps it.
-These tests fail when either stops being true.
+A spec, a connection and the catalog name a server only by its address, so no
+agent can start a command on the host through MCP. `fastmcp` and the code it
+wraps stay on one release.
 """
 
 import ast
 import json
-import tomllib
-from importlib.metadata import requires, version
+from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
-from packaging.requirements import Requirement
-from packaging.version import Version
 from pydantic import BaseModel, ValidationError
 
 from app.agents.mcp import McpServerSpec, validate_mcp_url
@@ -27,7 +22,6 @@ pytestmark = pytest.mark.anyio
 
 _BACKEND = Path(__file__).parents[1]
 _CATALOG = _BACKEND / "app" / "core" / "catalog"
-_LEAKING_RELEASE = Version("4.2.6")
 _LAUNCH_FIELDS = frozenset({"command", "args", "env", "cwd", "transport"})
 
 
@@ -43,16 +37,6 @@ def _names(tree: ast.AST) -> set[str]:
         elif isinstance(node, ast.ImportFrom) and node.module:
             found.add(node.module)
     return found
-
-
-def _slim_caps() -> list[Requirement]:
-    return [
-        requirement
-        for line in requires("pydantic-ai-slim") or []
-        if (requirement := Requirement(line)).name == "fastmcp-slim"
-        and requirement.marker is not None
-        and requirement.marker.evaluate({"extra": "mcp"})
-    ]
 
 
 def test_no_module_reaches_an_mcp_server_over_stdio() -> None:
@@ -109,31 +93,8 @@ def test_the_server_a_run_attaches_is_an_address() -> None:
 
 
 def test_fastmcp_and_the_slim_package_it_wraps_stay_on_one_release() -> None:
-    """`fastmcp` holds no code and pins `fastmcp-slim` to its own version.
-
-    The override replaces that pin, so a bump of `fastmcp` alone would leave the
-    code serving our MCP server behind.
-    """
+    """`fastmcp` holds no code: `fastmcp-slim` serves our MCP server, and both are declared."""
     assert version("fastmcp-slim") == version("fastmcp"), (
         "fastmcp and fastmcp-slim are on different releases. Run "
         "`uv lock --upgrade-package fastmcp --upgrade-package fastmcp-slim` in backend/."
     )
-
-
-def test_the_override_is_dropped_once_slim_no_longer_caps_fastmcp() -> None:
-    """While slim refuses 4.2.6, the override is what lets the lock carry it.
-
-    When this fails, slim has dropped the cap (pydantic/pydantic-ai#15175): remove
-    `fastmcp-slim` from `override-dependencies` in backend/pyproject.toml.
-    """
-    overrides = tomllib.loads((_BACKEND / "pyproject.toml").read_text())["tool"]["uv"][
-        "override-dependencies"
-    ]
-    caps = _slim_caps()
-
-    assert any(Requirement(line).name == "fastmcp-slim" for line in overrides)
-    assert caps
-    assert all(not cap.specifier.contains(_LEAKING_RELEASE) for cap in caps), (
-        "pydantic-ai-slim no longer caps fastmcp-slim below 4.2.6: remove the override."
-    )
-    assert Version(version("fastmcp-slim")) >= _LEAKING_RELEASE

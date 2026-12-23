@@ -89,8 +89,8 @@ dependencies = [
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
     "fastmcp>=4.2.10",
-    # The code `fastmcp` wraps, declared so a dependency update moves both: the
-    # override in `[tool.uv]` replaces the exact pin that otherwise ties them.
+    # The code `fastmcp` wraps, with the extras the platform's server needs;
+    # `fastmcp` pins it to its own release.
     "fastmcp-slim[client,server]>=4.2.10",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
@@ -3041,17 +3041,7 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # CVE-2026-113725 only from 21.14.7, which needs packaging 26.3 - so the cap
 # held a known advisory in the lock. xai-sdk reads versions with packaging's
 # stable API; the xAI realtime tests exercise it. Drop this once xai-sdk allows 26.
-#
-# pydantic-ai-slim from 2.78 caps fastmcp-slim below 4.2.6, where a dropped
-# kept-alive stdio client leaks its server process. Every MCP server here is
-# reached over HTTP, so the leak cannot occur, and the cap would hold Pydantic AI
-# at 2.77 or our own MCP server below 4.2.6. Both extras, because an override
-# replaces fastmcp's own exact pin on fastmcp-slim too, which also means the lock
-# no longer moves fastmcp-slim with fastmcp: upgrade both packages together.
-# tests/test_fastmcp_override.py refuses a stdio transport, fails when the two
-# versions part, and fails once slim drops the cap; remove this then.
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
-    "fastmcp-slim[client,server]>=4.2.10",
 ]
