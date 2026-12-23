@@ -430,6 +430,10 @@ class MessageReplyRef(BaseSchema):
     agent_id: UUID | None = Field(
         default=None, description="The agent that wrote it, where it is an answer"
     )
+    quoted: MessageReplyRef | None = Field(
+        default=None,
+        description="In a room's thread, the reply this turn answers rather than the whole thread",
+    )
 
 
 class MessageRead(MessageBase, TimestampSchema):
@@ -800,6 +804,12 @@ class WaitingChatQuestion(BaseSchema):
     conversation_title: str | None
     agent_name: str
     expires_at: datetime
+
+
+class UnreadChats(BaseSchema):
+    """The reader's own chats holding an answer they have not seen."""
+
+    count: int
 
 
 class WaitingChatQuestionList(BaseSchema):

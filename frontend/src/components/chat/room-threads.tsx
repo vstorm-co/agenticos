@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { useAuthStore } from "@/stores";
-import type { ChatMessage, ChatPerson, RoomThread } from "@/types";
+import type { ChatMessage, ChatPerson, MessageReply, RoomThread } from "@/types";
 import type { RoomReader } from "@/types/room-activity";
 import type { Agent } from "@/types/agents";
 
@@ -26,6 +26,8 @@ export interface RoomThreads {
   canModerate?: boolean;
   /** Open the thread `rootId` heads. Absent inside a thread, which is already open. */
   open?: (rootId: string) => void;
+  /** Inside a thread: answer one of its replies, quoting it. */
+  answer?: (reply: MessageReply) => void;
   /** The replies of the thread under a message, oldest first. */
   replies: (messageId: string) => ChatMessage[];
   /** What the room can keep of a message: a pin, a decision, a task. */
@@ -56,8 +58,11 @@ export function useRoomThreads(): RoomThreads | null {
   return useContext(RoomThreadsContext);
 }
 
-/** The thread a reply under `root` is written in, and who answers it unnamed. */
-export function roomThread(root: ChatMessage): RoomThread {
+/**
+ * The thread a reply under `root` is written in, and who answers it unnamed:
+ * the agent whose reply it quotes, or else the one whose thread it is.
+ */
+export function roomThread(root: ChatMessage, quoted?: MessageReply): RoomThread {
   const agentId = root.role === "assistant" ? root.agentId : undefined;
   // A question to an agent is answered under it, so what follows there is for that agent.
   const asked = root.mentions?.find((mention) => mention.kind === "participant")?.id;
@@ -68,8 +73,9 @@ export function roomThread(root: ChatMessage): RoomThread {
       excerpt: replyExcerpt(root.content),
       sender: root.role === "user" ? root.sender : undefined,
       agentId,
+      quoted,
     },
-    agentId: agentId ?? asked,
+    agentId: quoted?.agentId ?? agentId ?? asked,
   };
 }
 

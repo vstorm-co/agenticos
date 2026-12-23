@@ -264,16 +264,21 @@ export function useMessageActions({
   const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
   let reply: (() => void) | null = null;
   if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
-  else if (replyable && threads === null)
-    reply = () =>
-      setReplyTo({
-        messageId: message.id,
-        role: message.role,
-        excerpt: replyExcerpt(message.content),
-        sender: isUser ? message.sender : undefined,
-        agentId: isUser ? undefined : agent?.id,
-        agentName: isUser ? undefined : agent?.name,
-      });
+  else if (replyable) {
+    // In a chat the message is quoted over the composer; in a room's open thread,
+    // over the thread's.
+    const quote = threads === null ? setReplyTo : threads.answer;
+    if (quote)
+      reply = () =>
+        quote({
+          messageId: message.id,
+          role: message.role,
+          excerpt: replyExcerpt(message.content),
+          sender: isUser ? message.sender : undefined,
+          agentId: isUser ? undefined : (agent?.id ?? message.agentId),
+          agentName: isUser ? undefined : agent?.name,
+        });
+  }
 
   return {
     actions,

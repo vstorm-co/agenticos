@@ -340,6 +340,7 @@ export interface WireReply {
   excerpt: string;
   sender?: ChatPerson | null;
   agent_id?: string | null;
+  quoted?: WireReply | null;
 }
 
 /** The quote a turn carries, or nothing for a turn that answers no message. */
@@ -351,6 +352,7 @@ export function replyFromWire(reply: WireReply | null | undefined): MessageReply
         excerpt: reply.excerpt,
         sender: reply.sender ?? undefined,
         agentId: reply.agent_id ?? undefined,
+        quoted: replyFromWire(reply.quoted),
       }
     : undefined;
 }

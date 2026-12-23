@@ -2065,7 +2065,6 @@
       "voiceUnsupported": "A entrada de voz só é compatível com o Chrome. Use o Chrome para converter fala em texto.",
       "insertEmoji": "Inserir emoji",
       "roomFileLimit": "Anexe até 20 arquivos por vez.",
-      "roomFileAgent": "Mencione o agente com @ para enviar arquivos nesta conversa.",
       "deleteForMe": "Excluir para mim",
       "deleteForEveryone": "Excluir para todos",
       "confirmRemoval": "Excluir a mensagem e os anexos para todos? As respostas continuarão na conversa.",
@@ -2074,7 +2073,6 @@
       "hideLinkPreview": "Ocultar prévia do link",
       "linkPreview": "Prévia do link",
       "showLinkPreview": "Mostrar prévia do link",
-      "roomFileShare": "Os participantes da sala verão os anexos. Mencione um agente para enviar os arquivos a ele.",
       "addToMessage": "Adicionar à mensagem",
       "attachFileHint": "Imagens, PDFs, planilhas e documentos",
       "commands": "Comandos",
@@ -2679,7 +2677,11 @@
       "hiddenFromOthers": "Oculto para outros",
       "resultHiddenFromOthers": "Resultado oculto para outros",
       "startingPoll": "A preparar uma votação",
-      "startedPoll": "Preparou uma votação"
+      "startedPoll": "Preparou uma votação",
+      "readingRoom": "Lendo a sala",
+      "readRoom": "Sala lida",
+      "openingRoomFile": "Abrindo um arquivo da sala",
+      "openedRoomFile": "Arquivo da sala aberto"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -3549,7 +3551,9 @@
       "lastReply": "última às {time}",
       "close": "Fechar conversa",
       "placeholder": "Responder na conversa, @ para mencionar",
-      "waiting": "Aguardando aprovação"
+      "waiting": "Aguardando aprovação",
+      "fullScreen": "Abrir em tela cheia",
+      "exitFullScreen": "Sair da tela cheia"
     }
   },
   "approvalFeedback": {
@@ -4852,6 +4856,9 @@
     "emailConfirmationRequired": "Confirme seu endereço de e-mail para continuar. Abra o link de início de sessão enviado para ele."
   },
   "files": {
+    "openFullScreen": "Abrir {name} em tela cheia",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
     "couldNotBeFetched": "Não foi possível obter esse arquivo",
     "couldNotBeRead": "Não foi possível ler esse arquivo",
     "linkedAssetFailed": "Não foi possível carregar a folha de estilos vinculada {path}. Abra a Fonte para inspecionar o arquivo.",
@@ -6003,6 +6010,8 @@
     "loadingPage": "Abrindo a página",
     "tables": "Tabelas",
     "inbox": "Caixa de entrada",
+    "unreadChats": "{count, plural, =1 {1 conversa com resposta nova} other {# conversas com respostas novas}}",
+    "unreadRooms": "{count, plural, =1 {1 mensagem não lida} other {# mensagens não lidas}}",
     "inboxCount": "{count, plural, =1 {1 aguardando} other {# aguardando}}",
     "blobby": "Blobby",
     "desktopApp": "App para desktop",
@@ -32832,6 +32841,11 @@
     "calendarMeetings": "Mostrar reuniões da minha agenda"
   },
   "rooms": {
+    "mute": "Silenciar notificações",
+    "unmute": "Ativar notificações",
+    "muted": "Notificações silenciadas",
+    "unmuted": "Notificações ativadas",
+    "mutedHere": "Notificações silenciadas",
     "global": "Para toda a organização",
     "globalHint": "Todos da organização estão nesta sala. Entram nela com a organização e saem com ela.",
     "events": {
@@ -32896,8 +32910,12 @@
     },
     "keeps": {
       "openBoard": "Abrir o quadro de tarefas",
-      "heading": "Guardado nesta sala",
-      "title": "Guardado em {name}",
+      "panel": "Tarefas, decisões e arquivos",
+      "empty": {
+        "decisions": "Ainda não há decisões. Guarde uma no menu de uma mensagem.",
+        "pins": "Ainda não há nada fixado. Fixe uma mensagem no menu dela.",
+        "scheduled": "Nenhuma mensagem aguarda envio."
+      },
       "count": {
         "pins": "{count, plural, one {# fixada} other {# fixadas}}",
         "decisions": "{count, plural, one {# decisão} other {# decisões}}",
@@ -32909,12 +32927,6 @@
         "decisions": "Decisões",
         "tasks": "Tarefas",
         "scheduled": "Por enviar"
-      },
-      "empty": {
-        "pins": "Nada fixado. Fixe uma mensagem no menu dela.",
-        "decisions": "Ainda não há decisões. Guarde uma no menu de uma mensagem.",
-        "tasks": "Ainda não há tarefas. Crie uma no menu de uma mensagem.",
-        "scheduled": "Não tem mensagens à espera de envio."
       },
       "by": {
         "pin": "Fixada por {name}",
@@ -33035,6 +33047,7 @@
       "waiting": "{count, plural, one {# pessoa ainda não leu} other {# pessoas ainda não leram}}",
       "lastRead": "Última visita: {when}"
     },
-    "addRoom": "Adicionar uma sala"
+    "addRoom": "Adicionar uma sala",
+    "resizeList": "Redimensionar a lista de salas"
   }
 }

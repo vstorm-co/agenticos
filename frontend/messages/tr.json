@@ -588,6 +588,8 @@
     "loadingPage": "Sayfa açılıyor",
     "tables": "Tablolar",
     "inbox": "Gelen kutusu",
+    "unreadChats": "{count, plural, =1 {Yeni yanıtı olan 1 sohbet} other {Yeni yanıtı olan # sohbet}}",
+    "unreadRooms": "{count, plural, =1 {1 okunmamış mesaj} other {# okunmamış mesaj}}",
     "inboxCount": "{count, plural, =1 {1 bekleyen} other {# bekleyen}}",
     "blobby": "Blobby",
     "desktopApp": "Masaüstü uygulaması",
@@ -857,6 +859,9 @@
     "title": "Faturalandırma"
   },
   "files": {
+    "openFullScreen": "{name} dosyasını tam ekran aç",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
     "couldNotBeFetched": "Bu dosya getirilemedi",
     "couldNotBeRead": "Bu dosya okunamadı",
     "linkedAssetFailed": "Bağlantılı stil sayfası {path} yüklenemedi. Dosyayı incelemek için Kaynağı Aç'ı seçin.",
@@ -12246,7 +12251,6 @@
       "voiceUnsupported": "Sesli giriş yalnızca Chrome'da desteklenir. Speech-to-text için Chrome kullanın.",
       "insertEmoji": "Emoji ekle",
       "roomFileLimit": "Bir seferde en fazla 20 dosya ekleyin.",
-      "roomFileAgent": "Bu dizide dosya paylaşmak için ajandan @ ile bahsedin.",
       "deleteForMe": "Benden sil",
       "deleteForEveryone": "Herkesten sil",
       "confirmRemoval": "Mesaj ve ekleri herkesten silinsin mi? Yanıtlar dizide kalır.",
@@ -12255,7 +12259,6 @@
       "hideLinkPreview": "Bağlantı önizlemesini gizle",
       "linkPreview": "Bağlantı önizlemesi",
       "showLinkPreview": "Bağlantı önizlemesini göster",
-      "roomFileShare": "Ekleri odadaki kişiler görür. Dosyaları bir ajana göndermek için ondan bahsedin.",
       "addToMessage": "Mesaja ekle",
       "attachFileHint": "Görseller, PDF'ler, elektronik tablolar ve belgeler",
       "commands": "Komutlar",
@@ -12830,7 +12833,11 @@
       "hiddenFromOthers": "Diğerlerinden gizli",
       "resultHiddenFromOthers": "Sonuç diğerlerinden gizli",
       "startingPoll": "Oylama hazırlıyor",
-      "startedPoll": "Oylama hazırladı"
+      "startedPoll": "Oylama hazırladı",
+      "readingRoom": "Oda okunuyor",
+      "readRoom": "Oda okundu",
+      "openingRoomFile": "Odadan bir dosya açılıyor",
+      "openedRoomFile": "Odadan bir dosya açıldı"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -13681,7 +13688,9 @@
       "lastReply": "son yanıt {time}",
       "close": "Konuyu kapat",
       "placeholder": "Konuda yanıtla, bahsetmek için @",
-      "waiting": "Onay bekliyor"
+      "waiting": "Onay bekliyor",
+      "fullScreen": "Tam ekranda aç",
+      "exitFullScreen": "Tam ekrandan çık"
     }
   },
   "admin": {
@@ -29728,6 +29737,11 @@
     "calendarMeetings": "Takvimimdeki toplantıları göster"
   },
   "rooms": {
+    "mute": "Bildirimleri sessize al",
+    "unmute": "Bildirimleri aç",
+    "muted": "Bildirimler sessize alındı",
+    "unmuted": "Bildirimler açık",
+    "mutedHere": "Bildirimler sessize alındı",
     "global": "Tüm kuruluş için",
     "globalHint": "Kuruluştaki herkes bu odadadır. Odaya kuruluşla birlikte katılır, kuruluşla birlikte ayrılırlar.",
     "events": {
@@ -29792,8 +29806,12 @@
     },
     "keeps": {
       "openBoard": "Görev panosunu aç",
-      "heading": "Bu odada saklananlar",
-      "title": "{name} içinde saklananlar",
+      "panel": "Görevler, kararlar ve dosyalar",
+      "empty": {
+        "decisions": "Henüz karar yok. Bir mesajın menüsünden kaydedin.",
+        "pins": "Henüz sabitlenen yok. Bir mesajı menüsünden sabitleyin.",
+        "scheduled": "Gönderilmeyi bekleyen mesaj yok."
+      },
       "count": {
         "pins": "{count, plural, one {# sabit} other {# sabit}}",
         "decisions": "{count, plural, one {# karar} other {# karar}}",
@@ -29805,12 +29823,6 @@
         "decisions": "Kararlar",
         "tasks": "Görevler",
         "scheduled": "Gönderilecek"
-      },
-      "empty": {
-        "pins": "Sabitlenen yok. Bir mesajı menüsünden sabitleyin.",
-        "decisions": "Henüz karar yok. Bir mesajın menüsünden kaydedin.",
-        "tasks": "Henüz görev yok. Bir mesajın menüsünden oluşturun.",
-        "scheduled": "Gönderilmeyi bekleyen mesajınız yok."
       },
       "by": {
         "pin": "{name} sabitledi",
@@ -29931,6 +29943,7 @@
       "waiting": "{count, plural, one {# kişi henüz okumadı} other {# kişi henüz okumadı}}",
       "lastRead": "Son ziyaret: {when}"
     },
-    "addRoom": "Oda ekle"
+    "addRoom": "Oda ekle",
+    "resizeList": "Oda listesini yeniden boyutlandır"
   }
 }

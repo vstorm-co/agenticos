@@ -460,6 +460,14 @@ class Message(Base, TimestampMixin):
         # Every message deletion looks its replies up through this column.
         index=True,
     )
+    # In a room's thread, the reply this one answers. The thread itself is
+    # `reply_to_message_id`: a thread is one level deep, so this only quotes.
+    quoted_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("messages.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     # Which frozen spec answered, not just which agent. An agent is rewritten;
     # what it said last Tuesday was said by one version of it, and "why did it
     # answer that" is a question about the version. Runs have recorded this

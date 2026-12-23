@@ -77,6 +77,11 @@ export async function joinRoom(roomId: string): Promise<Room> {
   return apiClient.post<Room>(`${room(roomId)}/join`);
 }
 
+/** Whether the reader's phone and browser tell them what is written in the room. */
+export async function muteRoom(roomId: string, muted: boolean): Promise<Room> {
+  return apiClient.put<Room>(`${room(roomId)}/muted`, { muted });
+}
+
 /** The owner leaving hands the room to whoever joined first. */
 export async function leaveRoom(roomId: string): Promise<void> {
   await apiClient.post(`${room(roomId)}/leave`);

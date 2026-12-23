@@ -374,6 +374,8 @@
     "loadingPage": "Otwieranie strony",
     "tables": "Tabele",
     "inbox": "Inbox",
+    "unreadChats": "{count, plural, =1 {1 czat z nową odpowiedzią} few {# czaty z nową odpowiedzią} many {# czatów z nową odpowiedzią} other {# czatu z nową odpowiedzią}}",
+    "unreadRooms": "{count, plural, =1 {1 nieprzeczytana wiadomość} few {# nieprzeczytane wiadomości} many {# nieprzeczytanych wiadomości} other {# nieprzeczytanej wiadomości}}",
     "inboxCount": "{count, plural, =1 {1 czeka} few {# czekają} many {# czeka} other {# czeka}}",
     "blobby": "Blobby",
     "desktopApp": "Aplikacja desktopowa",
@@ -1002,7 +1004,6 @@
       "voiceUnsupported": "Wprowadzanie głosem działa tylko w Chrome. Użyj Chrome do zamiany mowy na tekst.",
       "insertEmoji": "Wstaw emoji",
       "roomFileLimit": "Możesz dodać do 20 plików naraz.",
-      "roomFileAgent": "Oznacz agenta przez @, żeby udostępnić mu pliki w tym wątku.",
       "deleteForMe": "Usuń u mnie",
       "deleteForEveryone": "Usuń u wszystkich",
       "confirmRemoval": "Usunąć wiadomość i jej załączniki u wszystkich? Odpowiedzi pozostaną w wątku.",
@@ -1011,7 +1012,6 @@
       "hideLinkPreview": "Ukryj podgląd linku",
       "linkPreview": "Podgląd linku",
       "showLinkPreview": "Pokaż podgląd linku",
-      "roomFileShare": "Załączniki zobaczą osoby w pokoju. Oznacz agenta, żeby przekazać mu te pliki.",
       "addToMessage": "Dodaj do wiadomości",
       "attachFileHint": "Obrazy, PDF-y, arkusze i dokumenty",
       "commands": "Komendy",
@@ -1615,7 +1615,11 @@
       "hiddenFromOthers": "Ukryte przed innymi",
       "resultHiddenFromOthers": "Wynik ukryty przed innymi",
       "startingPoll": "Przygotowuje głosowanie",
-      "startedPoll": "Przygotował głosowanie"
+      "startedPoll": "Przygotował głosowanie",
+      "readingRoom": "Czyta pokój",
+      "readRoom": "Przeczytano pokój",
+      "openingRoomFile": "Otwiera plik z pokoju",
+      "openedRoomFile": "Otwarto plik z pokoju"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -2485,7 +2489,9 @@
       "lastReply": "ostatnia o {time}",
       "close": "Zamknij wątek",
       "placeholder": "Odpowiedz w wątku, oznacz przez @",
-      "waiting": "Oczekuje na zatwierdzenie"
+      "waiting": "Oczekuje na zatwierdzenie",
+      "fullScreen": "Otwórz na pełnym ekranie",
+      "exitFullScreen": "Zamknij pełny ekran"
     }
   },
   "errors": {
@@ -8166,6 +8172,9 @@
     "minutesAgo": "{count, plural, other {# min temu}}"
   },
   "files": {
+    "openFullScreen": "Otwórz {name} na pełnym ekranie",
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
     "couldNotBeFetched": "Nie udało się pobrać tego pliku",
     "couldNotBeRead": "Nie udało się odczytać tego pliku",
     "linkedAssetFailed": "Nie udało się wczytać arkusza stylów {path}. Otwórz Źródło, aby sprawdzić plik.",
@@ -32715,6 +32724,11 @@
     "calendarMeetings": "Pokazuj spotkania z kalendarza"
   },
   "rooms": {
+    "mute": "Wycisz powiadomienia",
+    "unmute": "Włącz powiadomienia",
+    "muted": "Powiadomienia wyciszone",
+    "unmuted": "Powiadomienia włączone",
+    "mutedHere": "Powiadomienia wyciszone",
     "global": "Dla całej organizacji",
     "globalHint": "W tym pokoju są wszyscy z organizacji. Dołączają do niego razem z organizacją i razem z nią go opuszczają.",
     "events": {
@@ -32779,8 +32793,12 @@
     },
     "keeps": {
       "openBoard": "Otwórz tablicę zadań",
-      "heading": "Zachowane w tym pokoju",
-      "title": "Zachowane w „{name}”",
+      "panel": "Zadania, decyzje i pliki",
+      "empty": {
+        "decisions": "Brak decyzji. Zapiszesz je z menu wiadomości.",
+        "pins": "Nic nie jest przypięte. Wiadomość przypniesz z jej menu.",
+        "scheduled": "Żadna wiadomość nie czeka na wysłanie."
+      },
       "count": {
         "pins": "{count, plural, one {# przypięta} few {# przypięte} many {# przypiętych} other {# przypiętych}}",
         "decisions": "{count, plural, one {# decyzja} few {# decyzje} many {# decyzji} other {# decyzji}}",
@@ -32792,12 +32810,6 @@
         "decisions": "Decyzje",
         "tasks": "Zadania",
         "scheduled": "Do wysłania"
-      },
-      "empty": {
-        "pins": "Nic nie jest przypięte. Przypnij wiadomość z jej menu.",
-        "decisions": "Nie ma jeszcze decyzji. Zapisz ją z menu wiadomości.",
-        "tasks": "Nie ma jeszcze zadań. Utwórz je z menu wiadomości.",
-        "scheduled": "Nie masz wiadomości czekających na wysłanie."
       },
       "by": {
         "pin": "Przypięte przez: {name}",
@@ -32918,6 +32930,7 @@
       "waiting": "{count, plural, one {# osoba jeszcze nie przeczytała} few {# osoby jeszcze nie przeczytały} many {# osób jeszcze nie przeczytało} other {# osoby jeszcze nie przeczytało}}",
       "lastRead": "Ostatnio tutaj: {when}"
     },
-    "addRoom": "Dodaj pokój"
+    "addRoom": "Dodaj pokój",
+    "resizeList": "Zmień szerokość listy pokoi"
   }
 }

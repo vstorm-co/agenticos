@@ -3,8 +3,9 @@
 A reply in a room opens a thread under the message it answers, and a thread is
 one level deep: a reply to a reply belongs to the same thread. Under an agent's
 message a reply is a question to that agent, so it is never posted as people's
-talk; the agent answers it without being named. What the agent reads is the
-thread and the room as it stood when the thread began, never another thread.
+talk; the agent answers it without being named. An agent starts from the
+thread and the room as it stood when the thread began, and reads anything else in
+the room - other threads, any file - with its own tools (`test_room_reader.py`).
 """
 
 import uuid

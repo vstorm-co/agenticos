@@ -2038,7 +2038,6 @@
       "voiceUnsupported": "Nhập liệu bằng giọng nói chỉ được hỗ trợ trên Chrome. Hãy dùng Chrome để chuyển giọng nói thành văn bản.",
       "insertEmoji": "Chèn biểu tượng cảm xúc",
       "roomFileLimit": "Đính kèm tối đa 20 tệp mỗi lần.",
-      "roomFileAgent": "Nhắc đến trợ lý bằng @ để gửi tệp trong luồng này.",
       "deleteForMe": "Xóa ở phía tôi",
       "deleteForEveryone": "Xóa với mọi người",
       "confirmRemoval": "Xóa tin nhắn và tệp đính kèm cho mọi người? Các câu trả lời vẫn còn trong luồng.",
@@ -2047,7 +2046,6 @@
       "hideLinkPreview": "Ẩn bản xem trước liên kết",
       "linkPreview": "Bản xem trước liên kết",
       "showLinkPreview": "Hiện bản xem trước liên kết",
-      "roomFileShare": "Thành viên trong phòng sẽ thấy tệp đính kèm. Nhắc đến trợ lý để gửi tệp cho trợ lý đó.",
       "addToMessage": "Thêm vào tin nhắn",
       "attachFileHint": "Hình ảnh, PDF, bảng tính và tài liệu",
       "commands": "Lệnh",
@@ -2652,7 +2650,11 @@
       "hiddenFromOthers": "Ẩn với người khác",
       "resultHiddenFromOthers": "Ẩn kết quả với người khác",
       "startingPoll": "Đang chuẩn bị bình chọn",
-      "startedPoll": "Đã chuẩn bị bình chọn"
+      "startedPoll": "Đã chuẩn bị bình chọn",
+      "readingRoom": "Đang đọc phòng",
+      "readRoom": "Đã đọc phòng",
+      "openingRoomFile": "Đang mở tệp trong phòng",
+      "openedRoomFile": "Đã mở tệp trong phòng"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",
@@ -3522,7 +3524,9 @@
       "lastReply": "lần cuối lúc {time}",
       "close": "Đóng chuỗi trả lời",
       "placeholder": "Trả lời trong chuỗi, @ để nhắc đến",
-      "waiting": "Đang chờ phê duyệt"
+      "waiting": "Đang chờ phê duyệt",
+      "fullScreen": "Mở toàn màn hình",
+      "exitFullScreen": "Thoát toàn màn hình"
     }
   },
   "common": {
@@ -4813,6 +4817,9 @@
     "emailConfirmationRequired": "Hãy xác nhận địa chỉ email để tiếp tục. Mở liên kết đăng nhập đã được gửi tới địa chỉ đó."
   },
   "files": {
+    "openFullScreen": "Mở {name} toàn màn hình",
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
     "couldNotBeFetched": "Không thể lấy tệp đó",
     "couldNotBeRead": "Không thể đọc tệp đó",
     "linkedAssetFailed": "Không thể tải stylesheet được liên kết {path}. Hãy mở Nguồn để kiểm tra tệp.",
@@ -6080,6 +6087,8 @@
     "loadingPage": "Đang mở trang",
     "tables": "Bảng",
     "inbox": "Hộp thư",
+    "unreadChats": "{count, plural, =1 {1 cuộc trò chuyện có câu trả lời mới} other {# cuộc trò chuyện có câu trả lời mới}}",
+    "unreadRooms": "{count, plural, =1 {1 tin nhắn chưa đọc} other {# tin nhắn chưa đọc}}",
     "inboxCount": "{count, plural, =1 {1 đang chờ} other {# đang chờ}}",
     "blobby": "Blobby",
     "desktopApp": "Ứng dụng máy tính",
@@ -32948,6 +32957,11 @@
     "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   },
   "rooms": {
+    "mute": "Tắt thông báo",
+    "unmute": "Bật thông báo",
+    "muted": "Đã tắt thông báo",
+    "unmuted": "Đã bật thông báo",
+    "mutedHere": "Đã tắt thông báo",
     "global": "Dành cho cả tổ chức",
     "globalHint": "Mọi người trong tổ chức đều ở trong phòng này. Họ vào phòng cùng tổ chức và rời đi cùng tổ chức.",
     "events": {
@@ -33012,8 +33026,12 @@
     },
     "keeps": {
       "openBoard": "Mở bảng công việc",
-      "heading": "Đã lưu trong phòng này",
-      "title": "Đã lưu trong {name}",
+      "panel": "Công việc, quyết định và tệp",
+      "empty": {
+        "decisions": "Chưa có quyết định nào. Lưu quyết định từ menu của tin nhắn.",
+        "pins": "Chưa ghim gì. Ghim tin nhắn từ menu của nó.",
+        "scheduled": "Không có tin nhắn nào chờ gửi."
+      },
       "count": {
         "pins": "{count, plural, other {# đã ghim}}",
         "decisions": "{count, plural, other {# quyết định}}",
@@ -33025,12 +33043,6 @@
         "decisions": "Quyết định",
         "tasks": "Công việc",
         "scheduled": "Chờ gửi"
-      },
-      "empty": {
-        "pins": "Chưa ghim gì. Ghim tin nhắn từ menu của nó.",
-        "decisions": "Chưa có quyết định. Lưu từ menu của tin nhắn.",
-        "tasks": "Chưa có công việc. Tạo từ menu của tin nhắn.",
-        "scheduled": "Bạn không có tin nhắn chờ gửi."
       },
       "by": {
         "pin": "{name} đã ghim",
@@ -33151,6 +33163,7 @@
       "waiting": "{count, plural, other {# người chưa đọc}}",
       "lastRead": "Lần cuối ở đây: {when}"
     },
-    "addRoom": "Thêm phòng"
+    "addRoom": "Thêm phòng",
+    "resizeList": "Đổi độ rộng danh sách phòng"
   }
 }

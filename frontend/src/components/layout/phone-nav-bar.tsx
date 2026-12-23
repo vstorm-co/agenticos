@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Ellipsis, SquarePen, type LucideIcon } from "lucide-react";
 
 import { InboxCount } from "@/components/inbox/inbox-count";
+import { UnreadChatsCount } from "@/components/inbox/unread-count";
 import { usePermissions } from "@/hooks/use-permissions";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
@@ -61,11 +62,10 @@ export function PhoneNavBar() {
       >
         <Glyph icon={Icon} />
         <span className="max-w-full truncate">{t(labelKey)}</span>
-        {count === "inbox" && (
-          <span className="absolute top-0.5 left-1/2 ms-1.5 flex">
-            <InboxCount collapsed={false} />
-          </span>
-        )}
+        <span className="absolute top-0.5 left-1/2 ms-1.5 flex">
+          {count === "inbox" && <InboxCount collapsed={false} />}
+          {count === "chat" && <UnreadChatsCount collapsed={false} />}
+        </span>
       </Link>
     );
 

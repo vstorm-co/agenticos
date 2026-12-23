@@ -18,6 +18,8 @@ export interface ChatMessageFile {
   mime_type: string;
   /** "image" | "pdf" | "docx" | "text" - derived from MIME on upload. */
   file_type: string;
+  /** The message it came with, where a list shows it apart from that message. */
+  sent?: { by?: string; at: Date };
 }
 
 /**
@@ -72,6 +74,8 @@ export interface MessageReply {
   agentId?: string;
   /** Its name, where the reply was chosen on screen and the name was at hand. */
   agentName?: string;
+  /** In a room's thread, the reply this one answers; the rest names the thread. */
+  quoted?: MessageReply;
 }
 
 /** The workspace selected for a turn, retained after Work on changes. */

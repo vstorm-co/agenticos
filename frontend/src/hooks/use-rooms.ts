@@ -12,6 +12,7 @@ import {
   createRoom,
   joinRoom,
   leaveRoom,
+  muteRoom,
   listJoinableRooms,
   listRoomMembers,
   ROOM_PAGE_SIZE,
@@ -135,5 +136,11 @@ export function useRoomActions() {
     onError: refused,
   });
 
-  return { create, update, join, addMembers, removeMember, leave };
+  const mute = useMutation({
+    mutationFn: ({ roomId, muted }: { roomId: string; muted: boolean }) => muteRoom(roomId, muted),
+    onSuccess: (_room, { muted }) => done(t(muted ? "muted" : "unmuted"))(),
+    onError: refused,
+  });
+
+  return { create, update, join, addMembers, removeMember, leave, mute };
 }

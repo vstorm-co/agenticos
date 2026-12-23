@@ -48,6 +48,7 @@ describe("staleQueries", () => {
     expect(staleQueries(change("run"))).toEqual([
       qk.runs.all(),
       qk.conversations.list(),
+      qk.conversations.unreadCount(ORG),
       qk.conversations.waitingQuestions(),
       qk.outcomes.all(),
       qk.projects.all(),

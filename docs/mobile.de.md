@@ -1,5 +1,5 @@
 ---
-source_sha: "f1cd4a9e952f"
+source_sha: "c5143755ea26"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -161,6 +161,8 @@ Die Benachrichtigungen jedes Ereignisses - E-Mail, Push - werden je Ereignis unt
 Einstellungen → Benachrichtigungen gewählt, wo die Spaltenüberschrift eines Kanals
 ihn auch für alle Ereignisse auf einmal ein- oder ausschaltet. Eine Benachrichtigung öffnet ihre Seite
 durch die Sperre der App.
+
+Eine Nachricht in einem Raum oder eine Direktnachricht erreicht die Smartphones und Browser der anderen, sofern sie sie nicht innerhalb weniger Sekunden gelesen haben. Eine Antwort in einem Thread erreicht die Personen, die darin geschrieben haben. Ein Raum zeigt immer nur eine Benachrichtigung, die neueste. Aus einem Raum, den du stummgeschaltet hast, und von Personen, die du blockiert hast, kommt nichts, und während **Fokus** kommt sie ohne Ton. Eine Nachricht, die dich nennt, wird stattdessen als Erwähnung gemeldet. Die Antwort eines Agenten in deinem eigenen Chat erreicht dich, wenn du ihn verlassen hast.
 
 Push einer Anmeldung endet, sobald diese Sitzung widerrufen wird oder abläuft.
 Ein verknüpftes Token wird nur verwendet, wenn seine Sitzung demselben Benutzer

@@ -31,6 +31,7 @@ from app.agents.hand_off import CallWorker
 from app.agents.mcp import TOOL_NAME_LIMIT, LeftOutOnClash, McpServerSpec, _make_toolset
 from app.agents.pass_turn import Participant, PassTurn
 from app.agents.room_poll import RoomPollTool
+from app.agents.room_reader import RoomReader
 from app.agents.setup_briefing import SetupBriefing
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
@@ -164,6 +165,7 @@ class TestThePlatformsOwnToolsAreAllListed:
                     speaker_name="Lead",
                 ).toolset(),
                 RoomPollTool().toolset(),
+                RoomReader(MagicMock()).toolset(),
             ],
             extra_capabilities=[
                 ConnectOnUse(

@@ -275,6 +275,7 @@ from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.native_model_spec import NATIVE_RUNTIME_LABELS, NativeModelSpec
 from app.agents.observability import current_trace_id, current_traceparent, run_span
 from app.agents.person_briefing import Person, person_briefing
+from app.agents.room_reader import RoomReader
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.routine_authority import RoutineCheck, guard_for
 from app.agents.run_counts import (
@@ -521,6 +522,7 @@ from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
 from app.services.reaction_groups import reactions_by_message
 from app.services.room import RoomService, room_input_hidden
+from app.services.room_reading import RoomReading
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
@@ -5552,6 +5554,7 @@ class AgentRunnerService:
         in_room = await self._in_room(ctx, conversation_id)
         if existing_run is not None and existing_run.was_in_room is True and not in_room:
             raise AuthorizationError(message="The original room is no longer available")
+        speaker: UUID | None = None
         if in_room:
             if local is not None:
                 raise BadRequestError(message="Rooms cannot use a personal computer")
@@ -7177,6 +7180,20 @@ class AgentRunnerService:
                 capability_names=[capability_def(capability_id).name for capability_id in handed],
                 report=report_hand_off,
             )
+        room_reader: RoomReader | None = None
+        if (
+            in_room
+            and conversation_id is not None
+            and speaker is not None
+            and not answer_only
+            and not organization_mcp_only
+        ):
+            room_reader = RoomReader(
+                RoomReading(ctx.organization_id, conversation_id, speaker),
+                workspace=None if workspace is None else workspace.workspace,
+                can_parse=can_parse_documents,
+                screen=input_screen_for(spec),
+            )
         if answer_only:
             spec = _answer_only(spec)
             spec_toolsets = []
@@ -7319,6 +7336,7 @@ class AgentRunnerService:
             extra_toolsets=[
                 *(extra_toolsets or []),
                 *spec_toolsets,
+                *(() if room_reader is None else (room_reader.toolset(),)),
                 *(() if hand_off is None else (hand_off.toolset(),)),
             ],
             extra_capabilities=(

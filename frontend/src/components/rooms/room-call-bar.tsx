@@ -62,7 +62,7 @@ function FloatingCall({ room }: { room: { id: string; name: string } }) {
     >
       <span className="flex -space-x-1.5 empty:hidden" aria-hidden>
         {peers.slice(0, FACES).map(({ peer, person, stream }) => (
-          <CallFace key={peer} person={person} stream={stream} className="size-7 text-[9px]" />
+          <CallFace key={peer} person={person} stream={stream} className="size-5 text-[8px]" />
         ))}
       </span>
       <div className="min-w-0 flex-1">

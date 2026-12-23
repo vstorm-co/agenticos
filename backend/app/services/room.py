@@ -12,6 +12,7 @@ this" would tell somebody outside a private room that it exists.
 """
 
 from collections.abc import Collection
+from datetime import UTC, datetime, timedelta
 from pathlib import PurePosixPath
 from typing import Literal
 from uuid import UUID
@@ -58,11 +59,15 @@ from app.schemas.room import (
 )
 from app.services import chat_room, rate_limit
 from app.services.authz import PrincipalService
+from app.services.background_jobs import enqueue
+from app.worker.jobs import TELL_ROOM, TellRoom
 
 OWNER = "owner"
 MEMBER = "member"
 
 # Charge small posts and each mention for row overhead, as for chat forks.
+SEEN_WITHIN = timedelta(seconds=5)
+"""How long a message waits before phones hear of it, so whoever has the room open has read it."""
 _POST_ROW_BYTES = 1024
 
 _LEAVES_WITH_THE_ORGANIZATION = "Everybody in the organization is in this room"
@@ -212,6 +217,8 @@ class RoomService:
                 person: OWNER if role == OrgRoleName.OWNER else MEMBER
                 for person, role in people.items()
             },
+            # Everybody there is writes in it: a phone hears of it only when asked to.
+            muted=True,
         )
         self._announce(room)
         if user_id is not None and user_id in added:
@@ -482,6 +489,20 @@ class RoomService:
             await self._note(room, [ctx.subject_id], "joined")
         return await self._read(ctx, room)
 
+    async def mute(self, ctx: AuthContext, room_id: UUID, *, muted: bool) -> RoomRead:
+        """Choose whether the caller's phone and browser say what is written in the room.
+
+        A message naming them is told either way, and it stays unread in the console.
+
+        Raises:
+            NotFoundError: The caller is not in the room, or there is no such room.
+        """
+        room, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        await conversation_member_repo.set_muted(self.db, member, muted=muted)
+        return await self._read(ctx, room)
+
     async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
         """Leave a room.
 
@@ -650,11 +671,13 @@ class RoomService:
             # Archiving says the room is finished; a message would reopen it.
             raise BadRequestError(message="This room is archived", details={"room_id": room.id})
         thread: UUID | None = None
+        quoted: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != room.id or answered.role == "system":
                 raise refused_field("reply_to_message_id", "Reply to a message in this room")
             thread = thread_root(answered)
+            quoted = quoted_reply(answered)
             if await self.thread_agent(ctx.organization_id, room.id, thread) is not None:
                 # Its agent answers every reply in it, so people's words there would
                 # be a question nobody is asked; the console sends them as one.
@@ -670,6 +693,7 @@ class RoomService:
                     saved.content != data.content
                     or saved.room_removed
                     or saved.reply_to_message_id != thread
+                    or saved.quoted_message_id != quoted
                     or {item.id for item in saved.files} != set(data.file_ids)
                 ):
                     raise refused_field("client_message_id", "This message id is already in use")
@@ -716,6 +740,7 @@ class RoomService:
             or None,
             author_user_id=ctx.subject_id,
             reply_to_message_id=thread,
+            quoted_message_id=quoted,
         )
 
         if data.file_ids:
@@ -731,6 +756,13 @@ class RoomService:
             organization_id=ctx.organization_id,
             conversation_id=room.id,
             actor_user_id=ctx.subject_id,
+        )
+        await enqueue(
+            self.db,
+            TELL_ROOM,
+            TellRoom(organization_id=ctx.organization_id, message_id=message.id),
+            organization_id=ctx.organization_id,
+            run_after=datetime.now(UTC) + SEEN_WITHIN,
         )
         return await self._posted(message, ctx.subject_id), True
 
@@ -961,6 +993,9 @@ class RoomService:
             self.db, user_id=ctx.subject_id, conversation_ids=list(roles)
         )
         news = await room_repo.news(self.db, user_id=ctx.subject_id, room_ids=list(roles))
+        muted = await conversation_member_repo.muted_in(
+            self.db, user_id=ctx.subject_id, conversation_ids=list(roles)
+        )
         in_call = await chat_room.in_calls([str(room_id) for room_id in roles])
         # Validated rather than constructed: the columns are plain strings, and
         # the CHECKs that keep them to the schema's literals are the database's.
@@ -984,6 +1019,7 @@ class RoomService:
                     or (room.id in others and room.id in news),
                     "direct": ChatPerson.of(others[room.id]) if room.id in others else None,
                     "last_read_at": read_at.get(room.id),
+                    "muted": room.id in muted,
                     "call_count": in_call.get(str(room.id), 0),
                     "created_at": room.created_at,
                     "updated_at": room.updated_at,
@@ -1017,3 +1053,8 @@ def thread_root(answered: Message) -> UUID:
     thread the answered message is in rather than opening one under it.
     """
     return answered.reply_to_message_id or answered.id
+
+
+def quoted_reply(answered: Message) -> UUID | None:
+    """The reply an answer to `answered` quotes; answering the thread's head quotes nothing."""
+    return None if answered.reply_to_message_id is None else answered.id

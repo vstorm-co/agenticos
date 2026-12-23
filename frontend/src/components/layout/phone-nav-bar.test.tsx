@@ -23,6 +23,9 @@ vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: env.ca
 vi.mock("@/components/inbox/inbox-count", () => ({
   InboxCount: () => <span data-testid="inbox-count" />,
 }));
+vi.mock("@/components/inbox/unread-count", () => ({
+  UnreadChatsCount: () => <span data-testid="chats-count" />,
+}));
 
 function mount() {
   return render(
@@ -56,6 +59,9 @@ describe("PhoneNavBar", () => {
     expect(screen.getByRole("link", { name: "Chat" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: /^Inbox/ })).toContainElement(
       screen.getByTestId("inbox-count"),
+    );
+    expect(screen.getByRole("link", { name: "Chat" })).toContainElement(
+      screen.getByTestId("chats-count"),
     );
   });
 

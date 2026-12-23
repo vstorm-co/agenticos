@@ -81,9 +81,11 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
   // by the API, a routine or another tab would otherwise leave it stale. The
   // lists only: refetching an open thread's messages under a stream is not this.
   // A failed run is also what marks an agent as needing attention.
-  run: () => [
+  run: (orgId) => [
     qk.runs.all(),
     qk.conversations.list(),
+    // An answer that ended is one its reader has not seen.
+    qk.conversations.unreadCount(orgId),
     // A run that parked on a question, or was answered.
     qk.conversations.waitingQuestions(),
     qk.outcomes.all(),

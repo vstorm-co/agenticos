@@ -53,6 +53,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMotionReady } from "@/hooks/use-motion-ready";
 import { InboxCount } from "@/components/inbox/inbox-count";
+import { UnreadChatsCount, UnreadRoomsCount } from "@/components/inbox/unread-count";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
@@ -101,6 +102,8 @@ function NavLink({
       <NavIcon icon={item.icon} />
       {collapsed ? null : <span className="flex-1 truncate">{label}</span>}
       {item.count === "inbox" && <InboxCount collapsed={collapsed} />}
+      {item.count === "chat" && <UnreadChatsCount collapsed={collapsed} />}
+      {item.count === "rooms" && <UnreadRoomsCount collapsed={collapsed} />}
       {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
     </Link>
   );

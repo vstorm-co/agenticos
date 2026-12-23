@@ -1618,8 +1618,6 @@ class AgentSession:
             mention_note: str | None = None
             also_named: list[Participant] = []
             participant_agent_ids: list[UUID] = []
-            if in_room and file_ids and not named_ids:
-                raise BadRequestError(message="Mention the agent explicitly to share attachments")
             if in_room and not named_ids:
                 # A reply in an agent's thread asks that agent unnamed; any
                 # other turn in a room names who it asks.
@@ -2804,13 +2802,18 @@ class AgentSession:
     ) -> dict[str, object]:
         """Filter shared quotes and replayed messages for just this socket's reader."""
         quote = payload.get("reply_to")
+        inner = quote.get("quoted") if isinstance(quote, dict) else None
         parent = _wire_uuid(quote.get("message_id")) if isinstance(quote, dict) else None
+        quoted = _wire_uuid(inner.get("message_id")) if isinstance(inner, dict) else None
         message = _wire_uuid(payload.get("message_id") or payload.get("id")) if replay else None
-        ids = {mid for mid in (parent, message) if mid is not None}
+        ids = {mid for mid in (parent, quoted, message) if mid is not None}
         if not ids:
             return payload
         async with get_db_context() as db:
             hidden = await room_repo.hidden_ids(db, ids, self.user.id)
+        if isinstance(quote, dict) and isinstance(inner, dict) and quoted in hidden:
+            quote = {**quote, "quoted": {**inner, "excerpt": ""}}
+            payload = {**payload, "reply_to": quote}
         if isinstance(quote, dict) and parent in hidden:
             payload = {**payload, "reply_to": {**quote, "excerpt": ""}}
         if message in hidden:

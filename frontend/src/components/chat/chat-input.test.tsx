@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 describe("room composer", () => {
-  it("shares video without an invented question, but asks for an explicit agent in its thread", async () => {
+  it("shares video without an invented question, and with nobody to name", async () => {
     const sent = vi.fn();
     const clip = uploaded({
       filename: "demo.mp4",
@@ -82,20 +82,13 @@ describe("room composer", () => {
       preview: null,
     });
     const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(clip);
-    const { container, rerender } = render(
-      <ChatInput onSend={sent} roomId="r" roomMentions agentThread />,
-    );
+    const { container } = render(<ChatInput onSend={sent} roomId="r" roomMentions />);
     const movie = new File(["data"], "demo.mp4", { type: "video/mp4" });
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
     expect(input.accept).toContain(".mp4");
     pick(input, movie);
-    expect(await screen.findByText(/Attachments are shared/)).toBeVisible();
-    expect(screen.getByText("demo.mp4")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("demo.mp4")).toBeVisible());
     expect(upload).toHaveBeenCalledWith("/rooms/r/files", movie);
-    fireEvent.submit(input.closest("form")!);
-    expect(sent).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Mention the agent"));
-    rerender(<ChatInput onSend={sent} roomId="r" roomMentions />);
     fireEvent.submit(input.closest("form")!);
     expect(sent).toHaveBeenCalledWith("", ["f-1"], [clip], undefined);
   });

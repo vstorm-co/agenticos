@@ -989,7 +989,7 @@ describe("citations", () => {
 });
 
 describe("what a person attached", () => {
-  it("shows an image inline, and opens it in the preview", async () => {
+  it("shows an image inline, and opens it over the whole window", async () => {
     item({
       role: "user",
       content: "See this",
@@ -998,7 +998,7 @@ describe("what a person attached", () => {
 
     await userEvent.click(screen.getByTitle("Open logo.png"));
 
-    expect(openedFile()?.filename).toBe("logo.png");
+    expect(useFilePreviewStore.getState().picture?.filename).toBe("logo.png");
   });
 
   it("treats a file the server did not classify as an image by its MIME type", async () => {

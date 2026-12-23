@@ -67,7 +67,7 @@ export function ProjectRows({
               <span
                 role="img"
                 aria-label={t("unread")}
-                className="bg-info absolute -top-0.5 -right-1 size-1.5 rounded-full"
+                className="bg-chart absolute -top-0.5 -right-1 size-1.5 rounded-full"
               />
             )}
           </span>

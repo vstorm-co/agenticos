@@ -2061,7 +2061,6 @@
       "voiceUnsupported": "Spracheingabe wird nur in Chrome unterstützt. Nutzen Sie Chrome für Sprache-zu-Text.",
       "insertEmoji": "Emoji einfügen",
       "roomFileLimit": "Bis zu 20 Dateien gleichzeitig anhängen.",
-      "roomFileAgent": "Erwähne den Agenten mit @, um Dateien in diesem Thread mit ihm zu teilen.",
       "deleteForMe": "Für mich löschen",
       "deleteForEveryone": "Für alle löschen",
       "confirmRemoval": "Nachricht und Anhänge für alle löschen? Antworten bleiben im Thread.",
@@ -2070,7 +2069,6 @@
       "hideLinkPreview": "Linkvorschau ausblenden",
       "linkPreview": "Linkvorschau",
       "showLinkPreview": "Linkvorschau anzeigen",
-      "roomFileShare": "Mitglieder des Raums sehen die Anhänge. Erwähne einen Agenten, um ihm die Dateien zu senden.",
       "addToMessage": "Zur Nachricht hinzufügen",
       "attachFileHint": "Bilder, PDFs, Tabellen und Dokumente",
       "commands": "Befehle",
@@ -2675,7 +2673,11 @@
       "hiddenFromOthers": "Vor anderen verborgen",
       "resultHiddenFromOthers": "Ergebnis vor anderen verborgen",
       "startingPoll": "Bereitet eine Umfrage vor",
-      "startedPoll": "Umfrage vorbereitet"
+      "startedPoll": "Umfrage vorbereitet",
+      "readingRoom": "Liest den Raum",
+      "readRoom": "Raum gelesen",
+      "openingRoomFile": "Öffnet eine Datei aus dem Raum",
+      "openedRoomFile": "Datei aus dem Raum geöffnet"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -3529,7 +3531,9 @@
       "lastReply": "zuletzt um {time}",
       "close": "Thread schließen",
       "placeholder": "Im Thread antworten, @ zum Erwähnen",
-      "waiting": "Wartet auf Freigabe"
+      "waiting": "Wartet auf Freigabe",
+      "fullScreen": "Im Vollbild öffnen",
+      "exitFullScreen": "Vollbild beenden"
     }
   },
   "approvalFeedback": {
@@ -4816,6 +4820,9 @@
     "emailConfirmationRequired": "Bestätigen Sie Ihre E-Mail-Adresse, um fortzufahren. Öffnen Sie den Anmeldelink, der an sie gesendet wurde."
   },
   "files": {
+    "openFullScreen": "{name} im Vollbild öffnen",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
     "couldNotBeFetched": "Diese Datei konnte nicht abgerufen werden",
     "couldNotBeRead": "Diese Datei konnte nicht gelesen werden",
     "linkedAssetFailed": "Das verknüpfte Stylesheet {path} konnte nicht geladen werden. Öffne den Quelltext, um die Datei zu prüfen.",
@@ -5930,6 +5937,8 @@
     "loadingPage": "Seite wird geöffnet",
     "tables": "Tabellen",
     "inbox": "Posteingang",
+    "unreadChats": "{count, plural, =1 {1 Chat mit neuer Antwort} other {# Chats mit neuen Antworten}}",
+    "unreadRooms": "{count, plural, =1 {1 ungelesene Nachricht} other {# ungelesene Nachrichten}}",
     "inboxCount": "{count, plural, =1 {1 wartet} other {# warten}}",
     "consoleVersion": "Konsolenversion {version}",
     "updateAvailable": "Version {version} ist verfügbar",
@@ -32261,6 +32270,11 @@
     "calendarMeetings": "Besprechungen aus meinem Kalender zeigen"
   },
   "rooms": {
+    "mute": "Benachrichtigungen stummschalten",
+    "unmute": "Benachrichtigungen einschalten",
+    "muted": "Benachrichtigungen stummgeschaltet",
+    "unmuted": "Benachrichtigungen eingeschaltet",
+    "mutedHere": "Benachrichtigungen stummgeschaltet",
     "global": "Für die ganze Organisation",
     "globalHint": "In diesem Raum sind alle aus der Organisation. Man tritt ihm mit der Organisation bei und verlässt ihn mit ihr.",
     "events": {
@@ -32325,8 +32339,12 @@
     },
     "keeps": {
       "openBoard": "Aufgabentafel öffnen",
-      "heading": "In diesem Raum festgehalten",
-      "title": "Festgehalten in {name}",
+      "panel": "Aufgaben, Entscheidungen und Dateien",
+      "empty": {
+        "decisions": "Noch keine Entscheidungen. Halte sie über das Menü einer Nachricht fest.",
+        "pins": "Noch nichts angeheftet. Hefte eine Nachricht über ihr Menü an.",
+        "scheduled": "Keine Nachricht wartet auf den Versand."
+      },
       "count": {
         "pins": "{count, plural, one {# angeheftet} other {# angeheftet}}",
         "decisions": "{count, plural, one {# Entscheidung} other {# Entscheidungen}}",
@@ -32338,12 +32356,6 @@
         "decisions": "Entscheidungen",
         "tasks": "Aufgaben",
         "scheduled": "Geplant"
-      },
-      "empty": {
-        "pins": "Nichts angeheftet. Hefte eine Nachricht über ihr Menü an.",
-        "decisions": "Noch keine Entscheidungen. Halte eine über das Menü einer Nachricht fest.",
-        "tasks": "Noch keine Aufgaben. Erstelle eine über das Menü einer Nachricht.",
-        "scheduled": "Du hast keine geplanten Nachrichten."
       },
       "by": {
         "pin": "Angeheftet von {name}",
@@ -32464,6 +32476,7 @@
       "waiting": "{count, plural, one {# Person hat es noch nicht gelesen} other {# Personen haben es noch nicht gelesen}}",
       "lastRead": "Zuletzt hier: {when}"
     },
-    "addRoom": "Raum hinzufügen"
+    "addRoom": "Raum hinzufügen",
+    "resizeList": "Breite der Raumliste ändern"
   }
 }

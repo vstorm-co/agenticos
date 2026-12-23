@@ -1,5 +1,5 @@
 ---
-source_sha: "f1cd4a9e952f"
+source_sha: "c5143755ea26"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -159,6 +159,8 @@ un permiso del sistema denegado. No se añade Firebase.
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
 → Notificaciones, donde el encabezado de columna de un canal también lo activa o
 desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
+
+Un mensaje en una sala o un mensaje directo llega a los móviles y navegadores de las demás personas, salvo que lo lean en unos segundos. Una respuesta en un hilo llega a quienes escribieron en él. Una sala muestra una sola notificación a la vez, la más reciente. No llega nada de una sala que has silenciado ni de alguien a quien has bloqueado, y durante **Focus** llega sin sonido. Un mensaje que te nombra se avisa como mención. La respuesta de un agente en tu propio chat te llega cuando has salido de él.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al

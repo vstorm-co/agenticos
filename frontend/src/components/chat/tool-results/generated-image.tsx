@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ImageIcon } from "lucide-react";
+import { ZoomableImage } from "@/components/files/image-lightbox";
 import { useTranslations } from "next-intl";
 
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
@@ -57,15 +58,17 @@ export function GeneratedImageResult({ data }: { data: GeneratedImagePayload }) 
         aria-busy={settled !== data.url}
       >
         {/* The browser fetches this authenticated URL directly through the same-origin proxy. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={data.url}
-          src={data.url}
-          alt={data.prompt}
-          className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
-          onLoad={() => setSettled(data.url)}
-          onError={() => setSettled(data.url)}
-        />
+        <ZoomableImage src={data.url} name={data.prompt}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={data.url}
+            src={data.url}
+            alt={data.prompt}
+            className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
+            onLoad={() => setSettled(data.url)}
+            onError={() => setSettled(data.url)}
+          />
+        </ZoomableImage>
         {settled !== data.url && <PreviewSkeleton className="rounded-xl" />}
       </div>
       {data.prompt && (

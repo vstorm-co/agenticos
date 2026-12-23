@@ -877,6 +877,7 @@ export const qk = {
   conversations: {
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,
+    unreadCount: (org: string | null) => ["conversations", "unread-count", org] as const,
     all: () => ["conversations"] as const,
     /**
      * One page of the sidebar, under the filters it was fetched with.
