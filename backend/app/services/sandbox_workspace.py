@@ -56,7 +56,12 @@ from pydantic import SecretStr
 from pydantic_ai.workspaces import Workspace, WorkspaceBackend, WorkspaceRef
 from pydantic_ai_backends import FileData, FileInfo, StateBackend
 from pydantic_ai_backends.remote.archive import DEFAULT_TIMEOUT_SECONDS, WorkspaceArchiveError
-from pydantic_ai_backends.remote.wire import MAX_TREES, NOT_NATIVE_STATUS
+from pydantic_ai_backends.remote.wire import (
+    MAX_TREES,
+    NOT_NATIVE_STATUS,
+    TOKEN_HEADER,
+    ServicePolicy,
+)
 from pydantic_ai_backends.workspaces import (
     DaytonaWorkspace,
     FilesystemBinding,
@@ -3473,7 +3478,9 @@ async def retry_pending_destroys() -> int:
                 sandbox = service._service_capability(
                     resolved, pending.scope_key, tenant=str(pending.organization_id)
                 )
-                await sandbox.destroy(WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id))
+                await _destroy_workspace(
+                    sandbox, WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id)
+                )
             except Exception:
                 attempts = pending.attempts + 1
                 logger.warning(
@@ -3490,6 +3497,43 @@ async def retry_pending_destroys() -> int:
     return destroyed
 
 
+def _retained_scope_conflict(error: httpx.HTTPStatusError) -> bool:
+    return (
+        error.request.method == "POST"
+        and error.request.url.path.endswith("/sessions")
+        and error.response.status_code == 409
+        and b'"Retained session scope does not match"' in error.response.content
+    )
+
+
+async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None:
+    """Recover the runtime of a closed sandboxd session from the host's allowlist."""
+    try:
+        await sandbox.destroy(ref)
+    except httpx.HTTPStatusError as error:
+        if not isinstance(sandbox, SandboxdWorkspace) or not _retained_scope_conflict(error):
+            raise
+        response = await _sandboxd_http().get(
+            f"{sandbox.service_url.rstrip('/')}/policy", headers={TOKEN_HEADER: sandbox.token}
+        )
+        response.raise_for_status()
+        policy = ServicePolicy.model_validate_json(response.content)
+        attempted_runtime = sandbox.runtime or policy.default_runtime
+        # Keep the same ref and tenant. The host verifies both against the
+        # retained scope before an attach can succeed and allow a purge.
+        for runtime in policy.runtimes:
+            if runtime.alias == attempted_runtime:
+                continue
+            try:
+                await replace(sandbox, runtime=runtime.alias).destroy(ref)
+            except httpx.HTTPStatusError as alternate_error:
+                if not _retained_scope_conflict(alternate_error):
+                    raise
+            else:
+                return
+        raise
+
+
 async def _destroy_and_forget(
     sandbox: ServiceSandbox,
     ref: WorkspaceRef,
@@ -3502,7 +3546,7 @@ async def _destroy_and_forget(
     sweep tries again.
     """
     try:
-        await sandbox.destroy(ref)
+        await _destroy_workspace(sandbox, ref)
     except Exception:
         logger.warning("workspace_purge_failed", extra={"scope_key": scope_key}, exc_info=True)
         return
