@@ -1235,6 +1235,10 @@ async def begin_attempt(
         nested=bool(node_run.scope_path),
         impersonated=run.impersonated,
         source=_run_source(run),
+        resuming_wait=node_run.resume_token is not None,
+        previous_effect_not_started=(
+            latest is not None and (latest.result or {}).get("effect_not_started") is True
+        ),
     )
     return BegunAttempt(
         workflow_run_id=run.id,

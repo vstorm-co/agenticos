@@ -13908,7 +13908,7 @@
     "pickerHostOff": "aus",
     "pickerHostsEmpty": "Noch ist kein Sandbox-Host verbunden.",
     "pickerHostsAdd": "Einen verbinden",
-    "pickerHostOrphaned": "Der Host dieses Schritts ist weg oder kein sandboxd-Host. Wähle einen anderen.",
+    "pickerHostOrphaned": "Der für diesen Schritt ausgewählte Host fehlt oder wird nicht unterstützt. Wähle einen anderen.",
     "pickerHostNeedsPermission": "Einen Host zu wählen braucht connections:view. Der Schritt läuft auf dem Standard-Host der Organisation.",
     "pickerMcpServerLabel": "MCP-Server",
     "pickerMcpServerPlaceholder": "Server wählen",

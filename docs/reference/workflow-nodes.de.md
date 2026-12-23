@@ -1,5 +1,5 @@
 ---
-source_sha: "6bccc5862092"
+source_sha: "8332148095ff"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1710,7 +1710,8 @@ Editor. **Test step** führt das Skript allein mit dem aus, was die Schritte dav
 weitergegeben haben.
 
 `code.python.sandbox` führt vollständiges Python mit Paketen und den Dateien des Runs
-auf der `sandboxd`-Verbindung der Organisation aus und braucht `sandbox:execute`. Das
+über eine Docker- (`sandboxd`) oder OpenSandbox-Verbindung der Organisation aus
+und braucht `sandbox:execute`. Das
 Skript findet seine Eingabedateien in `inputs`, schreibt Dateien nach `outputs` und
 setzt `result`. Es ist ein dauerhafter Job: Der erste Dispatch startet ihn im
 Hintergrund, und jeder weitere prüft ihn in derselben Sitzung, sodass ein neu
@@ -1719,15 +1720,25 @@ der Plattform gelangt je in die Sandbox, und was das Skript über seine Dateien 
 erreicht, ist die eigene Konfiguration der Runtime des Hosts - wähle für nicht
 vertrauenswürdige Arbeit eine Runtime ohne Netzwerk.
 
+Lass bei OpenSandbox **Runtime** leer, um das Standard-Image der Verbindung
+zu verwenden, oder gib einen Image-Namen ein. Das Image braucht `python3`,
+eine POSIX-Shell und Standardwerkzeuge wie `tail`, `nohup`, `find`, `wc`,
+`awk` und `stat`. Der Sandbox-Benutzer benötigt Schreibzugriff auf `/workspace`.
+OpenSandbox hat bis zu 120 Sekunden Zeit, um betriebsbereit zu werden. Ein
+erneuter Versuch kann nur dann eine Sitzung erstellen, wenn der vorige Versuch
+festgehalten hat, dass er keine Anfrage zur Erstellung gesendet hat. Falls
+eine solche Anfrage gesendet worden sein könnte, suchen weitere Versuche nur
+nach der ursprünglichen Sitzung.
+
 | Was passiert ist | Ergebnis |
 |---|---|
 | Das Ergebnis ist kein JSON | `PYTHON_OUTPUT_NOT_JSON` |
 | Das Skript hat eine Ausnahme ausgelöst oder ein Limit überschritten | `PYTHON_ERROR` |
 | Der Job lief länger als `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, Sitzung gelöscht |
-| Keine nutzbare `sandboxd`-Verbindung | `SANDBOX_UNAVAILABLE` |
+| Keine nutzbare Docker- oder OpenSandbox-Verbindung | `SANDBOX_UNAVAILABLE` |
 | Es schrieb mehr als 20 Dateien oder 100 MB oder gab mehr als 10 MB aus | `PYTHON_OUTPUT_TOO_LARGE`, in der Sandbox gemessen, bevor etwas abgeholt wird, und die Session gelöscht |
-| Der Host antwortete, konnte die Sandbox aber nicht starten - ein Workspace-Verzeichnis, in das er nicht schreiben darf, ein Image, das sich nicht bauen ließ | `SANDBOX_START_FAILED` mit einer sicheren Diagnose; die rohe Host-Ausgabe bleibt in den Host-Logs, wiederholt |
-| Der Host war nicht erreichbar | `SANDBOX_UNREACHABLE`, wiederholt |
+| Der Docker-Host antwortete, konnte die Sandbox aber nicht starten - ein Workspace-Verzeichnis, in das er nicht schreiben darf, ein Image, das sich nicht bauen ließ | `SANDBOX_START_FAILED` mit einer sicheren Diagnose; die rohe Host-Ausgabe bleibt in den Host-Logs, wiederholt |
+| Der Host war nicht erreichbar oder die OpenSandbox-Sitzung ließ sich nicht wiederherstellen | `SANDBOX_UNREACHABLE`, wiederholt |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1738,12 +1749,14 @@ vertrauenswürdige Arbeit eine Runtime ohne Netzwerk.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` führt JavaScript auf Node als denselben dauerhaften Job
-aus, über dieselbe `sandboxd`-Verbindung, und braucht `sandbox:execute`. Das
+aus, über eine Docker- oder OpenSandbox-Verbindung der Organisation und braucht `sandbox:execute`. Das
 Skript ist der Rumpf einer async-Funktion: Es liest die gebundenen Werte als
 `args`, seine Eingabedateien in `inputs`, schreibt Dateien nach `outputs`, darf
 `await` verwenden, und was es per `return` zurückgibt, ist das `result` des
 Schritts - `null`, wenn es nichts zurückgibt. `require` lädt Nodes eigene Module
-und was die Runtime installiert hat. Wähle eine Runtime mit Node.
+und was die Runtime installiert hat. Verwende für OpenSandbox das Standard-Image
+der Verbindung oder wähle ein Image mit Node.js (`node`). Die gleichen
+POSIX-Werkzeuge und ein beschreibbares `/workspace` sind erforderlich.
 
 Seine Fehler sind die der Python-Sandbox, für JavaScript benannt: ein geworfener
 Fehler ist `JAVASCRIPT_ERROR`, ein Ergebnis, das kein JSON-Wert ist - eine

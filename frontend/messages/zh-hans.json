@@ -13886,7 +13886,7 @@
     "pickerHostOff": "关闭",
     "pickerHostsEmpty": "尚未连接任何 sandbox 主机。",
     "pickerHostsAdd": "连接一个",
-    "pickerHostOrphaned": "此步骤指定的主机已不存在，或不是 sandboxd 主机。请另选一个。",
+    "pickerHostOrphaned": "此步骤选择的主机不存在或不受支持。请选择另一台主机。",
     "pickerHostNeedsPermission": "选择主机需要 connections:view 权限。该步骤将在组织的默认主机上运行。",
     "pickerMcpServerLabel": "MCP 服务器",
     "pickerMcpServerPlaceholder": "选择服务器",

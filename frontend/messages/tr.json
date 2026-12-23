@@ -1923,7 +1923,7 @@
     "pickerHostOff": "kapalı",
     "pickerHostsEmpty": "Henüz bir sandbox host’u bağlı değil.",
     "pickerHostsAdd": "Bir host bağla",
-    "pickerHostOrphaned": "Bu adımın belirttiği host artık yok veya sandboxd host’u değil. Başka bir host seçin.",
+    "pickerHostOrphaned": "Bu adım için seçilen sunucu bulunamadı veya desteklenmiyor. Başka bir sunucu seçin.",
     "pickerHostNeedsPermission": "Host seçmek connections:view izni gerektirir. Adım, kuruluşun varsayılan host’unda çalışır.",
     "pickerMcpServerLabel": "MCP sunucusu",
     "pickerMcpServerPlaceholder": "Bir sunucu seçin",

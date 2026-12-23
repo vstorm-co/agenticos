@@ -13588,7 +13588,7 @@
     "pickerHostOff": "désactivé",
     "pickerHostsEmpty": "Aucun hôte sandbox n’est encore connecté.",
     "pickerHostsAdd": "En connecter un",
-    "pickerHostOrphaned": "L’hôte nommé par cette étape a disparu ou n’est pas un hôte sandboxd. Choisissez-en un autre.",
+    "pickerHostOrphaned": "L’hôte sélectionné pour cette étape est introuvable ou non pris en charge. Choisissez-en un autre.",
     "pickerHostNeedsPermission": "Choisir un hôte requiert connections:view. L’étape s’exécute sur l’hôte par défaut de l’organisation.",
     "pickerMcpServerLabel": "Serveur MCP",
     "pickerMcpServerPlaceholder": "Choisir un serveur",

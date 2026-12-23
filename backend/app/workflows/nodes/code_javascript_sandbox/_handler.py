@@ -97,7 +97,10 @@ class JavaScriptSandboxConfig(BaseModel):
         default=None,
         max_length=64,
         title="Runtime",
-        description="The host's runtime to run in, one with Node. The connection's default when empty.",
+        description=(
+            "A Docker runtime or an OpenSandbox image with Node.js. "
+            "Leave empty to use the connection's default."
+        ),
     )
 
 
@@ -120,7 +123,7 @@ class JavaScriptSandboxOutput(BaseModel):
 async def check_resources(
     db: AsyncSession, ctx: AuthContext, config: BaseModel
 ) -> list[tuple[str, str]]:
-    """Refuse a sandbox host the graph's author cannot use, or one that is not `sandboxd`."""
+    """Check that the graph can use the selected host for workflow scripts."""
     if not isinstance(config, JavaScriptSandboxConfig):
         return []
     return await check_connection(db, ctx, config.connection_id)

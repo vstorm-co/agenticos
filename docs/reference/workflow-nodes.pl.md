@@ -1,5 +1,5 @@
 ---
-source_sha: "6bccc5862092"
+source_sha: "8332148095ff"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1631,7 +1631,7 @@ Esc, a potem Tab, opuszcza edytor. **Test step** uruchamia sam skrypt na tym, co
 przekazały kroki przed nim.
 
 `code.python.sandbox` uruchamia pełnego Pythona z pakietami i plikami runa na
-połączeniu `sandboxd` organizacji i wymaga `sandbox:execute`. Skrypt znajduje pliki
+połączeniu Docker (`sandboxd`) lub OpenSandbox organizacji i wymaga `sandbox:execute`. Skrypt znajduje pliki
 wejściowe w `inputs`, zapisuje pliki do `outputs` i ustawia `result`. To trwałe
 zadanie: pierwsze wysłanie uruchamia je w tle, a każde kolejne sprawdza je w tej samej
 sesji, więc zrestartowany worker łączy się ponownie, zamiast uruchamiać je od nowa. Do
@@ -1639,15 +1639,24 @@ sandboxa nigdy nie trafia żadne poświadczenie platformy, a to, do czego skrypt
 poza swoimi plikami, zależy od konfiguracji runtime'u hosta - do niezaufanej pracy
 wybierz runtime bez sieci.
 
+W OpenSandbox pozostaw pole **Runtime** puste, aby użyć domyślnego obrazu
+połączenia, lub wpisz nazwę obrazu. Obraz musi zawierać `python3`, powłokę
+POSIX i standardowe narzędzia, takie jak `tail`, `nohup`, `find`, `wc`, `awk` i `stat`.
+Użytkownik sandboxa potrzebuje prawa zapisu w `/workspace`. OpenSandbox ma
+do 120 sekund na osiągnięcie gotowości. Ponowna próba może utworzyć sesję tylko
+wtedy, gdy w poprzedniej próbie zapisano, że nie wysłano żądania jej utworzenia.
+Jeśli takie żądanie mogło zostać wysłane, ponowne próby jedynie wyszukują
+pierwotną sesję.
+
 | Co się stało | Wynik |
 |---|---|
 | Wynik nie jest JSON-em | `PYTHON_OUTPUT_NOT_JSON` |
 | Skrypt rzucił wyjątek albo przekroczył limit | `PYTHON_ERROR` |
 | Zadanie przekroczyło `timeout_seconds` | `PYTHON_SANDBOX_TIMEOUT`, sesja wyczyszczona |
-| Brak używalnego połączenia `sandboxd` | `SANDBOX_UNAVAILABLE` |
+| Brak dostępnego połączenia Docker lub OpenSandbox | `SANDBOX_UNAVAILABLE` |
 | Zapisał więcej niż 20 plików albo 100 MB albo wypisał więcej niż 10 MB | `PYTHON_OUTPUT_TOO_LARGE`, zmierzone w sandboksie, zanim cokolwiek zostanie pobrane, a sesja wyczyszczona |
-| Host odpowiedział, ale nie uruchomił sandboxa - nie może pisać do katalogu workspace albo obraz się nie zbudował | `SANDBOX_START_FAILED` z bezpieczną diagnozą; surowa odpowiedź pozostaje w logach hosta, ponawiane |
-| Nie udało się połączyć z hostem | `SANDBOX_UNREACHABLE`, ponawiane |
+| Host Docker odpowiedział, ale nie uruchomił sandboxa - nie może pisać do katalogu workspace albo obraz się nie zbudował | `SANDBOX_START_FAILED` z bezpieczną diagnozą; surowa odpowiedź pozostaje w logach hosta, ponawiane |
+| Nie udało się połączyć z hostem lub odzyskać sesji OpenSandbox | `SANDBOX_UNREACHABLE`, ponawiane |
 
 ::: app.workflows.nodes.code_python_simple._handler.PythonSimpleConfig
 
@@ -1658,12 +1667,13 @@ wybierz runtime bez sieci.
 ## JavaScript { #javascript }
 
 `code.javascript.sandbox` uruchamia JavaScript na Node jako to samo trwałe
-zadanie, na tym samym połączeniu `sandboxd`, i wymaga `sandbox:execute`. Skrypt
+zadanie, na połączeniu Docker lub OpenSandbox organizacji i wymaga `sandbox:execute`. Skrypt
 jest ciałem funkcji asynchronicznej: czyta powiązane wartości jako `args`, swoje
 pliki wejściowe w `inputs`, zapisuje pliki do `outputs`, może używać `await`, a
 to, co zwróci przez `return`, jest `result` kroku - `null`, gdy nie zwraca
 niczego. `require` ładuje moduły samego Node i to, co runtime ma zainstalowane.
-Wybierz runtime z Node.
+W OpenSandbox użyj domyślnego obrazu połączenia lub wybierz obraz z Node.js
+(`node`). Wymagane są te same narzędzia POSIX i prawo zapisu w `/workspace`.
 
 Jego błędy są błędami sandboxa Pythona, nazwanymi dla JavaScriptu: rzucony błąd
 to `JAVASCRIPT_ERROR`, wynik, który nie jest wartością JSON - funkcja, `BigInt` -
