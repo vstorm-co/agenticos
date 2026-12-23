@@ -906,7 +906,8 @@ class DatasetService:
     async def _case_conversation(
         self, ctx: AuthContext, message: Message, *, reads_runs: bool
     ) -> Conversation | None:
-        """A run reviewer still needs membership to copy anything out of a room."""
+        """A run reviewer still needs membership to copy anything out of a room, or out of a
+        chat that quotes one."""
         try:
             conversation = await ConversationService(self.db).get_conversation(
                 message.conversation_id,
@@ -917,16 +918,11 @@ class DatasetService:
             )
         except NotFoundError:
             return None
-        if (
-            conversation.kind == "room"
-            and reads_runs
-            and (
-                ctx.user_id is None
-                or await conversation_member_repo.current(
-                    self.db, conversation_id=conversation.id, user_id=ctx.user_id
-                )
-                is None
-            )
+        if reads_runs and not await conversation_repo.may_review_transcript(
+            self.db,
+            conversation.id,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
         ):
             return None
         return conversation

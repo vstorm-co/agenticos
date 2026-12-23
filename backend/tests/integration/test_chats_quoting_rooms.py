@@ -1,10 +1,12 @@
 """A chat that holds a room's text keeps it to the room's members, whatever else is deleted."""
 
 import uuid
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import delete, select
 
+from app.core.exceptions import NotFoundError
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
@@ -102,11 +104,13 @@ async def test_an_example_taken_from_the_chat_names_its_rooms(db) -> None:
     dataset = await service.create(owner, DatasetCreate(name="From a task"))
     run, answer = await _rated_down_turn(db, owner)
     room = uuid.uuid4()
+    case = DatasetCaseFromMessage(message_id=answer.id, with_history=True)
     await conversation_repo.quote_rooms(db, run.conversation_id, [room])
-    await service.add_from_message(
-        owner, dataset.id, DatasetCaseFromMessage(message_id=answer.id, with_history=True)
-    )
-    [case] = await db.scalars(select(DatasetCase).where(DatasetCase.dataset_id == dataset.id))
-    assert case.from_room and case.generated_room_ids == [room]
-    # Its author is in no such room.
-    assert await service.masked_case_ids(owner, [case]) == {case.id}
+    with patch.object(conversation_repo, "may_review_transcript", AsyncMock(return_value=True)):
+        await service.add_from_message(owner, dataset.id, case)
+    [kept] = await db.scalars(select(DatasetCase).where(DatasetCase.dataset_id == dataset.id))
+    assert kept.from_room and kept.generated_room_ids == [room]
+    # Whoever reviews every run copies nothing more out of it: they are in no such room.
+    with pytest.raises(NotFoundError):
+        await service.add_from_message(owner, dataset.id, case)
+    assert await service.masked_case_ids(owner, [kept]) == {kept.id}
