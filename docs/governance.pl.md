@@ -862,19 +862,19 @@ i oznacza niedostępne źródło w jego wierszu z linkiem do naprawy. Jeden bane
 najważniejszy powód, dla którego przegląd jest potrzebny, a blokada otwiera zakładkę,
 której dotyczy.
 
-Każde narzędzie ma ustawienie **Bez pytania**, **Najpierw zapytaj** lub **Wyłączone**.
+Każde narzędzie ma ustawienie **Działaj swobodnie**, **Najpierw zapytaj** lub **Wyłączone**.
 Wiersze są grupowane według capability, konta i platformy oraz oznaczone jako odczyt
-lub zmiana. **Ustaw wszystkie** oferuje **Jak agent**, **Pytaj o wszystko** i **Bez
-pytania, gdzie wolno**. Dla jednego wywołania:
+lub zmiana. **Ustaw wszystkie** oferuje **Jak agent**, **Pytaj o wszystko** i **Działaj
+swobodnie, gdzie można**. Dla jednego wywołania:
 
 1. **Wyłączone** ukrywa narzędzie przed modelem i odrzuca wywołanie, jeśli mimo to
    nastąpi.
 2. Zatwierdzenie wymagane przez agenta, powiązanie MCP lub platformę zawsze pyta. Takie
    narzędzia oznacza kłódka: rutyna nigdy nie znosi zatwierdzenia wymaganego przez
-   agenta, połączenie lub platformę, a **Bez pytania** jest przyjmowane tylko tam, gdzie
+   agenta, połączenie lub platformę, a **Działaj swobodnie** jest przyjmowane tylko tam, gdzie
    agent pozwala narzędziu działać bez pytania.
 3. **Najpierw zapytaj** parkuje wywołanie do zatwierdzenia.
-4. **Bez pytania** przy odczycie po prostu go wykonuje. Przy narzędziu, które coś
+4. **Działaj swobodnie** przy odczycie po prostu go wykonuje. Przy narzędziu, które coś
    zmienia, wykonuje je bez pytania, a wpis zatwierdzenia wskazuje twórcę jako osobę,
    która wyraziła zgodę (`decided_via = "standing"`). Wymaga to, by twórca w chwili
    wywołania miał `approvals:decide`, a organizacja ustawienie
@@ -888,7 +888,7 @@ zapytaj** przy narzędziu z kłódką też nie jest zapisywane: to jedyny wybór
 co wywołanie robi teraz, łącznie z zatwierdzeniami samego agenta.
 
 **Agenci delegowani** to jeszcze jeden wiersz, dla delegatów jako całości: ich
-narzędzia, które coś zmieniają, pytają, chyba że ustawiono **Bez pytania**, co wymaga
+narzędzia, które coś zmieniają, pytają, chyba że ustawiono **Działaj swobodnie**, co wymaga
 tego samego uprawnienia i ustawienia organizacji. Delegatów nie konfiguruje się
 narzędzie po narzędziu. Zapisy do Virtual Tables w AgenticOS działają w granicach
 aktualnych uprawnień do tabel i operacji; jawna polityka zatwierdzania agenta nadal
@@ -903,10 +903,10 @@ którego lista jest nieznana, jest wymienione z nazwy i wymaga sprawdzenia poł�
 zanim jego narzędzia zostaną pokazane.
 
 Utworzenie rutyny od razu przegląda jej dostęp. Tryb to `reviewed`; każde narzędzie,
-któremu twórca może pozwolić działać bez pytania, ma **Bez pytania** - każdy odczyt i
+któremu twórca może pozwolić działać bez pytania, ma **Działaj swobodnie** - każdy odczyt i
 każde narzędzie zmieniające coś, gdy twórca ma powyższe uprawnienia w sesji konsoli - a
 wszystko inne ma **Najpierw zapytaj**, łącznie z delegatami. Z tego zapisywane jest tylko
-**Bez pytania** przy narzędziu, które coś zmienia; reszta to domyślne zasady trybu.
+**Działaj swobodnie** przy narzędziu, które coś zmienia; reszta to domyślne zasady trybu.
 
 `approvals:decide` mają
 role Owner, Admin i Operator, więc Builder może tworzyć rutyny, których narzędzia
@@ -916,8 +916,8 @@ otwiera przegląd. Formularz rutyny nie ma osobnego ustawienia zatwierdzania nar
 
 Przegląd czyta i zapisuje tylko twórca rutyny osobiście: w sesji konsoli albo kluczem,
 który sam wydał z zakresem `personal:consent`. To wystarcza do **Najpierw zapytaj**,
-**Wyłączone** i **Bez pytania** przy odczycie. **Bez pytania** przy narzędziu
-zmieniającym coś, **Bez pytania** dla delegatów i **Zaufaj agentowi** wymagają
+**Wyłączone** i **Działaj swobodnie** przy odczycie. **Działaj swobodnie** przy narzędziu
+zmieniającym coś, **Działaj swobodnie** dla delegatów i **Zaufaj agentowi** wymagają
 dodatkowo sesji konsoli. Agent, sesja podszywania się i administrator działający za
 innego właściciela są odrzucani.
 
@@ -933,8 +933,8 @@ zapisywane, więc obowiązuje nawet wtedy, gdy narzędzie zostanie później zg�
 odczyt. **Wyłączone** i **Najpierw zapytaj** dla narzędzia połączenia MCP lub narzędzia
 platformy obowiązują także wtedy, gdy wywołuje je delegat. Rutyna przeniesiona do innego
 źródła zdarzeń albo taka, której twórca opuścił organizację, ponownie czeka na przegląd
-twórcy i zachowuje na niego swoje **Wyłączone** i **Najpierw zapytaj**, ale nie **Bez
-pytania**.
+twórcy i zachowuje na niego swoje **Wyłączone** i **Najpierw zapytaj**, ale nie **Działaj
+swobodnie**.
 
 Każdy dopuszczony run zachowuje przegląd, z którym wystartował; zaparkowany run nie
 może pożyczyć późniejszego przeglądu. Przed każdym narzędziem ponownie sprawdzane są
@@ -944,8 +944,8 @@ pytania na podstawie zgody twórcy nadal zapisuje zatwierdzony wpis z argumentam
 **Zaufaj agentowi** (**Trust the agent**) znajduje się w strefie zagrożenia dialogu.
 Ufająca rutyna (`trust_agent`) korzysta z bieżących źródeł i narzędzi agenta bez nowego
 przeglądu; **Najpierw zapytaj** i **Wyłączone** nadal obowiązują, a pozostałe narzędzia
-działają według ustawień samego agenta, także u delegatów. Jej dialog zamiast **Bez
-pytania** oferuje **Jak agent**, które nie wymaga stałej zgody, i nie ma wiersza
+działają według ustawień samego agenta, także u delegatów. Jej dialog zamiast **Działaj
+swobodnie** oferuje **Jak agent**, które nie wymaga stałej zgody, i nie ma wiersza
 delegatów. Wiersz rutyny pokazuje
 oznaczenie **Ufa agentowi**. Opcja jest dostępna tylko dla harmonogramu, nie dla
 rutyny zdarzeniowej, której wejście pochodzi z zewnątrz, dla twórcy z
