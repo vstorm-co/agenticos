@@ -378,21 +378,19 @@ export function ChatContainer({
     (id: string) => {
       const open = conversationApi.getState();
       if (open.currentConversationId !== id) return;
+      if (!accessKnown) return;
       if (!inRoom) return void markRead(id);
       // In a room, only what is on screen: another member's words may be on their way.
       const drawn = chatApi.getState().messages.slice(-READ_THROUGH);
-      const settled = drawn.every((one) => (one.conversationId ?? id) === id && !one.isTemporaryId);
-      void markRead(
-        id,
-        settled
-          ? [
-              ...open.currentMessages.slice(-READ_THROUGH).map((one) => one.id),
-              ...drawn.map((one) => one.persistedId ?? one.id),
-            ]
-          : undefined,
-      );
+      const seen = [
+        ...open.currentMessages.slice(-READ_THROUGH).map((one) => one.id),
+        ...drawn
+          .filter((one) => (one.conversationId ?? id) === id && !one.isTemporaryId)
+          .map((one) => one.persistedId ?? one.id),
+      ];
+      if (seen.length > 0) void markRead(id, seen);
     },
-    [conversationApi, chatApi, inRoom, markRead],
+    [conversationApi, chatApi, accessKnown, inRoom, markRead],
   );
   const readWhenSeen = useReadWhenSeen(readOpen);
   const readOnly =
@@ -455,10 +453,19 @@ export function ChatContainer({
       readOnOpen.current = null;
       return;
     }
+    // What it is, and in a room its messages, says how far it is read.
+    if (!accessKnown || (inRoom && isConversationLoading)) return;
     if (!openIsUnread && readOnOpen.current === currentConversationId) return;
     readOnOpen.current = currentConversationId;
     readWhenSeen(currentConversationId);
-  }, [currentConversationId, openIsUnread, readWhenSeen]);
+  }, [
+    currentConversationId,
+    openIsUnread,
+    accessKnown,
+    inRoom,
+    isConversationLoading,
+    readWhenSeen,
+  ]);
 
   const handleConversationListable = useCallback(() => {
     fetchConversations();

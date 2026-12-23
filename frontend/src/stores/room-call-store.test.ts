@@ -85,10 +85,11 @@ describe("a call in a room (#3902)", () => {
     expect(FakeSocket.last.protocols).toEqual(["access_token.t", "chat"]);
     expect(FakeSocket.last.sent).toEqual([{ type: "call_join", conversation_id: "r-1" }]);
     await hear("call_joined", {
+      call_id: "c-1",
       peers: [{ peer: "tab-g", person: GRACE }],
       ice_servers: [{ urls: ["stun:x"] }],
     });
-    expect(store()).toMatchObject({ joined: true, room: ROOM });
+    expect(store()).toMatchObject({ joined: true, callId: "c-1", room: ROOM });
     expect(FakePeer.made[0]!.config).toEqual({ iceServers: [{ urls: ["stun:x"] }] });
     expect(FakeSocket.last.sent.at(-1)).toEqual({
       type: "call_signal",
@@ -166,6 +167,18 @@ describe("a call in a room (#3902)", () => {
     expect(socket.close).toHaveBeenCalled();
     expect(track.stop).toHaveBeenCalled();
     expect(store()).toMatchObject({ room: null, problem: null });
+  });
+
+  it("stays in the call it leaves for another until its notes are written", async () => {
+    await join();
+    const first = FakeSocket.last;
+    let written = () => {};
+    void store().saveNotes("Ship", () => new Promise<void>((done) => (written = done)));
+    await store().join({ id: "r-2", name: "Prices" }, "ws://api/ws", "t");
+    expect(first.sent.at(-1)).not.toEqual({ type: "call_leave" });
+    written();
+    await vi.waitFor(() => expect(first.sent.at(-1)).toEqual({ type: "call_leave" }));
+    expect(store().room?.id).toBe("r-2");
   });
 
   it("leaves at once while its socket is still connecting", async () => {

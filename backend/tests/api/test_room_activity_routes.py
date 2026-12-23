@@ -121,7 +121,13 @@ async def http(service: MagicMock, mock_redis: MagicMock) -> AsyncIterator[Async
             201,
         ),
         ("DELETE", f"{AT}/scheduled/{MESSAGE}", None, "cancel", 200),
-        ("PUT", f"{AT}/call/notes", {"notes": "x"}, "take_notes", 200),
+        (
+            "PUT",
+            f"{AT}/call/notes",
+            {"notes": "x", "call_id": str(uuid.uuid4())},
+            "take_notes",
+            200,
+        ),
         ("POST", "/rooms/direct", {"user_id": str(PERSON)}, "direct", 200),
     ],
 )

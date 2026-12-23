@@ -806,6 +806,19 @@ describe("ChatInput attachments", () => {
     await waitFor(() => expect(state.upload).toHaveBeenCalledTimes(2));
   });
 
+  it("takes a hand-off once, though another chat opens another composer", async () => {
+    const shot = new File(["png"], "browser-comment.png", { type: "image/png" });
+    const incoming = { id: 1, files: [shot], text: "This button" };
+    const { unmount } = render(<ChatInput onSend={vi.fn()} incoming={incoming} />);
+    await waitFor(() => expect(state.upload).toHaveBeenCalledOnce());
+    unmount();
+
+    render(<ChatInput onSend={vi.fn()} incoming={incoming} />);
+    await act(async () => {});
+    expect(state.upload).toHaveBeenCalledOnce();
+    expect(messageOf(screen.getByRole("textbox"))).toBe("");
+  });
+
   it("writes words handed in after what is already typed", async () => {
     // A comment pointed at the browser's page arrives with its note.
     const shot = new File(["png"], "browser-comment.png", { type: "image/png" });

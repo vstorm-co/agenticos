@@ -19,6 +19,8 @@ export type CallProblem = "microphone" | "dropped" | { refused: string };
 interface RoomCallStore {
   room: { id: string; name: string } | null;
   joined: boolean;
+  /** The call itself, which its notes name: another may follow it in the same room. */
+  callId: string | null;
   muted: boolean;
   peers: CallPeer[];
   problem: CallProblem | null;
@@ -60,6 +62,7 @@ const LAST_NOTES_MS = 5000;
 const NOBODY = {
   room: null,
   joined: false,
+  callId: null,
   muted: false,
   peers: [],
   mine: null,
@@ -166,7 +169,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
   async function handle(type: string, data: Record<string, unknown>) {
     if (type === "call_joined") {
       iceServers = data.ice_servers as RTCIceServer[];
-      set({ joined: true });
+      set({ joined: true, callId: data.call_id as string });
       // Only the newcomer offers, so no two offers cross.
       for (const { peer, person } of data.peers as { peer: string; person: ChatPerson }[]) {
         meet(peer, person);
@@ -192,7 +195,7 @@ export const useRoomCallStore = create<RoomCallStore>((set, get) => {
     news: 0,
     join: async (room, url, token) => {
       if (get().room?.id === room.id) return;
-      hangUp(null);
+      hangUp(null, get().notes.saving);
       const mine = generation;
       set({ room });
       let heard: MediaStream;

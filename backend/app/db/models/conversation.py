@@ -219,6 +219,12 @@ class Conversation(Base, TimestampMixin):
 
     A direct conversation is a private room of two, so everything that decides who
     reads a room, and keeps what is said there out of traces, holds for it unchanged."""
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=True
+    )
+    """The rooms whose text this chat holds without being one: a task made from a room's
+    message, and a copy of such a chat. Kept here because the runs that brought the text
+    in may be deleted before the chat is."""
     work_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     """Where the work this chat holds stands: `todo`, `in_progress` or `done` (#3745).
 

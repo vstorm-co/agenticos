@@ -10085,6 +10085,23 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
     });
 
+    it("reads again when it began to listen after a message it does not have", () => {
+      const onTurnInterrupted = vi.fn();
+      renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onTurnInterrupted }), {
+        wrapper,
+      });
+      const say = (conversation_id: string, message_id: string) =>
+        receive("room_listening", { conversation_id, message_id });
+      useChatStore.setState({
+        messages: [{ id: "m-1", role: "user", content: "Hi", timestamp: new Date() }],
+      });
+      say("r-1", "m-1");
+      say("r-other", "m-2");
+      expect(onTurnInterrupted).not.toHaveBeenCalled();
+      say("r-1", "m-2");
+      expect(onTurnInterrupted).toHaveBeenCalledOnce();
+    });
+
     it("reads what the room keeps again when somebody changes it", () => {
       const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
       room();

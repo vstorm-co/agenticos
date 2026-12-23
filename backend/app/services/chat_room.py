@@ -48,6 +48,8 @@ ACTIVITY = "room_activity"
 CALL_PEER = "call_peer"
 CALL_SIGNAL = "call_signal"
 READ = "room_read"
+# Said by the listener itself, first: the room is heard from here on.
+LISTENING = "listening"
 
 _redis: RedisClient | None = None
 
@@ -364,6 +366,8 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
         await pubsub.aclose()
         raise
     try:
+        # What was written before now is not told here: whoever reads catches up on it.
+        yield {"type": LISTENING}
         async for message in pubsub.listen():
             if message.get("type") != "message":
                 continue

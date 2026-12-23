@@ -126,7 +126,7 @@ function CallNotes({ roomId }: { roomId: string }) {
   const t = useTranslations("rooms.call");
   const tErrors = useTranslations("errors");
   const { call } = useRoomActivity(roomId);
-  const { notes, saveNotes } = useRoomCallStore();
+  const { callId, notes, saveNotes } = useRoomCallStore();
   // What is on its way counts as kept: writing the old text again is a change to it.
   const saved = notes.latest ?? call?.notes ?? "";
   const [draft, setDraft] = useState<string | null>(null);
@@ -136,7 +136,7 @@ function CallNotes({ roomId }: { roomId: string }) {
     if (draft === null || draft === saved) return setDraft(null);
     try {
       await saveNotes(draft, async () => {
-        await writeCallNotes(roomId, draft, base.current, call?.id);
+        await writeCallNotes(roomId, draft, base.current, callId!);
         base.current = draft;
         await queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(roomId) });
       });

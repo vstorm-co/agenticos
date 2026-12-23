@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { RoomKeepsLine, RoomPanelButton } from "./room-keeps";
 import { RoomKeepsPanel } from "./room-keeps-panel";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomWorkBar } from "./room-work-bar";
+import { RoomTaskRow } from "./room-task-row";
 import { useRoomMessageActions } from "./use-room-message-actions";
 import { ChatWorkspaceProvider } from "@/components/chat/chat-workspace-context";
 import { ReactionChips } from "@/components/chat/reaction-chips";
@@ -418,11 +419,29 @@ function Menu({ roomId }: { roomId?: string }) {
 }
 
 describe("a room message's own actions", () => {
+  it("move no task for somebody who may not edit the room's board", async () => {
+    now = activity({ can_edit_tasks: false, tasks: [task()] });
+    render(<RoomTaskRow roomId="r-launch" task={task()} />, { wrapper });
+    expect(await screen.findByRole("button", { name: /Change status/ })).toBeDisabled();
+  });
+
   it("offer no task to somebody who may not edit the room's board", async () => {
     now = activity({ can_edit_tasks: false, pins: [mark()] });
     render(<Menu roomId="r-launch" />, { wrapper });
     expect(await screen.findByRole("button", { name: "Unpin" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Make a task" })).toBeNull();
+  });
+
+  it("answer into the room they were asked in, though the reader opened another", async () => {
+    let answer = (_: unknown) => {};
+    vi.mocked(apiClient.put).mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const { rerender } = render(<Menu roomId="r-launch" />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Pin in the room" }));
+    rerender(<Menu roomId="r-other" />);
+    await act(async () => answer(activity({ pins: [mark()] })));
+    expect(screen.getByRole("button", { name: "Pin in the room" })).toBeVisible();
+    rerender(<Menu roomId="r-launch" />);
+    expect(await screen.findByRole("button", { name: "Unpin" })).toBeVisible();
   });
 
   it("are absent outside a room", () => {

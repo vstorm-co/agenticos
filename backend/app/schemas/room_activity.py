@@ -171,8 +171,7 @@ class RoomCallNotes(BaseSchema):
         description="The notes as they were when this edit began. If somebody else has "
         "changed them since, this edit's new lines are added to theirs.",
     )
-    call_id: UUID | None = Field(
-        default=None,
+    call_id: UUID = Field(
         description="The call they are about. Refused once that call has ended, so a late "
         "save never lands in the next one.",
     )

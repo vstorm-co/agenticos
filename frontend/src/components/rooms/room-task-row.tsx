@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useAgents } from "@/hooks/use-agents";
-import { useRoomActivityActions } from "@/hooks/use-room-activity";
+import { useRoomActivity, useRoomActivityActions } from "@/hooks/use-room-activity";
 import type { TaskStatus } from "@/lib/tasks-api";
 import { cn } from "@/lib/utils";
 import type { RoomTask } from "@/types/room-activity";
@@ -101,19 +101,20 @@ export function TaskStatusMenu({
 }) {
   const t = useTranslations("rooms.task");
   const { setTaskStatus } = useRoomActivityActions(roomId);
+  const fixed = !useRoomActivity(roomId).can_edit_tasks || readOnly;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          disabled={readOnly || setTaskStatus.isPending}
+          disabled={fixed || setTaskStatus.isPending}
           aria-label={t("change", { title: task.title, status: t(`status.${task.status}`) })}
           className={cn(
             "focus-visible:ring-ring touch:min-h-11 shrink-0 text-xs focus-visible:ring-2 focus-visible:outline-none",
             inCard
               ? "text-muted-foreground hover:bg-accent hover:text-foreground touch:min-w-11 -me-1 -mt-1 grid size-7 place-items-center rounded-md"
               : "bg-control hover:bg-accent min-h-7 rounded-full px-2.5",
-            inCard && readOnly && "invisible",
+            inCard && fixed && "invisible",
           )}
         >
           {inCard ? <MoreHorizontal className="size-4" aria-hidden /> : t(`status.${task.status}`)}

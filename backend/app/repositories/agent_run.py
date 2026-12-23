@@ -70,7 +70,11 @@ from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories.background_job import ACTIVE_STATUSES
-from app.repositories.conversation import mark_run_messages_refused, visible_to_run_reviewer
+from app.repositories.conversation import (
+    mark_run_messages_refused,
+    rooms_quoted_in,
+    visible_to_run_reviewer,
+)
 from app.repositories.conversation_member import sources_visible
 
 
@@ -1104,19 +1108,6 @@ class AskedQuestion:
     is not a project's, which its members continue."""
     room_ids: tuple[UUID, ...] = ()
     """The rooms its text comes from: the one it was asked in, or whose task it is."""
-
-
-async def rooms_quoted_in(db: AsyncSession, conversation_id: UUID) -> tuple[UUID | None, ...]:
-    """The rooms whose text earlier runs brought into this chat.
-
-    A follow-up reads the chat's history, so what it answers is those rooms' too.
-    """
-    quoted = await db.scalars(
-        select(AgentRun.source_room_ids)
-        .where(AgentRun.conversation_id == conversation_id, AgentRun.source_room_ids.is_not(None))
-        .distinct()
-    )
-    return tuple(dict.fromkeys(room for rooms in quoted for room in rooms or ()))
 
 
 async def questions_asked(
@@ -3689,6 +3680,7 @@ async def associate_auxiliary_conversation(
     the row afterwards grants no tools and changes no conversation state.
     """
     run.conversation_id = conversation_id
+    run.source_room_ids = list(await rooms_quoted_in(db, conversation_id)) or None
     await db.flush()
 
 

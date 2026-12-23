@@ -109,7 +109,7 @@ export function writeCallNotes(
   roomId: string,
   notes: string,
   writtenOver: string,
-  callId: string | undefined,
+  callId: string,
 ): Promise<RoomCallState> {
   return apiClient.put(at(roomId, "call/notes"), {
     notes,

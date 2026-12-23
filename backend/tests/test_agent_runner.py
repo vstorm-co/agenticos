@@ -13134,8 +13134,15 @@ async def test_a_run_of_a_room_task_belongs_to_that_room(from_room: bool) -> Non
     service = AgentRunnerService(_db())
     agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
     room = uuid.uuid4() if from_room else None
+    chat = uuid.uuid4()
     with (
         patch("app.services.agent_runner.mint_for_run", new=AsyncMock(return_value="key")),
+        patch.object(service, "_in_room", new=AsyncMock(return_value=False)),
+        patch(
+            "app.services.agent_runner.conversation_repo.rooms_quoted_in",
+            new=AsyncMock(return_value=()),
+        ),
+        patch("app.services.agent_runner.conversation_repo.quote_rooms", new=AsyncMock()) as quoted,
         patch.object(
             service.registry,
             "get_runnable_spec",
@@ -13162,10 +13169,14 @@ async def test_a_run_of_a_room_task_belongs_to_that_room(from_room: bool) -> Non
         patch("app.services.agent_runner.build_agent") as build,
     ):
         build.return_value.deps.source_room_ids = ()
-        prepared = await service.prepare(ctx, agent.id, surface=RunSurface.SCHEDULE)
+        prepared = await service.prepare(
+            ctx, agent.id, surface=RunSurface.SCHEDULE, conversation_id=chat
+        )
 
     assert asked.await_args.args[1:] == (ctx.routine_id, ctx.organization_id)
     rooms = (room,) if from_room else ()
+    # The chat keeps them past its runs.
+    assert [call.args[1:] for call in quoted.await_args_list] == ([(chat, rooms)] if room else [])
     assert create.await_args.kwargs["source_room_ids"] == rooms
     assert prepared.built.deps.source_room_ids == rooms
     assert prepared.spec.trace_content == ("none" if from_room else "full")

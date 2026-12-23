@@ -150,8 +150,8 @@ class RoomCallService:
         room_id: UUID,
         notes: str,
         *,
+        call_id: UUID,
         written_over: str | None = None,
-        call_id: UUID | None = None,
     ) -> RoomCallRead:
         """Replace the call's notes. Everybody who took part may.
 
@@ -166,7 +166,7 @@ class RoomCallService:
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
         call = await room_call_repo.live(self.db, room_id)
         shown = await self.live(room_id)
-        if call is None or shown is None or call_id not in (None, call.id):
+        if call is None or shown is None or call_id != call.id:
             raise NotFoundError(message="No call is going on in this room")
         if ctx.subject_id not in call.participant_ids:
             raise AuthorizationError(message="Only people in the call can write its notes")

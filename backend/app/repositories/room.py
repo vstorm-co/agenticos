@@ -402,3 +402,18 @@ async def news(
         .group_by(Message.conversation_id)
     )
     return {room_id: (count, bool(named)) for room_id, count, named in rows.all()}
+
+
+async def newest_message(db: AsyncSession, room_id: UUID) -> UUID | None:
+    """The last message written in a room, or None in anything else and before the first."""
+    return await db.scalar(
+        select(Message.id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Message.conversation_id == room_id,
+            Conversation.kind == "room",
+            Message.room_removed.is_(False),
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(1)
+    )

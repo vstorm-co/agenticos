@@ -106,7 +106,7 @@ describe("a room's call (#3902)", () => {
     expect(await screen.findByRole("timer")).toHaveTextContent("1:02:03");
     expect(screen.getAllByRole("region", { name: "Voice call in Launch" })).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-    act(() => useRoomCallStore.setState({ joined: true }));
+    act(() => useRoomCallStore.setState({ joined: true, callId: "c-1" }));
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for others");
     act(() =>
       useRoomCallStore.setState({
@@ -180,7 +180,7 @@ describe("a room's call (#3902)", () => {
     useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" } });
     show(<RoomCallBar />);
     expect(screen.getByRole("status")).toHaveTextContent("Connecting…");
-    act(() => useRoomCallStore.setState({ joined: true }));
+    act(() => useRoomCallStore.setState({ joined: true, callId: "c-1" }));
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for others");
     const stream = {} as MediaStream;
     act(() =>
@@ -202,7 +202,11 @@ describe("a room's call (#3902)", () => {
 
   it("saves the notes as the reader leaves them, and tells the call to wait for them", async () => {
     now = activity({ call: { ...LIVE, notes: "Ship" } });
-    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, joined: true });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
     show(<RoomCallBar />);
     await userEvent.click(screen.getByRole("button", { name: "Notes" }));
     const notes = screen.getByRole("textbox", { name: "Notes" });
@@ -235,7 +239,11 @@ describe("a room's call (#3902)", () => {
 
   it("keeps what is written while an earlier note is being saved, and saves it after", async () => {
     now = activity({ call: LIVE });
-    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, joined: true });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
     show(<RoomCallBar />);
     await userEvent.click(screen.getByRole("button", { name: "Notes" }));
     const notes = screen.getByRole("textbox", { name: "Notes" });
@@ -270,7 +278,11 @@ describe("a room's call (#3902)", () => {
 
   it("saves the first text again when it is put back before the change was kept", async () => {
     now = activity({ call: { ...LIVE, notes: "Ship" } });
-    useRoomCallStore.setState({ room: { id: "r-launch", name: "Launch" }, joined: true });
+    useRoomCallStore.setState({
+      room: { id: "r-launch", name: "Launch" },
+      joined: true,
+      callId: "c-1",
+    });
     const { unmount } = show(<RoomCallBar />);
     await userEvent.click(screen.getByRole("button", { name: "Notes" }));
     const notes = screen.getByRole("textbox", { name: "Notes" });

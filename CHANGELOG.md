@@ -166,9 +166,10 @@ Two things are versioned separately from this file and worth knowing about:
   decided a call: restore a backup instead.
 - Apply `0508_room_call_messages.py`, which ties a room's voice call to its
   message in the room, `0509_message_quote.py` for replies inside a thread,
-  `0510_call_notes_author.py`, which records who wrote a call's notes, and
+  `0510_call_notes_author.py`, which records who wrote a call's notes,
   `0511_room_reads_and_polls.py`, which counts unread messages by message
-  instead of by the clock.
+  instead of by the clock, and `0512_chat_source_rooms.py`, which keeps on a
+  chat the rooms whose text it holds.
 
 ## [1.131.0] - 2026-12-21
 

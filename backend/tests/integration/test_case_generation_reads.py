@@ -131,8 +131,6 @@ async def test_a_room_task_is_asked_about_only_by_the_room(db) -> None:
 
     assert await asked(person) == [(room.id,)]
     assert await asked(outsider) == []
-    # What is asked next in the same chat reads the room's words too.
-    assert await agent_run_repo.rooms_quoted_in(db, run.conversation_id) == (room.id,)
 
 
 async def test_questions_are_capped(db) -> None:

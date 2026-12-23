@@ -1201,6 +1201,20 @@ export function useChat(options: UseChatOptions = {}) {
           forgetRoomQuotes(queryClient, data.conversation_id);
           break;
         }
+        case "room_listening": {
+          // Written after the transcript was read and before the room was heard here.
+          const { conversation_id, message_id } = wsEvent.data as {
+            conversation_id: string;
+            message_id: string;
+          };
+          const drawn = chatApi.getState().messages;
+          if (
+            conversationApi.getState().currentConversationId === conversation_id &&
+            !drawn.some((one) => one.isStreaming || (one.persistedId ?? one.id) === message_id)
+          )
+            onTurnInterrupted?.();
+          break;
+        }
         case "room_activity": {
           const { conversation_id } = wsEvent.data as { conversation_id: string };
           void queryClient.invalidateQueries({ queryKey: qk.rooms.activityOf(conversation_id) });

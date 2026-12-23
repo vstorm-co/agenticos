@@ -52,6 +52,12 @@ def store() -> Iterator[_Store]:
     chat_room.configure(None)
 
 
+async def _live(db: AsyncSession, room: uuid.UUID) -> uuid.UUID:
+    """The call going on, or an id nothing has."""
+    going = select(RoomCall.id).where(RoomCall.conversation_id == room, RoomCall.ended_at.is_(None))
+    return await db.scalar(going) or uuid.uuid4()
+
+
 async def _said(db: AsyncSession, world: RoomWorld) -> list[str]:
     return list(
         await db.scalars(select(Message.content).where(Message.conversation_id == world.room.id))
@@ -71,7 +77,9 @@ async def test_a_call_leaves_its_notes_in_the_room_as_a_decision(
     live = await service.live(room)
     assert live is not None and [one.name for one in live.people] == ["Ada", "Grace"]
 
-    noted = await service.take_notes(world.ctx("grace"), room, " Ship\non Friday ")
+    noted = await service.take_notes(
+        world.ctx("grace"), room, " Ship\non Friday ", call_id=await _live(db, room)
+    )
     assert noted.notes == "Ship\non Friday"
     assert await _said(db, world) == ["📞 Ada"]
     open_room = await RoomActivityService(db).read(world.ctx("ada"), room)
@@ -99,10 +107,10 @@ async def test_a_call_is_its_rooms_members_alone(db: AsyncSession, store: _Store
     with pytest.raises(NotFoundError):
         await service.join(world.ctx("eve"), room, "tab-e")
     with pytest.raises(NotFoundError, match="No call"):
-        await service.take_notes(world.ctx("ada"), room, "x")
+        await service.take_notes(world.ctx("ada"), room, "x", call_id=await _live(db, room))
     await service.join(world.ctx("ada"), room, "tab-a")
     with pytest.raises(AuthorizationError):
-        await service.take_notes(world.ctx("grace"), room, "x")
+        await service.take_notes(world.ctx("grace"), room, "x", call_id=await _live(db, room))
 
 
 async def test_somebody_who_waited_alone_is_still_seen_to_have_called(
@@ -139,7 +147,7 @@ async def test_the_sweep_ends_a_call_nobody_is_left_in(
     service = RoomCallService(db)
     room = world.room.id
     await service.join(world.ctx("ada"), room, "tab-a")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
 
     @asynccontextmanager
     async def shared() -> AsyncIterator[AsyncSession]:
@@ -191,13 +199,27 @@ async def test_two_people_writing_the_notes_at_once_lose_nothing(
     room = world.room.id
     await service.join(world.ctx("ada"), room, "tab-a")
     await service.join(world.ctx("grace"), room, "tab-g")
-    await service.take_notes(world.ctx("ada"), room, "Agenda", written_over="")
-    await service.take_notes(world.ctx("ada"), room, "Agenda\nShip", written_over="Agenda")
-    both = await service.take_notes(world.ctx("grace"), room, "Agenda\nTest", written_over="Agenda")
+    await service.take_notes(
+        world.ctx("ada"), room, "Agenda", written_over="", call_id=await _live(db, room)
+    )
+    await service.take_notes(
+        world.ctx("ada"), room, "Agenda\nShip", written_over="Agenda", call_id=await _live(db, room)
+    )
+    both = await service.take_notes(
+        world.ctx("grace"),
+        room,
+        "Agenda\nTest",
+        written_over="Agenda",
+        call_id=await _live(db, room),
+    )
     assert both.notes == "Agenda\nShip\nTest"
     with pytest.raises(BadRequestError, match="full"):
         await service.take_notes(
-            world.ctx("ada"), room, "x" * CALL_NOTES_MAX, written_over="Agenda"
+            world.ctx("ada"),
+            room,
+            "x" * CALL_NOTES_MAX,
+            written_over="Agenda",
+            call_id=await _live(db, room),
         )
 
 
@@ -223,7 +245,7 @@ async def test_a_call_ends_in_a_room_archived_meanwhile_without_its_starter(
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
     await service.join(world.ctx("grace"), room, "tab-g")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
     await db.execute(update(Conversation).where(Conversation.id == room).values(is_archived=True))
     everybody = room_call_module.conversation_repo.users_by_id
 
@@ -247,8 +269,8 @@ async def test_the_decision_is_whoever_wrote_the_notes_last(
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
     await service.join(world.ctx("grace"), room, "tab-g")
-    await service.take_notes(world.ctx("grace"), room, "Draft")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("grace"), room, "Draft", call_id=await _live(db, room))
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
     await service.leave(org, room, "tab-a")
     await service.leave(org, room, "tab-g")
     [mark] = await db.scalars(select(RoomMark))
@@ -277,7 +299,7 @@ async def test_a_call_nobody_is_left_to_name_keeps_no_decision(
     service = RoomCallService(db)
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
     await db.execute(update(RoomCall).values(notes_by=None))
     db.expire_all()
     with patch.object(
@@ -294,7 +316,7 @@ async def test_a_withdrawn_call_message_is_not_written_again(
     service = RoomCallService(db)
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
     [message] = await db.scalars(
         select(Message).where(Message.conversation_id == room, Message.role == "user")
     )
@@ -312,7 +334,7 @@ async def test_people_talk_in_a_room_whose_messages_are_full(
     service = RoomCallService(db)
     room, org = world.room.id, world.organization.id
     await service.join(world.ctx("ada"), room, "tab-a")
-    await service.take_notes(world.ctx("ada"), room, "Ship")
+    await service.take_notes(world.ctx("ada"), room, "Ship", call_id=await _live(db, room))
     monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", 1)
     await service.leave(org, room, "tab-a")
     # The notes stay with the call even where the message cannot hold them.

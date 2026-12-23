@@ -17,7 +17,7 @@ from app.db.models.user import User
 
 def sources_visible(
     column: InstrumentedAttribute[list[UUID | None] | None],
-    organization_id: UUID,
+    organization_id: UUID | InstrumentedAttribute[UUID],
     user_id: UUID | None,
 ) -> ColumnElement[bool]:
     """Filter before pagination or aggregation. A missing room never matches."""

@@ -1709,6 +1709,7 @@ async def fork_conversation(
         forked_from_message_id=through.id,
         fork_copy_bytes=copy_bytes,
         plan_items=deepcopy(source.plan_items),
+        source_room_ids=source.source_room_ids,
     )
     db.add(fork)
     await db.flush()
@@ -2863,9 +2864,35 @@ async def get_messages_by_run(
 
 
 def visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
-    """Run reviewers need current membership for room turns, including their own."""
-    ordinary = Conversation.kind != "room"
+    """Run reviewers need current membership for room turns, including their own, and for
+    a chat that quotes rooms, in each of them."""
+    ordinary = and_(
+        Conversation.kind != "room",
+        sources_visible(Conversation.source_room_ids, Conversation.organization_id, reader_id),
+    )
     return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
+
+
+async def rooms_quoted_in(db: AsyncSession, conversation_id: UUID) -> tuple[UUID | None, ...]:
+    """The rooms whose text this chat holds: what answers in it is those rooms' too."""
+    rooms = await db.scalar(
+        select(Conversation.source_room_ids).where(Conversation.id == conversation_id)
+    )
+    return tuple(rooms or ())
+
+
+async def quote_rooms(
+    db: AsyncSession, conversation_id: UUID, room_ids: Collection[UUID | None]
+) -> None:
+    """Remember that a chat now holds these rooms' text too. Rooms already kept write nothing."""
+    kept = func.coalesce(Conversation.source_room_ids, cast([], Conversation.source_room_ids.type))
+    added = cast(list(room_ids), Conversation.source_room_ids.type)
+    await db.execute(
+        sql_update(Conversation)
+        .where(Conversation.id == conversation_id, ~kept.contains(added))
+        .values(source_room_ids=func.array_cat(kept, added))
+        .execution_options(synchronize_session=False)
+    )
 
 
 async def may_review_transcript(

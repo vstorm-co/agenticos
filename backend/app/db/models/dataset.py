@@ -310,7 +310,7 @@ class DatasetCase(Base):
     )
     # A generated revision may draw on rooms beyond its one cited source.
     # A deleted room keeps its id here and can never match a live membership.
-    generated_room_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
+    generated_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
         ARRAY(PG_UUID(as_uuid=True)), nullable=True
     )
     # Conversation privacy survives `SET NULL` provenance links. The upgrade also

@@ -5573,7 +5573,7 @@ class AgentRunnerService:
             source_rooms = isolation.source_room_ids
         else:
             if conversation_id is not None and not in_room:
-                source_rooms = await agent_run_repo.rooms_quoted_in(self.db, conversation_id)
+                source_rooms = await conversation_repo.rooms_quoted_in(self.db, conversation_id)
             if ctx.routine_kind == "trigger" and ctx.routine_id is not None:
                 task_room = await task_repo.room_of_trigger(
                     self.db, ctx.routine_id, ctx.organization_id
@@ -6415,6 +6415,8 @@ class AgentRunnerService:
             )
             if new_run is not None:
                 new_run.row = run
+            if source_rooms and conversation_id is not None:
+                await conversation_repo.quote_rooms(self.db, conversation_id, source_rooms)
         elif run.skill_uses_recorded:
             # Recorded up to the park; this segment's uses are unknown until its own
             # finish writes them. A segment already lost stays lost.

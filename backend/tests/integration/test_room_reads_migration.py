@@ -1,4 +1,4 @@
-"""0507 and 0511 against rows that are already there.
+"""0507, 0511 and 0512 against rows that are already there.
 
 A draft saved on the new version names an approval reviewer even when it has none,
 and the older code refuses a field it does not know: the downgrade takes the empty
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.anyio
 MIGRATION_DATABASE = f"agenticos_room_read_mig_test_p{os.getpid()}"
 _MAINTENANCE_DATABASE = "postgres"
 _BASE_REVISION = "0506_workspace_file_digests"
-_TARGET_REVISION = "0511_room_reads_and_polls"
+_TARGET_REVISION = "0512_chat_source_rooms"
 
 
 def _url(database: str) -> str:
@@ -140,7 +140,30 @@ def test_rooms_keep_what_was_read_and_drafts_survive_going_back() -> None:
         room=room,
     )
 
+    chat = uuid.uuid4()
+    _run(
+        "INSERT INTO conversations (id, organization_id, kind, title, is_archived)"
+        " VALUES (:id, :org, 'chat', 'Quote it', false)",
+        id=chat,
+        org=org,
+    )
+    for _ in range(2):
+        _run(
+            "INSERT INTO agent_runs (id, organization_id, agent_id, conversation_id, surface,"
+            " status, started_at, input_tokens, output_tokens, cost_usd, cost_is_partial,"
+            " source_room_ids)"
+            " VALUES (:id, :org, :agent, :chat, 'trigger', 'completed', now(), 0, 0, 0, false,"
+            " CAST(:rooms AS uuid[]))",
+            id=uuid.uuid4(),
+            org=org,
+            agent=agent,
+            chat=chat,
+            rooms=[room],
+        )
+
     _alembic("upgrade", _TARGET_REVISION)
+    kept = "SELECT source_room_ids FROM conversations ORDER BY kind"
+    assert _run(kept) == [[room], None]
     assert _run("SELECT read_ordinal FROM conversation_reads") == [1]
 
     _run("UPDATE agents SET draft_spec = jsonb_set(draft_spec, '{approval_reviewer}', '{}'::jsonb)")

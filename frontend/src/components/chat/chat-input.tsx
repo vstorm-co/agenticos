@@ -330,6 +330,9 @@ export interface IncomingFiles {
   text?: string;
 }
 
+/** What a composer has taken: another chat opens another composer, which must not again. */
+const TAKEN = new WeakSet<IncomingFiles>();
+
 const PRIMARY_ACTION_FACE =
   "chat-input-primary-face bg-action text-action-foreground border-foreground/10 group-hover:bg-action-hover group-active:bg-action-active flex size-9 items-center justify-center rounded-lg border";
 
@@ -1180,7 +1183,10 @@ export function ChatInput({
     ],
   );
 
-  const attachedIncoming = useRef<number | null>(null);
+  const [alreadyTaken] = useState(() =>
+    incoming !== null && TAKEN.has(incoming) ? incoming.id : null,
+  );
+  const attachedIncoming = useRef(alreadyTaken);
   useEffect(() => {
     if (
       textOnly ||
@@ -1190,6 +1196,7 @@ export function ChatInput({
     )
       return;
     attachedIncoming.current = incoming.id;
+    TAKEN.add(incoming);
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
   }, [textOnly, confirmingMentions, incoming, uploadFiles]);
@@ -1232,7 +1239,7 @@ export function ChatInput({
   };
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
-  const [wroteIncoming, setWroteIncoming] = useState<number | null>(null);
+  const [wroteIncoming, setWroteIncoming] = useState(alreadyTaken);
   if (!confirmingMentions && incoming?.text && wroteIncoming !== incoming.id) {
     const text = incoming.text;
     setWroteIncoming(incoming.id);

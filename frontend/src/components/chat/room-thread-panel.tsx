@@ -43,7 +43,7 @@ export function RoomThreadPanel({
   typing?: ChatPerson[];
   roomAccess?: Pick<
     RoomThreads,
-    "myId" | "roomId" | "canModerate" | "people" | "onReaders" | "keep"
+    "myId" | "roomId" | "canModerate" | "people" | "onReaders" | "keep" | "forgetQuotes"
   >;
   contained: boolean;
   onClose: () => void;
@@ -88,6 +88,7 @@ export function RoomThreadPanel({
       onReaders: roomAccess?.onReaders,
       canModerate: roomAccess?.canModerate,
       keep: roomAccess?.keep,
+      forgetQuotes: roomAccess?.forgetQuotes,
       replies: () => [],
       answer: onAnswer,
       present,

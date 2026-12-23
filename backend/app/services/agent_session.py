@@ -69,6 +69,7 @@ from app.db.models.user import User
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo, conversation_repo, member_repo
 from app.repositories import room as room_repo
+from app.repositories import room_call as room_call_repo
 from app.schemas.agent import QuestionAnswers
 from app.schemas.conversation import (
     ChatPerson,
@@ -3021,6 +3022,8 @@ class AgentSession:
                 ctx = await self._chat_context(db)
                 peers = await RoomCallService(db).join(ctx, room_id, self._socket)
                 people = await conversation_repo.users_by_id(db, set(peers.values()))
+                call = await room_call_repo.live(db, room_id)
+                assert call is not None
         except AppException as refused:
             await send_event(
                 self.websocket,
@@ -3039,6 +3042,7 @@ class AgentSession:
             "call_joined",
             {
                 "conversation_id": conversation_id,
+                "call_id": str(call.id),
                 "peers": [
                     {"peer": peer, "person": ChatPerson.of(people[one]).model_dump(mode="json")}
                     for peer, one in peers.items()
@@ -3201,7 +3205,9 @@ class AgentSession:
                 return
             if departure:
                 continue
-            if event["type"] == chat_room.PRESENCE:
+            if event["type"] == chat_room.LISTENING:
+                await self._say_listening(conversation_id)
+            elif event["type"] == chat_room.PRESENCE:
                 await self._send_presence(conversation_id)
             elif in_call:
                 await self._hear_call(conversation_id, event)
@@ -3275,6 +3281,21 @@ class AgentSession:
                 )
             else:
                 await self._follow_if_running(conversation_id)
+
+    async def _say_listening(self, conversation_id: str) -> None:
+        """Say the room is heard from here on, and its newest message.
+
+        A browser reads the transcript before it listens, so a message written between
+        the two reaches it neither way until it compares this one.
+        """
+        async with get_db_context() as db:
+            newest = await room_repo.newest_message(db, UUID(conversation_id))
+        if newest is not None:
+            await send_event(
+                self.websocket,
+                "room_listening",
+                {"conversation_id": conversation_id, "message_id": str(newest)},
+            )
 
     async def _reads_lately(self, conversation_id: str) -> bool:
         """`_still_reads`, answered from the last time it said yes when that was lately."""

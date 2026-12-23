@@ -74,6 +74,10 @@ class _Calls:
         monkeypatch.setattr(agent_session, "RoomService", lambda _db: self.rooms)
         monkeypatch.setattr(session, "_chat_context", AsyncMock(return_value=MagicMock()))
         monkeypatch.setattr(session, "_enter_room", AsyncMock())
+        self.id = uuid4()
+        monkeypatch.setattr(
+            agent_session.room_call_repo, "live", AsyncMock(return_value=MagicMock(id=self.id))
+        )
         monkeypatch.setattr(
             agent_session.conversation_repo,
             "users_by_id",
@@ -101,6 +105,7 @@ class TestJoiningACall:
         assert kind == "call_joined"
         assert [(p["peer"], p["person"]["name"]) for p in data["peers"]] == [("tab-g", "Grace")]
         assert data["ice_servers"] == []
+        assert data["call_id"] == str(calls.id)
         assert '"call_peer"' in store.published[-1][1]
         assert calls.session._call == ROOM
 

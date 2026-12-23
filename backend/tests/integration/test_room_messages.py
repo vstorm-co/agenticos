@@ -141,6 +141,39 @@ async def test_reconnect_returns_the_same_message_only_for_this_writer_in_this_r
     assert len(await _stored(db, room.id)) == 2
 
 
+async def test_whoever_starts_listening_is_told_the_rooms_newest_message(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    service, ada = RoomService(db), org.ctx("ada")
+    room = await service.create(ada, RoomCreate(name="Open"))
+    chat = Conversation(organization_id=org.organization.id, user_id=org.id("ada"))
+    db.add(chat)
+    await db.flush()
+    await service.post_message(ada, room.id, RoomMessagePost(content="Ready"))
+    last, _ = await service.post_message(ada, room.id, RoomMessagePost(content="Steady"))
+
+    @asynccontextmanager
+    async def current_db() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    async def events(_: str) -> AsyncIterator[dict[str, object]]:
+        yield {"type": "listening"}
+
+    socket = MagicMock(send_json=AsyncMock())
+    session = AgentSession(socket, org.people["ada"], org.organization)
+    with (
+        patch("app.services.agent_session.get_db_context", current_db),
+        patch("app.services.agent_session.chat_room.events", events),
+        patch.object(session, "_still_reads", AsyncMock(return_value=True)),
+        patch.object(session, "_send_presence", AsyncMock()),
+    ):
+        await session._hear_room(str(room.id))
+        # A person's own chat hears its turns, which a read already covers.
+        await session._hear_room(str(chat.id))
+    [said] = [call.args[0] for call in socket.send_json.await_args_list]
+    assert said["type"] == "room_listening"
+    assert said["data"] == {"conversation_id": str(room.id), "message_id": str(last.id)}
+
+
 @pytest.mark.security
 async def test_post_quota_is_shared_across_rooms_and_charged_once_until_deletion(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
