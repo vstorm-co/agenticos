@@ -99,6 +99,9 @@ def _stub_startup(monkeypatch: pytest.MonkeyPatch) -> None:
         "register_lazy_adapter",
     ):
         monkeypatch.setattr(main, name, MagicMock())
+    # The registry is module state too: a real Telegram adapter another test left in it
+    # would be stopped by this lifespan, which knows only the fake class below.
+    monkeypatch.setattr("app.services.channels._adapters", {})
     monkeypatch.setattr(main, "RedisClient", lambda *a, **k: _FakeRedis())
     monkeypatch.setattr(main, "_start_channel_polling", AsyncMock())
     monkeypatch.setattr(main.channel_bot_repo, "any_active", AsyncMock(return_value=False))
