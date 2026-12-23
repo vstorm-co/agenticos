@@ -36,7 +36,6 @@ from pydantic_ai.tools import (
     ToolDenied,
 )
 
-from app.agents.approval import ApprovalGranted
 from app.agents.deps import AgentDeps
 from app.core.permissions import AuthContext
 from app.schemas.voice import (
@@ -124,13 +123,7 @@ class VoiceApprovalBridge:
 
     def _take(self, tool_call_id: str) -> ParkedApproval | None:
         channel = self._channel
-        if channel is None:
-            return None
-        parked = next((p for p in channel.requested if p.tool_call_id == tool_call_id), None)
-        if parked is not None:
-            channel.requested.remove(parked)
-            channel.parked.pop(str(parked.approval_id), None)
-        return parked
+        return None if channel is None else channel.take_parked(tool_call_id)
 
     async def _one(self, call: ToolCallPart) -> ToolApproved | ToolDenied:
         parked = self._take(call.tool_call_id)
@@ -206,7 +199,7 @@ class VoiceApprovalBridge:
             )
         )
         if approved:
-            channel.decided[call.tool_call_id] = ApprovalGranted(parked.tool_args)
+            channel.release_taken(parked)
             return ToolApproved()
         return ToolDenied(_DENIED)
 
