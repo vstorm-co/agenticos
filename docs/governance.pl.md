@@ -2098,10 +2098,10 @@ Domyślnie sędzia widzi tylko nazwę narzędzia i jego argumenty.
 potrzebuje, ale poszerza to też zasięg prompt injection w rozmowie. Provider
 sędziego dostaje każde wywołanie, które ocenia.
 
-Sędziego nie ma, dopóki nie dodasz go na karcie **Tool-call judge** w Builderze,
-obok limitów, albo nie nazwiesz go w specu. Kartę widzą tylko osoby, które mogą
-edytować agenta. Publikacja odrzuca sędziego bez modelu albo bez pytania. Osobiste klucze modeli i agenci systemowi jeszcze go nie
-obsługują.
+Sędziego nie ma, dopóki nie dodasz go na karcie **Sędzia wywołań narzędzi (Tool-call
+judge)** w Builderze, obok limitów, albo nie nazwiesz go w specu. Kartę widzą tylko
+osoby, które mogą edytować agenta. Publikacja odrzuca sędziego bez modelu albo bez
+pytania. Osobiste klucze modeli i agenci systemowi jeszcze go nie obsługują.
 
 ### Decyzja, której nikt nie podejmuje { #a-decision-nobody-makes }
 
