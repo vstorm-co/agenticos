@@ -31,13 +31,20 @@ from app.core.exceptions import (
     ExternalServiceError,
     NotFoundError,
 )
+from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext
 from app.db.models.room_activity import RoomCall
 from app.db.models.user import User
 from app.repositories import conversation_repo, room_activity_repo, room_call_repo, room_repo
 from app.schemas.conversation import ChatPerson
 from app.schemas.room import RoomMessagePost
-from app.schemas.room_activity import MARK_TEXT_MAX, IceServer, RoomCallHeld, RoomCallRead
+from app.schemas.room_activity import (
+    CALL_NOTES_MAX,
+    MARK_TEXT_MAX,
+    IceServer,
+    RoomCallHeld,
+    RoomCallRead,
+)
 from app.services import chat_room
 from app.services.change_feed import announce_conversation
 from app.services.room import RoomService
@@ -121,12 +128,32 @@ class RoomCallService:
             )
         self._announce(organization_id, room_id)
 
-    async def take_notes(self, ctx: AuthContext, room_id: UUID, notes: str) -> RoomCallRead:
+    async def end_abandoned(self) -> int:
+        """End the calls whose browsers all went without saying goodbye, and count them."""
+        ended = 0
+        for call_id, room_id, organization_id in await room_call_repo.unfinished(self.db):
+            await room_repo.lock(self.db, room_id, organization_id=organization_id)
+            call = await room_call_repo.live(self.db, room_id)
+            if call is None or call.id != call_id:
+                continue
+            if await chat_room.call_peers(str(room_id)) == {}:
+                await self._finish(organization_id, call, minutes=None)
+                self._announce(organization_id, room_id)
+                ended += 1
+        return ended
+
+    async def take_notes(
+        self, ctx: AuthContext, room_id: UUID, notes: str, *, written_over: str | None = None
+    ) -> RoomCallRead:
         """Replace the call's notes. Everybody who took part may.
+
+        `written_over` is the text the writer started from. Where somebody else has
+        changed the notes since, the writer's new lines are added to theirs instead.
 
         Raises:
             NotFoundError: Not this person's room, or no call is going on in it.
             AuthorizationError: They have not been in the call.
+            BadRequestError: Both people's notes together are too long.
         """
         room = await RoomService(self.db).entered(ctx, room_id, writing=True)
         call = await room_call_repo.live(self.db, room_id)
@@ -135,7 +162,14 @@ class RoomCallService:
             raise NotFoundError(message="No call is going on in this room")
         if ctx.subject_id not in call.participant_ids:
             raise AuthorizationError(message="Only people in the call can write its notes")
-        await room_call_repo.note(self.db, call, notes.strip(), by=ctx.subject_id)
+        notes = notes.strip()
+        if written_over is not None and written_over.strip() != call.notes:
+            known = {*call.notes.splitlines(), *written_over.splitlines()}
+            added = [line for line in notes.splitlines() if line not in known]
+            notes = "\n".join([*call.notes.splitlines(), *added])
+            if len(notes) > CALL_NOTES_MAX:
+                raise refused_field("notes", "The call's notes are full")
+        await room_call_repo.note(self.db, call, notes, by=ctx.subject_id)
         spawn_after_commit(self.db, chat_room.activity(str(room.id)), name="room-activity")
         return shown.model_copy(update={"notes": call.notes})
 

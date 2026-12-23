@@ -62,7 +62,6 @@ from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.authz import PrincipalService
-from app.services.room import RoomService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 from app.services.tasks import TaskService
 
@@ -468,15 +467,18 @@ class RetentionService:
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
                 # The tasks made from a room's messages, whose access was the room's.
-                await tasks.purge_scope("room", conversation_id)
+                await tasks.purge_scope("room", conversation_id, organization_id=organization_id)
             everybodys = await room_repo.global_room(self.db, organization_id)
-            removed = await retention_repo.delete_conversations(
+            emptied = 0
+            if everybodys is not None and everybodys.id in expiring:
+                # What was said there has expired. The room everybody is in has not: its
+                # name, who hears of it and the routines that post there stay.
+                await room_repo.empty(self.db, everybodys.id)
+                expiring.remove(everybodys.id)
+                emptied = 1
+            return emptied + await retention_repo.delete_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )
-            if everybodys is not None and everybodys.id in expiring:
-                # What was said there has expired. The room everybody is in has not.
-                await RoomService(self.db).join_global(organization_id)
-            return removed
         if name == "runs":
             # The delete answers what it removed, in one statement: reading the
             # costs first lets two overlapping sweeps keep the same figure twice.

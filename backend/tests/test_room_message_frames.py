@@ -21,6 +21,7 @@ from app.schemas.conversation import ChatPerson, MessageRead
 from app.schemas.mention import Mentionable, MentionRequest
 from app.services import agent_session, rate_limit
 from app.services.agent_session import AgentSession
+from app.services.conversation_mentions import MentionDelivery
 from tests.test_agent_session import _sent_events, _session
 
 pytestmark = pytest.mark.anyio
@@ -53,7 +54,7 @@ class _Room:
             return_value=[Mentionable(kind="member", id=str(uuid4()), name="Anna")]
         )
         self.announced = AsyncMock(side_effect=lambda *a, **k: self.steps.append("announced"))
-        self.told = AsyncMock()
+        self.told = AsyncMock(return_value=MentionDelivery(told=[], unreached=[]))
 
     async def _post(self, *_args: Any, **_kwargs: Any) -> tuple[MessageRead, bool]:
         self.steps.append("posted")
@@ -79,10 +80,10 @@ class _Room:
             ),
             patch("app.services.agent_session.ConversationMentionService") as mentions,
             patch("app.services.agent_session.chat_room.message", self.announced),
-            patch.object(self.session, "_tell_mentioned", self.told),
         ):
             rooms.return_value.post_message = self.post
             mentions.return_value.people = self.people
+            mentions.return_value.deliver = self.told
             await self.session.handle_frame(frame)
 
 
@@ -194,11 +195,13 @@ async def test_the_people_named_are_kept_and_told_but_the_chat_is_never_shared()
     (people_args, _) = room.people.await_args
     assert [ref.id for ref in people_args[1]] == [anna]
     assert room.post.await_args.kwargs["mentions"] == room.people.return_value
-    (conversation_id, message_id, text, refs), told = room.told.await_args
-    assert (conversation_id, message_id, text) == (UUID(ROOM), room.posted.id, "Ship it on Friday?")
-    assert refs == [MentionRequest(kind="member", id=anna)]
-    # Said to this socket alone, not into a turn it may be answering elsewhere.
-    assert told == {"in_turn": False}
+    told = room.told.await_args.kwargs
+    assert (told["conversation_id"], told["message_id"], told["text"]) == (
+        UUID(ROOM),
+        room.posted.id,
+        "Ship it on Friday?",
+    )
+    assert told["refs"] == [MentionRequest(kind="member", id=anna)]
 
 
 async def test_a_room_message_naming_an_agent_is_refused_and_nothing_is_written() -> None:
@@ -401,29 +404,14 @@ async def test_who_could_not_be_told_is_said_to_this_socket_and_not_into_its_tur
 ) -> None:
     """Somebody named who is not in the room is named and not told; the writer
     hears so, and a turn this socket is answering elsewhere does not."""
-    from app.services.conversation_mentions import MentionDelivery
-
     session = _session()
     session._live_turn = MagicMock()
     published = AsyncMock()
     monkeypatch.setattr("app.services.agent_session.live_turn.publish", published)
-    service = MagicMock()
-    service.deliver = AsyncMock(return_value=MentionDelivery(told=[], unreached=["Tom"]))
-    context = MagicMock()
-    context.__aenter__ = AsyncMock(return_value=MagicMock())
-    context.__aexit__ = AsyncMock(return_value=False)
+    room = _Room(session)
+    room.told.return_value = MentionDelivery(told=[], unreached=["Tom"])
 
-    with (
-        patch("app.services.agent_session.get_db_context", return_value=context),
-        patch("app.services.agent_session.ConversationMentionService", return_value=service),
-    ):
-        await session._tell_mentioned(
-            UUID(ROOM),
-            uuid4(),
-            "@Tom",
-            [MentionRequest(kind="member", id=str(uuid4()))],
-            in_turn=False,
-        )
+    await room.send(_frame(mentions=[{"kind": "member", "id": str(uuid4())}]))
 
-    assert _sent_events(session) == [("mentions_unreached", {"names": ["Tom"]})]
+    assert ("mentions_unreached", {"names": ["Tom"]}) in _sent_events(session)
     published.assert_not_awaited()

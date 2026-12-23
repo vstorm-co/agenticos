@@ -41,7 +41,10 @@ export function RoomThreadPanel({
   root: ChatMessage;
   replies: ChatMessage[];
   typing?: ChatPerson[];
-  roomAccess?: Pick<RoomThreads, "myId" | "roomId" | "canModerate" | "people" | "onReaders">;
+  roomAccess?: Pick<
+    RoomThreads,
+    "myId" | "roomId" | "canModerate" | "people" | "onReaders" | "keep"
+  >;
   contained: boolean;
   onClose: () => void;
   /** Answer one of the replies, which the composer then quotes. */
@@ -84,6 +87,7 @@ export function RoomThreadPanel({
       people: roomAccess?.people,
       onReaders: roomAccess?.onReaders,
       canModerate: roomAccess?.canModerate,
+      keep: roomAccess?.keep,
       replies: () => [],
       answer: onAnswer,
       present,

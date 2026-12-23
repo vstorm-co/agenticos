@@ -222,6 +222,31 @@ class TestFiles:
         shown.return_value = InlineResult(images=[])
         assert "too large" in str(await reader._open(CTX, str(file.id)))
 
+    async def test_pictures_share_what_one_turn_may_show(self, world, monkeypatch):
+        said = await world.say("ada", "Look")
+        file = await _file(world, said, "a.png", mime_type="image/png", file_type="image", size=3)
+        storage: Any = SimpleNamespace(load=AsyncMock(return_value=b"png"))
+        monkeypatch.setattr(attachments, "get_file_storage", lambda: storage)
+        monkeypatch.setattr(attachments.settings, "CHAT_TURN_INLINE_MAX_BYTES", 5)
+        reader = _reader(world)
+
+        first, second = [await reader._open(CTX, str(file.id)) for _ in range(2)]
+        assert isinstance(first, ToolReturn)
+        assert "already reached the limit" in str(second)
+
+    async def test_a_document_is_read_the_way_the_agent_reads_them(self, world):
+        said = await world.say("ada", "The plan")
+        file = await _file(world, said, "plan.pdf", parsed_content="as stored")
+        mine: Any = SimpleNamespace(
+            file_type="pdf", filename="plan.pdf", parsed_content="as this agent reads it"
+        )
+        read = AsyncMock(return_value=[mine])
+
+        assert "as this agent reads it" in str(
+            await _reader(world, read=read)._open(CTX, str(file.id))
+        )
+        assert read.await_args.args == ([file],)
+
     async def test_a_workspace_gets_the_file_as_well(self, world, monkeypatch):
         said = await world.say("ada", "The plan")
         file = await _file(world, said, "plan.txt", parsed_content="text")

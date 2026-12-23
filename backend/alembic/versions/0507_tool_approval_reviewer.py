@@ -36,6 +36,28 @@ def downgrade() -> None:
             "0507_tool_approval_reviewer can only record people's decisions. Restore a "
             "backup taken before the upgrade instead of downgrading."
         )
+    # The older code refuses a spec with a field it does not know.
+    if op.get_bind().scalar(
+        sa.text(
+            "SELECT EXISTS (SELECT 1 FROM agents WHERE"
+            " jsonb_typeof(draft_spec -> 'approval_reviewer') = 'object')"
+            " OR EXISTS (SELECT 1 FROM agent_versions WHERE"
+            " jsonb_typeof(spec -> 'approval_reviewer') = 'object')"
+        )
+    ):
+        raise RuntimeError(
+            "Saved agents name an approval reviewer, and the version before "
+            "0507_tool_approval_reviewer cannot read them. Restore a backup taken before "
+            "the upgrade instead of downgrading."
+        )
+    op.execute(
+        "UPDATE agents SET draft_spec = draft_spec - 'approval_reviewer'"
+        " WHERE draft_spec -> 'approval_reviewer' IS NOT NULL"
+    )
+    op.execute(
+        "UPDATE agent_versions SET spec = spec - 'approval_reviewer'"
+        " WHERE spec -> 'approval_reviewer' IS NOT NULL"
+    )
     op.drop_constraint("ck_tool_approval_reviewer", "tool_approvals", type_="check")
     op.drop_constraint("ck_tool_approval_decided_via", "tool_approvals", type_="check")
     op.create_check_constraint(

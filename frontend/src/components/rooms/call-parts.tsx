@@ -134,11 +134,16 @@ function CallNotes({
   const tErrors = useTranslations("errors");
   const saved = useRoomActivity(roomId).call?.notes ?? "";
   const [draft, setDraft] = useState<string | null>(null);
+  // The text this edit began from: the server adds to what somebody else wrote since.
+  const base = useRef("");
   // One write after another, so an older text never lands over a newer one.
   const writing = useRef<Promise<unknown>>(Promise.resolve());
   async function save() {
     if (draft === null || draft === saved) return setDraft(null);
-    const written = writing.current.then(() => writeCallNotes(roomId, draft));
+    const written = writing.current.then(async () => {
+      await writeCallNotes(roomId, draft, base.current);
+      base.current = draft;
+    });
     writing.current = written.catch(() => undefined);
     onSaving(writing.current);
     try {
@@ -157,7 +162,10 @@ function CallNotes({
       maxLength={NOTES_MAX}
       rows={3}
       placeholder={t("notesHint")}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => {
+        if (draft === null) base.current = saved;
+        setDraft(event.target.value);
+      }}
       onBlur={() => void save()}
       className="max-h-40 basis-full text-sm"
     />

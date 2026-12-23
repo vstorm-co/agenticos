@@ -291,4 +291,4 @@ async def write_room_call_notes(
     room_id: UUID, data: RoomCallNotes, service: RoomCallSvc, ctx: Auth
 ) -> Any:
     """Write down what the call agrees. It stays in the room as a decision afterwards."""
-    return await service.take_notes(ctx, room_id, data.notes)
+    return await service.take_notes(ctx, room_id, data.notes, written_over=data.written_over)

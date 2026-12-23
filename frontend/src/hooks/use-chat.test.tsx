@@ -10306,6 +10306,60 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.queuedMessages).toEqual([]);
   });
 
+  it("reads again what quotes a message somebody took back", () => {
+    room();
+    const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    receive("room_removed", { conversation_id: "r-1", message_ids: ["m-1"] });
+    const read = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    invalidate.mockRestore();
+    expect(read).toEqual([
+      qk.rooms.activityOf("r-1"),
+      qk.rooms.searchesOf("r-1"),
+      qk.rooms.catchUpsOf("r-1"),
+    ]);
+  });
+
+  it("reads again what people wrote while the connection was away", () => {
+    const onTurnInterrupted = vi.fn();
+    const { rerender } = renderHook(
+      () => useChat({ conversationId: "r-1", inRoom: true, onTurnInterrupted }),
+      { wrapper },
+    );
+    expect(onTurnInterrupted).not.toHaveBeenCalled();
+    socket.isConnected = false;
+    rerender();
+    socket.isConnected = true;
+    rerender();
+    expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
+  });
+
+  it("looks for a message on its way when another room takes the socket", async () => {
+    let conversationId = "r-1";
+    const { result, rerender } = renderHook(() => useChat({ conversationId, inRoom: true }), {
+      wrapper,
+    });
+    act(() => result.current.sendMessage("Friday?"));
+    act(() =>
+      result.current.sendMessage("Ask", undefined, undefined, [
+        { kind: "participant", name: "Scout", id: "a-1" },
+      ]),
+    );
+    const open = (id: string) => {
+      conversationId = id;
+      act(() => useConversationStore.getState().setCurrentConversationId(id));
+      rerender();
+    };
+    open("r-2");
+    transcript([]);
+    open("r-1");
+    // The room never saved it, so it waits to be sent again rather than vanish.
+    await waitFor(() =>
+      expect(result.current.queuedMessages).toEqual([
+        expect.objectContaining({ content: "Friday?" }),
+      ]),
+    );
+  });
+
   it("retries a room answer with the chosen agent instead of reposting the question", () => {
     useAgentSelectionStore.getState().select("agent-legal");
     const { result } = room();

@@ -25,7 +25,13 @@ def upgrade() -> None:
         "UPDATE conversation_members SET muted = true FROM conversations"
         " WHERE conversations.id = conversation_members.conversation_id AND conversations.is_global"
     )
-    op.create_index("messages_quoted_message_id_idx", "messages", ["quoted_message_id"])
+    # Partial: every message there is so far would be in it, quoting nothing.
+    op.create_index(
+        "messages_quoted_message_id_idx",
+        "messages",
+        ["quoted_message_id"],
+        postgresql_where=sa.text("quoted_message_id IS NOT NULL"),
+    )
 
 
 def downgrade() -> None:

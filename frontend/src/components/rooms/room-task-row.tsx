@@ -36,7 +36,15 @@ export function useTaskHolder(task: RoomTask) {
 }
 
 /** Who has a task made from a message and where it stands, which its reader can change here. */
-export function RoomTaskRow({ roomId, task }: { roomId: string; task: RoomTask }) {
+export function RoomTaskRow({
+  roomId,
+  task,
+  readOnly = false,
+}: {
+  roomId: string;
+  task: RoomTask;
+  readOnly?: boolean;
+}) {
   return (
     <div className="flex min-h-9 items-center gap-2">
       <TaskHolder task={task} />
@@ -48,7 +56,7 @@ export function RoomTaskRow({ roomId, task }: { roomId: string; task: RoomTask }
       >
         {task.title}
       </span>
-      <TaskStatusMenu roomId={roomId} task={task} />
+      <TaskStatusMenu roomId={roomId} task={task} readOnly={readOnly} />
     </div>
   );
 }

@@ -116,7 +116,13 @@ async def marks(
 
 
 async def add_poll(
-    db: AsyncSession, *, message: Message, question: str, options: list[str], multiple: bool
+    db: AsyncSession,
+    *,
+    message: Message,
+    question: str,
+    options: list[str],
+    multiple: bool,
+    asked_by: UUID | None,
 ) -> None:
     db.add(
         RoomPoll(
@@ -125,6 +131,7 @@ async def add_poll(
             question=question,
             options=options,
             multiple=multiple,
+            asked_by=asked_by,
         )
     )
     await db.flush()

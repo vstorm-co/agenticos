@@ -277,7 +277,7 @@ async def untold(db: AsyncSession, message: Message, *, only: UUID | None = None
     read = select(ConversationLastRead.user_id).where(
         ConversationLastRead.conversation_id == message.conversation_id,
         ConversationLastRead.user_id == member,
-        ConversationLastRead.read_at >= message.created_at,
+        ConversationLastRead.read_ordinal >= message.ordinal,
     )
     query = (
         select(member)

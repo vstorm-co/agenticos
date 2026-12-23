@@ -176,11 +176,14 @@ async def test_an_agents_poll_hangs_on_its_answer(db: AsyncSession) -> None:
     answer = Message(conversation_id=world.room.id, role="assistant", content="Let us vote.")
     db.add(answer)
     await db.flush()
-    await service.attach_poll(answer.id, LUNCH)
+    await service.attach_poll(answer.id, LUNCH, asked_by=world.id("ada"))
     [poll] = (await service.read(world.ctx("grace"), world.room.id)).polls
     assert poll.message_id == answer.id and not poll.can_close
     with pytest.raises(NotFoundError):
-        await service.attach_poll(uuid.uuid4(), LUNCH)
+        await service.attach_poll(uuid.uuid4(), LUNCH, asked_by=None)
+    # Whoever had the agent ask it may close it, owner of the room or not.
+    [closed] = (await service.close_poll(world.ctx("ada"), world.room.id, answer.id)).polls
+    assert closed.closed
 
 
 async def test_search_finds_words_and_files_and_says_where(db: AsyncSession) -> None:

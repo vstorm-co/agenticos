@@ -134,6 +134,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Take back what a Discord role gave somebody who lost it or left the server
     # (#2569). Their next turn would, but somebody who left stops taking turns.
     Schedule("sync-discord-roles", jobs.SYNC_DISCORD_ROLES, timedelta(minutes=15)),
+    # A call whose browsers all crashed says "going on" until somebody ends it (#3902).
+    Schedule("end-abandoned-calls", jobs.END_ABANDONED_CALLS, timedelta(minutes=5)),
     # Every five minutes, because it also ends a web chat run whose continuation
     # was lost: STRANDED_WEB_AFTER is fifteen minutes, and an hourly sweep made
     # that up to seventy-five while the person watched a spinner. The queries

@@ -1354,6 +1354,7 @@ SWEEP_MCP_CONNECTIONS = _sweep("sweep-mcp-connections")
 # Within one tick of the next: a tick still reading calendars is not doubled.
 READ_CALENDAR_PRESENCE = _sweep("read-calendar-presence", timeout=timedelta(minutes=4))
 SYNC_DISCORD_ROLES = _sweep("sync-discord-roles")
+END_ABANDONED_CALLS = _sweep("end-abandoned-calls")
 EXPIRE_APPROVALS = _sweep("expire-approvals")
 WHATSAPP_NUDGES = _sweep("whatsapp-nudges")
 EXPIRE_INVITATIONS = _sweep("expire-invitations")
@@ -1676,6 +1677,7 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_MCP_CONNECTIONS,
         READ_CALENDAR_PRESENCE,
         SYNC_DISCORD_ROLES,
+        END_ABANDONED_CALLS,
         EXPIRE_APPROVALS,
         WHATSAPP_NUDGES,
         EXPIRE_INVITATIONS,

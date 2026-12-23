@@ -1,6 +1,7 @@
 """Room messages: sent when their hour comes, and told to the room's people (#3902)."""
 
 from app.db.session import get_worker_db_context
+from app.services.room_call import RoomCallService
 from app.services.room_push import RoomPushService
 from app.services.room_schedule import RoomScheduleService
 from app.worker.jobs import SendRoomPost, TellRoom
@@ -9,6 +10,11 @@ from app.worker.jobs import SendRoomPost, TellRoom
 async def send_room_post(payload: SendRoomPost) -> None:
     async with get_worker_db_context() as db:
         await RoomScheduleService(db).send(payload.post_id)
+
+
+async def end_abandoned_calls() -> int:
+    async with get_worker_db_context() as db:
+        return await RoomCallService(db).end_abandoned()
 
 
 async def tell_room(payload: TellRoom) -> None:

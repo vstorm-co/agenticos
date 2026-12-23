@@ -328,6 +328,8 @@ async def record_delegated_run(
     cache_expiries: int = 0,
     cache_missed_tokens: int = 0,
     runs_as_agent: bool = False,
+    was_in_room: bool = False,
+    source_room_ids: Sequence[UUID | None] = (),
 ) -> AgentRun:
     """Write a delegated run that is already over, in one insert.
 
@@ -353,6 +355,8 @@ async def record_delegated_run(
         agent_version_id=agent_version_id,
         parent_run_id=parent_run_id,
         subagent_task_id=subagent_task_id,
+        was_in_room=was_in_room,
+        source_room_ids=list(source_room_ids),
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         runs_as_agent=runs_as_agent,

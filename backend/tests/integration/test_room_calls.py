@@ -6,7 +6,8 @@ join, that two people at once share one call, and what the room keeps afterwards
 
 import json
 import uuid
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -26,12 +27,14 @@ from app.core.exceptions import (
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.room_activity import RoomCall, RoomMark
+from app.schemas.room_activity import CALL_NOTES_MAX
 from app.services import chat_room
 from app.services import room_call as room_call_module
 from app.services.conversation import ConversationService
 from app.services.room import RoomService
 from app.services.room_activity import RoomActivityService
 from app.services.room_call import PEOPLE_MAX, RoomCallService
+from app.worker.tasks import room_tasks
 from tests.integration.room_world import RoomWorld, room_world
 from tests.test_chat_room import _Store
 
@@ -127,6 +130,54 @@ async def test_a_call_everybody_dropped_out_of_is_closed_by_the_next(
     over = (await RoomActivityService(db).read(world.ctx("grace"), room)).calls[1]
     assert over.minutes is None
     assert await db.scalar(select(func.count()).select_from(RoomCall)) == 2
+
+
+async def test_the_sweep_ends_a_call_nobody_is_left_in(
+    db: AsyncSession, store: _Store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room = world.room.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.take_notes(world.ctx("ada"), room, "Ship")
+
+    @asynccontextmanager
+    async def shared() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    monkeypatch.setattr(room_tasks, "get_worker_db_context", shared)
+    assert await room_tasks.end_abandoned_calls() == 0
+    store.hashes.clear()
+    client = chat_room._redis
+    # Redis away says nothing of who still talks.
+    chat_room.configure(None)
+    assert await service.end_abandoned() == 0
+    chat_room.configure(client)
+    with monkeypatch.context() as raced:
+        # Ended by the last to leave while the sweep waited for the room.
+        raced.setattr(room_call_module.room_call_repo, "live", AsyncMock(return_value=None))
+        assert await service.end_abandoned() == 0
+    assert await service.end_abandoned() == 1
+    activity = await RoomActivityService(db).read(world.ctx("ada"), room)
+    assert [one.text for one in activity.decisions] == ["Ship"]
+
+
+async def test_two_people_writing_the_notes_at_once_lose_nothing(
+    db: AsyncSession, store: _Store
+) -> None:
+    world = await room_world(db)
+    service = RoomCallService(db)
+    room = world.room.id
+    await service.join(world.ctx("ada"), room, "tab-a")
+    await service.join(world.ctx("grace"), room, "tab-g")
+    await service.take_notes(world.ctx("ada"), room, "Agenda", written_over="")
+    await service.take_notes(world.ctx("ada"), room, "Agenda\nShip", written_over="Agenda")
+    both = await service.take_notes(world.ctx("grace"), room, "Agenda\nTest", written_over="Agenda")
+    assert both.notes == "Agenda\nShip\nTest"
+    with pytest.raises(BadRequestError, match="full"):
+        await service.take_notes(
+            world.ctx("ada"), room, "x" * CALL_NOTES_MAX, written_over="Agenda"
+        )
 
 
 async def test_a_full_call_and_a_missing_redis_are_refused(db: AsyncSession, store: _Store) -> None:

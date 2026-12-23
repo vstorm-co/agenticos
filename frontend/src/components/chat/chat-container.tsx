@@ -1750,7 +1750,7 @@ function ChatUIContent({
       ? transcript.find((message) => message.id === openThread.rootId)
       : undefined;
   // The reply being answered may be withdrawn while its answer is written.
-  const quoted = transcript.some(
+  const quoted = messages.some(
     (message) => message.id === openThread?.quoted?.messageId && message.roomRemoved,
   )
     ? undefined

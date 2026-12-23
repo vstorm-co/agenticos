@@ -159,6 +159,12 @@ class RoomCallHeld(BaseSchema):
 
 class RoomCallNotes(BaseSchema):
     notes: str = Field(max_length=CALL_NOTES_MAX)
+    written_over: str | None = Field(
+        default=None,
+        max_length=CALL_NOTES_MAX,
+        description="The notes as they were when this edit began. If somebody else has "
+        "changed them since, this edit's new lines are added to theirs.",
+    )
 
 
 class IceServer(BaseSchema):

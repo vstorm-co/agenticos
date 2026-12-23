@@ -33,6 +33,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.room_activity import RoomScheduledPost
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
 from app.db.vector_tables import VectorScope
@@ -41,6 +42,7 @@ from app.repositories import (
     project_repo,
     retention_repo,
     room_repo,
+    room_schedule_repo,
 )
 from app.schemas.retention import RetentionUpdate
 from app.services.file_storage import LocalFileStorage
@@ -730,15 +732,48 @@ async def test_the_room_everybody_is_in_expires_empty_not_missing(db: AsyncSessi
     before = await room_repo.global_room(db, organization.id)
     assert before is not None
     db.add(Message(conversation_id=before.id, ordinal=1, role="user", content="old news"))
-    await db.flush()
+    member = await conversation_member_repo.get(db, conversation_id=before.id, user_id=user.id)
+    assert member is not None
+    await conversation_member_repo.set_muted(db, member, muted=False)
+    before.title = "Town square"
     before.updated_at = NOW - timedelta(days=120)
     await db.commit()
+    kept = before.id
 
     await RetentionService(db).sweep(now=NOW)
     await db.commit()
 
     after = await room_repo.global_room(db, organization.id)
-    assert after is not None and after.id != before.id
+    assert after is not None and (after.id, after.title) == (kept, "Town square")
     assert await _count(db, Message) == 0
     member = await conversation_member_repo.get(db, conversation_id=after.id, user_id=user.id)
-    assert member is not None
+    assert member is not None and not member.muted
+
+
+async def test_a_room_with_a_message_still_to_be_sent_waits_for_it(db: AsyncSession) -> None:
+    organization, user = await _tenant(db)
+    organization.retention_days = {"conversations": 30}
+    room = Conversation(
+        organization_id=organization.id, kind="room", title="Launch", visibility="private"
+    )
+    db.add(room)
+    await db.flush()
+    post = RoomScheduledPost(
+        organization_id=organization.id,
+        conversation_id=room.id,
+        author_id=user.id,
+        content="Happy new year",
+        send_at=NOW + timedelta(days=3),
+    )
+    db.add(post)
+    await db.flush()
+    room.updated_at = NOW - timedelta(days=120)
+    await db.commit()
+
+    await RetentionService(db).sweep(now=NOW)
+    assert await _count(db, RoomScheduledPost) == 1
+
+    await room_schedule_repo.refuse(db, post, "This room is archived")
+    await db.commit()
+    await RetentionService(db).sweep(now=NOW)
+    assert await _count(db, RoomScheduledPost) == 0

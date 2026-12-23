@@ -7214,6 +7214,12 @@ class AgentRunnerService:
                 workspace=None if workspace is None else workspace.workspace,
                 can_parse=can_parse_documents,
                 screen=input_screen_for(spec),
+                read=partial(
+                    turn_files,
+                    organization_id=ctx.organization_id,
+                    spec=spec,
+                    reads_originals=can_parse_documents and workspace is not None,
+                ),
             )
         if answer_only:
             spec = _answer_only(spec)
@@ -8738,6 +8744,10 @@ class AgentRunnerService:
                         runs_as_agent=parent.runs_as_agent,
                         channel_identity_id=parent.channel_identity_id,
                         conversation_id=parent.conversation_id,
+                        # Its task is the run's own work, so whoever may not read the
+                        # rooms that quotes may not read this either.
+                        was_in_room=parent.was_in_room,
+                        source_room_ids=parent.source_room_ids or (),
                         # The binding that admitted the run admitted this too, so "what
                         # has this Slack app spent" keeps a delegated turn.
                         exposure_id=parent.exposure_id,
@@ -11601,7 +11611,7 @@ class AgentRunnerService:
                         polling = prepared.room_poll
                         if message_id is not None and polling is not None and polling.asked:
                             await RoomActivityService(self.db).attach_poll(
-                                message_id, polling.asked
+                                message_id, polling.asked, asked_by=prepared.run.user_id
                             )
                         # After the rows, because what is stored beside a summary is how
                         # far it reaches: recorded before them it would stop short of this

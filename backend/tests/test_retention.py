@@ -328,6 +328,7 @@ class TestTheSweep:
         monkeypatch.setattr(f"{MODULE}.document_picture_repo.storage_paths", mocks["picture_paths"])
         monkeypatch.setattr(f"{MODULE}.SandboxWorkspaceService.purge_for_conversation", AsyncMock())
         monkeypatch.setattr(f"{MODULE}.TaskService.purge_scope", AsyncMock())
+        monkeypatch.setattr(f"{MODULE}.room_repo.global_room", AsyncMock(return_value=None))
         # One active member, matching the budget the table-sweep tests below already assume.
         monkeypatch.setattr(f"{MODULE}.member_repo.count_active_for_org", AsyncMock(return_value=1))
         # Every locked thread queues its media prefix, so a cleanup is queued on every pass.

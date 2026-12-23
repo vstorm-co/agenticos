@@ -56,6 +56,7 @@ from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.message_reaction import MessageReaction
+from app.db.models.notification import Notification
 from app.db.models.resource_grant import Visibility
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
@@ -882,13 +883,23 @@ async def mark_read(db: AsyncSession, *, user_id: UUID, conversation_id: UUID) -
     make an answer the reader has seen look new again; the database's clock, the
     one an answer's `created_at` was stamped by, so the two compare.
     """
-    stmt = pg_insert(ConversationLastRead).values(user_id=user_id, conversation_id=conversation_id)
+    newest = (
+        select(func.max(Message.ordinal))
+        .where(Message.conversation_id == conversation_id)
+        .scalar_subquery()
+    )
+    stmt = pg_insert(ConversationLastRead).values(
+        user_id=user_id, conversation_id=conversation_id, read_ordinal=newest
+    )
     return (
         await db.execute(
             stmt.on_conflict_do_update(
                 index_elements=["user_id", "conversation_id"],
                 set_={
-                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at)
+                    "read_at": func.greatest(ConversationLastRead.read_at, stmt.excluded.read_at),
+                    "read_ordinal": func.greatest(
+                        ConversationLastRead.read_ordinal, stmt.excluded.read_ordinal
+                    ),
                 },
             ).returning(ConversationLastRead.read_at)
         )
@@ -3312,6 +3323,21 @@ async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> l
     """Preserve ordinals, thread links, accounting and client ids, never the payload."""
     await _invalidate_history_from(db, messages[0].conversation_id, messages[0].ordinal)
     ids = [row.id for row in messages]
+    # What told somebody they were named quotes the message.
+    named = {
+        (str(part.get("mention_id")), f"message:{row.id}:{part.get('mention_id')}")
+        for row in messages
+        for part in row.parts or []
+        if part.get("type") == "mention" and part.get("mention_kind") == "member"
+    }
+    if named:
+        await db.execute(
+            sql_delete(Notification).where(
+                Notification.recipient_user_id.in_([UUID(person) for person, _ in named]),
+                Notification.event_type == "mentioned",
+                Notification.occurrence_id.in_([occurrence for _, occurrence in named]),
+            )
+        )
     files = await db.scalars(
         sql_delete(ChatFile).where(ChatFile.message_id.in_(ids)).returning(ChatFile.storage_path)
     )

@@ -1296,16 +1296,12 @@ class AgentSession:
         message_id: UUID,
         text: str,
         refs: list[MentionRequest],
-        *,
-        in_turn: bool = True,
     ) -> None:
         """Notify the teammates a written turn names, sharing the chat where asked (#3746).
 
         In a transaction of its own, after the turn's: the notice links to a
         message that has to exist. Whoever could not be told is said to the
-        author, whose message already went out - as part of the turn, for
-        whoever follows it, or, for a room's message (`in_turn=False`), to this
-        socket alone.
+        author, whose message already went out, as part of the turn.
         """
         async with get_db_context() as db:
             mfa_verified = False
@@ -1326,11 +1322,7 @@ class AgentSession:
                 mfa_verified=mfa_verified,
             )
         if delivery.unreached:
-            unreached = {"names": delivery.unreached}
-            if in_turn:
-                await self._emit("mentions_unreached", unreached)
-            else:
-                await send_event(self.websocket, "mentions_unreached", unreached)
+            await self._emit("mentions_unreached", {"names": delivery.unreached})
 
     async def _admit_room_post(self, stack: AsyncExitStack) -> bool:
         """Bound all rooms and tabs before even the credential lookup."""
@@ -1412,6 +1404,19 @@ class AgentSession:
                 posted, inserted = await RoomService(db).post_message(
                     ctx, room_id, post, mentions=named
                 )
+                # With the message: a replay of a message already saved tells nobody.
+                told = (
+                    await ConversationMentionService(db).deliver(
+                        author=self.user,
+                        organization_id=self.organization_id,
+                        conversation_id=room_id,
+                        message_id=posted.id,
+                        text=posted.content,
+                        refs=people_refs,
+                    )
+                    if inserted and people_refs
+                    else None
+                )
         except AppException as exc:
             await self._refuse_room_post(data, exc.message)
             return
@@ -1423,10 +1428,8 @@ class AgentSession:
         if not inserted:
             return
         await chat_room.message(str(room_id), payload, socket=self._socket)
-        if people_refs:
-            await self._tell_mentioned(
-                room_id, posted.id, posted.content, people_refs, in_turn=False
-            )
+        if told is not None and told.unreached:
+            await send_event(self.websocket, "mentions_unreached", {"names": told.unreached})
 
     async def _turn_in_room(self, data: dict[str, Any]) -> bool:
         """Whether this turn is asked in a room: the conversation it names, or the socket's own.
@@ -2084,7 +2087,7 @@ class AgentSession:
                 if assistant_msg_id is not None and polling is not None and polling.asked:
                     async with get_db_context() as db:
                         await RoomActivityService(db).attach_poll(
-                            UUID(assistant_msg_id), polling.asked
+                            UUID(assistant_msg_id), polling.asked, asked_by=self.user.id
                         )
                 if assistant_msg_id is not None:
                     await self._remember_context(turn, through_message_id=assistant_msg_id)

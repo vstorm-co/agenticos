@@ -362,6 +362,12 @@ class Message(Base, TimestampMixin):
     __tablename__ = "messages"
     __table_args__ = (
         Index("messages_conversation_id_ordinal_idx", "conversation_id", "ordinal"),
+        # Few messages quote another; it is there for deleting the quoted one.
+        Index(
+            "messages_quoted_message_id_idx",
+            "quoted_message_id",
+            postgresql_where=text("quoted_message_id IS NOT NULL"),
+        ),
         Index("messages_search_vector_idx", "search_vector", postgresql_using="gin"),
         # A spoken turn lands once per conversation (#54). Partial: typed turns have
         # no `turn_id`, and the index would otherwise cover the whole table.
@@ -466,7 +472,6 @@ class Message(Base, TimestampMixin):
         UUID(as_uuid=True),
         ForeignKey("messages.id", ondelete="SET NULL"),
         nullable=True,
-        index=True,
     )
     # Which frozen spec answered, not just which agent. An agent is rewritten;
     # what it said last Tuesday was said by one version of it, and "why did it

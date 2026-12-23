@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import { qk } from "@/lib/query-keys";
 import type { WireReply } from "@/lib/conversation-to-chat";
 import type { ChatMessage, MessageReply } from "@/types";
 import type { ConversationMessage } from "@/types/conversation";
@@ -67,6 +70,16 @@ export function withoutRemoved(
 }
 
 /** Take messages back everywhere this tab holds them, whatever it still loads of the room. */
+/** Everything else that quotes a room's messages - its pins, a search, what was missed - is read again. */
+export function forgetRoomQuotes(queryClient: QueryClient, roomId: string): void {
+  for (const quotes of [
+    qk.rooms.activityOf(roomId),
+    qk.rooms.searchesOf(roomId),
+    qk.rooms.catchUpsOf(roomId),
+  ])
+    void queryClient.invalidateQueries({ queryKey: quotes });
+}
+
 export function removeFromRoom(
   chat: Pick<ChatState, "updateMessagesWhere">,
   conversation: Pick<ConversationState, "removeMessages">,

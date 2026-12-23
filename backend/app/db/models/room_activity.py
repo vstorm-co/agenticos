@@ -72,6 +72,10 @@ class RoomPoll(Base):
     multiple: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=sql("false")
     )
+    asked_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    """Who may close it: its author, or whoever had the agent ask it."""
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=sql("clock_timestamp()"), nullable=False

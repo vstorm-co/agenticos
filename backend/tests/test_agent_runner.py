@@ -4780,6 +4780,9 @@ class TestStoppingANonStreamingRun:
         )
         assert written["channel_identity_id"] is prepared.run.channel_identity_id
         assert written["runs_as_agent"] is prepared.run.runs_as_agent
+        # And whose rooms its task quotes, so nobody outside them reads it.
+        assert written["was_in_room"] is prepared.run.was_in_room
+        assert written["source_room_ids"] is prepared.run.source_room_ids
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("runs_as_agent", [False, True])

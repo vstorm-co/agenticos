@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.conversation import Conversation
 from app.db.models.room_activity import RoomCall
 
 
@@ -16,6 +17,18 @@ async def live(db: AsyncSession, room_id: UUID) -> RoomCall | None:
         .where(RoomCall.conversation_id == room_id, RoomCall.ended_at.is_(None))
         .execution_options(populate_existing=True)
     )
+
+
+async def unfinished(db: AsyncSession) -> list[tuple[UUID, UUID, UUID]]:
+    """Each call nobody has ended: its id, its room and the room's organization."""
+    rows = await db.execute(
+        select(RoomCall.id, RoomCall.conversation_id, Conversation.organization_id)
+        .join(Conversation, Conversation.id == RoomCall.conversation_id)
+        .where(RoomCall.ended_at.is_(None))
+        # In one order, so that two sweeps never wait for each other.
+        .order_by(RoomCall.conversation_id)
+    )
+    return [(call_id, room_id, org) for call_id, room_id, org in rows]
 
 
 async def start(db: AsyncSession, room_id: UUID) -> RoomCall:

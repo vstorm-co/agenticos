@@ -24,15 +24,19 @@ from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
+from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.repositories import conversation_member as conversation_member_repo
+from app.repositories import conversation_repo, room_repo
 from app.schemas.conversation import MessageRead
-from app.schemas.mention import Mentionable
+from app.schemas.mention import Mentionable, MentionRequest
 from app.schemas.room import RoomCreate, RoomLink, RoomLinkPreview, RoomMessagePost, RoomUpdate
 from app.services.agent import persist_user_turn
 from app.services.agent_session import AgentSession
 from app.services.attachments import load_turn_attachments
 from app.services.conversation import ConversationService
+from app.services.conversation_mentions import ConversationMentionService
 from app.services.file_storage import get_file_storage
 from app.services.file_upload import FileUploadService
 from app.services.message_reaction import MessageReactionService
@@ -617,3 +621,57 @@ async def test_a_question_to_an_agent_counts_towards_the_rooms_storage(
         await RoomService(db).charge_prompt(
             uuid.uuid4(), room.id, content="x", files=[], client_id=None, mentions=[]
         )
+
+
+async def test_taking_a_message_back_takes_back_what_told_people_of_it(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    named = [Mentionable(kind="member", id=str(org.id("grace")), name="grace")]
+    kept, taken = [
+        (
+            await service.post_message(
+                org.ctx("ada"), room.id, RoomMessagePost(content=words), mentions=named
+            )
+        )[0]
+        for words in ("Hello @grace", "The price is 40 @grace")
+    ]
+    for said in (kept, taken):
+        await ConversationMentionService(db).deliver(
+            author=org.people["ada"],
+            organization_id=org.organization.id,
+            conversation_id=room.id,
+            message_id=said.id,
+            text=said.content,
+            refs=[MentionRequest(kind="member", id=str(org.id("grace")))],
+        )
+    await service.remove_message(org.ctx("ada"), room.id, taken.id, everyone=True)
+    assert list(await db.scalars(select(Notification.occurrence_id))) == [
+        f"message:{kept.id}:{org.id('grace')}"
+    ]
+
+
+async def test_a_message_dated_before_the_reader_came_is_still_unread(db: AsyncSession) -> None:
+    """Its writer committed after the reader had looked, so they never saw it."""
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Release", member_ids=[org.id("grace")])
+    )
+    await service.post_message(org.ctx("ada"), room.id, RoomMessagePost(content="Seen"))
+    await conversation_repo.mark_read(db, user_id=org.id("grace"), conversation_id=room.id)
+    late, _ = await service.post_message(
+        org.ctx("ada"), room.id, RoomMessagePost(content="Written meanwhile")
+    )
+    await db.execute(
+        update(Message)
+        .where(Message.id == late.id)
+        .values(created_at=Message.created_at - timedelta(minutes=1))
+    )
+    unread = await room_repo.news(db, room_ids=[room.id], user_id=org.id("grace"))
+    assert unread == {room.id: (1, False)}
+    message = await conversation_repo.get_message_by_id(db, late.id)
+    assert message is not None
+    assert await conversation_member_repo.untold(db, message) == [org.id("grace")]

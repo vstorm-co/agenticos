@@ -46,6 +46,7 @@ from app.db.models.organization import Organization
 from app.db.models.purged_run_spend import PurgedRunSpend
 from app.db.models.rag_document import DocumentStatus, RAGDocument
 from app.db.models.resource_grant import ResourceGrant
+from app.db.models.room_activity import RoomScheduledPost
 from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.virtual_table import (
     VirtualTableOutbox,
@@ -101,12 +102,22 @@ async def lock_expiring_conversations(
         )
         .exists()
     )
+    # A message somebody asked to be sent later is still to be said there.
+    to_be_sent = (
+        select(RoomScheduledPost.id)
+        .where(
+            RoomScheduledPost.conversation_id == Conversation.id,
+            RoomScheduledPost.refusal.is_(None),
+        )
+        .exists()
+    )
     rows = await db.execute(
         select(Conversation.id)
         .where(
             Conversation.organization_id == organization_id,
             Conversation.updated_at < cutoff,
             ~active_run,
+            ~to_be_sent,
         )
         .order_by(Conversation.updated_at, Conversation.id)
         .limit(limit)

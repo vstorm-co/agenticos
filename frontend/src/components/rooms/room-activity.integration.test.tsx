@@ -41,8 +41,15 @@ const SCOUT = {
   has_avatar: false,
   avatar_color: null,
   status: "published",
+  can_run: true,
 } as Agent;
-vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT] }) }));
+const LOOKED_AT = { ...SCOUT, id: "a-2", name: "Not mine to run", can_run: false };
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT, LOOKED_AT] }) }));
+let agreed = true;
+vi.mock("@/components/chat/ai-consent-gate", () => ({
+  useAiConsentRequired: () => !agreed,
+  AiConsentGate: () => <p>Agree first</p>,
+}));
 
 let mayCreateTables = true;
 vi.mock("@/hooks/use-permissions", () => ({
@@ -57,6 +64,7 @@ let answers: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
   mayCreateTables = true;
+  agreed = true;
   now = activity();
   answers = {
     "/rooms/r-launch/members": { items: [member(ME, "Ada"), member("u-grace", "Grace")], total: 2 },
@@ -300,6 +308,13 @@ describe("under a message", () => {
     expect(screen.queryByText("Ship Friday")).toBeNull();
   });
 
+  it("takes no vote and moves no task in an archived room", async () => {
+    now = activity({ polls: [poll()], tasks: [task()] });
+    render(<MessageKeeps roomId="r-launch" messageId="m-1" content="" readOnly />, { wrapper });
+    await screen.findByText(poll().question);
+    for (const control of screen.queryAllByRole("button")) expect(control).toBeDisabled();
+  });
+
   it("leaves a poll's question to its card, and keeps any other words", async () => {
     now = activity({ polls: [poll()] });
     const asked = [poll().question, "", ...poll().options.map((one) => `- ${one.text}`)].join("\n");
@@ -462,6 +477,18 @@ describe("a room message's own actions", () => {
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
+});
+
+it("a phone that never agreed to AI hands a message to a person, not to an agent", async () => {
+  agreed = false;
+  render(<Menu roomId="r-launch" />, { wrapper });
+  await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
+  expect(screen.getByRole("button", { name: "Make task" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
+  expect(screen.queryByRole("option", { name: "Not mine to run" })).toBeNull();
+  await userEvent.click(await screen.findByRole("option", { name: "Scout" }));
+  expect(screen.getByText("Agree first")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Make task" })).toBeDisabled();
 });
 
 describe("the room composer's tools", () => {

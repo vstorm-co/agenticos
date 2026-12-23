@@ -219,6 +219,7 @@ describe("a room's call (#3902)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Leave" }));
     expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/call/notes", {
       notes: "Ship Friday",
+      written_over: "Ship",
     });
     // It stops at once; the store holds the goodbye until what it was handed is done.
     expect(leave).toHaveBeenCalledTimes(1);
@@ -252,6 +253,8 @@ describe("a room's call (#3902)", () => {
     await waitFor(() =>
       expect(apiClient.put).toHaveBeenLastCalledWith("/rooms/r-launch/call/notes", {
         notes: "Ship Friday",
+        // Over what this edit saved before it, so nothing of Grace's is lost.
+        written_over: "Ship",
       }),
     );
     await new Promise((settled) => setTimeout(settled, 0));

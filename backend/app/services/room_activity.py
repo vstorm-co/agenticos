@@ -143,7 +143,7 @@ class RoomActivityService:
         posted, _ = await self.rooms.post_message(
             ctx, room_id, RoomMessagePost(content=f"{data.question}\n\n{listed}")
         )
-        await self.attach_poll(posted.id, data)
+        await self.attach_poll(posted.id, data, asked_by=ctx.subject_id)
         spawn_after_commit(
             self.db,
             chat_room.message(str(room_id), posted.model_dump(mode="json"), socket=""),
@@ -151,8 +151,13 @@ class RoomActivityService:
         )
         return await self._changed(ctx, room_id)
 
-    async def attach_poll(self, message_id: UUID, data: RoomPollCreate) -> None:
-        """Hang a poll on a message already in a room: a member's, or an agent's answer."""
+    async def attach_poll(
+        self, message_id: UUID, data: RoomPollCreate, *, asked_by: UUID | None
+    ) -> None:
+        """Hang a poll on a message already in a room: a member's, or an agent's answer.
+
+        `asked_by` may close it: its author, or whoever had the agent ask it.
+        """
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise NotFoundError(message="Message not found in this room")
@@ -162,6 +167,7 @@ class RoomActivityService:
             question=data.question,
             options=list(data.options),
             multiple=data.multiple,
+            asked_by=asked_by,
         )
         self.announce(message.conversation_id)
 
@@ -196,8 +202,8 @@ class RoomActivityService:
             AuthorizationError: They did not ask it and do not own the room.
         """
         await self.rooms.entered(ctx, room_id, writing=True)
-        poll, message = await self._poll(ctx, room_id, message_id)
-        if not _may_close(ctx, message, owns=await self._owns(ctx, room_id)):
+        poll, _ = await self._poll(ctx, room_id, message_id)
+        if not _may_close(ctx, poll, owns=await self._owns(ctx, room_id)):
             raise AuthorizationError(message="Only who asked it or the room's owners can close it")
         if poll.closed_at is None:
             await room_activity_repo.close_poll(self.db, poll)
@@ -328,9 +334,9 @@ class RoomActivityService:
                 multiple=poll.multiple,
                 closed=poll.closed_at is not None,
                 my_choices=sorted(mine.get(poll.message_id, [])),
-                can_close=_may_close(ctx, message, owns=owns),
+                can_close=_may_close(ctx, poll, owns=owns),
             )
-            for poll, message in rows
+            for poll, _ in rows
         ]
 
     async def _tasks(self, ctx: AuthContext, room_id: UUID) -> list[RoomTaskRead]:
@@ -404,8 +410,8 @@ def _mark_read(mark: RoomMark, message: Message, people: dict[UUID, User]) -> Ro
     )
 
 
-def _may_close(ctx: AuthContext, message: Message, *, owns: bool) -> bool:
-    return owns or (message.role == "user" and message.author_user_id == ctx.subject_id)
+def _may_close(ctx: AuthContext, poll: RoomPoll, *, owns: bool) -> bool:
+    return owns or poll.asked_by == ctx.subject_id
 
 
 def _opening(content: str, length: int, *, around: str = "") -> str:

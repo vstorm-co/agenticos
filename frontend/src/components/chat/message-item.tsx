@@ -694,6 +694,7 @@ export const MessageItem = memo(function MessageItem({
               roomId={room.roomId}
               messageId={message.persistedId ?? message.id}
               content={message.content}
+              readOnly={room.keep === undefined}
             />
           )}
 

@@ -99,7 +99,7 @@ import {
   type RawMessage,
   type WireReply,
 } from "@/lib/conversation-to-chat";
-import { removeFromRoom } from "@/lib/room-removal";
+import { forgetRoomQuotes, removeFromRoom } from "@/lib/room-removal";
 import { withReader } from "@/hooks/use-room-activity";
 import type { RoomActivity, RoomReader } from "@/types/room-activity";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
@@ -1198,6 +1198,7 @@ export function useChat(options: UseChatOptions = {}) {
           const data = wsEvent.data as { conversation_id: string; message_ids: string[] };
           if (conversationApi.getState().currentConversationId === data.conversation_id)
             removeFromRoom(chatApi.getState(), conversationApi.getState(), data.message_ids);
+          forgetRoomQuotes(queryClient, data.conversation_id);
           break;
         }
         case "room_activity": {
@@ -4774,6 +4775,8 @@ export function useChat(options: UseChatOptions = {}) {
     retryingRef.current = false;
     sessionReadyRef.current = true;
     setSessionReady(true);
+    // The old socket closes without a word, and with it the room's answer to these.
+    for (const post of roomPendingRef.current.values()) post.stranded = true;
     reopen();
     setLeftRunning((threads) => new Set(threads).add(previous));
   }, [
@@ -4819,6 +4822,7 @@ export function useChat(options: UseChatOptions = {}) {
   // return still does - for the conversation the drop happened in, which is not
   // necessarily the one on screen by then.
   const wasConnected = useRef(isConnected);
+  const missedRoomRef = useRef<string | null>(null);
   useEffect(() => {
     const dropped = wasConnected.current && !isConnected;
     const returned = !wasConnected.current && isConnected;
@@ -4865,14 +4869,18 @@ export function useChat(options: UseChatOptions = {}) {
       finishedWhenInterrupted.current = saved.length;
       savedBeforeDropRef.current = new Set(saved.map((message) => message.id));
     }
+    if (dropped && inRoom) missedRoomRef.current = activeConversationId;
     const thread = interruptedRef.current;
-    if (!returned || thread === null) return;
+    if (!returned) return;
+    // What people wrote in a room meanwhile arrived on no socket.
+    const missed = missedRoomRef.current !== null && missedRoomRef.current === activeConversationId;
+    missedRoomRef.current = null;
     interruptedRef.current = null;
-    if (thread.id !== activeConversationId) return;
-    onTurnInterrupted?.();
+    if (missed || (thread !== null && thread.id === activeConversationId)) onTurnInterrupted?.();
   }, [
     isConnected,
     isProcessing,
+    inRoom,
     activeConversationId,
     endTurnLocally,
     onTurnInterrupted,
