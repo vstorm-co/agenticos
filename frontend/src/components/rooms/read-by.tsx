@@ -43,13 +43,14 @@ export function ReadFaces({ readers, onOpen }: { readers: RoomReader[]; onOpen: 
   const t = useTranslations("rooms.readers");
   const names = readers.map((reader) => reader.name).join(", ");
   return (
-    <div className="-mt-1 flex justify-end pb-1">
+    // Beside the message where there is room beside it, rather than on a line of its own.
+    <div className="pointer-events-none relative -mt-1 flex justify-end pb-1 @5xl/chat:-mt-6">
       <button
         type="button"
         onClick={onOpen}
         aria-label={t("by", { names })}
         title={t("by", { names })}
-        className="hover:bg-control focus-visible:ring-ring touch:min-h-8 flex items-center rounded-full p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+        className="hover:bg-control focus-visible:ring-ring touch:min-h-8 pointer-events-auto flex items-center rounded-full p-0.5 focus-visible:ring-2 focus-visible:outline-none"
       >
         <span className="flex -space-x-1">
           {readers.slice(0, FACES).map((reader) => (

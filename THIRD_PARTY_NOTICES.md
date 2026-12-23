@@ -466,7 +466,7 @@ names no author is in the evidence column below.
 | entities | 8.1.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | entities | 9.0.0 | BSD-2-Clause | https://github.com/fb55/entities | package.json license |
 | es-module-lexer | 2.3.1 | MIT | https://github.com/guybedford/es-module-lexer | package.json license |
-| es-toolkit | 1.50.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
+| es-toolkit | 1.54.0 | MIT | https://github.com/toss/es-toolkit | package.json license |
 | escape-string-regexp | 5.0.0 | MIT | https://github.com/sindresorhus/escape-string-regexp | package.json license |
 | estree-util-is-identifier-name | 3.0.0 | MIT | https://github.com/syntax-tree/estree-util-is-identifier-name | package.json license |
 | eventemitter3 | 5.0.4 | MIT | https://github.com/primus/eventemitter3 | package.json license |

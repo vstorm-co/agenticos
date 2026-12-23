@@ -32589,7 +32589,12 @@
       "counts": "{people, plural, =1 {1 人} other {# 人}}{agents, plural, =0 {} =1 {，1 個 agent} other {，# 個 agent}}",
       "addAgent": "新增 agent"
     },
+    "intro": {
+      "room": "這個房間從這裡開始。",
+      "direct": "你與 {name} 的對話從這裡開始。"
+    },
     "keeps": {
+      "openBoard": "開啟任務看板",
       "heading": "此聊天室保留的內容",
       "title": "{name} 中保留的內容",
       "count": {

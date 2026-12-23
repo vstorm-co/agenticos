@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
+import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { PersonFace } from "@/components/chat/person-face";
 import {
   Button,
   Dialog,
@@ -13,8 +15,14 @@ import {
   DialogTitle,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useAgents } from "@/hooks/use-agents";
 import { useRoomActivityActions } from "@/hooks/use-room-activity";
 import { useRoomMembers } from "@/hooks/use-rooms";
@@ -85,28 +93,48 @@ export function MakeTaskDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="room-task-who">{t("who")}</Label>
-            <NativeSelect
-              id="room-task-who"
-              value={who}
-              onChange={(event) => setWho(event.target.value)}
-            >
-              <optgroup label={t("people")}>
-                {members.map(({ person }) => (
-                  <option key={person.user_id} value={`person:${person.user_id}`}>
-                    {person.name}
-                  </option>
-                ))}
-              </optgroup>
-              {runnable.length > 0 && (
-                <optgroup label={t("agents")}>
-                  {runnable.map((agent) => (
-                    <option key={agent.id} value={`agent:${agent.id}`}>
-                      {agent.name}
-                    </option>
+            <Select value={who} onValueChange={setWho}>
+              <SelectTrigger id="room-task-who">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectLabel>{t("people")}</SelectLabel>
+                  {members.map(({ person }) => (
+                    <SelectItem
+                      key={person.user_id}
+                      value={`person:${person.user_id}`}
+                      textValue={person.name}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <PersonFace person={person} className="size-6 shrink-0 text-[9px]" />
+                        <span className="truncate">{person.name}</span>
+                      </span>
+                    </SelectItem>
                   ))}
-                </optgroup>
-              )}
-            </NativeSelect>
+                </SelectGroup>
+                {runnable.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>{t("agents")}</SelectLabel>
+                    {runnable.map((agent) => (
+                      <SelectItem key={agent.id} value={`agent:${agent.id}`} textValue={agent.name}>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <AgentAvatar
+                            agentId={agent.id}
+                            slug={agent.slug}
+                            hasAvatar={agent.has_avatar}
+                            colorSlot={agent.avatar_color}
+                            size="sm"
+                            className="size-6 shrink-0 border-0"
+                          />
+                          <span className="truncate">{agent.name}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+              </SelectContent>
+            </Select>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

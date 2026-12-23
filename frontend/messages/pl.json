@@ -32772,7 +32772,12 @@
       "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}",
       "addAgent": "Dodaj agenta"
     },
+    "intro": {
+      "room": "Tu zaczyna się ten pokój.",
+      "direct": "Tu zaczyna się Twoja rozmowa z: {name}."
+    },
     "keeps": {
+      "openBoard": "Otwórz tablicę zadań",
       "heading": "Zachowane w tym pokoju",
       "title": "Zachowane w „{name}”",
       "count": {

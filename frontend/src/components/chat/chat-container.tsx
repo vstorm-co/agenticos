@@ -96,6 +96,7 @@ import { TurnList, useChatTurns } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
 import { RoomCatchUp } from "@/components/rooms/room-catch-up";
 import { RoomHeader } from "@/components/rooms/room-header";
+import { RoomIntro } from "@/components/rooms/room-intro";
 import { RoomKeeps } from "@/components/rooms/room-keeps";
 import { useRoomMessageActions } from "@/components/rooms/use-room-message-actions";
 import { RoomWorkBar } from "@/components/rooms/room-work-bar";
@@ -2043,6 +2044,7 @@ function ChatUIContent({
   const contentRail = cn(
     "mx-auto w-full",
     compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
+    (inRoom || openingRoom) && "chat-room-rail",
   );
   const tint: (React.CSSProperties & { "--chat-agent": string }) | undefined =
     !inRoom && callAgent && mainChat && phoneLayout
@@ -2154,6 +2156,8 @@ function ChatUIContent({
                 contentRail,
                 compact ? "py-3 text-sm" : "py-4 sm:py-6",
                 inRoom && !messages.length && !isLoadingConversation && "h-full",
+                // A short room stands on the composer, where the next words will be.
+                inRoom && messages.length > 0 && "flex min-h-full flex-col justify-end",
               )}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
@@ -2216,6 +2220,7 @@ function ChatUIContent({
                       {t("loadEarlierMessages")}
                     </button>
                   )}
+                  {room && !compact && !hasEarlierMessages && <RoomIntro room={room} />}
                   {earlierThreads.map(([id, replies]) => (
                     <button
                       key={id}

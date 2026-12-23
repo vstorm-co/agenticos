@@ -26,14 +26,18 @@ const STRETCH_GAP_MS = 60 * 60 * 1000;
  *
  * The time is no longer under every message, so it is said where it matters,
  * as a messenger does: above the first message, at every change of day, and
- * after an hour in which nobody wrote.
+ * after an hour in which nobody wrote. A room has the time beside every name,
+ * so it passes no pause and is told of the days alone.
  */
-export function startsAStretch(timestamps: Date[], index: number, preceding?: Date): boolean {
+export function startsAStretch(
+  timestamps: Date[],
+  index: number,
+  preceding?: Date,
+  pause = STRETCH_GAP_MS,
+): boolean {
   const at = timestamps[index];
   if (at === undefined) return false;
   const previous = timestamps[index - 1] ?? preceding;
   if (previous === undefined) return true;
-  return (
-    startOfDay(at) !== startOfDay(previous) || at.getTime() - previous.getTime() >= STRETCH_GAP_MS
-  );
+  return startOfDay(at) !== startOfDay(previous) || at.getTime() - previous.getTime() >= pause;
 }

@@ -25,7 +25,8 @@ Two things are versioned separately from this file and worth knowing about:
   make it a task for a person or an agent, and find all of it under the
   room's name. Ask the room to vote, send a message later, and search the
   room's messages and files. After a longer absence a room opens with what
-  you missed.
+  you missed. The room's task board opens from its header, before the first
+  task too.
 - Talk in a room with one press, up to eight people. Everybody in the room
   sees that a call goes on, who talks and for how long, and the room keeps
   who took part. The call follows you across the console, and its notes stay
@@ -133,6 +134,8 @@ Two things are versioned separately from this file and worth knowing about:
   the audit.
 - Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
   (GHSA-wp8c-jm64-5g84).
+- Update `es-toolkit` to 1.54.0, which fixes code injection through template
+  options (GHSA-mc5p-3gj7-h877). The console's charts depend on it.
 - The retention sweep now removes the media the `media` capability offloaded
   from an expired conversation's history, as deleting the conversation by
   hand does. Files earlier sweeps left behind stay in storage; the

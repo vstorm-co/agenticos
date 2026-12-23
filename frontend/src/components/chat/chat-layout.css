@@ -22,6 +22,19 @@
     --chat-content-padding: 1rem;
   }
 }
+/* A room is read down its left edge at the width there is, as a messenger is. */
+.chat-layout .chat-content-rail.chat-room-rail {
+  --chat-content-width: 100%;
+}
+@media (width >= 40rem) {
+  .chat-layout .chat-content-rail.chat-room-rail {
+    --chat-content-padding: 1.25rem;
+  }
+}
+.chat-layout [data-room-row] .chat-answer-copy {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
 .chat-layout .composer-box {
   border-radius: 20px;
   box-shadow: 0 5px 18px #00000008;

@@ -32889,7 +32889,12 @@
       "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Agent toevoegen"
     },
+    "intro": {
+      "room": "Hier begint deze ruimte.",
+      "direct": "Hier begint je gesprek met {name}."
+    },
     "keeps": {
+      "openBoard": "Takenbord openen",
       "heading": "Bewaard in deze ruimte",
       "title": "Bewaard in {name}",
       "count": {
