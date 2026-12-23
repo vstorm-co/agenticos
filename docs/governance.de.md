@@ -2226,8 +2226,8 @@ meisten Fragen brauchen das, aber es erweitert auch, was eine Prompt-Injection i
 der Unterhaltung erreichen kann. Der Provider des Prüfers erhält jeden Aufruf, den
 er prüft.
 
-Einen Prüfer gibt es erst, wenn Sie ihn auf der Karte **Tool-Aufruf-Prüfer
-(Tool-call judge)** im Builder neben den Limits hinzufügen oder im Spec eintragen.
+Einen Prüfer gibt es erst, wenn Sie ihn auf der Karte **Tool-Aufruf-Prüfer**
+(Tool-call judge) im Builder neben den Limits hinzufügen oder im Spec eintragen.
 Die Karte sehen nur Personen, die den Agenten bearbeiten dürfen. Die
 Veröffentlichung lehnt einen Prüfer ohne Modell oder ohne Frage ab. Persönliche
 Modellschlüssel und System-Agenten unterstützen ihn noch nicht.
