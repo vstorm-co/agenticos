@@ -9516,6 +9516,7 @@
     "addReviewer": "İnceleyici ekle",
     "removeReviewer": "{name} inceleyicisini kaldır",
     "toolCallJudgeTitle": "Araç çağrısı hakemi",
+    "toolCallJudgeModelPlaceholder": "Bir model seçin",
     "toolCallJudgeDescription": "Bir çağrı çalışmadan ya da bir kişiyi beklemeden önce, ikinci bir model onunla ilgili evet/hayır sorunuzu yanıtlar. Evet çağrıyı reddeder ve ajana reddedildiği bildirilir. Hayır, emin değilim, bir hata ya da yetersiz bütçe çağrıyı, hakem yokmuş gibi ajanın onay ayarlarına bırakır. Bu ajanın satır içi uzmanlarının çağrılarını da değerlendirir; yayımlanmış bir temsilci kendi hakemine tabidir. İstekleri bütçeden düşer ve modelinin sağlayıcısı değerlendirdiği her çağrının argümanlarını alır.",
     "toolCallJudgeOff": "Kapalı. Her çağrı onay ayarlarının dediği gibi çalışır ya da bir kişiyi bekler.",
     "toolCallJudgeOnlyRefuses": "Yalnızca çağrıları reddeder, hiçbirini onaylamaz. Reddetmediği bir çağrı eskisi gibi çalışır ya da bir kişiyi bekler.",

@@ -1180,6 +1180,7 @@
     "addReviewer": "Een reviewer toevoegen",
     "removeReviewer": "Reviewer {name} verwijderen",
     "toolCallJudgeTitle": "Toolaanroeprechter",
+    "toolCallJudgeModelPlaceholder": "Een model kiezen",
     "toolCallJudgeDescription": "Voordat een aanroep wordt uitgevoerd of op een persoon wacht, beantwoordt een tweede model je ja/nee-vraag erover. Een ja weigert de aanroep, en de agent hoort dat hij is geweigerd. Nee, onzeker, een fout of te weinig budget laten de aanroep over aan de goedkeuringsinstellingen van de agent, alsof er geen rechter is. Hij beoordeelt ook de aanroepen van de inline-specialisten van deze agent; een gepubliceerde gedelegeerde volgt zijn eigen. Zijn verzoeken tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep.",
     "toolCallJudgeOff": "Uit. Elke aanroep wordt uitgevoerd of wacht op een persoon zoals de goedkeuringsinstellingen zeggen.",
     "toolCallJudgeOnlyRefuses": "Hij weigert alleen aanroepen en keurt er nooit een goed. Een aanroep die hij niet weigert, wordt uitgevoerd of wacht zoals voorheen op een persoon.",

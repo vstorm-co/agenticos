@@ -12481,6 +12481,7 @@
     "addReviewer": "Dodaj recenzenta",
     "removeReviewer": "Usuń recenzenta {name}",
     "toolCallJudgeTitle": "Sędzia wywołań narzędzi",
+    "toolCallJudgeModelPlaceholder": "Wybierz model",
     "toolCallJudgeDescription": "Zanim wywołanie się wykona albo zaczeka na człowieka, drugi model odpowiada na Twoje pytanie tak/nie o to wywołanie. Odpowiedź tak odrzuca wywołanie, a agent dowiaduje się, że zostało odrzucone. Nie, niepewna odpowiedź, błąd albo zbyt mały budżet zostawiają wywołanie ustawieniom zatwierdzania agenta, tak jakby sędziego nie było. Ocenia też wywołania specjalistów inline tego agenta; opublikowany delegat podlega własnemu sędziemu. Jego zapytania liczą się do budżetu, a dostawca jego modelu otrzymuje argumenty każdego ocenianego wywołania.",
     "toolCallJudgeOff": "Wyłączony. Każde wywołanie wykonuje się albo czeka na człowieka zgodnie z ustawieniami zatwierdzania.",
     "toolCallJudgeOnlyRefuses": "Sędzia tylko odrzuca wywołania, nigdy ich nie zatwierdza. Wywołanie, którego nie odrzuci, wykonuje się albo czeka na człowieka jak dotąd.",

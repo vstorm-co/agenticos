@@ -1183,6 +1183,7 @@
     "addReviewer": "Ajouter un relecteur",
     "removeReviewer": "Retirer le relecteur {name}",
     "toolCallJudgeTitle": "Juge d'appels d'outils",
+    "toolCallJudgeModelPlaceholder": "Choisir un modèle",
     "toolCallJudgeDescription": "Avant qu'un appel s'exécute ou attende une personne, un second modèle répond à votre question oui/non à son sujet. Un oui refuse l'appel, et l'agent apprend qu'il a été refusé. Non, incertain, un échec ou un budget insuffisant laissent l'appel aux réglages d'approbation de l'agent, comme s'il n'y avait pas de juge. Il juge aussi les appels des spécialistes inline de cet agent ; un délégué publié relève de son propre juge. Ses requêtes comptent dans le budget, et le fournisseur de son modèle reçoit les arguments de chaque appel jugé.",
     "toolCallJudgeOff": "Désactivé. Chaque appel s'exécute ou attend une personne selon les réglages d'approbation.",
     "toolCallJudgeOnlyRefuses": "Il ne fait que refuser des appels, il n'en approuve jamais. Un appel qu'il ne refuse pas s'exécute ou attend une personne comme avant.",

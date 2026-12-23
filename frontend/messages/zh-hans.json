@@ -999,6 +999,7 @@
     "addReviewer": "添加审阅者",
     "removeReviewer": "移除审阅者 {name}",
     "toolCallJudgeTitle": "工具调用评审",
+    "toolCallJudgeModelPlaceholder": "选择模型",
     "toolCallJudgeDescription": "在调用运行或等待人员处理之前，第二个模型会回答你关于该调用的是/否问题。回答“是”会拒绝该调用，并告知 agent 它已被拒绝。“否”、不确定、失败或 budget 不足时，调用交由 agent 的审批设置处理，就像没有评审一样。它也评审此 agent 内联专家的调用；已发布的委托 agent 遵循其自身的评审。它的请求计入 budget，其模型的 provider 会收到每个被评审调用的参数。",
     "toolCallJudgeOff": "已关闭。每个调用按审批设置运行或等待人员处理。",
     "toolCallJudgeOnlyRefuses": "它只拒绝调用，从不批准。未被拒绝的调用照常运行或等待人员处理。",

@@ -1180,6 +1180,7 @@
     "addReviewer": "Adicionar um revisor",
     "removeReviewer": "Remover o revisor {name}",
     "toolCallJudgeTitle": "Juiz de chamadas de ferramentas",
+    "toolCallJudgeModelPlaceholder": "Escolha um modelo",
     "toolCallJudgeDescription": "Antes de uma chamada ser executada ou esperar por uma pessoa, um segundo modelo responde à sua pergunta de sim/não sobre ela. Um sim recusa a chamada, e o agente fica sabendo que ela foi recusada. Não, incerto, uma falha ou orçamento insuficiente deixam a chamada para as configurações de aprovação do agente, como se não houvesse juiz. Ele também julga as chamadas dos especialistas inline deste agente; um delegado publicado segue o seu próprio. As solicitações dele contam no orçamento, e o provedor do modelo dele recebe os argumentos de cada chamada julgada.",
     "toolCallJudgeOff": "Desativado. Cada chamada é executada ou espera por uma pessoa conforme as configurações de aprovação.",
     "toolCallJudgeOnlyRefuses": "Ele só recusa chamadas, nunca aprova uma. Uma chamada que ele não recusa é executada ou espera por uma pessoa como antes.",

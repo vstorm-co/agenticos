@@ -1182,6 +1182,7 @@
     "addReviewer": "Reviewer hinzufügen",
     "removeReviewer": "Reviewer {name} entfernen",
     "toolCallJudgeTitle": "Tool-Aufruf-Prüfer",
+    "toolCallJudgeModelPlaceholder": "Modell auswählen",
     "toolCallJudgeDescription": "Bevor ein Aufruf läuft oder auf eine Person wartet, beantwortet ein zweites Modell deine Ja/Nein-Frage dazu. Ein Ja lehnt den Aufruf ab, und der Agent erfährt, dass er abgelehnt wurde. Nein, unsicher, ein Fehler oder zu wenig Budget überlassen den Aufruf den Freigabe-Einstellungen des Agenten, als gäbe es keinen Prüfer. Er prüft auch die Aufrufe der Inline-Spezialisten dieses Agenten; ein veröffentlichter Delegat folgt seinem eigenen. Seine Anfragen zählen zum Budget, und der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs.",
     "toolCallJudgeOff": "Aus. Jeder Aufruf läuft oder wartet auf eine Person, wie es die Freigabe-Einstellungen vorsehen.",
     "toolCallJudgeOnlyRefuses": "Er lehnt Aufrufe nur ab und gibt nie einen frei. Ein Aufruf, den er nicht ablehnt, läuft oder wartet wie bisher auf eine Person.",

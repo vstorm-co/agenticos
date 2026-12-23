@@ -1141,6 +1141,7 @@
     "addReviewer": "Thêm người xem xét",
     "removeReviewer": "Gỡ người xem xét {name}",
     "toolCallJudgeTitle": "Trình đánh giá lệnh gọi công cụ",
+    "toolCallJudgeModelPlaceholder": "Chọn mô hình",
     "toolCallJudgeDescription": "Trước khi một lệnh gọi chạy hoặc chờ một người, mô hình thứ hai trả lời câu hỏi có/không của bạn về lệnh gọi đó. Có sẽ từ chối lệnh gọi, và tác tử được báo rằng lệnh gọi đã bị từ chối. Không, không chắc, lỗi hoặc thiếu ngân sách sẽ để lệnh gọi cho cài đặt phê duyệt của tác tử, như thể không có trình đánh giá. Nó cũng đánh giá lệnh gọi của các chuyên gia nội tuyến của tác tử này; một tác tử ủy quyền đã xuất bản tuân theo trình đánh giá riêng của nó. Các yêu cầu của nó được tính vào ngân sách, và nhà cung cấp mô hình của nó nhận đối số của mỗi lệnh gọi được đánh giá.",
     "toolCallJudgeOff": "Tắt. Mỗi lệnh gọi chạy hoặc chờ một người theo cài đặt phê duyệt.",
     "toolCallJudgeOnlyRefuses": "Nó chỉ từ chối lệnh gọi, không bao giờ phê duyệt. Lệnh gọi không bị từ chối vẫn chạy hoặc chờ một người như trước.",

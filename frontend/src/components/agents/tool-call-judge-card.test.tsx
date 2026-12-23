@@ -18,8 +18,14 @@ beforeEach(() => {
   listed.profiles = [{ id: "haiku", label: "Claude Haiku" }];
 });
 vi.mock("@/components/agents/model-profile-picker", () => ({
-  ModelProfilePicker: ({ onChange }: { onChange: (id: string | null) => void }) => (
-    <button type="button" onClick={() => onChange("sonnet")}>
+  ModelProfilePicker: ({
+    onChange,
+    emptyLabel,
+  }: {
+    onChange: (id: string | null) => void;
+    emptyLabel?: string;
+  }) => (
+    <button type="button" data-empty-label={emptyLabel} onClick={() => onChange("sonnet")}>
       pick-model
     </button>
   ),
@@ -89,6 +95,14 @@ describe("ToolCallJudgeCard", () => {
     const { onChange } = show(undefined);
     await userEvent.click(screen.getByRole("button", { name: "Add a tool-call judge" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ model_profile_id: null }));
+  });
+
+  it("asks for a model rather than offering a default the judge cannot run on", () => {
+    show(INJECTION);
+    expect(screen.getByRole("button", { name: "pick-model" })).toHaveAttribute(
+      "data-empty-label",
+      "Choose a model",
+    );
   });
 
   it("says a configured judge only ever refuses a call", () => {

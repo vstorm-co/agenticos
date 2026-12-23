@@ -106,6 +106,7 @@ function JudgeFields({
           profiles={profiles}
           profilesStatus={profilesStatus}
           value={value.model_profile_id}
+          emptyLabel={t("toolCallJudgeModelPlaceholder")}
           onChange={(id) => update({ model_profile_id: id })}
         />
       </div>
