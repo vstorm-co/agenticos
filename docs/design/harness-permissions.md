@@ -159,7 +159,7 @@ We cannot add the Harness capability as it is:
 So wrap: store the rules per organization, resolve them when the run's agent is built, and evaluate them in `ApprovalGate` before the spec's policy:
 
 - `deny` returns a refusal;
-- `ask` parks the call as always-asking, so the reviewer, standing consent and full-chat consent cannot release it.
+- `ask` parks the call with a managed marker of its own. Always-asking is not enough: it keeps the call from the reviewer (`agent_runner.py:1532`) and from standing consent (`:1752`), but full-chat consent answers always-asking calls by design (`_policy.py:87-91`). `ApprovalChannel.__call__` checks `full_chat_consent` first and records it as the approval (`:1740-1751`; #4296). The channel has to check the managed marker before `full_chat_consent`, so only a person's own decision on that call releases it.
 
 Use Harness's semantics, deny over ask over allow, with argument globs matched case-insensitively for ask and deny ([docs "Rules"](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/docs/harness/permissions.md#rules)), and keep `PermissionRuleSpec`'s shape ([`_rules.py` L114-122](https://github.com/pydantic/pydantic-ai/blob/v2.84.0/src/pydantic_ai_harness/pydantic_ai_harness/permissions/_rules.py#L114-L122)) so a rule reads the same in both. Follow-up A (#4330).
 
