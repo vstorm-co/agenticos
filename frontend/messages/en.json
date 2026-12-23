@@ -9627,6 +9627,7 @@
       "dearestAgent": "Spending the most",
       "decidedByStandingConsent": "waived in advance for the conversation",
       "decidedByPlan": "approved with the plan",
+      "decidedByJudge": "refused by the tool-call judge {name}",
       "decisionApproved": "Approved",
       "decisionExpired": "Expired",
       "decisionPending": "Pending",

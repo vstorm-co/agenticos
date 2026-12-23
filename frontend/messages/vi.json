@@ -9586,6 +9586,7 @@
       "dearestAgent": "Chi tiêu nhiều nhất",
       "decidedByStandingConsent": "đã miễn trước cho hội thoại",
       "decidedByPlan": "đã duyệt cùng kế hoạch",
+      "decidedByJudge": "bị trình đánh giá lệnh gọi công cụ {name} từ chối",
       "decisionApproved": "Đã phê duyệt",
       "decisionExpired": "Hết hạn",
       "decisionPending": "Đang chờ",

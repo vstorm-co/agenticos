@@ -9212,6 +9212,7 @@
       "dearestAgent": "支出最多",
       "decidedByStandingConsent": "已为此对话预先豁免",
       "decidedByPlan": "随计划一并批准",
+      "decidedByJudge": "已被工具调用评审 {name} 拒绝",
       "decisionApproved": "已批准",
       "decisionExpired": "已过期",
       "decisionPending": "待处理",
