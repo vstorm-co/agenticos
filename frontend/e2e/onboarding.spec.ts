@@ -61,6 +61,8 @@ test.describe("Onboarding", () => {
     await page.getByRole("button", { name: HELP }).click();
     await expect(page.locator(TITLE)).toHaveText("Choose your organization");
     await page.locator(NEXT).click();
+    await expect(page.locator(TITLE)).toHaveText("Your status");
+    await page.locator(NEXT).click();
     await expect(page.locator(TITLE)).toHaveText("Pick the period");
     await page.locator(CLOSE).click();
     await expect(page.locator(POPOVER)).toBeHidden();
@@ -133,7 +135,10 @@ test.describe("Onboarding", () => {
 
     // And inside the light's padding, beside the control it frames. driver's
     // overlay has a hole there, so only the tour's own shield stands between the
-    // click and whatever sits next to the control.
+    // click and whatever sits next to the control. The status step lights the
+    // account button in the sidebar; the period's control is the one framed here.
+    await page.locator(NEXT).click();
+    await expect(page.locator(TITLE)).toHaveText("Your status");
     await page.locator(NEXT).click();
     await expect(page.locator(TITLE)).toHaveText("Pick the period");
     const lit = page.locator('.driver-active-element[data-tour="dashboard-filters"]');

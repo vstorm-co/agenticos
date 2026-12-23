@@ -957,6 +957,8 @@ NOT_SINKS = {
     "app/schemas/agent.py": "the run result models",
     "app/schemas/voice.py": "the voice frame models",
     "app/services/agent_runner.py": "the run transcript goes through the conversation service",
+    "app/services/agent_trigger.py": "a routine's answer posted in a room, a new message with no tool call",
+    "app/services/room.py": "a person's own room message, which carries no tool call",
     "app/services/tool_visibility.py": "the rule itself",
     "app/services/transcript.py": "writes the stored rows, which keep every result",
     "app/services/voice/session.py": "filters a pump that already applied the rule",

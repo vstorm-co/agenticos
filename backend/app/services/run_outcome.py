@@ -17,6 +17,7 @@ from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.run_outcome import RunOutcomeReport
 from app.repositories import agent_run_repo, run_outcome_repo
 from app.schemas.run_outcome import RunOutcomeCreate
+from app.services.room import room_input_hidden
 
 MAX_OUTCOMES_PER_RUN = 20
 """How many labels one run may hold; reporting one it already has replaces it."""
@@ -51,11 +52,13 @@ class RunOutcomeService:
         labels cannot both take the last place.
 
         Raises:
-            NotFoundError: The run is not in the caller's organization.
+            NotFoundError: The run is outside the organization or a required room is hidden.
             BadRequestError: The run has not ended, or the label is new and the run
                 already holds `MAX_OUTCOMES_PER_RUN`.
         """
         run = await self._run(ctx, run_id, lock=True)
+        if await room_input_hidden(self.db, ctx, run):
+            raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
         # A run parked on an approval or a question has `ended_at` set too, yet it
         # resumes on the same row: only a terminal status has an outcome (#3959 review).
         if run.ended_at is None or run.status in _UNFINISHED:
@@ -85,12 +88,15 @@ class RunOutcomeService:
         )
 
     async def list_for_run(self, ctx: AuthContext, run_id: UUID) -> list[RunOutcomeReport]:
-        """The run's outcomes, the latest observed first.
+        """The latest outcomes first, or none if the caller cannot read the source rooms.
 
         Raises:
             NotFoundError: The run is not in the caller's organization.
         """
         run = await self._run(ctx, run_id)
+        # Run detail can still show timing and spend to other reviewers.
+        if await room_input_hidden(self.db, ctx, run):
+            return []
         return list(
             await run_outcome_repo.for_run(self.db, run.id, organization_id=ctx.organization_id)
         )

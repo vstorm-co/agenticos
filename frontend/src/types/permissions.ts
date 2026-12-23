@@ -134,6 +134,7 @@ export const Perm = {
   tablesView: "tables:view",
   tablesEdit: "tables:edit",
   tablesCreate: "tables:create",
+  roomsCreate: "rooms:create",
   apiKeysCreate: "api_keys:create",
   apiKeysView: "api_keys:view",
   apiKeysRevoke: "api_keys:revoke",

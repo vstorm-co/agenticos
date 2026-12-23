@@ -63,6 +63,8 @@ interface FileCardProps {
    * by the filename invented for it, which nobody chose and nobody recognises.
    */
   typeLabel?: string;
+  /** Said after the type and size: who sent it, and when. */
+  note?: string;
   /**
    * A chip instead of a tile, for a file being *confirmed* rather than read.
    *
@@ -107,6 +109,7 @@ export function FileCard({
   preview,
   imageUrl,
   typeLabel,
+  note,
   compact = false,
   status,
   onOpen,
@@ -117,7 +120,7 @@ export function FileCard({
   const t = useTranslations("files");
   const isImage = resolveFileKind(name, mimeType) === "image";
   const label = typeLabel ?? suffixOf(name).toUpperCase() ?? "";
-  const meta = [label, size == null ? null : formatBytes(size)].filter(Boolean).join(" · ");
+  const meta = [label, size == null ? null : formatBytes(size), note].filter(Boolean).join(" · ");
 
   const body = (
     <>

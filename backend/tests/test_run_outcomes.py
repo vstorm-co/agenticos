@@ -34,7 +34,16 @@ def _ctx(role: OrgRoleName = OrgRoleName.OPERATOR, **fields: object) -> AuthCont
 
 
 def _run(*, ended_at: datetime | None = ENDED, status: str = "completed") -> SimpleNamespace:
-    return SimpleNamespace(id=uuid4(), agent_id=uuid4(), ended_at=ended_at, status=status)
+    return SimpleNamespace(
+        id=uuid4(),
+        agent_id=uuid4(),
+        ended_at=ended_at,
+        status=status,
+        conversation_id=None,
+        was_in_room=False,
+        surface="web",
+        source_room_ids=None,
+    )
 
 
 class TestTheLabel:

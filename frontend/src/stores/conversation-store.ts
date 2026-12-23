@@ -2,6 +2,7 @@
 
 import { create, createStore, type StateCreator } from "zustand";
 
+import { withoutRemoved } from "@/lib/room-removal";
 import { scopedStore } from "./chat-scope-context";
 import type { ConversationCost, ConversationMessage } from "@/types";
 
@@ -52,6 +53,9 @@ export interface ConversationState {
    * arithmetic double-counts exactly the turn somebody had to approve.
    */
   setCurrentCost: (cost: ConversationCost | null) => void;
+  /** Messages taken back in a room, kept out of any page still on its way. */
+  removedIds: ReadonlySet<string>;
+  removeMessages: (ids: string[]) => void;
   setPendingProjectId: (projectId: string | null) => void;
   addMessage: (message: ConversationMessage) => void;
   setLoading: (loading: boolean) => void;
@@ -66,6 +70,7 @@ const initialState = {
   currentMessages: [],
   hasEarlierMessages: false,
   currentCost: null,
+  removedIds: new Set<string>(),
   pendingProjectId: null,
   isLoading: false,
   error: null,
@@ -87,7 +92,16 @@ const conversationState: StateCreator<ConversationState> = (set) => ({
   // between conversations would leave one thread's figure under another's
   // transcript for as long as the second fetch took.
   setCurrentMessages: (messages, cost = null, hasEarlier = false) =>
-    set({ currentMessages: messages, currentCost: cost, hasEarlierMessages: hasEarlier }),
+    set((state) => ({
+      currentMessages: withoutRemoved(messages, state.removedIds),
+      currentCost: cost,
+      hasEarlierMessages: hasEarlier,
+    })),
+  removeMessages: (ids) =>
+    set((state) => {
+      const removedIds = new Set([...state.removedIds, ...ids]);
+      return { removedIds, currentMessages: withoutRemoved(state.currentMessages, removedIds) };
+    }),
 
   setCurrentCost: (cost) => set({ currentCost: cost }),
 

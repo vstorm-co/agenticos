@@ -4,8 +4,9 @@ A run that sends the model back - an output validator, a structured answer that
 breaks its schema, a tool's `ModelRetry` - echoes the previous response, its
 reasoning blocks included. Anthropic, behind OpenRouter, has refused such an echo
 as changed ("`thinking` or `redacted_thinking` blocks in the latest assistant
-message cannot be modified", or Azure's "The block is bound to a different
-conversation"), and every upstream OpenRouter tried refused it alike, so the run
+message cannot be modified", or "Invalid `signature` in `thinking` block", to
+which Azure adds "The block is bound to a different conversation"), and every
+upstream OpenRouter tried refused it alike, so the run
 failed instead of getting its second answer. What changed the blocks is not
 known: the echo Pydantic AI builds keeps their order, text and signature, and
 the same providers accept it.
@@ -13,6 +14,17 @@ the same providers accept it.
 Such a request is sent once more with the latest response's reasoning left out,
 which the providers accept. Only that one request: the run's history, and what
 the recording model writes down, keep the response as it arrived.
+
+The #3563 recordings use Pydantic AI 2.77 and Anthropic through OpenRouter.
+The provider accepted unchanged echoes. Its shorter refusal was a JSON 400
+before any stream event, with no usage. Replaying the same exchanges on
+2.81 still requires the adapter to recover. The earlier "cannot be modified"
+message did not recur in the recording.
+
+Retire this model when a fresh recording on the Pydantic AI then pinned shows
+unchanged echoes accepted, as `tests/test_openrouter_reasoning_recording.py`
+replays them, and production logs have not carried this model's resend warning
+for 30 days of OpenRouter traffic with reasoning.
 """
 
 import logging
@@ -29,7 +41,12 @@ from pydantic_ai.tools import RunContext
 
 logger = logging.getLogger(__name__)
 
-_REFUSALS = ("cannot be modified", "bound to a different conversation")
+# Keep the older Azure wording even when the provider omits the prefix.
+_REFUSALS = (
+    "cannot be modified",
+    "bound to a different conversation",
+    "Invalid `signature` in `thinking` block",
+)
 
 
 def refused_reasoning(error: ModelHTTPError) -> bool:
