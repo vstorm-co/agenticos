@@ -2071,6 +2071,54 @@ class TestValidateSpec:
         assert refused.value.details["problems"] == ["The selected model profile no longer exists"]
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_a_draft_approval_reviewer_saves_but_is_refused_at_publish(self):
+        """It may approve calls on a person's behalf, so publishing needs its model,
+        its question and the tools it may decide for."""
+        spec = _spec(model_profile_id=uuid.uuid4(), approval_reviewer={"name": "low-risk"})
+
+        with (
+            patch(
+                f"{REGISTRY_PATH}.credential_repo.get_profile",
+                new=AsyncMock(return_value=MagicMock()),
+            ),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
+
+        assert refused.value.details["problems"] == [
+            "Approval reviewer 'low-risk': pick the model it reviews with",
+            "Approval reviewer 'low-risk': ask the question a call must answer no to",
+            "Approval reviewer 'low-risk': list the tools whose calls it may approve",
+        ]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_an_approval_reviewer_on_a_profile_outside_the_organization_is_refused(self):
+        """Profiles are read in the caller's organization, so another one's id finds nothing."""
+        own, foreign = uuid.uuid4(), uuid.uuid4()
+        spec = _spec(
+            model_profile_id=own,
+            approval_reviewer={
+                "name": "low-risk",
+                "model_profile_id": str(foreign),
+                "question": "Could this send anything outside the company?",
+                "tools": ["send_email"],
+            },
+        )
+
+        async def profile(db, profile_id, **kwargs):
+            return MagicMock() if profile_id == own else None
+
+        with (
+            patch(f"{REGISTRY_PATH}.credential_repo.get_profile", new=profile),
+            pytest.raises(BadRequestError) as refused,
+        ):
+            await AgentRegistryService(_db()).validate_spec(_ctx(), spec)
+
+        assert refused.value.details["problems"] == ["The selected model profile no longer exists"]
+
+    @pytest.mark.anyio
     async def test_an_answer_format_the_validator_cannot_check_is_refused_on_its_field(self):
         spec = _spec(
             model_profile_id=uuid.uuid4(),

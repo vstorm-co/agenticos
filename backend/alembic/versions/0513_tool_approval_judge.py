@@ -10,9 +10,9 @@ plus `judge`, not from a fixed list, so this composes with any other revision th
 adds a value of its own, in either order. Downgrade refuses while a judge's row
 exists, rather than rewriting how a recorded decision was made.
 
-Revision ID: 0502_tool_approval_judge
-Revises: 0499_artifact_files
-Create Date: 2026-12-23
+Revision ID: 0513_tool_approval_judge
+Revises: 0512_chat_source_rooms
+Create Date: 2026-12-24
 """
 
 import re
@@ -21,8 +21,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0502_tool_approval_judge"
-down_revision: str = "0499_artifact_files"
+revision: str = "0513_tool_approval_judge"
+down_revision: str = "0512_chat_source_rooms"
 branch_labels: None = None
 depends_on: None = None
 

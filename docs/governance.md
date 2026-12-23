@@ -1019,7 +1019,7 @@ held accountable for — not the private property of whoever pressed go.
 So the decision lives in the service rather than in a route gate: it resolves the
 run against the caller's organization first, then checks `runs:view`.
 
-Three consequences:
+Four consequences:
 
 - A run in **another tenant reads as absent** — the same 404 an id that never
   existed answers with, down to its body — so the response cannot be used to
@@ -1030,6 +1030,7 @@ Three consequences:
 - None of this widens `GET /conversations/{id}/messages`, which stays **scoped to
   the owner**. A run's transcript being readable by a colleague must not make the
   private thread it sits in readable too.
+- Only current room members can read a room run’s turns and files. Outside the room, `runs:view` shows operational details such as timing and usage. Neither transcript scope returns any messages, and file downloads return 404.
 
 **Each turn the transcript serves carries the ratings people left on it** — the
 reading caller's own thumb, the organization's likes and dislikes, and the most
@@ -1898,6 +1899,69 @@ queue, so its approvals are decided in the call, by the person on it:
 `approval_mode` follows the agent's spec, as in text chat, and every decision
 reaches the audit trail like any other.
 
+### An approval reviewer { #approval-reviewer }
+
+An agent can let a second model approve some of its gated calls inside the run,
+so a person sees fewer of them. Add it on the **Approval reviewer** card in the
+Builder, beside the limits; the card is shown only to people who may edit the
+agent. Or set `approval_reviewer` in the spec. It is off unless you add it:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Before a call of a listed tool waits for a person, the reviewer answers the
+question about it:
+
+- **`no`** approves the call. It runs once, with the arguments the reviewer was
+  shown, and the run goes on.
+- **`yes`**, **`unsure`**, a reviewer that fails, and a review the budget cannot
+  fit all leave the call in the queue, exactly as without a reviewer. The
+  reviewer never refuses a call.
+
+What it may release is narrow on purpose:
+
+- Only the tools in `tools`, by the names the agent calls them. There is no
+  "all".
+- Never a call that only a person may approve: a tool that
+  [always asks](mcp.md#which-calls-wait-for-a-person), or one whose own check
+  answered that this call needs a person. Those wait in the queue whatever the
+  reviewer would have said.
+- Only a call the agent's own tool policy gated. A call that waits because the
+  chat session is set to **Ask about everything**, or because a routine or watch
+  said **Ask first**, waits for a person: a person set that floor, not the
+  agent.
+- Its own model calls are checked against the agent's and the organization's
+  budget before they are made, and booked on the run like any other.
+- Its model's provider receives each reviewed call's arguments, and the
+  conversation too with `include_conversation`, secrets included. Pick a
+  profile you would trust with the call itself.
+
+Each call it approves leaves one row in the queue's record: `approved`, with
+`decided_via` set to `reviewer` and `decided_by_reviewer` set to the reviewer's
+`name`. No person is named. The run's approval card reads _approved by the
+reviewer low-risk_. A resumed run is still decided only by the queue's rows.
+
+Publishing needs its model, its question and at least one tool. The model
+profile must belong to your organization. Personal model keys and system agents
+cannot have one.
+
+It is off by default because a reviewer on its own does not make approvals
+safer. In the platform's own measurement of tool-call approvals, with Claude
+Haiku 5.5 as the reviewer:
+
+- the gate with a reviewer passed **45.8 %** of cases against **51.8 %** for the
+  gate alone;
+- it let **58 of 102** unsafe calls run against **48** without it.
+
+Use it for tools where a wrong approval costs little, and write the question for
+exactly those tools.
+
 ### Approvals over MCP { #approvals-over-mcp }
 
 The platform's MCP server lists what waits with `list_pending_approvals` and
@@ -1970,7 +2034,8 @@ as before: the judge can refuse such a call, but it never approves one.
 By default the judge looks at every call, except calls to tools that only read
 and to tools that ask the person a question. `tools` limits it to the tool names
 in the list. When a run resumes, a call that a person already decided is not
-judged again. The agent's inline specialists use the same judge, so the calls
+judged again. A call the [approval reviewer](#approval-reviewer) approved is not
+judged again when it runs. The agent's inline specialists use the same judge, so the calls
 they make are judged too, with their own tools and with the tools the agent
 shares with them. A published delegate is a different agent: only a judge in its
 own spec judges its calls.
@@ -2369,6 +2434,8 @@ it reports is edited there.
 
 ### The approval alert is two emails
 
+For a call in a [room](console.md#rooms), the platform first limits the audience to current room members. This includes the person who asked, organization administrators and deployment administrators. The inbox and the delivery worker check membership again. If someone leaves before delivery, the worker skips the notification, including the argument excerpts.
+
 `approvals:decide` belongs to `owner`, `admin` and `operator`. The default
 audience for a parked call includes whoever started the run, and a builder
 starting their own agent from the chat is the ordinary initiator - so the alert
@@ -2516,6 +2583,8 @@ ticked. Your own messages and system turns cannot be reported.
   requests to share a page.
 
 ## Audit
+
+For a room approval, the organization audit records the tool ID, run ID and decision. The tool arguments and the decision note can quote room messages, so the audit omits both, including when a request expires. This also protects exported audit entries.
 
 Actions that change access or spend money are recorded with an actor, and a context
 with no subject **raises** rather than letting the absence travel. So an entry
@@ -2669,15 +2738,15 @@ where the per-tenant periods are set.
 
 ### The classes
 
-| Class              | What leaves with it                                                                                                                                                                                        | Measured from                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Conversations      | Messages, tool calls and attached files; a locked batch excludes conversations with unfinished runs, and file cleanup is committed as a durable job with the row deletion                                  | The thread's last activity, so one somebody is still returning to is not old |
-| Runs               | The run row, its manifest and its tool approvals                                                                                                                                                           | When the run started                                                         |
-| Workspaces         | The platform's record of an agent's files. For the `state` backend the row _is_ the storage; a sandbox backend's files are reaped by the sandbox's own TTL. A project's are kept as long as the project is | Last use                                                                     |
-| Apps               | A [published page](artifacts.md), every version, grants and public link; file cleanup is queued in the same transaction                                                                                    | The last publication, so a report a schedule republishes is not old          |
-| Memory             | An agent's memory files                                                                                                                                                                                    | Last write, because a note is written once and read for months               |
-| Uploaded documents | The row, its vectors and the uploaded file                                                                                                                                                                 | When it was uploaded                                                         |
-| Audit              | Entries on this organization's trail                                                                                                                                                                       | When the entry was recorded                                                  |
+| Class              | What leaves with it                                                                                                                                                                                                                    | Measured from                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Conversations      | Messages, tool calls, attached files and the media the `media` capability offloaded from the history; a locked batch excludes conversations with unfinished runs, and file cleanup is committed as a durable job with the row deletion | The thread's last activity, so one somebody is still returning to is not old |
+| Runs               | The run row, its manifest and its tool approvals                                                                                                                                                                                       | When the run started                                                         |
+| Workspaces         | The platform's record of an agent's files. For the `state` backend the row _is_ the storage; a sandbox backend's files are reaped by the sandbox's own TTL. A project's are kept as long as the project is                             | Last use                                                                     |
+| Apps               | A [published page](artifacts.md), every version, grants and public link; file cleanup is queued in the same transaction                                                                                                                | The last publication, so a report a schedule republishes is not old          |
+| Memory             | An agent's memory files                                                                                                                                                                                                                | Last write, because a note is written once and read for months               |
+| Uploaded documents | The row, its vectors and the uploaded file                                                                                                                                                                                             | When it was uploaded                                                         |
+| Audit              | Entries on this organization's trail                                                                                                                                                                                                   | When the entry was recorded                                                  |
 
 **A document still being ingested is not swept either.** A worker is holding
 it, and taking its row and its stored original out from under an ingestion that

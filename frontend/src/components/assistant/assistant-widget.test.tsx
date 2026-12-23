@@ -817,6 +817,11 @@ describe("the Architect widget", () => {
     expect(screen.getByRole("button", { name: "Open Architect" })).toHaveClass("hidden");
     unmount();
 
+    state.pathname = "/pl/room";
+    const room = render(<AssistantWidget />);
+    expect(screen.getByRole("button", { name: "Open Architect" })).toHaveClass("hidden");
+    room.unmount();
+
     state.pathname = "/agents";
     render(<AssistantWidget />);
     expect(screen.getByRole("button", { name: "Open Architect" })).not.toHaveClass("hidden");

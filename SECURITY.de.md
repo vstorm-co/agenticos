@@ -1,4 +1,4 @@
-<!-- source_sha: 81a61c63230a -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Sicherheit
 
@@ -41,13 +41,15 @@ ausliefern, und ihre Lizenzen in [Lizenzen](docs/licenses.de.md).
 - [ ] `DEBUG=false` und `ENVIRONMENT=production` setzen.
 - [ ] `CORS_ORIGINS` auf Ihre Domain(s) einschränken.
 - [ ] `RATE_LIMIT_RUN_PER_MINUTE` / `RATE_LIMIT_EMBED_PER_MINUTE` in `.env` justieren.
-- [ ] Die Rate Limits auf jeder öffentlichen Oberfläche prüfen — das Limit an
-      Nachrichten je Besucher beim Embed-Widget und das `rate_limit_rpm` je
-      Absender bei jedem Channel-Bot. Die Routen der Konsole selbst werden nicht
-      gemessen, außer Schreibzugriffen auf Virtual Tables, die auf
-      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` angerechnet werden, sowie Kommentaren zu
-      Datensätzen und Aussagen und Notizen im Gedächtnis, begrenzt auf 20 und 30 pro
-      Minute je Mitglied.
+- [ ] Das Nachrichtenlimit pro Gast im Widget und `rate_limit_rpm` jedes Bots prüfen.
+      In der Konsole `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` sowie pro Mitglied und
+      Minute 20 Datensatzkommentare und 30 Schreibvorgänge im Gedächtnis beachten.
+- [ ] Prüfen Sie `ROOMS_MAX_PER_MEMBER` und `ROOMS_MAX_PER_ORGANIZATION`. Beide Grenzen schließen archivierte Räume ein.
+- [ ] `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` und die Chatlimits prüfen.
+      Eine Person darf acht Verbindungen öffnen und in zehn Sekunden zehn
+      Nachrichten in Räumen senden. Für eine Organisation gelten 256 Verbindungen
+      und 100 Nachrichten in zehn Sekunden. Gemeinsame Zähler für alle Worker
+      setzen ein verfügbares Redis voraus.
 - [ ] Die Limits der Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) und die Aufbewahrung von
       Receipts, Outbox und History (`TABLES_RECEIPT_TTL_HOURS`,

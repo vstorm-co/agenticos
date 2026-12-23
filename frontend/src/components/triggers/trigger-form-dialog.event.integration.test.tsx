@@ -1,3 +1,5 @@
+import { room } from "@/test-utils/rooms";
+import { useAuthStore } from "@/stores/auth-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -1049,5 +1051,54 @@ it("saves an explicitly widened author policy", async () => {
   await waitFor(() => expect(apiClient.patch).toHaveBeenCalled());
   expect(vi.mocked(apiClient.patch).mock.calls.at(-1)?.[1]).toHaveProperty("event_config", {
     authors: "contributors",
+  });
+});
+
+describe("a routine that answers in a room (#3902)", () => {
+  const edit = async (over: Parameters<typeof trigger>[0] = {}) => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+      if (path.endsWith("/access")) return routineAccessFixture();
+      if (path.startsWith("/rooms?")) return { items: [room()], total: 1 };
+      return path === "/me/permissions" ? { permissions: [] } : { items: [], total: 0 };
+    });
+    useAuthStore.setState({ user: { id: "u-maker" } as never });
+    render(
+      <TriggerFormDialog
+        agentId={AGENT_ID}
+        open
+        onOpenChange={vi.fn()}
+        trigger={trigger({ created_by_user_id: "u-maker", ...over })}
+      />,
+      { wrapper },
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    return { dialog, field: await dialog.findByRole("combobox", { name: "Post in a room" }) };
+  };
+  const saved = async (dialog: Awaited<ReturnType<typeof edit>>["dialog"]) => {
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalled());
+    return vi.mocked(apiClient.patch).mock.calls.at(-1)![1];
+  };
+
+  it("is given one, keeping the chat it runs in", async () => {
+    const { dialog, field } = await edit({ chat_mode: "shared" });
+    await userEvent.selectOptions(field, "Launch");
+    expect(await saved(dialog)).toMatchObject({
+      answer_to: "conversation",
+      delivery_conversation_id: "r-launch",
+      chat_mode: "shared",
+    });
+  });
+
+  it("is taken out of it", async () => {
+    const { dialog, field } = await edit({
+      answer_to: "conversation",
+      delivery_conversation_id: "r-launch",
+    });
+    expect(field).toHaveValue("r-launch");
+    await userEvent.selectOptions(field, "No room");
+    const body = await saved(dialog);
+    expect(body).toMatchObject({ answer_to: "run_log" });
+    expect(body).not.toHaveProperty("delivery_conversation_id");
   });
 });

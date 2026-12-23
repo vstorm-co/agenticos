@@ -46,3 +46,15 @@ def test_plain_utf8_stays_text_and_later_text_overwrite_removes_binary_encoding(
     backend.write_bytes("binary", "zażółć\n".encode())
     assert "encoding" not in backend.files["/binary"]
     assert backend.read_bytes("binary") == "zażółć\n".encode()
+
+
+def test_a_document_over_a_lowered_ceiling_can_be_written_smaller_but_not_larger():
+    backend = CappedStateBackend(max_bytes=4096)
+    backend.write_bytes("big", b"x" * 2000)
+    lowered = CappedStateBackend(dict(backend.files), max_bytes=300)
+    lowered.write_bytes("big", b"x" * 1000)
+    assert lowered.stored_size() > 300
+    for path in ("big", "another"):
+        with pytest.raises(OSError):
+            lowered.write_bytes(path, b"x" * 1500)
+    assert lowered.read_bytes("big") == b"x" * 1000

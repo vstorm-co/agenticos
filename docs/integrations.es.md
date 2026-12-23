@@ -1,5 +1,5 @@
 ---
-source_sha: "3153e385ca87"
+source_sha: "c1f451db1dd9"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -72,6 +72,8 @@ Google: Gmail (búsqueda, lectura, etiquetas, borradores/envío), Calendar (even
 Para hilos largos, llama a `gmail_read_thread` con `format=metadata`, `metadataHeaders=From,Subject` y `fields=messages(id,payload/headers)` en `query`. Luego usa `gmail_read_message` para un solo ID. Ambas operaciones admiten `minimal`, `metadata` y `full` (predeterminado). Indica los nombres de cabecera separados por comas solo con `metadata`.
 
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
+
+Un calendario de Google o de Outlook puede mostrarte como **En una reunión** ([Quién está disponible](console.md#presence)). Si activas esta opción, AgenticOS consulta la disponibilidad de las próximas ocho horas aproximadamente cada cinco minutos y guarda solo la hora de fin de la reunión en curso. Outlook requiere una cuenta profesional o educativa. Esta opción está desactivada de forma predeterminada. Activa **Mostrar reuniones de mi calendario** en **Estado** para todas tus organizaciones. Solo los miembros de la organización en la que conectaste cada calendario pueden ver cuándo estás en una reunión según ese calendario.
 
 Los lectores conectados de Drive, SharePoint y Slack vuelven a obtener el token de la cuenta autorizada antes de cada petición al proveedor. Una sincronización larga puede renovar OAuth sin guardar secretos de renovación en la configuración del conector. Revocar el permiso de la cuenta de entrada también detiene el sondeo de triggers nativos antes de abrir el token. Los triggers de archivos Microsoft reconocen cambios propios de cuentas de aplicación por el usuario configurado y el ID de aplicación; el filtro predeterminado los omite.
 

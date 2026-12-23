@@ -104,3 +104,17 @@ def test_google_cloud_uses_verified_remote_addresses_without_region_placeholders
         assert entry.docs_url
         assert entry.token_hint
         assert entry.icon
+
+
+def test_battle_training_uses_hosted_streamable_http_mcp() -> None:
+    entry = BY_KEY["battle-training"]
+    assert entry.category == "development"
+    assert entry.auth == "none"
+    assert entry.url == "https://api.battle.training/mcp"
+    assert entry.docs_url == "https://battle.training"
+    assert not entry.token_hint
+    rows = json.loads((catalog._DIR / mcp_audit.SNAPSHOT).read_text())
+    checks = [r for r in rows if r["source"] == "catalog" and r["key"] == "battle-training"]
+    assert len(checks) == 1
+    assert checks[0]["outcome"] == "open"
+    assert checks[0]["tools"] >= 1

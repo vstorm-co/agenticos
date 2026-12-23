@@ -2024,6 +2024,7 @@ async def test_live_takeover_discards_the_agents_old_coordinates(
     ctx = _ctx(chat)
     ctx.deps.organization_id = uuid4()
     ctx.deps.user_id = str(uuid4())
+    ctx.deps.source_room_ids = (uuid4(),)
     owner = ctx.deps.user_id
 
     async def give_back(_timeout: float) -> BrowserCommand:
@@ -2053,6 +2054,7 @@ async def test_live_takeover_discards_the_agents_old_coordinates(
     assert opened.await_args is not None
     metadata = opened.await_args.args[2]
     assert metadata.organization_id == ctx.deps.organization_id
+    assert metadata.source_room_ids == ctx.deps.source_room_ids
     assert metadata.user_id == ctx.deps.user_id
     assert metadata.personal is False
     kinds = [call.args[2].kind for call in published.await_args_list]

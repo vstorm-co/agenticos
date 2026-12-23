@@ -2,6 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ColumnDef } from "@/types/tables";
 import { OptionChip, selectChips } from "./option-chip";
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/hooks/use-table-principals", () => ({
   useTablePrincipals: () => ({
     items: [

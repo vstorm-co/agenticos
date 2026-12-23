@@ -9,7 +9,7 @@ import {
   useCallback,
   useMemo,
 } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
+import { apiClient } from "@/lib/api-client";
+import { ReactionPicker } from "./reaction-strip";
 import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
@@ -50,7 +52,11 @@ import {
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
+import { useComposerTools } from "@/components/rooms/composer-tools";
+import { withEmoji, type Draft } from "@/lib/emoticons";
+import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
+import { AiConsentGate } from "./ai-consent-gate";
 import { useMentionables } from "@/hooks/use-mentionables";
 import {
   MAX_MENTIONS,
@@ -60,6 +66,7 @@ import {
   stillMentioned,
   type MentionQuery,
 } from "@/lib/mentions";
+import type { MessageReply } from "@/types";
 import type { Mentionable } from "@/types/mention";
 import { FileDropOverlay } from "@/components/files";
 import { useChanged } from "@/hooks/use-changed";
@@ -144,9 +151,18 @@ export interface ComposerDraft {
   consume: () => void;
 }
 
+/** Text and explicit picks are restored together, so a draft cannot change its recipient. */
+export interface ThreadDraft {
+  attachments?: Attachment[];
+  text: string;
+  picked: Mentionable[];
+}
+
 export type StopBrowserDictation = (mode?: "abort") => void;
 
 interface ChatInputProps {
+  /** The reply a room's thread is answering; elsewhere the chat keeps its own. */
+  answering?: { to: MessageReply | null; cancel: () => void };
   containerProjectId?: string | null;
   containerConversationId?: string | null;
   composerDraft?: ComposerDraft;
@@ -154,6 +170,16 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
+  mentionRequest?: number;
+  /** `@` offers only people and agents, as a room does. */
+  roomMentions?: boolean;
+  roomId?: string;
+  dropArea?: RefObject<HTMLElement | null>;
+  /** The room's own composer, which can also ask a poll and send later; a thread's cannot. */
+  roomTools?: boolean;
+  /** A phone can post to people before it may send a question to an agent. */
+  roomConsentRequired?: (mentions: Mentionable[]) => boolean;
   /** A draft can be written while the picker has no runnable recipient. */
   missingRecipient?: boolean;
   undoScope?: string;
@@ -172,6 +198,8 @@ interface ChatInputProps {
   mentionsFromDraft?: boolean;
   /** Who answers, named in the empty box: "Message AgenticOS". */
   agentName?: string;
+  /** What the empty box says instead of naming who answers: "Reply in the thread". */
+  placeholder?: string;
   disabled?: boolean;
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
@@ -261,6 +289,9 @@ interface ChatInputProps {
   onTyping?: () => void;
   /** Whether the box holds words of the person's own, as it changes. */
   onDraftChange?: (drafting: boolean) => void;
+  onMentionOpenChange?: (open: boolean) => void;
+  threadDraft?: ThreadDraft;
+  onThreadClose?: (draft: ThreadDraft) => void;
   /**
    * Projects `@` offers beside what the agent reaches, before the first message;
    * picking one starts the chat in it rather than mentioning it.
@@ -272,6 +303,7 @@ interface ChatInputProps {
    * which they are told about, and the agent is not.
    */
   people?: Mentionable[];
+  loadingPeople?: boolean;
   /**
    * Other agents `@` can bring into the chat: the first one named answers the
    * message instead of the picked agent, and the others after it.
@@ -283,6 +315,11 @@ interface ChatInputProps {
    * keep the message in the box unsent.
    */
   confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
+  /**
+   * For an explicitly text-only composer there is nothing to attach,
+   * a pasted or handed-in file is not taken, and a long paste stays text.
+   */
+  textOnly?: boolean;
 }
 
 /** Files to attach from outside the composer, once per `id`, and words to go with them. */
@@ -293,6 +330,9 @@ export interface IncomingFiles {
   text?: string;
 }
 
+/** What a composer has taken: another chat opens another composer, which must not again. */
+const TAKEN = new WeakSet<IncomingFiles>();
+
 const PRIMARY_ACTION_FACE =
   "chat-input-primary-face bg-action text-action-foreground border-foreground/10 group-hover:bg-action-hover group-active:bg-action-active flex size-9 items-center justify-center rounded-lg border";
 
@@ -301,11 +341,21 @@ function touchKeyboard(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
+function mentionKeyOf(item: Mentionable): string {
+  return `${item.kind}:${item.id}`;
+}
+
 export function ChatInput({
   containerProjectId,
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  mentionRequest = 0,
+  roomMentions = false,
+  roomId,
+  dropArea,
+  roomTools = false,
+  roomConsentRequired,
   missingRecipient = false,
   undoScope,
   onSend,
@@ -333,29 +383,40 @@ export function ChatInput({
   onDictateStarted,
   onListeningChange,
   incoming = null,
+  textOnly = false,
   agentId = null,
   mentionsFromDraft = false,
   agentName,
+  placeholder,
   onTyping,
   onDraftChange,
+  onMentionOpenChange,
+  threadDraft,
+  onThreadClose,
   composerDraft,
   projects,
   people,
+  loadingPeople,
   participants,
   confirmMentions,
   onPickProject,
+  answering,
 }: ChatInputProps) {
   const mainChat = useMainChat();
   const minimal = useMinimalComposer();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat.input");
+  const nav = useTranslations("nav");
+  const consent = useTranslations("chat.aiConsent");
   // The message this turn will answer, chosen with Reply on it.
-  const replyTo = useChatStore((state) => state.replyTo);
+  const chatReply = useChatStore((state) => state.replyTo);
   const setReplyTo = useChatStore((state) => state.setReplyTo);
+  const replyTo = answering ? answering.to : chatReply;
+  const cancelReply = answering?.cancel ?? (() => setReplyTo(null));
   const tCommands = useTranslations("chat.commands");
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(threadDraft?.text ?? "");
   // Clearing through React bypasses contentEditable's undo history. Keep one
   // text snapshot, never references to files already bound to another message.
   const cleared = useRef("");
@@ -374,7 +435,7 @@ export function ChatInput({
   const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
   useEffect(() => onDraftChange?.(drafting), [drafting, onDraftChange]);
-  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>(threadDraft?.attachments ?? []);
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [isListening, setIsListening] = useState(false);
   const pendingKey = useRef(0);
@@ -533,27 +594,62 @@ export function ChatInput({
   // `@`-mentions (#2189): what was picked, and the one being typed at the caret.
   // A pick stays in the text as `@Name`; deleting that text unpicks it, so what
   // is sent is always what the message still says.
-  const [picked, setPicked] = useState<Mentionable[]>([]);
+  const [picked, setPicked] = useState<Mentionable[]>(threadDraft?.picked ?? []);
+  // Keying by root keeps undo and selection local. Save the last edit only
+  // on close, without redrawing the transcript on every keystroke.
+  const keepDraft = useEffectEvent(() =>
+    onThreadClose?.({
+      text: message,
+      picked,
+      ...(attachedFiles.length ? { attachments: attachedFiles } : {}),
+    }),
+  );
+  useEffect(
+    () => () => {
+      keepDraft();
+    },
+    [],
+  );
   const mentions = useMemo(() => stillMentioned(message, picked), [message, picked]);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
-  const [mentionIndex, setMentionIndex] = useState(0);
-  const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
-  const offered = useMentionables(agentId, mentionsFromDraft);
+  // The highlight is held as what it is, not where it is: people are ordered by
+  // who is reachable, so a presence update can reorder the list under the menu.
+  const [mentionKey, setMentionKey] = useState<string | null>(null);
+  // Only people and runnable agents can be addressed in a room. Connections
+  // and tools belonging to the private chat picker have no place here.
+  const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
+  useEffect(() => {
+    if (!mentionOpen || !onMentionOpenChange) return;
+    onMentionOpenChange(true);
+    return () => onMentionOpenChange(false);
+  }, [mentionOpen, onMentionOpenChange]);
+  const offered = useMentionables(roomMentions ? null : agentId, mentionsFromDraft);
   const mentionOffer = useMemo(() => {
     if (!mentionOpen || !mentionQuery) return { items: [], more: {} };
     // An agent the person can bring in is offered once, as somebody to answer:
     // naming it hands it the message rather than a task.
     const joining = new Set((participants ?? []).map((agent) => agent.id));
-    const reachable = offered.items.filter(
-      (item) => item.kind !== "agent" || !joining.has(item.id),
-    );
+    const reachable = roomMentions
+      ? []
+      : offered.items.filter((item) => item.kind !== "agent" || !joining.has(item.id));
     return shortlisted(
       [...reachable, ...(participants ?? []), ...(people ?? []), ...(projects ?? [])],
       mentionQuery.query,
     );
-  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects]);
+  }, [mentionOpen, mentionQuery, offered.items, participants, people, projects, roomMentions]);
   const mentionMatches = mentionOffer.items;
-  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
+  const loadingMentions = offered.isLoading || !!loadingPeople;
+  // Enter picks the highlighted suggestion. Don't post a half-typed name while it loads.
+  const waitingForMention = mentionOpen && !mentionMatches.length && loadingMentions;
+  const mentionIndex = Math.max(
+    mentionMatches.findIndex((item) => mentionKeyOf(item) === mentionKey),
+    0,
+  );
+  const setMentionIndex = (index: number) => {
+    const item = mentionMatches[index];
+    setMentionKey(item ? mentionKeyOf(item) : null);
+  };
+  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionKey(null);
   // Another agent's servers and knowledge are not this one's, so a switch drops
   // what was picked for the previous one rather than sending what it cannot reach.
   if (useChanged(agentId ?? "") && picked.length > 0) setPicked([]);
@@ -567,6 +663,32 @@ export function ChatInput({
     caretAfterPick.current = null;
   }, [message]);
 
+  // An `@` put at the caret, the menu open on it, as if it had been typed there.
+  const startMention = () => {
+    const at = editorRef.current?.selection()?.to ?? message.length;
+    const lead = at > 0 && !/\s/.test(message[at - 1] ?? "") ? " " : "";
+    const start = at + lead.length;
+    caretAfterPick.current = start + 1;
+    setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
+    setMentionQuery({ start, query: "" });
+    editorRef.current?.focus();
+  };
+  const emojiRange = useRef<{ from: number; to: number } | null>(null);
+  const insertEmoji = (emoji: string) => {
+    const { from, to } = emojiRange.current ?? { from: message.length, to: message.length };
+    caretAfterPick.current = from + emoji.length;
+    setMessage(message.slice(0, from) + emoji + message.slice(to));
+    setMentionQuery(null);
+    onTyping?.();
+    editorRef.current?.focus();
+  };
+  const previousMentionRequest = useRef(mentionRequest);
+  useEffect(() => {
+    if (previousMentionRequest.current === mentionRequest) return;
+    previousMentionRequest.current = mentionRequest;
+    startMention();
+  });
+
   const stopBrowserDictationForDraft = () => {
     if (!minimal || !isListening) return;
     const recognition = recognitionRef.current;
@@ -579,15 +701,35 @@ export function ChatInput({
     setIsListening(false);
   };
 
-  const typed = (text: string, at: number) => {
+  // The face just drawn from what was typed, so one Backspace gives the typing back.
+  const drawn = useRef<{ from: Draft; to: Draft } | null>(null);
+  const typed = (wrote: string, caret: number) => {
     if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
+    let draft = { text: wrote, caret };
+    if (roomId) {
+      const last = drawn.current;
+      drawn.current = null;
+      const face = withEmoji(message, draft);
+      const undone =
+        last !== null &&
+        message === last.to.text &&
+        wrote.length < message.length &&
+        caret < last.to.caret;
+      if (face) {
+        drawn.current = { from: draft, to: face };
+        draft = face;
+      } else if (undone) draft = last.from;
+      if (draft.text !== wrote) caretAfterPick.current = draft.caret;
+    }
+    const { text, caret: at } = draft;
     cleared.current = text ? "" : message;
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
     if (text.trim()) onTyping?.();
   };
 
+  const needsConsent = roomConsentRequired?.(mentions);
   const needsRecipient = missingRecipient && !mentions.some((item) => item.kind === "participant");
   const full = mentions.length >= MAX_MENTIONS;
   const pickMention = (item: Mentionable) => {
@@ -609,11 +751,15 @@ export function ChatInput({
     caretAfterPick.current = next.caret;
     setPicked(mentions.includes(item) ? mentions : [...mentions, item]);
   };
+  const canRegenerate = slashContext?.regenerateLast !== undefined;
   // The palette before the user's own commands have loaded: the built-ins, with their
   // copy resolved here because the registry holds keys (#446).
   const allCommands = useMemo(
-    () => commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands)),
-    [commands, tCommands],
+    () =>
+      (commands ?? BUILTIN_COMMANDS.map((command) => resolveBuiltin(command, tCommands))).filter(
+        ({ name, source }) => name !== "regen" || source !== "builtin" || canRegenerate,
+      ),
+    [commands, tCommands, canRegenerate],
   );
   const filteredCommands = useMemo(
     () => (showPalette ? searchCommands(allCommands, message) : []),
@@ -670,7 +816,7 @@ export function ChatInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (dictating || pendingMentionSubmission.current) return;
+    if (dictating || pendingMentionSubmission.current || waitingForMention) return;
     if (showPalette && filteredCommands[paletteIndex]) {
       runSlashCommand(filteredCommands[paletteIndex]);
       return;
@@ -679,6 +825,17 @@ export function ChatInput({
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
     if (needsRecipient || disabled || isUploading || isReading) return;
+    if (needsConsent) {
+      toast.error(consent("required"));
+      return;
+    }
+
+    if (roomId && attachedFiles.length) {
+      if (attachedFiles.length > 20) {
+        toast.error(t("roomFileLimit"));
+        return;
+      }
+    }
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -687,7 +844,7 @@ export function ChatInput({
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
     const send = (sent: Mentionable[]) => {
       onSend(
-        trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
+        roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,
@@ -749,12 +906,12 @@ export function ChatInput({
       if (mentionMatches.length > 0) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
-          setMentionIndex((i) => (i + 1) % mentionMatches.length);
+          setMentionIndex((mentionIndex + 1) % mentionMatches.length);
           return;
         }
         if (e.key === "ArrowUp") {
           e.preventDefault();
-          setMentionIndex((i) => (i - 1 + mentionMatches.length) % mentionMatches.length);
+          setMentionIndex((mentionIndex - 1 + mentionMatches.length) % mentionMatches.length);
           return;
         }
         if (e.key === "Enter" || e.key === "Tab") {
@@ -791,8 +948,10 @@ export function ChatInput({
       }
     }
     if (e.key === "Escape" && replyTo) {
+      // One Escape at a time: the panel around it stays open.
+      e.stopPropagation();
       e.preventDefault();
-      setReplyTo(null);
+      cancelReply();
       return;
     }
     // On a touch keyboard Enter is a new line, as in every messaging app: there
@@ -919,11 +1078,14 @@ export function ChatInput({
   }, [dictateNow]);
 
   // File upload to backend - shared by the file picker, drag-and-drop and paste.
-  const containerEndpoint = containerProjectId
-    ? `/projects/${containerProjectId}/files/parts`
-    : containerConversationId
-      ? `/conversations/${containerConversationId}/workspace/parts`
-      : null;
+  const accept = roomId ? ACCEPTED + ",.mp4,.webm,.mp3,.m4a,.wav,.ogg,.opus" : ACCEPTED;
+  const containerEndpoint = roomId
+    ? null
+    : containerProjectId
+      ? `/projects/${containerProjectId}/files/parts`
+      : containerConversationId
+        ? `/conversations/${containerConversationId}/workspace/parts`
+        : null;
   const activeEndpoint = useRef(containerEndpoint);
   useEffect(() => {
     activeEndpoint.current = containerEndpoint;
@@ -990,7 +1152,9 @@ export function ChatInput({
             }
             continue;
           }
-          const result = await uploadFile(file, readerAgentId, readerDraft);
+          const result = roomId
+            ? await apiClient.upload<FileUploadResponse>(`/rooms/${roomId}/files`, file)
+            : await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -1014,17 +1178,28 @@ export function ChatInput({
       tErrors,
       containerEndpoint,
       containerProjectId,
+      roomId,
       project?.name,
     ],
   );
 
-  const attachedIncoming = useRef<number | null>(null);
+  const [alreadyTaken] = useState(() =>
+    incoming !== null && TAKEN.has(incoming) ? incoming.id : null,
+  );
+  const attachedIncoming = useRef(alreadyTaken);
   useEffect(() => {
-    if (confirmingMentions || incoming === null || attachedIncoming.current === incoming.id) return;
+    if (
+      textOnly ||
+      confirmingMentions ||
+      incoming === null ||
+      attachedIncoming.current === incoming.id
+    )
+      return;
     attachedIncoming.current = incoming.id;
+    TAKEN.add(incoming);
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
-  }, [confirmingMentions, incoming, uploadFiles]);
+  }, [textOnly, confirmingMentions, incoming, uploadFiles]);
 
   // The phone app (#2097): a tile in "+" opens the app's own picker for it,
   // and opening the chat offers a photo taken a moment ago - both drawn by the
@@ -1048,7 +1223,7 @@ export function ChatInput({
     if (!onPhone && input) {
       // One input, told each time what to offer: a phone's browser opens the
       // camera for `capture` and its photos for `image/*`.
-      input.accept = source === "files" ? (containerEndpoint ? "" : ACCEPTED) : "image/*";
+      input.accept = source === "files" ? (containerEndpoint ? "" : accept) : "image/*";
       if (source === "camera") input.setAttribute("capture", "environment");
       else input.removeAttribute("capture");
       input.click();
@@ -1064,7 +1239,7 @@ export function ChatInput({
   };
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
-  const [wroteIncoming, setWroteIncoming] = useState<number | null>(null);
+  const [wroteIncoming, setWroteIncoming] = useState(alreadyTaken);
   if (!confirmingMentions && incoming?.text && wroteIncoming !== incoming.id) {
     const text = incoming.text;
     setWroteIncoming(incoming.id);
@@ -1089,6 +1264,7 @@ export function ChatInput({
         e.preventDefault();
         return;
       }
+      if (textOnly) return;
       const pastedFiles = Array.from(e.clipboardData.files);
       if (pastedFiles.length > 0) {
         e.preventDefault();
@@ -1103,7 +1279,7 @@ export function ChatInput({
         pasted: true,
       });
     },
-    [uploadFiles],
+    [textOnly, uploadFiles],
   );
 
   const handleFileSelect = useCallback(
@@ -1128,11 +1304,13 @@ export function ChatInput({
   // Anywhere on the page, not onto the composer. The strip somebody had to hit
   // was a few centimetres tall, and missing it was not a no-op - the browser's
   // default for a dropped file is to open it, so the tab left the conversation.
-  // Nothing is accepted while the composer is disabled, and the overlay not
-  // appearing is what says so.
-  const { isDragging } = useFileDrop({
+  // Nothing is accepted while the composer is disabled or takes words alone,
+  // and the overlay not appearing is what says so.
+  const { isDragging, dropArea: overlayArea } = useFileDrop({
+    area: dropArea,
     onFiles: (files) => void uploadFiles(files),
-    disabled: disabled || confirmingMentions,
+    // Words alone go from here: a file taken would be dropped again at Send.
+    disabled: disabled || confirmingMentions || textOnly,
   });
 
   const removeFile = (fileId: string) => {
@@ -1160,7 +1338,13 @@ export function ChatInput({
           ? t("waitingForAttachments")
           : t("send");
   const sendDisabled =
-    needsRecipient || disabled || isUploading || isReading || confirmingMentions || !hasDraft;
+    needsRecipient ||
+    disabled ||
+    isUploading ||
+    isReading ||
+    confirmingMentions ||
+    waitingForMention ||
+    !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -1178,11 +1362,25 @@ export function ChatInput({
     sendHadFocus.current = false;
   });
 
+  // Behind the `+`, so the row keeps to what every message needs.
+  const tools = useComposerTools({
+    roomId: roomTools && !disabled && !confirmingMentions ? roomId : undefined,
+    draft: message,
+    mentions,
+    hasFiles: attachedFiles.length > 0,
+    onScheduled: () => {
+      clearSentDraft();
+      setPicked([]);
+    },
+  });
+
   const editor = {
     ref: editorRef,
     value: message,
     onChange: typed,
-    placeholder: offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" }),
+    placeholder: offline
+      ? t("reconnecting")
+      : (placeholder ?? t("placeholder", { agent: agentName ?? "none" })),
     disabled,
     readOnly: dictating || confirmingMentions,
   };
@@ -1201,11 +1399,13 @@ export function ChatInput({
       }}
       className="chat-input-form relative"
       data-main-composer={mainChat || undefined}
+      data-room-composer={roomMentions || undefined}
       data-drafting={drafting || undefined}
     >
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {needsConsent && <AiConsentGate>{null}</AiConsentGate>}
       {failedPicker && (
         <div
           role="alert"
@@ -1232,6 +1432,7 @@ export function ChatInput({
         </div>
       )}
       <FileDropOverlay
+        area={overlayArea}
         active={isDragging}
         title={t("dropFilesAttach")}
         hint={
@@ -1245,7 +1446,18 @@ export function ChatInput({
           selectedIndex={mentionIndex}
           onSelectIndex={setMentionIndex}
           onPick={pickMention}
-          isLoading={offered.isLoading}
+          labels={
+            roomMentions
+              ? {
+                  menu: t("mention"),
+                  agent: nav("agents"),
+                  loading: common("loading"),
+                  failed: tErrors("requestFailed"),
+                  nothing: nav("noMatches"),
+                }
+              : undefined
+          }
+          isLoading={loadingMentions}
           failed={offered.isError}
           full={full ? MAX_MENTIONS : undefined}
         />
@@ -1284,12 +1496,13 @@ export function ChatInput({
           </AttachmentRow>,
         )}
 
+      {roomId && <RoomLinks roomId={roomId} text={message} draft />}
       {replyTo && (
         <div className="chat-input-reply">
           <ReplyingTo
             reply={replyTo}
             onCancel={() => {
-              setReplyTo(null);
+              cancelReply();
               if (touchKeyboard()) editorRef.current?.blur();
               else editorRef.current?.focus({ preventScroll: true });
             }}
@@ -1324,20 +1537,33 @@ export function ChatInput({
             ref={fileInputRef}
             type="file"
             onChange={handleFileSelect}
-            accept={containerEndpoint ? undefined : ACCEPTED}
+            accept={containerEndpoint ? undefined : accept}
             multiple
             className="hidden"
           />
           <ComposerSheet
-            onAttach={attach}
+            onAttach={textOnly ? undefined : attach}
             // Offer dictation in the menu only while its button is absent.
             onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
             onProject={onProject}
             project={project}
             call={call}
+            extra={tools.actions}
             phoneRows={phoneRows}
             disabled={disabled || isUploading || confirmingMentions}
           />
+          {tools.dialogs}
+          {roomId && !disabled && !confirmingMentions && (
+            <ReactionPicker
+              label={t("insertEmoji")}
+              mine={new Set()}
+              onPick={insertEmoji}
+              onOpenChange={(open) => {
+                if (open) emojiRange.current = editorRef.current?.selection() ?? null;
+              }}
+              className="text-muted-foreground hover:bg-control hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+            />
+          )}
           {controlsSlot ? (
             <div className="chat-input-selection flex min-w-0 items-center gap-1">
               {controlsSlot}

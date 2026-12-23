@@ -76,8 +76,14 @@ def test_file_table() -> None:
 )
 def test_container_signatures(ext: str, data: bytes, mime: str) -> None:
     assert files.inspect_file(ext, data) == (mime, None)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid media container"):
         files.inspect_file(ext, b"not a media file")
+
+
+@pytest.mark.parametrize("ext", [".html", ".pdf"])
+def test_a_recording_signature_does_not_override_the_declared_extension(ext: str) -> None:
+    with pytest.raises(ValueError, match="Unsupported file"):
+        files.inspect_file(ext, b"abcdftypmdatmoov")
 
 
 def _png() -> bytes:

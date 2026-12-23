@@ -550,3 +550,13 @@ def test_personal_keys_refuse_a_tool_call_judge() -> None:
     assert personal_model_problems(chosen) == [
         "Personal model keys do not support a tool-call judge yet"
     ]
+
+
+@pytest.mark.security
+def test_personal_keys_refuse_an_approval_reviewer() -> None:
+    from app.agents.spec import ApprovalReviewerSpec
+
+    chosen = spec().model_copy(update={"approval_reviewer": ApprovalReviewerSpec(name="low-risk")})
+    assert personal_model_problems(chosen) == [
+        "Personal model keys do not support an approval reviewer yet"
+    ]

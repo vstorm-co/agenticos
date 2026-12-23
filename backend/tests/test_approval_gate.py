@@ -795,6 +795,8 @@ class TestApprovalQueue:
             "standing_consent_by": None,
             # Nor a plan it was listed in (#3904).
             "plan_approval_id": None,
+            # Nor an approval reviewer: it waits for a person.
+            "reviewed_by": None,
             # Nor a transcript call: this caller named none (#3959 review).
             "tool_call_id": None,
             # Nor refused by a judge: a parked call is still a person's to decide.

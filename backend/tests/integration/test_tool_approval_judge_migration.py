@@ -18,7 +18,7 @@ _VIA = "tool_approvals_ck_tool_approval_decided_via_check"
 
 def _migration():
     spec = importlib.util.spec_from_file_location(
-        "tool_approval_judge_migration", Path("alembic/versions/0502_tool_approval_judge.py")
+        "tool_approval_judge_migration", Path("alembic/versions/0513_tool_approval_judge.py")
     )
     assert spec is not None and spec.loader is not None
     migration = importlib.util.module_from_spec(spec)

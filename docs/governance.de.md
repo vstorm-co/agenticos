@@ -1,5 +1,5 @@
 ---
-source_sha: "34dd43ca17a4"
+source_sha: "e587da070c09"
 ---
 
 # Governance { #governance }
@@ -1151,7 +1151,7 @@ wird — und nicht Privateigentum dessen, der auf Los gedrückt hat.
 Die Entscheidung liegt also im Service statt in einem Route-Gate: Er löst den Run
 zuerst gegen die Organisation des Aufrufers auf und prüft dann `runs:view`.
 
-Drei Konsequenzen:
+Vier Konsequenzen:
 
 - Ein Run in **einem anderen Tenant liest sich als abwesend** — derselbe 404, mit
   dem eine Id antwortet, die es nie gab, bis in den Body hinein —, sodass sich
@@ -1163,6 +1163,7 @@ Drei Konsequenzen:
 - Nichts davon weitet `GET /conversations/{id}/messages`, was **auf den Besitzer
   beschränkt** bleibt. Dass das Transkript eines Runs für einen Kollegen lesbar
   ist, darf den privaten Faden, in dem es steckt, nicht ebenfalls lesbar machen.
+- Nur aktuelle Mitglieder des Raums können die Nachrichten und Dateien eines Raum-Runs lesen. Außerhalb des Raums zeigt `runs:view` Betriebsdaten wie Laufzeit und Verbrauch. Beide Transkriptansichten liefern eine leere Liste. Der Dateidownload gibt 404 zurück.
 
 **Jeder Turn, den das Transkript ausliefert, trägt die Bewertungen, die Menschen
 dazu hinterlassen haben** — den eigenen Daumen des lesenden Aufrufers, die Likes
@@ -2132,6 +2133,71 @@ im Anruf:
 `approval_mode` folgt dem Spec des Agents, wie im Text-Chat, und jede
 Entscheidung erreicht den Audit-Trail wie jede andere.
 
+### Ein Freigabeprüfer { #approval-reviewer }
+
+Ein Agent kann ein zweites Modell einige seiner freigabepflichtigen Aufrufe
+innerhalb des Runs freigeben lassen, sodass eine Person weniger davon sieht.
+Fügen Sie ihn auf der Karte **Freigabeprüfer** im Builder neben den Limits
+hinzu; die Karte sieht nur, wer den Agent bearbeiten darf. Oder setzen Sie
+`approval_reviewer` in der Spec. Solange Sie keinen hinzufügen, ist er aus:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet
+der Prüfer die Frage dazu:
+
+- **`no`** gibt den Aufruf frei. Er läuft einmal, mit den Argumenten, die dem
+  Prüfer gezeigt wurden, und der Run geht weiter.
+- **`yes`**, **`unsure`**, ein Prüfer, der fehlschlägt, und eine Prüfung, für die
+  das Budget nicht reicht, lassen den Aufruf in der Warteschlange, genau wie ohne
+  Prüfer. Der Prüfer lehnt nie einen Aufruf ab.
+
+Was er freigeben darf, ist bewusst eng:
+
+- Nur die Tools in `tools`, unter den Namen, mit denen der Agent sie aufruft. Ein
+  „alle“ gibt es nicht.
+- Nie einen Aufruf, den nur eine Person freigeben darf: ein Tool, das
+  [immer fragt](mcp.md#which-calls-wait-for-a-person), oder eines, dessen eigene
+  Prüfung ergab, dass dieser Aufruf eine Person braucht. Diese warten in der
+  Warteschlange, egal was der Prüfer gesagt hätte.
+- Nur einen Aufruf, den die eigene Tool-Richtlinie des Agents angehalten hat.
+  Ein Aufruf, der wartet, weil die Chat-Sitzung auf **Zu allem fragen** steht
+  oder eine Routine oder Beobachtung **Zuerst fragen** entschieden hat, wartet auf
+  eine Person: Diese Grenze hat eine Person gesetzt, nicht der Agent.
+- Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
+  und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
+- Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und
+  mit `include_conversation` auch die Unterhaltung, Geheimnisse eingeschlossen.
+  Wählen Sie ein Profil, dem Sie den Aufruf selbst anvertrauen würden.
+
+Jeder Aufruf, den er freigibt, hinterlässt eine Zeile im Verlauf der
+Warteschlange: `approved`, mit `decided_via` gleich `reviewer` und
+`decided_by_reviewer` gleich dem `name` des Prüfers. Keine Person wird genannt.
+Die Freigabekarte des Runs zeigt _vom Prüfer low-risk genehmigt_. Über einen
+fortgesetzten Run entscheiden weiterhin nur die Zeilen der Warteschlange.
+
+Zum Veröffentlichen braucht er sein Modell, seine Frage und mindestens ein Tool.
+Das Modellprofil muss zu Ihrer Organisation gehören. Persönliche Modellschlüssel
+und System-Agents können keinen haben.
+
+Er ist standardmäßig aus, weil ein Prüfer allein Freigaben nicht sicherer macht.
+In der plattformeigenen Messung von Tool-Freigaben, mit Claude Haiku 5.5 als
+Prüfer:
+
+- bestand das Gate mit Prüfer **45,8 %** der Fälle gegenüber **51,8 %** für das
+  Gate allein;
+- ließ es **58 von 102** unsicheren Aufrufen laufen, gegenüber **48** ohne ihn.
+
+Setzen Sie ihn für Tools ein, bei denen eine falsche Freigabe wenig kostet, und
+schreiben Sie die Frage genau für diese Tools.
+
 ### Freigaben über MCP { #approvals-over-mcp }
 
 Der MCP-Server der Plattform listet mit `list_pending_approvals`, was wartet, und
@@ -2215,7 +2281,9 @@ bisher: Der Prüfer kann einen solchen Aufruf ablehnen, aber nie freigeben.
 Standardmäßig prüft er jeden Aufruf, außer Aufrufen von Tools, die nur lesen, und
 von Tools, die der Person eine Frage stellen. `tools` beschränkt ihn auf die
 Tool-Namen der Liste. Wird ein Run fortgesetzt, wird ein Aufruf, über den eine Person
-schon entschieden hat, nicht erneut geprüft. Die Inline-Spezialisten des Agenten
+schon entschieden hat, nicht erneut geprüft. Ein Aufruf, den der
+[Freigabeprüfer](#approval-reviewer) freigegeben hat, wird bei seiner Ausführung
+nicht erneut geprüft. Die Inline-Spezialisten des Agenten
 nutzen denselben Prüfer, also werden auch ihre Aufrufe geprüft, mit ihren eigenen
 Tools und mit den Tools, die der Agent mit ihnen teilt. Ein veröffentlichter Delegat
 ist ein anderer Agent: Seine Aufrufe prüft nur ein Prüfer in seiner eigenen Spec.
@@ -2672,6 +2740,8 @@ das sie berichtet, wird dort bearbeitet.
 
 ### Der Freigabe-Alert sind zwei E-Mails { #the-approval-alert-is-two-emails }
 
+Bei einem Aufruf in einem [Raum](console.md#rooms) beschränkt die Plattform den Empfängerkreis auf aktuelle Raummitglieder. Das gilt auch für die anfragende Person und die Administratoren der Organisation und der Bereitstellung. Beim Öffnen des Posteingangs und vor dem Versand prüft die Plattform die Mitgliedschaft erneut. Wer den Raum verlassen hat, erhält weder die Benachrichtigung noch Auszüge aus den Argumenten.
+
 `approvals:decide` gehört zu `owner`, `admin` und `operator`. Das voreingestellte
 Publikum für einen geparkten Aufruf schließt ein, wer den Run gestartet hat, und
 ein Builder, der seinen eigenen Agent aus dem Chat startet, ist der gewöhnliche
@@ -2832,6 +2902,8 @@ melden. Eigene Nachrichten und Systemnachrichten lassen sich nicht melden.
   Seite zu teilen.
 
 ## Audit { #audit }
+
+Bei einer Freigabe im Raum hält das Audit der Organisation die Tool-ID, die Run-ID und die Entscheidung fest. Tool-Argumente und die Notiz zur Entscheidung können Nachrichten aus dem Raum enthalten. Das Audit lässt beides weg, auch bei abgelaufenen Anfragen und beim Export.
 
 Aktionen, die den Zugriff ändern oder Geld ausgeben, werden mit einem Akteur
 festgehalten, und ein Kontext ohne Subjekt **löst aus**, statt die Abwesenheit
@@ -3002,7 +3074,7 @@ Ort für die Fristen je Tenant.
 
 | Klasse | Was mitgeht | Gemessen ab |
 | --- | --- | --- |
-| Gespräche | Nachrichten, Tool-Aufrufe und Dateien; eine gesperrte Charge lässt Gespräche mit nicht abgeschlossenen Runs aus, und ein dauerhafter Auftrag zur Dateilöschung wird zusammen mit den Zeilen bestätigt | Der letzten Aktivität des Threads, damit einer, zu dem jemand zurückkehrt, nicht alt ist |
+| Gespräche | Nachrichten, Tool-Aufrufe, Dateien und die von der Capability `media` aus dem Verlauf ausgelagerten Medien; eine gesperrte Charge lässt Gespräche mit nicht abgeschlossenen Runs aus, und ein dauerhafter Auftrag zur Dateilöschung wird zusammen mit den Zeilen bestätigt | Der letzten Aktivität des Threads, damit einer, zu dem jemand zurückkehrt, nicht alt ist |
 | Runs | Die Run-Zeile, ihr Manifest und ihre Tool-Freigaben | Dem Start des Runs |
 | Workspaces | Die Aufzeichnung der Plattform über die Dateien eines Agenten. Beim `state`-Backend _ist_ die Zeile der Speicher; die Dateien eines Sandbox-Backends räumt dessen eigene TTL ab. Die eines Projekts bleiben, solange das Projekt besteht | Der letzten Nutzung |
 | Apps | Eine [veröffentlichte Seite](artifacts.md), alle Versionen, Grants und der öffentliche Link; die Dateilöschung wird in derselben Transaktion eingereiht | Der letzten Veröffentlichung, damit ein Bericht, den ein Zeitplan neu veröffentlicht, nicht alt ist |

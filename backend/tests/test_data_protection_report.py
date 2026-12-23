@@ -45,6 +45,7 @@ from app.commands.data_protection import (
 )
 from app.commands.vault_rotate import SEALED_TABLES
 from app.core.config import settings
+from app.core.retention import RETENTION_CLASSES
 from app.db.base import Base
 from app.db.models.organization_secret import OrganizationSecret
 
@@ -474,6 +475,33 @@ class TestRetention:
         section = await _retention(db, older_than_days=365)
 
         assert [row[0] for row in section.rows][-2:] == ["embed_visitors", "agent_workspaces"]
+
+    async def test_the_note_names_what_the_scheduled_sweep_removes_per_organization(
+        self,
+    ) -> None:
+        """A note saying nothing is swept reads every old row as one a period would
+        remove, when the sweep may be removing it already."""
+        named = {
+            "conversations": "conversations with their files and offloaded media",
+            "runs": "runs (their spend is kept)",
+            "workspaces": "workspaces",
+            "memory": "agent memory",
+            "knowledge_documents": "uploaded documents",
+            "artifacts": "published pages",
+            "audit": "audit entries",
+        }
+
+        section = await _retention(_db(counts=[0] * 18), older_than_days=365)
+
+        assert set(named) == set(RETENTION_CLASSES)
+        assert all(phrase in section.note for phrase in named.values())
+        assert "apply-retention" in section.note
+        assert "each organization" in section.note
+        assert "No sweep reaches audit entries, embed_visitors or app_admin_audit_logs" in (
+            section.note
+        )
+        assert "last activity" in section.note
+        assert "Nothing here is swept" not in section.note
 
     async def test_an_empty_store_counts_as_zero_rather_than_none(self) -> None:
         db = _db(counts=[None] * 18)

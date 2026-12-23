@@ -1,5 +1,5 @@
 ---
-source_sha: "054471e2a9cf"
+source_sha: "00ddb20777bd"
 ---
 
 # Konfiguration { #configuration }
@@ -1049,7 +1049,7 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | Variable | Standard | Hinweise |
 | --- | --- | --- |
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
-| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace: seine Dateien, Verzeichnisse und der SHA-256-Hash, der für jede Datei gespeichert wird. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
 | `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden. Standardmäßig aus: Jede Prüfung verlängert eine Modellanfrage um 20-400 ms ([Messung](projects.md#what-a-check-costs)) |
 
@@ -1487,18 +1487,23 @@ Prüfung für die Produktion: `CORS_ORIGINS` darf bei `ENVIRONMENT=production` k
 
 ## Rate Limiting { #rate-limiting }
 
-Wird auf die Oberflächen angewandt, die eine fremde Person erreichen kann, und
-nur auf diese: die öffentliche Run-API, das Skript des Widgets, dessen Config, den
-Socket-Handshake beider Oberflächen, Config und Logo einer Hosted Page sowie den
-Upload, das Diktat und den Sprachanruf einer besuchenden Person. Die Routen der Konsole selbst liegen hinter einer
-Session und werden nicht gemessen, mit einer Ausnahme: Schreibzugriffe auf
-[Virtual Tables](virtual-tables.md), die je Änderung einen Schnappschuss speichern. Ob
-die ganze API eine Obergrenze tragen sollte, ist eine eigene Entscheidung und nicht
-diese.
+Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Verbindungsaufbau sowie Uploads, Diktat und Sprachanrufe von Gästen. In der Konsole gelten sie auch für bestimmte Schreibvorgänge, darunter [Virtual Tables](virtual-tables.md) und Nachrichten in [Räumen](console.md#rooms).
+
+Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
+
+Für das Setzen und Löschen des Status gelten zusammen 12 Versuche pro Person und 120 pro Organisation in einer Minute. Das erneute Speichern desselben Status mit gleicher Endzeit und Notiz löst keine Benachrichtigung aus. Beim Erstellen von Räumen sind pro Stunde zehn Versuche pro Person und 100 pro Organisation erlaubt. Redis setzt diese Grenzen durch, bei einem Ausfall jeder Prozess für sich.
+
+Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Versuche pro Person und 300 pro Organisation in einer Minute. Ein erneuter Beitritt, eine wiederholte Einladung oder das Speichern ohne Änderungen löst keine Benachrichtigung aus. Der Besprechungsstatus lässt sich sechsmal pro Minute ein- und jederzeit ausschalten.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 und die Originalgröße der Anhänge. Hinzu kommt jeweils 1 KiB pro Nachricht, Erwähnung und Anhang. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
+| `ROOM_CALL_STUN_URLS` | `[]` | JSON-Liste der STUN-Server für Sprachanrufe in Räumen, etwa `["stun:stun.example.com:3478"]`. Sie nennen einem Browser seine eigene öffentliche Adresse. Standardmäßig leer, weil ein öffentlicher STUN-Server die Adresse aller erfährt, die einem Anruf beitreten. |
+| `ROOM_CALL_TURN_URLS` | `[]` | JSON-Liste der TURN-Relays für Browser, deren Netze sich nicht direkt erreichen. Nur zusammen mit dem Geheimnis verwendet. |
+| `ROOM_CALL_TURN_SECRET` | leer | Das gemeinsame Geheimnis des Relays (`static-auth-secret` in coturn). Es bleibt auf dem Server; jeder Browser erhält ein daraus erzeugtes Passwort, das nach sechs Stunden abläuft. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

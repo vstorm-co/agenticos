@@ -45,6 +45,7 @@ from app.core.exceptions import AuthenticationError
 from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
+from app.repositories import conversation_member as conversation_member_repo
 from app.repositories import member as member_repo
 from app.services.access import AGENT, resolve_access
 from app.services.authz import PrincipalService
@@ -77,6 +78,9 @@ class BrowseMeta(BaseModel):
     agent_id: UUID | None
     user_id: str | None
     """Who the run acts for, as the run names them - a user id, or none for a visitor."""
+
+    source_room_ids: tuple[UUID | None, ...] = ()
+    """Rooms required even for the initiator and editors. A deleted source grants no access."""
 
     remembers: bool = False
     """Whether the person the run acts for may keep a sign-in from it (#2129)."""
@@ -387,7 +391,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
     is done as the agent.
 
     An organization key is held to its own scopes rather than its issuer's role:
-    it may watch with `runs:view`, never a person's own browse, and never drive -
+    it may watch with `runs:view`, except personal or room views, and never drive -
     a browse can be signed in to its person's sites, and a read-only key driving
     one would be operating those accounts.
     """
@@ -398,6 +402,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
                 key = caller.context
                 if (
                     meta.personal
+                    or meta.source_room_ids
                     or key.organization_id != meta.organization_id
                     or not PrincipalService.holds(key, Perm.RUNS_VIEW)
                 ):
@@ -417,6 +422,10 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
             db, organization_id=meta.organization_id, user_id=user.id
         )
         if membership is None:
+            return None
+        if meta.source_room_ids and await conversation_member_repo.missing_source_room(
+            db, organization_id=meta.organization_id, user_id=user.id, room_ids=meta.source_room_ids
+        ):
             return None
         ctx = replace(
             PrincipalService(db).from_request(

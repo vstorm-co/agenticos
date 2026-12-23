@@ -27,6 +27,7 @@ from pydantic_ai.tools import ToolDefinition
 from app.agents.approval import ApprovalGranted, ApprovalRejected
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.capabilities.approval._judge import PreGateJudge, judged_refusal
+from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.subagents import ActingDelegate
 from app.agents.deps import AgentDeps
 from app.agents.durable_code import active_code
@@ -95,13 +96,14 @@ def _agent(
     *capabilities: AbstractCapability[AgentDeps],
     always_asks: bool = False,
     gate: ApprovalGate | None = None,
+    after_gate: tuple[AbstractCapability[AgentDeps], ...] = (),
 ) -> Agent[AgentDeps, object]:
     """`send_email` gated by the agent's policy, as a binding marks an MCP tool; `run_shell` not."""
     agent: Agent[AgentDeps, object] = Agent(
         FunctionModel(_caller),
         deps_type=AgentDeps,
         output_type=[str, DeferredToolRequests],
-        capabilities=[*capabilities, gate or ApprovalGate()],
+        capabilities=[*capabilities, gate or ApprovalGate(), *after_gate],
     )
 
     @agent.tool_plain(metadata={NEEDS_APPROVAL: True, ALWAYS_ASKS: always_asks})
@@ -268,6 +270,41 @@ async def test_a_call_a_person_decided_is_not_judged_on_resume(decision: Any) ->
     assert model.asked_about() == ["run_shell"]
     assert _judged(channel) == []
     assert ("send_email" in ran) is isinstance(decision, ApprovalGranted)
+
+
+async def test_a_call_the_approval_reviewer_released_is_not_judged_again_on_its_replay() -> None:
+    """Judged once before it parked; a second answer could only contradict the reviewer's row."""
+    channel = _channel()
+    ran: list[str] = []
+    answers = iter(["no", "yes"])
+    asked: list[str] = []
+
+    def judge(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        prompt = str(messages[-1].parts[-1])
+        asked.append("send_email" if "send_email" in prompt else "run_shell")
+        answer = next(answers) if "send_email" in prompt else "no"
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"response": answer})])
+
+    def reviewer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"answer": "no"})])
+
+    approver = ChannelApprovalReviewer(
+        name="low-risk",
+        model=FunctionModel(reviewer),
+        model_settings=None,
+        question="Could this send anything outside the company?",
+        tools=frozenset({"send_email"}),
+    )
+
+    result = await _agent(ran, _judge(judge), after_gate=(approver,)).run(
+        "email the team", deps=_deps(channel)
+    )
+
+    assert result.output == "done"
+    assert sorted(ran) == ["run_shell", "send_email"]
+    assert sorted(asked) == ["run_shell", "send_email"]
+    assert _judged(channel) == []
+    assert [(e.tool_call_id, e.reviewed_by) for e in channel.requested] == [("call-1", "low-risk")]
 
 
 async def test_a_tool_that_always_asks_still_parks_on_no_and_may_be_refused() -> None:

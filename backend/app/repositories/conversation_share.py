@@ -11,6 +11,7 @@ from app.db.models.conversation import Conversation
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.organization import OrganizationMember
 from app.repositories.conversation import LISTED_COLUMNS, favourited_by, with_work_status
+from app.repositories.conversation_member import sources_visible
 from app.schemas.conversation import WorkStatusFilter
 
 
@@ -99,6 +100,7 @@ def _shared_with_member(
         or_(literal(include_archived), Conversation.is_archived.is_(False)),
         # A project's access supersedes legacy individual shares, as on token reads.
         Conversation.project_id.is_(None),
+        sources_visible(Conversation.source_room_ids, Conversation.organization_id, user_id),
         Conversation.organization_id.in_(
             select(OrganizationMember.organization_id).where(OrganizationMember.user_id == user_id)
         ),

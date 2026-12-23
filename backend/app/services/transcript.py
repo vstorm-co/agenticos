@@ -709,6 +709,9 @@ class TranscriptService:
         # resumed writes two assistant turns and the row is cumulative, so
         # stamping both with it would count the parked half twice.
         spent = await conversation_repo.attributed_to_run(self.db, run.id)
+        # A continuation goes on where its run's first half was written: a run
+        # asked in a room's thread answers there, not in the room's main line.
+        thread = await conversation_repo.thread_of_run(self.db, run.id)
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,
@@ -738,6 +741,7 @@ class TranscriptService:
             agent_id=run.agent_id,
             agent_version_id=run.agent_version_id,
             run_id=run.id,
+            reply_to_message_id=thread,
         )
         now = datetime.now(UTC)
         for call in tool_calls:

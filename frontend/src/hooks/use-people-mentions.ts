@@ -9,6 +9,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { useAuthStore, useConversationStore, useOrgStore } from "@/stores";
 import type { Mentionable, MentionShare } from "@/types/mention";
 import { useMembers } from "./use-members";
+import { reachableFirst, usePeoplePresence } from "./use-presence";
 
 /** The server's answer for one person: can they open the chat, can the caller share it. */
 export interface MentionAccess {
@@ -40,11 +41,11 @@ export function usePeopleMentions(conversationId: string | null, enabled: boolea
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const projectId = useConversationStore((state) => state.pendingProjectId);
-  const { members } = useMembers(enabled ? orgId : "");
+  const { members, isLoading } = useMembers(enabled ? orgId : "");
   const [question, setQuestion] = useState<UnreachedPerson[] | null>(null);
   const settle = useRef<((answer: MentionAnswer) => void) | null>(null);
 
-  const items = useMemo<Mentionable[]>(
+  const people = useMemo<Mentionable[]>(
     () =>
       (enabled ? members : [])
         .filter((member) => member.user_id !== userId)
@@ -57,6 +58,11 @@ export function usePeopleMentions(conversationId: string | null, enabled: boolea
           avatar_color: member.avatar_color,
         })),
     [enabled, members, userId],
+  );
+  const presence = usePeoplePresence(useMemo(() => people.map((person) => person.id), [people]));
+  const items = useMemo(
+    () => reachableFirst(people, (person) => person.id, presence),
+    [people, presence],
   );
 
   const confirm = useCallback(
@@ -102,5 +108,5 @@ export function usePeopleMentions(conversationId: string | null, enabled: boolea
 
   const answer = useCallback((reply: MentionAnswer) => settle.current?.(reply), []);
 
-  return { items, confirm, question, answer };
+  return { items, isLoading: enabled && isLoading, confirm, question, answer };
 }
