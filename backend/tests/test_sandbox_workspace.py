@@ -6004,34 +6004,80 @@ class TestAListingCarriesWhatEachTileDraws:
 
 @pytest.mark.parametrize("retry", [False, True], ids=["after_commit", "retry"])
 @pytest.mark.parametrize(
-    ("runtime", "refused_runtime", "expected_attaches"),
+    ("runtime", "default_runtime", "refused_runtime", "retry_purge_status", "expected_attaches"),
     [
-        pytest.param("workbench", None, ["workbench"], id="matching-default"),
-        pytest.param("desktop", None, ["workbench", "desktop"], id="different-runtime"),
-        pytest.param("retired", None, ["workbench", "desktop"], id="no-matching-runtime"),
-        pytest.param("workbench", "workbench", ["workbench"], id="default-busy"),
-        pytest.param("desktop", "desktop", ["workbench", "desktop"], id="alternate-busy"),
+        pytest.param("workbench", "workbench", None, None, ["workbench"], id="matching-default"),
+        pytest.param(
+            "desktop", "workbench", None, None, ["workbench", "desktop"], id="different-runtime"
+        ),
+        pytest.param(
+            "retired", "workbench", None, None, ["workbench", "desktop"], id="no-matching-runtime"
+        ),
+        pytest.param("workbench", "workbench", "workbench", None, ["workbench"], id="default-busy"),
+        pytest.param(
+            "desktop", "workbench", "desktop", None, ["workbench", "desktop"], id="alternate-busy"
+        ),
+        pytest.param(
+            "desktop",
+            "retired",
+            None,
+            None,
+            ["retired", "workbench", "desktop"],
+            id="removed-default",
+        ),
+        pytest.param(
+            "desktop",
+            "workbench",
+            None,
+            204,
+            ["workbench", "desktop", "workbench"],
+            id="incomplete-erasure",
+        ),
+        pytest.param(
+            "desktop",
+            "workbench",
+            None,
+            404,
+            ["workbench", "desktop", "workbench"],
+            id="erased-concurrently",
+        ),
     ],
 )
 async def test_retained_sandbox_files_are_purged(
     retry: bool,
     runtime: str,
+    default_runtime: str,
     refused_runtime: str | None,
+    retry_purge_status: int | None,
     expected_attaches: list[str],
     monkeypatch: pytest.MonkeyPatch,
     mock_db_session: AsyncMock,
     tombstones: _Tombstones,
 ) -> None:
-    resolved = _resolved(default_runtime="workbench")
+    resolved = _resolved(default_runtime=default_runtime)
     _serve(monkeypatch, resolved)
     organization_id = uuid4()
     session_id = "retained-session"
     scope_key = "sc-retained"
     attached: list[str] = []
-    purged: list[str] = []
-    should_purge = runtime == expected_attaches[-1] and refused_runtime is None
+    deletes: list[str] = []
+    purged = False
+    fail_first_purge = retry_purge_status is not None
+    should_purge = runtime in expected_attaches and refused_runtime is None and not fail_first_purge
+    pending = PendingSandboxDestroy(
+        id=uuid4(),
+        organization_id=organization_id,
+        connection_id=resolved.row.id,
+        ref_id=session_id,
+        scope_key=scope_key,
+        attempts=1,
+        next_attempt_at=datetime.now(UTC) - timedelta(minutes=1),
+    )
+    session_path = f"/sessions/{session_id}"
 
     def host(request: httpx.Request) -> httpx.Response:
+        nonlocal purged
+        assert request.headers["X-Sandbox-Token"] == resolved.token
         if request.method == "POST" and request.url.path == "/sessions":
             body = json.loads(request.content)
             assert body["session_id"] == session_id
@@ -6039,6 +6085,14 @@ async def test_retained_sandbox_files_are_purged(
             assert body.get("reuse", False) is False
             assert body["tenant"] == str(organization_id)
             attached.append(body["runtime"])
+            if body["runtime"] == "retired":
+                return httpx.Response(
+                    400, json={"detail": "Unknown runtime 'retired'. Allowed: desktop, workbench"}
+                )
+            if deletes and not purged:
+                return httpx.Response(
+                    409, json={"detail": "Session erasure is incomplete; retry deletion with purge"}
+                )
             if body["runtime"] == refused_runtime:
                 return httpx.Response(409, json={"detail": "Session is opening"})
             if body["runtime"] != runtime:
@@ -6070,23 +6124,20 @@ async def test_retained_sandbox_files_are_purged(
                 },
             )
         assert request.method == "DELETE"
-        assert request.url.path == f"/sessions/{session_id}"
+        assert request.url.path == session_path
         assert request.url.params.get("purge") == "true"
-        purged.append(request.url.path)
-        return httpx.Response(204)
+        deletes.append(request.url.path)
+        if fail_first_purge and len(deletes) == 1:
+            return httpx.Response(
+                503,
+                json={"detail": "Retained session erasure could not be confirmed; retry cleanup"},
+            )
+        purged = True
+        return httpx.Response(retry_purge_status or 204)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(host)) as client:
         monkeypatch.setattr(sandbox_workspace, "_sandboxd_http", lambda: client)
         if retry:
-            pending = PendingSandboxDestroy(
-                id=uuid4(),
-                organization_id=organization_id,
-                connection_id=resolved.row.id,
-                ref_id=session_id,
-                scope_key=scope_key,
-                attempts=1,
-                next_attempt_at=datetime.now(UTC) - timedelta(minutes=1),
-            )
             tombstones.due = [pending]
             destroyed = await retry_pending_destroys()
             assert destroyed == int(should_purge)
@@ -6095,6 +6146,9 @@ async def test_retained_sandbox_files_are_purged(
                 [] if should_purge else [pending.id]
             )
         else:
+            monkeypatch.setattr(
+                sandbox_workspace.pending_destroy_repo, "add", AsyncMock(return_value=pending)
+            )
             _conversation_holds(
                 monkeypatch,
                 _row(
@@ -6108,11 +6162,18 @@ async def test_retained_sandbox_files_are_purged(
             await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
                 _ctx(organization_id), conversation_id=uuid4()
             )
-            assert attached == purged == []
+            assert attached == deletes == []
             await _committed(mock_db_session)
-            assert len(tombstones.removed) == int(should_purge)
+            assert tombstones.removed == ([pending.id] if should_purge else [])
+        assert purged is should_purge
+        assert deletes == ([session_path] if should_purge or fail_first_purge else [])
+        if fail_first_purge:
+            tombstones.due = [pending]
+            assert await retry_pending_destroys() == 1
+            assert purged
+            assert deletes == [session_path, session_path]
+            assert tombstones.removed == [pending.id]
     assert attached == expected_attaches
-    assert purged == ([f"/sessions/{session_id}"] if should_purge else [])
 
 
 class TestADestroyThatFailsIsRetried:

@@ -3497,21 +3497,27 @@ async def retry_pending_destroys() -> int:
     return destroyed
 
 
-def _retained_scope_conflict(error: httpx.HTTPStatusError) -> bool:
+def _sandboxd_attach_error(error: httpx.HTTPStatusError, status: int, detail: bytes) -> bool:
     return (
         error.request.method == "POST"
         and error.request.url.path.endswith("/sessions")
-        and error.response.status_code == 409
-        and b'"Retained session scope does not match"' in error.response.content
+        and error.response.status_code == status
+        and detail in error.response.content
     )
 
 
-async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None:
+def _sandboxd_runtime_mismatch(error: httpx.HTTPStatusError) -> bool:
+    return _sandboxd_attach_error(error, 409, b'"Retained session scope does not match"') or (
+        _sandboxd_attach_error(error, 400, b'"Unknown runtime ')
+    )
+
+
+async def _destroy_with_runtime_fallback(sandbox: SandboxdWorkspace, ref: WorkspaceRef) -> None:
     """Recover the runtime of a closed sandboxd session from the host's allowlist."""
     try:
         await sandbox.destroy(ref)
     except httpx.HTTPStatusError as error:
-        if not isinstance(sandbox, SandboxdWorkspace) or not _retained_scope_conflict(error):
+        if not _sandboxd_runtime_mismatch(error):
             raise
         response = await _sandboxd_http().get(
             f"{sandbox.service_url.rstrip('/')}/policy", headers={TOKEN_HEADER: sandbox.token}
@@ -3527,11 +3533,33 @@ async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None
             try:
                 await replace(sandbox, runtime=runtime.alias).destroy(ref)
             except httpx.HTTPStatusError as alternate_error:
-                if not _retained_scope_conflict(alternate_error):
+                if not _sandboxd_runtime_mismatch(alternate_error):
                     raise
             else:
                 return
         raise
+
+
+async def _destroy_workspace(sandbox: ServiceSandbox, ref: WorkspaceRef) -> None:
+    if not isinstance(sandbox, SandboxdWorkspace):
+        await sandbox.destroy(ref)
+        return
+    try:
+        await _destroy_with_runtime_fallback(sandbox, ref)
+    except httpx.HTTPStatusError as error:
+        if not _sandboxd_attach_error(
+            error, 409, b'"Session erasure is incomplete; retry deletion with purge"'
+        ):
+            raise
+        # A prior purge fenced this session against attaches until DELETE succeeds.
+        response = await _sandboxd_http().delete(
+            f"{sandbox.service_url.rstrip('/')}/sessions/{ref.id}",
+            params={"purge": "true"},
+            headers={TOKEN_HEADER: sandbox.token},
+            timeout=30.0,
+        )
+        if response.status_code not in (404, 410):
+            response.raise_for_status()
 
 
 async def _destroy_and_forget(
