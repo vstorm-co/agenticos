@@ -24,6 +24,8 @@ import { RunFailedNotice } from "./run-failed-notice";
 interface MessageListProps {
   /** A thread renders its root separately. Continue the same stretch into its replies. */
   previousTimestamp?: Date;
+  /** And the question the first of them answers, when the root asks one. */
+  question?: string;
   messages: ChatMessage[];
   delegations?: Delegation[];
   onRegenerate?: (messageId: string) => void;
@@ -197,7 +199,7 @@ interface MessageLayout {
  * the request even when it contains only a file. Group positions also include
  * nonadjacent segments, while turn continuation still requires adjacency.
  */
-export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
+export function layoutMessages(messages: ChatMessage[], question?: string): MessageLayout[] {
   const groups = new Map<string, number[]>();
   messages.forEach((message, index) => {
     if (!message.groupId) return;
@@ -221,12 +223,14 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
     });
   });
   let usage: TurnUsage | undefined;
-  let asked: AskedBefore | undefined;
+  let asked: AskedBefore | undefined =
+    question === undefined ? undefined : { question, earlier: false };
   return messages.map((message, index) => {
     const continues = continuesTurn(messages, index);
     const ends = endsTurn(messages, index);
     usage = message.usage ?? (continues ? usage : undefined);
-    if (message.role === "user") asked = { question: message.content, earlier: index > 0 };
+    if (message.role === "user")
+      asked = { question: message.content, earlier: index > 0 || question !== undefined };
     return {
       message,
       groupPosition: positions.get(index),
@@ -312,6 +316,7 @@ function Transcript({
   messages,
   followUps,
   previousTimestamp,
+  question,
   delegations,
   onRegenerate,
   onFork,
@@ -336,7 +341,7 @@ function Transcript({
   const byId = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents]);
   const router = useRouter();
 
-  const layout = useMemo(() => layoutMessages(messages), [messages]);
+  const layout = useMemo(() => layoutMessages(messages, question), [messages, question]);
 
   // Only allow regenerating the most recent assistant message - older ones
   // would diverge the transcript in a confusing way.

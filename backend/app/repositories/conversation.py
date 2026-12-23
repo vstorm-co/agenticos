@@ -60,7 +60,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.room_activity import RoomMark, RoomPoll
 from app.db.models.user import User
 from app.repositories._search import contains_ci
-from app.repositories.conversation_member import is_member
+from app.repositories.conversation_member import is_member, sources_visible
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
@@ -2878,11 +2878,13 @@ async def first_user_turns(
     result = await db.execute(
         select(Message.run_id, func.left(Message.content, chars))
         .join(Conversation, Conversation.id == Message.conversation_id)
+        .join(AgentRun, AgentRun.id == Message.run_id)
         .where(
             Message.run_id.in_(run_ids),
             Message.role == "user",
             Conversation.organization_id == organization_id,
             visible_to_run_reviewer(reader_id),
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
         )
         .distinct(Message.run_id)
         .order_by(Message.run_id, Message.ordinal)

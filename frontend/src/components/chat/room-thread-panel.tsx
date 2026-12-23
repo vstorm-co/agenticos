@@ -142,7 +142,11 @@ export function RoomThreadPanel({
                 {t("replies", { count: replies.length })}
                 <span className="bg-border h-px flex-1" aria-hidden />
               </div>
-              <MessageList messages={replies} previousTimestamp={root.timestamp} />
+              <MessageList
+                messages={replies}
+                previousTimestamp={root.timestamp}
+                question={root.role === "user" && root.content ? root.content : undefined}
+              />
             </RoomThreadsContext>
           </div>
         </div>

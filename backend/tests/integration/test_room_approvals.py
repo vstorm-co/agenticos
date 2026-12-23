@@ -21,20 +21,25 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
+from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.task_board import TaskLink
 from app.db.models.user import User
 from app.repositories import conversation_repo
+from app.repositories import task as task_repo
 from app.repositories.agent_run import ApprovalFilters
 from app.schemas.conversation import HistoryProvenance
-from app.schemas.room import RoomCreate
+from app.schemas.room import RoomCreate, RoomMessagePost
+from app.schemas.room_activity import RoomTaskCreate
 from app.services import approvals as approvals_module
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
 from app.services.parked_runs import ParkedRunService
-from app.services.room import RoomService
+from app.services.room import RoomService, room_input_hidden
+from app.services.room_tasks import RoomTaskService
 from app.services.run_export import RunExportService
 from app.services.transcript import TranscriptService
 
@@ -544,3 +549,57 @@ async def test_whoever_left_the_room_neither_continues_nor_reads_its_parked_run(
     run.status = RunStatus.AWAITING_ANSWER.value
     await db.flush()
     assert await AgentRunnerService(db).parked_questions(ada, run) == []
+
+
+async def test_agent_work_made_from_a_room_message_stays_with_the_room(db: AsyncSession) -> None:
+    org = await _org(db)
+    ada = await org.person(db, "Ada", OrgRoleName.ADMIN)
+    outsider = await org.person(db, "Eve", OrgRoleName.OWNER)
+    room_id = await _room_with(db, org, "Ada")
+    said, _ = await RoomService(db).post_message(
+        ada, room_id, RoomMessagePost(content="The price is 40")
+    )
+    await RoomTaskService(db).create(
+        ada, room_id, said.id, RoomTaskCreate(title="Quote it", assignee_user_id=ada.user_id)
+    )
+    # The task's agent works in an ordinary chat of its owner's, on a one-off trigger.
+    chat = Conversation(organization_id=org.organization.id, user_id=ada.user_id, title="Quote it")
+    db.add(chat)
+    await db.flush()
+    run = await _parked_in(
+        db, org, ada, chat.id, tool_id="send_email", platform_call=False, always_asks=False
+    )
+    trigger = AgentTrigger(
+        organization_id=org.organization.id,
+        agent_id=run.agent_id,
+        created_by_user_id=ada.user_id,
+        name="Quote it",
+        prompt="Quote it: The price is 40",
+        interval_seconds=3600,
+        next_fire_at=_NOW,
+        one_shot=True,
+    )
+    db.add(trigger)
+    await db.flush()
+    link = await db.scalar(select(TaskLink).where(TaskLink.room_message_id == said.id))
+    assert link is not None
+    link.trigger_id = trigger.id
+    db.add(Message(conversation_id=chat.id, role="user", content="The price is 40", run_id=run.id))
+    await db.flush()
+
+    organization = org.organization.id
+    assert await task_repo.room_of_trigger(db, trigger.id, organization) == room_id
+    assert await task_repo.room_of_trigger(db, trigger.id, uuid.uuid4()) is None
+    run.source_room_ids = [room_id]
+    await db.flush()
+
+    for reader, allowed in ((ada, True), (outsider, False)):
+        assert await room_input_hidden(db, reader, run) is not allowed
+        turns = await conversation_repo.first_user_turns(
+            db, [run.id], chars=80, organization_id=organization, reader_id=reader.user_id
+        )
+        assert turns == ({run.id: "The price is 40"} if allowed else {})
+        _, total = await ApprovalService(db).list_approvals(
+            reader, filters=ApprovalFilters(run_ids=[run.id])
+        )
+        assert total == int(allowed)

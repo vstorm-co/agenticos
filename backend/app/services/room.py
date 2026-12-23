@@ -90,8 +90,10 @@ async def hidden_room_sources(
 
 
 async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
-    """A run can quote a room directly or through an isolated evaluation."""
-    if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
+    """A run can quote a room directly, through a task made from it, or an evaluation."""
+    if (
+        run.surface == RunSurface.EVAL.value or run.source_room_ids
+    ) and await eval_run_repo.hidden_room_source(
         db,
         run.id,
         organization_id=ctx.organization_id,

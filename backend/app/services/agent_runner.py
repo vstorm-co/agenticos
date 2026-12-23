@@ -400,6 +400,7 @@ from app.repositories import (
     user_repo,
     voice_call_repo,
 )
+from app.repositories import task as task_repo
 from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
@@ -5563,6 +5564,18 @@ class AgentRunnerService:
         in_room = await self._in_room(ctx, conversation_id)
         if existing_run is not None and existing_run.was_in_room is True and not in_room:
             raise AuthorizationError(message="The original room is no longer available")
+        # Rooms whose text the prompt quotes without the run being in one: a task made
+        # from a room's message, and an evaluation of what was said there.
+        source_rooms: tuple[UUID | None, ...] = ()
+        if existing_run is not None:
+            source_rooms = tuple(existing_run.source_room_ids or ())
+        elif isolation is not None:
+            source_rooms = isolation.source_room_ids
+        elif ctx.routine_kind == "trigger" and ctx.routine_id is not None:
+            task_room = await task_repo.room_of_trigger(
+                self.db, ctx.routine_id, ctx.organization_id
+            )
+            source_rooms = () if task_room is None else (task_room,)
         speaker: UUID | None = None
         if in_room:
             if local is not None:
@@ -6367,7 +6380,7 @@ class AgentRunnerService:
                 ),
                 conversation_id=conversation_id,
                 was_in_room=in_room,
-                source_room_ids=isolation.source_room_ids if isolation else (),
+                source_room_ids=source_rooms,
                 environment_id=environment_id,
                 exposure_id=exposure.id if exposure else None,
                 channel_identity_id=ctx.channel_identity_id,
@@ -6642,12 +6655,7 @@ class AgentRunnerService:
         # Apply the room policy after checking the original configuration for
         # replay, but before the run or its specialists inherit tracing settings.
         # The exporter can belong to someone outside the room.
-        if (
-            in_room
-            or (isolation is not None and isolation.source_room_ids)
-            or (existing_run is not None and existing_run.source_room_ids)
-            or from_room_run
-        ):
+        if in_room or source_rooms or from_room_run:
             spec = without_trace_content(spec)
 
         # What a call's realtime model is told: the briefings below describe a
@@ -7410,6 +7418,10 @@ class AgentRunnerService:
         run_budget.guard = built.budget
         for entry in runtimes:
             entry.ledger = built.ledger
+        # What a live view of this run checks its viewers against.
+        built.deps.source_room_ids = tuple(
+            dict.fromkeys((*built.deps.source_room_ids, *source_rooms))
+        )
 
         prepared = PreparedRun(
             run=run,

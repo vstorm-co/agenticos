@@ -13124,6 +13124,52 @@ async def test_preparation_only_mints_source_provenance_for_private_human_chat(k
 
 @pytest.mark.anyio
 @pytest.mark.security
+@pytest.mark.parametrize("from_room", [True, False])
+async def test_a_run_of_a_room_task_belongs_to_that_room(from_room: bool) -> None:
+    """The task's text is the room's, though the run works in an ordinary chat."""
+    ctx = replace(_ctx(), routine_id=uuid.uuid4(), routine_kind="trigger")
+    service = AgentRunnerService(_db())
+    agent = MagicMock(id=uuid.uuid4(), current_version_id=uuid.uuid4(), kind="agent")
+    room = uuid.uuid4() if from_room else None
+    with (
+        patch("app.services.agent_runner.mint_for_run", new=AsyncMock(return_value="key")),
+        patch.object(
+            service.registry,
+            "get_runnable_spec",
+            new=AsyncMock(return_value=(agent, AgentSpec(name="Scout"), agent.current_version_id)),
+        ),
+        patch(
+            "app.services.agent_runner.RoutineAuthority.capture", new=AsyncMock(return_value=None)
+        ),
+        patch(
+            "app.services.agent_runner.task_repo.room_of_trigger", new=AsyncMock(return_value=room)
+        ) as asked,
+        patch.object(
+            service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+        ),
+        patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+        patch(
+            "app.services.agent_runner.agent_run_repo.create_run",
+            new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+        ) as create,
+        patch(
+            "app.services.agent_runner.build_toolsets_for_agent",
+            new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+        ),
+        patch("app.services.agent_runner.build_agent") as build,
+    ):
+        build.return_value.deps.source_room_ids = ()
+        prepared = await service.prepare(ctx, agent.id, surface=RunSurface.SCHEDULE)
+
+    assert asked.await_args.args[1:] == (ctx.routine_id, ctx.organization_id)
+    rooms = (room,) if from_room else ()
+    assert create.await_args.kwargs["source_room_ids"] == rooms
+    assert prepared.built.deps.source_room_ids == rooms
+    assert prepared.spec.trace_content == ("none" if from_room else "full")
+
+
+@pytest.mark.anyio
+@pytest.mark.security
 @pytest.mark.parametrize("native", [False, True])
 @pytest.mark.parametrize("change", ["current", "additional_tools", "no_tools"])
 async def test_watch_preparation_uses_the_selected_agent_with_approved_sources_and_origin(

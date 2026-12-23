@@ -71,6 +71,7 @@ from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories.background_job import ACTIVE_STATUSES
 from app.repositories.conversation import mark_run_messages_refused, visible_to_run_reviewer
+from app.repositories.conversation_member import sources_visible
 
 
 async def create_run(
@@ -3148,6 +3149,7 @@ async def list_approvals(
     clauses: list[ColumnElement[bool]] = [
         ToolApproval.organization_id == organization_id,
         AgentRun.organization_id == organization_id,
+        sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
         or_(
             and_(AgentRun.conversation_id.is_(None), AgentRun.was_in_room.is_(False)),
             select(Conversation.id)
