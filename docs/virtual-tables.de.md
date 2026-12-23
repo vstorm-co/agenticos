@@ -931,7 +931,7 @@ sichtbaren Aufgabe geplant hat). Jede Ebene lässt sich in der Kalenderleiste
 ausblenden. Eine Ebene, deren Kalender der Betrachter nicht lesen darf, bleibt in
 der Ansicht, erscheint als **Not available** und zeichnet nichts. Ein Klick auf einen
 Agentenlauf zeigt den Agent, den Zeitpunkt und ungefähr die Dauer der letzten Läufe;
-**Run now** erscheint für jemanden, der die Routine verwaltet, **Move** für
+**Jetzt ausführen** (Run now) erscheint für jemanden, der die Routine verwaltet, **Move** für
 Aufgabenarbeit, die der Betrachter bearbeiten darf, und **Open the task** öffnet den
 Datensatz der Aufgabe.
 

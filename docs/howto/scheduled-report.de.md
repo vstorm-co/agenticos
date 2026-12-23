@@ -8,7 +8,7 @@ description: "Geben Sie einem Agent eine in sich geschlossene Berichtsaufgabe, f
 
 Bauen Sie einen Agent, der aus den Daten in seiner Aufgabe einen kurzen Bericht schreibt und ihn als [App](../artifacts.md) unter einem stabilen Link veröffentlicht. Legen Sie dann einen wöchentlichen Zeitplan fest. Die Testdaten enthalten eine Zeile, die sich nicht verwenden lässt, sodass Sie prüfen können, dass der Agent sie meldet, statt sie zu verbergen. Dies ist eine Anleitung zum Durchführen, mit einem festgehaltenen Run als Referenz.
 
-Die Seite trennt zwei Fragen. Kommt der Bericht richtig heraus? Das testen Sie mit **Run now**. Liefert der Zeitplan ihn aus? Das beantwortet nur eine geplante Auslösung.
+Die Seite trennt zwei Fragen. Kommt der Bericht richtig heraus? Das testen Sie mit **Jetzt ausführen** (Run now). Liefert der Zeitplan ihn aus? Das beantwortet nur eine geplante Auslösung.
 
 ## Den Agent bauen { #build-the-agent }
 
@@ -44,13 +44,13 @@ Report totals by category in a fictional demo currency and draw a bar chart.
 Label the report synthetic and name any row you could not use.
 ```
 
-Wählen Sie für den Rhythmus unter **How often** die Option **Weekly**, haken Sie **Mon** an und setzen Sie **Time (UTC)** auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
+Wählen Sie für den Rhythmus unter **Wie oft** (How often) die Option **Wöchentlich** (Weekly), haken Sie **Mo** (Mon) an und setzen Sie **Time (UTC)** auf 09:00. Der entsprechende Cron-Ausdruck ist `0 9 * * 1`. Der Scheduler arbeitet in UTC, rechnen Sie also von Ihrer Ortszeit um. Speichern Sie und prüfen Sie dann die nächste Auslösezeit, die der Zeitplan anzeigt.
 
 Der Zeitplan läuft als das Mitglied, das ihn erstellt hat, mit dessen Zugriff, und seine Runs werden wie alle anderen dem Budget des Agents belastet. [Konzepte](../concepts.md#trigger) erklärt, warum.
 
 ## Jetzt ausführen { #run-it-now }
 
-Drücken Sie **Run now** auf dem Zeitplan. Das löst ihn einmal zusätzlich aus und lässt den wöchentlichen Rhythmus unverändert. Die Anfrage kehrt zurück, sobald der Worker die Auslösung annimmt. Der Run erscheint dann in der eigenen Konversation des Zeitplans, unter **Routines** in der Chat-Seitenleiste.
+Drücken Sie **Jetzt ausführen** auf dem Zeitplan. Das löst ihn einmal zusätzlich aus und lässt den wöchentlichen Rhythmus unverändert. Die Anfrage kehrt zurück, sobald der Worker die Auslösung annimmt. Der Run erscheint dann in der eigenen Konversation des Zeitplans, unter **Routinen** (Routines) in der Chat-Seitenleiste.
 
 | Prüfung | Referenz |
 | --- | --- |
@@ -80,7 +80,7 @@ Drücken Sie **Run now** auf dem Zeitplan. Das löst ihn einmal zusätzlich aus 
 
 ## Eine echte Auslösung beobachten { #watch-a-real-fire }
 
-Run now beweist die Aufgabe, nicht den Zeitplan. Prüfen Sie nach dem ersten Montag um 09:00 UTC, dass in Activity von selbst ein neuer Run erschienen ist, dass die App eine Version hinzubekommen hat und dass die Personen, die es lesen sollen, es öffnen können. Die Dashboard-Karte **Routines** zeigt das letzte Ergebnis jeder Routine, sodass ein Zeitplan, der zu scheitern beginnt, sichtbar wird.
+Run now beweist die Aufgabe, nicht den Zeitplan. Prüfen Sie nach dem ersten Montag um 09:00 UTC, dass in Activity von selbst ein neuer Run erschienen ist, dass die App eine Version hinzubekommen hat und dass die Personen, die es lesen sollen, es öffnen können. Die Dashboard-Karte **Routinen** zeigt das letzte Ergebnis jeder Routine, sodass ein Zeitplan, der zu scheitern beginnt, sichtbar wird.
 
 Ein Zeitplan, dessen Ersteller den Agent nicht mehr ausführen kann, deaktiviert sich selbst und hält fest, warum. Siehe [Konzepte](../concepts.md#it-runs-as-a-person).
 

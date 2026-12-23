@@ -375,7 +375,7 @@ hinweg gemeinsam aufgelistet, jeweils gefiltert auf die, die Sie ausführen dür
 
 !!! tip "Im Produkt heißen sie Routines"
 
-    Beide Familien zusammen sind **Routines**: ein Dachbegriff, den die
+    Beide Familien zusammen sind **Routinen** (Routines): ein Dachbegriff, den die
     Navigation, die Chat-Seitenleiste, das Onboarding und die polnische Fassung
     (*Rutyny*) gleichermaßen verwenden, sodass eine Person überall, wo das
     Feature auftaucht, einem Wort begegnet.

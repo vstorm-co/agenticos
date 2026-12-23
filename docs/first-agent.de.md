@@ -109,7 +109,7 @@ Zwei Dinge lohnen sich hier zu wissen:
 - **Name und Beschreibung eines Tools sind Prompt.** Nach
   `search_refund_policy` wird bei Fragen gegriffen, bei denen
   `search_documents` übergangen wird. Beides ist pro Agent editierbar.
-- Nichts fragt nach einer Freigabe, bis Sie es festlegen. Wählen Sie **Always ask** bei einer Capability oder bei einem einzelnen Tool, das eine Person sehen soll, bevor es läuft.
+- Nichts fragt nach einer Freigabe, bis Sie es festlegen. Wählen Sie **Immer fragen** (Always ask) bei einer Capability oder bei einem einzelnen Tool, das eine Person sehen soll, bevor es läuft.
 
 ## 5. Ihm etwas zu lesen geben { #5-give-it-something-to-read }
 
@@ -292,8 +292,8 @@ Organisation, eine Routine.
 
 Zwei davon sind mit Absicht anders geformt:
 
-- **Routines** endet *hinter* dem eigenen Anlegen. Ein Zeitplan, der auf die Uhr
-  wartet, lehrt nichts, also ist der letzte Stopp des Rundgangs das **Run now**
+- **Routinen** (Routines) endet *hinter* dem eigenen Anlegen. Ein Zeitplan, der auf die Uhr
+  wartet, lehrt nichts, also ist der letzte Stopp des Rundgangs das **Jetzt ausführen** (Run now)
   der frischen Zeile, und die erste Auslösung landet im Run-Log, während Sie
   zusehen.
 - **Chat** bietet einen geführten Durchlauf durch die Chat-Oberfläche selbst an:

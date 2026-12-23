@@ -8,7 +8,7 @@ description: "Pobieraj dwie strony według harmonogramu, porównuj każdą z tym
 
 Zbuduj agenta, który pobiera niewielki zestaw stron, przechowuje krótkie podsumowanie tego, co zobaczył, i przy następnym runie mówi, co się zmieniło - albo że nic się nie zmieniło. Przykład obserwuje dwie strony, których nie kontrolujesz, ale które zmieniają się rzadko: stronę wydań GitHuba pewnego projektu oraz `example.com`. To instrukcja wykonania, z dwoma zapisanymi odpaleniami jako punktem odniesienia.
 
-Dwa odpalenia dowodzą dwóch różnych rzeczy. **Run now** dowodzi, że logika porównania działa. Nie dowodzi, że *prawdziwa* zmiana zostanie kiedykolwiek wychwycona - pokazuje to dopiero odpalenie, które nastąpi już po faktycznej zmianie strony, a tej strony nie da się zapisać na żądanie.
+Dwa odpalenia dowodzą dwóch różnych rzeczy. **Uruchom teraz** (Run now) dowodzi, że logika porównania działa. Nie dowodzi, że *prawdziwa* zmiana zostanie kiedykolwiek wychwycona - pokazuje to dopiero odpalenie, które nastąpi już po faktycznej zmianie strony, a tej strony nie da się zapisać na żądanie.
 
 ## Czego potrzebujesz { #what-you-need }
 
@@ -71,7 +71,7 @@ Run today's page check.
 
 ## Uruchom { #run-it }
 
-Naciśnij **Run now** na harmonogramie dwa razy, w odstępie kilku minut. Pierwsze odpalenie nie znajduje `watch-state.txt` i zapisuje punkt odniesienia. Drugie odczytuje go z powrotem i porównuje.
+Naciśnij **Uruchom teraz** na harmonogramie dwa razy, w odstępie kilku minut. Pierwsze odpalenie nie znajduje `watch-state.txt` i zapisuje punkt odniesienia. Drugie odczytuje go z powrotem i porównuje.
 
 !!! warning "Opublikowanie poprawki nie przenosi na nią działającego harmonogramu"
 
@@ -79,28 +79,28 @@ Naciśnij **Run now** na harmonogramie dwa razy, w odstępie kilku minut. Pierws
     z którego czyta harmonogram, chyba że to środowisko śledzi najnowszą wersję - a
     `production` domyślnie tego nie robi. Jeśli edytujesz agenta po utworzeniu
     triggera, przenieś nową wersję na to środowisko (**Promote v2 to…**,
-    z Twoim numerem wersji) przed kolejnym **Run now**,
+    z Twoim numerem wersji) przed kolejnym **Uruchom teraz**,
     albo odpalenie nadal uruchomi wersję, którą właśnie zastąpiłeś.
 
 ## Sprawdź wynik { #check-the-result }
 
 | Sprawdzenie | Kryterium |
 | --- | --- |
-| Pierwsze **Run now** | Zgłasza punkt odniesienia, nie zmianę, i żadna strona nie jest opisana jako różna |
+| Pierwsze **Uruchom teraz** | Zgłasza punkt odniesienia, nie zmianę, i żadna strona nie jest opisana jako różna |
 | `watch-state.txt` po pierwszym odpaleniu | Istnieje, z jedną linią na stronę |
-| Drugie **Run now** | Odczytuje ten sam plik z powrotem i zgłasza „no change” dla obu stron |
+| Drugie **Uruchom teraz** | Odczytuje ten sam plik z powrotem i zgłasza „no change” dla obu stron |
 | Strona, którą edytowałeś między dwoma odpaleniami | Zgłasza starą i nową wartość tylko dla tej strony |
 | Powierzchnia runa w Activity | `schedule` dla obu odpaleń, ten sam trigger, ta sama rozmowa dziennika runów |
 | Run z `web_fetch` skierowanym na trzecią domenę | Odrzucony - `allowed_domains` jej nie obejmuje |
 
 !!! example "Zapisano na v0.0.504, 25 września 2026"
 
-    Model: Claude Sonnet 4.6 przez OpenRouter. Pierwsze **Run now** wywołało
+    Model: Claude Sonnet 4.6 przez OpenRouter. Pierwsze **Uruchom teraz** wywołało
     `web_fetch` na obu stronach, potem `read_file` na `watch-state.txt`, co się
     nie powiodło, bo plik jeszcze nie istniał, a potem `write_file`. Zgłosiło
     najnowsze wydanie strony GitHuba jako `v0.0.504` oraz nagłówek i akapit
     example.com, i powiedziało, że to punkt odniesienia. Koszt: 0,13 USD. Drugie
-    **Run now**, około minutę później, odczytało ten sam plik z powrotem,
+    **Uruchom teraz**, około minutę później, odczytało ten sam plik z powrotem,
     dopasowało oba podsumowania i zgłosiło „No change” dla obu stron, a potem
     nadpisało plik tą samą treścią. Koszt: 0,14 USD.
 

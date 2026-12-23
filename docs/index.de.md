@@ -201,7 +201,7 @@ als Version ein, und diese Version ist es, die antwortet.
 | **Ein Modellprofil** | Welches Modell antwortet, mit welchen Parametern, und worauf es bei einem Ausfall zurückfällt |
 | **Capabilities** | Was er überhaupt tun darf: Ihr Wissen durchsuchen, eine Seite lesen, Python ausführen, ein Diagramm zeichnen |
 | **Wissen** | Welche Collections er durchsuchen darf, und nichts außerhalb davon |
-| **Approval** | Welche dieser Aktionen auf einen Menschen warten, bevor sie die Außenwelt berühren |
+| **Freigabe** (Approval) | Welche dieser Aktionen auf einen Menschen warten, bevor sie die Außenwelt berühren |
 | **Ein Budget** | Was er in einem Monat ausgeben darf, geprüft *vor* jeder Anfrage statt danach gezählt |
 
 Ändern Sie eines davon, und es geht nichts live, bis Sie veröffentlichen. Die

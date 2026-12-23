@@ -863,7 +863,7 @@ oglądający widzi, oraz praca, którą agent ma zaplanowaną przy widocznym zad
 Każdą warstwę można ukryć z paska kalendarza. Warstwa, której kalendarza oglądający
 nie może czytać, zostaje w widoku jako **Not available** i nic z niej nie jest
 rysowane. Kliknięcie uruchomienia agenta pokazuje agenta, termin i mniej więcej czas
-ostatnich uruchomień; **Run now** widzi ten, kto zarządza rutyną, **Move** - kto może
+ostatnich uruchomień; **Uruchom teraz** (Run now) widzi ten, kto zarządza rutyną, **Move** - kto może
 edytować pracę przy zadaniu, a **Open the task** otwiera rekord zadania.
 
 `GET /tables/{id}/views/{view_id}/calendar?from=&to=` czyta jeden widok kalendarza w

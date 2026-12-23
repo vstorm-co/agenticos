@@ -468,7 +468,7 @@ Der Server prüft die Sitzung vor jeder lokalen Operation. Widerrufene oder abge
 
 Im Builder speichert **Sandbox → Computer** `backend: local` ohne Pfad oder
 native Zustimmung. Jede Person erlaubt ihr eigenes Ziel im Desktop-Chat. Ein
-solcher Agent hat keinen Cloud-Workspace, daher bietet **Work on** für ihn keine
+solcher Agent hat keinen Cloud-Workspace, daher bietet **Arbeiten auf** (Work on) für ihn keine
 Cloud an.
 
 Du kannst ihm
@@ -621,7 +621,7 @@ Wählen Sie in der Desktop-App unter **Chat-Steuerung → Werkzeuge und Dateien 
 Die Auswahl gilt für diesen Chat. Bestehende Nur-Lesen- und Freigaberegeln gelten weiterhin; die native Startfreigabe kann für diesen Agenten und Ordner gespeichert werden. Der Wechsel zur Cloud entfernt die lokale Programmieragenten-Auswahl dieser Unterhaltung. Die Chat-Steuerung öffnet sich über dem Nachrichtenfeld. Ihre Tabs sind **Modell**, **Werkzeuge und Dateien** (Programmieragent, Work on, Browser, Computer use und Skills) und **Einstellungen** (Freigaben und Benachrichtigungen).
 
 Wähle für die Capability **Coding agent** die Option **On this computer**, einen
-Ordner unter **Work on** und vollständigen Zugriff. Die native Zustimmung wird für
+Ordner unter **Arbeiten auf** und vollständigen Zugriff. Die native Zustimmung wird für
 diesen Agenten, Ordner, die Adapterversion und Verbindung gespeichert. Entfernen
 oder erneutes Auswählen des Ordners löscht die Zustimmung und stoppt dort laufende
 Agenten; Konto- und Serverwechsel löschen Zustimmungen ebenfalls. Der Adapter
@@ -662,7 +662,7 @@ nicht zurückgesetzt werden.
 ## Lokaler Browser, Modelle und MCP { #local-browser-models-and-mcp }
 
 Nach dem Koppeln lässt sich unter **Browser → Lokaler Browser** die Einstellung
-des Agents für dieses Gespräch überschreiben. Die Wahl ist unabhängig von **Work on**:
+des Agents für dieses Gespräch überschreiben. Die Wahl ist unabhängig von **Arbeiten auf**:
 Sie benötigt weder Ordnerfreigabe noch Sandbox-Fähigkeit und behält die Cloud-Sandbox
 des Agents bei. Lokale Modelle und MCP-Dienste benötigen weiterhin einen freigegebenen
 Ordner oder eine Freigabe des gesamten Computers; der Run erhält seine Sandbox-Bindung. Die Telefon-App ruft keine Desktop-Befehle auf.

@@ -353,7 +353,7 @@ jej agentów, przefiltrowane do tych, które wolno ci uruchamiać — to samo
 
 !!! tip "W produkcie nazywają się Routines"
 
-    Obie rodziny razem to **Routines**: jedna parasolowa nazwa, której używają
+    Obie rodziny razem to **Rutyny** (Routines): jedna parasolowa nazwa, której używają
     nawigacja, boczny pasek czatu, onboarding i polskie tłumaczenie (*Rutyny*),
     więc człowiek spotyka jedno słowo, gdziekolwiek ta funkcja wychodzi na
     wierzch.

@@ -69,7 +69,7 @@ Einzelwerte gespeichert. Nicht existierende Uhrzeiten bei Zeitumstellungen werde
 Ein Zeitplan kann fällig werden, während der Run, den er beim letzten Mal
 ausgelöst hat, noch läuft - ein nächtlicher Sync, der länger dauert als eine
 Nacht, oder einer, der an einer Freigabe hängt, über die niemand entschieden
-hat. **If the previous run is still going** im Formular des Zeitplans,
+hat. **Wenn der vorige Lauf noch läuft** (If the previous run is still going) im Formular des Zeitplans,
 `overlap` in der API, entscheidet, was geschieht:
 
 | Option               | `overlap`         | Was es tut                                                                                                                       |
@@ -118,7 +118,7 @@ Modell aufzurufen.
 
 ## Wo sie im Produkt liegen, und wie man sie nennt { #where-they-live-in-the-product-and-what-to-call-them }
 
-**Routines** ist der Oberbegriff - die Navigation, die Seite, das eigene Panel des
+**Routinen** (Routines) ist der Oberbegriff - die Navigation, die Seite, das eigene Panel des
 Agents, die Chat-Seitenleiste und die Dashboard-Karte verwenden alle dieses eine
 Wort, eine Person trifft also überall auf dasselbe Substantiv, wo immer sie
 ankommt. Die beiden Familien darunter bleiben unterschieden, weil sie sich
@@ -131,10 +131,10 @@ Vier Oberflächen, eine Liste:
 
 | Wo                                                  | Wofür es da ist                                                                                                                                    |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Routines** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
+| **Routinen** (`/routines`)                          | Jede Routine der Organisation, und die beiden Wege, eine zu beginnen                                                                               |
 | Der Tab **Availability** eines Agents               | Nur die dieses Agents, neben der Stelle, an der seine Exposure konfiguriert wird                                                                   |
 | Der Abschnitt Routines in der **Chat**-Seitenleiste | Was der Agent, mit dem Sie sprechen, von sich aus tut                                                                                              |
-| Die Dashboard-Karte **Routines**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
+| Die Dashboard-Karte **Routinen**                    | Die nächsten zuerst, mit dem Ausgang der letzten Auslösung - eine Routine, die stündlich fehlschlägt, ist sonst nirgends auf dieser Seite sichtbar |
 
 Die Dashboard-Karte lässt sich über `Customize` hinzufügen und liegt in der
 Standardanordnung unter **Needs attention**. Sie liest dieselbe organisationsweite
@@ -1035,7 +1035,7 @@ hindurch:
 - Eine Erfolgsantwort (`202`, bei Linear `200`) bedeutet **angenommen**, nicht fertig. Lesen Sie den Run in **Aktivität** (Activity).
 - **Gmail wird abgefragt**, es hat also überhaupt keine URL und kein Secret —
   verbinden Sie das Postfach, und das ist die Einrichtung.
-- Greifen Sie auf einem Laptop nach **Run now**, bevor Sie nach einem Tunnel
+- Greifen Sie auf einem Laptop nach **Jetzt ausführen** (Run now), bevor Sie nach einem Tunnel
   greifen.
 
 

@@ -287,7 +287,7 @@ auch für standardmäßig freie Aktionen Bestätigung zu verlangen. `tool_approv
 speichert dies unter dem ursprünglichen Servernamen: `required` fragt, `never`
 umgeht das gewöhnliche Binding-Gate. `all` fragt bei jeder sonst standardmäßigen
 Operation einschließlich Lesezugriffen. Verbindliche und bedingte Ausführungsgrenzen
-gehen `never` vor. Gemischte Gruppen zeigen **Per tool**. Neue Tools folgen dem
+gehen `never` vor. Gemischte Gruppen zeigen **Pro Tool** (Per tool). Neue Tools folgen dem
 Binding; unbekannte Plattform-Schreibzugriffe fragen bis zur expliziten Einstufung.
 
 Diese Regeln gelten auch für Kanäle und Routinenaktionen. Sie gewähren weder eine

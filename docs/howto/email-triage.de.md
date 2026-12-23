@@ -25,7 +25,7 @@ Lesen Sie das, bevor Sie etwas verbinden, denn davon hängt ab, ob die Seite unt
 ## Den Agent bauen { #build-the-agent }
 
 1. Öffnen Sie **Routines → New event trigger → Gmail → Connect account**. Die Zustimmung erlaubt nur lesenden Zugriff auf das Postfach. Das Verbinden löst nichts aus und verliert nichts: Die Position im Postfach wird in dem Moment festgelegt, in dem die Zustimmung abgeschlossen ist.
-2. Wählen Sie, was ihn auslöst: jede neue Nachricht, nur der Posteingang oder als wichtig markiert. Grenzen Sie mit **Subject contains**, **Sender contains** oder einem Gmail-Label weiter ein. Alle drei sind optionale Teilstring-Filter, und ein nicht gesetzter Filter bedeutet, dass jede Nachricht im Umfang auslöst.
+2. Wählen Sie, was ihn auslöst: jede neue Nachricht, nur der Posteingang oder als wichtig markiert. Grenzen Sie mit **Betreff enthält** (Subject contains), **Absender enthält** (Sender contains) oder einem Gmail-Label weiter ein. Alle drei sind optionale Teilstring-Filter, und ein nicht gesetzter Filter bedeutet, dass jede Nachricht im Umfang auslöst.
 3. Beginnen Sie mit einer Vorlage statt mit einem leeren Prompt. `GET /trigger-templates` listet zwei für diese Quelle:
 
    | Vorlage | Was sie tut |
@@ -49,7 +49,7 @@ brief.
 
 Es gibt keine signierte Zustellung, die man von Hand senden könnte: Gmail wird abgefragt, nicht gepusht, also gibt es weder eine URL noch ein Geheimnis. Zwei Wege, den Agent arbeiten zu sehen, bevor eine echte Nachricht eintrifft:
 
-- **Run now** am Trigger löst den **Basis-Prompt des Agents ohne Zustellungskontext** aus: keine Nachricht, kein Absender, nichts, worauf man antworten könnte. Das beweist, dass Agent, Budget und Veröffentlichungsstatus in Ordnung sind, prüft aber nicht die Triage, denn in diesem Run gibt es keine E-Mail, auf die die Instruktionen der Vorlage wirken könnten.
+- **Jetzt ausführen** (Run now) am Trigger löst den **Basis-Prompt des Agents ohne Zustellungskontext** aus: keine Nachricht, kein Absender, nichts, worauf man antworten könnte. Das beweist, dass Agent, Budget und Veröffentlichungsstatus in Ordnung sind, prüft aber nicht die Triage, denn in diesem Run gibt es keine E-Mail, auf die die Instruktionen der Vorlage wirken könnten.
 - **Eine echte Nachricht im verbundenen Postfach** ist der einzige Weg, einen tatsächlichen Entwurf zu sehen. Der Heartbeat liest im Prüfintervall des Postfachs (standardmäßig eine Minute), was seit der letzten Prüfung eingetroffen ist, bis zu 25 Nachrichten pro Durchlauf. Die schlimmste Verzögerung ist also dieses Intervall, und ein Schwall von einer Mailingliste wird nicht zu Hunderten von Runs.
 
 ## Das Ergebnis prüfen { #check-the-result }
@@ -66,7 +66,7 @@ Sobald eine echte Nachricht den Trigger ausgelöst hat, gelten allgemein diese P
 
 ## Wenn etwas schiefgeht { #when-it-goes-wrong }
 
-- **Nichts löst aus.** Prüfen Sie zuerst den Status der Gmail-Verbindung, denn eine defekte Abfrage wird am Trigger gemeldet. Prüfen Sie dann den Filter: Ein leeres **Subject contains** oder **Sender contains** passt zu allem, sodass ein enger Filter, der auf dem Papier richtig aussieht, trotzdem die Nachricht ausschließen kann, die Sie als Test gesendet haben.
+- **Nichts löst aus.** Prüfen Sie zuerst den Status der Gmail-Verbindung, denn eine defekte Abfrage wird am Trigger gemeldet. Prüfen Sie dann den Filter: Ein leeres **Betreff enthält** oder **Absender enthält** passt zu allem, sodass ein enger Filter, der auf dem Papier richtig aussieht, trotzdem die Nachricht ausschließen kann, die Sie als Test gesendet haben.
 - **Sie erwarten eine gesendete Antwort und bekommen stattdessen eine Chat-Nachricht.** Genau so ist es hier gedacht, kein Fehler; siehe *Was der Agent mit E-Mails kann und was nicht* oben. Kopieren Sie den Entwurf von Hand in Ihr E-Mail-Programm.
 - **Ein verpasster Rückstand nach einem Ausfall.** Google hält etwa eine Woche Verlauf vor. Ein älterer Cursor synchronisiert sich auf jetzt, statt alles Aufgelaufene nachzuholen, sodass ein Postfach, das länger als eine Woche ausfiel, eine Lücke hat, die nichts auffüllt.
 - **`Run now` sieht erfolgreich aus, aber nichts Nützliches kam zurück.** Es führte den Agent ohne angehängte Nachricht aus. Das ist erwartet und kein Weg, die Triage selbst zu testen. Warten Sie auf eine echte Zustellung oder senden Sie sich eine passende Test-E-Mail.
