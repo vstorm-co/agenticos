@@ -55,20 +55,23 @@ entries:
     target_milestone: M5
     description: >-
       Anyone may erase every memory note and claim about themselves in the active
-      organization; erasing another person needs members:manage at any scope (app
-      admin holds it). The self branch ignores the key's scopes, so any API key may
-      erase its issuer's memory.
+      organization in person: signed in, or through a key issued for
+      personal:consent (in_person_for). Erasing anybody needs members:manage at
+      any scope (app admin holds it); a key's scopes narrow both branches.
     finding_ids: [F-201]
     existing_tests:
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_anybody_may_erase_themselves
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_for_something_else_may_not_erase_its_issuer
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_key_issued_for_personal_consent_may_erase_its_issuer
+      - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_personal_consent_key_may_not_erase_a_colleague
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_erasing_somebody_else_needs_members_manage
       - backend/tests/test_memory_service.py::TestForgettingAPerson::test_a_member_manager_may_erase_a_colleague
     filled_by: agent:proactive-filler
     status: verified
     verified_by: agent:proactive-verifier
     evidence:
-      - ref: "backend/app/services/memory/facade.py:1553"
-        shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
+      - ref: "backend/app/services/memory/facade.py:1557"
+        shows: "Self passes only with in_person_for(ctx); otherwise PrincipalService.holds(ctx, MEMBERS_MANAGE) is required."
       - ref: "backend/app/services/authz/policies.py:43"
         shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
       - ref: "backend/app/services/authz/policies.py:23"
