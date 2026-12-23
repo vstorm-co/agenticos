@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.132.0] - 2026-12-23
+
 ### Added
 
 - Keep what matters in a room. Pin a message, keep it as a decision or make it
@@ -25821,7 +25823,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.132.0...HEAD
+[1.132.0]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...v1.132.0
 [1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
 [1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
 [1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
