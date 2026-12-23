@@ -33,6 +33,7 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import UsageLimits
+from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
 from pydantic_ai_harness.guardrails import GuardrailResult
 
 from app.agents.audience import RunAudience
@@ -52,6 +53,7 @@ from app.agents.capabilities.approval import (
 )
 from app.agents.capabilities.approval._judge import PreGateJudge
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
+from app.agents.capabilities.ask_user import ASK_USER_CAPABILITY_ID
 from app.agents.capabilities.browser_use import BROWSER_CAPABILITY_ID, WebBrowser
 from app.agents.capabilities.budget import (
     BudgetGuard,
@@ -910,6 +912,11 @@ def _tool_call_judge(
                 session_key, *session_scope, "tool_call_judge", judge.name
             ),
         )
+    known_tools = capability_tools(spec)
+    question_tool = f"capability:{ASK_USER_CAPABILITY_ID}.{ASK_USER_TOOL}"
+    questions = frozenset(
+        name for name, tool in known_tools.items() if tool.tool_id == question_tool
+    )
     return [
         PreGateJudge(
             name=judge.name,
@@ -918,8 +925,8 @@ def _tool_call_judge(
             question=judge.question,
             tools=None if judge.tools is None else frozenset(judge.tools),
             include_conversation=judge.include_conversation,
-            known_tools=capability_tools(spec),
-            asking_tool_names=asking,
+            known_tools=known_tools,
+            asking_tool_names=asking | questions,
             tool_ids=approval_tool_ids(spec),
         )
     ]
