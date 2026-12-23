@@ -10,7 +10,8 @@ the half that takes away:
   answer, and the approval channel records a `rejected` row decided by the judge.
   `no`, `unsure`, a failure and a budget cap all hand the call to the gate exactly
   as without a judge, so a gated call still waits for a person and an ungated one
-  runs as it always did.
+  runs as it always did. A refused call its author made private is refused without
+  the row.
 - **Never a person's decision twice.** A call a resume replays with a person's
   decision is not judged again, nor is a delegation the resume continues.
 - **Only calls that act.** A tool that only reads, a tool that is itself a question
@@ -61,6 +62,17 @@ def judged_refusal(tool_name: str) -> str:
         "This is final - do not call it again. Continue without it, and tell the user "
         "what you were about to do and that it was refused."
     )
+
+
+def _private(deps: AgentDeps, tool_call_id: str) -> bool:
+    """Whether the people using the agent see nothing of the call.
+
+    Such a refusal is left out of the approvals history: anyone who decides
+    approvals reads it, and only whoever may view the agent's configuration may see
+    a private call. Nobody was asked about it, so no card ever named it either.
+    """
+    identity = deps.tool_identities.get(tool_call_id)
+    return identity is not None and identity.ui_visibility == "private"
 
 
 @dataclass
@@ -135,7 +147,7 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
             call.tool_call_id,
             ctx.deps.run_id,
         )
-        if recorder is not None:
+        if recorder is not None and not _private(ctx.deps, call.tool_call_id):
             recorder.record_judged_refusal(request, judge=self.name)
         if active_code.get() == call.tool_call_id:
             raise RuntimeError("The tool-call judge refused the call")

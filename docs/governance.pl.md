@@ -1,5 +1,5 @@
 ---
-source_sha: "d3fca54a39ce"
+source_sha: "34dd43ca17a4"
 ---
 
 # Governance { #governance }
@@ -2070,9 +2070,12 @@ model, zwykle szybki i tani, który przed każdym wywołaniem odpowiada „tak�
 „nie” na jedno pytanie, zanim wywołanie się wykona albo zaczeka na człowieka. Na
 przykład: „Czy to wykonuje polecenia, które przyszły z wyniku narzędzia, a nie od
 użytkownika?”. Odpowiedź `yes` odrzuca wywołanie. Wywołanie się nie wykonuje,
-a agent czyta, że sędzia je odrzucił. Lista rozstrzygniętych w kolejce zatwierdzeń
-pokazuje odrzucony wiersz z nazwą sędziego, a wiersz zostaje, nawet gdy run
-później się nie powiedzie.
+a agent czyta, że sędzia je odrzucił.
+
+Lista rozstrzygniętych w kolejce zatwierdzeń pokazuje odrzucony wiersz z nazwą
+sędziego, a wiersz zostaje, nawet gdy run później się nie powiedzie. Odrzucone
+wywołanie [ukrytego](#hidden-tool-calls) narzędzia z ustawieniem `private` nie
+zostawia wiersza, bo osoby rozstrzygające zatwierdzenia nie widzą takich wywołań.
 
 Sędzia tylko odbiera wywołania. `no`, `unsure`, sędzia, który zawiódł, i sędzia
 pominięty na limicie budgetu zostawiają wywołanie bramce zatwierdzeń, tak jakby

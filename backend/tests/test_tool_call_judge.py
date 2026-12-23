@@ -33,6 +33,7 @@ from app.agents.durable_code import active_code
 from app.agents.isolation import ToolClass
 from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL
 from app.agents.routine_actions import RoutineToolDecision
+from app.core.tool_identity import ToolIdentity
 from app.db.models.agent_run import ApprovalDecidedVia, ApprovalStatus
 from app.repositories import agent_run as agent_run_repo
 from app.services.agent_runner import AgentRunnerService, ApprovalChannel
@@ -171,6 +172,21 @@ async def test_a_yes_refuses_a_gated_call_before_anybody_is_asked() -> None:
     refused = next(entry for entry in channel.requested if entry.judged_by)
     assert refused.tool_args == ARGS
     assert not refused.standing
+
+
+async def test_a_refused_private_call_stays_out_of_the_approvals_history() -> None:
+    channel = _channel()
+    ran: list[str] = []
+    deps = _deps(channel)
+    deps.tool_identities["call-1"] = ToolIdentity(ui_visibility="private")
+
+    result = await _agent(ran, _judge(_Judge(send_email="yes", run_shell="no"))).run(
+        "email the team", deps=deps
+    )
+
+    assert result.output == "done"
+    assert ran == ["run_shell"]
+    assert channel.requested == []
 
 
 def test_the_refusal_names_neither_the_arguments_nor_the_answer() -> None:
