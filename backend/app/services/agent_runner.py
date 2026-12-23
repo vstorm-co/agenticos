@@ -7854,6 +7854,10 @@ class AgentRunnerService:
         about the run rather than about one agent in it, and a specialist whose
         spec carried no observability block at all was instrumented by the
         deployment's global default with content on (#1699).
+
+        The parent's tool-call judge comes with it too. A specialist is part of the
+        parent's own spec, so the calls it makes - with its own tools or with the
+        ones the parent shares - are judged as the parent's would be.
         """
         ctx = delegation.ctx
         spec = _without_delegation(
@@ -7865,7 +7869,12 @@ class AgentRunnerService:
                 shared,
             )
         )
-        spec = spec.model_copy(update={"model_credential_mode": parent.model_credential_mode})
+        spec = spec.model_copy(
+            update={
+                "model_credential_mode": parent.model_credential_mode,
+                "tool_call_judge": parent.tool_call_judge,
+            }
+        )
         spec = await TextToSpeechSettingsService(self.db).for_run(
             ctx.organization_id, spec, delegation.run
         )
@@ -7899,6 +7908,7 @@ class AgentRunnerService:
                 # specialist nobody published is the wrong door - bind it on the
                 # parent and share it.
                 extra_toolsets=[],
+                reviewer_models=await self._reviewer_models(delegation.models_ctx, spec),
             ),
             max_steps=specialist.max_steps,
             preferred_mode=specialist.preferred_mode,

@@ -1,5 +1,5 @@
 ---
-source_sha: "d076feaf882e"
+source_sha: "d3fca54a39ce"
 ---
 
 # Governance { #governance }
@@ -2211,7 +2211,10 @@ bisher: Der Prüfer kann einen solchen Aufruf ablehnen, aber nie freigeben.
 Standardmäßig prüft er jeden Aufruf, außer Aufrufen von Tools, die nur lesen, und
 von Tools, die der Person eine Frage stellen. `tools` beschränkt ihn auf die
 Tool-Namen der Liste. Wird ein Run fortgesetzt, wird ein Aufruf, über den eine Person
-schon entschieden hat, nicht erneut geprüft.
+schon entschieden hat, nicht erneut geprüft. Die Inline-Spezialisten des Agenten
+nutzen denselben Prüfer, also werden auch ihre Aufrufe geprüft, mit ihren eigenen
+Tools und mit den Tools, die der Agent mit ihnen teilt. Ein veröffentlichter Delegat
+ist ein anderer Agent: Seine Aufrufe prüft nur ein Prüfer in seiner eigenen Spec.
 
 Jeder geprüfte Aufruf wartet vor der Ausführung auf eine Modellanfrage; Aufrufe aus
 einem Modellschritt werden gleichzeitig geprüft. Die Anfrage wird vor dem Senden

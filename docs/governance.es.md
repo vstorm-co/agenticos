@@ -1,5 +1,5 @@
 ---
-source_sha: "d076feaf882e"
+source_sha: "d3fca54a39ce"
 ---
 
 # Governance { #governance }
@@ -2104,7 +2104,10 @@ rechazar esa llamada, pero nunca la aprueba.
 Por defecto, el juez evalúa cada llamada, salvo las de herramientas que solo leen
 y las de herramientas que hacen una pregunta a la persona. `tools` lo limita a los
 nombres de herramienta de la lista. Cuando un run se reanuda, una llamada que una
-persona ya decidió no se evalúa de nuevo.
+persona ya decidió no se evalúa de nuevo. Los especialistas inline del agente usan
+el mismo juez, así que sus llamadas también se evalúan, con sus propias
+herramientas y con las que el agente comparte con ellos. Un delegado publicado es
+otro agente: solo un juez de su propia spec evalúa sus llamadas.
 
 Cada llamada evaluada espera una solicitud al modelo antes de ejecutarse; las
 llamadas de un mismo paso del modelo se evalúan a la vez. La solicitud se comprueba

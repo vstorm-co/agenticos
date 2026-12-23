@@ -2001,7 +2001,8 @@ class AgentSpec(BaseModel):
         exclude_if=lambda value: value is None,
         description=(
             "A second model that may refuse tool calls before they run or wait for a "
-            "person. None, so no call is judged."
+            "person. It also judges the calls of the agent's inline specialists, not "
+            "those of a published delegate. None, so no call is judged."
         ),
     )
 

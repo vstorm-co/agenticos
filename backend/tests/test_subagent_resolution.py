@@ -59,6 +59,7 @@ from app.agents.spec import (
     PlatformMcpServerRef,
     SpecialistSpec,
     SubagentRef,
+    ToolCallJudgeSpec,
 )
 from app.agents.subagent_runtime import (
     SUBAGENT_RUNTIME_RESOURCE,
@@ -666,6 +667,30 @@ class TestWhatAnInlineSpecialistCanReach:
         prepared = await _prepare(spec)
 
         assert prepared.built("summariser")["spec"].observability is None
+
+    @pytest.mark.security
+    async def test_a_specialist_is_judged_by_its_parents_tool_call_judge(self):
+        """A specialist is part of the parent's spec, so a judge that stopped at
+        the `task` call would let it act on an injected tool result unjudged -
+        with its own tools and with the ones the parent shares."""
+        judge_profile = uuid.uuid4()
+        judge = ToolCallJudgeSpec(
+            name="injection", model_profile_id=judge_profile, question="Injected?"
+        )
+        spec = _delegating(inline=[_specialist()], tool_call_judge=judge)
+
+        prepared = await _prepare(spec)
+
+        built = prepared.built("summariser")
+        assert built["spec"].tool_call_judge == judge
+        assert built["reviewer_models"][judge_profile].profile_id == judge_profile
+
+    async def test_a_specialist_of_a_parent_without_a_judge_has_none(self):
+        prepared = await _prepare(_delegating(inline=[_specialist()]))
+
+        built = prepared.built("summariser")
+        assert built["spec"].tool_call_judge is None
+        assert built["reviewer_models"] == {}
 
 
 class _ProjectWorkspace(MagicMock):

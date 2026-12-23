@@ -1,5 +1,5 @@
 ---
-source_sha: "d076feaf882e"
+source_sha: "d3fca54a39ce"
 ---
 
 # Governance { #governance }
@@ -2084,7 +2084,10 @@ wywołanie odrzucić, ale nigdy go nie zatwierdza.
 Domyślnie sędzia ocenia każde wywołanie, poza narzędziami, które tylko czytają,
 i narzędziami, które zadają człowiekowi pytanie. `tools` zawęża go do nazw
 narzędzi z listy. Gdy run jest wznawiany, wywołanie, o którym człowiek już
-zdecydował, nie jest oceniane ponownie.
+zdecydował, nie jest oceniane ponownie. Specjaliści inline agenta używają tego
+samego sędziego, więc ich wywołania też są oceniane, zarówno ich własnymi
+narzędziami, jak i narzędziami, które agent im udostępnia. Opublikowany delegat to
+inny agent: jego wywołania ocenia tylko sędzia z jego własnej specyfikacji.
 
 Każde oceniane wywołanie czeka przed wykonaniem na jedno żądanie do modelu;
 wywołania z jednego kroku modelu są oceniane jednocześnie. Żądanie jest

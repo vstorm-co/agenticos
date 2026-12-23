@@ -1966,7 +1966,10 @@ as before: the judge can refuse such a call, but it never approves one.
 By default the judge looks at every call, except calls to tools that only read
 and to tools that ask the person a question. `tools` limits it to the tool names
 in the list. When a run resumes, a call that a person already decided is not
-judged again.
+judged again. The agent's inline specialists use the same judge, so the calls
+they make are judged too, with their own tools and with the tools the agent
+shares with them. A published delegate is a different agent: only a judge in its
+own spec judges its calls.
 
 Each judged call waits for one model request before it runs; calls from one model
 step are judged at the same time. The request is checked against the agent's and
