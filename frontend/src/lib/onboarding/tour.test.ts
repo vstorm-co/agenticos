@@ -60,6 +60,7 @@ const BUILDER_STEPS = [
   "agent-knowledge",
   "agent-skills",
   "agent-limits",
+  "agent-tool-call-judge",
   "agent-availability",
   "agent-background",
   "agent-evals",
@@ -467,8 +468,29 @@ describe("stepsForPage", () => {
       "agents-filters",
       "agents-system",
       "agent-assistant-strip",
+      "agent-tool-call-judge",
       "agent-test",
     ]);
+  });
+
+  it("stops at the tool-call judge only for an editor of an ordinary agent, when it renders", () => {
+    const step = TOUR_STEPS.find((entry) => entry.id === "agent-tool-call-judge");
+    expect(step).toMatchObject({
+      target: "agent-tool-call-judge",
+      activate: "agent-tab-limits",
+      permission: Perm.agentsEdit,
+      optional: true,
+      agentKind: "ordinary",
+    });
+    expect(step?.inTour).toBeUndefined();
+    const editor = (permission: Permission) =>
+      permission === Perm.agentsView || permission === Perm.agentsEdit;
+    expect(stepsForPage("/agents/some-id", editor).map((entry) => entry.id)).toContain(
+      "agent-tool-call-judge",
+    );
+    expect(stepsForPage("/agents/some-id", editor, true).map((entry) => entry.id)).not.toContain(
+      "agent-tool-call-judge",
+    );
   });
 
   it("hands the builder walk to anyone who may view an agent", () => {
@@ -488,6 +510,7 @@ describe("stepsForPage", () => {
           id !== "agent-test-connections" &&
           id !== "agent-environment-guards" &&
           id !== "agent-test" &&
+          id !== "agent-tool-call-judge" &&
           id !== "agent-evals" &&
           id !== "agent-eval-suites" &&
           id !== "agent-test-draft" &&

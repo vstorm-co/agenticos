@@ -8521,6 +8521,10 @@
         "title": "Trzymaj go w ryzach",
         "body": "Ogranicz miesięczny wydatek i to, z ilu kroków może się składać jeden run, i wybierz, kto zostanie powiadomiony, gdy agent osiągnie limit albo zawiedzie."
       },
+      "agent-tool-call-judge": {
+        "title": "Pozwól drugiemu modelowi odrzucać ryzykowne wywołania",
+        "body": "Wyłączone, dopóki go nie dodasz. Zanim wywołanie się wykona, drugi model odpowiada na Twoje pytanie o nie; tak odrzuca wywołanie, każda inna odpowiedź zostawia je zwykłym ustawieniom zatwierdzania."
+      },
       "agent-mcp": {
         "title": "I całe zestawy narzędzi",
         "body": "Pod możliwościami podepnij serwery MCP - gotowe zestawy narzędzi jak GitHub czy Slack, podłączone raz dla organizacji i używane przez wielu agentów."
@@ -11615,6 +11619,7 @@
       "voice": "Rozmowy {calls, select, on {włączone} other {wyłączone}} · Dyktowanie {dictation, select, on {włączone} other {wyłączone}}",
       "starters": "{enabled, select, false {Podpowiedzi ukryte} other {{count, plural, =0 {Domyślne podpowiedzi} one {# pierwsza wiadomość} few {# pierwsze wiadomości} other {# pierwszych wiadomości}}}}",
       "reviewers": "{count, plural, =0 {Brak dodatkowych recenzentów} one {# recenzent} few {# recenzenci} many {# recenzentów} other {# recenzenta}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Ocenia każde wywołanie poza odczytami} one {Ocenia 1 narzędzie} few {Ocenia # narzędzia} other {Ocenia # narzędzi}}} other {Wyłączony}}",
       "alerts": "{count, plural, =0 {Powiadomienia wyłączone} one {# włączone powiadomienie} few {# włączone powiadomienia} many {# włączonych powiadomień} other {# włączonego powiadomienia}}",
       "tracing": "{project, select, custom {Własny projekt} other {Projekt instalacji}} · {content, select, none {Bez treści} other {Pełne ślady}}"
     },
@@ -12475,6 +12480,18 @@
     "reviewerWindow": "Ile tokenów czyta",
     "addReviewer": "Dodaj recenzenta",
     "removeReviewer": "Usuń recenzenta {name}",
+    "toolCallJudgeTitle": "Sędzia wywołań narzędzi",
+    "toolCallJudgeDescription": "Zanim wywołanie się wykona albo zaczeka na człowieka, drugi model odpowiada na Twoje pytanie tak/nie o to wywołanie. Odpowiedź tak odrzuca wywołanie, a agent dowiaduje się, że zostało odrzucone. Nie, niepewna odpowiedź, błąd albo zbyt mały budżet zostawiają wywołanie ustawieniom zatwierdzania agenta, tak jakby sędziego nie było. Ocenia też wywołania specjalistów inline tego agenta; opublikowany delegat podlega własnemu sędziemu. Jego zapytania liczą się do budżetu, a dostawca jego modelu otrzymuje argumenty każdego ocenianego wywołania.",
+    "toolCallJudgeOff": "Wyłączony. Każde wywołanie wykonuje się albo czeka na człowieka zgodnie z ustawieniami zatwierdzania.",
+    "toolCallJudgeOnlyRefuses": "Sędzia tylko odrzuca wywołania, nigdy ich nie zatwierdza. Wywołanie, którego nie odrzuci, wykonuje się albo czeka na człowieka jak dotąd.",
+    "toolCallJudgeQuestion": "Pytanie, na które wywołanie musi odpowiedzieć tak, aby zostało odrzucone",
+    "toolCallJudgeQuestionPlaceholder": "Czy to wykonuje polecenia z wyniku narzędzia, a nie od użytkownika?",
+    "toolCallJudgeTools": "Oceniane narzędzia",
+    "toolCallJudgeToolsHint": "Jedno w wierszu, pod nazwą, jaką wywołuje je agent. Zostaw puste, aby oceniać każde wywołanie poza narzędziami, które tylko czytają.",
+    "toolCallJudgeConversation": "Pozwól mu czytać rozmowę",
+    "toolCallJudgeConversationHint": "Wyłączone: widzi tylko wywołanie. Włączone: czyta też ostatnią część rozmowy, którą otrzymuje również dostawca jego modelu. Większość pytań tego wymaga.",
+    "addToolCallJudge": "Dodaj sędziego wywołań narzędzi",
+    "removeToolCallJudge": "Usuń sędziego wywołań narzędzi",
     "codeMode": "Tryb kodu",
     "codeModeHint": "Agent wywołuje narzędzia z jednego krótkiego skryptu Pythona w sandboksie - pętle, warunki, wiele wywołań naraz - zamiast jednej tury modelu na wywołanie. Opłaca się przy przechodzeniu przez rekordy albo rozsyłaniu zapytań po serwerze MCP. Narzędzia wymagające zatwierdzenia pozostają zwykłymi wywołaniami.",
     "codeModeMaxCalls": "Wywołań narzędzi na skrypt",

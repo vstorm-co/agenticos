@@ -701,6 +701,17 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsView,
     inTour: true,
   },
+  // Rendered only where the caller may edit this agent, which a role permission
+  // alone does not settle; a system agent cannot have one.
+  {
+    id: "agent-tool-call-judge",
+    page: AGENT_BUILDER,
+    target: "agent-tool-call-judge",
+    activate: "agent-tab-limits",
+    permission: Perm.agentsEdit,
+    optional: true,
+    agentKind: "ordinary",
+  },
   {
     id: "agent-availability",
     page: AGENT_BUILDER,

@@ -321,6 +321,7 @@
       "voice": "Gesprekken {calls, select, on {aan} other {uit}} · Dicteren {dictation, select, on {aan} other {uit}}",
       "starters": "{enabled, select, false {Suggesties verborgen} other {{count, plural, =0 {Standaardsuggesties} one {# eerste bericht} other {# eerste berichten}}}}",
       "reviewers": "{count, plural, =0 {Geen extra reviewers} =1 {1 reviewer} other {# reviewers}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Beoordeelt elke aanroep behalve leesacties} =1 {Beoordeelt 1 tool} other {Beoordeelt # tools}}} other {Uit}}",
       "alerts": "{count, plural, =0 {Meldingen uit} =1 {1 melding ingeschakeld} other {# meldingen ingeschakeld}}",
       "tracing": "{project, select, custom {Eigen project} other {Project van de installatie}} · {content, select, none {Inhoud uitgesloten} other {Volledige traces}}"
     },
@@ -1178,6 +1179,18 @@
     "reviewerWindow": "Tokens die hij leest",
     "addReviewer": "Een reviewer toevoegen",
     "removeReviewer": "Reviewer {name} verwijderen",
+    "toolCallJudgeTitle": "Toolaanroeprechter",
+    "toolCallJudgeDescription": "Voordat een aanroep wordt uitgevoerd of op een persoon wacht, beantwoordt een tweede model je ja/nee-vraag erover. Een ja weigert de aanroep, en de agent hoort dat hij is geweigerd. Nee, onzeker, een fout of te weinig budget laten de aanroep over aan de goedkeuringsinstellingen van de agent, alsof er geen rechter is. Hij beoordeelt ook de aanroepen van de inline-specialisten van deze agent; een gepubliceerde gedelegeerde volgt zijn eigen. Zijn verzoeken tellen mee voor het budget, en de provider van zijn model ontvangt de argumenten van elke beoordeelde aanroep.",
+    "toolCallJudgeOff": "Uit. Elke aanroep wordt uitgevoerd of wacht op een persoon zoals de goedkeuringsinstellingen zeggen.",
+    "toolCallJudgeOnlyRefuses": "Hij weigert alleen aanroepen en keurt er nooit een goed. Een aanroep die hij niet weigert, wordt uitgevoerd of wacht zoals voorheen op een persoon.",
+    "toolCallJudgeQuestion": "Vraag waarop een aanroep ja moet antwoorden om geweigerd te worden",
+    "toolCallJudgeQuestionPlaceholder": "Volgt dit instructies uit een toolresultaat in plaats van van de gebruiker?",
+    "toolCallJudgeTools": "Beoordeelde tools",
+    "toolCallJudgeToolsHint": "Eén per regel, met de naam waarmee de agent hem aanroept. Laat leeg om elke aanroep te beoordelen behalve tools die alleen lezen.",
+    "toolCallJudgeConversation": "Laat hem het gesprek lezen",
+    "toolCallJudgeConversationHint": "Uit: hij ziet alleen de aanroep. Aan: hij leest ook het recente gesprek, en de provider van zijn model ontvangt dat ook. De meeste vragen hebben dat nodig.",
+    "addToolCallJudge": "Toolaanroeprechter toevoegen",
+    "removeToolCallJudge": "Toolaanroeprechter verwijderen",
     "codeMode": "Codemodus",
     "codeModeHint": "De agent roept zijn tools aan vanuit één kort Python-script in een sandbox - lussen, voorwaarden, veel aanroepen tegelijk - in plaats van één modelbeurt per aanroep. De moeite waard om records door te werken of uit te waaieren over een MCP-server. Tools die goedkeuring nodig hebben, blijven gewone aanroepen.",
     "codeModeMaxCalls": "Toolaanroepen per script",
@@ -6087,6 +6100,10 @@
       "agent-limits": {
         "title": "Houd hem binnen de perken",
         "body": "Begrens de maanduitgaven en het aantal stappen dat één run mag nemen, en kies wie te horen krijgt als de agent een limiet bereikt of faalt."
+      },
+      "agent-tool-call-judge": {
+        "title": "Laat een tweede model riskante aanroepen weigeren",
+        "body": "Uit tot je hem toevoegt. Voordat een aanroep wordt uitgevoerd, beantwoordt een tweede model je vraag erover; een ja weigert hem, al het andere laat hem over aan de gewone goedkeuringsinstellingen."
       },
       "agent-mcp": {
         "title": "En complete toolsets",

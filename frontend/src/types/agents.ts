@@ -117,6 +117,20 @@ export interface RunReviewerSpec {
   window: number;
 }
 
+/** Mirrors `ToolCallJudgeSpec`: a second model that may refuse tool calls before the gate. */
+export interface ToolCallJudgeSpec {
+  /** What the calls it refuses are attributed to. `^[a-z0-9][a-z0-9_-]{0,39}$`. */
+  name: string;
+  /** Null in a draft; publish requires one. */
+  model_profile_id: string | null;
+  /** The yes/no question; a "yes" refuses the call. Empty in a draft. */
+  question: string;
+  /** The tool names it judges; null judges every call except tools that only read. */
+  tools: string[] | null;
+  /** Whether it also reads the recent conversation, not only the call. */
+  include_conversation: boolean;
+}
+
 /** Mirrors `CodeModeSpec`: many tool calls from one sandboxed script (#2107). */
 export interface CodeModeSpec {
   enabled: boolean;
@@ -535,6 +549,8 @@ export interface AgentSpec {
   loop_guard?: LoopGuardSpec;
   /** Second models that review the run while it goes; defaulted to none server side. */
   reviewers?: RunReviewerSpec[];
+  /** Absent or null: no call is judged before the approval gate. */
+  tool_call_judge?: ToolCallJudgeSpec | null;
   /** Whether tools are called from one sandboxed script; defaulted off server side. */
   code_mode?: CodeModeSpec;
   /** What a gated call does in a run nobody follows; absent waits, as before #3959. */

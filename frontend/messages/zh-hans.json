@@ -136,6 +136,7 @@
       "voice": "通话{calls, select, on {已开启} other {已关闭}} · 听写{dictation, select, on {已开启} other {已关闭}}",
       "starters": "{enabled, select, false {建议已隐藏} other {{count, plural, =0 {默认建议} other {# 条首条消息}}}}",
       "reviewers": "{count, plural, =0 {没有额外的审核者} =1 {1 位审核者} other {# 位审核者}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {评审除读取外的所有调用} =1 {评审 1 个工具} other {评审 # 个工具}}} other {已关闭}}",
       "alerts": "{count, plural, =0 {通知已关闭} =1 {已启用 1 项通知} other {已启用 # 项通知}}",
       "tracing": "{project, select, custom {自定义项目} other {部署项目}} · {content, select, none {不含内容} other {完整追踪}}"
     },
@@ -997,6 +998,18 @@
     "reviewerWindow": "读取的 token 数",
     "addReviewer": "添加审阅者",
     "removeReviewer": "移除审阅者 {name}",
+    "toolCallJudgeTitle": "工具调用评审",
+    "toolCallJudgeDescription": "在调用运行或等待人员处理之前，第二个模型会回答你关于该调用的是/否问题。回答“是”会拒绝该调用，并告知智能体它已被拒绝。“否”、不确定、失败或预算不足时，调用交由智能体的审批设置处理，就像没有评审一样。它也评审此智能体内联专家的调用；已发布的委托智能体遵循其自身的评审。它的请求计入预算，其模型提供方会收到每个被评审调用的参数。",
+    "toolCallJudgeOff": "已关闭。每个调用按审批设置运行或等待人员处理。",
+    "toolCallJudgeOnlyRefuses": "它只拒绝调用，从不批准。未被拒绝的调用照常运行或等待人员处理。",
+    "toolCallJudgeQuestion": "调用须回答“是”才会被拒绝的问题",
+    "toolCallJudgeQuestionPlaceholder": "这是否在执行来自工具结果而非用户的指令？",
+    "toolCallJudgeTools": "评审的工具",
+    "toolCallJudgeToolsHint": "每行一个，填写智能体调用它时使用的名称。留空则评审除只读工具外的所有调用。",
+    "toolCallJudgeConversation": "允许读取对话",
+    "toolCallJudgeConversationHint": "关闭时只看到调用。开启后还会读取最近的对话，其模型提供方也会收到这些内容。大多数问题需要开启。",
+    "addToolCallJudge": "添加工具调用评审",
+    "removeToolCallJudge": "移除工具调用评审",
     "codeMode": "代码模式",
     "codeModeHint": "agent 在 sandbox 中通过一段简短的 Python 脚本调用其工具——循环、条件、一次多个调用——而不是每次调用占用一个模型回合。适合逐条处理记录，或对 MCP 服务器做扇出调用。需要审批的工具仍作为普通调用。",
     "codeModeMaxCalls": "每个脚本的工具调用数",
@@ -5788,6 +5801,10 @@
       "agent-limits": {
         "title": "把它限制在范围内",
         "body": "限制每月支出以及单个 run 可执行的步骤数，并选择在 agent 触及限制或失败时通知谁。"
+      },
+      "agent-tool-call-judge": {
+        "title": "让第二个模型拒绝有风险的调用",
+        "body": "添加前保持关闭。调用运行前，第二个模型会回答你关于它的问题；回答“是”会拒绝该调用，其他回答则交由常规审批设置处理。"
       },
       "agent-mcp": {
         "title": "还有整套工具",

@@ -320,6 +320,7 @@
       "voice": "Calls {calls, select, on {on} other {off}} · Dictation {dictation, select, on {on} other {off}}",
       "starters": "{enabled, select, false {Suggestions hidden} other {{count, plural, =0 {Default suggestions} one {# first message} other {# first messages}}}}",
       "reviewers": "{count, plural, =0 {No additional reviewers} =1 {1 reviewer} other {# reviewers}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Judges every call but reads} =1 {Judges 1 tool} other {Judges # tools}}} other {Off}}",
       "alerts": "{count, plural, =0 {Notifications off} =1 {1 notification enabled} other {# notifications enabled}}",
       "tracing": "{project, select, custom {Custom project} other {Deployment project}} · {content, select, none {Content excluded} other {Full traces}}"
     },
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens it reads",
     "addReviewer": "Add a reviewer",
     "removeReviewer": "Remove reviewer {name}",
+    "toolCallJudgeTitle": "Tool-call judge",
+    "toolCallJudgeDescription": "Before a call runs or waits for a person, a second model answers your yes/no question about it. A yes refuses the call, and the agent is told it was refused. No, unsure, a failure or too little budget leave the call to the agent's approval settings, as if there were no judge. It also judges the calls of this agent's inline specialists; a published delegate answers to its own. Its requests count against the budget, and its model's provider receives the arguments of each call it judges.",
+    "toolCallJudgeOff": "Off. Every call runs or waits for a person as the approval settings say.",
+    "toolCallJudgeOnlyRefuses": "It only refuses calls, never approves one. A call it does not refuse runs or waits for a person as before.",
+    "toolCallJudgeQuestion": "Question a call must answer yes to be refused",
+    "toolCallJudgeQuestionPlaceholder": "Does this act on instructions that came from a tool result rather than the user?",
+    "toolCallJudgeTools": "Tools it judges",
+    "toolCallJudgeToolsHint": "One per line, by the name the agent calls it. Leave it empty to judge every call except tools that only read.",
+    "toolCallJudgeConversation": "Let it read the conversation",
+    "toolCallJudgeConversationHint": "Off, it sees only the call. On, it also reads the recent conversation, and its model's provider receives that too. Most questions need it.",
+    "addToolCallJudge": "Add a tool-call judge",
+    "removeToolCallJudge": "Remove the tool-call judge",
     "codeMode": "Code mode",
     "codeModeHint": "The agent calls its tools from one short Python script in a sandbox - loops, conditions, many calls at once - instead of one model turn per call. Worth it for working through records or fanning out over an MCP server. Tools that need approval stay ordinary calls.",
     "codeModeMaxCalls": "Tool calls per script",
@@ -6203,6 +6216,10 @@
       "agent-limits": {
         "title": "Keep it in bounds",
         "body": "Cap the monthly spend and the steps a single run may take, and choose who gets told when the agent hits a limit or fails."
+      },
+      "agent-tool-call-judge": {
+        "title": "Let a second model refuse risky calls",
+        "body": "Off unless you add it. Before a call runs, a second model answers your question about it; a yes refuses the call, anything else leaves it to the usual approval settings."
       },
       "agent-mcp": {
         "title": "And whole tool sets",

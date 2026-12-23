@@ -85,6 +85,7 @@ import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
+import { ToolCallJudgeCard } from "@/components/agents/tool-call-judge-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
 import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
@@ -2408,6 +2409,12 @@ function AgentBuilderPage({ params }: PageProps) {
                 onChange={(reviewers) => update({ reviewers })}
                 disabled={!canEdit}
               />
+              {canEdit && (
+                <ToolCallJudgeCard
+                  value={spec.tool_call_judge}
+                  onChange={(tool_call_judge) => update({ tool_call_judge })}
+                />
+              )}
               <AlertsPanel
                 value={spec.notifications}
                 onChange={(notifications) => update({ notifications })}

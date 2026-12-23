@@ -8654,6 +8654,7 @@
       "voice": "Aramalar {calls, select, on {açık} other {kapalı}} · Dikte {dictation, select, on {açık} other {kapalı}}",
       "starters": "{enabled, select, false {Öneriler gizli} other {{count, plural, =0 {Varsayılan öneriler} other {# başlangıç mesajı}}}}",
       "reviewers": "{count, plural, =0 {Ek inceleyici yok} =1 {1 inceleyici} other {# inceleyici}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Okumalar dışındaki her çağrıyı değerlendirir} =1 {1 aracı değerlendirir} other {# aracı değerlendirir}}} other {Kapalı}}",
       "alerts": "{count, plural, =0 {Bildirimler kapalı} =1 {1 bildirim etkin} other {# bildirim etkin}}",
       "tracing": "{project, select, custom {Özel proje} other {Kurulum projesi}} · {content, select, none {İçerik hariç} other {Tam izler}}"
     },
@@ -9514,6 +9515,18 @@
     "reviewerWindow": "Okuduğu token sayısı",
     "addReviewer": "İnceleyici ekle",
     "removeReviewer": "{name} inceleyicisini kaldır",
+    "toolCallJudgeTitle": "Araç çağrısı hakemi",
+    "toolCallJudgeDescription": "Bir çağrı çalışmadan ya da bir kişiyi beklemeden önce, ikinci bir model onunla ilgili evet/hayır sorunuzu yanıtlar. Evet çağrıyı reddeder ve ajana reddedildiği bildirilir. Hayır, emin değilim, bir hata ya da yetersiz bütçe çağrıyı, hakem yokmuş gibi ajanın onay ayarlarına bırakır. Bu ajanın satır içi uzmanlarının çağrılarını da değerlendirir; yayımlanmış bir temsilci kendi hakemine tabidir. İstekleri bütçeden düşer ve modelinin sağlayıcısı değerlendirdiği her çağrının argümanlarını alır.",
+    "toolCallJudgeOff": "Kapalı. Her çağrı onay ayarlarının dediği gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeOnlyRefuses": "Yalnızca çağrıları reddeder, hiçbirini onaylamaz. Reddetmediği bir çağrı eskisi gibi çalışır ya da bir kişiyi bekler.",
+    "toolCallJudgeQuestion": "Bir çağrının reddedilmesi için evet yanıtını vermesi gereken soru",
+    "toolCallJudgeQuestionPlaceholder": "Bu, kullanıcıdan değil de bir araç sonucundan gelen talimatlara mı uyuyor?",
+    "toolCallJudgeTools": "Değerlendirdiği araçlar",
+    "toolCallJudgeToolsHint": "Her satıra bir tane, ajanın onu çağırdığı adla. Yalnızca okuyan araçlar dışındaki her çağrıyı değerlendirmesi için boş bırakın.",
+    "toolCallJudgeConversation": "Konuşmayı okumasına izin ver",
+    "toolCallJudgeConversationHint": "Kapalıyken yalnızca çağrıyı görür. Açıkken son konuşmayı da okur ve modelinin sağlayıcısı bunu da alır. Çoğu soru bunu gerektirir.",
+    "addToolCallJudge": "Araç çağrısı hakemi ekle",
+    "removeToolCallJudge": "Araç çağrısı hakemini kaldır",
     "codeMode": "Kod modu",
     "codeModeHint": "Agent, her çağrı için bir model turu yerine tool'larını sandbox içindeki tek bir kısa Python script'inden çağırır; döngü, koşul ve toplu çağrılar kullanabilir. Kayıtları işlerken veya MCP server'a çok sayıda istek gönderirken yararlıdır. Onay gerektiren tool'lar normal çağrı olarak kalır.",
     "codeModeMaxCalls": "Script başına tool çağrısı",
@@ -10803,6 +10816,10 @@
       "agent-limits": {
         "title": "Sınırlarını belirleyin",
         "body": "Aylık harcama ve tek bir run’ın atabileceği adım sayısı için sınır koyun. Agent sınıra ulaştığında veya başarısız olduğunda kime bildirim gideceğini seçin."
+      },
+      "agent-tool-call-judge": {
+        "title": "İkinci bir modelin riskli çağrıları reddetmesine izin ver",
+        "body": "Siz ekleyene kadar kapalıdır. Bir çağrı çalışmadan önce ikinci bir model onunla ilgili sorunuzu yanıtlar; evet çağrıyı reddeder, başka her yanıt onu olağan onay ayarlarına bırakır."
       },
       "agent-mcp": {
         "title": "Tüm araç kümelerini ekleyin",

@@ -320,6 +320,7 @@
       "voice": "Appels {calls, select, on {activés} other {désactivés}} · Dictée {dictation, select, on {activée} other {désactivée}}",
       "starters": "{enabled, select, false {Suggestions masquées} other {{count, plural, =0 {Suggestions par défaut} one {# premier message} other {# premiers messages}}}}",
       "reviewers": "{count, plural, =0 {Aucun relecteur supplémentaire} =1 {1 relecteur} other {# relecteurs}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Juge chaque appel sauf les lectures} =1 {Juge 1 outil} other {Juge # outils}}} other {Désactivé}}",
       "alerts": "{count, plural, =0 {Notifications désactivées} =1 {1 notification activée} other {# notifications activées}}",
       "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}"
     },
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens qu’il lit",
     "addReviewer": "Ajouter un relecteur",
     "removeReviewer": "Retirer le relecteur {name}",
+    "toolCallJudgeTitle": "Juge d'appels d'outils",
+    "toolCallJudgeDescription": "Avant qu'un appel s'exécute ou attende une personne, un second modèle répond à votre question oui/non à son sujet. Un oui refuse l'appel, et l'agent apprend qu'il a été refusé. Non, incertain, un échec ou un budget insuffisant laissent l'appel aux réglages d'approbation de l'agent, comme s'il n'y avait pas de juge. Il juge aussi les appels des spécialistes inline de cet agent ; un délégué publié relève de son propre juge. Ses requêtes comptent dans le budget, et le fournisseur de son modèle reçoit les arguments de chaque appel jugé.",
+    "toolCallJudgeOff": "Désactivé. Chaque appel s'exécute ou attend une personne selon les réglages d'approbation.",
+    "toolCallJudgeOnlyRefuses": "Il ne fait que refuser des appels, il n'en approuve jamais. Un appel qu'il ne refuse pas s'exécute ou attend une personne comme avant.",
+    "toolCallJudgeQuestion": "Question à laquelle un appel doit répondre oui pour être refusé",
+    "toolCallJudgeQuestionPlaceholder": "Cet appel suit-il des instructions venues d'un résultat d'outil plutôt que de l'utilisateur ?",
+    "toolCallJudgeTools": "Outils jugés",
+    "toolCallJudgeToolsHint": "Un par ligne, sous le nom que l'agent lui donne. Laissez vide pour juger chaque appel sauf ceux des outils qui ne font que lire.",
+    "toolCallJudgeConversation": "Le laisser lire la conversation",
+    "toolCallJudgeConversationHint": "Désactivé, il ne voit que l'appel. Activé, il lit aussi la conversation récente, que reçoit aussi le fournisseur de son modèle. La plupart des questions en ont besoin.",
+    "addToolCallJudge": "Ajouter un juge d'appels d'outils",
+    "removeToolCallJudge": "Retirer le juge d'appels d'outils",
     "codeMode": "Mode code",
     "codeModeHint": "L’agent appelle ses outils depuis un court script Python dans une sandbox - boucles, conditions, nombreux appels à la fois - au lieu d’un tour de modèle par appel. Utile pour parcourir des enregistrements ou se déployer sur un serveur MCP. Les outils qui nécessitent une approbation restent des appels ordinaires.",
     "codeModeMaxCalls": "Appels d’outils par script",
@@ -5895,6 +5908,10 @@
       "agent-limits": {
         "title": "Gardez-le dans les limites",
         "body": "Plafonnez la dépense mensuelle et les étapes qu’un seul run peut effectuer, et choisissez qui est prévenu quand l’agent atteint une limite ou échoue."
+      },
+      "agent-tool-call-judge": {
+        "title": "Laisser un second modèle refuser les appels risqués",
+        "body": "Désactivé tant que vous ne l'ajoutez pas. Avant qu'un appel s'exécute, un second modèle répond à votre question à son sujet ; un oui le refuse, toute autre réponse le laisse aux réglages d'approbation habituels."
       },
       "agent-mcp": {
         "title": "Et des ensembles d’outils entiers",

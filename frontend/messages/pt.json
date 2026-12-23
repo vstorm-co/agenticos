@@ -321,6 +321,7 @@
       "voice": "Chamadas {calls, select, on {ativadas} other {desativadas}} · Ditado {dictation, select, on {ativado} other {desativado}}",
       "starters": "{enabled, select, false {Sugestões ocultas} other {{count, plural, =0 {Sugestões padrão} one {# primeira mensagem} other {# primeiras mensagens}}}}",
       "reviewers": "{count, plural, =0 {Nenhum revisor adicional} =1 {1 revisor} other {# revisores}}",
+      "toolCallJudge": "{state, select, on {{count, plural, =0 {Julga toda chamada, exceto leituras} =1 {Julga 1 ferramenta} other {Julga # ferramentas}}} other {Desativado}}",
       "alerts": "{count, plural, =0 {Notificações desativadas} =1 {1 notificação ativada} other {# notificações ativadas}}",
       "tracing": "{project, select, custom {Projeto personalizado} other {Projeto do deployment}} · {content, select, none {Conteúdo excluído} other {Traces completos}}"
     },
@@ -1178,6 +1179,18 @@
     "reviewerWindow": "Tokens que ele lê",
     "addReviewer": "Adicionar um revisor",
     "removeReviewer": "Remover o revisor {name}",
+    "toolCallJudgeTitle": "Juiz de chamadas de ferramentas",
+    "toolCallJudgeDescription": "Antes de uma chamada ser executada ou esperar por uma pessoa, um segundo modelo responde à sua pergunta de sim/não sobre ela. Um sim recusa a chamada, e o agente fica sabendo que ela foi recusada. Não, incerto, uma falha ou orçamento insuficiente deixam a chamada para as configurações de aprovação do agente, como se não houvesse juiz. Ele também julga as chamadas dos especialistas inline deste agente; um delegado publicado segue o seu próprio. As solicitações dele contam no orçamento, e o provedor do modelo dele recebe os argumentos de cada chamada julgada.",
+    "toolCallJudgeOff": "Desativado. Cada chamada é executada ou espera por uma pessoa conforme as configurações de aprovação.",
+    "toolCallJudgeOnlyRefuses": "Ele só recusa chamadas, nunca aprova uma. Uma chamada que ele não recusa é executada ou espera por uma pessoa como antes.",
+    "toolCallJudgeQuestion": "Pergunta a que uma chamada precisa responder sim para ser recusada",
+    "toolCallJudgeQuestionPlaceholder": "Isto segue instruções vindas de um resultado de ferramenta em vez do usuário?",
+    "toolCallJudgeTools": "Ferramentas que ele julga",
+    "toolCallJudgeToolsHint": "Uma por linha, pelo nome com que o agente a chama. Deixe em branco para julgar todas as chamadas, exceto de ferramentas que só leem.",
+    "toolCallJudgeConversation": "Deixar ler a conversa",
+    "toolCallJudgeConversationHint": "Desativado, ele vê só a chamada. Ativado, também lê a conversa recente, e o provedor do modelo dele também a recebe. A maioria das perguntas precisa disso.",
+    "addToolCallJudge": "Adicionar um juiz de chamadas de ferramentas",
+    "removeToolCallJudge": "Remover o juiz de chamadas de ferramentas",
     "codeMode": "Modo código",
     "codeModeHint": "O agente chama suas ferramentas a partir de um script Python curto em um sandbox - com laços, condições e muitas chamadas simultâneas - em vez de um turno do modelo por chamada. Vale a pena para processar registros ou distribuir chamadas por um servidor MCP. Ferramentas que exigem aprovação continuam como chamadas comuns.",
     "codeModeMaxCalls": "Chamadas de ferramenta por script",
@@ -6087,6 +6100,10 @@
       "agent-limits": {
         "title": "Mantenha dentro dos limites",
         "body": "Limite o gasto mensal e o número de passos que uma única execução pode dar, e escolha quem é avisado quando o agente atinge um limite ou falha."
+      },
+      "agent-tool-call-judge": {
+        "title": "Deixe um segundo modelo recusar chamadas arriscadas",
+        "body": "Desativado até você adicioná-lo. Antes de uma chamada ser executada, um segundo modelo responde à sua pergunta sobre ela; um sim a recusa, qualquer outra resposta a deixa para as configurações de aprovação habituais."
       },
       "agent-mcp": {
         "title": "E conjuntos inteiros de ferramentas",
