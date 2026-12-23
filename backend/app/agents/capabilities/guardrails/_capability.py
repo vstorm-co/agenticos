@@ -720,8 +720,8 @@ type PromptContent = str | Sequence[UserContent]
 class ScreenedPrompt(InputGuardrail[object]):
     """The harness's input guardrail, reading a multimodal prompt part by part (#2566).
 
-    The harness hands its guard such a prompt as the list's `repr`, a picture's
-    bytes included, and cannot write a redaction back over it. Here each text part
+    The harness hands its guard such a prompt as one string of its items, a
+    picture's bytes included, and cannot write a redaction back over it. Here each text part
     (a string or a `TextContent`, and a `text/*` or JSON `BinaryContent` decoded
     as the UTF-8 a model is sent) is screened on its own and a redaction written
     back over that part. A file that declares another character set, is not valid
@@ -758,6 +758,9 @@ class ScreenedPrompt(InputGuardrail[object]):
             return await super().wrap_model_request(
                 ctx, request_context=request_context, handler=handler
             )
+        # The harness screens what enters a request in `before_model_request`, after
+        # this hook, and leaves alone only the prompt parts marked as screened here.
+        self._mark_prompt_screened(ctx, parts, original)
         # The whole prompt first, so a size limit counts all of its text rather
         # than each part afresh: a resumed request's parts together, and each copy
         # of any other prompt on its own. The rewrites come from the parts below.
@@ -775,13 +778,15 @@ class ScreenedPrompt(InputGuardrail[object]):
         for index, target in enumerate(targets):
             twin = next((i for i in range(index) if targets[i].content == target.content), None)
             screened.append(
-                screened[twin] if twin is not None else await self._screened(ctx, target.content)
+                screened[twin]
+                if twin is not None
+                else await self._screened_content(ctx, target.content)
             )
         for prompt, cleaned in wholes:
-            parts = [
+            rewritten = [
                 text for i in prompt for text in _screened_texts(screened[i] or targets[i].content)
             ]
-            if "\n".join(parts) != cleaned:
+            if "\n".join(rewritten) != cleaned:
                 # A match only the whole prompt shows, such as a key split across
                 # two parts, has no part to be written back over.
                 logger.info("Guardrail blocked a run at the input edge: a redaction across parts")
@@ -801,9 +806,10 @@ class ScreenedPrompt(InputGuardrail[object]):
                 traced.append(content)
                 # The text alone: a picture's bytes are no redaction to record.
                 trace_redaction(ctx, direction="input", replacement=_text_of(content))
+        self._mark_prompt_screened(ctx, parts, original)
         return await handler(request_context)
 
-    async def _screened(
+    async def _screened_content(
         self, ctx: RunContext[object], content: PromptContent
     ) -> PromptContent | None:
         """`content` with each text part as the guard leaves it, or `None` when unchanged.

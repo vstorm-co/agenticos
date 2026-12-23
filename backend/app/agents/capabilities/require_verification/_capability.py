@@ -21,7 +21,7 @@ All three are ordered with `get_ordering`, never by their place in a list.
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,6 +32,7 @@ from pydantic_ai.tools import RunContext, ToolDefinition
 from pydantic_ai_harness import RequireVerification
 from pydantic_ai_harness._shell_command import shell_command_arg
 from pydantic_ai_harness.file_system._tool_kinds import EDIT_FILE_KIND, WRITE_FILE_KIND
+from pydantic_ai_harness.require_verification._capability import _Ledger
 from pydantic_graph import End
 
 from app.agents.capabilities.run_limits import stand_down_reason
@@ -94,11 +95,11 @@ def with_exit_code_trailer(result: str) -> str:
 class _Results:
     """A run's verification results, as the park reads them."""
 
-    def __init__(self, verification: RequireVerification[AgentDeps]) -> None:
-        self._verification = verification
+    def __init__(self, ledger: _Ledger) -> None:
+        self._ledger = ledger
 
     def snapshot(self) -> dict[str, bool]:
-        return dict(self._verification._results)
+        return dict(self._ledger.results)
 
 
 @dataclass(kw_only=True)
@@ -107,22 +108,26 @@ class RunRequireVerification(RequireVerification[AgentDeps]):
 
     live: LiveRunCounts | None = None
     """Where the run's partial reasons and attempts are kept, by run id."""
+    _held: _Ledger | None = field(default=None, init=False, repr=False, compare=False)
+    """This run's ledger, which the harness keeps on the run: a park reads it from
+    here, where no run context reaches."""
 
     async def for_run(self, ctx: RunContext[AgentDeps]) -> RunRequireVerification:
         """Attempts of its own for each run, from the park a run continues."""
         fresh = replace(self)
+        ledger = fresh._held = fresh._ledger(ctx)
         carried = ctx.deps.carried_counts
         if carried is not None:
-            fresh._attempts = carried.verification_attempts
-            fresh._results = dict(carried.verification_results)
+            ledger.attempts = carried.verification_attempts
+            ledger.results = dict(carried.verification_results)
         if self.live is not None:
             self.live.add_counter(ctx.run_id, VERIFICATION_COUNTER, fresh)
-            self.live.add_results(ctx.run_id, _Results(fresh))
+            self.live.add_results(ctx.run_id, _Results(ledger))
         return fresh
 
     def snapshot(self) -> int:
         """What a continuation needs: the times the run was sent back."""
-        return self._attempts
+        return 0 if self._held is None else self._held.attempts
 
     async def after_node_run(
         self,
@@ -138,19 +143,20 @@ class RunRequireVerification(RequireVerification[AgentDeps]):
         reports the run unverified instead. Whether it ended untested is read
         from that report, and taken back if something later verifies the run.
         """
-        attempts = self._attempts
+        ledger = self._ledger(ctx)
+        attempts = ledger.attempts
         cause = stand_down_reason(ctx)
         stand_down = cause is not None
         if stand_down:
-            self._attempts = self.max_attempts
+            ledger.attempts = self.max_attempts
         try:
             result = await super().after_node_run(ctx, node=node, result=result)
         finally:
             if stand_down:
-                self._attempts = attempts
+                ledger.attempts = attempts
         if self.live is not None and isinstance(node, CallToolsNode) and isinstance(result, End):
-            passed = bool(self._results) and all(self._results.values())
-            if self._reported and not passed:
+            passed = bool(ledger.results) and all(ledger.results.values())
+            if ledger.reported and not passed:
                 self.live.record_partial(ctx.run_id, cause or PartialReason.UNVERIFIED)
             else:
                 self.live.clear_partial(ctx.run_id, PartialReason.UNVERIFIED)

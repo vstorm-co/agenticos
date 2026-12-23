@@ -20,7 +20,7 @@ started again from nothing would hand the budget back on every approval.
 
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -29,6 +29,7 @@ from pydantic_ai.capabilities import CapabilityOrdering, WrapToolExecuteHandler
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import RunContext, ToolDefinition
 from pydantic_ai_harness import ToolBudgets
+from pydantic_ai_harness.tool_budgets._capability import _Spent
 
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.deps import AgentDeps
@@ -80,6 +81,9 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
     """Where a continuing run's earlier counts come from, if it has any."""
     live: LiveRunCounts | None = None
     """Where each run's budgets are kept, by run id, so a park can read their counts."""
+    _held: _Spent | None = field(default=None, init=False, repr=False, compare=False)
+    """This run's counts, which the harness keeps on the run: a park reads them from
+    here, where no run context reaches."""
 
     def get_ordering(self) -> CapabilityOrdering:
         return CapabilityOrdering(wraps=[ApprovalGate])
@@ -87,17 +91,19 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
     async def for_run(self, ctx: RunContext[AgentDeps]) -> RunToolBudgets:
         """Counts of its own for each run, seeded from the park a run continues."""
         fresh = replace(self)
+        spent = fresh._held = fresh._spent(ctx)
         carried = self.resume_from(ctx) if self.resume_from is not None else None
         if carried is not None:
-            fresh._calls = Counter(carried.calls)
-            fresh._ran = dict(carried.ran)
+            spent.calls = Counter(carried.calls)
+            spent.ran = dict(carried.ran)
         if self.live is not None:
             self.live.add_budgets(ctx.run_id, fresh)
         return fresh
 
     def snapshot(self) -> ToolBudgetCounts:
         """What a continuation needs to go on counting."""
-        return ToolBudgetCounts(calls=dict(self._calls), ran=dict(self._ran))
+        spent = self._held if self._held is not None else _Spent()
+        return ToolBudgetCounts(calls=dict(spent.calls), ran=dict(spent.ran))
 
     async def wrap_tool_execute(
         self,
@@ -117,7 +123,7 @@ class RunToolBudgets(ToolBudgets[AgentDeps]):
             )
         except ApprovalRequired:
             # The harness hands the slot back; a parked call keeps it.
-            self._calls[call.tool_name] += 1
+            self._spent(ctx).calls[call.tool_name] += 1
             raise
 
 

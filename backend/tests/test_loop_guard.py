@@ -235,7 +235,7 @@ class TestTheNudge:
     async def test_a_provider_resume_turn_gets_no_nudge(self) -> None:
         resumed = MagicMock(messages=[ModelResponse(parts=[TextPart("partial")])])
         ctx = MagicMock(messages=resumed.messages)
-        guard = await _guard().for_run(ctx)
+        guard = await _guard().for_run(_run_context([]))
         handler = guard.action
         assert callable(handler)
         loop = MagicMock(tool_names=("search",), message="m", pattern="repeated_call")
@@ -243,12 +243,21 @@ class TestTheNudge:
         ctx.enqueue.assert_not_called()
 
 
+def _run_context(messages: list[ModelMessage]) -> RunContext[AgentDeps]:
+    """A hand-built run context holding run state, as a real run's does."""
+    return RunContext(
+        deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages
+    ).with_capability_state()
+
+
 class TestALoopSeenOnAProviderResumeTurn:
     @staticmethod
-    def _ctx(guard: LoopGuard, messages: list[ModelMessage]) -> RunContext[AgentDeps]:
-        # A direct hook call needs the same capability attribution as dispatch.
-        ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
-        return ctx._attributed_to(guard)
+    def _ctx(
+        guard: LoopGuard, base: RunContext[AgentDeps], messages: list[ModelMessage]
+    ) -> RunContext[AgentDeps]:
+        # A direct hook call needs the same capability attribution as dispatch, and
+        # the run's own state, which the detector keeps across requests.
+        return replace(base, messages=messages)._attributed_to(guard)
 
     async def test_it_is_met_again_on_the_next_real_request(
         self, monkeypatch: pytest.MonkeyPatch
@@ -256,10 +265,11 @@ class TestALoopSeenOnAProviderResumeTurn:
         """The detector counts a loop as acted on; the turn that cannot show it must not spend it."""
         queued: list[object] = []
         monkeypatch.setattr(RunContext, "enqueue", lambda self, part, **_: queued.append(part))
-        guard = await _guard(repeats=2).for_run(MagicMock())
+        base = _run_context([])
+        guard = await _guard(repeats=2).for_run(base)
         for index in range(6):
             await guard.after_model_request(
-                self._ctx(guard, []),
+                self._ctx(guard, base, []),
                 request_context=MagicMock(),
                 response=ModelResponse(
                     parts=[ToolCallPart("search", {"q": "x"}, tool_call_id=f"c{index}")]
@@ -267,11 +277,13 @@ class TestALoopSeenOnAProviderResumeTurn:
             )
         suspended: list[ModelMessage] = [ModelResponse(parts=[TextPart("partial")])]
 
-        await guard.before_model_request(self._ctx(guard, suspended), MagicMock(messages=suspended))
+        await guard.before_model_request(
+            self._ctx(guard, base, suspended), MagicMock(messages=suspended)
+        )
         assert queued == [] and guard.snapshot().warned is False
 
         real: list[ModelMessage] = [ModelRequest(parts=[])]
-        await guard.before_model_request(self._ctx(guard, real), MagicMock(messages=real))
+        await guard.before_model_request(self._ctx(guard, base, real), MagicMock(messages=real))
 
         assert len(queued) == 1 and guard.snapshot().warned is True
 
@@ -318,11 +330,11 @@ class TestFreshPerRun:
 
     async def test_the_handler_and_the_detector_state_are_new_objects(self) -> None:
         guard = _guard()
-        first = await guard.for_run(MagicMock())
-        second = await guard.for_run(MagicMock())
+        first = await guard.for_run(_run_context([]))
+        second = await guard.for_run(_run_context([]))
         assert first.action is not second.action
         assert first.action is not guard.action
-        assert first._steps is not second._steps
+        assert first._held is not second._held
 
 
 async def test_a_loop_is_seen_even_when_compaction_cut_the_history() -> None:
@@ -462,19 +474,21 @@ class TestSnapshot:
         assert not any(_warned(messages) for messages in seen)
 
     async def test_a_fresh_run_without_a_snapshot_starts_empty(self) -> None:
-        run = await _guard().for_run(MagicMock())
+        run = await _guard().for_run(_run_context([]))
         assert run.snapshot().warned is False
         assert run.snapshot().steps == ()
 
     def test_the_private_fields_it_reads_still_have_their_shape(self) -> None:
-        guard = _guard()
-        assert guard._steps == []
-        assert guard._counted_steps == 0
-        assert guard._results_pending is False
-        step_fields = {"timestamp", "calls", "text"}
-        call_fields = {"tool_name", "tool_call_id", "fingerprint", "result"}
+        """`LoopGuard` seeds and reads the harness's per-run record, which is private."""
         from pydantic_ai_harness.detect_loops import _capability as harness
 
+        assert LoopGuard._record.factory is harness._Record
+        record = harness._Record()
+        assert record.steps == []
+        assert record.counted_steps == 0
+        assert record.results_pending is False
+        step_fields = {"timestamp", "calls", "text"}
+        call_fields = {"tool_name", "tool_call_id", "fingerprint", "result"}
         assert set(harness._Step.__dataclass_fields__) == step_fields
         assert set(harness._Call.__dataclass_fields__) == call_fields
 

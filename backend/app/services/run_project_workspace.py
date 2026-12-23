@@ -692,7 +692,7 @@ class RunProjectWorkspace(Workspace):
         summary = await run_blocking(project_csv_metadata, data, delimiter)
         return json.dumps({"project_id": str(project_id), "path": relative, **summary})
 
-    async def read_file(self, path: str) -> str:
+    async def read_text_file(self, path: str) -> str:
         project_id = self._require_selection()
         generation = self.project_generation
         async with self._open() as workspace:
