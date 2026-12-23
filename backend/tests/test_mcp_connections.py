@@ -3677,6 +3677,10 @@ class TestMcpConnectionService:
             McpPersonalField(name="KEY", label="Key", header="x-SeRvIcE-Key").header
             == "x-SeRvIcE-Key"
         )
+        assert (
+            McpPersonalField(name="KEY", label="Key", header=" X-Service-Key ").header
+            == "X-Service-Key"
+        )
         for header in (
             "Authorization",
             "Host",
@@ -3689,6 +3693,8 @@ class TestMcpConnectionService:
             "X-HTTP-Method-Override",
             "x-MeThOd-Override",
             "X-AcCeL-Redirect",
+            "X-Envoy-Retry-On",
+            " x-EnVoY-Max-Retries ",
             "X-Vendor",
             "X-Vendor--Key",
             "X-Vendor-Key-",
@@ -3696,6 +3702,7 @@ class TestMcpConnectionService:
             "X-Vendor-Café",
             "X-API-K\ney",
             "X-API-Key\r",
+            " \tX-API-Key ",
             "X-Vendor-" + "A" * 72,
         ):
             with pytest.raises(ValidationError):

@@ -60,12 +60,18 @@ class McpPersonalField(BaseSchema):
         StringConstraints(strip_whitespace=False, max_length=80, pattern=PERSONAL_HEADER_PATTERN),
     ]
 
+    @field_validator("header", mode="before")
+    @classmethod
+    def strip_header_spaces(cls, header: object) -> object:
+        # Keep legacy space padding without stripping control characters before validation.
+        return header.strip(" ") if isinstance(header, str) else header
+
     @field_validator("header")
     @classmethod
     def reject_reserved_header(cls, header: str) -> str:
         name = header.lower()
         if name in {"x-real-ip", "x-method-override"} or name.startswith(
-            ("x-forwarded-", "x-original-", "x-rewrite-", "x-http-method", "x-accel-")
+            ("x-forwarded-", "x-original-", "x-rewrite-", "x-http-method", "x-accel-", "x-envoy-")
         ):
             raise ValueError("Routing and request-control headers cannot be mapped")
         return header
