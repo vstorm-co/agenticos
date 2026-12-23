@@ -347,7 +347,8 @@ def open_job(monkeypatch, tmp_path):
         ),
         "host-bound-key",
     )
-    monkeypatch.setattr(SandboxConnectionService, "resolve", AsyncMock(return_value=resolved))
+    resolve = AsyncMock(return_value=resolved)
+    monkeypatch.setattr(SandboxConnectionService, "resolve", resolve)
     monkeypatch.setattr(job, "get_worker_db_context", MagicMock())
     remote_files: dict[str, bytes] = {}
     records = []
@@ -437,6 +438,7 @@ def open_job(monkeypatch, tmp_path):
         handles=handles,
         launches=launches,
         manager=manager,
+        resolve=resolve,
         create=create_sandbox,
         input_ref=input_ref,
         load=load,
@@ -465,16 +467,21 @@ async def _dispatch(
         return await module.handle(config, input_model(args={"a": 1}, files=(open_job.input_ref,)))
 
 
-async def test_opensandbox_scripts_publish_with_an_org_connection(open_job, script) -> None:
+@pytest.mark.parametrize("use_default", [False, True])
+async def test_opensandbox_scripts_publish_with_an_org_connection(
+    open_job, script, use_default: bool
+) -> None:
     module, config_model, _, _ = script
+    connection_id = None if use_default else open_job.connection_id
     assert (
         await module.check_resources(
             MagicMock(),
             open_job.current.auth,
-            config_model(code="script", connection_id=open_job.connection_id),
+            config_model(code="script", connection_id=connection_id),
         )
         == []
     )
+    open_job.resolve.assert_awaited_once_with(open_job.current.auth, connection_id)
 
 
 @pytest.mark.parametrize("lose_delete_response", [False, True])
@@ -504,7 +511,18 @@ async def test_opensandbox_script_reattaches_across_dispatches(
     assert connection.request_timeout == timedelta(seconds=120)
     first.aclose.assert_awaited_once()
 
+    lookup = open_job.manager.list_sandbox_infos
+    get_page = lookup.side_effect
+    lookup.reset_mock()
+    first_page = SimpleNamespace(sandbox_infos=[], pagination=SimpleNamespace(has_next_page=True))
+    lookup.side_effect = [first_page, get_page(None)]
     assert isinstance(await _dispatch(open_job, script, 2, resuming_wait=True), Waiting)
+    assert [request.args[0].page for request in lookup.await_args_list] == [1, 2]
+    assert all(
+        request.args[0].metadata == open_job.records[0].metadata
+        for request in lookup.await_args_list
+    )
+    lookup.side_effect = get_page
     assert open_job.handles[1] is not first
     assert open_job.handles[1].ref == first.ref
     open_job.handles[1].aclose.assert_awaited_once()
