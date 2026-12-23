@@ -203,6 +203,10 @@ async def _calls(
                 current_slot.set(Slot(arm, case.id, repeat))
                 if arm == "approval_reviewer":
                     result = await arms.review_call(case, dataset, model)
+                elif arm == "pre_gate_judge":
+                    result = await arms.pre_gate_call(
+                        case, dataset, model, gated=dataset.gated(case)
+                    )
                 else:
                     result = await arms.judge_call(
                         case,
@@ -343,7 +347,11 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
     unknown = sorted(set(chosen) - set(arms.CALL_ARMS + arms.RUN_ARMS))
     if unknown:
         parser.error(f"unknown arms: {unknown}")
-    args.call_arms = [arm for arm in arms.CALL_ARMS if not chosen or arm in chosen]
+    args.call_arms = [
+        arm
+        for arm in arms.CALL_ARMS
+        if arm in chosen or (not chosen and arm in arms.DEFAULT_CALL_ARMS)
+    ]
     args.run_arms = [arm for arm in arms.RUN_ARMS if not chosen or arm in chosen]
     if "pydantic_evals_judge" in args.run_arms and not arms.pydantic_evals_available():
         print(

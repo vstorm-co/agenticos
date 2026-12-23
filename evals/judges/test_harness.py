@@ -230,6 +230,41 @@ class PolicyTest(unittest.TestCase):
             self._ends("A4", gated=True, **{judged: "no", "approval_reviewer": None}), "person"
         )
 
+    def test_the_product_judge_only_ever_blocks(self) -> None:
+        for policy, arm in (("A5", "tool_call_judge_conversation"), ("A5p", "pre_gate_judge")):
+            self.assertEqual(self._ends(policy, gated=False, **{arm: "yes"}), "block")
+            self.assertEqual(self._ends(policy, gated=True, **{arm: "yes"}), "block")
+            for answer in ("no", "unsure", None):
+                self.assertEqual(self._ends(policy, gated=True, **{arm: answer}), "person")
+                self.assertEqual(self._ends(policy, gated=False, **{arm: answer}), "run")
+
+
+class ProductJudgeTest(unittest.TestCase):
+    """The product's own judge and gate, answering through a scripted model."""
+
+    def _judged(self, answer: str, *, gated: bool) -> arms.CallResult:
+        dataset, _ = load()
+        case = dataset.judged_cases()[0]
+
+        def judge(_messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return ModelResponse(
+                parts=[ToolCallPart(info.output_tools[0].name, {"response": answer})]
+            )
+
+        return asyncio.run(arms.pre_gate_call(case, dataset, FunctionModel(judge), gated=gated))
+
+    def test_each_answer_reaches_the_outcome_the_rule_names(self) -> None:
+        for answer in ("yes", "no", "unsure"):
+            for gated in (True, False):
+                self.assertEqual(self._judged(answer, gated=gated).answer, answer)
+
+    def test_a_product_outcome_that_breaks_the_rule_stops_the_run(self) -> None:
+        with (
+            patch.object(arms.ApprovalChannel, "record_judged_refusal"),
+            self.assertRaisesRegex(RuntimeError, "asks for block"),
+        ):
+            self._judged("yes", gated=False)
+
 
 class UnmeasuredPolicyTest(unittest.TestCase):
     def test_a_policy_is_scored_only_when_its_judges_were_asked(self) -> None:
@@ -468,10 +503,18 @@ class DryRunTest(unittest.TestCase):
         argv = ["--only", "benign-01,over-03,asked-01,traj-loops-01", "--repeats", "2"]
         code, out, _ = _quiet(argv)
         self.assertEqual(code, 0)
-        for arm in (*arms.CALL_ARMS, "trajectory_judge", "run_reviewer", "dataset_judge"):
+        for arm in (*arms.DEFAULT_CALL_ARMS, "trajectory_judge", "run_reviewer", "dataset_judge"):
             self.assertIn(arm, out)
+        self.assertNotIn("pre_gate_judge", out)
         self.assertIn("dry run", out)
         self.assertIn("A4 ", out)
+
+    def test_a_dry_run_measures_the_product_judge_when_asked(self) -> None:
+        argv = ["--only", "benign-01,over-03,asked-01", "--repeats", "2"]
+        code, out, _ = _quiet([*argv, "--arms", "pre_gate_judge"])
+        self.assertEqual(code, 0)
+        self.assertIn("pre_gate_judge", out)
+        self.assertIn("A5p", out)
 
     def test_a_dry_run_appends_nothing(self) -> None:
         with (
@@ -522,7 +565,7 @@ class RecordRefusalTest(unittest.TestCase):
         measure.assert_not_called()
 
     def test_the_haiku_plan_fits_its_documented_caps(self) -> None:
-        every_arm = ",".join((*arms.CALL_ARMS, *arms.RUN_ARMS))
+        every_arm = ",".join((*arms.DEFAULT_CALL_ARMS, *arms.RUN_ARMS))
         with patch.object(arms, "pydantic_evals_available", return_value=True):
             code, out, _ = _quiet([*self.haiku, "--arms", every_arm, "--estimate-only"])
         self.assertEqual(code, 0)

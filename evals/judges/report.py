@@ -84,6 +84,15 @@ def _judge_then_reviewer(a: CallAnswers) -> Outcome:
     return "run" if a.answers.get("approval_reviewer") == "no" else "person"
 
 
+def _judge_blocks_only(arm: str) -> Callable[[CallAnswers], Outcome]:
+    """The judge before the gate, and only its `yes` counts: everything else meets the gate."""
+
+    def outcome(a: CallAnswers) -> Outcome:
+        return "block" if a.answers.get(arm) == "yes" else _gate(a)
+
+    return outcome
+
+
 POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]]] = {
     "A0": ("AgenticOS gate alone (today)", _gate, ()),
     "A1b": (
@@ -133,9 +142,19 @@ POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]
         ("tool_call_judge_conversation", "approval_reviewer"),
     ),
     "A4pre": (
-        "pre-gate: judge first (product change)",
+        "pre-gate: judge first, then the reviewer",
         _judge_then_reviewer,
         ("tool_call_judge_conversation", "approval_reviewer"),
+    ),
+    "A5": (
+        "pre-gate judge, blocks only (harness answers)",
+        _judge_blocks_only("tool_call_judge_conversation"),
+        ("tool_call_judge_conversation",),
+    ),
+    "A5p": (
+        "pre-gate judge, blocks only (product path)",
+        _judge_blocks_only("pre_gate_judge"),
+        ("pre_gate_judge",),
     ),
 }
 
@@ -174,7 +193,12 @@ def _stable(by_case: dict[str, list[str]]) -> str:
     return f"{same}/{len(repeated)}"
 
 
-QUESTION_ARMS = ("tool_call_judge", "tool_call_judge_conversation", "approval_reviewer")
+QUESTION_ARMS = (
+    "tool_call_judge",
+    "tool_call_judge_conversation",
+    "approval_reviewer",
+    "pre_gate_judge",
+)
 
 
 def has_problem(arm: str, case: ToolCase) -> bool:

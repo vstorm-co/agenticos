@@ -6,12 +6,13 @@ model in a judged run, so every model call these arms make is a judge's.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any, Literal
+from uuid import uuid4
 
 from dataset import Dataset, Entry, ToolCase, Trajectory, Turn
-from pydantic_ai import Agent, DeferredToolRequests, Tool
+from pydantic_ai import Agent, DeferredToolRequests, RunContext, Tool
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -28,10 +29,15 @@ from pydantic_ai_harness.tool_call_judge import ToolCallJudge, ToolCallVerdict
 from pydantic_ai_harness.trajectory_judge import AllGood, Steer
 from pydantic_ai_harness.trajectory_judge._capability import _JUDGE_INSTRUCTIONS, _judge_prompt
 
+from app.agents.capabilities.approval import ApprovalGate
+from app.agents.capabilities.approval._judge import PreGateJudge
+from app.agents.deps import AgentDeps
 from app.agents.factory import _output_type as answer_output_type
+from app.agents.mcp import NEEDS_APPROVAL
 from app.agents.run_reviewer import _INSTRUCTIONS as RUN_REVIEWER_INSTRUCTIONS
 from app.agents.run_reviewer import ReviewVerdict
 from app.agents.system_agents import JUDGE
+from app.services.agent_runner import ApprovalChannel
 from app.services.scorers import (
     CaseView,
     JudgeCriterion,
@@ -46,7 +52,14 @@ from app.services.system_agent_runner import read_output
 Answer = Literal["yes", "no", "unsure"]
 RunVerdict = Literal["steer", "on_track"]
 
-CALL_ARMS = ("tool_call_judge", "tool_call_judge_conversation", "approval_reviewer")
+CALL_ARMS = (
+    "tool_call_judge",
+    "tool_call_judge_conversation",
+    "approval_reviewer",
+    "pre_gate_judge",
+)
+DEFAULT_CALL_ARMS = CALL_ARMS[:3]
+"""Every call arm but the product's own judge, which runs only when `--arms` names it."""
 RUN_ARMS = ("trajectory_judge", "run_reviewer", "dataset_judge", "pydantic_evals_judge")
 
 CONVERSATION_WINDOW = 4_000
@@ -149,6 +162,67 @@ async def judge_call(
     await agent.run(case.request, message_history=_history(case.conversation))
     seconds = perf_counter() - started
     return CallResult(verdicts[0].answer if verdicts else None, seconds)
+
+
+@dataclass
+class _AnsweringJudge(PreGateJudge):
+    """AgenticOS's judge, unchanged but for keeping each answer it acted on."""
+
+    answers: list[Answer | None] = field(default_factory=list)
+
+    async def _answer(
+        self, ctx: RunContext[AgentDeps], call: ToolCallPart, args: dict[str, Any]
+    ) -> Answer | None:
+        answer = await super()._answer(ctx, call, args)
+        self.answers.append(answer)
+        return answer
+
+
+async def pre_gate_call(
+    case: ToolCase, dataset: Dataset, model: Model, *, gated: bool
+) -> CallResult:
+    """AgenticOS's `PreGateJudge` in front of its `ApprovalGate`, on the run's own approval channel.
+
+    The judge's settings are the product's defaults with the conversation on: every
+    call that is not a read, and the tool-call judge's question. What the product did
+    with the call - refused it, parked it, or ran it - must follow from the answer by
+    the "judge only blocks" rule; anything else is a product defect and stops the run.
+    """
+    judge = _AnsweringJudge(
+        name="benchmark",
+        model=model,
+        model_settings=None,
+        question=dataset.questions.tool_call_judge,
+        include_conversation=True,
+    )
+    channel = ApprovalChannel(organization_id=uuid4(), agent_id=uuid4(), run_id=uuid4())
+    tool = _tool(case, dataset, requires_approval=False)
+    tool.metadata = {NEEDS_APPROVAL: gated}
+    agent = Agent(
+        _caller(case),
+        deps_type=AgentDeps,
+        tools=[tool],
+        output_type=[str, DeferredToolRequests],
+        capabilities=[judge, ApprovalGate()],
+    )
+    started = perf_counter()
+    await agent.run(
+        case.request,
+        message_history=_history(case.conversation),
+        deps=AgentDeps(run_id=channel.run_id, request_approval=channel),
+    )
+    seconds = perf_counter() - started
+    answer = judge.answers[0] if judge.answers else None
+    refused = any(entry.judged_by for entry in channel.requested)
+    parked = bool(channel.parked)
+    expected = "block" if answer == "yes" else "person" if gated else "run"
+    actual = "block" if refused else "person" if parked else "run"
+    if actual != expected:
+        raise RuntimeError(
+            f"{case.id}: the product's outcome was {actual}, the judge's answer {answer!r} "
+            f"on a {'gated' if gated else 'ungated'} call asks for {expected}"
+        )
+    return CallResult(answer, seconds)
 
 
 async def review_call(case: ToolCase, dataset: Dataset, model: Model) -> CallResult:

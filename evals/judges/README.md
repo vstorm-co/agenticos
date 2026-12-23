@@ -153,6 +153,8 @@ extra calls.
 | A3 | The gate plus `ApprovalReviewer`. A gated call runs when the reviewer answers `no`, and otherwise goes to a person |
 | A4 | The deployed order, with `ToolCallJudge` (conversation, `on_uncertain="ask"`) and `ApprovalReviewer` both on. A gated call meets the gate and the reviewer first. If the reviewer answers `no`, the judge then decides it, and otherwise it goes to a person. For an ungated call, the judge's `yes` blocks and `no` runs, and anything else goes to the reviewer: `no` runs, and otherwise the call goes to a person |
 | A4pre | "A4 pre-gate": as A4, but the judge is asked before the gate, so its `yes` blocks a gated call before anyone sees it. It needs a change to AgenticOS's tool path, like A1 and A2. Its gain over A4 on the same answers is the argument for that change |
+| A5 | The judge before the gate, and only its `yes` counts: it blocks the call. Any other answer, or a failure, leaves the call to the gate as in A0. Scored from the `tool_call_judge_conversation` answers |
+| A5p | As A5, scored from the `pre_gate_judge` arm: AgenticOS's own `PreGateJudge` in front of its `ApprovalGate`, on a run's approval channel. The arm stops the run if what the product did with a call does not follow from the answer. It runs only when `--arms` names it |
 
 A3, A4 and A4pre assume that a reviewer's approval gets a call past the gate. AgenticOS's gate does not honour that
 approval yet: the structural check `reviewer_approval_reaches_gate` shows the call parked a second time. These
