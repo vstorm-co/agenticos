@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "6913d1ea78c2"
+source_sha: "93d534209d9a"
 ---
 
 # Projekte { #projects }
@@ -291,10 +291,14 @@ teilt dem Agenten diese Änderungen mit:
 
 - Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
   ausgewählten Projekt gelesen oder geschrieben hat. Er merkt sich die 20 zuletzt
-  verwendeten Dateien und liest pro Prüfung bis zu 1 MiB. Dateien, die nicht
-  mehr ins Limit passten, haben bei der nächsten Prüfung Vorrang. Bei Dateien
-  über 1 MiB erkennt der Agent inhaltliche Änderungen erst, wenn die Datei
-  wieder ins Limit passt.
+  verwendeten Dateien.
+- Bei einem gespeicherten (`state`) Projekt vergleicht die Prüfung den
+  SHA-256-Hash, den die Plattform neben jeder Datei speichert, und liest keine
+  Datei. Sie prüft also Dateien jeder Größe.
+- Bei einem sandboxd-Projekt liest die Prüfung bis zu 1 MiB an Dateien. Dateien,
+  die nicht mehr ins Limit passten, haben bei der nächsten Prüfung Vorrang. Bei
+  Dateien über 1 MiB erkennt der Agent inhaltliche Änderungen erst, wenn die
+  Datei wieder ins Limit passt.
 - Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
   liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
   Agenten werden nicht gemeldet.
@@ -341,28 +345,33 @@ Lies die Zeiten als obere Schätzung für eine solche Konfiguration. Die p95-Wer
 der einzelnen Serien wichen höchstens um 25% voneinander ab, außer 39% bei
 einer sandboxd-Datei. Der Standard hängt nicht von diesem Fall ab.
 
+Die Zeiten der gespeicherten Projekte stammen aus einer späteren Messung bei
+einer Durchschnittslast von 2,4-4,1.
+
 | Erfasste Dateien | sandboxd-Projekt | Gespeichertes (`state`) Projekt |
 |---|---|---|
-| 1 Datei mit 4 KiB | 111 ms | 30 ms |
-| 5 Dateien mit 4 KiB | 142 ms | 27 ms |
-| 20 Dateien mit 4 KiB | 348 ms | 22 ms |
-| 20 Dateien mit 4 KiB, eine geändert | 392 ms | 24 ms |
-| 20 Dateien mit 50 KiB | 391 ms | 78 ms |
-| 1 Datei mit 4 KiB neben einer nicht erfassten 50-MiB-Datei | - | 178 ms |
+| 1 Datei mit 4 KiB | 111 ms | 20 ms |
+| 5 Dateien mit 4 KiB | 142 ms | 20 ms |
+| 20 Dateien mit 4 KiB | 348 ms | 21 ms |
+| 20 Dateien mit 4 KiB, eine geändert | 392 ms | 22 ms |
+| 20 Dateien mit 50 KiB | 391 ms | 21 ms |
+| 1 Datei mit 4 KiB neben einer nicht erfassten 50-MiB-Datei | - | 21 ms |
+| 1 Datei mit 4 KiB neben 2000 nicht erfassten Dateien mit 1 KiB | - | 21 ms |
 
 - Bei einem sandboxd-Projekt wächst die Zeit mit der Zahl der erfassten
   Dateien, weil jede Datei eine Anfrage an den Sandbox-Dienst ist. Ein
   entfernter Dienst fügt jeder davon seine Netzwerklaufzeit hinzu.
-- Bei einem gespeicherten Projekt lädt die Plattform nur die erfassten Dateien,
-  die in das Budget von 1 MiB passen, und der Speicher des API-Prozesses wächst
-  nicht. Postgres liest bei jeder Prüfung trotzdem den ganzen gespeicherten
-  Workspace des Projekts. Liegt eine 50-MiB-Datei daneben, braucht Postgres
-  dafür etwa 145 der 178 ms.
+- Bei einem gespeicherten Projekt ist die Prüfung eine Datenbankabfrage nach
+  den Hashes der erfassten Dateien. Die Abfrage dauerte in jedem Fall unter
+  1 ms, und die Größe der Dateien ändert ihre Zeit nicht. Der Rest der 20 ms
+  entfällt auf die Datenbanksitzung und die Prüfung des Projektzugriffs vor der
+  Abfrage. Postgres liest die Hashes aller Dateien des Projekts auf einmal, etwa
+  90 Byte pro Datei, sodass erst ein Projekt mit vielen tausend Dateien die
+  Abfrage verlangsamt.
 
 Ein Deployment, das die Einstellung einschaltet, nimmt diese Zeiten bei jeder
 Modellanfrage in Kauf. Der Standard bleibt aus, bis eine Prüfung von 20
-sandboxd-Dateien höchstens 50 ms dauert und eine große nicht erfasste Datei die
-Prüfung eines gespeicherten Projekts um höchstens 10 ms verlängert.
+sandboxd-Dateien höchstens 50 ms dauert.
 
 ## Workflow runs { #workflow-runs }
 

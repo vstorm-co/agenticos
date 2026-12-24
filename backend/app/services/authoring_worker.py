@@ -626,6 +626,7 @@ class AuthoringRun:
         self.configuration = ConfigurationService(db)
         self.cost = Decimal(0)
         self.run_ids: list[UUID] = []
+        self.source_room_ids: tuple[UUID | None, ...] = ()
         self.rejected: list[dict[str, Any]] = []
         # What the improved agent searches, which an assistant that searches reads too.
         self.knowledge_base_ids: list[UUID] = []
@@ -642,6 +643,7 @@ class AuthoringRun:
                 prompt=prompt,
                 output_type=output_type,
                 improvement_run_id=self.request.improvement_run_id,
+                source_room_ids=self.source_room_ids,
                 knowledge_base_ids=self.knowledge_base_ids,
             )
         except (SystemAgentRunError, SystemAgentOutputError) as exc:
@@ -939,6 +941,7 @@ class AuthoringRun:
                 "evidence_dropped": dropped,
                 "expected_effect": proposal.expected_effect,
                 "authoring_request_id": self.request.id,
+                "source_room_ids": self.request.source_room_ids,
                 "source": "improve",
             },
         )
@@ -1083,6 +1086,7 @@ class AuthoringRun:
             source_started_at=self.request.started_at or self.request.created_at,
             expected_effect=edits.expected_effect,
             evidence_conversation_ids=pack.conversation_ids,
+            source_room_ids=self.source_room_ids,
         )
         await authoring_repo.add_hunks(self.db, organization_id=org, batch_id=batch.id, hunks=hunks)
         await self._finish(
@@ -1192,6 +1196,7 @@ class AuthoringRun:
             "evidence_dropped": dropped,
             "expected_effect": proposal.expected_effect,
             "authoring_request_id": self.request.id,
+            "source_room_ids": self.request.source_room_ids,
         }
         row = await context_proposal_repo.replace_pending(
             self.db, organization_id=org, context_id=file.id, values=values
@@ -1214,6 +1219,11 @@ class AuthoringRun:
 
     def _record_evidence(self, pack: EvidencePack) -> None:
         self.request.evidence = pack.summary()
+        # A digest or a later proposal can quote any example in the request.
+        self.source_room_ids = tuple(
+            dict.fromkeys(room for run in pack.runs for room in run.source_room_ids)
+        )
+        self.request.source_room_ids = list(self.source_room_ids) or None
         if not pack.runs and pack.unknown_runs:
             raise Stopped(
                 "unknown_skill_use",
@@ -1563,6 +1573,7 @@ class AuthoringRun:
                 source_started_at=started,
                 expected_effect=expected_effect,
                 evidence_conversation_ids=pack.conversation_ids,
+                source_room_ids=self.source_room_ids,
                 improvement_run_id=session.id,
             )
             await authoring_repo.add_hunks(
@@ -1587,6 +1598,7 @@ class AuthoringRun:
             source_started_at=started,
             expected_effect=expected_effect,
             evidence_conversation_ids=pack.conversation_ids,
+            source_room_ids=self.source_room_ids,
         )
         await authoring_repo.add_hunks(
             self.db, organization_id=self.ctx.organization_id, batch_id=batch.id, hunks=hunks
@@ -1620,11 +1632,20 @@ class AuthoringRun:
                 source_started_at=self.request.started_at or self.request.created_at,
                 expected_effect="",
                 evidence_conversation_ids=pack.conversation_ids,
+                source_room_ids=self.source_room_ids,
             )
         else:
             merged = list(dict.fromkeys([*batch.evidence_conversation_ids, *pack.conversation_ids]))
             await authoring_repo.update_batch(
-                self.db, batch=batch, values={"evidence_conversation_ids": merged}
+                self.db,
+                batch=batch,
+                values={
+                    "evidence_conversation_ids": merged,
+                    "source_room_ids": list(
+                        dict.fromkeys([*(batch.source_room_ids or []), *self.source_room_ids])
+                    )
+                    or None,
+                },
             )
         await authoring_repo.add_hunks(
             self.db, organization_id=self.ctx.organization_id, batch_id=batch.id, hunks=hunks

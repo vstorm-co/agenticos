@@ -85,6 +85,22 @@ async def for_trigger(db: AsyncSession, trigger_id: UUID) -> TaskLink | None:
     return await db.scalar(select(TaskLink).where(TaskLink.trigger_id == trigger_id))
 
 
+async def room_of_trigger(db: AsyncSession, trigger_id: UUID, organization_id: UUID) -> UUID | None:
+    """The room whose task this trigger works on, if it is one's.
+
+    Its prompt quotes what was said there, so the run is that room's to read.
+    """
+    return await db.scalar(
+        select(TaskBoard.scope_id)
+        .join(TaskLink, TaskLink.board_id == TaskBoard.id)
+        .where(
+            TaskLink.trigger_id == trigger_id,
+            TaskBoard.organization_id == organization_id,
+            TaskBoard.scope_kind == "room",
+        )
+    )
+
+
 async def for_triggers(db: AsyncSession, trigger_ids: Sequence[UUID]) -> list[TaskLink]:
     """The task links of whichever of `trigger_ids` schedule a task's agent work."""
     if not trigger_ids:

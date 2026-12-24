@@ -5,12 +5,31 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { FULLSCREEN_SAFE } from "@/lib/safe-area";
+import { PANEL_GRIP } from "./chat-panel-resize";
 
-export type PanelSizing = "wide" | "sources";
-const SOURCES_CAP_PERCENT = 38;
+export type PanelSizing = "wide" | "sources" | "thread";
+/** `wide` is a percentage of the dock; the others are pixels, capped at a share of it. */
 const WIDTHS = {
   wide: { min: 35, max: 65, initial: 55, step: 2 },
-  sources: { min: 360, max: 420, initial: 400, step: 16 },
+  sources: { min: 360, max: 420, initial: 400, step: 16, cap: 38 },
+  thread: { min: 320, max: 900, initial: 400, step: 16, cap: 62 },
+} as const;
+
+const DOCKED = {
+  browser:
+    "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l @min-[900px]/browser-layout:pt-0 @min-[900px]/browser-layout:pb-0",
+  sources:
+    "@min-[900px]/sources-layout:relative @min-[900px]/sources-layout:inset-auto @min-[900px]/sources-layout:z-20 @min-[900px]/sources-layout:h-full @min-[900px]/sources-layout:w-(--browser-panel-width) @min-[900px]/sources-layout:shrink-0 @min-[900px]/sources-layout:border-l @min-[900px]/sources-layout:pt-0 @min-[900px]/sources-layout:pb-0",
+  // Sooner than the others: widening the room list must not turn the thread into an overlay.
+  thread:
+    "@min-[680px]/sources-layout:relative @min-[680px]/sources-layout:inset-auto @min-[680px]/sources-layout:z-20 @min-[680px]/sources-layout:h-full @min-[680px]/sources-layout:w-(--browser-panel-width) @min-[680px]/sources-layout:shrink-0 @min-[680px]/sources-layout:border-l @min-[680px]/sources-layout:pt-0 @min-[680px]/sources-layout:pb-0",
+} as const;
+
+const HANDLE_SHOWN = {
+  browser: "@min-[900px]/browser-layout:block",
+  // A narrower Sources dock cannot resize: its 38% cap binds even at 360px.
+  sources: "@min-[948px]/sources-layout:block",
+  thread: "@min-[680px]/sources-layout:block",
 } as const;
 
 /** Dock in the available chat width; narrow chats use the full screen. */
@@ -21,6 +40,9 @@ export function BrowserPanelFrame({
   panelId,
   layout = "browser",
   sizing = "wide",
+  savedWidth,
+  onWidthChange,
+  fullScreen = false,
 }: {
   children: ReactNode;
   label?: string;
@@ -28,32 +50,41 @@ export function BrowserPanelFrame({
   panelId?: string;
   layout?: "browser" | "sources";
   sizing?: PanelSizing;
+  /** The width the reader chose before; without one the panel opens at its default. */
+  savedWidth?: number | null;
+  /** Keeps the reader's width; null once they reset it. */
+  onWidthChange?: (width: number | null) => void;
+  /** Cover the window whatever its width, with nothing to resize. */
+  fullScreen?: boolean;
 }) {
   const t = useTranslations("chat");
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const limits = WIDTHS[sizing];
+  const cap = "cap" in limits ? limits.cap : null;
+  const place = sizing === "thread" ? "thread" : layout;
   const [dockWidth, setDockWidth] = useState<number | null>(null);
   useEffect(() => {
     const dock = panel.current?.parentElement;
-    if (!dock || contained || sizing !== "sources") return;
+    if (!dock || contained || cap === null) return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setDockWidth(entry.contentRect.width);
     });
     observer.observe(dock);
     return () => observer.disconnect();
-  }, [contained, sizing]);
+  }, [contained, cap]);
   const maxWidth =
-    sizing === "sources" && dockWidth !== null
-      ? Math.min(limits.max, (dockWidth * SOURCES_CAP_PERCENT) / 100)
-      : limits.max;
+    cap !== null && dockWidth !== null ? Math.min(limits.max, (dockWidth * cap) / 100) : limits.max;
   const bounded = (width: number) => Math.min(maxWidth, Math.max(limits.min, width));
-  const [width, setWidth] = useState<number>(limits.initial);
+  const [width, setLocalWidth] = useState<number>(savedWidth ?? limits.initial);
+  const setWidth = (next: number) => {
+    setLocalWidth(next);
+    onWidthChange?.(next);
+  };
   const visibleWidth = Math.min(width, maxWidth);
   const [dragging, setDragging] = useState(false);
   const style: CSSProperties & { "--browser-panel-width": string } = {
-    "--browser-panel-width":
-      sizing === "sources" ? `min(${width}px, ${SOURCES_CAP_PERCENT}%)` : `${width}%`,
+    "--browser-panel-width": cap !== null ? `min(${width}px, ${cap}%)` : `${width}%`,
   };
   return (
     <aside
@@ -69,13 +100,10 @@ export function BrowserPanelFrame({
         !contained && FULLSCREEN_SAFE,
         contained && "absolute",
         // Docked beside the chat it sits below the console's own header, which clears both.
-        !contained &&
-          (layout === "browser"
-            ? "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l @min-[900px]/browser-layout:pt-0 @min-[900px]/browser-layout:pb-0"
-            : "@min-[900px]/sources-layout:relative @min-[900px]/sources-layout:inset-auto @min-[900px]/sources-layout:z-20 @min-[900px]/sources-layout:h-full @min-[900px]/sources-layout:w-(--browser-panel-width) @min-[900px]/sources-layout:shrink-0 @min-[900px]/sources-layout:border-l @min-[900px]/sources-layout:pt-0 @min-[900px]/sources-layout:pb-0"),
+        !contained && !fullScreen && DOCKED[place],
       )}
     >
-      {!contained && (
+      {!contained && !fullScreen && (
         <Separator
           decorative={false}
           orientation="vertical"
@@ -87,10 +115,8 @@ export function BrowserPanelFrame({
           aria-valuenow={Math.round(visibleWidth)}
           className={cn(
             "hover:bg-foreground/10 focus-visible:bg-foreground/10 absolute inset-y-0 left-0 z-30 hidden w-3 -translate-x-1/2 cursor-col-resize touch-none bg-transparent focus-visible:outline-none",
-            // A narrower Sources dock cannot resize: its 38% cap binds even at 360px.
-            layout === "browser"
-              ? "@min-[900px]/browser-layout:block"
-              : "@min-[948px]/sources-layout:block",
+            sizing === "thread" && PANEL_GRIP,
+            HANDLE_SHOWN[place],
           )}
           onKeyDown={(event) => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -117,7 +143,7 @@ export function BrowserPanelFrame({
             if (bounds && bounds.width > 0)
               setWidth(
                 bounded(
-                  sizing === "sources"
+                  cap !== null
                     ? bounds.right - event.clientX
                     : ((bounds.right - event.clientX) / bounds.width) * 100,
                 ),
@@ -126,7 +152,10 @@ export function BrowserPanelFrame({
           onPointerUp={() => setDragging(false)}
           onPointerCancel={() => setDragging(false)}
           onLostPointerCapture={() => setDragging(false)}
-          onDoubleClick={() => setWidth(limits.initial)}
+          onDoubleClick={() => {
+            setLocalWidth(limits.initial);
+            onWidthChange?.(null);
+          }}
         />
       )}
       {dragging && (

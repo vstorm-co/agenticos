@@ -101,12 +101,15 @@ class TestWhatReachesTheModel:
             improvement_run_id=None,
         )
         run = AuthoringRun(MagicMock(), _ctx(), request)
+        room = uuid.uuid4()
+        run._record_evidence(MagicMock(runs=[MagicMock(source_room_ids=(room,))]))
         result = MagicMock(output=MagicMock(), run=MagicMock(id=uuid.uuid4()))
         run.runner = MagicMock(run=AsyncMock(return_value=result))
 
         with patch.object(AuthoringRun, "_count", new=AsyncMock()):
             await run._ask("prompt", ImprovementProposal)
 
+        assert run.runner.run.await_args.kwargs["source_room_ids"] == (room,)
         instructions = run.runner.run.await_args.kwargs["instructions"]
         assert HELD_OUT in instructions and DATA_RULE in instructions
         assert instructions.endswith(HOSTILE)
@@ -119,7 +122,9 @@ class TestWhatReachesTheModel:
             yield MagicMock()
 
         worker = SearchWorker(uuid.uuid4(), uuid.uuid4(), sessions=sessions)
+        room = uuid.uuid4()
         unit = _Propose(
+            source_room_ids=(room,),
             ctx=_ctx(),
             run_id=uuid.uuid4(),
             iteration_id=uuid.uuid4(),
@@ -135,6 +140,7 @@ class TestWhatReachesTheModel:
 
         with patch("app.services.improvement_search.SystemAgentRunner.run", new=ask):
             assert await worker._propose(unit) == "refused"
+        assert ask.await_args.kwargs["source_room_ids"] == (room,)
 
         instructions = ask.await_args.kwargs["instructions"]
         assert HELD_OUT in instructions and instructions.endswith(HOSTILE)

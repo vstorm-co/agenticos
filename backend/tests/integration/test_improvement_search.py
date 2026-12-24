@@ -31,6 +31,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.improvement import ImprovementIteration, ImprovementRun, ImprovementSearchVariant
@@ -43,6 +44,7 @@ from app.schemas.improvement import (
     SearchChoice,
     SearchOptions,
 )
+from app.schemas.room import RoomCreate
 from app.services import improvement_search as search_module
 from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
@@ -55,6 +57,7 @@ from app.services.improvement_search import (
     SearchWorker,
 )
 from app.services.model_profile import ModelProfileService
+from app.services.room import RoomService
 from app.services.scoring import ScoringService
 from tests.integration._keys import provider_key
 from tests.integration.test_authoring import INSTRUCTIONS, _answering, _sessions, _setup
@@ -1152,6 +1155,43 @@ class TestChoice:
 
 
 class TestVariantText:
+    async def test_the_source_room_follows_generated_variants_and_the_adopted_batch(
+        self, db: AsyncSession
+    ) -> None:
+        ctx, agent, data, read = await _start(db)
+        room = await RoomService(db).create(ctx, RoomCreate(name="Cases", visibility="private"))
+        for case in await db.scalars(select(DatasetCase).where(DatasetCase.dataset_id == data.id)):
+            case.generated_room_ids = [room.id]
+        await db.flush()
+        await _to_search(db, ctx, read.id)
+        await _units(db, ctx, read.id, Searcher(db))
+        await _finish(db, ctx, read.id)
+        service = ImprovementPipelineService(db)
+        member = (await service.read(ctx, agent.id, read.id)).iterations[0]
+        assert member.variant_search is not None and member.variant_search.top
+        best = member.variant_search.top[0]
+        stored = await db.get(ImprovementSearchVariant, best.id)
+        assert stored is not None and stored.source_room_ids == [room.id]
+        batch = await db.get(SpecProposalBatch, member.batch_id)
+        assert batch is not None and batch.source_room_ids == [room.id]
+        assert await service.changes(ctx, agent.id, read.id)
+
+        admin = await _member(db, ctx, OrgRoleName.ADMIN)
+        membership = await db.get(ConversationMember, (room.id, ctx.user_id))
+        assert membership is not None
+        await db.delete(membership)
+        await db.flush()
+        for reader in (admin, ctx):
+            outsider = (await service.read(reader, agent.id, read.id)).iterations[0].variant_search
+            assert outsider is not None and outsider.best_score == member.variant_search.best_score
+            assert outsider.top == []
+            with pytest.raises(NotFoundError):
+                await service.choose_variant(
+                    reader, agent.id, read.id, SearchChoice(variant_id=best.id)
+                )
+            with pytest.raises(NotFoundError, match="Suggestion not found"):
+                await service.changes(reader, agent.id, read.id)
+
     async def test_a_reader_who_may_not_start_it_reads_the_search_but_not_its_variants(self, db):
         """A variant is written from training questions and reference answers, so only
         somebody who could start the session reads it; an Operator with configuration

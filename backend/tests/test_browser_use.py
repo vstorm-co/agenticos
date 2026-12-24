@@ -1795,12 +1795,14 @@ class TestEveryBrowseIsAlsoLive:
             user_id="user-1",
             agent_id=agent,
             run_id=run,
+            source_room_ids=(uuid4(),),
             browser_events=frames,
         )
 
         await _call_as(deps)
 
         filed_run, call, meta = published["meta"]
+        assert meta.source_room_ids == deps.source_room_ids
         assert (filed_run, call) == (str(run), "call-42")
         assert (meta.organization_id, meta.agent_id, meta.user_id) == (
             organization,

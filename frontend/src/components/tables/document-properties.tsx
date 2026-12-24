@@ -34,6 +34,7 @@ export function DocumentProperties({ metadata }: { metadata?: DocumentMetadata }
           <dt className="text-muted-foreground shrink-0">{t("createdBy")}</dt>
           <dd className="truncate" title={metadata?.created_by ?? undefined}>
             <RecordSourceBadge
+              card
               source={metadata?.created_source}
               principalId={metadata?.created_by}
               fallback={t("automatic")}
@@ -44,6 +45,7 @@ export function DocumentProperties({ metadata }: { metadata?: DocumentMetadata }
           <dt className="text-muted-foreground shrink-0">{t("updatedBy")}</dt>
           <dd className="max-w-full min-w-0">
             <RecordSourceBadge
+              card
               source={metadata?.updated_source ?? metadata?.created_source}
               principalId={metadata?.updated_by ?? metadata?.created_by}
               fallback={t("automatic")}

@@ -44,7 +44,7 @@ import contextlib
 import json
 import logging
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -115,6 +115,9 @@ ALIVE_EVERY_SECONDS = 15
 STOP_POLL_SECONDS = 1.0
 """How often a controllable writer looks for a stop without blocking a Redis connection."""
 
+NOTES_PER_LOOK = 20
+"""How many notes from others in a room a writer takes in at once."""
+
 QUIET_SECONDS = 5.0
 """How long a follower hears nothing before it asks whether the writer is still there."""
 
@@ -132,13 +135,17 @@ def configure(redis: RedisClient | None) -> None:
 
 @dataclass(frozen=True)
 class TurnOwner:
-    """The signed-in principal that started a controllable WebSocket turn."""
+    """Who controls a running WebSocket turn: the principal that started it.
+
+    A turn in a room is the room's (#3902), so its marker names nobody: any member
+    may stop it or add to it. Whether somebody is a member is the caller's check.
+    """
 
     organization_id: UUID
-    user_id: UUID
+    user_id: UUID | None
 
     def marker(self) -> str:
-        return f"{self.organization_id}:{self.user_id}"
+        return f"{self.organization_id}:{self.user_id or 'room'}"
 
 
 @dataclass(eq=False)
@@ -155,6 +162,8 @@ class Turn:
     beat: asyncio.Task[None] | None = field(default=None, repr=False)
     run_id: UUID | None = None
     announced: set[str] = field(default_factory=set, repr=False)
+    hear: Callable[[str], None] | None = field(default=None, repr=False)
+    """Told each note somebody else in the room adds to this turn, in the writer's process."""
 
     def key(self, part: str) -> str:
         return f"turn:{self.conversation_id}:{self.token}:{part}"
@@ -214,6 +223,7 @@ async def _keep_alive(turn: Turn, marker: str, writer: asyncio.Task[object] | No
                     if not writer.cancelling():
                         writer.cancel()
                     return
+            await _hear_notes(turn)
             if loop.time() < renew_at:
                 continue
         renew_at = loop.time() + ALIVE_EVERY_SECONDS
@@ -253,6 +263,42 @@ async def request_stop(conversation_id: str, token: str, owner: TurnOwner) -> bo
     return True
 
 
+async def add_note(conversation_id: str, token: str, owner: TurnOwner, text: str) -> bool:
+    """Leave a note for the turn's writer to hand to its agent. Never raises.
+
+    `False` when the turn is over or not this caller's to add to.
+    """
+    if not await may_stop(conversation_id, token, owner):
+        return False
+    assert _redis is not None
+    notes = Turn(conversation_id, token).key("notes")
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            pipe = _redis.raw.pipeline()
+            pipe.rpush(notes, text)
+            pipe.expire(notes, ALIVE_TTL_SECONDS)
+            await pipe.execute()
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_note_failed", error)
+        return False
+    return True
+
+
+async def _hear_notes(turn: Turn) -> None:
+    """Hand the writer what others in the room added since the last look."""
+    if turn.hear is None:
+        return
+    assert _redis is not None
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            notes = await _redis.raw.lpop(turn.key("notes"), NOTES_PER_LOOK)
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_notes_read_failed", error)
+        return
+    for note in notes or []:
+        turn.hear(str(note))
+
+
 async def publish(turn: Turn, kind: str, data: Any) -> None:
     """Keep and announce one frame of the running turn. Never raises."""
     if _redis is None or kind in NOT_KEPT:
@@ -287,7 +333,7 @@ async def end(
     await _append(turn, END, data, ttl=ENDED_TTL_SECONDS)
     with contextlib.suppress(Exception):
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            await _redis.raw.delete(turn.key("alive"), turn.key("stop"))
+            await _redis.raw.delete(turn.key("alive"), turn.key("stop"), turn.key("notes"))
 
 
 async def _forget(turn: Turn) -> None:

@@ -1,5 +1,5 @@
 ---
-source_sha: "76f52dcbed8d"
+source_sha: "c133d4c99855"
 ---
 
 # Archivos de contexto { #context-files }
@@ -43,6 +43,8 @@ el cuerpo entero.
 ## Dos modos, y la diferencia es el coste { #two-modes-and-the-difference-is-cost }
 
 Cada archivo adjunto tiene un modo en los ajustes de **Context** del agent. El mismo archivo compartido puede inyectarse en un agent, enlazarse en otro y desactivarse en un tercero.
+
+En las salas, el agente y sus subagentes solo pueden consultar los archivos de contexto vinculados bajo demanda. Incluso los archivos configurados con `inject` quedan fuera de las instrucciones iniciales. Un miembro de la sala con permiso para aprobar debe autorizar por separado la consulta de nombres y descripciones y cada lectura de un archivo. Si el agente tiene desactivada la herramienta de lectura, estos archivos no están disponibles en la sala.
 
 === "`inject` — siempre presente"
 

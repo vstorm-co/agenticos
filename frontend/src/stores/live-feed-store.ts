@@ -2,10 +2,20 @@
 
 import { create } from "zustand";
 
+/** Where this tab is in a table: the table, a record of it, a cell of that record. */
+export interface TablePlace {
+  tableId: string;
+  recordId: string | null;
+  columnId: string | null;
+}
+
 interface LiveFeedState {
   /** Whether this tab's `/ws/events` socket is open right now. */
   connected: boolean;
   setConnected: (connected: boolean) => void;
+  /** The table this tab has open, which the socket tells the server (#3902). */
+  viewing: TablePlace | null;
+  setViewing: (place: TablePlace | null) => void;
 }
 
 /**
@@ -16,8 +26,13 @@ interface LiveFeedState {
  * still asks now and then: not every change is announced - a run the stale-run
  * sweep ends, for one - and the socket being open is not proof that nothing was
  * missed while it reconnected.
+ *
+ * It also holds where in a table this tab is, so the one socket says so for
+ * whichever page has a table open.
  */
 export const useLiveFeedStore = create<LiveFeedState>()((set) => ({
   connected: false,
   setConnected: (connected) => set({ connected }),
+  viewing: null,
+  setViewing: (viewing) => set({ viewing }),
 }));

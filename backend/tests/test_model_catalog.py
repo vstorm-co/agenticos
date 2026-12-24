@@ -1010,7 +1010,8 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 @pytest.mark.anyio
 @pytest.mark.security
 @pytest.mark.parametrize(
-    "provider", ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference", "worldrouter"]
+    "provider",
+    ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference", "worldrouter", "hopscotch"],
 )
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
@@ -1019,7 +1020,11 @@ async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) ->
         auth = request.headers["Authorization"]
         received.append(auth)
         model = "account/a" if auth == "Bearer token-a" else "account/b"
-        row = {"id": model, "supported_endpoints": ["/v1/chat/completions"]}
+        row = {
+            "id": model,
+            "supported_endpoints": ["/v1/chat/completions"],
+            "uniblock": {"endpoint_families": ["chat_completions"]},
+        }
         return httpx.Response(200, json={"data": [row]})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
@@ -1271,6 +1276,37 @@ async def test_worldrouter_listing_preserves_ids_without_inventing_metadata() ->
     assert all(m.context_length is None for m in models)
     assert len(received) == 1
     assert str(received[0].url) == "https://inference-api.worldrouter.ai/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer test-key"
+
+
+@pytest.mark.anyio
+async def test_hopscotch_lists_only_chat_models_for_the_selected_key() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {"id": "z-ai/glm-5.3", "uniblock": {"endpoint_families": ["chat_completions"]}},
+                    {
+                        "id": "cohere/embed-english-v3.0",
+                        "uniblock": {"endpoint_families": ["embeddings"]},
+                    },
+                    {"id": "unknown"},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("hopscotch") == ([], "unlisted")
+            models, source = await models_for("hopscotch", api_key="test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["z-ai/glm-5.3"]
+    assert len(received) == 1
+    assert str(received[0].url) == "https://api.hopscotchlabs.ai/v1/models"
     assert received[0].headers["Authorization"] == "Bearer test-key"
 
 

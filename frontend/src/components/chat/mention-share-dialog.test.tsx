@@ -90,14 +90,20 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: "u-me" } as User });
   useConversationStore.setState({ pendingProjectId: null });
   access = [];
-  vi.mocked(apiClient.get).mockResolvedValue({
-    items: [
-      member("u-me", "Me", "me@x"),
-      member("u-tom", "Tom", "tom@x"),
-      member("u-rita", null, "rita@x"),
-    ],
-    total: 3,
-  });
+  vi.mocked(apiClient.get).mockImplementation(async (path) =>
+    path === "/me/permissions"
+      ? { permissions: [{ permission: "members:view", scope: "all" }] }
+      : path === "/presence"
+        ? { items: [] }
+        : {
+            items: [
+              member("u-me", "Me", "me@x"),
+              member("u-tom", "Tom", "tom@x"),
+              member("u-rita", null, "rita@x"),
+            ],
+            total: 3,
+          },
+  );
   vi.mocked(apiClient.post).mockImplementation(async () => ({ items: access }));
 });
 
@@ -116,6 +122,36 @@ describe("people from @", () => {
           .map((li) => li.textContent),
       ).toEqual(["Tom|tom@x", "rita@x|"]),
     );
+  });
+
+  it("offers the people who are available first", async () => {
+    const members = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (path, options) =>
+      path === "/presence"
+        ? {
+            items: [
+              { user_id: "u-tom", state: "away", until: "2026-12-21T09:00:00Z", text: null },
+              { user_id: "u-rita", state: "available" },
+            ],
+          }
+        : members?.(path, options),
+    );
+    renderHarness("c-1", []);
+    const offered = screen.getByRole("list", { name: "offered" });
+
+    await waitFor(() =>
+      expect(
+        within(offered)
+          .getAllByRole("listitem")
+          .map((li) => li.textContent),
+      ).toEqual(["rita@x|", "Tom|tom@x"]),
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/presence", {
+      params: [
+        ["user_ids", "u-tom"],
+        ["user_ids", "u-rita"],
+      ],
+    });
   });
 
   it("sends without asking when everybody named can open the chat", async () => {

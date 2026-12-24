@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import OrgRoleName
 from app.core.security import create_access_token
 from app.db.models.agent import Agent
+from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
@@ -77,6 +79,42 @@ def _meta(organization: Organization, agent: Agent | None, acting_for: User | No
 
 def _token(user: User) -> str:
     return create_access_token(str(user.id))
+
+
+@pytest.mark.security
+async def test_live_room_views_require_membership_on_connect_and_recheck(db: AsyncSession) -> None:
+    owner = await _person(db)
+    organization = await _organization(db, owner)
+    agent = await _agent(db, organization, owner)
+    speaker = await _join(db, organization, OrgRoleName.MEMBER)
+    room = Conversation(
+        organization_id=organization.id,
+        user_id=owner.id,
+        title="Team",
+        kind="room",
+        visibility="private",
+    )
+    db.add(room)
+    await db.flush()
+    seat = ConversationMember(
+        organization_id=organization.id, conversation_id=room.id, user_id=speaker.id
+    )
+    db.add(seat)
+    await db.commit()
+    meta = _meta(organization, agent, speaker).model_copy(update={"source_room_ids": (room.id,)})
+    token = _token(speaker)
+    permitted = await live_browse.access_for(meta, token)
+    assert permitted and permitted.control
+    assert await live_browse.access_for(meta, _token(owner)) is None
+    await db.delete(seat)
+    await db.commit()
+    assert await live_browse.access_for(meta, token, recheck=True) is None
+    assert await live_browse.access_for(meta, token) is None
+    assert await live_browse.access_for(_meta(organization, agent, speaker), token) is not None
+    assert (
+        await live_browse.access_for(meta.model_copy(update={"source_room_ids": (None,)}), token)
+        is None
+    )
 
 
 class TestWhoMayDrive:

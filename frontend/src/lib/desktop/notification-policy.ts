@@ -1,10 +1,11 @@
+import { isConversationPath } from "@/lib/active-route";
 import type { DesktopNotificationPreferences } from "@/stores/desktop-preferences-store";
 
 export function notificationConversation(path: string | null): string | null {
   if (!path) return null;
   try {
     const url = new URL(path, "https://console.invalid");
-    return url.pathname.endsWith("/chat") ? url.searchParams.get("id") : null;
+    return isConversationPath(url.pathname) ? url.searchParams.get("id") : null;
   } catch {
     return null;
   }
