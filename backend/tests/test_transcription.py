@@ -11,6 +11,7 @@ query string.
 """
 
 import asyncio
+import gzip
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -622,16 +623,29 @@ def _server(**overrides: object) -> MagicMock:
     return row
 
 
-def _streams(payload: object = None, *, status: int = 200, chunks: list[bytes] | None = None):
-    """An httpx client whose `stream` answers `payload` as JSON, or these raw chunks."""
-    body = chunks if chunks is not None else [json.dumps(payload).encode()]
+def _streams(
+    payload: object = None,
+    *,
+    status: int = 200,
+    chunks: list[bytes] | None = None,
+    headers: dict[str, str] | None = None,
+):
+    """An httpx client whose `stream` answers `payload` as JSON, or these raw chunks.
 
-    async def aiter_bytes():
+    `client.read` counts the chunks the transport was asked for, so a test can
+    tell an answer abandoned unread from one read whole and then refused.
+    """
+    body = chunks if chunks is not None else [json.dumps(payload).encode()]
+    read: list[bytes] = []
+
+    async def aiter_raw():
         for chunk in body:
+            read.append(chunk)
             yield chunk
 
     response = MagicMock()
-    response.aiter_bytes = aiter_bytes
+    response.headers = httpx.Headers(headers or {})
+    response.aiter_raw = aiter_raw
     response.raise_for_status = MagicMock(
         side_effect=None
         if status < 400
@@ -645,10 +659,17 @@ def _streams(payload: object = None, *, status: int = 200, chunks: list[bytes] |
     client.post = AsyncMock()
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=False)
+    client.read = read
     return client
 
 
-async def _transcribe_on_server(client: MagicMock, **overrides: object):
+SERVER_RECORDING = 8_000
+"""Bytes in a recording sent to a server: at most 10.7 s of audio, 320 characters of speech."""
+
+
+async def _transcribe_on_server(
+    client: MagicMock, *, size: int = SERVER_RECORDING, **overrides: object
+):
     arguments: dict[str, object] = {
         "organization_id": ORG,
         "secret_id": None,
@@ -659,7 +680,9 @@ async def _transcribe_on_server(client: MagicMock, **overrides: object):
     }
     arguments.update(overrides)
     with patch("app.services.transcription.httpx.AsyncClient", return_value=client):
-        return await TranscriptionService(MagicMock()).transcribe(_recording(), **arguments)
+        return await TranscriptionService(MagicMock()).transcribe(
+            _recording(b"\0" * size), **arguments
+        )
 
 
 class TestASelfHostedServer:
@@ -673,7 +696,7 @@ class TestASelfHostedServer:
 
         call = client.stream.call_args
         assert call.args == ("POST", "http://whisper:8000/v1/audio/transcriptions")
-        assert call.kwargs["headers"] == {}
+        assert call.kwargs["headers"] == {"Accept-Encoding": "identity"}
         assert call.kwargs["data"]["model"] == "whisper-large-v3"
         assert "response_format" not in call.kwargs["data"]
         assert found.text == "dzień dobry"
@@ -710,7 +733,10 @@ class TestASelfHostedServer:
         ):
             await _transcribe_on_server(client, secret_id=KEY)
 
-        assert client.stream.call_args.kwargs["headers"] == {"Authorization": "Bearer sk-test-key"}
+        assert client.stream.call_args.kwargs["headers"] == {
+            "Accept-Encoding": "identity",
+            "Authorization": "Bearer sk-test-key",
+        }
         assert vault_key.await_args.args == (ORG, connection_key)
         assert vault_key.await_args.kwargs == {"provider": "openai_compatible", "shared": False}
         assert usable.await_args.kwargs["shared"] is False
@@ -814,7 +840,7 @@ class TestASelfHostedServer:
     async def test_a_server_answer_over_the_cap_is_abandoned_unread(self, monkeypatch):
         """An untrusted server cannot make a worker hold an answer of any size."""
         monkeypatch.setattr("app.services.transcription.MAX_SERVER_ANSWER_BYTES", 8)
-        client = _streams(chunks=[b'{"text": ', b'"far too long for the cap"}'])
+        client = _streams(chunks=[b'{"text": "past', b" the cap", b' already"}'])
 
         with (
             patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
@@ -823,6 +849,84 @@ class TestASelfHostedServer:
             await _transcribe_on_server(client)
 
         assert raised.value.details["reason"] == "provider_error"
+        assert client.read == [b'{"text": "past']
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("encoding", ["gzip", "br", "gzip, gzip", "deflate"])
+    async def test_an_encoded_answer_is_refused_before_a_byte_is_read(self, encoding):
+        """Decoding is what turns a few kilobytes into gigabytes inside one chunk, past
+        any cap counted after it: identity is asked for, and nothing else is read."""
+        bomb = gzip.compress(b'{"text": "' + b"a" * 1_000_000 + b'"}')
+        client = _streams(chunks=[bomb], headers={"Content-Encoding": encoding})
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            pytest.raises(ExternalServiceError) as raised,
+        ):
+            await _transcribe_on_server(client)
+
+        assert raised.value.details["reason"] == "provider_error"
+        assert client.read == []
+
+    async def test_an_answer_declared_identity_is_read(self):
+        client = _streams({"text": "hello"}, headers={"Content-Encoding": "Identity"})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client)
+
+        assert found.text == "hello"
+
+    @pytest.mark.security
+    async def test_a_server_is_never_followed_to_another_address(self):
+        """A keyed server's key is stored for its own address; a redirect would carry
+        the recording, and the key, somewhere else."""
+        client = _streams({"text": "hello"})
+
+        with (
+            patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),
+            patch("app.services.transcription.httpx.AsyncClient", return_value=client) as made,
+        ):
+            await TranscriptionService(MagicMock()).transcribe(
+                _recording(b"\0" * SERVER_RECORDING),
+                organization_id=ORG,
+                secret_id=None,
+                shared_key=True,
+                provider="openai_compatible",
+                model="whisper-large-v3",
+                service_id=SERVER,
+            )
+
+        assert made.call_args.kwargs["follow_redirects"] is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("stated", [1e12, float("inf"), 2_147_484.0])
+    async def test_a_length_the_recording_cannot_hold_is_held_to_what_it_can(self, stated):
+        """The stated length feeds the usage log: an absurd one would overflow its
+        column and lose the row, or bill an hour for a second of audio."""
+        client = _streams({"text": "hello", "duration": stated})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=1_500)
+
+        assert found.audio_seconds == 2.0
+
+    async def test_a_plausible_length_is_kept(self):
+        client = _streams({"text": "hello", "duration": 1.5})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=1_500)
+
+        assert found.audio_seconds == 1.5
+
+    @pytest.mark.security
+    async def test_a_transcript_longer_than_the_recording_could_hold_is_cut(self):
+        """A second of audio is at most 30 characters of speech, not a context window."""
+        client = _streams({"text": "x" * 10_000})
+
+        with patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())):
+            found = await _transcribe_on_server(client, size=750)
+
+        assert found.text == "x" * 30
 
     async def test_a_server_that_keeps_sending_past_the_deadline_times_out(self, monkeypatch):
         monkeypatch.setattr("app.services.transcription.TIMEOUT_SECONDS", 0.01)
@@ -833,7 +937,7 @@ class TestASelfHostedServer:
             yield b'never"}'
 
         client = _streams()
-        client.stream.return_value.__aenter__.return_value.aiter_bytes = trickle
+        client.stream.return_value.__aenter__.return_value.aiter_raw = trickle
 
         with (
             patch(_GET_VISIBLE, new=AsyncMock(return_value=_server())),

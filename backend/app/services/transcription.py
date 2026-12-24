@@ -40,6 +40,7 @@ went wrong.
 import asyncio
 import json
 import logging
+import math
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -73,19 +74,39 @@ has spent the time twice.
 
 
 MAX_SERVER_ANSWER_BYTES = 4 * 1024 * 1024
-"""The most a self-hosted server's answer may be, decompressed.
+"""The most a self-hosted server's answer may be, as sent.
 
 A server reached through a connection is whatever the organization pointed at,
 not a vendor: an answer read whole could be any size. The transcript of the
-longest recording accepted here is a small fraction of this.
+longest recording accepted here is a small fraction of this. It is asked for
+and held to `identity`, so the bytes counted are the bytes parsed: a
+compressed answer could expand far past this inside one decoded chunk.
 """
 
-MAX_SERVER_TEXT_CHARS = 200_000
-"""The longest transcript taken from a self-hosted server; the rest is dropped."""
+MIN_AUDIO_BYTES_PER_SECOND = 750
+"""The fewest bytes a second of accepted audio can take: Opus at 6 kbit/s, its lowest rate.
+
+PCM WAV, MP3 and AAC need more, and a container only adds. So a recording of
+`n` bytes holds at most `n / 750` seconds of speech, whatever a self-hosted
+server says - the bound its stated length and its transcript are held to.
+"""
+
+MAX_SPOKEN_CHARS_PER_SECOND = 30
+"""More characters than anyone speaks in a second; fast speech is about 20."""
+
+MAX_SERVER_TEXT_CHARS = 100_000
+"""The longest transcript taken from a self-hosted server; the rest is dropped.
+
+A transcript is put into a conversation and an agent's prompt, so a server
+must not be able to fill a context window with text nobody said. A recording
+is first held to what its length could hold (`MAX_SPOKEN_CHARS_PER_SECOND`);
+this caps the longest ones at roughly 25,000 tokens - about two hours of
+ordinary speech, which is what the 25 MB a transcription accepts holds at 32 kbit/s.
+"""
 
 
-class _ServerAnswerTooLarge(Exception):
-    """A self-hosted server's answer passed `MAX_SERVER_ANSWER_BYTES`."""
+class _UnreadableServerAnswer(Exception):
+    """A self-hosted server's answer passed `MAX_SERVER_ANSWER_BYTES`, or came encoded."""
 
 
 RECORDING_EXTENSIONS: dict[str, str] = {
@@ -396,13 +417,16 @@ class TranscriptionService:
         server (`api_key` `None`) is sent no credential header.
 
         `bounded` is for a self-hosted server (`_read_bounded`): its whole answer
-        must arrive within `TIMEOUT_SECONDS` and `MAX_SERVER_ANSWER_BYTES`, and its
-        transcript is cut at `MAX_SERVER_TEXT_CHARS`.
+        must arrive unencoded within `TIMEOUT_SECONDS` and `MAX_SERVER_ANSWER_BYTES`,
+        and its transcript and stated length are held to what the recording could
+        hold (`MIN_AUDIO_BYTES_PER_SECOND`), the transcript never past
+        `MAX_SERVER_TEXT_CHARS`.
         """
         elevenlabs = api == "elevenlabs"
-        headers: dict[str, str] = {}
+        # A server's answer is counted as it arrives, so it is asked for as is.
+        headers: dict[str, str] = {"Accept-Encoding": "identity"} if bounded else {}
         if api_key is not None:
-            headers = (
+            headers |= (
                 {"xi-api-key": api_key} if elevenlabs else {"Authorization": f"Bearer {api_key}"}
             )
         data = {"model_id" if elevenlabs else "model": model}
@@ -414,7 +438,8 @@ class TranscriptionService:
         url = f"{base_url.rstrip('/')}/{'speech-to-text' if elevenlabs else 'audio/transcriptions'}"
         files = {"file": (recording.filename, recording.content, recording.mime_type)}
         try:
-            async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
+            # A redirect is refused, never followed: a server's key goes to its own address.
+            async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:
                 if bounded:
                     payload = await TranscriptionService._read_bounded(
                         client, url, headers=headers, data=data, files=files
@@ -438,15 +463,22 @@ class TranscriptionService:
 
         answer: dict[str, object] = payload if isinstance(payload, dict) else {}
         text = str(answer.get("text") or "").strip()
+        seconds = audio_seconds_of(answer)
         if bounded:
-            text = text[:MAX_SERVER_TEXT_CHARS]
+            # Nobody says more than the recording can hold, and its length feeds the
+            # usage log: a server's own figures are held to what the bytes allow.
+            longest = len(recording.content) / MIN_AUDIO_BYTES_PER_SECOND
+            text = text[
+                : min(MAX_SERVER_TEXT_CHARS, math.ceil(longest * MAX_SPOKEN_CHARS_PER_SECOND))
+            ]
+            seconds = None if seconds is None else min(seconds, longest)
         if not text:
             logger.info("Transcription for model %s came back empty", model)
             raise BadRequestError(
                 message="No speech was heard in the recording.",
                 details={"reason": "empty", "stage": "engine", **context},
             )
-        return TranscriptionResult(text=text, audio_seconds=audio_seconds_of(answer))
+        return TranscriptionResult(text=text, audio_seconds=seconds)
 
     @staticmethod
     async def _read_bounded(
@@ -461,13 +493,15 @@ class TranscriptionService:
 
         httpx's timeout bounds each wait, not the answer: a server that keeps
         sending runs past it, so the whole exchange is held to `TIMEOUT_SECONDS`.
-        The body is streamed and abandoned past `MAX_SERVER_ANSWER_BYTES`, before
-        anything is parsed.
+        The body is read raw and abandoned past `MAX_SERVER_ANSWER_BYTES`, before
+        anything is parsed. An answer that names a `Content-Encoding` other than
+        `identity`, which was asked for, is refused before a byte of it is read:
+        decoding it is what would let a few kilobytes become gigabytes.
 
         Raises:
             TimeoutError: The answer did not complete in time.
             httpx.HTTPStatusError: The server answered with an error status.
-            _ServerAnswerTooLarge: The answer passed the size cap.
+            _UnreadableServerAnswer: The answer passed the size cap, or came encoded.
             ValueError: The answer is not JSON.
         """
         raw = bytearray()
@@ -476,8 +510,11 @@ class TranscriptionService:
             client.stream("POST", url, headers=headers, data=data, files=files) as response,
         ):
             response.raise_for_status()
-            async for chunk in response.aiter_bytes():
+            encoding = response.headers.get("content-encoding", "identity").strip().lower()
+            if encoding != "identity":
+                raise _UnreadableServerAnswer
+            async for chunk in response.aiter_raw():
                 raw.extend(chunk)
                 if len(raw) > MAX_SERVER_ANSWER_BYTES:
-                    raise _ServerAnswerTooLarge
+                    raise _UnreadableServerAnswer
         return json.loads(raw)
