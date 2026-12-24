@@ -681,6 +681,32 @@ class TestTheUsageRowAVoiceNoteLeaves:
 
         usage.assert_not_awaited()
 
+    async def test_a_note_heard_on_the_organizations_server_is_recorded_against_it(
+        self, world: SimpleNamespace, usage: AsyncMock
+    ):
+        """A bot that names no pair inherits the organization's server, and its row
+        says which server heard the note, in place of a key."""
+        server = uuid4()
+        world.org.speech_to_text_provider = "openai_compatible"
+        world.org.speech_to_text_model = "whisper-large-v3"
+        world.org.speech_to_text_secret_id = None
+        world.org.speech_to_text_service_id = server
+        adapter = MagicMock()
+        adapter.download_attachment = AsyncMock(return_value=b"ogg-bytes")
+        transcribe = AsyncMock(return_value=_heard("hi", 2.5))
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+            patch("app.services.channels.router.TranscriptionService.transcribe", transcribe),
+        ):
+            await ChannelMessageRouter()._transcribe(
+                MagicMock(), _bot(provider=None, model=None), [_voice()], requested_by=None
+            )
+
+        assert transcribe.await_args.kwargs["service_id"] == server
+        call = usage.await_args.args[1]
+        assert (call.service_id, call.secret_id) == (server, None)
+
 
 class TestWhichEngineAVoiceNoteReaches:
     """A bot with no pair of its own inherits, through the agent it serves."""

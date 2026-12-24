@@ -2070,3 +2070,27 @@ async def test_dictation_sends_the_organizations_server_along() -> None:
 
     assert server.available
     assert has_key.await_args.kwargs["service_id"] == _SERVER
+
+
+async def test_the_usage_row_names_the_server_that_did_the_work(api_org: AsyncMock) -> None:
+    """In place of a key: whose server, and whose lent key, a recording spent."""
+    api_org.return_value = _server_org()
+    with (
+        patch(
+            "app.services.ml.facade.TranscriptionService.transcribe",
+            new=AsyncMock(return_value=_heard("dzień dobry", 2.0)),
+        ),
+        patch(f"{_REPO}.record", new=AsyncMock()) as recorded,
+    ):
+        await MLService(_db()).transcribe(
+            _ctx(),
+            content=b"audio",
+            filename="voice.ogg",
+            mime_type="audio/ogg",
+            provider=None,
+            model=None,
+        )
+
+    written = recorded.await_args.kwargs
+    assert written["service_connection_id"] == _SERVER
+    assert written["secret_id"] is None

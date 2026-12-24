@@ -301,7 +301,9 @@ class MLService:
                 key, shared = await self._transcription_key(
                     ctx, provider=chosen[0], secret_id=secret_id, organization=org
                 )
-            call = replace(call, provider=chosen[0], model=chosen[1], secret_id=key)
+            call = replace(
+                call, provider=chosen[0], model=chosen[1], secret_id=key, service_id=server
+            )
             result = await TranscriptionService(self.db).transcribe(
                 Recording(content=content, filename=filename, mime_type=mime_type),
                 organization_id=ctx.organization_id,
@@ -473,6 +475,7 @@ class MLService:
                 provider=resolved.provider,
                 model=resolved.model,
                 secret_id=resolved.secret_id,
+                service_id=resolved.service_id,
             )
             if not content:
                 raise BadRequestError(

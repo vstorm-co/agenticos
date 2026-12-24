@@ -76,6 +76,21 @@ async def test_a_success_is_counted_in_seconds_rounded_up_with_its_attribution(
     db.rollback.assert_not_awaited()
 
 
+async def test_a_self_hosted_server_is_recorded_in_place_of_a_key(recorded: Any) -> None:
+    server = uuid.uuid4()
+    call = TranscriptionCall(
+        organization_id=_ORG,
+        surface="api",
+        provider="openai_compatible",
+        model="whisper-large-v3",
+        service_id=server,
+    )
+    await transcription_usage.record(_db(), call, input_bytes=1, audio_seconds=1, duration_ms=1)
+
+    written = recorded.await_args.kwargs
+    assert (written["service_connection_id"], written["secret_id"]) == (server, None)
+
+
 async def test_a_success_with_no_length_is_zero_seconds_and_a_null_length(recorded: Any) -> None:
     await transcription_usage.record(
         _db(), _CALL, input_bytes=1024, audio_seconds=None, duration_ms=800

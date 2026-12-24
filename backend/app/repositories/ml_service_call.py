@@ -75,6 +75,7 @@ async def record(
     agent_id: UUID | None = None,
     channel_bot_id: UUID | None = None,
     secret_id: UUID | None = None,
+    service_connection_id: UUID | None = None,
     audio_ms: int | None = None,
 ) -> MLServiceCall:
     """Write one call's record."""
@@ -95,6 +96,7 @@ async def record(
         agent_id=agent_id,
         channel_bot_id=channel_bot_id,
         secret_id=secret_id,
+        service_connection_id=service_connection_id,
         audio_ms=audio_ms,
     )
     db.add(row)

@@ -16,6 +16,13 @@ connection its pair is sent to when the pair's provider is the one reached throu
 connection (`openai_compatible`). It replaces the vendor key rather than sitting
 beside it, which the check says. `SET NULL` on delete, as the key's own reference is.
 
+A transcription's usage row gains `service_connection_id`, the server it was sent to,
+as `secret_id` records the vendor key: indexed and `SET NULL`, as that one is.
+
+Downgrade refuses while a `speech` connection exists, like `0366_docling_parser`,
+and while an organization's pair is still `openai_compatible`, which the older code
+would read as a vendor with no address.
+
 Revision ID: 0513_speech_service_connections
 Revises: 0512_chat_source_rooms
 Create Date: 2026-12-24
@@ -69,6 +76,25 @@ def upgrade() -> None:
         "(speech_to_text_provider IS NOT NULL AND speech_to_text_secret_id IS NULL)",
     )
 
+    op.add_column(
+        "ml_service_calls",
+        sa.Column("service_connection_id", postgresql.UUID(as_uuid=True), nullable=True),
+    )
+    op.create_index(
+        op.f("ml_service_calls_service_connection_id_idx"),
+        "ml_service_calls",
+        ["service_connection_id"],
+        unique=False,
+    )
+    op.create_foreign_key(
+        op.f("ml_service_calls_service_connection_id_fkey"),
+        "ml_service_calls",
+        "service_connections",
+        ["service_connection_id"],
+        ["id"],
+        ondelete="SET NULL",
+    )
+
 
 def downgrade() -> None:
     connection = op.get_bind()
@@ -80,6 +106,24 @@ def downgrade() -> None:
             f"Cannot downgrade: {count} speech service connection(s) exist and the older "
             "constraint would reject them. Delete them first."
         )
+    # Deleting the connections leaves a pair naming no server, which the older code
+    # would read as a vendor with no key and no address.
+    stranded = connection.execute(
+        sa.text(
+            "SELECT count(*) FROM organizations WHERE speech_to_text_provider = 'openai_compatible'"
+        )
+    ).scalar_one()
+    if stranded:
+        raise RuntimeError(
+            f"Cannot downgrade: {stranded} organization(s) transcribe on a self-hosted "
+            "server (speech_to_text_provider 'openai_compatible'), which the older code "
+            "does not know. Choose another speech-to-text default for them first."
+        )
+    op.drop_constraint(
+        op.f("ml_service_calls_service_connection_id_fkey"), "ml_service_calls", type_="foreignkey"
+    )
+    op.drop_index(op.f("ml_service_calls_service_connection_id_idx"), table_name="ml_service_calls")
+    op.drop_column("ml_service_calls", "service_connection_id")
     op.drop_constraint(
         op.f("organizations_ck_organization_speech_service_needs_pair_check"),
         "organizations",
