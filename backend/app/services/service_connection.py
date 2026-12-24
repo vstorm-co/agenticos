@@ -53,7 +53,12 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.service_connection import ServiceConnection, ServiceConnectionKind
 from app.db.updates import writable
-from app.repositories import knowledge_base_repo, organization_secret_repo, service_connection_repo
+from app.repositories import (
+    knowledge_base_repo,
+    organization_repo,
+    organization_secret_repo,
+    service_connection_repo,
+)
 from app.schemas.service_connection import (
     ServiceConnectionCreate,
     ServiceConnectionTest,
@@ -183,6 +188,11 @@ class ServiceConnectionService:
     ) -> ServiceConnection:
         """Edit a connection.
 
+        Moving a `speech` connection to another address unnames it from every
+        organization's speech-to-text default (`forget_speech_server`): the
+        audio of every dictation and voice note would otherwise follow it to a
+        host nobody holding `org:settings` chose.
+
         Raises:
             BadRequestError: If the new key is not one this connection may carry,
                 or the edit would clear the key of a keyed connection.
@@ -270,7 +280,22 @@ class ServiceConnectionService:
             )
         if "secret_id" in changes:
             changes["requires_key"] = True
+        # Whoever may edit a connection is not whoever chose where an organization's
+        # recordings go: moving a transcription server unnames it, and the
+        # organization's settings choose it again.
+        unnames = row.kind == ServiceConnectionKind.SPEECH.value and new_base_url != row.base_url
         updated = await service_connection_repo.update(self.db, row=row, update_data=changes)
+        if unnames:
+            for organization_id in await organization_repo.forget_speech_server(self.db, row.id):
+                await record_audit(
+                    self.db,
+                    actor_user_id=ctx.subject_id,
+                    organization_id=organization_id,
+                    action="organization.speech_server_unnamed",
+                    target_type="service_connection",
+                    target_id=str(service_id),
+                    details={"reason": "address_changed"},
+                )
         details: dict[str, object]
         if moves and data.unverified:
             action = "service_connection.updated_unverified"

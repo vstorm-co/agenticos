@@ -1598,3 +1598,47 @@ class TestATranscriptionServer:
             _speech_create(base_url="http://169.254.169.254/latest")
         with pytest.raises(ValidationError):
             _speech_create(base_url="http://whisper:8000/v1?api_key=x")
+
+    @pytest.mark.security
+    async def test_moving_it_unnames_it_from_every_organization_that_chose_it(self):
+        """`connections:manage` is not `org:settings`: an operator who may edit the
+        connection must not redirect every dictation and voice note by moving it."""
+        row = _row(kind="speech", provider="openai_compatible", base_url="http://whisper:8000/v1")
+        chose = [uuid.uuid4(), uuid.uuid4()]
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(return_value=chose),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()) as audit,
+        ):
+            await _service().update(
+                _ctx(), row.id, ServiceConnectionUpdate(base_url="http://elsewhere:8000/v1")
+            )
+
+        assert forget.await_args.args[1] == row.id
+        unnamed = [
+            call.kwargs
+            for call in audit.await_args_list
+            if call.kwargs["action"] == "organization.speech_server_unnamed"
+        ]
+        assert [entry["organization_id"] for entry in unnamed] == chose
+        assert all(entry["target_id"] == str(row.id) for entry in unnamed)
+
+    async def test_renaming_it_leaves_it_named(self):
+        row = _row(kind="speech", provider="openai_compatible")
+        with (
+            patch(f"{_REPO}.get_visible", new=AsyncMock(return_value=row)),
+            patch(f"{_REPO}.get_by_name", new=AsyncMock(return_value=None)),
+            patch(f"{_REPO}.update", new=AsyncMock(return_value=row)),
+            patch(
+                "app.services.service_connection.organization_repo.forget_speech_server",
+                new=AsyncMock(),
+            ) as forget,
+            patch(_AUDIT, new=AsyncMock()),
+        ):
+            await _service().update(_ctx(), row.id, ServiceConnectionUpdate(name="Whisper 2"))
+
+        forget.assert_not_awaited()

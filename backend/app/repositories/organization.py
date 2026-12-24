@@ -476,6 +476,21 @@ async def set_speech_settings(
     return org
 
 
+async def forget_speech_server(db: AsyncSession, service_id: UUID) -> list[UUID]:
+    """Unname this `speech` connection from every organization's default; who named it.
+
+    The pair stays, so the default reads as "choose a server", as it does when the
+    connection is deleted and its reference set to NULL.
+    """
+    result = await db.execute(
+        sql_update(Organization)
+        .where(Organization.speech_to_text_service_id == service_id)
+        .values(speech_to_text_service_id=None)
+        .returning(Organization.id)
+    )
+    return list(result.scalars())
+
+
 async def delete(db: AsyncSession, org: Organization) -> None:
     from app.db.models.deployment_settings import DeploymentSettings
 
