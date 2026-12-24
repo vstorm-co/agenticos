@@ -470,27 +470,26 @@ describe("stepsForPage", () => {
       "agents-filters",
       "agents-system",
       "agent-assistant-strip",
-      "agent-approval-reviewer",
       "agent-test",
     ]);
   });
 
-  it("stops at the approval reviewer only for an editor of an ordinary agent, when it renders", () => {
+  it("stops at the approval reviewer on an ordinary agent wherever the card renders", () => {
     const step = TOUR_STEPS.find((entry) => entry.id === "agent-approval-reviewer");
     expect(step).toMatchObject({
       target: "agent-approval-reviewer",
       activate: "agent-tab-limits",
-      permission: Perm.agentsEdit,
+      permission: Perm.agentsView,
       optional: true,
       agentKind: "ordinary",
     });
     expect(step?.inTour).toBeUndefined();
-    const editor = (permission: Permission) =>
-      permission === Perm.agentsView || permission === Perm.agentsEdit;
-    expect(stepsForPage("/agents/some-id", editor).map((entry) => entry.id)).toContain(
+    // A viewer with an edit grant on this agent sees the card without agents:edit.
+    const granted = (permission: Permission) => permission === Perm.agentsView;
+    expect(stepsForPage("/agents/some-id", granted).map((entry) => entry.id)).toContain(
       "agent-approval-reviewer",
     );
-    expect(stepsForPage("/agents/some-id", editor, true).map((entry) => entry.id)).not.toContain(
+    expect(stepsForPage("/agents/some-id", granted, true).map((entry) => entry.id)).not.toContain(
       "agent-approval-reviewer",
     );
   });
@@ -532,7 +531,6 @@ describe("stepsForPage", () => {
           id !== "agent-test-connections" &&
           id !== "agent-environment-guards" &&
           id !== "agent-test" &&
-          id !== "agent-approval-reviewer" &&
           id !== "agent-evals" &&
           id !== "agent-eval-suites" &&
           id !== "agent-test-draft" &&

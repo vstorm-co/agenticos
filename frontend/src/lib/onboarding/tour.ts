@@ -707,14 +707,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.agentsView,
     inTour: true,
   },
-  // Rendered only where the caller may edit this agent, which a role permission
-  // alone does not settle; a system agent cannot have one.
+  // Rendered only where the caller may edit this agent, which a grant on it can
+  // allow without a role permission, so the walk skips it where it is not drawn.
+  // A system agent cannot have one.
   {
     id: "agent-approval-reviewer",
     page: AGENT_BUILDER,
     target: "agent-approval-reviewer",
     activate: "agent-tab-limits",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsView,
     optional: true,
     agentKind: "ordinary",
   },
