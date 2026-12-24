@@ -4606,7 +4606,7 @@ class ResolvedMcpToolsets:
     accounts: list[AccountNote] = field(default_factory=list)
     """The accounts of each service reached through more than one, by prefix."""
     sources: dict[UUID, McpSourceIdentity] = field(default_factory=dict)
-    """The concrete accounts admitted by reachable bindings, without credentials."""
+    """The concrete accounts the bindings admit, reachable this turn or not, without credentials."""
     origins: dict[str, UUID] = field(default_factory=dict)
     """Each tool an organization connection serves, by the name the model calls,
     mapped to that connection. Filled as the run lists its tools, so read it once
@@ -4958,13 +4958,16 @@ async def build_toolsets_for_agent(
         ),
         origins=origins,
         project_context=project_context,
+        # Every bound account, not only those that answered this turn's probe: a
+        # parked run's replay is bound to this set, and a server that times out
+        # once must not refuse the continuation of a run a person just approved.
         sources={
             spec.source_connection_id: McpSourceIdentity(
                 endpoint_hash=hashlib.sha256(spec.url.encode()).hexdigest(),
                 authorization_generation=spec.authorization_generation,
                 tool_prefix=tool_prefix(spec.name),
             )
-            for spec, _ in attached
+            for spec in specs
             if spec.source_connection_id is not None and spec.authorization_generation is not None
         },
     )
