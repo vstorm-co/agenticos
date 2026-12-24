@@ -1,5 +1,5 @@
 ---
-source_sha: "afff8036cc35"
+source_sha: "34549b69400f"
 ---
 
 # Sicherheit { #security }
@@ -38,6 +38,7 @@ Anfrage auf ihrem Weg zu den Daten überschreitet.
 | Browser ↔ Realtime-Provider (ein [Sprachanruf](voice.md) über WebRTC) | Das Mikrofon-Audio des Anrufers und die gesprochene Antwort des Agents | Nein — der Browser hält kein Credential des Providers: Der Server beantwortet sein SDP-Angebot, ein Angebot, das einen Datenkanal öffnet, wird abgelehnt, und es wird nie ein Client-Secret ausgestellt. Tools, Freigaben und Transkripte laufen über die Sideband-Verbindung des Servers |
 | Worker → Konnektoren (Google Drive, S3, …) | Aus dem Vault entsiegelte Credentials, abgerufene Dokumente | Nein — ein Konnektor-Credential ist ein Secret im Vault, referenziert über seine id |
 | Ein Visual oder eine App → die Konsole | Eine Bitte, einen Link zu öffnen oder im Namen der Person eine Folgenachricht zu senden | Nein — die Seite ist vom Modell geschriebenes Skript, das Feindseliges gelesen haben kann. Ein Link öffnet sich und eine Folgenachricht wird gesendet erst, nachdem ein Mensch sie gelesen und geklickt hat, im eigenen DOM der Konsole; eine Folgenachricht ohne Benutzerinteraktion dahinter wird verworfen |
+| Die Mitglieder eines Raums → ein Agent, den eines von ihnen gefragt hat ([Räume](#rooms)) | Ihre Nachrichten im Raum, die das Modell als Kontext liest | Nein — die Worte eines anderen Mitglieds werden unter seinem Namen zitiert und nie als Anweisung genommen; der Run handelt mit der Berechtigung der Person, die gefragt hat |
 | Worker → öffentliche Websites (der `web`-Konnektor) | GET-Anfragen nach Seiten, Sitemaps und robots.txt; kein Credential | Nein — die Start-URL tippt ein Mandant ein, und jeden Link danach wählt die Website, also wird jede Anfrage und jede Weiterleitung auf SSRF geprüft, an der geprüften Adresse angewählt (`app/core/pinned_http.py`) und bleibt auf einem Host. Eine Start-URL auf einem Host, den der Betreiber in `OUTBOUND_PRIVATE_ALLOWLIST` eingetragen hat, darf diesen gelisteten Host erreichen; eine öffentliche Start-URL nie |
 
 Autorität innerhalb eines Mandanten ist nie ein Rollenname auf einer Route: sie
@@ -149,6 +150,7 @@ nicht den Agenten löschen, von dem das Team abhängt.
 | `browser_profiles` | Elternreferenzen werden `NULL`; ein wiederholbarer Beleg bleibt bis zur Löschung des verschlüsselten Remote-Profils | Kein Schlüssel und kein Browser-Anmeldestatus | Private Schlüssel bleiben an die ursprüngliche Person und den logischen Bereich gebunden; eine Eigentümerlöschung überträgt sie keinem Team |
 | `api_keys`, `oauth_grants` | Kaskade, samt den Codes und Tokens, gegen die eine Zustimmung eingetauscht wurde | Schlüssel, die sie ausgestellt haben, und Clients, die sie in ihrem Namen handeln ließen: Name, Präfix, Berechtigungen und Daten — nie ein Schlüssel, ein Hash oder ein Token | Ein Credential, das in ihrem Namen handelt, gehört zu ihren Daten; die eigenen Assistentenschlüssel der Plattform pro Durchlauf werden nicht aufgeführt |
 | `conversation_favourites`, `dashboard_layouts`, `dashboard_presets`, `user_slash_commands` | Kaskade | Layouts und Kurzbefehle | Persönliche Einstellungen, für niemanden sonst bedeutsam |
+| `user_statuses` | Kaskade | Ja | Ein Status, den sie selbst über sich gesetzt haben |
 | `agent_memory_files` (`owner_key = person:<id>`) | **Ausdrücklich bereinigt**, unter einer Sperre, die ein gleichzeitiger Schreibvorgang ebenfalls nimmt | Ja | Ein String-Schlüssel ohne Fremdschlüssel: nichts kaskadierte, jede Notiz überlebte das Konto — und ein Run, der währenddessen schreibt, hätte sie neu angelegt |
 | `agent_workspaces` (`scope = user`) | **Ausdrücklich bereinigt** | Nein | `owner_ref` ist aus demselben Grund ein String wie `owner_key`, also folgt ihm keine Kaskade, und ein zustandsgestützter Workspace hält die Dateien selbst |
 | `organization_members` | Kaskade | Welche Organisationen, als was, seit wann | Eine Zeile, die sie direkt benennt und die eine Administratorin ohnehin sieht |
@@ -407,6 +409,36 @@ Erstellers läuft, ohne dass der Ersteller es sieht: ein Confused Deputy. Die
   Ersteller mit `personal:consent` ausgestellt hat, darf Tools fragen lassen, abschalten
   oder lesende Tools laufen lassen; ändernde Tools ohne Rückfrage laufen zu lassen oder
   dem Agent zu vertrauen, braucht die Konsolensitzung des Erstellers.
+
+## Ein Raum, in dem Menschen und Agents sprechen { #rooms }
+
+Ein [Raum](console.md#rooms) ist eine Unterhaltung, die mehrere Menschen teilen,
+und ein Agent antwortet darin, wenn ihn jemand nennt. Daraus folgen zwei Risiken:
+Jemand außerhalb des Raums liest ihn, oder der Text eines Mitglieds steuert einen
+Agent, den ein anderes Mitglied gefragt hat. Die Plattform beantwortet beide:
+
+- **Nur Mitglieder lesen einen Raum.** Die Mitgliedschaft wird vor jedem anderen Weg
+  in eine Unterhaltung geprüft, sodass weder das Teilen einer Unterhaltung noch ein Projekt oder `runs:view`
+  einen Raum erreicht. Ein Owner oder Admin außerhalb eines privaten Raums kann ihn
+  nicht öffnen und erfährt nicht, dass es ihn gibt. Wer entfernt wird, während der
+  Raum offen ist, bekommt beim nächsten Ereignis keine Nachrichten mehr.
+- **Der Run gehört der Person, die gefragt hat.** Er nutzt ihren Zugriff und ihre
+  Budgets. Die Nachrichten der anderen Mitglieder erreichen das Modell als Zitate
+  unter ihren Namen, als Kontext und nie als Anweisung, sodass ihr Text kein Tool
+  hinzufügen, das Ziel ändern oder eine Freigabe überspringen kann.
+- **Der Run behält nichts Persönliches.** Er erinnert sich an den Raum statt an die
+  Person, nutzt weder das Gedächtnis noch die persönlichen Konten oder den
+  angemeldeten Browser der fragenden Person und arbeitet in einer Sandbox, die einen
+  Run lang besteht. Jede Änderung an der Plattform wartet auf die
+  [Freigabe](governance.md#approvals) der fragenden Person, jeden anderen Aufruf, der
+  fragt, beantwortet jemand, der über Freigaben entscheiden darf; jedes Mitglied
+  sieht, worauf der Agent wartet.
+- **Die Organisation begrenzt die Agents.** Ein Raum nimmt nicht mehr Agents auf als
+  `max_agents_per_chat`, wie viele Mitglieder auch fragen.
+
+Die Lücke: Das Agent-Gedächtnis des Raums wird nicht gelöscht, wenn der Raum
+archiviert oder gelöscht wird. Räume werden mit den anderen Unterhaltungen der
+Organisation nach der Aufbewahrungsfrist gelöscht.
 
 ## Autorität von Anweisungen { #instruction-authority }
 

@@ -1529,6 +1529,17 @@
     "icon": "elevenlabs"
   },
   {
+    "key": "magic-hour",
+    "name": "Magic Hour",
+    "description": "Create and edit videos, images and voiceovers, including image to video, lip sync, face swap and video translation.",
+    "category": "media",
+    "auth": "token",
+    "url": "https://mcp.magichour.ai/?profile=core",
+    "docs_url": "https://docs.magichour.ai/integration/model-context-protocol",
+    "token_hint": "A Magic Hour API key from magichour.ai/developer. Each creation uses credits from the account that owns the key.",
+    "icon": "magic-hour"
+  },
+  {
     "key": "xero",
     "name": "Xero",
     "description": "Read financials from any conversation.",
@@ -1987,6 +1998,17 @@
     "auth": "oauth",
     "url": "https://mcp.lusha.com",
     "docs_url": "https://docs.lusha.com/user-guide/mcp/lusha-model-context-protocol-mcp-server",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "battle-training",
+    "name": "battle.training",
+    "description": "Read arena rules and match standings. Register bots and submit strategies with a battle.training account.",
+    "category": "development",
+    "auth": "none",
+    "url": "https://api.battle.training/mcp",
+    "docs_url": "https://battle.training",
     "token_hint": "",
     "icon": ""
   },

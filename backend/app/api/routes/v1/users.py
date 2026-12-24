@@ -47,7 +47,14 @@ from app.schemas.pre_confirmation import (
     PreConfirmationKind,
     PreConfirmationList,
 )
-from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
+from app.schemas.user import (
+    CurrentUserUpdate,
+    UserAgentContext,
+    UserLocale,
+    UserPreferences,
+    UserRead,
+    UserUpdate,
+)
 from app.services.email.service import get_email_service
 from app.services.impersonation import current_impersonation
 
@@ -81,7 +88,7 @@ async def delete_current_user(
 
 @router.patch("/me", response_model=UserRead)
 async def update_current_user(
-    user_in: UserUpdate,
+    user_in: CurrentUserUpdate,
     current_user: CurrentUser,
     user_service: UserSvc,
     current_session_id: CurrentSessionId,
@@ -113,6 +120,8 @@ async def update_current_user(
     to move the account to their mailbox. The notice to the old address carries
     a link that cancels the change without signing in.
     """
+    if user_in.calendar_presence is not None and current_impersonation() is not None:
+        raise AuthorizationError(message="Only the account holder can change calendar sharing")
     if user_in.email is not None and user_in.email != current_user.email:
         await require_recent_sign_in(current_user, payload, sessions)
     updated, token = await user_service.update_current(

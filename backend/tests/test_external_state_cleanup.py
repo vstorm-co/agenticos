@@ -502,7 +502,7 @@ class TestTheJob:
         with patch.object(teardown_tasks, "cleanup_external_state", impl):
             result = await run_external_state_cleanup(job)
 
-        impl.assert_awaited_once_with(["u/a.txt"], ["docs"], [_restamp()], [], [], [])
+        impl.assert_awaited_once_with(["u/a.txt"], ["docs"], [_restamp()], [], [], [], None)
         assert result == {"unlinked": 1, "dropped": 1, "restamped": 1, "purged": 0}
 
 

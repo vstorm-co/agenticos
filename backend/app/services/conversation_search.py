@@ -128,6 +128,7 @@ async def search(
             db,
             query=query,
             organization_id=organization_id,
+            reader_id=user_id,
             readable=readable,
             limit=limit,
         )

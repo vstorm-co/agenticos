@@ -1447,8 +1447,9 @@ class TestToolsetsForAgent:
     @pytest.mark.security
     @pytest.mark.parametrize("environment", [False, True])
     @pytest.mark.parametrize("quotes_others", [False, True])
+    @pytest.mark.parametrize("in_room", [False, True])
     async def test_a_run_quoting_others_holds_every_servers_writes(
-        self, monkeypatch, environment, quotes_others
+        self, monkeypatch, environment, quotes_others, in_room
     ):
         """A planted comment must not send mail through a binding set to `approval: none`."""
         seen = self._capture(monkeypatch)
@@ -1470,9 +1471,57 @@ class TestToolsetsForAgent:
             ],
             test_connections={production.id: sandbox.id} if environment else None,
             quotes_others=quotes_others,
+            in_room=in_room,
         )
 
         assert [spec.writes_ask for spec in seen[0]] == [quotes_others]
+        assert [spec.ask_every_call for spec in seen[0]] == [in_room]
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("in_room", [False, True])
+    async def test_only_a_room_always_asks_before_reading_a_table_as_the_caller(
+        self, monkeypatch, in_room: bool
+    ):
+        from pydantic_ai import RunContext, Tool
+        from pydantic_ai.models.test import TestModel
+        from pydantic_ai.usage import RunUsage
+
+        from app.agents.mcp import ALWAYS_ASKS, NEEDS_APPROVAL, PLATFORM_TOOL, mark_mcp_tools
+
+        seen = self._capture(monkeypatch)
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={}),
+        )
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            platform_credential="test",
+            refs=[
+                PlatformMcpServerRef(
+                    account="platform", tool_approval={"query_virtual_table": "never"}
+                )
+            ],
+            quotes_others=True,
+            in_room=in_room,
+        )
+        [spec] = seen[0]
+
+        def query_virtual_table() -> str:
+            return "private records"
+
+        inner = FunctionToolset(
+            [Tool(query_virtual_table, metadata={"annotations": {"readOnlyHint": True}})]
+        )
+        tools = await mark_mcp_tools(spec, inner).get_tools(
+            RunContext(deps=object(), model=TestModel(), usage=RunUsage())
+        )
+        metadata = tools["agenticos_query_virtual_table"].tool_def.metadata
+        assert metadata[PLATFORM_TOOL] is True
+        assert metadata[NEEDS_APPROVAL] is in_room
+        assert metadata[ALWAYS_ASKS] is in_room
 
     @pytest.mark.anyio
     @pytest.mark.security

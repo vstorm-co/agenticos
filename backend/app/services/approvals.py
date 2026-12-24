@@ -43,13 +43,17 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     channel_prompt_repo,
+    conversation_repo,
     organization_repo,
+    user_repo,
     voice_call_repo,
 )
 from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
+from app.schemas.conversation import ChatPerson
+from app.services import chat_room
 from app.services.approval_policy import (
     answers_for,
     described_for,
@@ -76,6 +80,7 @@ from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
 from app.services.personal_policy import as_themselves
+from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
 from app.worker.jobs import CONTINUE_WEB_CHAT
@@ -219,6 +224,7 @@ class ApprovalService:
         mcp_app_tool_call_id: UUID | None = None,
         mcp_app_requester_id: UUID | None = None,
         tool_call_id: str | None = None,
+        reviewed_by: str | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -267,6 +273,9 @@ class ApprovalService:
                 cannot use a remembered tool choice.
             platform_call: Whether the tool is one of the platform's own, as its
                 binding marked it.
+            reviewed_by: The in-run approval reviewer that approved the call, by its
+                spec name. The row is written `approved`, decided via `reviewer`,
+                with no person as decider.
         """
         approval = await agent_run_repo.create_approval(
             self.db,
@@ -288,6 +297,7 @@ class ApprovalService:
             mcp_app_tool_call_id=mcp_app_tool_call_id,
             mcp_app_requester_id=mcp_app_requester_id,
             tool_call_id=tool_call_id,
+            reviewed_by=reviewed_by,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",
@@ -333,6 +343,7 @@ class ApprovalService:
         rows, total = await agent_run_repo.list_approvals(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             filters=filters,
             oldest_first=oldest_first,
             skip=skip,
@@ -575,6 +586,10 @@ class ApprovalService:
         run = await agent_run_repo.get_run(
             self.db, approval.run_id, organization_id=ctx.organization_id
         )
+        if run is not None and await room_input_hidden(self.db, ctx, run):
+            raise NotFoundError(
+                message="Approval not found", details={"approval_id": str(approval_id)}
+            )
         person_id = None if run is None else run.user_id
         # A rejection's note reaches the model as the call's result.
         if (
@@ -621,7 +636,13 @@ class ApprovalService:
             decided_at=datetime.now(UTC),
             note=note,
         )
-        await self._record_decision(approval, status, actor_user_id=ctx.subject_id, note=note)
+        await self._record_decision(
+            approval,
+            status,
+            actor_user_id=ctx.subject_id,
+            note=note,
+            include_content=await self._may_audit_content(run),
+        )
         await self._settle_outcomes(decided)
         # The workflow wake-up (#1788): a no-op for the overwhelming majority
         # of decisions, which are not about a run a workflow node is parked
@@ -637,7 +658,30 @@ class ApprovalService:
                 ),
                 name="workflow-approval-wake",
             )
+        if run is not None and run.conversation_id is not None:
+            await self._tell_the_room(ctx, run.conversation_id, decided)
         return decided
+
+    async def _tell_the_room(
+        self, ctx: AuthContext, conversation_id: UUID, decided: ToolApproval
+    ) -> None:
+        """Queue the news of `decided` for its room, when the run answers in one (#3902)."""
+        if not await RoomService(self.db).is_room(ctx.organization_id, conversation_id):
+            return
+        decider = await user_repo.get_by_id(self.db, ctx.subject_id)
+        spawn_after_commit(
+            self.db,
+            chat_room.approval_decided(
+                str(conversation_id),
+                approval_id=str(decided.id),
+                run_id=str(decided.run_id),
+                status=decided.status,
+                decided_by=None
+                if decider is None
+                else ChatPerson.of(decider).model_dump(mode="json"),
+            ),
+            name="room-approval-decided",
+        )
 
     @staticmethod
     def can_remember_in_run(ctx: AuthContext, run: AgentRun | None) -> bool:
@@ -805,7 +849,16 @@ class ApprovalService:
             decided_at=datetime.now(UTC),
             note=note,
         )
-        await self._record_decision(approval, ApprovalStatus.EXPIRED, actor_user_id=None, note=note)
+        run = await agent_run_repo.get_run(
+            self.db, approval.run_id, organization_id=organization_id
+        )
+        await self._record_decision(
+            approval,
+            ApprovalStatus.EXPIRED,
+            actor_user_id=None,
+            note=note,
+            include_content=await self._may_audit_content(run),
+        )
         await self._settle_outcomes(approval)
 
     async def _settle_outcomes(self, decided: ToolApproval) -> None:
@@ -863,6 +916,7 @@ class ApprovalService:
 
         # Terminal paths claim a run before touching its approvals. Use the same
         # order here, across the whole sweep, before taking any approval lock.
+        auditable: set[tuple[UUID, UUID]] = set()
         for run_id, organization_id in sorted(
             {
                 (approval.run_id, approval.organization_id)
@@ -870,7 +924,11 @@ class ApprovalService:
                 if approval.mcp_app_tool_call_id is None
             }
         ):
-            await agent_run_repo.claim_parked_run(self.db, run_id, organization_id=organization_id)
+            run = await agent_run_repo.claim_parked_run(
+                self.db, run_id, organization_id=organization_id
+            )
+            if await self._may_audit_content(run):
+                auditable.add((run_id, organization_id))
         still_pending = []
         for candidate in stale:
             approval = await agent_run_repo.get_approval(
@@ -910,7 +968,11 @@ class ApprovalService:
         # to abort. A single request audits at its end for the same reason (#1622).
         for approval in stale:
             await self._record_decision(
-                approval, ApprovalStatus.EXPIRED, actor_user_id=None, note=None
+                approval,
+                ApprovalStatus.EXPIRED,
+                actor_user_id=None,
+                note=None,
+                include_content=(approval.run_id, approval.organization_id) in auditable,
             )
 
         await self._tell_chats(notices)
@@ -1213,6 +1275,14 @@ class ApprovalService:
             )
         return 1
 
+    async def _may_audit_content(self, run: AgentRun | None) -> bool:
+        """An organization-wide audit reader has no implicit room membership."""
+        if run is None or run.was_in_room or run.source_room_ids:
+            return False
+        return run.conversation_id is None or await conversation_repo.may_review_transcript(
+            self.db, run.conversation_id, organization_id=run.organization_id, reader_id=None
+        )
+
     async def _record_decision(
         self,
         approval: ToolApproval,
@@ -1220,6 +1290,7 @@ class ApprovalService:
         *,
         actor_user_id: UUID | None,
         note: str | None,
+        include_content: bool,
     ) -> None:
         """Write one decision to the audit trail, however it was reached.
 
@@ -1227,6 +1298,17 @@ class ApprovalService:
         with less than a rejection is. `actor_user_id` is `None` only for an
         expiry, where it carries the fact: nobody decided this.
         """
+        # Redact at the writer so audit exports and retained records stay safe.
+        # Page inputs can also contain private form data, even outside a room.
+        details: dict[str, object] = {"tool_id": approval.tool_id, "run_id": str(approval.run_id)}
+        if approval.remember_scope:
+            details["remember_scope"] = approval.remember_scope
+        if approval.mcp_app_tool_call_id is not None:
+            details["mcp_app_tool_call_id"] = str(approval.mcp_app_tool_call_id)
+        elif include_content:
+            details["tool_args"] = approval.tool_args
+        if include_content:
+            details["note"] = note
         await record_audit(
             self.db,
             actor_user_id=actor_user_id,
@@ -1234,17 +1316,5 @@ class ApprovalService:
             action=f"approval.{status.value}",
             target_type="tool_approval",
             target_id=str(approval.id),
-            # Page inputs may contain private form data: keep their source id,
-            # while ordinary model approvals retain the existing argument trail.
-            details={
-                "tool_id": approval.tool_id,
-                **({"remember_scope": approval.remember_scope} if approval.remember_scope else {}),
-                "run_id": str(approval.run_id),
-                **(
-                    {"tool_args": approval.tool_args}
-                    if approval.mcp_app_tool_call_id is None
-                    else {"mcp_app_tool_call_id": str(approval.mcp_app_tool_call_id)}
-                ),
-                "note": note,
-            },
+            details=details,
         )

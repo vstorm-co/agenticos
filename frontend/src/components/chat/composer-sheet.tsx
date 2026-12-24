@@ -26,7 +26,8 @@ import type { AttachSource } from "@/lib/mobile/attach";
 export type { AttachSource };
 
 interface ComposerSheetProps {
-  onAttach: (source: AttachSource) => void;
+  /** Attaches a file from where the person picks; absent where a message is words alone. */
+  onAttach?: (source: AttachSource) => void;
   /**
    * Starts dictating into a draft, where Send has taken the microphone's place;
    * absent while the microphone itself is on the row.
@@ -38,6 +39,8 @@ interface ComposerSheetProps {
   project?: ComposerProject | null;
   /** A voice call with the agent, as one more row; absent where none is offered. */
   call?: ComposerCall;
+  /** What the place the message is written in adds, a room's poll for one. */
+  extra?: readonly ComposerAction[];
   /**
    * More rows for the phone's sheet: the controls that sit beside the composer
    * at a desk - the call, the model and approvals, the context used - which a
@@ -64,7 +67,7 @@ export interface ComposerProject {
   open: () => void;
 }
 
-interface Action {
+export interface ComposerAction {
   key: string;
   icon: typeof Paperclip;
   label: string;
@@ -89,6 +92,7 @@ export function ComposerSheet({
   onProject,
   project,
   call,
+  extra = [],
   phoneRows,
   disabled,
 }: ComposerSheetProps) {
@@ -98,14 +102,18 @@ export function ComposerSheet({
   const [sheetOpen, setSheetOpen] = useState(false);
   // A new chat picks its project here; one that has begun opens the one it is in.
   const openProject = onProject ?? project?.open;
-  const actions: Action[] = [
-    {
-      key: "attach",
-      icon: Paperclip,
-      label: t("attachFile"),
-      description: t("attachFileHint"),
-      run: () => onAttach("files"),
-    },
+  const actions: ComposerAction[] = [
+    ...(onAttach
+      ? [
+          {
+            key: "attach",
+            icon: Paperclip,
+            label: t("attachFile"),
+            description: t("attachFileHint"),
+            run: () => onAttach("files"),
+          },
+        ]
+      : []),
     ...(onVoice
       ? [
           {
@@ -145,6 +153,7 @@ export function ComposerSheet({
           },
         ]
       : []),
+    ...extra,
   ];
   const trigger = (className: string, onClick?: () => void) => (
     <Button
@@ -154,6 +163,7 @@ export function ComposerSheet({
       onClick={onClick}
       disabled={disabled}
       className={className}
+      data-chat-attach-trigger
       aria-label={t("addToMessage")}
       title={project ? t("projectNamed", { name: project.name }) : t("addToMessage")}
     >
@@ -169,18 +179,22 @@ export function ComposerSheet({
     </Button>
   );
 
+  // A room's composer may have nothing to add: no `+` then, rather than an empty menu.
+  if (actions.length === 0 && !phoneRows) return null;
+
   if (mainChat) {
-    const menuActions = ios
-      ? [
-          ...SOURCES.map(({ source, icon }) => ({
-            key: source,
-            icon,
-            label: t(`source.${source}`),
-            run: () => onAttach(source),
-          })),
-          ...actions.filter(({ key }) => key !== "attach"),
-        ]
-      : actions;
+    const menuActions =
+      ios && onAttach
+        ? [
+            ...SOURCES.map(({ source, icon }) => ({
+              key: source,
+              icon,
+              label: t(`source.${source}`),
+              run: () => onAttach(source),
+            })),
+            ...actions.filter(({ key }) => key !== "attach"),
+          ]
+        : actions;
     return (
       <ChatComposerMenu
         actions={menuActions}
@@ -236,23 +250,25 @@ export function ComposerSheet({
             onClose={() => setSheetOpen(false)}
           />
           <div className="flex flex-col gap-3 px-4 pt-2 pb-4">
-            <div className="grid grid-cols-3 gap-2">
-              {SOURCES.map(({ source, icon: Icon }) => (
-                <button
-                  key={source}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => {
-                    setSheetOpen(false);
-                    onAttach(source);
-                  }}
-                  className="bg-card active:bg-card/70 flex h-24 flex-col items-center justify-center gap-2 rounded-2xl text-sm font-medium"
-                >
-                  <Icon className="size-6" aria-hidden />
-                  {t(`source.${source}`)}
-                </button>
-              ))}
-            </div>
+            {onAttach && (
+              <div className="grid grid-cols-3 gap-2">
+                {SOURCES.map(({ source, icon: Icon }) => (
+                  <button
+                    key={source}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                      setSheetOpen(false);
+                      onAttach(source);
+                    }}
+                    className="bg-card active:bg-card/70 flex h-24 flex-col items-center justify-center gap-2 rounded-2xl text-sm font-medium"
+                  >
+                    <Icon className="size-6" aria-hidden />
+                    {t(`source.${source}`)}
+                  </button>
+                ))}
+              </div>
+            )}
             <ActionSheetGroup>
               {actions
                 .filter((action) => action.key !== "attach")

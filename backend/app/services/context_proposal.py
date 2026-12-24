@@ -49,6 +49,7 @@ from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.resource_usage import agents_using
+from app.services.room import hidden_room_sources
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +170,7 @@ class ContextProposalService:
         if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return ContextProposalList(items=[], total=0)
         proposals = await context_proposal_repo.list_for_organization(
-            self.db, organization_id=ctx.organization_id, status=status
+            self.db, organization_id=ctx.organization_id, status=status, reader_id=ctx.user_id
         )
         files = await context_repo.get_many(
             self.db,
@@ -279,7 +280,7 @@ class ContextProposalService:
         proposal = await context_proposal_repo.get(
             self.db, proposal_id, organization_id=ctx.organization_id
         )
-        if proposal is None:
+        if proposal is None or await hidden_room_sources(self.db, ctx, proposal.source_room_ids):
             raise NotFoundError(
                 message="Context change not found", details={"proposal_id": proposal_id}
             )

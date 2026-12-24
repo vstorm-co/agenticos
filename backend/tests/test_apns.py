@@ -5,6 +5,7 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -269,7 +270,12 @@ class TestDevices:
 
 class TestSending:
     async def _send(
-        self, apple: _Apple, devices: list[MagicMock], *, row: object = None
+        self,
+        apple: _Apple,
+        devices: list[MagicMock],
+        *,
+        row: object = None,
+        message: PushMessage = MESSAGE,
     ) -> tuple[PushOutcome, AsyncMock, AsyncMock]:
         mark, delete = AsyncMock(), AsyncMock()
         with (
@@ -278,7 +284,7 @@ class TestSending:
             patch(f"{MODULE}.device_repo.mark_sent", new=mark),
             patch(f"{MODULE}.device_repo.delete_by_id", new=delete),
         ):
-            outcome = await ApnsService(AsyncMock(), connect=apple.connect).send(uuid4(), MESSAGE)
+            outcome = await ApnsService(AsyncMock(), connect=apple.connect).send(uuid4(), message)
         return outcome, mark, delete
 
     async def test_nothing_is_sent_without_an_iphone_or_without_a_key(self) -> None:
@@ -362,6 +368,19 @@ class TestSending:
         assert jwt.get_unverified_header(token)["kid"] == "KEY1234567"
         public = load_pem_private_key(P8.encode(), password=None).public_key()
         assert jwt.decode(token, public, algorithms=["ES256"])["iss"] == "TEAM123456"
+
+    async def test_a_quiet_message_plays_no_sound_and_waits_in_the_notification_center(
+        self,
+    ) -> None:
+        apple = _Apple(ApnsAnswer(200, None), ApnsAnswer(200, None))
+        await self._send(apple, [_device()])
+        await self._send(apple, [_device()], message=replace(MESSAGE, silent=True))
+        loud, quiet = (json.loads(body)["aps"] for _, _, body in apple.posts)
+        assert loud["sound"] == "default"
+        assert "interruption-level" not in loud
+        assert "sound" not in quiet
+        assert quiet["interruption-level"] == "passive"
+        assert quiet["alert"] == loud["alert"]
 
     async def test_a_sandbox_key_goes_to_apples_development_service(self) -> None:
         apple = _Apple(ApnsAnswer(200, None))

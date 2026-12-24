@@ -15,6 +15,7 @@ import {
 } from "@/components/ui";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
 import { ROUTES } from "@/lib/constants";
+import { TableViewersBar } from "./table-viewers-bar";
 import { recordCellText } from "@/lib/format-cell-value";
 import type { ColumnDef, RecordRead } from "@/types/tables";
 import { RecordFieldList, useRecordEditing } from "./record-fields";
@@ -114,6 +115,14 @@ export function RecordDetailSheet({
           )}
           <SheetClose onClick={close} />
         </SheetHeader>
+        {record && (
+          <TableViewersBar
+            tableId={tableId}
+            recordId={record.id}
+            columns={columns}
+            className="px-4 pt-3 sm:px-6"
+          />
+        )}
         {record && (
           <div className="min-h-0 w-full min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <RecordFieldList

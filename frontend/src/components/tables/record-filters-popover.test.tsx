@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -38,7 +39,12 @@ const columns: ColumnDef[] = [
 ];
 
 function open(filters: RecordFilter[], onChange = vi.fn(), cols = columns) {
-  render(<RecordFiltersPopover columns={cols} filters={filters} onChange={onChange} />);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RecordFiltersPopover columns={cols} filters={filters} onChange={onChange} />
+    </QueryClientProvider>,
+  );
   fireEvent.click(screen.getByRole("button", { name: /filter/i }));
   return onChange;
 }

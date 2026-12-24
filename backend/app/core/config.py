@@ -997,6 +997,19 @@ class Settings(BaseSettings):
     # per member, organization and page. A page's script is untrusted; the console asks
     # the person before each run, and this bounds a frame that asks in a loop.
     RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE: int = Field(default=10, gt=0)
+    # Count retained rooms and human post storage even after archiving.
+    # Only deleting the room releases its charge.
+    ROOMS_MAX_PER_MEMBER: int = Field(default=50, ge=1)
+    ROOMS_MAX_PER_ORGANIZATION: int = Field(default=500, ge=1)
+    ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION: int = Field(default=1_073_741_824, ge=1)
+    # Voice calls in rooms go from browser to browser. Behind different networks the
+    # browsers need a STUN server to learn their own address and, where that is not
+    # enough, a TURN relay. Empty by default: a public STUN server would learn the
+    # address of everybody who joins a call. The secret is coturn's
+    # `static-auth-secret`; browsers get a password made from it for one day at most.
+    ROOM_CALL_STUN_URLS: list[str] = []
+    ROOM_CALL_TURN_URLS: list[str] = []
+    ROOM_CALL_TURN_SECRET: str = ""
     # Virtual Tables quotas, per organization. Every one is a ceiling on what one
     # tenant may store in the shared PostgreSQL, and a write over one is refused
     # with QUOTA_EXCEEDED and audited without its content (#1823). Tables count
