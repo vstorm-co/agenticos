@@ -25,7 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
   to the conversation, such as a project's notes or a plan reminder, now
   reaches the model in a new frame. The first turn of each existing
   conversation after the upgrade misses the provider's prompt cache once.
-  Agent behaviour is otherwise unchanged.
+  A deferred capability's tools stay hidden until it is loaded, so when the
+  agent calls one too early it is told which capabilities are still to load
+  rather than the one the tool belongs to. Agent behaviour is otherwise
+  unchanged.
 
 ### Upgrading
 

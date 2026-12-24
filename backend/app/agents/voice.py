@@ -259,19 +259,11 @@ class _ToolsOrUnavailable(dict[str, ToolsetTool[AgentDeps]]):
         self._toolset = toolset
         self._ctx = ctx
         self._structured = structured
-        self._withdrawn: set[str] | None = None
-
-    def _is_withdrawn(self, name: str) -> bool:
-        if self._withdrawn is None:
-            self._withdrawn = removed_tool_names(self._ctx.messages)
-        return name in self._withdrawn
 
     def get(self, key: object, _default: object = None, /) -> ToolsetTool[AgentDeps]:
         tool = super().get(key)
-        if (
-            tool is not None
-            and (not self._structured or self._ctx.is_tool_available(tool.tool_def))
-            and not self._is_withdrawn(str(key))
+        if tool is not None and (
+            not self._structured or self._ctx.is_tool_available(tool.tool_def)
         ):
             return tool
         metadata: dict[str, bool | str] = {_UNAVAILABLE: True}
@@ -351,8 +343,8 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
         return _UnknownToolsAnswered(toolset, structured=self.structured)
 
     async def _refuses_calls_to_withdrawn_tools(self, ctx: RunContext[AgentDeps]) -> bool:
-        # A withdrawn name already resolves to the stand-in, which refuses without
-        # spending a retry; core's own refusal would spend one the stand-in lacks.
+        # `before_tool_validate` refuses a withdrawn name without spending a retry;
+        # core's own refusal would spend one the stand-in does not have.
         return False
 
     async def before_tool_validate(
@@ -365,9 +357,11 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
     ) -> RawToolArgs:
         # `ToolFailed` reaches the model without spending a retry, and before any
         # execution hook - an approval gate - could ask about a tool that is not there.
-        if tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE):
+        if (
+            tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE)
+        ) or call.tool_name in removed_tool_names(ctx.messages):
             if self.structured:
-                route = tool_def.metadata.get(_UNAVAILABLE_ROUTE)
+                route = (tool_def.metadata or {}).get(_UNAVAILABLE_ROUTE)
                 message = (
                     "This tool is not registered for direct invocation in the current context."
                 )
