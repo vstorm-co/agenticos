@@ -419,6 +419,7 @@ def unusable_parts(spec: AgentSpec) -> list[SpecPart]:
         ("code_mode", spec.code_mode.enabled, "calls no tools from a script"),
         ("reviewers", spec.reviewers, "answers in one request, with nothing to review"),
         ("tool_call_judge", spec.tool_call_judge, "calls no tool worth judging"),
+        ("approval_reviewer", spec.approval_reviewer, "calls no gated tool"),
     )
     parts.extend(SpecPart(field, f"A system agent {why}") for field, value, why in refused if value)
     if spec.max_steps is not None and spec.max_steps > MAX_SEARCH_STEPS:

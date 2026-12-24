@@ -257,9 +257,23 @@ def mirage_exceptions(lock: Path) -> list[str]:
     return ["PYSEC-2026-4403", "PYSEC-2026-4404", "PYSEC-2026-4405", "PYSEC-2026-4406"]
 
 
+def pillow_exceptions(lock: Path) -> list[str]:
+    """Expire on any other Pillow release than the reviewed one.
+
+    CVE-2026-137940 (medium) crashes the process when `ImageMath` divides or takes
+    a modulo of integer images. No fixed release exists, and nothing here calls
+    `ImageMath`. Remove this once Pillow ships the fix.
+    """
+    with lock.open("rb") as source:
+        packages = tomllib.load(source)["package"]
+    versions = [package["version"] for package in packages if package["name"] == "pillow"]
+    return ["CVE-2026-137940"] if versions == ["13.0.0"] else []
+
+
 def main() -> int:
-    if len(sys.argv) == 3 and sys.argv[1] == "--mirage-exceptions":
-        print(*mirage_exceptions(Path(sys.argv[2])))
+    if len(sys.argv) == 3 and sys.argv[1] == "--reviewed-exceptions":
+        lock = Path(sys.argv[2])
+        print(*mirage_exceptions(lock), *pillow_exceptions(lock))
         return 0
     parser = argparse.ArgumentParser(
         description="Audit the locked dependency set for known vulnerabilities."

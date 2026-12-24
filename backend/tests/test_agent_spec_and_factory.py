@@ -14,7 +14,7 @@ from decimal import Decimal
 from importlib import import_module
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
@@ -23,6 +23,7 @@ from pydantic_ai._run_context import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.tools import DeferredToolRequests, ToolDefinition
@@ -36,6 +37,7 @@ from app.agents.capabilities import all_capabilities, load_builtins
 from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities.approval._capability import ApprovalGate
 from app.agents.capabilities.approval._judge import PreGateJudge
+from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
 from app.agents.capabilities.compaction import ReportContextSize
 from app.agents.code_mode import CodeCalls
@@ -59,6 +61,7 @@ from app.agents.spec import (
     CodeModeSpec,
     LoopGuardSpec,
     NotificationSpec,
+    ObservabilitySpec,
     SkillBindingSpec,
     SpecialistSpec,
     VoiceSpec,
@@ -432,6 +435,51 @@ class TestFactory:
         assert built.model_label == "GPT-4.1 (prod)"
         assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("in_room", [True, False])
+    def test_view_audience_reaches_the_agent_and_delegates(self, in_room: bool) -> None:
+        conversation_id = uuid.uuid4()
+        built = build_agent(
+            AgentSpec(name="Support"),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            conversation_id=conversation_id,
+            in_room=in_room,
+        )
+        expected = (conversation_id,) if in_room else ()
+        assert built.deps.source_room_ids == expected
+        assert built.deps.clone_for_subagent().source_room_ids == expected
+        if in_room:
+            assert isinstance(built.agent.instrument, InstrumentationSettings)
+            assert built.agent.instrument.include_content is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("in_room", "suppress"), [(True, False), (True, True), (False, False)])
+    def test_room_invocations_keep_the_exporter_but_exclude_content(
+        self, in_room: bool, suppress: bool
+    ) -> None:
+        token_id = uuid.uuid4()
+        route = ObservabilitySpec(
+            token_secret_id=token_id,
+            environment="production",
+            service_name="support",
+            content="none" if suppress else "full",
+        )
+        spec = AgentSpec(name="Support", observability=route)
+        with patch("app.agents.factory.instrument_agent", return_value=True) as attach:
+            build_agent(
+                spec,
+                _model_spec(),
+                organization_id=uuid.uuid4(),
+                conversation_id=uuid.uuid4(),
+                in_room=in_room,
+                secrets={token_id: ApiKeySecret(api_key="test-token")},
+            )
+        assert attach.call_args.kwargs["service_name"] == "support"
+        assert attach.call_args.kwargs["environment"] == "production"
+        assert attach.call_args.kwargs["include_content"] is not (in_room or suppress)
+        assert spec.trace_content == ("none" if suppress else "full")
 
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
         """The clock reads the run's start from its deps, so it must arrive there
@@ -1202,6 +1250,89 @@ class TestToolCallJudge:
 
         assert not judge.judges(ToolDefinition(name=name or ASK_USER_TOOL))
         assert judge.judges(ToolDefinition(name="send_email"))
+
+
+class TestApprovalReviewer:
+    """A second model that may approve listed gated calls inside the run."""
+
+    def test_a_stored_spec_without_one_loads_unchanged_and_says_nothing_of_it(self):
+        spec = AgentSpec.from_yaml("spec_version: 16\nname: Clerk\ninstructions: Answer.\n")
+        assert spec.approval_reviewer is None
+        assert spec.spec_version == 16
+        assert "approval_reviewer" not in spec.to_yaml()
+
+    def test_it_round_trips_through_yaml(self):
+        spec = AgentSpec(
+            name="Clerk",
+            approval_reviewer={
+                "name": "low-risk",
+                "model_profile_id": str(uuid.uuid4()),
+                "question": "Could this send anything outside the company?",
+                "tools": ["send_email"],
+            },
+        )
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def _built(self, spec: AgentSpec, models: dict | None = None) -> list[ChannelApprovalReviewer]:
+        built = build_agent(
+            spec, _model_spec(), organization_id=uuid.uuid4(), reviewer_models=models or {}
+        )
+        attached: list[object] = []
+        built.agent.root_capability.apply(attached.append)
+        return [one for one in attached if isinstance(one, ChannelApprovalReviewer)]
+
+    def test_an_agent_without_one_gets_none(self):
+        assert self._built(AgentSpec(name="Clerk")) == []
+
+    def test_in_a_conversation_it_asks_under_a_provider_session_of_its_own(self):
+        reviewer_model = _model_spec()
+        conversation = uuid.uuid4()
+        spec = AgentSpec(
+            name="Clerk",
+            approval_reviewer={
+                "name": "low-risk",
+                "model_profile_id": str(reviewer_model.profile_id),
+                "question": "Could this send anything outside the company?",
+                "tools": ["send_email"],
+            },
+        )
+        built = build_agent(
+            spec,
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            conversation_id=conversation,
+            reviewer_models={reviewer_model.profile_id: reviewer_model},
+        )
+        attached: list[object] = []
+        built.agent.root_capability.apply(attached.append)
+        (reviewer,) = [one for one in attached if isinstance(one, ChannelApprovalReviewer)]
+
+        assert reviewer.model is not built.agent.model
+
+    def test_a_complete_reviewer_runs_on_its_resolved_model_and_a_draft_is_left_out(self, caplog):
+        profile = uuid.uuid4()
+        model = MagicMock(params={"temperature": 0.0})
+        complete = {
+            "name": "low-risk",
+            "model_profile_id": str(profile),
+            "question": "Could this send anything outside the company?",
+            "tools": ["send_email"],
+        }
+
+        (reviewer,) = self._built(
+            AgentSpec(name="Clerk", approval_reviewer=complete), {profile: model}
+        )
+        assert (reviewer.name, reviewer.model, reviewer.tools) == (
+            "low-risk",
+            model.build(),
+            frozenset({"send_email"}),
+        )
+        assert reviewer.model_settings == {"temperature": 0.0}
+
+        assert self._built(AgentSpec(name="Clerk", approval_reviewer=complete)) == []
+        draft = {**complete, "tools": []}
+        assert self._built(AgentSpec(name="Clerk", approval_reviewer=draft), {profile: model}) == []
+        assert "every call waits for a person" in caplog.text
 
 
 class TestRunReviewers:

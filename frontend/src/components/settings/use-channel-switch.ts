@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -43,7 +43,8 @@ export function useChannelSwitch(
   const running = useRef(new Set<NotificationChannel>());
   const pendingNow = useRef(pending);
   const presetNow = useRef(presetSaving);
-  useEffect(() => {
+  // Before paint, so an Undo clicked as the column unlocks is not refused by the old value.
+  useLayoutEffect(() => {
     pendingNow.current = pending;
     presetNow.current = presetSaving;
   }, [pending, presetSaving]);

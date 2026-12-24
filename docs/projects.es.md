@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "6913d1ea78c2"
+source_sha: "93d534209d9a"
 ---
 
 # Proyectos { #projects }
@@ -290,10 +290,15 @@ un agente trabaja con él. Un despliegue que establece
 informa al agente de estos cambios:
 
 - Antes de cada solicitud al modelo, el run comprueba los archivos del proyecto
-  que leyó o escribió en el proyecto seleccionado. Registra los 20 más recientes
-  y lee hasta 1 MiB en cada comprobación. Los archivos que no cupieron tienen
-  prioridad en la siguiente comprobación. Si un archivo supera 1 MiB, el agente
-  detectará cambios de contenido cuando vuelva a caber dentro del límite.
+  que leyó o escribió en el proyecto seleccionado. Registra los 20 más
+  recientes.
+- En un proyecto almacenado (`state`), la comprobación compara el hash SHA-256
+  que la plataforma guarda junto a cada archivo y no lee ningún archivo, así que
+  comprueba archivos de cualquier tamaño.
+- En un proyecto sandboxd, la comprobación lee hasta 1 MiB de archivos. Los
+  archivos que no cupieron tienen prioridad en la siguiente comprobación. Si un
+  archivo supera 1 MiB, el agente detectará cambios de contenido cuando vuelva
+  a caber dentro del límite.
 - Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
   leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
   agente no se notifican.
@@ -341,28 +346,33 @@ encima de 6. Lee los tiempos como una estimación máxima para esa configuració
 El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
 archivo de sandboxd. El valor por defecto no depende de ese caso.
 
+Los tiempos del proyecto almacenado proceden de una medición posterior con una
+carga media de 2,4-4,1.
+
 | Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
 |---|---|---|
-| 1 archivo de 4 KiB | 111 ms | 30 ms |
-| 5 archivos de 4 KiB | 142 ms | 27 ms |
-| 20 archivos de 4 KiB | 348 ms | 22 ms |
-| 20 archivos de 4 KiB, uno cambiado | 392 ms | 24 ms |
-| 20 archivos de 50 KiB | 391 ms | 78 ms |
-| 1 archivo de 4 KiB junto a un archivo no registrado de 50 MiB | - | 178 ms |
+| 1 archivo de 4 KiB | 111 ms | 20 ms |
+| 5 archivos de 4 KiB | 142 ms | 20 ms |
+| 20 archivos de 4 KiB | 348 ms | 21 ms |
+| 20 archivos de 4 KiB, uno cambiado | 392 ms | 22 ms |
+| 20 archivos de 50 KiB | 391 ms | 21 ms |
+| 1 archivo de 4 KiB junto a un archivo no registrado de 50 MiB | - | 21 ms |
+| 1 archivo de 4 KiB junto a 2000 archivos no registrados de 1 KiB | - | 21 ms |
 
 - En un proyecto sandboxd, el tiempo crece con el número de archivos
   registrados, porque cada archivo es una solicitud al servicio de sandbox. Un
   servicio remoto añade a cada una su tiempo de red.
-- En un proyecto almacenado, la plataforma carga solo los archivos registrados
-  que caben en el presupuesto de 1 MiB, y la memoria del proceso de la API no
-  crece. Aun así, Postgres lee en cada comprobación todo el workspace almacenado
-  del proyecto. Con un archivo de 50 MiB al lado, Postgres dedica a esto unos
-  145 de los 178 ms.
+- En un proyecto almacenado, la comprobación es una consulta a la base de datos
+  por los hashes de los archivos registrados. La consulta tardó menos de 1 ms en
+  cada caso, y el tamaño de los archivos no cambia su tiempo. El resto de los
+  20 ms corresponde a la sesión de la base de datos y a la comprobación de
+  acceso al proyecto previa a la consulta. Postgres lee a la vez los hashes de
+  todos los archivos del proyecto, unos 90 bytes por archivo, así que solo un
+  proyecto con muchos miles de archivos hace más lenta la consulta.
 
 Un despliegue que activa la opción acepta estos tiempos en cada solicitud al
 modelo. El valor por defecto sigue desactivado hasta que una comprobación de 20
-archivos sandboxd tarde 50 ms o menos y un archivo grande no registrado añada
-10 ms o menos a la comprobación de un proyecto almacenado.
+archivos sandboxd tarde 50 ms o menos.
 
 ## Workflow runs { #workflow-runs }
 

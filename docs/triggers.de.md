@@ -1,5 +1,5 @@
 ---
-source_sha: "802cad62b263"
+source_sha: "70fb0a5db561"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -88,7 +88,7 @@ Alles Weitere unten gilt dem Event-Fall.
 Jeder Lauf wird im Ausführungsprotokoll des Triggers festgehalten. `answer_to` sagt, wohin die Antwort
 zusätzlich an die Person geht, die ihn angelegt hat (#2575): `primary`, der Standard, ist ihre eigene
 Unterhaltung mit dem Agenten, sodass alles, was er ihr sagt, an einem Ort steht; `conversation` ist einer
-ihrer anderen Chats (`delivery_conversation_id`), für eine in diesem Chat angelegte Routine; `run_log`
+ihrer anderen Chats (`delivery_conversation_id`), für eine in diesem Chat angelegte Routine, oder ein [Raum](console.md#room-work), in dem sie ist; `run_log`
 postet sonst nirgends.
 
 Öffnet eine Routine, die in einem privaten Chat in einer Chat-App angelegt wurde, für jeden

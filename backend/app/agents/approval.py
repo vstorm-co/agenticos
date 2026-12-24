@@ -104,9 +104,23 @@ class ApprovalRequest:
     Remembered tool choices, legacy optional waivers and routine consent
     cannot authorize these calls."""
 
+    gated_by_spec_alone: bool = False
+    """Whether the agent's own tool policy is all that put this call in front of a
+    person: no session that asks about everything, no routine's "Ask first", no
+    always-asking tool, no script continuation. Only such a call may be approved by
+    the agent's approval reviewer; a floor a person or a routine set stays theirs."""
+
     platform_call: bool = False
     """Whether the tool is one of the platform's own, as the platform binding marked
     its definition - see `app.agents.mcp.PLATFORM_TOOL`. Never read off the name."""
+
+    approved_in_run: tuple[str, ...] | None = None
+    """Set when pydantic-ai runs this call again as approved within the run: the run's
+    capabilities that can approve a deferred call, by class name. `None` otherwise.
+
+    Never authority by itself - a resume replays every parked call as approved, the
+    rejected ones too - so the channel reads it only for a call it already recorded in
+    this run, which a resumed call never is."""
 
 
 @dataclass(frozen=True)
@@ -171,12 +185,36 @@ class JudgedCalls(Protocol):
     person's, decided by the judge rather than by anybody's click.
     """
 
-    def decided_by_a_person(self, request: ApprovalRequest) -> bool:
-        """Whether a person already decided `request`'s call, for a resume that replays it."""
+    def already_decided(self, request: ApprovalRequest) -> bool:
+        """Whether the run already holds a decision on `request`'s call: a person's, for a
+        resume that replays it, or a grant given inside the run, for a released call's replay."""
         ...
 
     def record_judged_refusal(self, request: ApprovalRequest, *, judge: str) -> None:
         """Record `request`'s call as refused by the tool-call judge `judge`."""
+        ...
+
+
+@runtime_checkable
+class ReviewedRelease(Protocol):
+    """A channel that lets an in-run approval reviewer decide a call it parked.
+
+    The only way something inside the run may approve a gated call: the channel
+    records the decision, so the call's row names the reviewer and the replay runs
+    the parked arguments once. Anything else that approves inside the run is
+    refused by the channel.
+    """
+
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments `tool_call_id` parked with, which a release would run, when
+        `release_reviewed` would release it; `None` otherwise. Asked before the
+        reviewer spends a model call on it, and what the reviewer is shown."""
+        ...
+
+    def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
+        """Approve the parked call `tool_call_id` as `reviewer`. `False` when it is not
+        this run's to release: not parked at the asking level, or a call that only a
+        person may approve."""
         ...
 
 

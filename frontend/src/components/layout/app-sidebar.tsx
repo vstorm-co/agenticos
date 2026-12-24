@@ -43,6 +43,7 @@ import { ProjectRows } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
+import { pathInCurrentLocale } from "@/lib/locale-routing";
 import { stripLocale } from "@/lib/active-route";
 import { SIDEBAR_NAV_LINK } from "@/components/ui/control-styles";
 import { SidebarSearch } from "@/components/layout/sidebar-search";
@@ -52,6 +53,7 @@ import { useMounted } from "@/hooks/use-mounted";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMotionReady } from "@/hooks/use-motion-ready";
 import { InboxCount } from "@/components/inbox/inbox-count";
+import { UnreadChatsCount, UnreadRoomsCount } from "@/components/inbox/unread-count";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
@@ -81,7 +83,7 @@ function NavLink({
 
   return (
     <Link
-      href={item.href}
+      href={pathInCurrentLocale(pathname, item.href)}
       onClick={onNavigate}
       data-tour={item.dataTour}
       aria-current={active ? "page" : undefined}
@@ -100,6 +102,8 @@ function NavLink({
       <NavIcon icon={item.icon} />
       {collapsed ? null : <span className="flex-1 truncate">{label}</span>}
       {item.count === "inbox" && <InboxCount collapsed={collapsed} />}
+      {item.count === "chat" && <UnreadChatsCount collapsed={collapsed} />}
+      {item.count === "rooms" && <UnreadRoomsCount collapsed={collapsed} />}
       {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
     </Link>
   );
@@ -182,6 +186,7 @@ export function SidebarNav({
         (item) =>
           (!chatOnly ||
             (!embeddedChats && item.labelKey === "chat") ||
+            item.labelKey === "rooms" ||
             item.labelKey === "inbox") &&
           (!item.permission || can(item.permission)),
       ),

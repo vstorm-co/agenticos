@@ -17,6 +17,7 @@ import { BudgetHeadroomWidget } from "./budget-headroom";
 import { DepartmentQualityWidget } from "./department-quality";
 import { DepartmentSpendWidget } from "./department-spend";
 import { ConversationsWidget } from "./conversations";
+import { RoomsWidget } from "./rooms";
 import { BackgroundTasksWidget } from "./background-tasks";
 import { BackgroundJobsWidget } from "./background-jobs";
 import { HealthWidget } from "./health";
@@ -27,6 +28,7 @@ import { NeedsAttentionWidget } from "./needs-attention";
 import { LatencyWidget } from "./latency";
 import { McpHealthWidget } from "./mcp-health";
 import { MembersWidget } from "./members";
+import { ReachableWidget } from "./reachable";
 import { ModelMixWidget } from "./model-mix";
 import { MyActivityWidget } from "./my-activity";
 import { MySummaryWidget } from "./my-summary";
@@ -107,9 +109,11 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   "mcp-health": McpHealthWidget,
   "knowledge-freshness": KnowledgeFreshnessWidget,
   members: MembersWidget,
+  reachable: ReachableWidget,
   "org-ratings": OrgRatingsWidget,
   "my-agents": MyAgentsWidget,
   conversations: ConversationsWidget,
+  rooms: RoomsWidget,
   "my-activity": MyActivityWidget,
   "my-summary": MySummaryWidget,
   "my-top-agents": MyTopAgentsWidget,

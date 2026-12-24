@@ -35,6 +35,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.media import prefix_for
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
@@ -55,12 +56,14 @@ from app.repositories import (
     generated_media_repo,
     member_repo,
     retention_repo,
+    room_repo,
 )
 from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.authz import PrincipalService
 from app.services.sandbox_workspace import SandboxWorkspaceService
+from app.services.tasks import TaskService
 
 if TYPE_CHECKING:
     from app.db.models.organization import Organization
@@ -444,21 +447,53 @@ class RetentionService:
     ) -> int:
         scope = {"organization_id": organization_id, "cutoff": cutoff, "limit": BATCH}
         if name == "conversations":
-            expiring = await retention_repo.lock_expiring_conversations(self.db, **scope)
-            if not expiring:
+            kinds = await retention_repo.lock_expiring_conversations(self.db, **scope)
+            if not kinds:
                 return 0
+            expiring = list(kinds)
+            everybodys = (
+                await room_repo.global_room(self.db, organization_id)
+                if "room" in kinds.values()
+                else None
+            )
+            kept = everybodys.id if everybodys is not None and everybodys.id in kinds else None
             paths = await retention_repo.stored_paths_for_expiring_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )
-            await self._queue_unlink(paths, organization_id=organization_id)
+            await self._queue_unlink(
+                paths,
+                organization_id=organization_id,
+                prefixes=[prefix_for(organization_id, c) for c in expiring if c != kept],
+            )
+            if kept is not None:
+                # The room stays and is written to again: only what it holds by now goes.
+                await self._queue_unlink(
+                    [],
+                    organization_id=organization_id,
+                    prefixes=[prefix_for(organization_id, kept)],
+                    before=datetime.now(UTC),
+                )
             await generated_media_repo.delete_by_storage_paths(
                 self.db, organization_id=organization_id, storage_paths=paths
             )
             workspaces = SandboxWorkspaceService(self.db)
+            tasks = TaskService(self.db)
             ctx = AuthContext.anonymous(organization_id)
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
-            return await retention_repo.delete_conversations(
+                if kinds[conversation_id] == "room":
+                    # The tasks made from its messages, whose access was the room's.
+                    await tasks.purge_scope(
+                        "room", conversation_id, organization_id=organization_id
+                    )
+            emptied = 0
+            if kept is not None:
+                # What was said there has expired. The room everybody is in has not: its
+                # name, who hears of it and the routines that post there stay.
+                await room_repo.empty(self.db, kept)
+                expiring.remove(kept)
+                emptied = 1
+            return emptied + await retention_repo.delete_conversations(
                 self.db, organization_id=organization_id, conversation_ids=expiring
             )
         if name == "runs":
@@ -546,18 +581,34 @@ class RetentionService:
             self.db, document_ids=[row[0] for row in expiring]
         )
 
-    async def _queue_unlink(self, paths: list[str], *, organization_id: UUID) -> None:
+    async def _queue_unlink(
+        self,
+        paths: list[str],
+        *,
+        organization_id: UUID,
+        prefixes: list[str] | None = None,
+        before: datetime | None = None,
+    ) -> None:
         """Commit the file cleanup intent with the rows, or retain both on rollback.
 
-        Required paths make storage errors fail the durable job and remain
-        visible for retries, rather than being lost after relational deletion.
+        Required paths and prefixes make storage errors fail the durable job and
+        remain visible for retries, rather than being lost after relational
+        deletion. A conversation's prefix holds what the `media` capability
+        offloaded from its history: content-addressed objects no row names, so
+        the prefix is the only way anything will find them again.
         """
-        if not paths:
+        if not paths and not prefixes:
             return
         from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
 
         await queue_external_state_cleanup(
-            self.db, [], [], required_paths=paths, organization_id=organization_id
+            self.db,
+            [],
+            [],
+            required_paths=paths,
+            prefixes=prefixes,
+            prefixes_before=before,
+            organization_id=organization_id,
         )
 
     async def _record_sweep(self, result: SweepResult) -> None:

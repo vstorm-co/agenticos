@@ -51,6 +51,7 @@ const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   bf16: Route,
   worldrouter: Route,
   cheaper_inference: Route,
+  hopscotch: Route,
   synthetic: Atom,
   // Custom endpoints identify a server rather than a model maker.
   openai_compatible: Plug,

@@ -301,6 +301,9 @@ export function DecidedApproval({
             arguments before they ran - so the line says so (#925). */}
         {approval.decided_via === "standing" && <span>{t("decidedByStandingConsent")}</span>}
         {approval.decided_via === "plan" && <span>{t("decidedByPlan")}</span>}
+        {approval.decided_via === "reviewer" && approval.decided_by_reviewer && (
+          <span>{t("decidedByReviewer", { name: approval.decided_by_reviewer })}</span>
+        )}
         {approval.decided_via === "judge" && (
           <span>{t("decidedByJudge", { name: approval.decided_by_judge ?? "" })}</span>
         )}

@@ -163,6 +163,7 @@ from app.services.improvement_data import CaseIdentity, measurable, measurement
 from app.services.improvement_states import NOISY_SPREAD_QUESTIONS, NOISY_UNSTABLE_SHARE
 from app.services.model_profile import ModelProfileService
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import readable_bases, ungraded, with_readable_knowledge
 from app.services.spend import month_start, organization_monthly_spend
@@ -1054,13 +1055,17 @@ class EvalRunService:
             execution=execution,
             skill_versions=await self.served_skill_versions(ctx, spec),
         )
-        if found is None or not await self._graded_as_now(
-            ctx,
-            found[0],
-            judged=judged,
-            judge_id=judge_id,
-            judge_version_id=judge_version_id,
-            judge_pinned=judge_pinned,
+        if (
+            found is None
+            or await hidden_room_sources(self.db, ctx, found[1].source_room_ids)
+            or not await self._graded_as_now(
+                ctx,
+                found[0],
+                judged=judged,
+                judge_id=judge_id,
+                judge_version_id=judge_version_id,
+                judge_pinned=judge_pinned,
+            )
         ):
             return None, previous.version
         return await self._reuse(ctx, found[0], found[1]), None
@@ -1364,7 +1369,11 @@ class EvalRunService:
                 execution=execution,
                 since=since,
             )
-        if found is None or not await self._contexts_unchanged(ctx, arm.spec, found[1].created_at):
+        if (
+            found is None
+            or await hidden_room_sources(self.db, ctx, found[1].source_room_ids)
+            or not await self._contexts_unchanged(ctx, arm.spec, found[1].created_at)
+        ):
             return None
         attempts = await eval_run_repo.list_arm_cases(
             self.db, found[0].id, organization_id=ctx.organization_id
@@ -1987,7 +1996,16 @@ class EvalRunService:
                     "org_remaining_usd": _money(estimate.org_remaining_usd),
                 },
             )
+        # A check can reuse an earlier arm. Its answers and instructions
+        # stay restricted even when all of the new questions are public.
+        rooms = list(proposal_check.source_room_ids) if proposal_check is not None else []
+        for arm in plan.arms:
+            if arm.cached is not None:
+                rooms.extend(arm.cached[1].source_room_ids or ())
+        if await hidden_room_sources(self.db, ctx, rooms or None):
+            raise NotFoundError(message="Evaluation source not found")
         run = EvalRun(
+            source_room_ids=list(dict.fromkeys(rooms)) or None,
             agent_id=plan.agent.id,
             dataset_id=plan.dataset.id,
             dataset_version_id=plan.dataset_version.id,
@@ -2099,7 +2117,7 @@ class EvalRunService:
         """A run the caller may read: their organization's, its agent and dataset visible."""
         self._require_runs_view(ctx)
         run = await eval_run_repo.get(self.db, run_id, organization_id=ctx.organization_id)
-        if run is None:
+        if run is None or await hidden_room_sources(self.db, ctx, run.source_room_ids):
             raise NotFoundError(message="Eval run not found", details={"eval_run_id": run_id})
         try:
             await self.registry.get(ctx, run.agent_id, perm=Perm.AGENTS_VIEW)
@@ -2174,7 +2192,7 @@ class EvalRunService:
         """The draft with every suggestion still waiting on it made - what a check measures."""
         org = ctx.organization_id
         batch = await authoring_repo.get_open_batch(self.db, organization_id=org, agent_id=agent.id)
-        if batch is None:
+        if batch is None or await hidden_room_sources(self.db, ctx, batch.source_room_ids):
             return draft
         hunks = await authoring_repo.list_hunks(self.db, organization_id=org, batch_id=batch.id)
         return authoring_hunks.projection(draft, hunks)[0]
@@ -2331,6 +2349,7 @@ class EvalRunService:
                 self.db,
                 agent.id,
                 organization_id=org,
+                reader_id=ctx.user_id,
                 dataset_ids=readable,
                 spec_hash=spec_hash(AgentSpec.model_validate(agent.draft_spec)),
                 earlier=draft == "earlier",
@@ -2341,7 +2360,13 @@ class EvalRunService:
                 total=len(tested),
             )
         runs, total = await eval_run_repo.list_for_agent(
-            self.db, agent.id, organization_id=org, dataset_ids=readable, skip=skip, limit=limit
+            self.db,
+            agent.id,
+            reader_id=ctx.user_id,
+            organization_id=org,
+            dataset_ids=readable,
+            skip=skip,
+            limit=limit,
         )
         return EvalRunList(items=await self._reads(ctx, runs, admission="keep"), total=total)
 
@@ -2362,6 +2387,7 @@ class EvalRunService:
         runs, total = await eval_run_repo.list_for_dataset(
             self.db,
             dataset.id,
+            reader_id=ctx.user_id,
             organization_id=org,
             agent_ids=sorted(visible),
             skip=skip,
@@ -2385,6 +2411,7 @@ class EvalRunService:
         readable = await self._readable_datasets(ctx, dataset_ids)
         runs, total = await eval_run_repo.list_recent(
             self.db,
+            reader_id=ctx.user_id,
             organization_id=ctx.organization_id,
             agent_ids=sorted(visible_agents),
             dataset_ids=sorted(readable),
@@ -2392,6 +2419,14 @@ class EvalRunService:
             limit=limit,
         )
         return EvalRunList(items=await self._reads(ctx, runs, admission="keep"), total=total)
+
+    async def _visible_revisions(
+        self, ctx: AuthContext, ids: Sequence[UUID]
+    ) -> dict[UUID, DatasetCase]:
+        """Apply source access to read models without changing the worker's pinned inputs."""
+        revisions = await eval_run_repo.revisions(self.db, ids, organization_id=ctx.organization_id)
+        masked = await self.datasets.masked_case_ids(ctx, list(revisions.values()))
+        return {key: value for key, value in revisions.items() if key not in masked}
 
     async def case_link(self, ctx: AuthContext, agent_run_id: UUID) -> EvalCaseLinkRead | None:
         """The eval run and case an agent run answered - or, for the judge's run,
@@ -2448,14 +2483,15 @@ class EvalRunService:
         )
         readable = await self._readable_datasets(ctx, {run.dataset_id for run in runs.values()})
         names = await eval_run_repo.datasets(self.db, sorted(readable), organization_id=org)
-        revisions = await eval_run_repo.revisions(
-            self.db, sorted({link[2] for link in found.values()}), organization_id=org
+        revisions = await self._visible_revisions(ctx, sorted({link[2] for link in found.values()}))
+        hidden = await eval_run_repo.hidden_candidates(
+            self.db, runs.keys(), organization_id=org, user_id=ctx.user_id
         )
         links: dict[UUID, EvalCaseLinkRead] = {}
         for agent_run_id, (eval_run_id, case_id, revision_id, by_judge) in found.items():
             run = runs[eval_run_id]
             dataset = names.get(run.dataset_id)
-            if dataset is None:
+            if eval_run_id in hidden or dataset is None or revision_id not in revisions:
                 continue
             links[agent_run_id] = EvalCaseLinkRead(
                 eval_run_id=run.id,
@@ -2480,19 +2516,21 @@ class EvalRunService:
         run = await eval_run_repo.get(self.db, eval_run_id, organization_id=org)
         # An attempt never outlives its run, and a score goes with the run it belongs to.
         assert run is not None
+        if await hidden_room_sources(self.db, ctx, run.source_room_ids):
+            return None
         try:
             dataset = await self.datasets.get(ctx, run.dataset_id)
         except NotFoundError:
             return None
-        revision = (await eval_run_repo.revisions(self.db, [revision_id], organization_id=org)).get(
-            revision_id
-        )
+        revision = (await self._visible_revisions(ctx, [revision_id])).get(revision_id)
+        if revision is None:
+            return None
         return EvalCaseLinkRead(
             eval_run_id=run.id,
             agent_id=run.agent_id,
             case_id=case_id,
             dataset_name=dataset.name,
-            case_input=revision.input if revision else "",
+            case_input=revision.input,
             graded=graded,
         )
 
@@ -2573,6 +2611,7 @@ class EvalRunService:
                         ungraded_cases=[
                             EvalUngradedCaseRead(case_id=a.case_id, input=inputs[a.case_id])
                             for a in sorted(not_graded, key=lambda a: a.position)
+                            if a.case_id in inputs
                         ],
                         failed_alike=_failed_alike(firsts),
                         unsent_failed=sum(
@@ -2750,10 +2789,8 @@ class EvalRunService:
     async def _tags(
         self, ctx: AuthContext, attempts: Sequence[EvalRunCase]
     ) -> dict[UUID, tuple[str, ...]]:
-        revisions = await eval_run_repo.revisions(
-            self.db,
-            sorted({a.case_revision_id for a in attempts}),
-            organization_id=ctx.organization_id,
+        revisions = await self._visible_revisions(
+            ctx, sorted({a.case_revision_id for a in attempts})
         )
         return {revision.id: tuple(revision.tags or ()) for revision in revisions.values()}
 
@@ -2790,10 +2827,8 @@ class EvalRunService:
         return list(dict.fromkeys(worthy))
 
     async def _inputs(self, ctx: AuthContext, attempts: Sequence[EvalRunCase]) -> dict[UUID, str]:
-        revisions = await eval_run_repo.revisions(
-            self.db,
-            sorted({a.case_revision_id for a in attempts}),
-            organization_id=ctx.organization_id,
+        revisions = await self._visible_revisions(
+            ctx, sorted({a.case_revision_id for a in attempts})
         )
         return {
             a.case_id: revisions[a.case_revision_id].input
@@ -2830,11 +2865,14 @@ class EvalRunService:
         shown: list[tuple[UUID, EvalRunCase]] = []
         for arm in arms:
             shown += [(arm.id, a) for a in await self._arm_attempts(ctx, arm, attempts)]
+        revisions = await self._visible_revisions(
+            ctx, sorted({a.case_revision_id for _, a in shown})
+        )
+        # A reused baseline may bring a different revision. Never expose a hidden
+        # attempt through another arm, even if its answer repeated the question.
+        shown = [(arm, attempt) for arm, attempt in shown if attempt.case_revision_id in revisions]
         scores = await self._scores(ctx, [a for _, a in shown])
         score_reads = await self._score_reads(ctx, scores)
-        revisions = await eval_run_repo.revisions(
-            self.db, sorted({a.case_revision_id for _, a in shown}), organization_id=org
-        )
         if arm_id is not None and arm_id not in {arm.id for arm in arms}:
             raise NotFoundError(message="Arm not found", details={"arm_id": arm_id})
         focus = arm_id or next(arm.id for arm in arms if arm.role == ArmRole.CANDIDATE.value)
@@ -2852,8 +2890,8 @@ class EvalRunService:
             decided = attempt_outcome(first, scores.get(first.case_score_id)) if first else None
             if outcome in wanted and decided is not wanted[outcome]:
                 continue
-            revision = revisions.get(pairs[0][1].case_revision_id)
-            tags = list(revision.tags or []) if revision else []
+            revision = revisions[pairs[0][1].case_revision_id]
+            tags = list(revision.tags or [])
             if tag is not None and tag not in tags:
                 continue
             items.append(
@@ -2861,9 +2899,9 @@ class EvalRunService:
                     case_id=case_id,
                     case_revision_id=pairs[0][1].case_revision_id,
                     position=pairs[0][1].position,
-                    input=revision.input if revision else "",
+                    input=revision.input,
                     tags=tags,
-                    expectation=(StoredCaseContent.model_validate(revision) if revision else None),
+                    expectation=StoredCaseContent.model_validate(revision),
                     attempts=[
                         self._attempt_read(
                             shown_arm,
@@ -3455,7 +3493,7 @@ class EvalRunService:
                     baseline_reruns=list(c.baseline_reruns),
                     candidate_reruns=list(c.candidate_reruns),
                     tags=list(c.tags),
-                    candidate_error=crashed.get(c.case_id),
+                    candidate_error=crashed.get(c.case_id) if c.case_id in inputs else None,
                     baseline_criteria=counted.get(c.case_id, (None, None))[0],
                     candidate_criteria=counted.get(c.case_id, (None, None))[1],
                 )

@@ -192,6 +192,33 @@ async def test_training_preview_preserves_the_run_reader_boundary(db):
     with pytest.raises(AuthorizationError, match="runs:view"):
         await ImprovementPipelineService(db).evidence(limited, agent.id, dataset_id=dataset.id)
 
+    # Even a reader with runs:view needs membership for a training example from a room.
+    from app.db.models.conversation import Conversation
+    from app.db.models.conversation_member import ConversationMember
+
+    room = Conversation(
+        organization_id=owner.organization_id, kind="room", visibility="private", title="Support"
+    )
+    db.add(room)
+    await db.flush()
+    for row in rows:
+        row.from_room = True
+        row.source_conversation_id = room.id
+    db.add(
+        ConversationMember(
+            organization_id=owner.organization_id, user_id=owner.user_id, conversation_id=room.id
+        )
+    )
+    await db.flush()
+    visible, _ = await EvidenceService(db)._train(
+        owner, agent.id, window_days=30, dataset_id=dataset.id
+    )
+    assert len(visible) == 1 and visible[0].source_room_ids == (room.id,)
+    hidden, _ = await EvidenceService(db)._train(
+        curator, agent.id, window_days=30, dataset_id=dataset.id
+    )
+    assert hidden == []
+
 
 async def test_a_sessions_examples_are_read_only_for_the_agent_it_improves(db):
     from tests.integration.test_eval_suites import _agent

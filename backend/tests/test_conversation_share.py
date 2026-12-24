@@ -50,6 +50,7 @@ def _conversation(owner: uuid.UUID) -> MagicMock:
     conv.user_id = owner
     conv.organization_id = ORG
     conv.project_id = None
+    conv.source_room_ids = None
     return conv
 
 

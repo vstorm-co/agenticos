@@ -67,6 +67,9 @@ def _parked_run(
 ) -> MagicMock:
     """A run row as it looks while it waits on a decision."""
     return MagicMock(
+        was_in_room=False,
+        source_room_ids=None,
+        conversation_id=None,
         id=uuid.uuid4(),
         status=status,
         paused_state=(
@@ -156,7 +159,7 @@ class _Sweep:
     async def __aenter__(self) -> _Sweep:
         self._patches = {
             "list_stale_approvals": AsyncMock(return_value=self.stale),
-            "claim_parked_run": AsyncMock(),
+            "claim_parked_run": AsyncMock(return_value=self.run),
             "get_approval": AsyncMock(
                 side_effect=lambda _db, approval_id, **kwargs: next(
                     (a for a in self.stale if a.id == approval_id), None
@@ -967,6 +970,10 @@ class TestALiveCallsApproval:
         approval = _approval()
         with (
             patch(
+                "app.services.approvals.agent_run_repo.get_run",
+                new=AsyncMock(return_value=_parked_run()),
+            ),
+            patch(
                 "app.services.approvals.agent_run_repo.get_approval",
                 new=AsyncMock(return_value=approval),
             ),
@@ -1088,6 +1095,10 @@ class TestARejectionsNote:
     async def _decided_note(
         self, run: MagicMock | None, *, approved: bool = False
     ) -> tuple[str, str]:
+        if run is not None:
+            run.conversation_id = None
+            run.was_in_room = False
+            run.source_room_ids = None
         approval = _approval()
         ctx = AuthContext(
             user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER
@@ -1103,6 +1114,7 @@ class TestARejectionsNote:
             ) as decided,
             patch.object(ApprovalService, "_record_decision", new=AsyncMock()) as audited,
             patch.object(ApprovalService, "_settle_outcomes", new=AsyncMock()),
+            patch.object(ApprovalService, "_tell_the_room", new=AsyncMock()),
         ):
             await ApprovalService(_db()).decide(
                 ctx, approval.id, approved=approved, note=f"no, use {_KEY}", via_call=True

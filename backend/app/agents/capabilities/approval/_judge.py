@@ -12,8 +12,9 @@ the half that takes away:
   as without a judge, so a gated call still waits for a person and an ungated one
   runs as it always did. A refused call its author made private is refused without
   the row.
-- **Never a person's decision twice.** A call a resume replays with a person's
-  decision is not judged again, nor is a delegation the resume continues.
+- **Never a decision twice.** A call a resume replays with a person's decision is
+  not judged again, nor is a delegation the resume continues, nor the replay of a
+  call released inside the run, such as by the approval reviewer.
 - **Only calls that act.** A tool that only reads, a tool that is itself a question
   to the person, and a tool outside the spec's list are never judged.
 - **Governed like any model call.** The question goes through
@@ -136,7 +137,7 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
         request = self._request(call, tool_def, asked)
         channel = ctx.deps.request_approval
         recorder = channel if isinstance(channel, JudgedCalls) else None
-        if recorder is not None and recorder.decided_by_a_person(request):
+        if recorder is not None and recorder.already_decided(request):
             return await handler(args)
         if await self._answer(ctx, call, asked) != "yes":
             return await handler(args)
