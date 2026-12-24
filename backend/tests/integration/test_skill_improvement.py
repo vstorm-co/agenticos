@@ -1256,6 +1256,7 @@ class FakeChecks:
         evidence_run_ids=(),
         evidence_input_hashes=(),
         search_source=None,
+        source_room_ids=(),
         files=None,
     ):
         if self.refuse is not None:
@@ -1281,6 +1282,7 @@ class FakeChecks:
                 mode=data.mode.value,
                 source=source.value,
                 search_source=search_source,
+                source_room_ids=list(source_room_ids) or None,
                 status=CheckStatus.RUNNING.value,
                 expected_usd=self.price / 3,
                 at_most_usd=self.price,

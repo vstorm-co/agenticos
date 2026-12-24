@@ -19,11 +19,18 @@ import { isMobileShell } from "@/lib/desktop/shell";
  * does not ask again. The web and desktop consoles do not ask, because the
  * deployment's own terms cover them; App Review requires the question in the app.
  */
-export function AiConsentGate({ children }: { children: ReactNode }) {
+export function AiConsentGate({
+  children,
+  inRoom = false,
+}: {
+  children: ReactNode;
+  inRoom?: boolean;
+}) {
   const t = useTranslations("chat.aiConsent");
   const phone = isMobileShell(useShell());
   const processing = useAiProcessing(phone);
-  if (!phone || processing.data?.consented_at) return children;
+  // The room composer asks only once a message targets an agent.
+  if (inRoom || !phone || processing.data?.consented_at) return children;
   if (processing.isPending)
     return (
       <div className="text-muted-foreground flex items-center justify-center gap-2 p-4 text-sm">
@@ -35,12 +42,18 @@ export function AiConsentGate({ children }: { children: ReactNode }) {
     return (
       <div className="bg-card flex flex-col gap-3 rounded-2xl border p-4 text-sm">
         <p className="text-muted-foreground">{t("loadFailed")}</p>
-        <Button variant="outline" onClick={() => void processing.refetch()}>
+        <Button type="button" variant="outline" onClick={() => void processing.refetch()}>
           {t("retry")}
         </Button>
       </div>
     );
   return <ConsentCard providers={processing.data.providers} />;
+}
+
+export function useAiConsentRequired(): boolean {
+  const phone = isMobileShell(useShell());
+  const processing = useAiProcessing(phone);
+  return phone && !processing.data?.consented_at;
 }
 
 /**
@@ -51,9 +64,7 @@ export function useAiConsentGuard<A extends unknown[]>(
   send: (...args: A) => void,
 ): (...args: A) => void {
   const t = useTranslations("chat.aiConsent");
-  const phone = isMobileShell(useShell());
-  const processing = useAiProcessing(phone);
-  const agreed = !phone || Boolean(processing.data?.consented_at);
+  const agreed = !useAiConsentRequired();
   return useCallback(
     (...args: A) => {
       if (agreed) send(...args);
@@ -98,7 +109,7 @@ function ConsentCard({ providers }: { providers: { name: string; models: string[
         <p className="text-muted-foreground">{t("noProviders")}</p>
       )}
       <p className="text-muted-foreground">{t("notSold")}</p>
-      <Button size="lg" onClick={() => void agree()} disabled={consent.isPending}>
+      <Button type="button" size="lg" onClick={() => void agree()} disabled={consent.isPending}>
         {consent.isPending && <Loader2 className="animate-spin" aria-hidden />}
         {t("agree")}
       </Button>

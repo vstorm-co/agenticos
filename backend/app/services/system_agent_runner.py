@@ -125,6 +125,7 @@ class SystemAgentRunner:
         instructions: str | None = None,
         version_id: UUID | None = None,
         improvement_run_id: UUID | None = None,
+        source_room_ids: tuple[UUID | None, ...] = (),
         knowledge_base_ids: Sequence[UUID] = (),
         schema: dict[str, Any] | None = None,
         on_run_open: Callable[[AgentRun], Awaitable[None]] | None = None,
@@ -190,7 +191,11 @@ class SystemAgentRunner:
                 output_schema=schema or output_schema(output_type),
                 structured=structured,
                 model_profile_id=model_profile_id,
-                isolation=RunIsolation(improvement_run_id=improvement_run_id, knowledge=knowledge),
+                isolation=RunIsolation(
+                    improvement_run_id=improvement_run_id,
+                    knowledge=knowledge,
+                    source_room_ids=source_room_ids,
+                ),
                 candidate=(
                     PublishedCandidate(
                         version_id=selected_version,

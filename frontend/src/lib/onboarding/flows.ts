@@ -1378,6 +1378,13 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       { id: "flow-chat-agent", page: ROUTES.CHAT, target: "chat-agent-picker" },
       { id: "flow-chat-controls", page: ROUTES.CHAT, target: "chat-model-open" },
       { id: "flow-chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
+      {
+        id: "flow-chat-room",
+        page: ROUTES.ROOM,
+        permission: Perm.roomsCreate,
+        target: "chat-room-create",
+        optional: true,
+      },
     ],
   },
 };

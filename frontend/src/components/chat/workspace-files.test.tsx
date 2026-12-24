@@ -215,8 +215,8 @@ describe("the workspace panel", () => {
     // and the whole path is on the tile's title and in the viewer it opens.
     await waitFor(() => expect(screen.getByText("report.csv")).toBeVisible());
     // Type and size on one line, which is what the shared card shows wherever a file
-    // is shown without being opened.
-    expect(screen.getByText("CSV · 2.0 KB")).toBeVisible();
+    // is shown without being opened, and after them when it was written.
+    expect(screen.getByText(/^CSV · 2\.0 KB · /)).toBeVisible();
   });
 
   it("keeps excerpts out of the narrow listing while retaining the file action", async () => {
@@ -1315,7 +1315,12 @@ describe("the workspace panel", () => {
           buttonSlot={document.body}
           conversationId="c1"
           attachments={[
-            attachment({ id: "p", filename: "shot.png", mime_type: "image/png" }),
+            attachment({
+              id: "p",
+              filename: "shot.png",
+              mime_type: "image/png",
+              sent: { by: "Grace", at: "2026-08-16T11:58:00Z" },
+            }),
             attachment({ id: "t", filename: "scan.tiff", mime_type: "image/tiff" }),
           ]}
           revision={0}
@@ -1819,6 +1824,11 @@ it("opens transcript attachments in Files, retains the reader across tabs and su
   expect(await screen.findByRole("heading", { name: "second.md" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
   expect(await screen.findByRole("button", { name: /first.md/ })).toBeVisible();
+  // Its message is taken back while it is read; opened again, it is another conversation's end.
+  act(() => useFilePreviewStore.getState().open(first));
+  expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
+  act(() => useFilePreviewStore.getState().setAvailable([second]));
+  expect(screen.queryByRole("heading", { name: "first.md" })).toBeNull();
   act(() => useFilePreviewStore.getState().open(first));
   expect(await screen.findByRole("heading", { name: "first.md" })).toBeVisible();
   view.rerender(<Files conversationId="other" />);

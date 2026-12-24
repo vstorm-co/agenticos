@@ -127,6 +127,7 @@ from app.services.eval_run import EvalRunService, family_move
 from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
@@ -319,6 +320,7 @@ class SkillCheckService:
             proposal is None
             or proposal.skill_id != skill.id
             or proposal.status != ProposalStatus.PENDING.value
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
         ):
             raise NotFoundError(
                 message="No change to this skill is waiting", details={"skill_id": skill.id}
@@ -917,6 +919,7 @@ class SkillCheckService:
         exclude_conversations: Sequence[UUID] = (),
         evidence_run_ids: Sequence[UUID] = (),
         evidence_input_hashes: Sequence[str] = (),
+        source_room_ids: Sequence[UUID | None] = (),
         search_source: SearchSource | None = None,
         pinned: UUID | None = None,
         files: tuple[SkillBodyFile, ...] | None = None,
@@ -955,6 +958,7 @@ class SkillCheckService:
             plan,
             source=source,
             narrowed=only is not None or bool(holdout),
+            source_room_ids=source_room_ids,
             search_source=search_source,
         )
 
@@ -966,6 +970,7 @@ class SkillCheckService:
         *,
         source: CheckSource | None,
         narrowed: bool,
+        source_room_ids: Sequence[UUID | None] = (),
         search_source: SearchSource | None = None,
     ) -> SkillCheckRead:
         """Write the check `plan` describes and start it; `narrowed` when it checks part
@@ -1029,6 +1034,9 @@ class SkillCheckService:
             self.db,
             organization_id=ctx.organization_id,
             check=SkillCheck(
+                source_room_ids=(list(source_room_ids) or None)
+                if plan.proposal is None
+                else plan.proposal.source_room_ids,
                 skill_id=plan.skill.id,
                 fork_id=None if plan.fork is None else plan.fork.id,
                 base_version_id=plan.base.id,
@@ -1133,6 +1141,7 @@ class SkillCheckService:
                 candidate_skills={check.skill_id: body},
                 exclude_conversations=check.excluded_conversation_ids,
                 proposal_check=ProposalCheckRecord(
+                    source_room_ids=check.source_room_ids or [],
                     kind="skill",
                     base_version=row.agent_version,
                     suggestions=1,
@@ -1737,8 +1746,12 @@ class SkillCheckService:
             agents, hidden, hidden_unknown = await self._agent_reads(ctx, mine, stages)
             status = CheckStatus(check.status)
             verdict = None if check.verdict is None else CheckVerdict(check.verdict)
-            text_hidden = check.search_source is not None and not await may_read_text(
-                self.db, ctx, searched_skills[check.skill_id], check.search_source
+            room_hidden = await hidden_room_sources(self.db, ctx, check.source_room_ids)
+            text_hidden = room_hidden or (
+                check.search_source is not None
+                and not await may_read_text(
+                    self.db, ctx, searched_skills[check.skill_id], check.search_source
+                )
             )
             reads.append(
                 SkillCheckRead(
@@ -1749,9 +1762,13 @@ class SkillCheckService:
                     agent_id=check.agent_id if check.agent_id in shown_agents else None,
                     candidate_version_id=check.candidate_version_id,
                     candidate=CandidateText(
-                        description=check.candidate_description,
+                        description=base.description
+                        if room_hidden
+                        else check.candidate_description,
                         content="" if text_hidden else check.candidate_content,
-                        manifest_metadata=check.candidate_manifest_metadata,
+                        manifest_metadata=None
+                        if room_hidden
+                        else check.candidate_manifest_metadata,
                     ),
                     text_hidden=text_hidden,
                     status=status,
@@ -2041,6 +2058,8 @@ class SkillCheckService:
                 lock=True,
             )
         check = await self._check(ctx, skill_id, check_id, lock=True)
+        if await hidden_room_sources(self.db, ctx, check.source_room_ids):
+            raise NotFoundError(message="Check not found", details={"check_id": check_id})
         await self._refuse_session_owned(check, from_session=from_session)
         status = CheckStatus(check.status)
         if status.decided:

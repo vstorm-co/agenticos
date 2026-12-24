@@ -85,6 +85,7 @@ describe("the page transition wrapper", () => {
     // on THIS box, the transcript's min-content height propagates up and the
     // whole page scrolls instead of the chat window.
     expect(rootClasses("/en/chat")).toContain("min-h-0");
+    expect(rootClasses("/pl/room")).toContain("min-h-0");
   });
 
   it("constrains the workflow editor, whose palette and panel scroll in their own panes", () => {
@@ -124,6 +125,7 @@ describe("the page transition wrapper", () => {
   it("leaves the chat without it, so the composer sits on the bottom edge", () => {
     // Room under a fixed control is a gap under it.
     expect(rootClasses("/en/chat")).not.toContain("pb-");
+    expect(rootClasses("/room")).not.toContain("pb-");
   });
 
   it("constrains Activity so the history and inspector fill the viewport", () => {

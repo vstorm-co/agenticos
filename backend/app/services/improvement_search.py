@@ -34,7 +34,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Collection, Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, cast
@@ -106,8 +106,9 @@ from app.services.improvement_states import SEARCH_CHOICES
 from app.services.message_history import HistoryMessage, build_message_history
 from app.services.model_outputs import model_outputs
 from app.services.model_profile import ModelProfileService
+from app.services.room import hidden_room_sources
 from app.services.scorers import CaseView, ScoredAnswer, every_call_kept, scored_calls
-from app.services.scoring import ScoringService
+from app.services.scoring import ScoringService, case_view
 from app.services.system_agent_runner import SystemAgentRunner
 from app.services.transcript import RecordedToolCall
 from app.worker.jobs import (
@@ -292,6 +293,14 @@ def search_cost(progress: SearchProgress, *, spent: Decimal) -> Decimal:
     return max(Decimal(0), spent - Decimal(progress["spent_before_usd"]))
 
 
+async def may_read_variants(
+    db: AsyncSession, ctx: AuthContext, variants: Sequence[ImprovementSearchVariant]
+) -> bool:
+    """Check all prompt sources against current membership before showing a search's text."""
+    rooms = {room for variant in variants for room in variant.source_room_ids or ()}
+    return not await hidden_room_sources(db, ctx, rooms or None)
+
+
 def winner(
     variants: Sequence[ImprovementSearchVariant], seed_score: float | None
 ) -> list[ImprovementSearchVariant]:
@@ -333,6 +342,7 @@ class _Score:
     agent_id: UUID
     iteration_id: UUID
     variant_id: UUID
+    source_room_ids: tuple[UUID | None, ...]
     candidate: Candidate
     session_ref: UUID | None
     questions: list[_Question]
@@ -354,6 +364,7 @@ class _Propose:
     parent_ids: list[UUID]
     seed: str
     prompt: str
+    source_room_ids: tuple[UUID | None, ...]
     improver_agent_id: UUID | None
     helper: DatasetHelper
     session_ref: UUID | None = None
@@ -496,6 +507,7 @@ class ImprovementSearchService:
                 "current instructions. Not yet checked on the held-out questions."
             ),
             evidence_conversation_ids=[],
+            source_room_ids=variant.source_room_ids,
             improvement_run_id=run.id,
         )
         await authoring_repo.add_hunks(
@@ -521,7 +533,12 @@ class ImprovementSearchService:
         return batch.id
 
     async def read(
-        self, run: ImprovementRun, iteration: ImprovementIteration, *, variants_text: bool
+        self,
+        ctx: AuthContext,
+        run: ImprovementRun,
+        iteration: ImprovementIteration,
+        *,
+        variants_text: bool,
     ) -> VariantSearchRead:
         """The search's progress; its best variants only with `variants_text`.
 
@@ -535,13 +552,11 @@ class ImprovementSearchService:
             self.db, organization_id=run.organization_id, iteration_id=iteration.id
         )
         spent = await improvement_repo.spent(self.db, run.id, organization_id=run.organization_id)
+        offered = winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
         return VariantSearchRead(
             **progress_read(progress, variants, spent=spent).model_dump(),
-            top=[
-                SearchVariantRead.model_validate(v)
-                for v in winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
-            ]
-            if variants_text
+            top=[SearchVariantRead.model_validate(v) for v in offered]
+            if variants_text and await may_read_variants(self.db, ctx, offered)
             else [],
         )
 
@@ -816,6 +831,7 @@ class SearchSubject[
         *,
         generation: int,
         variants: Sequence[tuple[UUID | None, str, str, str]],
+        source_room_ids: tuple[UUID | None, ...],
     ) -> None:
         iteration_id, skill_iteration_id = self.owner(attempt)
         await improvement_repo.add_variants(
@@ -825,6 +841,7 @@ class SearchSubject[
             skill_iteration_id=skill_iteration_id,
             generation=generation,
             variants=variants,
+            source_room_ids=source_room_ids,
         )
 
 
@@ -1065,6 +1082,7 @@ class SearchLoop[
             agent_id=answerer.agent_id,
             iteration_id=attempt.id,
             variant_id=variant.id,
+            source_room_ids=tuple(variant.source_room_ids or ()),
             candidate=candidate,
             session_ref=self.subject.session_ref(run),
             questions=questions,
@@ -1110,7 +1128,7 @@ class SearchLoop[
             if v.status == SearchVariantStatus.SCORED.value and v.train_score is not None
         ][:PARENTS]
         count = min(options["per_generation"], options["max_variants"] - tried)
-        prompt = await improver_prompt(
+        prompt, source_room_ids = await improver_prompt(
             db,
             self.subject.frame,
             organization_id=run.organization_id,
@@ -1144,6 +1162,7 @@ class SearchLoop[
             parent_ids=[p.id for p in parents],
             seed=answerer.seed,
             prompt=prompt,
+            source_room_ids=source_room_ids,
             improver_agent_id=run.improver_agent_id,
             helper=helper,
             session_ref=self.subject.session_ref(run),
@@ -1178,17 +1197,7 @@ class SearchLoop[
                     HistoryMessage(role=turn["role"], content=turn["content"])
                     for turn in case.history or []
                 ],
-                view=CaseView(
-                    input=case.input,
-                    history=case.history,
-                    reference_answer=case.reference_answer,
-                    counter_example=case.counter_example,
-                    expected_tool_calls=case.expected_tool_calls,
-                    order_mode=case.order_mode,
-                    checks=case.checks,
-                    note=case.note,
-                    tags=case.tags,
-                ),
+                view=case_view(case),
             )
             for case in cases
         ]
@@ -1238,6 +1247,7 @@ class SearchLoop[
 
     async def _answered(self, unit: _Score, question: _Question) -> _Answered:
         """Answer one training question with the variant and grade it, in its own session."""
+        sources = tuple(dict.fromkeys((*unit.source_room_ids, *question.view.source_room_ids)))
         async with self.sessions() as db:
             calls: list[RecordedToolCall] = []
             try:
@@ -1247,7 +1257,10 @@ class SearchLoop[
                     question.input,
                     surface=RunSurface.EVAL,
                     message_history=build_message_history(question.history),
-                    isolation=RunIsolation(improvement_run_id=unit.session_ref),
+                    isolation=RunIsolation(
+                        improvement_run_id=unit.session_ref,
+                        source_room_ids=sources,
+                    ),
                     candidate=unit.candidate,
                     tool_calls=calls,
                     run_limit_usd=unit.answer_cap,
@@ -1286,7 +1299,7 @@ class SearchLoop[
             try:
                 evaluation = await ScoringService(db).evaluate(
                     unit.ctx,
-                    question.view,
+                    replace(question.view, source_room_ids=sources),
                     answer,
                     unit.scoring,
                     judge_version_id=unit.judge_version_id,
@@ -1425,6 +1438,7 @@ class SearchLoop[
                         IMPROVER.instructions, unit.helper.instructions
                     ),
                     prompt=unit.prompt,
+                    source_room_ids=unit.source_room_ids,
                     output_type=InstructionVariants,
                     improvement_run_id=unit.session_ref,
                 )
@@ -1485,6 +1499,7 @@ class SearchLoop[
                 db,
                 attempt,
                 generation=unit.generation,
+                source_room_ids=unit.source_room_ids,
                 variants=[
                     (parent, v.instructions, variant_hash(v.instructions), v.rationale)
                     for v in kept
@@ -1660,8 +1675,8 @@ async def improver_prompt(
     parents: Sequence[ImprovementSearchVariant],
     count: int,
     note: str | None = None,
-) -> str:
-    """The improver's task: the best versions so far and the training questions they fail.
+) -> tuple[str, tuple[UUID | None, ...]]:
+    """The improver's task and the rooms behind it: the best versions so far and the training questions they fail.
 
     Only the attempt's drawn training questions are named; the questions the
     attempt is measured on are never read here. `note` is what the person who asked
@@ -1678,12 +1693,17 @@ async def improver_prompt(
         )
     }
     blocks = []
+    source_rooms: list[UUID | None] = []
     for number, parent in enumerate(parents, start=1):
+        # Every parent is in the prompt, even when no new failure is shown for it.
+        source_rooms.extend(parent.source_room_ids or ())
         shown = [
             (cases[UUID(failure["case_id"])], failure["failed"])
             for failure in parent.failures
             if UUID(failure["case_id"]) in cases
         ][:FAILURES_SHOWN]
+        for case, _ in shown:
+            source_rooms.extend(case.source_room_ids)
         failures = [
             "<case>\n"
             + fenced_section("question", case.input)
@@ -1725,7 +1745,7 @@ async def improver_prompt(
             else ""
         )
         + f"\n\n{_fenced_text_is_data(frame.noun)}"
-    )
+    ), tuple(dict.fromkeys(source_rooms))
 
 
 async def _prompt(
@@ -1738,7 +1758,7 @@ async def _prompt(
     note: str | None = None,
 ) -> str:
     """The improver's task in a search over an agent's instructions."""
-    return await improver_prompt(
+    prompt, _ = await improver_prompt(
         db,
         AgentInstructionsSubject.frame,
         organization_id=run.organization_id,
@@ -1748,6 +1768,7 @@ async def _prompt(
         count=count,
         note=note,
     )
+    return prompt
 
 
 async def _longer_instructions_usd(

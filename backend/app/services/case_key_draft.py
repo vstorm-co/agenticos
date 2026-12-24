@@ -206,6 +206,7 @@ class CaseKeyDraftService:
                 model_profile_id=_model_of(dataset),
                 prompt=f"Document:\n\n{document}",
                 output_type=ExtractedKeys,
+                source_room_ids=case.source_room_ids,
             )
         except AppException as exc:
             await self._fail(

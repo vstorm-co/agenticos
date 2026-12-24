@@ -722,7 +722,7 @@ class AttachmentRouter:
         """What an agent with nowhere to put files gets.
 
         The image ceiling applies here too. It used not to: this path inlined an
-        image of any size while `_inline_images` beside it honoured
+        image of any size while `inline_images` beside it honoured
         `SANDBOX_INLINE_IMAGE_MAX_BYTES`, so the same 40 MB screenshot was refused
         by an agent *with* a workspace and loaded whole by one without - the wrong
         way round, since the one with a workspace has a path to offer instead and
@@ -739,7 +739,7 @@ class AttachmentRouter:
         if chat_file.file_type == ARCHIVE:
             return AttachmentPlan(reference=_archive_without_workspace(chat_file), inline=[])
         if chat_file.file_type == "image":
-            result = await self._inline_images(chat_file, None, inline_budget)
+            result = await inline_images(chat_file, None, inline_budget)
             if result.images:
                 return AttachmentPlan(reference=result.note, inline=result.images)
             # No image: a TIFF whose pages could not be shown carries its own note;
@@ -780,7 +780,7 @@ class AttachmentRouter:
         reference = _referenced(chat_file, path, sibling=sibling)
         if chat_file.file_type != "image":
             return AttachmentPlan(reference=reference, inline=[])
-        result = await self._inline_images(chat_file, data, inline_budget)
+        result = await inline_images(chat_file, data, inline_budget)
         if result.note is not None:
             reference += result.note
         return AttachmentPlan(reference=reference, inline=result.images)
@@ -885,53 +885,54 @@ class AttachmentRouter:
                 "attachment_text_not_written", extra={"path": sibling, "reason": str(refused)}
             )
 
-    async def _inline_images(
-        self, chat_file: ChatFile, data: bytes | None, inline_budget: int | None = None
-    ) -> InlineResult:
-        """The image(s) the model should see, and any note about what was left out.
 
-        A TIFF is converted to one PNG per page (bomb-guarded, metadata-stripped,
-        each within the per-page cap) since the vision APIs do not accept TIFF; a
-        web-safe image is sent as-is when it is inside the inline ceiling. Past the
-        ceiling a web-safe image gets no inline bytes - the model is given the path
-        and can `read_file` it deliberately, usually after resizing, the thing it
-        needed the file on disk for. TIFF is not gated on the whole-file size,
-        because each converted page is bounded on its own.
-        """
-        is_tiff = chat_file.mime_type == _TIFF_MIME
-        # What this turn has left, across every attachment on it. `None` is the
-        # standalone call - a caller routing one file on its own gets the
-        # single-file ceiling, which is what every per-file bound here already is.
-        remaining = settings.CHAT_TURN_INLINE_MAX_BYTES if inline_budget is None else inline_budget
-        if remaining <= 0:
-            return InlineResult(images=[], note=_inline_budget_spent(chat_file))
-        if not is_tiff and chat_file.size > settings.SANDBOX_INLINE_IMAGE_MAX_BYTES:
-            return InlineResult(images=[])
-        if not is_tiff and chat_file.size > remaining:
-            return InlineResult(images=[], note=_inline_budget_spent(chat_file))
-        if data is None:
-            data = await get_file_storage().load(chat_file.storage_path)
-        if is_tiff:
-            # On the file pool, not the request loop: the conversion is Pillow
-            # decode / resize / PNG-encode over up to `CHAT_TIFF_MAX_INLINE_PAGES`
-            # pages - the same blocking CPU work `parse_content` already keeps off
-            # the loop (#1108), which a direct call here reintroduced, stalling
-            # every other request on the worker for its length.
-            conversion = await run_blocking(
-                functools.partial(
-                    tiff_pages_to_png,
-                    data,
-                    max_pages=settings.CHAT_TIFF_MAX_INLINE_PAGES,
-                    max_bytes=settings.SANDBOX_INLINE_IMAGE_MAX_BYTES,
-                    max_pixels=settings.CHAT_IMAGE_MAX_PIXELS,
-                    max_total_bytes=remaining,
-                )
+async def inline_images(
+    chat_file: ChatFile, data: bytes | None, inline_budget: int | None = None
+) -> InlineResult:
+    """The image(s) the model should see, and any note about what was left out.
+
+    A TIFF is converted to one PNG per page (bomb-guarded, metadata-stripped,
+    each within the per-page cap) since the vision APIs do not accept TIFF; a
+    web-safe image is sent as-is when it is inside the inline ceiling. Past the
+    ceiling a web-safe image gets no inline bytes - the model is given the path
+    and can `read_file` it deliberately, usually after resizing, the thing it
+    needed the file on disk for. TIFF is not gated on the whole-file size,
+    because each converted page is bounded on its own.
+    """
+    is_tiff = chat_file.mime_type == _TIFF_MIME
+    # What this turn has left, across every attachment on it. `None` is the
+    # standalone call - a caller routing one file on its own gets the
+    # single-file ceiling, which is what every per-file bound here already is.
+    remaining = settings.CHAT_TURN_INLINE_MAX_BYTES if inline_budget is None else inline_budget
+    if remaining <= 0:
+        return InlineResult(images=[], note=_inline_budget_spent(chat_file))
+    if not is_tiff and chat_file.size > settings.SANDBOX_INLINE_IMAGE_MAX_BYTES:
+        return InlineResult(images=[])
+    if not is_tiff and chat_file.size > remaining:
+        return InlineResult(images=[], note=_inline_budget_spent(chat_file))
+    if data is None:
+        data = await get_file_storage().load(chat_file.storage_path)
+    if is_tiff:
+        # On the file pool, not the request loop: the conversion is Pillow
+        # decode / resize / PNG-encode over up to `CHAT_TIFF_MAX_INLINE_PAGES`
+        # pages - the same blocking CPU work `parse_content` already keeps off
+        # the loop (#1108), which a direct call here reintroduced, stalling
+        # every other request on the worker for its length.
+        conversion = await run_blocking(
+            functools.partial(
+                tiff_pages_to_png,
+                data,
+                max_pages=settings.CHAT_TIFF_MAX_INLINE_PAGES,
+                max_bytes=settings.SANDBOX_INLINE_IMAGE_MAX_BYTES,
+                max_pixels=settings.CHAT_IMAGE_MAX_PIXELS,
+                max_total_bytes=remaining,
             )
-            images = [BinaryContent(data=png, media_type="image/png") for png in conversion.images]
-            if not images:
-                return InlineResult(images=[], note=_tiff_unshowable(chat_file))
-            return InlineResult(images=images, note=_tiff_note(chat_file, conversion))
-        return InlineResult(images=[BinaryContent(data=data, media_type=chat_file.mime_type)])
+        )
+        images = [BinaryContent(data=png, media_type="image/png") for png in conversion.images]
+        if not images:
+            return InlineResult(images=[], note=_tiff_unshowable(chat_file))
+        return InlineResult(images=images, note=_tiff_note(chat_file, conversion))
+    return InlineResult(images=[BinaryContent(data=data, media_type=chat_file.mime_type)])
 
 
 async def _put(workspace: Workspace, chat_file: ChatFile, path: str, data: bytes) -> None:
@@ -1045,6 +1046,14 @@ async def find_earlier_attachments(
             file.id for file in found if _skips_sibling(file.file_type, can_parse=True)
         ),
     )
+
+
+def refused_by(screen: Callable[[str], GuardrailResult], file: ChatFile) -> bool:
+    """Whether an agent's input edge refuses this file: its name or any of its text."""
+    try:
+        return screen(f"{file.filename}\n{file.parsed_content or ''}").action == "block"
+    except GuardrailBlocked:
+        return True
 
 
 def _refused_on_restore(

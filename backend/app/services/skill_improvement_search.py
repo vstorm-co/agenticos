@@ -77,6 +77,7 @@ from app.services.improvement_search import (
     SearchLoop,
     SearchSubject,
     draw_questions,
+    may_read_variants,
     progress_read,
     starting_progress,
     variant_hash,
@@ -451,6 +452,7 @@ class SkillSearchService:
                 f"{seed or 0:.0%} for the current text. Not yet checked on the line's agents."
             ),
             evidence_conversation_ids=[],
+            source_room_ids=variant.source_room_ids,
         )
         await authoring_repo.add_hunks(
             self.db,
@@ -481,9 +483,12 @@ class SkillSearchService:
         iteration: SkillImprovementIteration,
         *,
         variants_text: bool,
-    ) -> SkillVariantSearchRead:
-        """The search's progress; the agent it answers with only to a caller who may see the
-        agent, and its best variants only with `variants_text`."""
+    ) -> tuple[SkillVariantSearchRead, bool]:
+        """Return progress and whether the caller can read the offered variants.
+
+        Check membership for the whole set before returning any text. The
+        answering agent still has its own visibility check.
+        """
         progress = iteration.search
         assert progress is not None, "only a search attempt has a search to read"
         variants = await _variants(self.db, run, iteration)
@@ -501,18 +506,15 @@ class SkillSearchService:
             self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT
         )
         target = progress.get("target")
+        offered = winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
+        readable = variants_text and await may_read_variants(self.db, ctx, offered)
         return SkillVariantSearchRead(
             **shown.model_dump(),
             agent_id=agent.id if visible and agent is not None else None,
             agent_name=agent.name if visible and agent is not None else None,
             agent_version=None if target is None or not visible else target["agent_version"],
-            top=[
-                SkillSearchVariantRead.model_validate(v)
-                for v in winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
-            ]
-            if variants_text
-            else [],
-        )
+            top=[SkillSearchVariantRead.model_validate(v) for v in offered] if readable else [],
+        ), readable
 
 
 async def _variants(

@@ -298,6 +298,8 @@ class McpServerSpec:
     # Every call that does not declare it only reads asks afresh, whatever the
     # binding says: a run whose input quotes what other people wrote.
     writes_ask: bool = False
+    # A room may publish even a read to people without access to the result.
+    ask_every_call: bool = False
 
 
 MCP_ORIGIN = "agenticos_mcp_origin"
@@ -698,6 +700,7 @@ def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> Appr
             fitted_tool_name(f"{prefix}_{name}") for name in spec.default_approval_free
         ),
         writes_ask=spec.writes_ask,
+        ask_every_call=spec.ask_every_call,
     )
 
 
@@ -860,9 +863,10 @@ class ApprovalMarked(WrapperToolset[Any]):
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
     writes_ask: bool = False
+    ask_every_call: bool = False
 
     def _always_asks(self, name: str, tool: ToolDefinition) -> bool:
-        if name in self.always_asks:
+        if self.ask_every_call or name in self.always_asks:
             return True
         annotations = (tool.metadata or {}).get("annotations") or {}
         return self.writes_ask and annotations.get("readOnlyHint") is not True
@@ -1114,6 +1118,7 @@ def platform_spec(
     with_the_person: bool = False,
     read_alone: bool = True,
     quotes_others: bool = False,
+    in_room: bool = False,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
@@ -1135,8 +1140,10 @@ def platform_spec(
     agent asked in a record's comment thread. Text planted there must not make
     the run write or publish as the person who asked, so every call that does
     not declare it only reads waits for that person, past any binding, waiver or
-    standing consent, and no personal reader is offered.
+    standing consent, and no personal reader is offered. In a room even a
+    read requires a fresh decision from the person whose access it uses.
     """
+    quotes_others = quotes_others or in_room
     with_the_person = with_the_person and not quotes_others
     read_alone = read_alone and not quotes_others
     waived = (
@@ -1170,6 +1177,7 @@ def platform_spec(
         withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
         default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS - asks,
         writes_ask=quotes_others,
+        ask_every_call=in_room,
         conditional_execution={
             name: name
             for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS

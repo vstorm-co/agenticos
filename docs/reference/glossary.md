@@ -44,6 +44,8 @@ rename.
 |---|---|---|
 | Chat | The web conversation with an agent | `conversation` |
 | Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix or WhatsApp, where people reach an agent | `channel_bot` |
+| Room | A conversation people share by membership, open or private; an agent answers in it when somebody names it with `@`. Not a channel: a channel is another product where people reach an agent | `conversation` with `kind: room`, `/rooms` |
+| Thread | The replies to one message in a room, read in a column beside it | `reply_to_message_id` |
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |
