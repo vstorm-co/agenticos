@@ -608,6 +608,37 @@ it("goes on following after a press on plain text that selected nothing", async 
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(followed);
 });
+it.each(["pointercancel", "touchmove"])(
+  "does not follow again on an unrelated release after a touch pan (%s)",
+  (method) => {
+    const view = render(<Harness />);
+    const scrolling = view.getByTestId("scroll");
+    const text = view.container.querySelector('[data-message-id="old"]')!;
+    fireEvent.touchStart(text, { touches: [{ clientY: 100 }] });
+    fireEvent.pointerDown(text);
+    if (method === "pointercancel") fireEvent.pointerCancel(window);
+    fireEvent.touchMove(text, { touches: [{ clientY: 150 }] });
+    scrolling.scrollTop = 200;
+    fireEvent.scroll(scrolling);
+    fireEvent.pointerUp(window);
+    bodyHeight += 100;
+    act(() => resized?.());
+    expect(scrolling.scrollTop).toBe(200);
+  },
+);
+it("releases the lock when the margin beside the transcript is wheeled", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  scrolling.style.overflowY = "auto";
+  fireEvent.click(view.getByText("History control"));
+  fireEvent.wheel(scrolling, { deltaY: -100 });
+  scrolling.scrollTop = 300;
+  fireEvent.scroll(scrolling);
+  dockSize = 185;
+  act(() => resized?.());
+  expect(scrolling.style.paddingBottom).toBe("185px");
+  expect(scrolling.scrollTop).toBe(300);
+});
 it("stays with a press that selected text", () => {
   vi.spyOn(window, "getSelection").mockReturnValue({ isCollapsed: false } as Selection);
   const view = render(<Harness />);

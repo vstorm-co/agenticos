@@ -1073,9 +1073,15 @@ export function ChatContainer({
   }, [prompt, isConnected, holdSending, sendMessage]);
 
   const reload = useReloadConversation(selectedAgent, markReloaded);
-  // A room's agents are asked by name, each with its own tools; a chat has one.
+  // A room's agents are asked by name, each with its own tools; a chat has one. A test
+  // runs the draft or an environment's version, so publishing is not what it waits for.
   const reloadConversation =
-    currentConversationId === null || readOnly || inRoom || selectedWorkflow || !selectedAgent
+    currentConversationId === null ||
+    readOnly ||
+    inRoom ||
+    testing ||
+    selectedWorkflow ||
+    !selectedAgent
       ? undefined
       : () => void reload();
 

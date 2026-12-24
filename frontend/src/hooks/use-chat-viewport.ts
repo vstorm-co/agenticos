@@ -65,10 +65,10 @@ const INTERACTIVE =
 
 /** Whether a wheel turn moves something other than the transcript: a code block
  * or tool output that still has room that way, or a table going sideways. */
-function wheelsElsewhere(event: WheelEvent, transcript: HTMLElement): boolean {
+function wheelsElsewhere(event: WheelEvent, scroller: HTMLElement): boolean {
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return true;
   let element = event.target instanceof Element ? event.target : null;
-  for (; element && element !== transcript; element = element.parentElement) {
+  for (; element && element !== scroller; element = element.parentElement) {
     const room =
       event.deltaY < 0
         ? element.scrollTop
@@ -345,6 +345,8 @@ export function useChatViewport(options: ViewportOptions) {
       releaseFrame = null;
     };
     const finishPointer = () => {
+      // A cancelled press is a touch pan: the next, unrelated release must not follow again.
+      pressedFrom = null;
       cancelRelease();
       pointerActive = false;
       nativeControlScroll = false;
@@ -399,7 +401,7 @@ export function useChatViewport(options: ViewportOptions) {
       setBehind((previous) => (previous === away ? previous : away));
     };
     const onWheel = (event: WheelEvent) => {
-      if (wheelsElsewhere(event, transcript)) return;
+      if (wheelsElsewhere(event, scrolling)) return;
       pressedFrom = null;
       cancelRelease();
       nativeControlScroll = false;
@@ -413,6 +415,7 @@ export function useChatViewport(options: ViewportOptions) {
       touchY = event.touches[0]?.clientY ?? null;
     };
     const onTouchMove = (event: TouchEvent) => {
+      pressedFrom = null;
       cancelRelease();
       nativeControlScroll = false;
       pointerActive = false;
