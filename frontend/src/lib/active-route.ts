@@ -14,6 +14,12 @@ export function stripLocale(pathname: string): string {
   return pathname || "/";
 }
 
+/** The chat and a room both show the conversation their `?id=` names, over a composer. */
+export function isConversationPath(pathname: string): boolean {
+  const path = stripLocale(pathname).replace(/\/$/, "");
+  return path === "/chat" || path === "/room";
+}
+
 /**
  * Whether `href` matches the current path.
  * - `exact`: only an exact match (after stripping locale).

@@ -14,6 +14,7 @@ OTLP exporter can send on its own. So Logfire is configured here by
 The app is instrumented exactly as `create_app` instruments the real one.
 """
 
+import base64
 import contextlib
 import json
 import secrets
@@ -21,6 +22,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import httpx2
@@ -32,9 +34,10 @@ from httpx import ASGITransport, AsyncClient
 from logfire.testing import TestExporter
 from opentelemetry import baggage, propagate
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from pydantic_ai import Agent
+from pydantic_ai import Agent, BinaryContent
 from pydantic_ai.models.test import TestModel
 
+from app.agents.observability import suppress_content
 from app.core.logfire_setup import instrument_app, setup_logfire, tracing_person
 from app.core.security import create_artifact_view_token
 from app.schemas.mfa import MfaVerify
@@ -168,6 +171,41 @@ async def test_httpx_capture_all_redacts_mcp_member_assertions(
     assert "captured-header" in exported
     assert assertion not in exported
     assert assertion not in configured.console()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("setup_fails", [False, True])
+async def test_protected_agent_traces_exclude_messages_files_and_tool_data(
+    configured: Captured, setup_fails: bool
+) -> None:
+    model = TestModel(custom_output_text="sample-reply")
+    agent = Agent(model, name="Support")
+    logfire.instrument_pydantic_ai(agent, include_content=True)
+    file_data = b"sample-file-content"
+
+    @agent.tool_plain
+    def lookup(order: str) -> str:
+        assert order == "sample-argument"
+        return "sample-result"
+
+    with (
+        patch.object(logfire, "instrument_pydantic_ai", side_effect=RuntimeError("unavailable"))
+        if setup_fails
+        else contextlib.nullcontext()
+    ):
+        suppress_content(agent)
+    with patch.object(model, "gen_tool_args", return_value={"order": "sample-argument"}):
+        result = await agent.run(
+            ["sample-prompt", BinaryContent(data=file_data, media_type="image/png")]
+        )
+
+    assert result.output == "sample-reply"
+    exported = configured.exported()
+    assert "execute_tool lookup" in exported
+    assert "gen_ai.usage.input_tokens" in exported
+    for marker in ("sample-prompt", "sample-argument", "sample-result", "sample-reply"):
+        assert marker not in exported
+    assert base64.b64encode(file_data).decode() not in exported
 
 
 def _instrumented_app() -> FastAPI:

@@ -17,7 +17,7 @@ import logging
 import socket
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import parse_qs, urlsplit
@@ -109,12 +109,16 @@ def _subject() -> str:
 
 @dataclass(frozen=True)
 class PushMessage:
-    """What a browser shows: the service worker draws it and opens `url` on a click."""
+    """What a browser shows: the service worker draws it and opens `url` on a click.
+
+    `silent` shows it without a sound or a vibration, for a person in Focus (#3902).
+    """
 
     title: str
     body: str
     url: str
     tag: str
+    silent: bool = False
 
 
 def filtered_message(
@@ -138,12 +142,7 @@ def filtered_message(
         if conversation in muted or focused:
             return None
     if prefs.hide_previews:
-        return PushMessage(
-            title=message.title,
-            body="You have a new notification. Open AgenticOS to read it.",
-            url=message.url,
-            tag=message.tag,
-        )
+        return replace(message, body="You have a new notification. Open AgenticOS to read it.")
     return message
 
 
@@ -263,6 +262,7 @@ class WebPushService:
                         "body": visible.body,
                         "url": visible.url,
                         "tag": visible.tag,
+                        "silent": visible.silent,
                         "session_id": str(subscription.session_id)
                         if subscription.session_id
                         else None,

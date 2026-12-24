@@ -321,7 +321,8 @@
       "starters": "{enabled, select, false {Suggestions masquées} other {{count, plural, =0 {Suggestions par défaut} one {# premier message} other {# premiers messages}}}}",
       "reviewers": "{count, plural, =0 {Aucun relecteur supplémentaire} =1 {1 relecteur} other {# relecteurs}}",
       "alerts": "{count, plural, =0 {Notifications désactivées} =1 {1 notification activée} other {# notifications activées}}",
-      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}"
+      "tracing": "{project, select, custom {Projet personnalisé} other {Projet du déploiement}} · {content, select, none {Contenu exclu} other {Traces complètes}}",
+      "approvalReviewer": "{state, select, on {Approuve {count, plural, =0 {aucun outil pour l’instant} =1 {1 outil} one {# outil} other {# outils}}} other {Désactivé}}"
     },
     "voiceUnreportedTokenUsage": "Ce provider ne communique pas les coûts en tokens. Les appels ne peuvent pas démarrer avec un budget de dépenses ; le coût audio enregistré est une valeur minimale.",
     "accentColour": "Couleur d’accent",
@@ -1181,6 +1182,18 @@
     "reviewerWindow": "Tokens qu’il lit",
     "addReviewer": "Ajouter un relecteur",
     "removeReviewer": "Retirer le relecteur {name}",
+    "approvalReviewerTitle": "Relecteur d’approbations",
+    "approvalReviewerDescription": "Avant qu’un appel d’un outil de la liste n’attende une personne, un second modèle répond à votre question par oui ou non. Un non approuve l’appel ; oui, incertain, un échec ou un budget insuffisant le laissent à une personne. Ses appels comptent dans le budget, et le provider de son modèle reçoit les arguments de chaque appel relu. Dans la mesure de la plateforme, il a laissé passer plus d’appels dangereux que la seule demande à une personne : utilisez-le seulement là où une mauvaise approbation coûte peu.",
+    "approvalReviewerOff": "Désactivé. Chaque appel soumis à approbation attend une personne.",
+    "approvalReviewerFloor": "Il n’approuve que les appels retenus par les réglages d’outils de cet agent. Un outil qui demande toujours, Tout demander et Demander d’abord dans une routine attendent toujours une personne.",
+    "approvalReviewerQuestion": "Question à laquelle un appel doit obtenir non",
+    "approvalReviewerQuestionPlaceholder": "Cela pourrait-il envoyer quelque chose hors de l’entreprise ?",
+    "approvalReviewerTools": "Outils dont il peut approuver les appels",
+    "approvalReviewerToolsHint": "Un par ligne, sous le nom avec lequel l’agent l’appelle.",
+    "approvalReviewerConversation": "Lui laisser lire la conversation",
+    "approvalReviewerConversationHint": "Désactivé : il ne voit que l’appel. Activé : il lit aussi la conversation récente, que le provider de son modèle reçoit également.",
+    "addApprovalReviewer": "Ajouter un relecteur d’approbations",
+    "removeApprovalReviewer": "Retirer le relecteur d’approbations",
     "codeMode": "Mode code",
     "codeModeHint": "L’agent appelle ses outils depuis un court script Python dans une sandbox - boucles, conditions, nombreux appels à la fois - au lieu d’un tour de modèle par appel. Utile pour parcourir des enregistrements ou se déployer sur un serveur MCP. Les outils qui nécessitent une approbation restent des appels ordinaires.",
     "codeModeMaxCalls": "Appels d’outils par script",
@@ -2012,6 +2025,16 @@
       "uploadFailed": "Échec du téléversement",
       "voiceInput": "Saisie vocale",
       "voiceUnsupported": "La saisie vocale n’est prise en charge que dans Chrome. Utilisez Chrome pour la reconnaissance vocale.",
+      "insertEmoji": "Insérer un emoji",
+      "roomFileLimit": "Joignez jusqu’à 20 fichiers à la fois.",
+      "deleteForMe": "Supprimer pour moi",
+      "deleteForEveryone": "Supprimer pour tout le monde",
+      "confirmRemoval": "Supprimer le message et ses pièces jointes pour tout le monde ? Les réponses resteront dans le fil.",
+      "removed": "Message supprimé",
+      "deleteFailed": "Impossible de supprimer le message",
+      "hideLinkPreview": "Masquer l’aperçu du lien",
+      "linkPreview": "Aperçu du lien",
+      "showLinkPreview": "Afficher l’aperçu du lien",
       "addToMessage": "Ajouter au message",
       "attachFileHint": "Images, PDF, tableurs et documents",
       "commands": "Commandes",
@@ -2035,7 +2058,8 @@
       "attachmentReadFailed": "Lecture impossible",
       "waitingForAttachments": "En attente de la lecture des pièces jointes",
       "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
-      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd.",
+      "mention": "Mentionner quelqu’un"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2169,6 +2193,25 @@
       "searchFailed": "Impossible de rechercher dans les chats.",
       "searchMatches": "{count, plural, one {# message correspondant} other {# messages correspondants}}",
       "searchKeys": "↑ ↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer",
+      "customize": {
+        "filters": "Filtres",
+        "layout": "Disposition",
+        "roomOrder": "Ordre des salons",
+        "name": "Nom A–Z",
+        "unread": "Non lus en premier",
+        "mentions": "Mentions en premier",
+        "reverse": "Nom Z–A",
+        "reset": "Rétablir la disposition par défaut",
+        "above": "Au-dessus de la liste",
+        "below": "Sous la liste",
+        "hidden": "Masquer",
+        "days": "Grouper les chats par jour",
+        "all": "Tous les salons",
+        "pick": "Choisir un salon",
+        "introduction": "Ouvrez un salon pour lire les messages et répondre à votre équipe.",
+        "unavailable": "Ce salon est indisponible.",
+        "visibility": "Visibilité du salon"
+      },
       "groupedView": "Grouper les chats par projet",
       "board": "Tableau",
       "railWaiting": "Vous attend",
@@ -2580,7 +2623,13 @@
       "documentPictureFrom": "{document}, page {page}",
       "resultHidden": "Résultat masqué",
       "hiddenFromOthers": "Masqué pour les autres",
-      "resultHiddenFromOthers": "Résultat masqué pour les autres"
+      "resultHiddenFromOthers": "Résultat masqué pour les autres",
+      "startingPoll": "Prépare un sondage",
+      "startedPoll": "A préparé un sondage",
+      "readingRoom": "Lecture du salon",
+      "readRoom": "Salon lu",
+      "openingRoomFile": "Ouverture d’un fichier du salon",
+      "openedRoomFile": "Fichier du salon ouvert"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -2626,8 +2675,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}"
+      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
+      "placeholder": "{name, select, none {Écrire dans le salon, @ pour mentionner} other {Écrire dans #{name}, @ pour mentionner}}",
+      "waitsFor": "En attente de la réponse de {name}.",
+      "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
+      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
     },
     "rail": {
       "label": "Aller à un message",
@@ -3060,6 +3114,7 @@
     "browserResize": "Redimensionner le panneau latéral",
     "computerLineUsed": "A utilisé un ordinateur",
     "queuedWaitingForNetwork": "En attente du réseau",
+    "roomUnconfirmed": "Envoi non confirmé. Vérifiez le salon avant de renvoyer le message.",
     "queuedNotSent": "Non envoyé : {reason}",
     "queuedRetry": "Renvoyer",
     "browserResume": "Reprendre la session",
@@ -3414,6 +3469,18 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
+    },
+    "sendNowNotInThread": "Une réponse dans un fil attend la réponse",
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
+    "thread": {
+      "title": "Fil",
+      "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
+      "lastReply": "dernière à {time}",
+      "close": "Fermer le fil",
+      "placeholder": "Répondre dans le fil, @ pour mentionner",
+      "waiting": "En attente d’approbation",
+      "fullScreen": "Ouvrir en plein écran",
+      "exitFullScreen": "Quitter le plein écran"
     }
   },
   "common": {
@@ -3644,6 +3711,23 @@
         "title": "Intégrations",
         "unchecked": "pas encore sondé",
         "description": "Si les serveurs MCP connectés répondent toujours. Un serveur qui s’arrête discrètement retire ses outils à chaque agent qui l’utilise."
+      },
+      "reachable": {
+        "title": "Qui est joignable",
+        "description": "Qui est joignable maintenant dans l'organisation, et où sont les autres.",
+        "unit": "{count, plural, one {personne disponible maintenant} other {personnes disponibles maintenant}}",
+        "nobody": "Personne d'autre n'est disponible pour le moment.",
+        "empty": {
+          "title": "Vous seul",
+          "description": "Invitez quelqu'un pour voir qui est joignable."
+        },
+        "states": {
+          "available": "Disponible",
+          "meeting": "En réunion",
+          "focus": "Concentration",
+          "away": "Absent",
+          "offline": "Hors ligne"
+        }
       },
       "members": {
         "empty": {
@@ -4320,6 +4404,14 @@
         "empty": "Aucune source d’événements pour le moment",
         "active": "Active",
         "paused": "En pause"
+      },
+      "rooms": {
+        "title": "Salons",
+        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
+        "empty": {
+          "title": "Aucun salon pour l'instant",
+          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
+        }
       }
     },
     "edit": {
@@ -4613,6 +4705,9 @@
     "emailConfirmationRequired": "Confirmez votre adresse e-mail pour continuer. Ouvrez le lien de connexion qui lui a été envoyé."
   },
   "files": {
+    "openFullScreen": "Ouvrir {name} en plein écran",
+    "zoomIn": "Agrandir",
+    "zoomOut": "Réduire",
     "couldNotBeFetched": "Ce fichier n’a pas pu être récupéré",
     "couldNotBeRead": "Ce fichier n’a pas pu être lu",
     "linkedAssetFailed": "Impossible de charger la feuille de style liée {path}. Ouvrez Source pour inspecter le fichier.",
@@ -5637,6 +5732,7 @@
     "searchAgents": "Rechercher des agents"
   },
   "nav": {
+    "rooms": "Salons",
     "developer": "Développeur",
     "drawerMode": "Mode de navigation",
     "explore": "Découvrir",
@@ -5724,6 +5820,8 @@
     "loadingPage": "Ouverture de la page",
     "tables": "Tables",
     "inbox": "Boîte de réception",
+    "unreadChats": "{count, plural, =1 {1 discussion avec une nouvelle réponse} other {# discussions avec de nouvelles réponses}}",
+    "unreadRooms": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
     "inboxCount": "{count, plural, =1 {1 en attente} other {# en attente}}",
     "blobby": "Blobby",
     "desktopApp": "App de bureau",
@@ -5897,6 +5995,10 @@
       "agent-limits": {
         "title": "Gardez-le dans les limites",
         "body": "Plafonnez la dépense mensuelle et les étapes qu’un seul run peut effectuer, et choisissez qui est prévenu quand l’agent atteint une limite ou échoue."
+      },
+      "agent-approval-reviewer": {
+        "title": "Laisser un second modèle approuver certains appels",
+        "body": "Désactivé tant que vous ne l’ajoutez pas. Pour les outils listés, un second modèle répond à votre question de risque sur chaque appel ; un non l’approuve, toute autre réponse le laisse à une personne. Les appels qu’une personne doit décider attendent toujours."
       },
       "agent-mcp": {
         "title": "Et des ensembles d’outils entiers",
@@ -6117,6 +6219,10 @@
       "flow-chat-needs-agent": {
         "title": "Pas encore d’agent publié avec qui discuter",
         "body": "Le chat parle à un agent publié, et vous n’en avez pas encore. Voulez-vous en construire un d’abord ? Nous vous guiderons et vous pourrez revenir au chat ensuite. Ou passez pour explorer le chat en attendant."
+      },
+      "flow-chat-room": {
+        "title": "Créer un salon",
+        "body": "Cliquez sur + à côté des salons pour nommer le salon et choisir qui peut le rejoindre. Dans un salon privé, seuls les membres invités peuvent lire la conversation."
       },
       "flow-chat-start": {
         "title": "Démarrez une conversation",
@@ -7107,6 +7213,10 @@
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
       },
+      "my-status": {
+        "title": "Votre statut",
+        "body": "Ouvrez ce menu pour passer en Concentration ou Absent jusqu’à une heure donnée, avec une courte note si vous le souhaitez. Vos collègues le voient sur votre avatar, Concentration rend les notifications de mention silencieuses, et « Afficher les réunions de mon agenda » décide s’ils vous voient en réunion."
+      },
       "workflow-run-id": {
         "title": "Identifier ce run",
         "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
@@ -7271,6 +7381,10 @@
       "org-custom-roles-new": {
         "title": "Définir un rôle",
         "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
+      },
+      "chat-rooms": {
+        "title": "Salons",
+        "body": "Des conversations que vous partagez avec vos collègues. Ouvrez un salon, ou parcourez les salons ouverts et rejoignez-en un. Seules les personnes d'un salon le lisent."
       },
       "flow-app-open": {
         "title": "Commencez par un brouillon privé",
@@ -9173,6 +9287,7 @@
       "dearestAgent": "Dépense le plus",
       "decidedByStandingConsent": "dispensé d’avance pour la conversation",
       "decidedByPlan": "approuvé avec le plan",
+      "decidedByReviewer": "approuvé par le réviseur {name}",
       "decisionApproved": "Approuvé",
       "decisionExpired": "Expiré",
       "decisionPending": "En attente",
@@ -9651,7 +9766,7 @@
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
         "title": "Ce que vos agents savent de vous",
-        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat.",
+        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat. Les membres de votre organisation voient aussi votre rôle et votre heure locale sur votre fiche.",
         "role": "Votre rôle",
         "rolePlaceholder": "Responsable des ventes",
         "about": "Sur quoi vous travaillez",
@@ -10207,7 +10322,8 @@
           "someone": "Quelqu’un",
           "group": "Groupe : {name}",
           "agent": "Agent : {name}",
-          "project": "Projet : {name}"
+          "project": "Projet : {name}",
+          "room": "Salon : {name}"
         },
         "records": "{count, plural, one {# enregistrement} other {# enregistrements}}",
         "untitled": "Sans titre",
@@ -12275,6 +12391,11 @@
       "trustsAgent": "Fait confiance à l’agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Fichiers de contexte} knowledge {Bases de connaissances} table {Tables} delegate {Agents délégués} remote_agent {Agents distants} platform {Plateforme} mcp_account {Comptes MCP} chat_connection {Connexions de chat} phone {Téléphone} terminal_account {Comptes terminal} terminal_credential {Identifiants terminal} event_source {Source d’événements} other {Autre}}",
       "unnamed": "N’est plus disponible"
+    },
+    "roomPost": {
+      "label": "Publier dans un salon",
+      "hint": "Tout le salon lit la réponse. Elle est publiée tant que vous êtes dans le salon.",
+      "none": "Aucun salon"
     }
   },
   "portals": {
@@ -15201,6 +15322,11 @@
       "empty": "Aucun résultat",
       "clear": "Effacer la sélection",
       "unavailable": "Indisponible"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} consulte ce tableau} other {# personnes consultent ce tableau}}",
+      "viewingRecord": "{count, plural, =1 {{name} consulte cet enregistrement} other {# personnes consultent cet enregistrement}}",
+      "editing": "{name} modifie la cellule {column}"
     },
     "directives": {
       "open": "Ouvrir",
@@ -30822,5 +30948,261 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "presence": {
+    "available": "Disponible",
+    "focus": "Concentration jusqu’à {until}",
+    "meeting": "En réunion jusqu’à {until}",
+    "away": "Absent jusqu’à {until}",
+    "offline": "Hors ligne",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Afficher la fiche de {name}",
+    "failed": "Impossible de charger cette fiche.",
+    "localTime": "{time} heure locale",
+    "sharedProjects": "Projets en commun",
+    "noSharedProjects": "Aucun projet sur lequel vous travaillez tous les deux.",
+    "moreProjects": "{count, plural, one {et # autre} other {et # autres}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Statut",
+    "focusHour": "Concentration pendant une heure",
+    "awayTomorrow": "Absent jusqu’à demain {time}",
+    "custom": "Personnalisé…",
+    "clear": "Effacer le statut",
+    "failed": "Impossible de modifier votre statut.",
+    "dialogTitle": "Définir un statut",
+    "dialogDescription": "Vos collègues le voient sur votre avatar jusqu’à sa fin, que la console soit ouverte ou non.",
+    "state": "Statut",
+    "focus": "Concentration",
+    "away": "Absent",
+    "focusMeans": "Les notifications de mention arrivent sur vos appareils sans son.",
+    "awayMeans": "Vos collègues voient que vous êtes absent et quand vous revenez.",
+    "until": "Jusqu’à",
+    "untilHint": "Dans votre fuseau horaire, {zone}. La concentration dure 24 heures au plus, l’absence 30 jours au plus.",
+    "text": "Ce que vous faites (facultatif)",
+    "textPlaceholder": "De retour à 15 h",
+    "submit": "Définir le statut",
+    "problems": {
+      "invalid": "Choisissez une date et une heure.",
+      "past": "Choisissez une heure qui n’est pas encore passée.",
+      "focusTooLong": "La concentration dure 24 heures au plus.",
+      "awayTooLong": "L’absence dure 30 jours au plus."
+    },
+    "calendarMeetings": "Afficher les réunions de mon agenda"
+  },
+  "rooms": {
+    "mute": "Couper les notifications",
+    "unmute": "Activer les notifications",
+    "muted": "Notifications coupées",
+    "unmuted": "Notifications activées",
+    "mutedHere": "Notifications coupées",
+    "global": "Pour toute l’organisation",
+    "globalHint": "Tous les membres de l’organisation sont dans ce salon. On le rejoint avec l’organisation et on le quitte avec elle.",
+    "events": {
+      "joined": "{names} {count, plural, one {a rejoint le salon} other {ont rejoint le salon}}",
+      "left": "{names} {count, plural, one {a quitté le salon} other {ont quitté le salon}}",
+      "more": "{count} autres",
+      "somebody": "Un ancien membre"
+    },
+    "created": "Salon créé",
+    "saved": "Salon enregistré",
+    "membersAdded": "Personnes ajoutées",
+    "memberRemoved": "Retiré du salon",
+    "left": "Vous avez quitté le salon",
+    "heading": "Salons",
+    "browse": "Parcourir les salons",
+    "browseHint": "Les salons ouverts de votre organisation. Rejoignez-en un pour y lire et y écrire.",
+    "advanced": "Options avancées",
+    "noneToJoin": "Aucun salon ouvert à rejoindre",
+    "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
+    "join": "Rejoindre",
+    "joinRoom": "Rejoindre {name}",
+    "unread": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
+    "unreadMentioned": "{count, plural, =1 {1 message non lu, il vous mentionne} other {# messages non lus, l'un d'eux vous mentionne}}",
+    "newRoom": "Nouveau salon",
+    "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
+    "create": "Créer le salon",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Lancement",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert ce salon",
+    "whoFindsIt": "Qui peut le trouver",
+    "open": "Ouvert",
+    "private": "Privé",
+    "openHint": "Tout le monde dans l'organisation peut trouver ce salon et le rejoindre. Seuls ses membres le lisent.",
+    "privateHint": "Seules les personnes que vous ajoutez sont dans ce salon. Personne d'autre ne peut le trouver.",
+    "people": "Personnes",
+    "choosePeople": "Choisir des personnes",
+    "chosen": "{count, plural, =1 {1 choisie} other {# choisies}}",
+    "options": "Options de {name}",
+    "members": "Membres",
+    "membersOf": "Personnes dans {name}",
+    "membersHint": "Tout le monde ici lit le salon. Son propriétaire ajoute et retire des personnes.",
+    "owner": "Propriétaire",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removePerson": "Retirer {name} du salon",
+    "leave": "Quitter le salon",
+    "leaveTitle": "Quitter {name} ?",
+    "leaveHint": "Vous ne lirez plus ce salon. Un propriétaire peut vous rajouter, et vous pouvez rejoindre de nouveau un salon ouvert.",
+    "leaveOwnerHint": "Vous ne lirez plus ce salon. La personne arrivée la première après vous en devient propriétaire. S'il n'y a personne d'autre, le salon est archivé.",
+    "settings": "Paramètres",
+    "settingsOf": "Paramètres de {name}",
+    "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
+    "archive": "Archiver le salon",
+    "header": {
+      "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Ajouter un agent"
+    },
+    "intro": {
+      "room": "C’est ici que commence ce salon.",
+      "direct": "C’est ici que commence votre conversation avec {name}."
+    },
+    "keeps": {
+      "openBoard": "Ouvrir le tableau des tâches",
+      "panel": "Tâches, décisions et fichiers",
+      "empty": {
+        "decisions": "Aucune décision pour l'instant. Gardez-en une depuis le menu d'un message.",
+        "pins": "Rien d'épinglé pour l'instant. Épinglez un message depuis son menu.",
+        "scheduled": "Aucun message en attente d'envoi."
+      },
+      "count": {
+        "pins": "{count, plural, one {# épinglé} other {# épinglés}}",
+        "decisions": "{count, plural, one {# décision} other {# décisions}}",
+        "tasks": "{count, plural, one {# tâche} other {# tâches}}",
+        "scheduled": "{count, plural, one {# à envoyer} other {# à envoyer}}"
+      },
+      "tab": {
+        "pins": "Épinglés",
+        "decisions": "Décisions",
+        "tasks": "Tâches",
+        "scheduled": "À envoyer"
+      },
+      "by": {
+        "pin": "Épinglé par {name}",
+        "decision": "Conservée par {name}"
+      },
+      "remove": "Retirer : {text}",
+      "decided": "Décision :",
+      "decision": "Décision",
+      "pinned": "Épinglé",
+      "pin": "Épingler dans le salon",
+      "unpin": "Désépingler"
+    },
+    "decision": {
+      "title": "Conserver comme décision",
+      "hint": "Écrivez ce qui a été convenu. Tout le salon pourra le retrouver.",
+      "label": "Ce qui a été convenu",
+      "save": "Conserver",
+      "undo": "N'est plus une décision"
+    },
+    "task": {
+      "title": "Créer une tâche",
+      "hint": "Le salon voit qui s'en charge et où elle en est.",
+      "agentHint": "L'agent commence maintenant, avec vos accès. Vous vérifiez son résultat ; le salon voit l'état.",
+      "what": "Quoi faire",
+      "who": "Qui s'en charge",
+      "people": "Personnes",
+      "agents": "Agents",
+      "make": "Créer",
+      "has": "Confiée à {name}",
+      "change": "{title} : {status}. Changer l'état",
+      "status": {
+        "planned": "À faire",
+        "in_progress": "En cours",
+        "waiting_for_user": "À vérifier",
+        "blocked": "Bloquée",
+        "done": "Terminée",
+        "cancelled": "Annulée"
+      }
+    },
+    "poll": {
+      "title": "Lancer un sondage",
+      "hint": "Tout le salon vote et voit qui a choisi quoi.",
+      "question": "Question",
+      "answers": "Réponses",
+      "answer": "Réponse {number}",
+      "repeated": "Deux réponses sont identiques.",
+      "addAnswer": "Ajouter une réponse",
+      "allowSeveral": "Plusieurs réponses possibles",
+      "ask": "Lancer",
+      "chosenBy": "{count, plural, one {# voix : {names}} other {# voix : {names}}}",
+      "voted": "{count, plural, one {# personne a voté} other {# personnes ont voté}}",
+      "closed": "Clos",
+      "several": "Plusieurs choix possibles",
+      "close": "Clore le sondage"
+    },
+    "later": {
+      "title": "Envoyer plus tard",
+      "when": "Quand",
+      "send": "Programmer",
+      "scheduled": "Le message sera envoyé à ce moment.",
+      "noFiles": "Un message avec des fichiers ne peut pas être programmé.",
+      "noAgents": "Un agent ne peut pas être sollicité plus tard. Donnez-lui une routine."
+    },
+    "search": {
+      "title": "Rechercher dans {name}",
+      "hint": "Rechercher messages et fichiers",
+      "nothing": "Rien trouvé dans ce salon.",
+      "more": "Afficher plus ancien"
+    },
+    "missed": {
+      "title": "Pendant votre absence",
+      "dismiss": "Fermer",
+      "forYou": "Pour vous",
+      "decided": "Décidé",
+      "files": "Fichiers",
+      "counts": "{messages, plural, one {# message} other {# messages}}{people, plural, =0 {} one { de # personne} other { de # personnes}}"
+    },
+    "work": {
+      "heading": "Agent au travail",
+      "works": "{name} travaille",
+      "then": "Ensuite :"
+    },
+    "call": {
+      "start": "Démarrer un appel vocal",
+      "join": "Rejoindre",
+      "in": "Appel vocal dans {name}",
+      "connecting": "Connexion…",
+      "alone": "En attente des autres",
+      "unreachable": "Pas de son avec {names}. Vos réseaux ne se joignent pas ; un administrateur peut configurer un relais d'appel.",
+      "mute": "Couper",
+      "unmute": "Réactiver",
+      "notes": "Notes",
+      "notesHint": "Ce que vous convenez. Cela reste dans le salon comme décision.",
+      "notesKept": "Notes, conservées comme décision",
+      "leave": "Quitter",
+      "microphone": "Le micro n'est pas disponible. Autorisez-le dans le navigateur, puis rejoignez à nouveau.",
+      "dropped": "La connexion à l'appel a été perdue. Rejoignez à nouveau.",
+      "going": "Appel vocal en cours",
+      "over": "Appel vocal terminé",
+      "people": "{count, plural, one {# personne en conversation} other {# personnes en conversation}}",
+      "inRow": "{count, plural, one {Appel vocal avec # personne} other {Appel vocal avec # personnes}}",
+      "lasted": "{minutes, plural, one {# minute} other {# minutes}}"
+    },
+    "direct": {
+      "heading": "Messages directs",
+      "nobody": "Personne de ce nom.",
+      "write": "Écrire",
+      "between": "Vous deux seulement",
+      "range": "{from}–{to} sur {total}"
+    },
+    "find": "Trouver un salon ou une personne",
+    "newMessages": "Nouveau",
+    "readers": {
+      "title": "Qui l’a lu",
+      "hint": "Le salon indique quand chaque personne l’a lu pour la dernière fois.",
+      "by": "Lu par {names}",
+      "read": "{count, plural, one {Lu par # personne} other {Lu par # personnes}}",
+      "waiting": "{count, plural, one {# personne ne l’a pas encore lu} other {# personnes ne l’ont pas encore lu}}",
+      "lastRead": "Dernière visite : {when}"
+    },
+    "addRoom": "Ajouter un salon",
+    "resizeList": "Redimensionner la liste des salons"
   }
 }

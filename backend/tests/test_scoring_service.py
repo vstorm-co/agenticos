@@ -13,6 +13,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.case_score import CaseScore
+from app.db.models.dataset import DatasetCase
 from app.repositories import agent_repo
 from app.schemas.scoring import (
     ChecksScorer,
@@ -262,7 +263,14 @@ async def test_a_refused_eval_verdict_does_not_write_or_invalidate_results(monke
 
     ctx = _ctx()
     dataset_id, score_id = uuid.uuid4(), uuid.uuid4()
-    row = CaseScore(id=score_id, eval_run_id=uuid.uuid4(), human_passed=None)
+    revision = DatasetCase(id=uuid.uuid4(), dataset_id=dataset_id, from_room=False)
+    row = CaseScore(
+        id=score_id,
+        eval_run_id=uuid.uuid4(),
+        human_passed=None,
+        case_revision=revision,
+        case_revision_id=revision.id,
+    )
     service = ScoringService(AsyncMock())
     service.datasets.get = AsyncMock()
     monkeypatch.setattr(scoring.case_score_repo, "get", AsyncMock(return_value=row))

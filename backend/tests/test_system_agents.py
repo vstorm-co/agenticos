@@ -225,6 +225,7 @@ def test_a_seeded_spec_holds_nothing_a_system_agent_may_not_use() -> None:
         ("starters", {"starters": ["Hello"]}),
         ("code_mode", {"code_mode": {"enabled": True}}),
         ("reviewers", {"reviewers": [{"name": "second-look", "instructions": "Check it."}]}),
+        ("approval_reviewer", {"approval_reviewer": {"name": "low-risk"}}),
     ],
 )
 def test_what_reaches_past_the_prompt_or_belongs_to_a_surface_is_named(field, change) -> None:

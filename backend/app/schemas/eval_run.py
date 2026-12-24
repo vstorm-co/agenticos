@@ -74,6 +74,8 @@ class ProposalCheckRecord(BaseSchema):
         suggestions: How many suggestions the candidate carries.
     """
 
+    # Copied to the pinned run, never included in the public check summary.
+    source_room_ids: list[UUID | None] = Field(default_factory=list, exclude=True)
     kind: Literal["agent", "skill", "context"]
     base_version: int | None
     on_draft: bool = False
