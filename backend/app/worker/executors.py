@@ -305,14 +305,18 @@ class ChildPool:
         *,
         timeout: timedelta,
         attempt: Attempt | None = None,
+        spent: timedelta = timedelta(),
     ) -> Outcome:
-        """Send one job to `child` and watch it until it answers, dies, outgrows its limit or runs out of time."""
+        """Send one job to `child` and watch it until it answers, dies, outgrows its limit or runs out of time.
+
+        `spent` is how much of `timeout` went on starting the child.
+        """
         process = child.process
         assert process.stdin is not None
         assert process.stdout is not None
         request = _request(kind, payload, attempt).model_dump_json()
         loop = asyncio.get_running_loop()
-        deadline = loop.time() + timeout.total_seconds()
+        deadline = loop.time() + (timeout - spent).total_seconds()
         reading = asyncio.create_task(process.stdout.readline())
         sending = asyncio.create_task(_write_request(process.stdin, request.encode() + b"\n"))
         waiting = {reading, sending}
@@ -471,9 +475,18 @@ class _ChildSlot:
         timeout: timedelta,
         attempt: Attempt | None = None,
     ) -> Outcome:
+        # The job is claimed already, so a child that is slow to start, or never
+        # does, spends the job's own time rather than time nobody bounds.
+        began = time.monotonic()
         if self.child is None:
             try:
-                self.child = await self.pool.start_for_job()
+                async with asyncio.timeout(timeout.total_seconds()):
+                    self.child = await self.pool.start_for_job()
+            except TimeoutError:
+                return Failed(f"timed out after {timeout}; no child process was ready for the job")
             except (ChildStartFailed, OSError) as exc:
                 return Failed(f"no child process could be started for the job: {exc}")
-        return await self.pool.run_on(self.child, kind, payload, timeout=timeout, attempt=attempt)
+        spent = timedelta(seconds=time.monotonic() - began)
+        return await self.pool.run_on(
+            self.child, kind, payload, timeout=timeout, attempt=attempt, spent=spent
+        )

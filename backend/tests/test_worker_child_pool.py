@@ -12,9 +12,10 @@ import logging
 import os
 import subprocess
 import sys
+import time
 from collections.abc import AsyncGenerator
 from datetime import timedelta
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import JsonValue
@@ -462,3 +463,42 @@ async def test_a_job_no_child_can_be_started_for_fails_and_keeps_its_place(
 
     idling._spawn = spawn  # type: ignore[method-assign]  - the real one again
     assert await _run(idling, "test-ok") == Succeeded()
+
+
+async def test_a_child_that_never_gets_ready_holds_a_job_no_longer_than_its_timeout(
+    idling: ChildPool,
+) -> None:
+    await _park(idling)
+    command = idling.command
+    idling.command = (sys.executable, "-c", "import time; time.sleep(60)")
+    began = time.monotonic()
+    outcome = await _run(idling, "test-ok", timeout=timedelta(seconds=0.5))
+
+    assert time.monotonic() - began < 10
+    assert isinstance(outcome, Failed)
+    assert outcome.error.startswith("timed out after 0:00:00.500000")
+    assert not outcome.permanent
+    assert not idling._children, "the stalled child is stopped, not left starting"
+
+    idling.command = command
+    assert await _run(idling, "test-ok") == Succeeded(), "and its place is kept"
+
+
+async def test_the_time_a_child_took_to_start_counts_towards_the_jobs_timeout(
+    idling: ChildPool,
+) -> None:
+    await _park(idling)
+    child = await idling._spawn()
+
+    async def slow() -> _Child:
+        await asyncio.sleep(0.4)
+        return child
+
+    with (
+        patch.object(idling, "_spawn", slow),
+        patch.object(idling, "run_on", AsyncMock(return_value=Succeeded())) as run_on,
+    ):
+        assert await _run(idling, "test-ok", timeout=timedelta(seconds=30)) == Succeeded()
+    assert run_on.await_args is not None
+    assert run_on.await_args.kwargs["timeout"] == timedelta(seconds=30)
+    assert run_on.await_args.kwargs["spent"] >= timedelta(seconds=0.4)
