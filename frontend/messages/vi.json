@@ -9586,7 +9586,7 @@
       "editWorkspace": "Sửa workspace",
       "deleteOrganization": "Xoá tổ chức",
       "deleteOrganizationTitle": "Xoá {name}?",
-      "deleteOrganizationDescription": "Thao tác này sẽ xoá vĩnh viễn tổ chức.",
+      "deleteOrganizationDescription": "Thao tác này xóa vĩnh viễn tổ chức đối với mọi thành viên: agent, cuộc trò chuyện, phòng, tệp, cơ sở kiến thức, bảng và khóa đã lưu. Không thể hoàn tác.",
       "workspaceAppearanceHint": "Tên, ảnh đại diện và màu sắc cho workspace này.",
       "searchMembers": "Tìm thành viên…",
       "filterRole": "Lọc theo vai trò",

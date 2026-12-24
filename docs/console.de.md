@@ -1,5 +1,5 @@
 ---
-source_sha: "715b3da66bd7"
+source_sha: "870b529aa5f7"
 ---
 
 **Modelle aktualisieren** (Refresh models) im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.

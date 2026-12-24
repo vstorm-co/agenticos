@@ -9367,7 +9367,7 @@
       "editWorkspace": "Edit workspace",
       "deleteOrganization": "Вилучити організацію",
       "deleteOrganizationTitle": "Вилучити {name}?",
-      "deleteOrganizationDescription": "Ця дія назавжди вилучить організацію.",
+      "deleteOrganizationDescription": "Організацію буде остаточно видалено для всіх учасників: агентів, чати, кімнати, файли, бази знань, таблиці та збережені ключі. Це не можна скасувати.",
       "workspaceAppearanceHint": "Ім’я, аватар і колір для workspace.",
       "searchMembers": "Шукати членів...",
       "filterRole": "Фільтрувати за роллю",

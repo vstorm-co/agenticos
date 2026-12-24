@@ -27,8 +27,12 @@ Two things are versioned separately from this file and worth knowing about:
   tests and AI analysis use credits.
 - Grant or revoke deployment admin access from another user's account actions.
   Each change requires the acting administrator's password and any enrolled
-  second factor, signs the affected account out and records the change.
-- `WORKER_INGEST_IDLE_SECONDS` stops an ingest child process that has had nothing to parse for that many seconds, which gives back about 450 MB. The next file waits for a new child to start. The default, 0, keeps the children running. See [Background work](docs/configuration.md#background-work).
+  second factor, signs the affected account out and records the change. Where
+  password sign-in is off, **Admin → Users** shows the CLI command instead.
+- `WORKER_INGEST_IDLE_SECONDS` stops an ingest child process that has had
+  nothing to parse for that many seconds, which gives back about 450 MB. The
+  next file waits for a new child to start. The default, 0, keeps the children
+  running. See [Background work](docs/configuration.md#background-work).
 - Organization owners can permanently delete a shared workspace from
   **Organization settings → Security** by confirming its slug. (#4291)
 - Run Python and JavaScript workflow steps on an organization OpenSandbox
@@ -88,17 +92,22 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- **Admin → Users** now shows the CLI command to grant or revoke deployment
-  admin access. The previous buttons reported success even though the
-  account's access stayed the same.
+- Granting or revoking deployment admin access in **Admin → Users** changes the
+  account's access. The previous buttons reported success even though the
+  access stayed the same.
 - Erasing your own memory needs you signed in, or a key issued for
   `personal:consent`, unless the key holds `members:manage`, which erases
   anybody's. Other keys are refused, and an agent's run credential key may
   not erase anybody's memory. No key reaches the memory routes today, so
   this closes a gap before any could. (#3892)
 - A document uploaded to a knowledge base is copied to storage in chunks. An API worker held the whole file in memory for the length of the request, up to `MAX_UPLOAD_SIZE_MB` each.
-- `GET /api/v1/public/openapi.json` no longer builds the document inside an API worker, which held every other request for several seconds on the first call and kept about 127 MB in that worker. The image build writes it once; a source checkout builds it on a thread.
-- A deployment with no Telegram bot no longer holds the Telegram SDK in memory, about 125 MB in each API worker and in the background worker. It loads when the first Telegram bot is registered, or at startup where one is active.
+- `GET /api/v1/public/openapi.json` no longer builds the document inside an API
+  worker, which held every other request for several seconds on the first call
+  and kept about 127 MB in that worker. The image build writes it once; a
+  source checkout builds it on a thread.
+- A deployment with no Telegram bot no longer holds the Telegram SDK in memory,
+  about 125 MB in each API worker and in the background worker. It loads when
+  the first Telegram bot is registered, or at startup where one is active.
 - Use the workspace’s organization when purging sandboxd files after
   conversation deletion and on retry. (#4302)
 - A search no longer returns the same passage twice when one file was uploaded
@@ -116,6 +125,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0514_skill_github_sources.py`. It adds a table for linked skills and an `origin` column to skill
   versions. Existing skills are not changed. A downgrade drops the links and
   the recorded commits and keeps the skills and their versions.
+- Apply `0515_document_groups.py`. It adds the tables that hold documents with
+  several editions. No file is grouped until somebody does it, so searches
+  answer as before.
 - Linked skills need outbound HTTPS from the backend and the worker to
   `api.github.com` and `raw.githubusercontent.com`. Nothing contacts GitHub until
   somebody imports a skill from it.

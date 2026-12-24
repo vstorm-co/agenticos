@@ -135,7 +135,12 @@ export function DeploymentAdminAccess({
               >
                 {t("cancel")}
               </Button>
-              <Button type="submit" variant="destructive" loading={pending} disabled={pending}>
+              <Button
+                type="submit"
+                variant={enabled ? "default" : "destructive"}
+                loading={pending}
+                disabled={pending}
+              >
                 {label}
               </Button>
             </DialogFooter>

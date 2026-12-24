@@ -1,5 +1,5 @@
 ---
-source_sha: "b93b5cda60cd"
+source_sha: "20fd72d7a937"
 ---
 
 # Słownik { #glossary }

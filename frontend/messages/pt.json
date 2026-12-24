@@ -9509,7 +9509,7 @@
       "editWorkspace": "Editar workspace",
       "deleteOrganization": "Excluir organização",
       "deleteOrganizationTitle": "Excluir {name}?",
-      "deleteOrganizationDescription": "Isso exclui a organização permanentemente.",
+      "deleteOrganizationDescription": "Isto exclui permanentemente a organização para todos os membros: agentes, conversas, salas, arquivos, bases de conhecimento, tabelas e chaves salvas. Não é possível desfazer.",
       "workspaceAppearanceHint": "Nome, avatar e cor deste workspace.",
       "searchMembers": "Pesquisar membros…",
       "filterRole": "Filtrar por função",

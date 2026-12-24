@@ -105,7 +105,7 @@ describe("registering a Feishu / Lark bot", () => {
     for (const radio of screen.getAllByRole("radio", {
       name: /Feishu \(China\)|Lark \(international\)/,
     })) {
-      expect(radio).toHaveAttribute("aria-checked", "false");
+      expect(radio).not.toBeChecked();
     }
   });
 

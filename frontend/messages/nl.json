@@ -9509,7 +9509,7 @@
       "editWorkspace": "Workspace bewerken",
       "deleteOrganization": "Organisatie verwijderen",
       "deleteOrganizationTitle": "{name} verwijderen?",
-      "deleteOrganizationDescription": "Hiermee verwijder je de organisatie definitief.",
+      "deleteOrganizationDescription": "Hiermee wordt de organisatie voor alle leden definitief verwijderd: agents, chats, ruimtes, bestanden, kennisbanken, tabellen en opgeslagen sleutels. Dit kan niet ongedaan worden gemaakt.",
       "workspaceAppearanceHint": "Naam, avatar en kleur voor deze workspace.",
       "searchMembers": "Leden zoeken…",
       "filterRole": "Filteren op rol",

@@ -9210,7 +9210,7 @@
       "editWorkspace": "編輯 workspace",
       "deleteOrganization": "刪除組織",
       "deleteOrganizationTitle": "要刪除 {name} 嗎？",
-      "deleteOrganizationDescription": "此操作將永久刪除該組織。",
+      "deleteOrganizationDescription": "這會為所有成員永久刪除該組織：智慧代理、聊天、房間、檔案、知識庫、表格和已儲存的金鑰。此操作無法復原。",
       "workspaceAppearanceHint": "此 workspace 的名稱、頭像和顏色。",
       "searchMembers": "搜尋成員…",
       "filterRole": "按角色篩選",

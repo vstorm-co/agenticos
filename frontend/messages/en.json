@@ -9625,7 +9625,7 @@
       "editWorkspace": "Edit workspace",
       "deleteOrganization": "Delete organization",
       "deleteOrganizationTitle": "Delete {name}?",
-      "deleteOrganizationDescription": "This permanently deletes the organization.",
+      "deleteOrganizationDescription": "This permanently deletes the organization for every member: its agents, chats, rooms, files, knowledge bases, tables and stored keys. It cannot be undone.",
       "workspaceAppearanceHint": "Name, avatar and colour for this workspace.",
       "searchMembers": "Search members…",
       "filterRole": "Filter by role",

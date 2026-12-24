@@ -12,6 +12,61 @@ export const FEISHU_APP_ID = /^[A-Za-z0-9_-]{6,64}$/;
 /** The shortest Encrypt Key or Verification Token the backend seals. */
 export const FEISHU_MIN_SECRET = 8;
 
+/** Native radios drawn as cards, so the arrow keys and a screen reader work as they do elsewhere. */
+function ChoiceCards<Value extends string>({
+  legend,
+  options,
+  value,
+  onChange,
+  note,
+}: {
+  legend: string;
+  options: readonly { value: Value; label: string; hint: string }[];
+  value: Value | null;
+  onChange: (value: Value) => void;
+  note?: string;
+}) {
+  const id = useId();
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm leading-none font-medium">{legend}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((option) => (
+          <div
+            key={option.value}
+            className={cn(
+              "relative flex items-start gap-2 rounded-lg border p-3 transition-colors",
+              value === option.value ? "border-foreground/40 bg-accent" : "hover:bg-accent/50",
+            )}
+          >
+            <input
+              type="radio"
+              name={id}
+              id={`${id}-${option.value}`}
+              aria-describedby={`${id}-hint-${option.value}`}
+              className="accent-primary mt-1"
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+            />
+            <span className="flex flex-col gap-1">
+              <label
+                htmlFor={`${id}-${option.value}`}
+                className="cursor-pointer text-sm font-medium after:absolute after:inset-0"
+              >
+                {option.label}
+              </label>
+              <span id={`${id}-hint-${option.value}`} className="text-muted-foreground text-xs">
+                {option.hint}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      {note && <p className="text-muted-foreground text-xs">{note}</p>}
+    </fieldset>
+  );
+}
+
 export function FeishuTransport({
   webhookMode,
   onChange,
@@ -20,47 +75,18 @@ export function FeishuTransport({
   onChange: (webhook: boolean) => void;
 }) {
   const t = useTranslations("pages.channels");
-  const id = useId();
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm leading-none font-medium">{t("feishuTransport")}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {[false, true].map((webhook) => (
-          <div
-            key={String(webhook)}
-            className={cn(
-              "relative flex items-start gap-2 rounded-lg border p-3",
-              webhookMode === webhook ? "border-foreground/40 bg-accent" : "hover:bg-accent/50",
-            )}
-          >
-            <input
-              type="radio"
-              name={id}
-              id={`${id}-${webhook}`}
-              aria-describedby={`${id}-hint-${webhook}`}
-              className="accent-primary mt-1"
-              checked={webhookMode === webhook}
-              onChange={() => onChange(webhook)}
-            />
-            <span className="flex flex-col gap-1">
-              <label
-                htmlFor={`${id}-${webhook}`}
-                className="cursor-pointer text-sm font-medium after:absolute after:inset-0"
-              >
-                {t(webhook ? "webhook" : "feishuSocketRecommended")}
-              </label>
-              <span id={`${id}-hint-${webhook}`} className="text-muted-foreground text-xs">
-                {t(webhook ? "feishuWebhookHint" : "feishuSocketHint")}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </fieldset>
+    <ChoiceCards
+      legend={t("feishuTransport")}
+      options={[
+        { value: "socket", label: t("feishuSocketRecommended"), hint: t("feishuSocketHint") },
+        { value: "webhook", label: t("webhook"), hint: t("feishuWebhookHint") },
+      ]}
+      value={webhookMode ? "webhook" : "socket"}
+      onChange={(mode) => onChange(mode === "webhook")}
+    />
   );
 }
-
-const REGIONS: readonly FeishuRegion[] = ["cn", "intl"];
 
 /**
  * Which edition the app was created in: Feishu or Lark.
@@ -77,35 +103,17 @@ export function FeishuRegionChoice({
   onChange: (region: FeishuRegion) => void;
 }) {
   const t = useTranslations("pages.channels");
-  const labels: Record<FeishuRegion, { label: string; hint: string }> = {
-    cn: { label: t("feishuRegionCn"), hint: t("feishuRegionCnHint") },
-    intl: { label: t("feishuRegionIntl"), hint: t("feishuRegionIntlHint") },
-  };
   return (
-    <div className="space-y-2">
-      <p id="feishu-region" className="text-sm leading-none font-medium">
-        {t("feishuRegion")}
-      </p>
-      <div role="radiogroup" aria-labelledby="feishu-region" className="grid gap-2 sm:grid-cols-2">
-        {REGIONS.map((region) => (
-          <button
-            key={region}
-            type="button"
-            role="radio"
-            aria-checked={value === region}
-            onClick={() => onChange(region)}
-            className={cn(
-              "flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors",
-              value === region ? "border-foreground/40 bg-accent" : "hover:bg-accent/50",
-            )}
-          >
-            <span className="text-sm font-medium">{labels[region].label}</span>
-            <span className="text-muted-foreground text-xs">{labels[region].hint}</span>
-          </button>
-        ))}
-      </div>
-      <p className="text-muted-foreground text-xs">{t("feishuRegionFixed")}</p>
-    </div>
+    <ChoiceCards<FeishuRegion>
+      legend={t("feishuRegion")}
+      options={[
+        { value: "cn", label: t("feishuRegionCn"), hint: t("feishuRegionCnHint") },
+        { value: "intl", label: t("feishuRegionIntl"), hint: t("feishuRegionIntlHint") },
+      ]}
+      value={value}
+      onChange={onChange}
+      note={t("feishuRegionFixed")}
+    />
   );
 }
 

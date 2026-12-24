@@ -4277,7 +4277,8 @@
       "deleteCustomRole": "Rolü sil",
       "customRoleCreated": "Rol oluşturuldu",
       "customRoleSaved": "Rol kaydedildi",
-      "customRoleDeleted": "Rol silindi"
+      "customRoleDeleted": "Rol silindi",
+      "deleteOrganizationDescription": "Bu işlem organizasyonu tüm üyeler için kalıcı olarak siler: ajanlar, sohbetler, odalar, dosyalar, bilgi tabanları, tablolar ve kayıtlı anahtarlar. Geri alınamaz."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",

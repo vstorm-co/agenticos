@@ -369,8 +369,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     # intake on its way down; this one is serving, so permit it again (#1119).
     allow_intake()
 
-    await _prepare_telegram()
     try:
+        await _prepare_telegram()
         await _start_channel_polling("telegram")
     except (OSError, ValueError, RuntimeError) as _exc:
         logger.error("Telegram: failed to start polling: %s", _exc)

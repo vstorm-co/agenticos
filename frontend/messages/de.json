@@ -8791,7 +8791,7 @@
       "editWorkspace": "Arbeitsbereich bearbeiten",
       "deleteOrganization": "Organisation löschen",
       "deleteOrganizationTitle": "{name} löschen?",
-      "deleteOrganizationDescription": "Dieser Vorgang löscht die Organisation dauerhaft.",
+      "deleteOrganizationDescription": "Damit wird die Organisation für alle Mitglieder dauerhaft gelöscht: Agenten, Chats, Räume, Dateien, Wissensdatenbanken, Tabellen und gespeicherte Schlüssel. Das lässt sich nicht rückgängig machen.",
       "workspaceAppearanceHint": "Name, Avatar und Farbe dieses Arbeitsbereichs.",
       "searchMembers": "Mitglieder suchen…",
       "filterRole": "Nach Rolle filtern",

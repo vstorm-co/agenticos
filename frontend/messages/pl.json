@@ -4344,7 +4344,7 @@
       "editWorkspace": "Edytuj workspace",
       "deleteOrganization": "Usuń organizację",
       "deleteOrganizationTitle": "Usunąć organizację {name}?",
-      "deleteOrganizationDescription": "Ta operacja trwale usuwa organizację.",
+      "deleteOrganizationDescription": "To trwale usuwa organizację dla wszystkich jej członków: agentów, czaty, pokoje, pliki, bazy wiedzy, tabele i zapisane klucze. Tego nie można cofnąć.",
       "workspaceAppearanceHint": "Nazwa, avatar i kolor tego workspace.",
       "searchMembers": "Szukaj członków…",
       "filterRole": "Filtruj według roli",

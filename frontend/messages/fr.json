@@ -9262,7 +9262,8 @@
       "deleteCustomRole": "Supprimer le rôle",
       "customRoleCreated": "Rôle créé",
       "customRoleSaved": "Rôle enregistré",
-      "customRoleDeleted": "Rôle supprimé"
+      "customRoleDeleted": "Rôle supprimé",
+      "deleteOrganizationDescription": "L’organisation est supprimée définitivement pour tous ses membres : agents, conversations, salons, fichiers, bases de connaissances, tables et clés enregistrées. Cette action est irréversible."
     },
     "rag": {
       "active": "Actif",
