@@ -69,6 +69,8 @@ nothing until one is relevant.
 | `e2e-tests` | Playwright journeys and seeded fixtures |
 | `frontend-feature` | Pages, data layer, stores, i18n, permission-hiding |
 | `project-docs` | The mkdocs site, diagrams, icons, `--strict` |
+| `dev-stack` | Bring up, switch, or reset the local Docker dev stack for one checkout |
+| `dev-refresh` | Reload a running local stack after a pull, rebase, or edit |
 | `dev-agent` | Stacked dev/design branches, a merged design PR gate, then local tests → review → implement → review |
 | `pr-comments` | Fetching and systematically addressing PR review threads |
 | `pr-description` | Writing a consistent, structured PR description from a diff |

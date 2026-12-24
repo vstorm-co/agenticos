@@ -150,6 +150,10 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Read the skills matching the ta
 | A Playwright spec | `e2e-tests` |
 | A page, store, hook or permission-gated control | `frontend-feature` |
 | The docs site | `project-docs` |
+| Bring up or switch the local Docker dev stack | `dev-stack` |
+| Reload a running local stack after a change | `dev-refresh` |
+| Bring up or switch the local Docker dev stack | `dev-stack` |
+| Reload a running local stack after a change | `dev-refresh` |
 
 ## Commands
 

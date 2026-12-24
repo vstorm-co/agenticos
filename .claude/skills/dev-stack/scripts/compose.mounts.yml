@@ -1,0 +1,25 @@
+# Merged over docker-compose.yml + docker-compose.override.yml by up.sh.
+#
+# The override already mounts the API's source. These mounts give the rest of the
+# backend the same treatment, so the backend image only has to carry the
+# dependencies: `migrate` runs this checkout's migrations rather than the ones
+# baked into whichever checkout last built `agenticos_backend:dev`, and `worker`
+# reads this checkout's CLI and email templates.
+#
+# Relative paths resolve against the first compose file's directory, the
+# repository root, not against this file.
+services:
+  migrate:
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./backend/cli:/app/cli:ro
+      - ./backend/alembic:/app/alembic:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+  app:
+    volumes:
+      - ./backend/alembic:/app/alembic:ro
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+  worker:
+    volumes:
+      - ./backend/cli:/app/cli:ro
+      - ./emails:/app/emails:ro
