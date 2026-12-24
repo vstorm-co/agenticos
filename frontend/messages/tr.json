@@ -19203,7 +19203,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı ve Node içeren runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Node.js içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {
@@ -19242,7 +19242,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Host’un, kodun içinde çalışacağı runtime’ı. Boşsa bağlantının varsayılanı."
+            "description": "Python 3 içeren bir Docker çalışma zamanı ya da OpenSandbox imajı. Bağlantının varsayılanını kullanmak için boş bırakın."
           }
         },
         "input": {

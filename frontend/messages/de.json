@@ -23752,7 +23752,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Die Runtime des Hosts, in der ausgeführt wird, eine mit Node. Wenn leer, der Standard der Verbindung."
+            "description": "Eine Docker-Laufzeit oder ein OpenSandbox-Image mit Node.js. Leer lassen, um den Standard der Verbindung zu verwenden."
           }
         },
         "input": {
@@ -23791,7 +23791,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Die Runtime des Hosts, in der ausgeführt wird. Wenn leer, der Standard der Verbindung."
+            "description": "Eine Docker-Laufzeit oder ein OpenSandbox-Image mit Python 3. Leer lassen, um den Standard der Verbindung zu verwenden."
           }
         },
         "input": {

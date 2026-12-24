@@ -266,18 +266,32 @@ class _ToolsOrUnavailable(dict[str, ToolsetTool[AgentDeps]]):
         ):
             return tool
         metadata: dict[str, bool | str] = {_UNAVAILABLE: True}
-        if tool is not None:
-            capability = tool.tool_def.capability_id
-            loader = super().get("load_capability")
+        loader = super().get("load_capability")
+        loadable = loader is not None and self._ctx.is_tool_available(loader.tool_def)
+        if tool is None:
+            # A capability that is not loaded lists none of its tools, so whose tool this
+            # is cannot be told: the capabilities it may belong to are named instead.
+            unloaded = sorted(
+                name
+                for name, capability in self._ctx.capabilities.items()
+                if capability.defer_loading is True and name not in self._ctx.active_capability_ids
+            )
+            if loadable and unloaded:
+                metadata[_UNAVAILABLE_ROUTE] = (
+                    "If it belongs to a capability that is not loaded, load that capability with "
+                    f"`load_capability` first. Not loaded: {', '.join(map(repr, unloaded))}."
+                )
+        else:
+            capability_id = tool.tool_def.capability_id
             search = super().get("search_tools")
             if (
-                capability is not None
-                and capability not in self._ctx.active_capability_ids
-                and loader is not None
-                and self._ctx.is_tool_available(loader.tool_def)
+                capability_id is not None
+                and capability_id not in self._ctx.active_capability_ids
+                and loadable
             ):
                 metadata[_UNAVAILABLE_ROUTE] = (
-                    f"Load capability {capability!r} with `load_capability`, then invoke the tool."
+                    f"Load capability {capability_id!r} with `load_capability`, then invoke the "
+                    "tool."
                 )
             elif search is not None and self._ctx.is_tool_available(search.tool_def):
                 metadata[_UNAVAILABLE_ROUTE] = (

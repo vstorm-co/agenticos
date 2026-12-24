@@ -24201,7 +24201,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime hosta, w którym ma działać krok, z Node. Gdy puste, domyślny runtime połączenia."
+            "description": "Środowisko Dockera albo obraz OpenSandbox z Node.js. Zostaw puste, aby użyć domyślnego dla połączenia."
           }
         },
         "input": {
@@ -24240,7 +24240,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime hosta, w którym ma działać krok. Gdy puste, domyślny runtime połączenia."
+            "description": "Środowisko Dockera albo obraz OpenSandbox z Python 3. Zostaw puste, aby użyć domyślnego dla połączenia."
           }
         },
         "input": {

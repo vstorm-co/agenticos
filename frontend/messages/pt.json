@@ -24318,7 +24318,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado, um que tenha Node. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Node.js. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {
@@ -24357,7 +24357,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "O runtime do host em que será executado. Vazio usa o padrão da conexão."
+            "description": "Um runtime Docker ou uma imagem OpenSandbox com Python 3. Deixe em branco para usar o padrão da conexão."
           }
         },
         "input": {

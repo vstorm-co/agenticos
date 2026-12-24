@@ -24354,7 +24354,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy, một runtime có Node. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Node.js. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {
@@ -24393,7 +24393,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Runtime của máy chủ để chạy. Mặc định của kết nối khi để trống."
+            "description": "Runtime Docker hoặc image OpenSandbox có Python 3. Để trống để dùng mặc định của kết nối."
           }
         },
         "input": {

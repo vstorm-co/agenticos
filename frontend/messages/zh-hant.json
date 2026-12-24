@@ -24018,7 +24018,7 @@
           },
           "runtime": {
             "title": "執行時",
-            "description": "主機上用於執行的執行時，需帶 Node。留空則使用該連線的預設值。"
+            "description": "帶有 Node.js 的 Docker 執行時或 OpenSandbox 映像。留空則使用該連線的預設值。"
           }
         },
         "input": {
@@ -24057,7 +24057,7 @@
           },
           "runtime": {
             "title": "執行時",
-            "description": "主機上用於執行的執行時。留空則使用該連線的預設值。"
+            "description": "帶有 Python 3 的 Docker 執行時或 OpenSandbox 映像。留空則使用該連線的預設值。"
           }
         },
         "input": {

@@ -24434,7 +24434,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "The host's runtime to run in, one with Node. The connection's default when empty."
+            "description": "A Docker runtime or an OpenSandbox image with Node.js. Leave empty to use the connection's default."
           }
         },
         "input": {
@@ -24473,7 +24473,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "The host's runtime to run in. The connection's default when empty."
+            "description": "A Docker runtime or an OpenSandbox image with Python 3. Leave empty to use the connection's default."
           }
         },
         "input": {

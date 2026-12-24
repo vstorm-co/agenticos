@@ -24018,7 +24018,7 @@
           },
           "runtime": {
             "title": "运行时",
-            "description": "主机上用于运行的运行时，需带 Node。留空则使用该连接的默认值。"
+            "description": "带有 Node.js 的 Docker 运行时或 OpenSandbox 镜像。留空则使用该连接的默认值。"
           }
         },
         "input": {
@@ -24057,7 +24057,7 @@
           },
           "runtime": {
             "title": "运行时",
-            "description": "主机上用于运行的运行时。留空则使用该连接的默认值。"
+            "description": "带有 Python 3 的 Docker 运行时或 OpenSandbox 镜像。留空则使用该连接的默认值。"
           }
         },
         "input": {

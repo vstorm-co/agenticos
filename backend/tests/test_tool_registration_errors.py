@@ -184,6 +184,6 @@ async def test_a_capability_gated_tool_names_its_registered_loader_then_executes
     result = await agent.run("read the guarded record", deps=AgentDeps())
 
     (failure,) = _failures(result.all_messages())
-    assert "Load capability 'library' with `load_capability`" in failure.error.message
+    assert "`load_capability` first. Not loaded: 'library'." in failure.error.message
     assert failure.error.execution == "not_started"
     assert capability.invoked == 1

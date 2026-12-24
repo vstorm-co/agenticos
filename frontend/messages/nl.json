@@ -24318,7 +24318,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "De runtime van de host om in te draaien, een met Node. De standaard van de koppeling als het leeg is."
+            "description": "Een Docker-runtime of een OpenSandbox-image met Node.js. Laat leeg om de standaard van de verbinding te gebruiken."
           }
         },
         "input": {
@@ -24357,7 +24357,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "De runtime van de host om in te draaien. De standaard van de koppeling als het leeg is."
+            "description": "Een Docker-runtime of een OpenSandbox-image met Python 3. Laat leeg om de standaard van de verbinding te gebruiken."
           }
         },
         "input": {

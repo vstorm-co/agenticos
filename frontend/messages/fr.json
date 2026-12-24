@@ -22530,7 +22530,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Le runtime de l’hôte à utiliser, un runtime avec Node. Celui par défaut de la connexion si vide."
+            "description": "Un environnement Docker ou une image OpenSandbox avec Node.js. Laissez vide pour utiliser la valeur par défaut de la connexion."
           }
         },
         "input": {
@@ -22569,7 +22569,7 @@
           },
           "runtime": {
             "title": "Runtime",
-            "description": "Le runtime de l’hôte à utiliser. Celui par défaut de la connexion si vide."
+            "description": "Un environnement Docker ou une image OpenSandbox avec Python 3. Laissez vide pour utiliser la valeur par défaut de la connexion."
           }
         },
         "input": {

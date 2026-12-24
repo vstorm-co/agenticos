@@ -3087,7 +3087,7 @@ class TestFilesAcrossOneTurn:
             )
 
         recorded = service._run.await_args.kwargs["attachment_context"]
-        assert recorded.startswith("\n---\nTOKEN=[redacted") and key not in recorded
+        assert recorded.startswith("\n---\n[redacted") and key not in recorded
 
     @pytest.mark.anyio
     async def test_a_turn_with_no_attachments_builds_no_prompt(self):
