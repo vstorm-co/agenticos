@@ -192,6 +192,32 @@ describe("KnowledgeIntegrations", () => {
     },
   );
 
+  it("leaves out a transcription server, which no collection uses", async () => {
+    const server = {
+      id: "speech-1",
+      name: "Whisper",
+      kind: "speech",
+      provider: "openai_compatible",
+      organization_id: ORG_ID,
+      base_url: "http://whisper:8000/v1",
+      secret_id: null,
+      requires_key: false,
+      model: null,
+      price_per_million_tokens: null,
+      is_active: true,
+      created_at: "2026-12-24T12:00:00Z",
+      updated_at: null,
+      // A kind the API lists and the console does not type: it registers none.
+    } as unknown as ServiceConnectionRecord;
+    serve("owner", [UNASSIGNED], true, [server]);
+    render(<KnowledgeIntegrations targets={TARGETS} />, { wrapper });
+
+    // Counted once both lists are read: the source alone.
+    expect(await screen.findByText("1 integration")).toBeVisible();
+    expect(screen.getByText("Handbook drive")).toBeVisible();
+    expect(screen.queryByText("Whisper")).not.toBeInTheDocument();
+  });
+
   it("shows sources and local services in one table with distinct actions", async () => {
     serve("owner", [UNASSIGNED], true, true);
     render(<KnowledgeIntegrations targets={TARGETS} />, { wrapper });

@@ -41,6 +41,15 @@ describe("saved configuration hints", () => {
       }),
     ).toEqual([]);
   });
+  it("never calls a self-hosted server's pair keyless: it names a server instead", () => {
+    expect(
+      voiceSetupHints({
+        speech_to_text_provider: "openai_compatible",
+        speech_to_text_model: "whisper-large-v3",
+        speech_to_text_secret_id: null,
+      }),
+    ).toEqual([]);
+  });
   it("distinguishes disabled suggestions, an incomplete enabled configuration and unknown data", () => {
     expect(proactivitySetupHints({})).toEqual([]);
     expect(proactivitySetupHints({ proactive_enabled: false })).toEqual([]);
