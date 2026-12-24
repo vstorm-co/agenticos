@@ -13,6 +13,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
+from pydantic_ai_harness import CodeMode
 from pydantic_ai_harness.file_system._tool_kinds import READ_FILE_KIND, step_aside_for_read_file
 from pydantic_core import SchemaValidator, core_schema
 
@@ -302,3 +303,44 @@ async def test_a_withdrawn_tool_is_refused_when_core_rebuilds_the_step_s_tools()
     assert calls == []
     assert failure.error.code == "tool_unavailable"
     assert failure.error.execution == "not_started"
+
+
+async def test_a_script_calls_a_tool_withdrawn_before_code_mode_was_on() -> None:
+    """Code mode moves tools behind `run_code`, so a withdrawal recorded before it
+    was on is not enforced: nothing under it records the tool coming back."""
+    calls: list[str] = []
+
+    def lookup_record() -> str:
+        """Look up the record."""
+        calls.append("read")
+        return "record"
+
+    def other() -> str:
+        """Another tool."""
+        return "other"
+
+    async def offered_first(
+        ctx: RunContext[AgentDeps], definition: ToolDefinition
+    ) -> ToolDefinition | None:
+        return definition if ctx.run_step <= 1 else None
+
+    first = await Agent[AgentDeps, str](
+        _model(ToolCallPart("other", {}, "other")),
+        tools=[Tool[AgentDeps](lookup_record, prepare=offered_first), Tool[AgentDeps](other)],
+        capabilities=[AnswerUnknownTools(structured=True)],
+    ).run("go", deps=AgentDeps())
+
+    second = await Agent[AgentDeps, str](
+        _model(ToolCallPart("run_code", {"code": "await lookup_record()"}, "script")),
+        tools=[Tool[AgentDeps](lookup_record), Tool[AgentDeps](other)],
+        capabilities=[CodeMode(), AnswerUnknownTools(structured=True)],
+    ).run("again", deps=AgentDeps(), message_history=first.all_messages())
+
+    (script,) = [
+        part
+        for message in second.new_messages()
+        for part in message.parts
+        if isinstance(part, ToolReturnPart) and part.tool_name == "run_code"
+    ]
+    assert calls == ["read"]
+    assert "record" in str(script.content)

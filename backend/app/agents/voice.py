@@ -30,7 +30,7 @@ from pydantic_ai.capabilities import (
     ToolSearch,
     WrapToolExecuteHandler,
 )
-from pydantic_ai.capabilities.abstract import RawToolArgs
+from pydantic_ai.capabilities.abstract import RawToolArgs, _relocates_tools
 from pydantic_ai.exceptions import ToolFailed
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.settings import ThinkingEffort
@@ -357,9 +357,7 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
     ) -> RawToolArgs:
         # `ToolFailed` reaches the model without spending a retry, and before any
         # execution hook - an approval gate - could ask about a tool that is not there.
-        if (
-            tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE)
-        ) or call.tool_name in removed_tool_names(ctx.messages):
+        if (tool_def.metadata and tool_def.metadata.get(_UNAVAILABLE)) or _withdrawn(ctx, call):
             if self.structured:
                 route = (tool_def.metadata or {}).get(_UNAVAILABLE_ROUTE)
                 message = (
@@ -378,6 +376,18 @@ class AnswerUnknownTools(AbstractCapability[AgentDeps]):
                 )
             raise ToolFailed(UNAVAILABLE_TOOL.format(name=call.tool_name))
         return args
+
+
+def _withdrawn(ctx: RunContext[AgentDeps], call: ToolCallPart) -> bool:
+    """Whether core would refuse this call as one history records as withdrawn.
+
+    A capability that moves tools behind its own, as code mode does, records no
+    withdrawal and nothing that reveals a tool again, so core enforces none under it.
+    """
+    root = ctx.tool_manager.root_capability if ctx.tool_manager is not None else None
+    if root is not None and _relocates_tools(root):
+        return False
+    return call.tool_name in removed_tool_names(ctx.messages)
 
 
 async def asks_now(authority: ToolAuthority, call: ToolCallPart, tool_def: ToolDefinition) -> bool:
