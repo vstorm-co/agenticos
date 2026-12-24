@@ -2096,6 +2096,34 @@ async def test_the_usage_row_names_the_server_that_did_the_work(api_org: AsyncMo
     assert written["secret_id"] is None
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "row",
+    [
+        pytest.param(_speech_row(name="Board room recorder", kind="ocr"), id="another-kind"),
+        pytest.param(_speech_row(name="Board room recorder", is_active=False), id="turned-off"),
+    ],
+)
+async def test_a_refusal_names_the_connection_only_to_who_may_list_it(
+    row: SimpleNamespace,
+) -> None:
+    """`ml:invoke` is not `connections:view`: a member learns a UUID is not usable,
+    not what the connection behind it is called."""
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(
+            _member(), provider="openai_compatible", model="whisper-1", service_id=row.id
+        )
+
+    message = caught.value.details["fields"][0]["message"]
+    assert "Board room recorder" not in message
+    assert message.startswith("That connection")
+
+    with patch(_NAMED, new=AsyncMock(return_value=row)), pytest.raises(BadRequestError) as caught:
+        await _transcribe_on(provider="openai_compatible", model="whisper-1", service_id=row.id)
+
+    assert "'Board room recorder'" in caught.value.details["fields"][0]["message"]
+
+
 @pytest.mark.parametrize(
     ("provider", "says"), [("openai_compatible", "no_server"), ("openai", "no_key")]
 )

@@ -875,7 +875,8 @@ class MLService:
         A connection the caller names must be one the organization may name - its
         own or the deployment's - of this provider and switched on; one carrying a
         key also needs `connections:view`, since naming it spends that key, unless
-        it is the organization's own default. With none named, the organization's
+        it is the organization's own default. A refusal names the connection only
+        to a caller holding `connections:view`, who may list it anyway. With none named, the organization's
         default server is taken, but only for the provider it was chosen for.
 
         Raises:
@@ -902,19 +903,16 @@ class MLService:
                 )
             return default
         row = await ServiceConnectionService(self.db).get_visible(ctx, service_id)
+        may_view = PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+        # A connection's name is the connection list's to show, behind `connections:view`.
+        named = f"'{row.name}'" if may_view else "That connection"
         if row.kind != ServiceConnectionKind.SPEECH.value or row.provider != provider:
             raise refused_field(
-                "service_id", f"'{row.name}' is not a transcription server for {provider}."
+                "service_id", f"{named} is not a transcription server for {provider}."
             )
         if not row.is_active:
-            raise refused_field(
-                "service_id", f"'{row.name}' is turned off; turn it on or name another."
-            )
-        if (
-            row.requires_key
-            and row.id != default
-            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
-        ):
+            raise refused_field("service_id", f"{named} is turned off; turn it on or name another.")
+        if row.requires_key and row.id != default and not may_view:
             raise AuthorizationError(
                 message="Naming a keyed transcription server requires 'connections:view'",
                 details={"required": [Perm.CONNECTIONS_VIEW.value]},
