@@ -1,6 +1,7 @@
 """A bound MCP server missing one turn is told to the model without touching the system prompt."""
 
 import json
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import MagicMock
@@ -18,7 +19,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.anthropic import AnthropicModel
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -42,7 +43,7 @@ from app.agents.mcp import (
 )
 from app.agents.model_resolver import ResolvedCredential
 from app.agents.native_model_spec import NativeModelSpec
-from app.agents.spec import AgentSpec
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.agents.turn_notices import TurnNotices
 from app.agents.voice import VoiceOptions
 from app.core.secret_kinds import NoSecret
@@ -65,10 +66,13 @@ def _agent(
     *,
     toolsets: list[Any] | None = None,
     model_spec: Any = None,
+    capabilities: list[CapabilityBindingSpec] | None = None,
     **extras: Any,
 ) -> Any:
     return build_agent(
-        AgentSpec(name="Sales", instructions="Answer sales questions."),
+        AgentSpec(
+            name="Sales", instructions="Answer sales questions.", capabilities=capabilities or []
+        ),
         model_spec or _model_spec(),
         organization_id=uuid4(),
         resources={
@@ -82,10 +86,11 @@ def _agent(
 
 
 class _Model:
-    """Records what each request sent, and calls `search` for the first `calls` of them."""
+    """Records what each request sent, and calls `tool` for the first `calls` of them."""
 
-    def __init__(self, calls: int = 0) -> None:
+    def __init__(self, calls: int = 0, tool: str = "search") -> None:
         self.calls = calls
+        self.tool = tool
         self.instructions: list[str] = []
         self.messages: list[list[ModelMessage]] = []
 
@@ -93,7 +98,7 @@ class _Model:
         self.instructions.append(info.instructions or "")
         self.messages.append(messages)
         if len(self.messages) <= self.calls:
-            return ModelResponse(parts=[ToolCallPart("search", {})])
+            return ModelResponse(parts=[ToolCallPart(self.tool, {})])
         return ModelResponse(parts=[TextPart("Done.")])
 
 
@@ -289,6 +294,63 @@ async def test_compaction_dropping_its_message_states_it_again():
     assert _prompts(sent.messages[0]) == ["a summary", STATED]
 
 
+@pytest.mark.parametrize("streamed", [False, True])
+async def test_the_request_that_compacts_its_message_away_still_states_it(streamed):
+    """Core compacts once every hook has run, so a hook alone is one request late."""
+
+    def lookup() -> str:
+        """Search the orders."""
+        return "word " * 1_000
+
+    built = _agent(
+        [NOTICE],
+        toolsets=[FunctionToolset([lookup])],
+        capabilities=[
+            CapabilityBindingSpec(
+                id="compaction",
+                config={
+                    "strategy": "sliding_window",
+                    "keep_messages": 2,
+                    "max_fraction": 0.5,
+                    "context_window": 1_000,
+                },
+            )
+        ],
+    )
+    history: list[ModelMessage] = [
+        message
+        for turn in range(3)
+        for message in (
+            _said(f"Question {turn} " + "word " * 1_000, turn),
+            ModelResponse(parts=[TextPart("Yes.")]),
+        )
+    ]
+    model = _Model(calls=4, tool="lookup")
+
+    async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[Any]:
+        (part,) = model(messages, info).parts
+        if isinstance(part, ToolCallPart):
+            yield {0: DeltaToolCall(name=part.tool_name, json_args="{}")}
+        else:
+            yield part.content
+
+    function = FunctionModel(stream_function=stream) if streamed else FunctionModel(model)
+    with built.agent.override(model=function):
+        if streamed:
+            async with built.agent.run_stream_events(
+                "Any orders?", deps=built.deps, message_history=history
+            ) as events:
+                assert [event async for event in events]
+        else:
+            await built.agent.run("Any orders?", deps=built.deps, message_history=history)
+
+    assert len(model.messages) == 5
+    assert "Question 1" not in str(model.messages[0])
+    assert "Any orders?" not in str(model.messages[-1])
+    stated = [sum(_prompts(m).count(STATED) for m in sent) for sent in model.messages]
+    assert stated == [1] * 5
+
+
 async def test_a_suspended_response_is_continued_as_it_is():
     capability = TurnNotices()
     messages = [
@@ -302,4 +364,5 @@ async def test_a_suspended_response_is_continued_as_it_is():
     sent = await _request(following, [NOTICE], capability=capability)[1]
 
     assert continued.messages == messages
+    assert capability._restated(messages) == messages
     assert _prompts(sent.messages[-1]) == ["and?", STATED]

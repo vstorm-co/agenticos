@@ -16,11 +16,10 @@ can say something more specific without having to restate any of this.
 
 import json
 import re
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import Any, Final
+from typing import Final
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -33,14 +32,13 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters, StreamedResponse
-from pydantic_ai.models.wrapper import WrapperModel
-from pydantic_ai.settings import ModelSettings
+from pydantic_ai.models import Model, ModelRequestContext
 from pydantic_ai.tools import RunContext
 
 from app.agents.capabilities.guardrails._capability import GuardrailBlocked, TextDetector
 from app.agents.channel_reference import ChannelReferencePart
 from app.agents.deps import AgentDeps
+from app.agents.reattached_request import ReattachingModel
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.session import get_db_context
 from app.repositories import conversation_repo
@@ -529,7 +527,7 @@ class ChannelReference(AbstractCapability[AgentDeps]):
         return replace(request_context, messages=self._attached(messages, index))
 
     def get_wrapper_model(self, model: Model) -> Model | None:
-        return _ReattachedReference(model, self)
+        return ReattachingModel(model, self._reattached)
 
     def _attached(self, messages: list[ModelMessage], index: int) -> list[ModelMessage]:
         anchor = messages[index]
@@ -654,42 +652,3 @@ class ChannelReference(AbstractCapability[AgentDeps]):
                 parts.append(original)
             replaced.append(replace(message, parts=parts))
         return await handler(replace(request_context, messages=replaced))
-
-
-class _ReattachedReference(WrapperModel):
-    """Puts back channel metadata that a compaction dropped together with its anchor.
-
-    Core compacts after every `prepare_model_request` hook has run, so the copy of
-    the anchor that carries the metadata goes when the anchor does. The model is
-    the first place that sees the request as it is sent.
-    """
-
-    def __init__(self, wrapped: Model, reference: ChannelReference) -> None:
-        super().__init__(wrapped)
-        self.reference = reference
-
-    async def request(
-        self,
-        messages: list[ModelMessage],
-        model_settings: ModelSettings | None,
-        model_request_parameters: ModelRequestParameters,
-    ) -> ModelResponse:
-        return await self.wrapped.request(
-            self.reference._reattached(messages), model_settings, model_request_parameters
-        )
-
-    @asynccontextmanager
-    async def request_stream(
-        self,
-        messages: list[ModelMessage],
-        model_settings: ModelSettings | None,
-        model_request_parameters: ModelRequestParameters,
-        run_context: RunContext[Any] | None = None,
-    ) -> AsyncGenerator[StreamedResponse]:
-        async with self.wrapped.request_stream(
-            self.reference._reattached(messages),
-            model_settings,
-            model_request_parameters,
-            run_context,
-        ) as stream:
-            yield stream
