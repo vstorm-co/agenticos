@@ -84,6 +84,19 @@ def test_a_vendor_key_in_a_query_keeps_its_own_label() -> None:
     assert redacted == "https://x.test/?api_key=[redacted:openai_key]"
 
 
+def test_a_plain_secret_in_a_query_is_redacted_with_its_name() -> None:
+    assert _redacted("https://x.test/?password=hunter2&page=2") == (
+        "https://x.test/?[redacted:query_secret]&page=2"
+    )
+
+
+def test_text_too_long_to_normalize_is_refused_unscanned() -> None:
+    """NFKC would grow it past the harness's limit, so neither pass can read it safely."""
+    verdict = redact_secrets("\ufdfa" * 60_000)
+
+    assert verdict.action == "block"
+
+
 def test_a_credential_in_a_key_is_found_and_redacted() -> None:
     leaked = "postgres://app:Kanar3kKey@db/app"
     value = {"files": {f"notes {leaked}": "Refunds take 30 days."}}
