@@ -1,5 +1,5 @@
 ---
-source_sha: "ee4419b030b6"
+source_sha: "5985ee0c4fe3"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -158,7 +158,7 @@ su mensaje la URL de la petición, clave incluida.
 
 | `reason` | Estado | Qué ha pasado |
 |---|---|---|
-| `not_configured` | 503 | No hay una clave utilizable nombrada para el proveedor - no se eligió, se borró o ese nivel ya no puede usarla; en el dictado, también que el dictado en servidor no está configurado |
+| `not_configured` | 503 | No hay una clave utilizable nombrada para el proveedor - no se eligió, se borró o ese nivel ya no puede usarla - o, para un servidor propio, ningún servidor utilizable; en el dictado, también que el dictado en servidor no está configurado |
 | `empty` | 400 | El motor no oyó voz, o la grabación no tiene bytes |
 | `unsupported_type` | 400 | Solo dictado: la grabación no es WAV PCM de 16 bits, mono y 16 kHz - ni, donde el despliegue acepta audio comprimido, WebM, Ogg o MP4 -, o, en una página alojada o un widget, no se puede leer la duración de una grabación comprimida. `details.accepted` enumera los tipos aceptados |
 | `too_large` | 400 | Más de 25 MB, o por encima del límite de dictado de la organización en bytes o en duración medida; `details.limit_seconds` indica el límite |
@@ -190,10 +190,32 @@ nombran un par propio lo heredan, así que el dictado en el compositor y las not
 de voz de un canal también van al servidor. Nombrar una conexión con clave exige
 `connections:view`, porque su clave paga entonces cada grabación.
 
+Mover la conexión a otra dirección la desnombra en cada organización que la
+eligió: quien puede editar una conexión no es quien eligió adónde van las
+grabaciones, así que el par espera a que `org:settings` vuelva a elegir el
+servidor, como cuando se borra la conexión. El registro de auditoría de cada
+organización lo anota como `organization.speech_server_unnamed`.
+
 En este endpoint, `service_id` nombra la conexión para `openai_compatible`; si se
 omite, se usa el servidor por defecto de la organización, y solo para ese
-proveedor. Una conexión apagada, borrada, de otro tipo o sin su clave se rechaza
-como `not_configured`, igual que una clave de proveedor que falta.
+proveedor. Una conexión nombrada aquí que la organización no ve, o que se borró,
+responde 404; una de otro tipo o proveedor, o apagada, se rechaza con 400 en
+`service_id`, y el nombre de la conexión aparece en ese mensaje solo para quien
+tiene `connections:view`.
+
+`not_configured` es lo que se encuentra al enviar la grabación: ningún servidor
+por defecto elegido, o el elegido borrado, movido, apagado o sin su clave desde
+entonces - el mismo motivo que una clave de proveedor que falta. La [comprobación de disponibilidad del dictado](#dictation-in-chat)
+lo indica como `no_server`.
+
+Un servidor es lo que la organización señaló, no un proveedor, así que su
+respuesta está acotada: se pide y se exige sin codificación, se lee en 60
+segundos y se abandona pasados 4 MB antes de analizarla, y nunca se sigue una
+redirección. La duración de la grabación que declara, que alimenta el registro de
+uso, y su transcripción se limitan a lo que la grabación puede contener - un
+segundo por cada 750 bytes, 30 caracteres por segundo y nunca más de 100.000
+caracteres. Su fila de uso nombra la conexión, donde la de un proveedor nombra la
+clave.
 
 Faltan dos cosas todavía. Un agente o un bot de canal no puede nombrar un
 servidor propio: uno que nombra `openai_compatible` se rechaza con una referencia
@@ -201,7 +223,8 @@ a los ajustes de la organización. Y la tarjeta de Voz de la consola y el
 formulario de conexión no ofrecen un servidor: se registra y se elige por la API.
 La ruta del catálogo de voz a texto, `GET /api/v1/providers/speech-to-text-models`,
 lista solo proveedores y sus modelos, así que los selectores de la consola no
-cambian.
+cambian. La tarjeta de Voz no marca como no preparado un par de servidor que no
+sabe mostrar, y Knowledge → Integrations no lista las conexiones `speech`.
 
 #### Dictado en el chat { #dictation-in-chat }
 
@@ -238,8 +261,9 @@ clave utilizable nombrada junto al par — se comprueba que existe, nunca se abr
 agent no está archivado, y `browser` en otro caso.
 
 Cuando es falso, `unavailable` dice qué falta: `no_provider`
-(ningún nivel nombra un par), `not_offered` (el catálogo lo retiró) o `no_key`
-(no hay una clave utilizable nombrada - elige una). El formulario del embed lee
+(ningún nivel nombra un par), `not_offered` (el catálogo lo retiró), `no_key`
+(no hay una clave utilizable nombrada - elige una) o `no_server` (no hay un
+[servidor propio](#a-self-hosted-server) utilizable nombrado - elige uno). El formulario del embed lee
 `server_available`, porque una [página alojada o un widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 no depende del interruptor del agent en `/chat`.
 

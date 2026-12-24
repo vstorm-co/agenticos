@@ -27,16 +27,24 @@ Two things are versioned separately from this file and worth knowing about:
   and the `response_format` to ask for. The organization's speech-to-text
   default names it in place of a key (`speech_to_text_service_id`), so
   dictation and channel voice notes inherit it, and
-  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Agents and
-  channel bots cannot name a server of their own yet, and the console does not
-  offer one yet: set it through the API. See
+  `POST /api/v1/ml/audio/transcriptions` takes it as `service_id`. Moving the
+  connection to another address unnames it until the organization chooses it
+  again, the server's answer is bounded (unencoded, 4 MB, 60 seconds, no
+  redirect, a length and a transcript no longer than the recording could
+  hold), and its usage row names the connection. Dictation readiness reports
+  a missing server as `no_server`. Agents and channel bots cannot name a
+  server of their own yet, and the console does not offer one yet: set it
+  through the API. See
   [the ML services](docs/ml-services.md#a-self-hosted-server).
 
 ### Upgrading
 
 - Migration `0513_speech_service_connections` adds `speech` to the service
-  connection kinds, a `response_format` column on service connections and
-  `speech_to_text_service_id` on organizations. Nothing existing changes.
+  connection kinds, a `response_format` column on service connections,
+  `speech_to_text_service_id` on organizations and `service_connection_id` on
+  ML usage rows. Nothing existing changes. Downgrading refuses while a `speech`
+  connection exists or an organization's speech-to-text default is
+  `openai_compatible`.
 
 ## [1.132.0] - 2026-12-23
 

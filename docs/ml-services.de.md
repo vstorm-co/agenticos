@@ -1,5 +1,5 @@
 ---
-source_sha: "ee4419b030b6"
+source_sha: "5985ee0c4fe3"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -161,7 +161,7 @@ Anfrage-URL samt Schlüssel in seine Meldung.
 
 | `reason` | Status | Was passiert ist |
 |---|---|---|
-| `not_configured` | 503 | Für den Anbieter ist kein brauchbarer Schlüssel benannt - keiner gewählt, gelöscht oder auf dieser Ebene nicht mehr zulässig; beim Diktieren auch: Server-Diktat nicht eingerichtet |
+| `not_configured` | 503 | Für den Anbieter ist kein brauchbarer Schlüssel benannt - keiner gewählt, gelöscht oder auf dieser Ebene nicht mehr zulässig - oder für einen selbst gehosteten kein brauchbarer Server; beim Diktieren auch: Server-Diktat nicht eingerichtet |
 | `empty` | 400 | Die Engine hat keine Sprache gehört, oder die Aufnahme hat keine Bytes |
 | `unsupported_type` | 400 | Nur beim Diktieren: die Aufnahme ist kein WAV mit 16 kHz, Mono und 16-Bit-PCM - oder, wo das Deployment komprimiertes Audio annimmt, kein WebM, Ogg oder MP4 -, oder auf einer gehosteten Seite oder in einem Widget lässt sich die Länge einer komprimierten Aufnahme nicht lesen. `details.accepted` listet die angenommenen Typen |
 | `too_large` | 400 | Über 25 MB oder über der Diktatgrenze der Organisation in Bytes oder in gemessener Länge; `details.limit_seconds` nennt die Grenze |
@@ -192,11 +192,32 @@ Paar erben sie, also gehen Diktate im Composer und Sprachnachrichten aus einem
 Channel ebenfalls an den Server. Eine Verbindung mit Schlüssel zu benennen
 verlangt `connections:view`, denn ihr Schlüssel zahlt dann jede Aufnahme.
 
+Wird die Verbindung an eine andere Adresse verlegt, verliert jede Organisation,
+die sie gewählt hat, ihre Benennung: Wer eine Verbindung bearbeiten darf, ist
+nicht, wer gewählt hat, wohin Aufnahmen gehen. Das Paar wartet also darauf, dass
+`org:settings` den Server erneut wählt, wie nach dem Löschen der Verbindung. Das
+Audit-Log jeder Organisation hält es als `organization.speech_server_unnamed` fest.
+
 An diesem Endpunkt benennt `service_id` die Verbindung für `openai_compatible`;
 fehlt es, wird der Standardserver der Organisation benutzt, und nur für diesen
-Anbieter. Eine Verbindung, die ausgeschaltet, gelöscht, von anderer Art ist oder
-deren Schlüssel fehlt, wird als `not_configured` abgelehnt, genau wie ein
-fehlender Anbieterschlüssel.
+Anbieter. Eine hier benannte Verbindung, die die Organisation nicht sieht oder die
+gelöscht wurde, antwortet mit 404; eine von anderer Art oder anderem Anbieter oder
+eine ausgeschaltete wird mit 400 auf `service_id` abgelehnt, und der Name der
+Verbindung steht in dieser Meldung nur für einen Aufrufer mit `connections:view`.
+`not_configured` gilt für das, was beim Senden der Aufnahme festgestellt wird: kein
+Standardserver gewählt, oder der gewählte seither gelöscht, verlegt, ausgeschaltet
+oder ohne seinen Schlüssel - derselbe Grund wie bei einem fehlenden
+Anbieterschlüssel. Die [Bereitschaftsprüfung des Diktats](#dictation-in-chat)
+meldet ihn als `no_server`.
+
+Ein Server ist, worauf die Organisation gezeigt hat, kein Anbieter, also ist seine
+Antwort begrenzt: unkodiert angefragt und verlangt, innerhalb von 60 Sekunden
+gelesen und über 4 MB verworfen, bevor sie geparst wird, nie über eine
+Weiterleitung verfolgt. Die Länge der Aufnahme, die er nennt und die ins
+Nutzungsprotokoll eingeht, und sein Transkript werden auf das begrenzt, was die
+Aufnahme fassen kann - eine Sekunde je 750 Bytes, 30 Zeichen je Sekunde, nie mehr
+als 100.000 Zeichen. Seine Nutzungszeile nennt die Verbindung, wo die eines
+Anbieters den Schlüssel nennt.
 
 Zwei Dinge fehlen noch. Ein Agent oder ein Channel-Bot kann keinen eigenen Server
 benennen: einer, der `openai_compatible` benennt, wird mit Verweis auf die
@@ -204,7 +225,9 @@ Einstellungen der Organisation abgelehnt. Und die Sprach-Karte der Konsole und
 das Verbindungsformular bieten keinen Server an: Er wird über die API registriert
 und gewählt. Die Katalogroute der Spracherkennung,
 `GET /api/v1/providers/speech-to-text-models`, listet nur Anbieter und ihre
-Modelle, die Auswahllisten der Konsole bleiben also unverändert.
+Modelle, die Auswahllisten der Konsole bleiben also unverändert. Die Sprach-Karte
+nennt ein Server-Paar, das sie nicht anzeigen kann, nicht unbereit, und
+Knowledge → Integrations listet keine `speech`-Verbindungen.
 
 #### Diktieren im Chat { #dictation-in-chat }
 
@@ -244,8 +267,9 @@ der Schalter an ist und der Agent nicht archiviert ist, und sonst `browser`.
 
 Ist es falsch,
 sagt `unavailable`, was fehlt: `no_provider` (keine Ebene benennt ein Paar),
-`not_offered` (der Katalog hat es zurückgezogen) oder `no_key` (kein brauchbarer
-Schlüssel benannt - einen wählen).
+`not_offered` (der Katalog hat es zurückgezogen), `no_key` (kein brauchbarer
+Schlüssel benannt - einen wählen) oder `no_server` (kein brauchbarer
+[selbst gehosteter Server](#a-self-hosted-server) benannt - einen wählen).
 Das Embed-Formular liest `server_available`, denn eine
 [gehostete Seite oder ein Widget](channels.md#dictation-on-a-widget-or-a-hosted-page)
 hängt nicht am `/chat`-Schalter des Agents.

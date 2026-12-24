@@ -85,12 +85,15 @@ async def update_organization(
     """Update organization name, avatar or speech-to-text default. Requires Admin or Owner role.
 
     The speech-to-text default - `speech_to_text_provider`,
-    `speech_to_text_model`, `speech_to_text_secret_id`, `speech_to_text_language`
-    and `dictation_max_seconds` - is checked together, and only when one of its
+    `speech_to_text_model`, `speech_to_text_secret_id`,
+    `speech_to_text_service_id`, `speech_to_text_language` and
+    `dictation_max_seconds` - is checked together, and only when one of its
     fields is in the request: the pair is both or neither and one the
     speech-to-text catalog offers, and the language must be one transcription
-    accepts. No pair is needed here, because an agent may carry its own. A
-    refusal names the field it is about.
+    accepts. A vendor's pair names a key; `openai_compatible` names a `speech`
+    service connection in `speech_to_text_service_id` instead, and one that
+    carries a key needs `connections:view`. No pair is needed here, because an
+    agent may carry its own. A refusal names the field it is about.
     """
     if data.require_mfa is not None:
         org = await service.update(

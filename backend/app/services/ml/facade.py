@@ -257,12 +257,15 @@ class MLService:
         Raises:
             BadRequestError: If the deployment offers no transcription at all,
                 the provider and model named are not a pair it offers, the key
-                named is not one the caller may use for it, the recording is
+                named is not one the caller may use for it, the server named is
+                of another kind or provider or turned off, the recording is
                 over the size limit (`reason="too_large"`), or the engine heard
                 nothing in it (`reason="empty"`).
-            ConfigurationError: `reason="not_configured"` - no key is named and
-                the organization has no default key for the provider, or the
-                one named is no longer usable.
+            NotFoundError: The server named is not one the caller can see.
+            AuthorizationError: A keyed server named without `connections:view`.
+            ConfigurationError: `reason="not_configured"` - no key or server is
+                named and the organization has no default for the provider, or
+                the one named is no longer usable.
             ExternalServiceError: `reason="provider_error"` or `reason="timeout"`.
                 The client's own text stays in the log, where it cannot carry a key.
         """
