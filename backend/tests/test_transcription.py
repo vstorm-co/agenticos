@@ -899,7 +899,7 @@ class TestASelfHostedServer:
         assert made.call_args.kwargs["follow_redirects"] is False
 
     @pytest.mark.security
-    @pytest.mark.parametrize("stated", [1e12, float("inf"), 2_147_484.0])
+    @pytest.mark.parametrize("stated", [1e12, float("inf"), 2_147_484.0, 10**400])
     async def test_a_length_the_recording_cannot_hold_is_held_to_what_it_can(self, stated):
         """The stated length feeds the usage log: an absurd one would overflow its
         column and lose the row, or bill an hour for a second of audio."""
@@ -966,6 +966,14 @@ class TestASelfHostedServer:
             found = await _transcribe_on_server(client)
 
         assert found.text == "abcde"
+
+
+@pytest.mark.parametrize(
+    "payload", [{"duration": 10**400}, {"usage": {"type": "duration", "seconds": 10**400}}]
+)
+def test_a_length_too_large_for_a_float_is_infinite_not_an_overflow(payload):
+    """A vendor's answer goes to the usage log unbounded: infinite reads there as unmeasured."""
+    assert audio_seconds_of(payload) == float("inf")
 
 
 class TestWhetherAServerIsUsable:

@@ -41,6 +41,7 @@ import asyncio
 import json
 import logging
 import math
+import sys
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -183,7 +184,10 @@ def audio_seconds_of(payload: dict[str, object]) -> float | None:
       its catalog entry asks for that format (`SpeechToTextEntry.response_format`).
 
     A value that is not a positive number - absent, a string, a boolean, zero -
-    is no figure at all rather than a recording of no length.
+    is no figure at all rather than a recording of no length. An integer too
+    large for a float (JSON has no bound on one) is infinite, which a caller's
+    bound then holds and the usage log records as unmeasured, instead of an
+    `OverflowError` escaping a transcription that otherwise worked.
     """
     usage = payload.get("usage")
     candidates: list[object] = []
@@ -194,7 +198,7 @@ def audio_seconds_of(payload: dict[str, object]) -> float | None:
     candidates.append(payload.get("duration"))
     for value in candidates:
         if isinstance(value, int | float) and not isinstance(value, bool) and value > 0:
-            return float(value)
+            return math.inf if value > sys.float_info.max else float(value)
     return None
 
 
