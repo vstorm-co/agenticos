@@ -37,6 +37,7 @@ import { ROUTES } from "@/lib/constants";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { HasMorePager } from "@/components/tables/has-more-pager";
 import { NewRecordDialog } from "@/components/tables/new-record-dialog";
+import { TableViewersBar } from "@/components/tables/table-viewers-bar";
 import { ImportCsvDialog } from "@/components/tables/import-csv-dialog";
 import { exportRecords } from "@/lib/tables-api";
 import {
@@ -120,6 +121,7 @@ import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { useUrlState } from "@/hooks/use-url-state";
+import { useViewing } from "@/hooks/use-table-viewers";
 import { READ_ONLY_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
   CalendarConfig,
@@ -295,6 +297,16 @@ export function TableDetail({
   const [filling, setFilling] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
+  const [editingCell, setEditingCell] = useState<{ recordId: string; columnId: string } | null>(
+    null,
+  );
+  // Where on this table the reader is, for the others on it: a cell being edited
+  // in the grid, else the record open in the sheet, else the table.
+  useViewing({
+    tableId: id,
+    recordId: editingCell?.recordId ?? openRecord?.id ?? null,
+    columnId: editingCell?.columnId ?? null,
+  });
   const [layerNames, setLayerNames] = useState<ReadonlyMap<string, string>>(new Map());
   // A timeline's scale, switched here without rewriting its view.
   const [scalePick, setScalePick] = useState<{
@@ -920,6 +932,7 @@ export function TableDetail({
         />
       )}
 
+      <TableViewersBar tableId={id} columns={columns} className="mb-3" />
       {creatingTask && taskBoard && canEdit && (
         <CreateTaskDialog open onOpenChange={setCreatingTask} board={taskBoard} />
       )}
@@ -1276,6 +1289,7 @@ export function TableDetail({
                     sort={sort}
                     onSort={setSort}
                     onOpenRecord={setOpenRecord}
+                    onEditingChange={setEditingCell}
                     onMoveColumn={moveColumn}
                   />
                   {(grid.isFetchingNextPage || grid.truncated) && (

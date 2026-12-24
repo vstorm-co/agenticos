@@ -11,11 +11,19 @@ from app.db.models.user import User
 from app.db.models.oidc_username import OidcUsername
 from app.db.models.session import Session, SessionRefreshHistory
 from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.conversation_task import ConversationTask, ConversationTurnClaim
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
 from app.db.models.message_reaction import MessageReaction
+from app.db.models.room_activity import (
+    RoomCall,
+    RoomMark,
+    RoomPoll,
+    RoomPollVote,
+    RoomScheduledPost,
+)
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
@@ -48,6 +56,7 @@ from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.diagnostics import DiagnosticsIdentity
 from app.db.models.dashboard_layout import DashboardLayout
 from app.db.models.dashboard_preset import DashboardPreset
+from app.db.models.user_status import UserStatus
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.mcp_server_check import McpServerCheck
@@ -336,6 +345,7 @@ __all__ = [
     "Session",
     "SessionRefreshHistory",
     "Conversation",
+    "ConversationMember",
     "CodingTaskChange",
     "ConversationTask",
     "ConversationTurnClaim",
@@ -374,6 +384,7 @@ __all__ = [
     "DiscordRoleMapping",
     "DashboardLayout",
     "DashboardPreset",
+    "UserStatus",
     "McpConnection",
     "McpRegistryServer",
     "McpServerCheck",
@@ -500,6 +511,11 @@ __all__ = [
     "SkillFork",
     "SkillFile",
     "ResourceGrant",
+    "RoomCall",
+    "RoomMark",
+    "RoomPoll",
+    "RoomPollVote",
+    "RoomScheduledPost",
     "GrantLevel",
     "Group",
     "GroupMember",

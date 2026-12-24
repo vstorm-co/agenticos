@@ -20,6 +20,7 @@ import shutil
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, BinaryIO
@@ -722,13 +723,14 @@ class BaseFileStorage(ABC):
             f"{type(self).__name__} cannot write to a caller-chosen path"
         )  # pragma: no cover - every backend in this codebase implements it
 
-    async def delete_prefix(self, prefix: str) -> int:
+    async def delete_prefix(self, prefix: str, *, before: datetime | None = None) -> int:
         """Remove everything stored under one path prefix; returns the count.
 
         What gives content-addressed media a lifetime. A digest records nothing
         about who still references it, so the objects are stored under the
         prefix of the thing that does - a conversation, and a tenant above it -
-        and removed when *it* goes (#55).
+        and removed when *it* goes (#55). `before` spares what was stored since: a
+        prefix whose conversation was emptied and is written to again.
 
         Not abstract, for `save_at`'s reason: a backend with no use for it says
         so at the call site rather than failing to import.
@@ -906,7 +908,7 @@ class LocalFileStorage(BaseFileStorage):
         file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_bytes(data)
 
-    async def delete_prefix(self, prefix: str) -> int:
+    async def delete_prefix(self, prefix: str, *, before: datetime | None = None) -> int:
         """On the pool, and not cancellation-shielded.
 
         The teardown runs after the commit that removed what referenced these
@@ -916,10 +918,10 @@ class LocalFileStorage(BaseFileStorage):
         a pool worker through a shutdown for no gain.
         """
         directory = self._resolve_safe_path(prefix)
-        return await run_blocking(self._delete_prefix_blocking, directory)
+        return await run_blocking(self._delete_prefix_blocking, directory, before)
 
     @staticmethod
-    def _delete_prefix_blocking(directory: Path) -> int:
+    def _delete_prefix_blocking(directory: Path, before: datetime | None) -> int:
         """Remove a directory and everything in it; answer with the file count.
 
         Missing is not an error: a conversation that offloaded nothing has no
@@ -933,6 +935,15 @@ class LocalFileStorage(BaseFileStorage):
         """
         if not directory.is_dir():
             return 0
+        if before is not None:
+            spent = [
+                path
+                for path in directory.rglob("*")
+                if path.is_file() and path.stat().st_mtime < before.timestamp()
+            ]
+            for path in spent:
+                path.unlink(missing_ok=True)
+            return len(spent)
         count = sum(1 for path in directory.rglob("*") if path.is_file())
         shutil.rmtree(directory, ignore_errors=True)
         if directory.exists():
@@ -1164,7 +1175,7 @@ class S3FileStorage(BaseFileStorage):
         was never there, which is what the best-effort teardown loops need."""
         self.client.delete_object(Bucket=self.bucket, Key=key)
 
-    async def delete_prefix(self, prefix: str) -> int:
+    async def delete_prefix(self, prefix: str, *, before: datetime | None = None) -> int:
         """Remove every object under one key prefix; returns how many went.
 
         What gives offloaded media a lifetime on this backend too (#55): a
@@ -1176,9 +1187,9 @@ class S3FileStorage(BaseFileStorage):
         is nothing to remove but the keys themselves, and a thread holds only one
         page of them at a time.
         """
-        return await run_blocking(self._delete_prefix_blocking, self._key(prefix))
+        return await run_blocking(self._delete_prefix_blocking, self._key(prefix), before)
 
-    def _delete_prefix_blocking(self, key_prefix: str) -> int:
+    def _delete_prefix_blocking(self, key_prefix: str, before: datetime | None) -> int:
         """Raises `ExternalServiceError` when S3 refused any key - `delete_objects`
         answers 200 and lists per-key failures (an `AccessDenied`, an object lock)
         in `Errors`, which would otherwise read as success. Every page is tried
@@ -1187,7 +1198,11 @@ class S3FileStorage(BaseFileStorage):
         refused: list[str] = []
         paginator = self.client.get_paginator("list_objects_v2")
         for page in paginator.paginate(Bucket=self.bucket, Prefix=f"{key_prefix}/"):
-            keys = [{"Key": item["Key"]} for item in page.get("Contents", [])]
+            keys = [
+                {"Key": item["Key"]}
+                for item in page.get("Contents", [])
+                if before is None or item["LastModified"] < before
+            ]
             if not keys:
                 continue
             response = self.client.delete_objects(Bucket=self.bucket, Delete={"Objects": keys})

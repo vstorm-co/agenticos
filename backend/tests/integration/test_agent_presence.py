@@ -19,6 +19,7 @@ from app.db.models.agent import Agent, AgentKind
 from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
@@ -129,6 +130,46 @@ async def _chat(db: AsyncSession, org: Organization, person: User) -> Conversati
     db.add(chat)
     await db.flush()
     return chat
+
+
+@pytest.mark.security
+async def test_room_departure_hides_active_views_and_conversation_links(db: AsyncSession) -> None:
+    person = await _person(db)
+    org = await _org(db, person)
+    agent = await _agent(db, org)
+    chat = await _chat(db, org, person)
+    chat.kind, chat.visibility = "room", "private"
+    seat = ConversationMember(organization_id=org.id, conversation_id=chat.id, user_id=person.id)
+    db.add(seat)
+    run = await _run(db, org, agent, person, status=RunStatus.RUNNING, chat=chat)
+    run.was_in_room = True
+    await db.flush()
+
+    async def visible() -> list[uuid.UUID]:
+        rows = await agent_presence_repo.presence_runs(
+            db,
+            organization_id=org.id,
+            user_id=person.id,
+            active=ACTIVE,
+            ended=ENDED,
+            ended_since=datetime.now(UTC),
+            limit=1,
+        )
+        return [row.run.id for row in rows]
+
+    assert await visible() == [run.id]
+    await db.delete(seat)
+    await db.flush()
+    assert await visible() == []
+    assert not await agent_presence_repo.last_conversations(
+        db,
+        organization_id=org.id,
+        user_id=person.id,
+        agent_ids=[agent.id],
+    )
+    run.conversation_id = None
+    await db.flush()
+    assert await visible() == []
 
 
 async def test_only_the_persons_own_runs_worth_showing_come_back(db: AsyncSession) -> None:

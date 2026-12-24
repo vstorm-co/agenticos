@@ -84,6 +84,7 @@ import { useRemoteDraft } from "@/hooks/use-remote-draft";
 import { AssistantStrip } from "@/components/authoring/assistant-strip";
 import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
+import { ApprovalReviewerCard } from "@/components/agents/approval-reviewer-card";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
 import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
@@ -2408,6 +2409,12 @@ function AgentBuilderPage({ params }: PageProps) {
                 onChange={(reviewers) => update({ reviewers })}
                 disabled={!canEdit}
               />
+              {canEdit && (
+                <ApprovalReviewerCard
+                  value={spec.approval_reviewer}
+                  onChange={(approval_reviewer) => update({ approval_reviewer })}
+                />
+              )}
               <AlertsPanel
                 value={spec.notifications}
                 onChange={(notifications) => update({ notifications })}

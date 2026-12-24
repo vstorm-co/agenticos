@@ -55,6 +55,7 @@ from app.db.models.case_key_draft import CaseKeyDraft
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.group import Group, GroupMember
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.key_coverage_report import KeyCoverageReport
@@ -69,7 +70,12 @@ from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories.background_job import ACTIVE_STATUSES
-from app.repositories.conversation import mark_run_messages_refused
+from app.repositories.conversation import (
+    mark_run_messages_refused,
+    rooms_quoted_in,
+    visible_to_run_reviewer,
+)
+from app.repositories.conversation_member import sources_visible
 
 
 async def create_run(
@@ -80,6 +86,8 @@ async def create_run(
     agent_version_id: UUID | None,
     user_id: UUID | None,
     conversation_id: UUID | None,
+    was_in_room: bool = False,
+    source_room_ids: tuple[UUID | None, ...] = (),
     surface: str,
     model_label: str | None,
     started_at: datetime,
@@ -127,6 +135,8 @@ async def create_run(
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         runs_as_agent=runs_as_agent,
         conversation_id=conversation_id,
+        was_in_room=was_in_room,
+        source_room_ids=list(source_room_ids) or None,
         channel_identity_id=channel_identity_id,
         exposure_id=exposure_id,
         environment_id=environment_id,
@@ -322,6 +332,8 @@ async def record_delegated_run(
     cache_expiries: int = 0,
     cache_missed_tokens: int = 0,
     runs_as_agent: bool = False,
+    was_in_room: bool = False,
+    source_room_ids: Sequence[UUID | None] = (),
 ) -> AgentRun:
     """Write a delegated run that is already over, in one insert.
 
@@ -347,6 +359,8 @@ async def record_delegated_run(
         agent_version_id=agent_version_id,
         parent_run_id=parent_run_id,
         subagent_task_id=subagent_task_id,
+        was_in_room=was_in_room,
+        source_room_ids=list(source_room_ids) or None,
         user_id=user_id,
         initiated_by_publisher_fallback=initiated_by_publisher_fallback,
         runs_as_agent=runs_as_agent,
@@ -1092,10 +1106,17 @@ class AskedQuestion:
     """Whose question an erasure counts it as: who typed it, who started the run
     (not a publisher standing in for a visitor), and who owns the thread when it
     is not a project's, which its members continue."""
+    room_ids: tuple[UUID, ...] = ()
+    """The rooms its text comes from: the one it was asked in, or whose task it is."""
 
 
 async def questions_asked(
-    db: AsyncSession, *, organization_id: UUID, agent_id: UUID, limit: int
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    agent_id: UUID,
+    limit: int,
+    reader_id: UUID | None = None,
 ) -> list[AskedQuestion]:
     """The questions that started this agent's runs, rated-down answers first, then newest.
 
@@ -1136,6 +1157,8 @@ async def questions_asked(
             Message.content,
             rated_down.label("rated_down"),
             comment.label("comment"),
+            Conversation.kind,
+            AgentRun.source_room_ids,
             Message.author_user_id,
             case((AgentRun.initiated_by_publisher_fallback.is_(False), AgentRun.user_id)),
             case((Conversation.project_id.is_(None), Conversation.user_id)),
@@ -1152,6 +1175,17 @@ async def questions_asked(
             .where(InterceptedToolCall.run_id == AgentRun.id)
             .exists(),
             Conversation.organization_id == organization_id,
+            sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
+            or_(
+                Conversation.kind != "room",
+                select(ConversationMember.conversation_id)
+                .where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.conversation_id == Conversation.id,
+                    ConversationMember.user_id == reader_id,
+                )
+                .exists(),
+            ),
         )
         .order_by(rated_down.desc(), Message.created_at.desc(), Message.id)
         .limit(limit)
@@ -1164,9 +1198,24 @@ async def questions_asked(
             content=content,
             rated_down=bool(down),
             comment=note,
+            room_ids=tuple(
+                room
+                for room in (conversation_id if kind == "room" else None, *(rooms or ()))
+                if room is not None
+            ),
             askers=tuple(sorted({person for person in people if person is not None})),
         )
-        for message_id, conversation_id, run_id, content, down, note, *people in result.all()
+        for (
+            message_id,
+            conversation_id,
+            run_id,
+            content,
+            down,
+            note,
+            kind,
+            rooms,
+            *people,
+        ) in result.all()
     ]
 
 
@@ -2831,18 +2880,24 @@ async def create_approval(
     mcp_app_tool_call_id: UUID | None = None,
     mcp_app_requester_id: UUID | None = None,
     tool_call_id: str | None = None,
+    reviewed_by: str | None = None,
 ) -> ToolApproval:
-    """Write one approval row: pending, or already approved by standing consent.
+    """Write one approval row: pending, or already approved by standing consent or a reviewer.
 
     `standing_consent_by` is the account that waived this conversation's
     approvals, and the row it writes is `approved` with `decided_via` saying it
     was a standing consent rather than a click - so the queue never offers it and
     the record still says who authorised what (#925). With `plan_approval_id` the
     consent was that person's click on a plan listing this call (#3904).
+    `reviewed_by` is the in-run approval reviewer that approved the call: the row
+    is `approved`, decided via `reviewer`, with no person as decider.
     """
     standing = standing_consent_by is not None
     if plan_approval_id is not None and not standing:
         raise ValueError("A plan-approved call names the person who approved the plan")
+    if reviewed_by is not None and standing:
+        raise ValueError("A reviewer-approved call is not also a person's consent")
+    decided = standing or reviewed_by is not None
     approval = ToolApproval(
         id=approval_id,
         organization_id=organization_id,
@@ -2859,14 +2914,17 @@ async def create_approval(
         platform_call=platform_call,
         mcp_app_tool_call_id=mcp_app_tool_call_id,
         mcp_app_requester_id=mcp_app_requester_id,
-        status=ApprovalStatus.APPROVED.value if standing else ApprovalStatus.PENDING.value,
+        status=ApprovalStatus.APPROVED.value if decided else ApprovalStatus.PENDING.value,
         decided_by_user_id=standing_consent_by,
-        decided_at=datetime.now(UTC) if standing else None,
+        decided_by_reviewer=reviewed_by,
+        decided_at=datetime.now(UTC) if decided else None,
         decided_via=(
             ApprovalDecidedVia.PLAN.value
             if plan_approval_id is not None
             else ApprovalDecidedVia.STANDING.value
             if standing
+            else ApprovalDecidedVia.REVIEWER.value
+            if reviewed_by is not None
             else ApprovalDecidedVia.CLICK.value
         ),
         plan_approval_id=plan_approval_id,
@@ -2989,6 +3047,8 @@ class ApprovalRow:
         decided_via: Whether somebody read these arguments and pressed a button,
             or the conversation had waived approvals in advance. Both are
             `approved`, and the record is only a record if it says which (#925).
+        decided_by_reviewer: The approval reviewer that approved the call, when
+            `decided_via` is `reviewer`.
     """
 
     id: UUID
@@ -3011,6 +3071,7 @@ class ApprovalRow:
     decided_via: str
     note: str | None
     created_at: datetime | None
+    decided_by_reviewer: str | None = None
     parked_in_chat: bool = False
     """The run is on a chat platform with its chat recorded: the run half of
     `handback.continues_in_chat`, as SQL sees it."""
@@ -3067,6 +3128,7 @@ async def list_approvals(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     filters: ApprovalFilters | None = None,
     oldest_first: bool = True,
     skip: int = 0,
@@ -3107,7 +3169,23 @@ async def list_approvals(
         & AgentRun.initiated_by_publisher_fallback
         & AgentRun.channel_identity_id.is_not(None)
     )
-    clauses: list[ColumnElement[bool]] = [ToolApproval.organization_id == organization_id]
+    # Apply membership before counting and paging, including the CSV export.
+    # A retained run with a deleted room must stay private.
+    clauses: list[ColumnElement[bool]] = [
+        ToolApproval.organization_id == organization_id,
+        AgentRun.organization_id == organization_id,
+        sources_visible(AgentRun.source_room_ids, organization_id, reader_id),
+        or_(
+            and_(AgentRun.conversation_id.is_(None), AgentRun.was_in_room.is_(False)),
+            select(Conversation.id)
+            .where(
+                Conversation.id == AgentRun.conversation_id,
+                Conversation.organization_id == organization_id,
+                visible_to_run_reviewer(reader_id),
+            )
+            .exists(),
+        ),
+    ]
     clauses.append(
         ToolApproval.status.in_(list(narrowing.statuses))
         if narrowing.statuses
@@ -3195,6 +3273,7 @@ async def list_approvals(
             decided_by_email=decided_email,
             decided_at=approval.decided_at,
             decided_via=approval.decided_via,
+            decided_by_reviewer=approval.decided_by_reviewer,
             note=approval.note,
             created_at=approval.created_at,
             always_asks=approval.always_asks,
@@ -3601,6 +3680,7 @@ async def associate_auxiliary_conversation(
     the row afterwards grants no tools and changes no conversation state.
     """
     run.conversation_id = conversation_id
+    run.source_room_ids = list(await rooms_quoted_in(db, conversation_id)) or None
     await db.flush()
 
 

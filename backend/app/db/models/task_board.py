@@ -15,7 +15,7 @@ class TaskBoard(Base, TimestampMixin):
     __table_args__ = (
         UniqueConstraint("organization_id", "scope_kind", "scope_id", name="uq_task_board_scope"),
         CheckConstraint(
-            "scope_kind IN ('private', 'agent', 'project', 'group', 'organization')",
+            "scope_kind IN ('private', 'agent', 'project', 'group', 'organization', 'room')",
             name="ck_task_board_scope",
         ),
     )
@@ -55,3 +55,7 @@ class TaskLink(Base, TimestampMixin):
     trigger_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("agent_triggers.id", ondelete="SET NULL"), unique=True
     )
+    room_message_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL"), index=True
+    )
+    """The room message this task was made from, whose readers see where it stands."""

@@ -1,5 +1,6 @@
 "use client";
 import { ImageIcon } from "lucide-react";
+import { ZoomableImage } from "@/components/files/image-lightbox";
 import { useTranslations } from "next-intl";
 
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "@/lib/generated-media";
@@ -53,12 +54,14 @@ export function DocumentPictureResult({ data }: { data: DocumentPicturePayload }
   return (
     <figure className="py-1">
       {/* A plain <img>, not next/image: the src is a same-origin proxy route. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={data.url}
-        alt={caption}
-        className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
-      />
+      <ZoomableImage src={data.url} name={caption}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={data.url}
+          alt={caption}
+          className="border-foreground/10 max-h-[28rem] w-auto rounded-xl border"
+        />
+      </ZoomableImage>
       <figcaption className="text-muted-foreground mt-1 text-xs leading-relaxed">
         {caption}
       </figcaption>

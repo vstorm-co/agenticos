@@ -1,4 +1,5 @@
 import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
+import type { ChatPerson } from "./conversation";
 
 /** Types for run history, approvals and the cost dashboard. */
 
@@ -540,9 +541,12 @@ export interface ToolApproval {
    * `click` is somebody reading the arguments and pressing a button; `standing`
    * is a conversation that had waived approvals in advance, by the account
    * `decided_by_user_id` names. Both are `approved` (#925). `plan` is that
-   * person's click on a plan that listed this exact call (#3904).
+   * person's click on a plan that listed this exact call (#3904). `reviewer` is
+   * the agent's approval reviewer, a second model, with no person deciding.
    */
-  decided_via: "click" | "standing" | "plan";
+  decided_via: "click" | "standing" | "plan" | "reviewer";
+  /** The approval reviewer that approved the call, when `decided_via` is `reviewer`. */
+  decided_by_reviewer?: string | null;
   /** The plan approval this call ran under, when `decided_via` is `plan`. */
   plan_approval_id?: string | null;
   note: string | null;
@@ -697,6 +701,8 @@ export interface ParkedCall {
   may_decide?: boolean;
   /** As `ToolApproval.may_approve`. */
   may_approve?: boolean;
+  /** The one person whose answer this call waits for, when nobody else's will do. */
+  waits_for?: ChatPerson | null;
 }
 
 /** One tool call an execution of a run made, and what came back from it. */
