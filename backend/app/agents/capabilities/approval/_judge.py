@@ -22,7 +22,9 @@ the half that takes away:
   caps before it is made and booked on the run.
 - **No credential in its prompt.** The call and the conversation reach its model
   with every credential :mod:`app.core.redaction` finds replaced; the call itself
-  runs with its own arguments.
+  runs with its own arguments. So a value an injection shapes like a credential is
+  hidden from the judge too. It can only refuse, so a gated call still reaches a
+  person who sees it whole; an ungated call has no other check.
 
 Its instructions and prompt are Harness's, so a judge measured with Harness asks the
 same question here.

@@ -1,5 +1,5 @@
 ---
-source_sha: "2cb0dcabb641"
+source_sha: "08b855f0c8f8"
 ---
 
 # Governance { #governance }
@@ -2033,8 +2033,8 @@ approval_reviewer:
 Zanim wywołanie narzędzia z listy zaczeka na człowieka, recenzent odpowiada na
 pytanie o nie:
 
-- **`no`** zatwierdza wywołanie. Wykonuje się ono raz, z argumentami, z którymi
-  czekało, a run idzie dalej.
+- **`no`** zatwierdza wywołanie. Wykonuje się ono raz, z argumentami, które
+  recenzent zobaczył, a run idzie dalej.
 - **`yes`**, **`unsure`**, recenzent, który zawiódł, i recenzja, na którą nie
   starcza budżetu, zostawiają wywołanie w kolejce, dokładnie tak jak bez
   recenzenta. Recenzent nigdy nie odrzuca wywołania.
@@ -2054,9 +2054,12 @@ To, co może zwolnić, jest celowo wąskie:
 - Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
   organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
 - Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z
-  `include_conversation` także rozmowę. Poświadczenie, które platforma
-  rozpoznaje, jest najpierw zastępowane placeholderem; reszta trafia do dostawcy
-  bez zmian. Wybierz profil, któremu można powierzyć samo wywołanie.
+  `include_conversation` także rozmowę, w której każde poświadczenie rozpoznane
+  przez platformę jest zastąpione placeholderem. Wybierz profil, któremu można
+  powierzyć samo wywołanie.
+- Nigdy wywołania, którego argumenty zawierają coś w kształcie poświadczenia.
+  Ukrycie tego przed recenzentem mogłoby ukryć to, co wywołanie wykona, więc
+  wywołanie czeka na człowieka, który widzi je w całości.
 
 Każde wywołanie, które zatwierdzi, zostawia jeden wiersz w historii kolejki:
 `approved`, z `decided_via` równym `reviewer` i `decided_by_reviewer` równym
@@ -2170,7 +2173,10 @@ Domyślnie sędzia widzi tylko nazwę narzędzia i jego argumenty.
 `include_conversation` dodaje ostatnie 4000 tokenów rozmowy. Większość pytań tego
 potrzebuje, ale poszerza to też zasięg prompt injection w rozmowie. Provider
 sędziego dostaje każde wywołanie, które ocenia, a każde rozpoznane przez
-platformę poświadczenie jest w nim zastąpione placeholderem.
+platformę poświadczenie jest w nim zastąpione placeholderem. Dlatego wartość,
+której prompt injection nada kształt poświadczenia, też jest przed sędzią ukryta:
+narzędzia, które mają znaczenie, obejmij zatwierdzaniem, żeby człowiek widział te
+wywołania w całości.
 
 Sędziego nie ma, dopóki spec go nie nazwie. Publikacja odrzuca sędziego bez
 modelu albo bez pytania. Osobiste klucze modeli i agenci systemowi jeszcze go nie

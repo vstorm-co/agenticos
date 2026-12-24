@@ -19,9 +19,12 @@ and decides through the channel instead, as the voice call's bridge does:
   caps before it is made and booked on the run. A review refused for budget, a
   failure, `yes` and `unsure` all leave the call for a person, exactly as without
   a reviewer. It never denies a call.
-- **No credential in its prompt.** The call and the conversation reach its model
-  with every credential :mod:`app.core.redaction` finds replaced; a release still
-  runs the arguments the call parked with.
+- **It approves only what it saw.** A call whose arguments hold anything
+  :mod:`app.core.redaction` would replace is never sent to the model: the
+  arguments come from the agent's model, so redacting them could hide from the
+  reviewer exactly the part a release would run. Such a call waits for a person.
+  With `include_conversation` the conversation reaches the model with each
+  credential replaced.
 
 Its prompt is Harness's, so a reviewer measured with Harness (#3580) asks the same
 question here.
@@ -125,6 +128,20 @@ class ChannelApprovalReviewer(AbstractCapability[AgentDeps]):
     ) -> Answer | None:
         """The model's answer about `call` with the arguments it parked with, which are
         the ones a release runs; `None` when it was not asked or could not answer."""
+        shown = tool_call_prompt(
+            ctx.messages,
+            call.tool_name,
+            args,
+            include_conversation=False,
+            conversation_window=CONVERSATION_WINDOW,
+        )
+        if scrubbed(shown) != shown:
+            logger.info(
+                "Approval reviewer %s left %s to a person: its arguments hold a credential",
+                self.name,
+                call.tool_name,
+            )
+            return None
         prompt = scrubbed(
             tool_call_prompt(
                 ctx.messages,

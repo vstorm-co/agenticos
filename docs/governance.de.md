@@ -1,5 +1,5 @@
 ---
-source_sha: "2cb0dcabb641"
+source_sha: "08b855f0c8f8"
 ---
 
 # Governance { #governance }
@@ -2153,8 +2153,8 @@ approval_reviewer:
 Bevor ein Aufruf eines aufgeführten Tools auf eine Person wartet, beantwortet
 der Prüfer die Frage dazu:
 
-- **`no`** gibt den Aufruf frei. Er läuft einmal, mit den Argumenten, mit denen
-  er wartete, und der Run geht weiter.
+- **`no`** gibt den Aufruf frei. Er läuft einmal, mit den Argumenten, die dem
+  Prüfer gezeigt wurden, und der Run geht weiter.
 - **`yes`**, **`unsure`**, ein Prüfer, der fehlschlägt, und eine Prüfung, für die
   das Budget nicht reicht, lassen den Aufruf in der Warteschlange, genau wie ohne
   Prüfer. Der Prüfer lehnt nie einen Aufruf ab.
@@ -2174,10 +2174,12 @@ Was er freigeben darf, ist bewusst eng:
 - Seine eigenen Modellaufrufe werden vor dem Aufruf gegen das Budget des Agents
   und der Organisation geprüft und wie jeder andere auf dem Run verbucht.
 - Der Anbieter seines Modells erhält die Argumente jedes geprüften Aufrufs und
-  mit `include_conversation` auch die Unterhaltung. Zugangsdaten, die die
-  Plattform erkennt, werden vorher durch einen Platzhalter ersetzt; der Rest
-  erreicht den Anbieter unverändert. Wählen Sie ein Profil, dem Sie den Aufruf
-  selbst anvertrauen würden.
+  mit `include_conversation` auch die Unterhaltung, in der jede Zugangsangabe,
+  die die Plattform erkennt, durch einen Platzhalter ersetzt ist. Wählen Sie ein
+  Profil, dem Sie den Aufruf selbst anvertrauen würden.
+- Nie einen Aufruf, dessen Argumente etwas enthalten, das wie eine Zugangsangabe
+  aussieht. Es vor dem Prüfer zu verbergen, könnte verbergen, was der Aufruf
+  ausführen würde, also wartet der Aufruf auf eine Person, die ihn ganz sieht.
 
 Jeder Aufruf, den er freigibt, hinterlässt eine Zeile im Verlauf der
 Warteschlange: `approved`, mit `decided_via` gleich `reviewer` und
@@ -2300,7 +2302,10 @@ Standardmäßig sieht er nur den Tool-Namen und die Argumente.
 meisten Fragen brauchen das, aber es erweitert auch, was eine Prompt-Injection in
 der Unterhaltung erreichen kann. Der Provider des Prüfers erhält jeden Aufruf, den
 er prüft, und jede Zugangsangabe, die die Plattform erkennt, ist darin durch einen
-Platzhalter ersetzt.
+Platzhalter ersetzt. Ein Wert, dem eine Prompt-Injection die Form einer
+Zugangsangabe gibt, bleibt dem Prüfer also ebenfalls verborgen: Stellen Sie die
+Tools, auf die es ankommt, unter Freigabe, damit eine Person diese Aufrufe ganz
+sieht.
 
 Ohne Eintrag im Spec gibt es keinen Prüfer. Die Veröffentlichung lehnt einen Prüfer
 ohne Modell oder ohne Frage ab. Persönliche Modellschlüssel und System-Agenten

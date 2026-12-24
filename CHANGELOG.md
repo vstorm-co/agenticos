@@ -142,10 +142,11 @@ Two things are versioned separately from this file and worth knowing about:
   could be asked about one agent's call while the other agent's call ran on
   the approval.
 - The approval reviewer and the tool-call judge no longer send their model
-  a credential they find in a call's arguments or, with
-  `include_conversation`, in the conversation. Each one recognised is
-  replaced by a placeholder first; an approved call still runs with its own
-  arguments. (#4332)
+  a credential the platform recognises. With `include_conversation`, each
+  one in the conversation is replaced by a placeholder. A call whose
+  arguments hold one is left to a person rather than to the reviewer, so a
+  reviewer approves only what it saw; the judge sees such a call with the
+  value replaced. (#4332)
 
 ### Upgrading
 
