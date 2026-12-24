@@ -30,6 +30,10 @@ Two things are versioned separately from this file and worth knowing about:
   conversation's instructions change between turns, for example when one of
   its MCP servers did not answer. Before, Anthropic refused the earlier
   reasoning with an HTTP 400 and the run failed.
+- A run continues after you approve its tool calls even when one of the
+  agent's MCP servers did not answer for a moment. Before, the continuation
+  was refused as a changed destination, and the chat waited on a decision you
+  had already made.
 
 ## [1.132.0] - 2026-12-23
 
