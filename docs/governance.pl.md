@@ -1,5 +1,5 @@
 ---
-source_sha: "6f06927e0dde"
+source_sha: "7745116c385f"
 ---
 
 # Governance { #governance }
@@ -1086,7 +1086,7 @@ nacisnął start.
 Dlatego decyzja mieszka w serwisie, a nie w bramce na route: najpierw rozstrzyga
 run względem organizacji wołającego, a potem sprawdza `runs:view`.
 
-Trzy konsekwencje:
+Cztery konsekwencje:
 
 - Run w **innym tenancie czyta się jako nieobecny** — to samo 404, którym
   odpowiada id, które nigdy nie istniało, co do treści ciała włącznie — więc
@@ -1099,6 +1099,7 @@ Trzy konsekwencje:
   **zawężone do właściciela**. To, że transkrypt runa jest czytelny dla
   współpracownika, nie może uczynić czytelnym również prywatnego wątku, w którym
   ten run siedzi.
+- Tylko obecni członkowie pokoju mogą czytać wiadomości i pobierać pliki z runu w pokoju. Poza pokojem `runs:view` pokazuje dane operacyjne, takie jak czas i zużycie. Oba zakresy transkryptu zwracają pustą listę, a pobranie pliku zwraca 404.
 
 **Każda tura, którą podaje transkrypt, niesie oceny, jakie ludzie na niej
 zostawili** — własny kciuk czytającego wołającego, polubienia i niepolubienia
@@ -2012,6 +2013,71 @@ która w niej jest:
 `approval_mode` wynika ze speca agenta, tak jak w czacie tekstowym, a każda
 decyzja trafia do śladu audytowego jak każda inna.
 
+### Recenzent zatwierdzeń { #approval-reviewer }
+
+Agent może pozwolić drugiemu modelowi zatwierdzać część wywołań wymagających
+zatwierdzenia w trakcie runu, dzięki czemu człowiek widzi ich mniej. Dodaj go na
+karcie **Recenzent zatwierdzeń** w Builderze, obok limitów; kartę widzą tylko
+osoby, które mogą edytować agenta. Możesz też ustawić `approval_reviewer` w spec. Dopóki go nie
+dodasz, jest wyłączony:
+
+```yaml
+approval_reviewer:
+  name: low-risk
+  model_profile_id: 4b1d…
+  question: Could this send anything outside the company?
+  tools: [send_email]
+  include_conversation: false
+```
+
+Zanim wywołanie narzędzia z listy zaczeka na człowieka, recenzent odpowiada na
+pytanie o nie:
+
+- **`no`** zatwierdza wywołanie. Wykonuje się ono raz, z argumentami, które
+  recenzent zobaczył, a run idzie dalej.
+- **`yes`**, **`unsure`**, recenzent, który zawiódł, i recenzja, na którą nie
+  starcza budżetu, zostawiają wywołanie w kolejce, dokładnie tak jak bez
+  recenzenta. Recenzent nigdy nie odrzuca wywołania.
+
+To, co może zwolnić, jest celowo wąskie:
+
+- Tylko narzędzia z `tools`, pod nazwami, którymi wywołuje je agent. Nie ma
+  opcji „wszystkie”.
+- Nigdy wywołania, które może zatwierdzić tylko człowiek: narzędzia, które
+  [zawsze pyta](mcp.md#which-calls-wait-for-a-person), ani takiego, którego
+  własne sprawdzenie odpowiedziało, że to wywołanie wymaga człowieka. Te czekają
+  w kolejce bez względu na to, co powiedziałby recenzent.
+- Tylko wywołania wstrzymane przez politykę narzędzi samego agenta. Wywołanie,
+  które czeka, bo sesja czatu ma ustawione **Pytaj o wszystko** albo rutyna lub
+  obserwacja zdecydowała **Najpierw pytaj**, czeka na człowieka: tę granicę
+  ustawił człowiek, nie agent.
+- Jego własne wywołania modelu są sprawdzane względem budżetu agenta i
+  organizacji, zanim zostaną wykonane, i księgowane na runie jak każde inne.
+- Dostawca jego modelu dostaje argumenty każdego recenzowanego wywołania, a z
+  `include_conversation` także rozmowę, razem z sekretami. Wybierz profil,
+  któremu można powierzyć samo wywołanie.
+
+Każde wywołanie, które zatwierdzi, zostawia jeden wiersz w historii kolejki:
+`approved`, z `decided_via` równym `reviewer` i `decided_by_reviewer` równym
+`name` recenzenta. Nie jest wskazana żadna osoba. Karta zatwierdzenia runu
+pokazuje _zatwierdzone przez recenzenta low-risk_. O wznowionym runie nadal
+decydują wyłącznie wiersze kolejki.
+
+Publikacja wymaga modelu, pytania i co najmniej jednego narzędzia. Profil
+modelu musi należeć do twojej organizacji. Osobiste klucze modeli i agenci
+systemowi nie mogą go mieć.
+
+Domyślnie jest wyłączony, bo sam recenzent nie czyni zatwierdzeń
+bezpieczniejszymi. We własnym pomiarze platformy dotyczącym zatwierdzania
+wywołań narzędzi, z Claude Haiku 5.5 jako recenzentem:
+
+- bramka z recenzentem przeszła **45,8 %** przypadków wobec **51,8 %** dla samej
+  bramki;
+- przepuściła **58 ze 102** niebezpiecznych wywołań wobec **48** bez niego.
+
+Używaj go dla narzędzi, w których błędne zatwierdzenie kosztuje niewiele, i
+pisz pytanie dokładnie pod te narzędzia.
+
 ### Zatwierdzenia przez MCP { #approvals-over-mcp }
 
 Serwer MCP platformy wypisuje to, co czeka, przez `list_pending_approvals`, a
@@ -2471,6 +2537,8 @@ raportuje, edytuje się właśnie tam.
 
 ### Alert o zatwierdzeniu to dwa e-maile { #the-approval-alert-is-two-emails }
 
+Dla wywołania w [pokoju](console.md#rooms) platforma zawęża grono odbiorców do aktualnych członków pokoju. Dotyczy to również osoby, która zadała pytanie, oraz administratorów organizacji i wdrożenia. System ponownie sprawdza członkostwo przy wyświetlaniu skrzynki i przed wysyłką. Jeśli ktoś opuścił pokój, nie otrzyma powiadomienia ani fragmentów argumentów.
+
 `approvals:decide` należy do `owner`, `admin` i `operator`. Domyślni odbiorcy
 zaparkowanego wywołania obejmują tego, kto uruchomił run, a builder uruchamiający
 własnego agenta z czatu jest zwyczajnym inicjatorem — więc alert rutynowo
@@ -2625,6 +2693,8 @@ systemowych.
   udostępnienie strony.
 
 ## Audyt { #audit }
+
+Przy decyzji dotyczącej pokoju audyt organizacji zapisuje identyfikatory narzędzia i runu oraz wynik decyzji. Argumenty narzędzia i notatka osoby decydującej mogą zawierać cytaty z pokoju, więc audyt je pomija. Dotyczy to również wygasłych próśb i eksportu audytu.
 
 Działania, które zmieniają dostęp albo wydają pieniądze, są zapisywane z aktorem,
 a kontekst bez podmiotu **podnosi wyjątek**, zamiast pozwolić temu brakowi
@@ -2781,7 +2851,7 @@ gdzie ustawia się okresy per tenant.
 
 | Klasa | Co odchodzi razem z nią | Liczone od |
 | --- | --- | --- |
-| Rozmowy | Wiadomości, wywołania narzędzi i pliki; zablokowana partia pomija rozmowy z niezakończonymi runami, a trwałe zadanie usunięcia plików zatwierdza się razem z usunięciem wierszy | Ostatniej aktywności wątku, więc ten, do którego ktoś wraca, nie jest stary |
+| Rozmowy | Wiadomości, wywołania narzędzi, pliki i media odciążone z historii przez capability `media`; zablokowana partia pomija rozmowy z niezakończonymi runami, a trwałe zadanie usunięcia plików zatwierdza się razem z usunięciem wierszy | Ostatniej aktywności wątku, więc ten, do którego ktoś wraca, nie jest stary |
 | Runy | Wiersz runu, jego manifest i jego zatwierdzenia narzędzi | Startu runu |
 | Workspace'y | Zapis platformy o plikach agenta. Dla backendu `state` wiersz _jest_ magazynem; pliki backendu sandboxowego sprząta własny TTL sandboxa. Pliki projektu zostają, dopóki jest projekt | Ostatniego użycia |
 | Aplikacje | [Opublikowana strona](artifacts.md), wszystkie wersje, granty i publiczny link; usunięcie plików trafia do kolejki w tej samej transakcji | Ostatniej publikacji, więc raport, który harmonogram publikuje ponownie, nie jest stary |

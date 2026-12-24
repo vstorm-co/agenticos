@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useLiveUpdates } from "./use-live-updates";
+import { TABLE_HEARTBEAT_MS, useLiveUpdates } from "./use-live-updates";
 import { onRemoteChange, staleQueries } from "@/lib/live-updates";
 import { COALESCE_MS } from "@/lib/coalesced-invalidation";
 import { qk } from "@/lib/query-keys";
@@ -23,12 +23,17 @@ const socket = vi.hoisted(() => ({
   options: null as SocketOptions | null,
   connect: vi.fn(),
   disconnect: vi.fn(),
+  sendMessage: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-websocket", () => ({
   useWebSocket: (options: SocketOptions) => {
     socket.options = options;
-    return { connect: socket.connect, disconnect: socket.disconnect };
+    return {
+      connect: socket.connect,
+      disconnect: socket.disconnect,
+      sendMessage: socket.sendMessage,
+    };
   },
 }));
 vi.mock("@/components/public-config/public-config-provider", () => ({
@@ -57,6 +62,8 @@ beforeEach(() => {
   socket.options = null;
   socket.connect.mockReset();
   socket.disconnect.mockReset();
+  socket.sendMessage.mockReset();
+  useLiveFeedStore.setState({ connected: false, viewing: null });
   useOrgStore.setState({ activeOrgId: "org-1" });
   useAuthStore.setState({ accessToken: "jwt", user: null });
 });
@@ -138,6 +145,57 @@ describe("whether the feed is live", () => {
     socket.options?.onOpen();
     unmount();
     expect(useLiveFeedStore.getState().connected).toBe(false);
+  });
+});
+
+describe("where in a table this tab is", () => {
+  const ON_RECORD = { tableId: "t-1", recordId: "r-1", columnId: null };
+  const frame = (place: typeof ON_RECORD | null) => ({
+    type: "viewing",
+    table_id: place?.tableId ?? null,
+    record_id: place?.recordId ?? null,
+    column_id: place?.columnId ?? null,
+  });
+
+  it("says it once the socket is open, again on each heartbeat, and once on leaving", () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useLiveUpdates(), { wrapper });
+      act(() => useLiveFeedStore.getState().setViewing(ON_RECORD));
+      expect(socket.sendMessage).not.toHaveBeenCalled();
+
+      act(() => socket.options?.onOpen());
+      expect(socket.sendMessage).toHaveBeenLastCalledWith(frame(ON_RECORD));
+      act(() => vi.advanceTimersByTime(TABLE_HEARTBEAT_MS));
+      expect(socket.sendMessage).toHaveBeenCalledTimes(2);
+
+      act(() => useLiveFeedStore.getState().setViewing(null));
+      expect(socket.sendMessage).toHaveBeenLastCalledWith(frame(null));
+      act(() => vi.advanceTimersByTime(TABLE_HEARTBEAT_MS * 2));
+      expect(socket.sendMessage).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says nothing on a page that is not a table", () => {
+    renderHook(() => useLiveUpdates(), { wrapper });
+
+    act(() => socket.options?.onOpen());
+
+    expect(socket.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("says it again after the socket comes back, since the server forgot the old one", () => {
+    renderHook(() => useLiveUpdates(), { wrapper });
+    act(() => socket.options?.onOpen());
+    act(() => useLiveFeedStore.getState().setViewing(ON_RECORD));
+    act(() => socket.options?.onClose(new CloseEvent("close", { code: 1006 })));
+    socket.sendMessage.mockClear();
+
+    act(() => socket.options?.onOpen());
+
+    expect(socket.sendMessage).toHaveBeenCalledWith(frame(ON_RECORD));
   });
 });
 

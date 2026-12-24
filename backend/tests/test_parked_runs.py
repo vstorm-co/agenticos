@@ -35,6 +35,7 @@ DESTINATION = ChannelDestination(bot_id=BOT, platform_chat_id="C1:1.0", private_
 
 def _run(surface: str = "slack", *, destination: ChannelDestination | None = DESTINATION) -> Any:
     return MagicMock(
+        source_room_ids=None,
         id=RUN,
         organization_id=ORG,
         surface=surface,
@@ -368,6 +369,13 @@ class TestDeciding:
             ),
             patch(f"{_MODULE}.agent_run_repo.get_approval", AsyncMock(return_value=pending)),
             patch(f"{_MODULE}.agent_run_repo.get_run", AsyncMock(return_value=_run("api"))),
+            # The run belongs to an ordinary chat. The caller can review the
+            # transcript and no room needs a notification.
+            patch(
+                "app.services.room.conversation_repo.may_review_transcript",
+                AsyncMock(return_value=True),
+            ),
+            patch("app.services.approvals.RoomService.is_room", AsyncMock(return_value=False)),
         ):
             service = ParkedRunService(db, runner=MagicMock(), approvals=ApprovalService(db))
             await service.decide(_person(), APPROVAL, approved=True, note=None)

@@ -474,7 +474,7 @@ class TestTheStorageCeiling:
     def test_overwriting_a_big_file_with_a_small_one_frees_the_room(self):
         """The move the message recommends, so it had better work - the check is
         on the resulting size, so a write that shrinks the document passes."""
-        document = CappedStateBackend(max_bytes=400)
+        document = CappedStateBackend(max_bytes=500)
         document.write_bytes("/big.txt", b"x" * 200)
 
         document.write_bytes("/big.txt", b"small")
@@ -493,6 +493,21 @@ class TestTheStorageCeiling:
         document.write_bytes("/big.txt", b"small")
 
         assert document_size(document.files) <= 400
+
+    def test_the_digest_stored_for_each_file_counts_toward_the_ceiling(self):
+        """Each file's digest repeats its path, so long paths would grow the row uncounted."""
+        path = "/" + "p" * 2000
+        stored = StateBackend()
+        stored.write_bytes(path, b"")
+        serialised = json.dumps(stored.files, ensure_ascii=False) + json.dumps(
+            sorted(stored.directories), ensure_ascii=False
+        )
+        without_digests = len(serialised.encode("utf-8"))
+        document = CappedStateBackend(max_bytes=without_digests + 100)
+
+        with pytest.raises(OSError, match="workspace is full"):
+            document.write_bytes(path, b"")
+        assert document_size(stored.files, stored.directories) > without_digests + 2000 + 64
 
     def test_the_running_measure_is_the_stored_size(self):
         """`stored_size()` must agree with what the store is charged, byte for byte."""

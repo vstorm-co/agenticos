@@ -1838,3 +1838,17 @@ class TestTextReadAfterItsTurn:
             "\n---\nThe document parser could not read scan.pdf. Too large."
         )
         assert read_since_sent(unexplained) == "\n---\nThe document parser could not read scan.pdf."
+
+
+def test_a_file_is_refused_by_a_screen_that_blocks_or_raises() -> None:
+    from app.services.attachments import refused_by
+
+    file = MagicMock(filename="plan.md", parsed_content="Friday")
+    assert not refused_by(lambda _: GuardrailResult.allow(), file)
+    assert refused_by(lambda _: GuardrailResult.block("No."), file)
+
+    def raises(text: str) -> GuardrailResult:
+        assert text == "plan.md\nFriday"
+        raise GuardrailBlocked(edge="input", message="Refused.")
+
+    assert refused_by(raises, file)

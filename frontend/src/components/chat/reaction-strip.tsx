@@ -88,6 +88,7 @@ export function ReactionStrip({ onPick, mine, large = false }: ReactionStripProp
  * a message stays three quiet icons, and the emoji show only when asked for.
  */
 export function ReactionPicker({
+  label,
   onPick,
   mine,
   onOpenChange,
@@ -101,6 +102,7 @@ export function ReactionPicker({
   /** The side the emoji open towards from the face: away from the transcript's edge it sits on. */
   align?: "start" | "end";
   className?: string;
+  label?: string;
 }) {
   const t = useTranslations("chat.reactions");
   const [open, setOpen] = useState(false);
@@ -111,7 +113,12 @@ export function ReactionPicker({
   return (
     <Popover open={open} onOpenChange={change}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={t("add")} title={t("add")} className={className}>
+        <button
+          type="button"
+          aria-label={label ?? t("add")}
+          title={label ?? t("add")}
+          className={className}
+        >
           <SmilePlus aria-hidden />
         </button>
       </PopoverTrigger>

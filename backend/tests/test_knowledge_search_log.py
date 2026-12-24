@@ -234,6 +234,7 @@ def _prepared(
         conversation_id=uuid.uuid4(),
         surface=surface,
         is_test=is_test,
+        source_room_ids=None,
     )
     return PreparedRun(
         run=run,
@@ -283,6 +284,20 @@ class TestTheRunnerWritesTheLog:
             await service._write_knowledge_searches(_prepared(_log()))
 
         write.assert_not_awaited()
+
+    @pytest.mark.parametrize("quotes", [False, True])
+    async def test_a_room_search_stays_out_of_shared_gap_reports(self, quotes: bool):
+        log = _log()
+        log.record("room-only query", ["kb_a"], [])
+        prepared = _prepared(log)
+        prepared.run.was_in_room = not quotes
+        prepared.run.source_room_ids = [uuid.uuid4()] if quotes else None
+        with patch(
+            "app.services.agent_runner.knowledge_gap_repo.record_searches", new=AsyncMock()
+        ) as write:
+            await AgentRunnerService(_savepoint_db())._write_knowledge_searches(prepared)
+        write.assert_not_awaited()
+        assert log.records == []
 
     async def test_an_eval_run_records_no_searches(self):
         log = _log()

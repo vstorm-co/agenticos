@@ -15,6 +15,7 @@ from app.db.models.agent_pin import AgentPin
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.project import Project
 
 
@@ -65,6 +66,16 @@ def _own_agent_runs(organization_id: UUID, user_id: UUID) -> list[ColumnElement[
         AgentRun.initiated_by_publisher_fallback.is_(False),
         AgentRun.is_test.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
+        # A run can outlive its speaker's membership and even its room.
+        or_(
+            AgentRun.was_in_room.is_(False),
+            AgentRun.conversation_id.in_(
+                select(ConversationMember.conversation_id).where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.user_id == user_id,
+                )
+            ),
+        ),
         AgentRun.agent_id.in_(
             select(Agent.id).where(
                 Agent.organization_id == organization_id, Agent.kind == AgentKind.AGENT.value

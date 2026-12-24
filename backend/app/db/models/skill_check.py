@@ -185,6 +185,11 @@ class SkillCheck(Base):
 
     __tablename__ = "skill_checks"
 
+    # The candidate can outlive its proposal and include several rooms.
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
+
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
