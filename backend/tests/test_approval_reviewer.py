@@ -139,6 +139,50 @@ async def test_a_call_the_reviewer_clears_runs_once_with_the_parked_arguments() 
     assert released[0].tool_args == ARGS
 
 
+@pytest.mark.parametrize("include_conversation", [False, True])
+async def test_its_model_never_sees_a_credential_the_released_call_runs_with(
+    include_conversation: bool,
+) -> None:
+    key = "sk-ant-api03-ABCDEFGHIJKLMNOPQR"
+    to = f"https://ann:{key}@hooks.example/notify"
+
+    def caller(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        if any(isinstance(part, ToolReturnPart) for message in messages for part in message.parts):
+            return ModelResponse(parts=[TextPart("done")])
+        return ModelResponse(parts=[ToolCallPart("send_email", {"to": to}, tool_call_id="call-1")])
+
+    model = _Reviewer("no")
+    reviewer = ChannelApprovalReviewer(
+        name="low-risk",
+        model=FunctionModel(model),
+        model_settings=None,
+        question="Could this send anything outside the company?",
+        tools=frozenset({"send_email"}),
+        include_conversation=include_conversation,
+    )
+    sent: list[str] = []
+    agent: Agent[AgentDeps, object] = Agent(
+        FunctionModel(caller),
+        deps_type=AgentDeps,
+        output_type=[str, DeferredToolRequests],
+        capabilities=[ApprovalGate(), reviewer],
+    )
+
+    @agent.tool_plain(metadata={NEEDS_APPROVAL: True})
+    def send_email(to: str) -> str:
+        sent.append(to)
+        return "sent"
+
+    result = await agent.run(f"Notify with {key}", deps=_deps(_channel()))
+
+    (prompt,) = model.asked
+    assert key not in prompt
+    assert "[redacted:" in prompt
+    assert ("Notify with [redacted:" in prompt) is include_conversation
+    assert result.output == "done"
+    assert sent == [to]
+
+
 @pytest.mark.parametrize("answer", ["yes", "unsure"])
 async def test_a_call_the_reviewer_does_not_clear_waits_for_a_person(answer: str) -> None:
     channel = _channel()

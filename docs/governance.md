@@ -1918,8 +1918,8 @@ approval_reviewer:
 Before a call of a listed tool waits for a person, the reviewer answers the
 question about it:
 
-- **`no`** approves the call. It runs once, with the arguments the reviewer was
-  shown, and the run goes on.
+- **`no`** approves the call. It runs once, with the arguments it parked with,
+  and the run goes on.
 - **`yes`**, **`unsure`**, a reviewer that fails, and a review the budget cannot
   fit all leave the call in the queue, exactly as without a reviewer. The
   reviewer never refuses a call.
@@ -1939,8 +1939,9 @@ What it may release is narrow on purpose:
 - Its own model calls are checked against the agent's and the organization's
   budget before they are made, and booked on the run like any other.
 - Its model's provider receives each reviewed call's arguments, and the
-  conversation too with `include_conversation`, secrets included. Pick a
-  profile you would trust with the call itself.
+  conversation too with `include_conversation`. A credential the platform
+  recognises is replaced by a placeholder first; the rest reaches the provider
+  as it is. Pick a profile you would trust with the call itself.
 
 Each call it approves leaves one row in the queue's record: `approved`, with
 `decided_via` set to `reviewer` and `decided_by_reviewer` set to the reviewer's
@@ -2043,11 +2044,13 @@ own spec judges its calls.
 Each judged call waits for one model request before it runs; calls from one model
 step are judged at the same time. The request is checked against the agent's and
 the organization's budget before it is made, and it is booked on the run at the
-judge's model price. At a cap, the judge is silent. By default the judge sees only
-the tool name and its arguments. `include_conversation` adds the most recent 4,000
-tokens of the conversation. Most questions need it, but it also widens what a
-prompt injection in the conversation can reach. The judge's provider receives
-every call it judges.
+judge's model price. At a cap, the judge is silent.
+
+By default the judge sees only the tool name and its arguments.
+`include_conversation` adds the most recent 4,000 tokens of the conversation. Most
+questions need it, but it also widens what a prompt injection in the conversation
+can reach. The judge's provider receives every call it judges, with each
+credential the platform recognises replaced by a placeholder.
 
 There is no judge until the spec names one. Publishing refuses a judge without a
 model or a question. Personal model keys and system agents do not support one yet.

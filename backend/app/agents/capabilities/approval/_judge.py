@@ -20,6 +20,9 @@ the half that takes away:
 - **Governed like any model call.** The question goes through
   :func:`~app.agents.capabilities._ambient.run_ambient_agent`: checked against the
   caps before it is made and booked on the run.
+- **No credential in its prompt.** The call and the conversation reach its model
+  with every credential :mod:`app.core.redaction` finds replaced; the call itself
+  runs with its own arguments.
 
 Its instructions and prompt are Harness's, so a judge measured with Harness asks the
 same question here.
@@ -45,6 +48,7 @@ from app.agents.deps import AgentDeps
 from app.agents.durable_code import active_code
 from app.agents.isolation import ToolClass, classify
 from app.agents.mcp import ACCOUNT, PLATFORM_TOOL
+from app.core.redaction import scrubbed
 
 logger = logging.getLogger(__name__)
 
@@ -173,12 +177,14 @@ class PreGateJudge(AbstractCapability[AgentDeps]):
         self, ctx: RunContext[AgentDeps], call: ToolCallPart, args: dict[str, Any]
     ) -> JudgeAnswer | None:
         """The model's answer about `call`; `None` when it was not asked or could not answer."""
-        prompt = tool_call_prompt(
-            ctx.messages,
-            call.tool_name,
-            args,
-            include_conversation=self.include_conversation,
-            conversation_window=CONVERSATION_WINDOW,
+        prompt = scrubbed(
+            tool_call_prompt(
+                ctx.messages,
+                call.tool_name,
+                args,
+                include_conversation=self.include_conversation,
+                conversation_window=CONVERSATION_WINDOW,
+            )
         )
         instructions = _JUDGE_INSTRUCTIONS.format(
             question=self.question,

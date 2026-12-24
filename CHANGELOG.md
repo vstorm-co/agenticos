@@ -141,6 +141,11 @@ Two things are versioned separately from this file and worth knowing about:
   Before, when two agents in the call gave a tool call the same id, the caller
   could be asked about one agent's call while the other agent's call ran on
   the approval.
+- The approval reviewer and the tool-call judge no longer send their model
+  a credential they find in a call's arguments or, with
+  `include_conversation`, in the conversation. Each one recognised is
+  replaced by a placeholder first; an approved call still runs with its own
+  arguments. (#4332)
 
 ### Upgrading
 

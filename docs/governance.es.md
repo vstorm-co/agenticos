@@ -1,5 +1,5 @@
 ---
-source_sha: "e587da070c09"
+source_sha: "2cb0dcabb641"
 ---
 
 # Governance { #governance }
@@ -2050,8 +2050,8 @@ approval_reviewer:
 Antes de que una llamada de una herramienta de la lista espere a una persona, el
 revisor responde la pregunta sobre ella:
 
-- **`no`** aprueba la llamada. Se ejecuta una vez, con los argumentos que se le
-  mostraron al revisor, y el run continúa.
+- **`no`** aprueba la llamada. Se ejecuta una vez, con los argumentos con los que
+  esperaba, y el run continúa.
 - **`yes`**, **`unsure`**, un revisor que falla y una revisión que el budget no
   cubre dejan la llamada en la cola, exactamente como sin revisor. El revisor
   nunca rechaza una llamada.
@@ -2071,8 +2071,9 @@ Lo que puede liberar es estrecho a propósito:
 - Sus propias llamadas al modelo se comprueban contra el budget del agente y de
   la organización antes de hacerse, y se cargan al run como cualquier otra.
 - El proveedor de su modelo recibe los argumentos de cada llamada revisada y,
-  con `include_conversation`, también la conversación, secretos incluidos. Elige
-  un perfil al que confiarías la propia llamada.
+  con `include_conversation`, también la conversación. Antes, cada credencial que
+  la plataforma reconoce se sustituye por un marcador; el resto llega al
+  proveedor tal cual. Elige un perfil al que confiarías la propia llamada.
 
 Cada llamada que aprueba deja una fila en el historial de la cola: `approved`,
 con `decided_via` igual a `reviewer` y `decided_by_reviewer` igual al `name` del
@@ -2184,11 +2185,13 @@ otro agente: solo un juez de su propia spec evalúa sus llamadas.
 Cada llamada evaluada espera una solicitud al modelo antes de ejecutarse; las
 llamadas de un mismo paso del modelo se evalúan a la vez. La solicitud se comprueba
 contra el budget del agent y de la organización antes de enviarse, y se carga al
-run al precio del modelo del juez. En un límite, el juez calla. Por defecto, el
-juez solo ve el nombre de la herramienta y sus argumentos. `include_conversation`
-añade los 4000 tokens más recientes de la conversación. La mayoría de las preguntas
-lo necesitan, pero también amplía lo que puede alcanzar una inyección de prompt en
-la conversación. El provider del juez recibe cada llamada que evalúa.
+run al precio del modelo del juez. En un límite, el juez calla.
+
+Por defecto, el juez solo ve el nombre de la herramienta y sus argumentos.
+`include_conversation` añade los 4000 tokens más recientes de la conversación. La
+mayoría de las preguntas lo necesitan, pero también amplía lo que puede alcanzar
+una inyección de prompt en la conversación. El provider del juez recibe cada llamada que evalúa, con cada
+credencial que la plataforma reconoce sustituida por un marcador.
 
 No hay juez hasta que la spec nombra uno. La publicación rechaza un juez sin modelo
 o sin pregunta. Las claves de modelo personales y los agents del sistema aún no lo
