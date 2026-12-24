@@ -212,6 +212,17 @@ describe("the conversation list", () => {
     await waitFor(() => expect(result.current.conversations[0]?.unread).toBe(false));
   });
 
+  it("asks the rooms again once one is read, so its unread count clears in the sidebar", async () => {
+    const invalidate = vi.spyOn(invalidation, "invalidateSoon");
+    serve({ items: [] });
+    const result = await hook();
+
+    await act(async () => result.current.markRead("r-launch"));
+
+    expect(invalidate).toHaveBeenCalledWith(expect.anything(), qk.rooms.list(null));
+    invalidate.mockRestore();
+  });
+
   it("counts what matches rather than what was fetched", async () => {
     // A page is thirty rows and the deployment holds more: `total` is the
     // server's count of the list, which is what the sidebar puts on screen.
@@ -1761,6 +1772,22 @@ describe("reading an open conversation again (#54)", () => {
     expect(loading).not.toHaveBeenCalledWith(true);
     // The chat's own copy is the container's to replace; nothing here emptied it.
     expect(useChatStore.getState().messages).toHaveLength(1);
+  });
+
+  it("starts over from the newest page when more came than one page holds", async () => {
+    const result = await hook();
+    const store = useConversationStore.getState();
+    store.setCurrentConversationId("c-1");
+    store.setCurrentMessages([{ id: "long-ago" }] as never);
+    const page = Array.from({ length: 101 }, (_, index) => ({ id: `n-${index}` }));
+    vi.mocked(apiClient.get).mockResolvedValue({ items: page, total: 300 });
+    await act(async () => {
+      await result.current.rereadConversation("c-1");
+    });
+    const after = useConversationStore.getState();
+    // Nothing between the two could ever have been read.
+    expect(after.currentMessages.some((message) => message.id === "long-ago")).toBe(false);
+    expect(after.hasEarlierMessages).toBe(true);
   });
 
   it("drops an answer for a conversation no longer open, or an older re-read", async () => {

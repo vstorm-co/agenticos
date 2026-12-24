@@ -6,6 +6,11 @@ import { uploadTableImage, discardTableImage } from "@/lib/tables-api";
 import { markdownDocument } from "@/lib/markdown-document";
 import type { ColumnDef } from "@/types/tables";
 
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/lib/tables-api", () => ({
   uploadTableImage: vi.fn(),
   discardTableImage: vi.fn().mockResolvedValue(undefined),

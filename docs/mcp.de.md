@@ -1,5 +1,5 @@
 ---
-source_sha: "58bfc0da37b5"
+source_sha: "ab9ef45c9c19"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1246,6 +1246,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | --- | --- | --- |
 | GitHub | token | `https://api.githubcopilot.com/mcp/` |
 | Cloudflare docs | none | `https://docs.mcp.cloudflare.com/mcp` |
+| battle.training | none | `https://api.battle.training/mcp` |
 | GitLab | token | self-hosted |
 | Postman | token | `https://mcp.postman.com/mcp` |
 | Vercel | oauth | `https://mcp.vercel.com/` |
@@ -1377,6 +1378,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | SurveyMonkey | oauth | `https://mcp.surveymonkey.com/mcp` |
 | DeepL | oauth | `https://mcp.deepl.com/v1/mcp` |
 | ElevenLabs | oauth | `https://api.elevenlabs.io/v1/mcp` |
+| Magic Hour | token | `https://mcp.magichour.ai/?profile=core` |
 | Fireflies | token | `https://mcp.fireflies.ai/mcp` |
 | Egnyte | oauth | `https://mcp-server.egnyte.com/mcp` |
 | Apify | token | `https://mcp.apify.com` |

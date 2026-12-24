@@ -407,6 +407,22 @@ describe("a regular agent's Limits tab", () => {
     expect(screen.getByText("Run reviewers")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Approval requests" })).toBeInTheDocument();
   });
+
+  it("offers the approval reviewer only to someone who may edit the agent", async () => {
+    viewing("agent");
+    page.params = "tab=limits";
+    await mount();
+    expect(screen.getByText("Approval reviewer")).toBeInTheDocument();
+  });
+
+  it("does not render the approval reviewer for someone who may only view", async () => {
+    viewing("agent");
+    page.params = "tab=limits";
+    page.access = { can_edit: false, can_publish: false };
+    await mount();
+    expect(screen.getByText("Run reviewers")).toBeInTheDocument();
+    expect(screen.queryByText("Approval reviewer")).toBeNull();
+  });
 });
 
 describe("a regular agent's History tab", () => {

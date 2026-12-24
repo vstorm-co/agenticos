@@ -157,6 +157,18 @@ class AgentWorkspace(Base, TimestampMixin):
     and storing it as a blob would give up every query a dashboard might want.
     """
 
+    file_digests: Mapped[dict[str, str | None] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """The sha256 (hex) of each file's bytes in `files`, by path, maintained on every write.
+
+    Postgres reads a JSONB value whole, so a question about one path asked of
+    `files` reads every file stored beside it. This answers "is the file still
+    what a run read" without that. Null for a backend that holds its own files
+    and for a document last written before digests were kept, and null for one path
+    whose stored base64 does not decode.
+    """
+
     directories: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     """The directories the `state` document created, beside `files`.
 

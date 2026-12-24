@@ -39,6 +39,8 @@ body.
 
 Each attached context file has a mode in the agent’s **Context** capability settings. The same shared file can be injected for one agent, linked for another, or switched off for a third.
 
+In rooms, the agent and its delegates can use bound context files only on demand. Even files set to `inject` stay out of the initial prompt. Listing names and descriptions and reading a file each require separate approval from a room member with approval rights. If the agent’s read tool is off, these files are unavailable in rooms.
+
 === "`inject` — always there"
 
     The body goes to the model on every turn, without a tool call. It goes at

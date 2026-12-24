@@ -32,6 +32,7 @@ from app.services.invitation_admission import admits_anyone
 from app.services.mfa import require_organization_session
 from app.services.personal_policy import as_themselves
 from app.services.proactive import ProactiveService
+from app.services.room import RoomService
 from app.services.session import SessionService
 
 logger = logging.getLogger(__name__)
@@ -469,6 +470,7 @@ class InvitationService:
             role=invite.role,
             custom_role_id=invite.custom_role_id,
         )
+        await RoomService(self.db).join_global(invite.organization_id, accepting_user_id)
         await ProactiveService(self.db).queue_welcome(invite.organization_id, accepting_user_id)
         if invite.email is None:
             # A link stays open for the next person; an email invitation is

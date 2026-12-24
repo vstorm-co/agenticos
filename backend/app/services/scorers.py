@@ -157,6 +157,7 @@ class CaseView:
     checks: Sequence[Mapping[str, Any]]
     note: str | None = None
     tags: Sequence[str] = ()
+    source_room_ids: tuple[UUID | None, ...] = ()
 
 
 class _NoValue(Exception):

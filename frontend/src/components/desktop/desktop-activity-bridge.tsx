@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDesktopActiveRuns } from "@/hooks/use-desktop-active-runs";
 import { useTenantId } from "@/hooks/use-organizations";
@@ -10,6 +10,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useApprovals } from "@/hooks/use-runs";
 import { useAuthStore, useConversationStore } from "@/stores";
 import { useWorkingStore } from "@/stores/working-store";
+import { stripLocale } from "@/lib/active-route";
+import { ROUTES } from "@/lib/constants";
 import { publishDesktopActivity, type DesktopActivityEntry } from "@/lib/desktop/readiness";
 import { reportShellFailure } from "@/lib/desktop/shell";
 import { Perm } from "@/types/permissions";
@@ -25,6 +27,10 @@ export function DesktopActivityBridge() {
   const { approvals } = useApprovals({ enabled: can(Perm.approvalsDecide) });
   const current = useConversationStore((s) => s.currentConversationId);
   const path = usePathname();
+  const params = useSearchParams();
+  // A room keeps its conversation in stores of its own, so there the address names it.
+  const page = stripLocale(path);
+  const visible = page === ROUTES.ROOM ? params.get("id") : page === ROUTES.CHAT ? current : null;
   const working = useWorkingStore((s) => s.since);
   const handed = useWorkingStore((s) => s.handedOff);
   const entries = useMemo((): DesktopActivityEntry[] => {
@@ -70,11 +76,11 @@ export function DesktopActivityBridge() {
     return [...merged.values(), ...pending].slice(0, 30);
   }, [runs, agents, user, approvals, t, working, handed, live]);
   useEffect(() => {
-    void publishDesktopActivity(entries, path.endsWith("/chat") ? current : null, {
+    void publishDesktopActivity(entries, visible, {
       user,
       organization: tenant,
     }).catch((e: unknown) => reportShellFailure("publishing desktop activity", e));
-  }, [entries, current, path, user, tenant]);
+  }, [entries, visible, user, tenant]);
   useEffect(
     () => () => {
       void publishDesktopActivity([], null).catch((e: unknown) =>

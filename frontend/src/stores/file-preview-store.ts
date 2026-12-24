@@ -33,13 +33,27 @@ export interface FilePreviewState {
   open: (file: ChatMessageFile) => void;
   select: (index: number) => void;
   close: () => void;
+  /** Forget the files too: they belong to whoever was here before. */
+  reset: () => void;
+  /** The picture shown over the whole window, apart from the file being read. */
+  picture: ChatMessageFile | null;
+  showPicture: (picture: ChatMessageFile | null) => void;
 }
+
+/** Whether a conversation that had the file no longer does. */
+export const left = (file: ChatMessageFile, before: ChatMessageFile[], now: ChatMessageFile[]) =>
+  before.some((one) => one.id === file.id) && !now.some((one) => one.id === file.id);
 
 const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
   available: [],
   openId: null,
   openRequest: 0,
-  setAvailable: (files) => set({ available: files }),
+  setAvailable: (files) =>
+    set(({ available, picture }) => ({
+      available: files,
+      // Taken back with its message while it was open.
+      picture: picture && left(picture, available, files) ? null : picture,
+    })),
   open: (file) =>
     set((state) =>
       state.available.some((one) => one.id === file.id)
@@ -52,6 +66,9 @@ const filePreviewState: StateCreator<FilePreviewState> = (set) => ({
       return file === undefined ? {} : { openId: file.id, openRequest: state.openRequest + 1 };
     }),
   close: () => set({ openId: null }),
+  reset: () => set({ available: [], openId: null, picture: null }),
+  picture: null,
+  showPicture: (picture) => set({ picture }),
 });
 
 /** A copy of its own, for a conversation in a scope - see `ChatScope`. */

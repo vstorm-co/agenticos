@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 
 import { avatarInitials, avatarPalette } from "@/lib/avatar-color";
+import { PersonFace } from "./person-face";
+import { useRoomThreads } from "./room-threads";
 import { useAuthStore } from "@/stores";
 import { cn } from "@/lib/utils";
 import type { ReactionGroup } from "@/types";
@@ -29,6 +31,7 @@ interface ReactionChipsProps {
 export function ReactionChips({ groups, onToggle, end = false, className }: ReactionChipsProps) {
   const t = useTranslations("chat.reactions");
   const reader = useAuthStore((state) => state.user);
+  const people = [...(useRoomThreads()?.people?.values() ?? [])];
   if (groups.length === 0) return null;
   return (
     <div
@@ -67,17 +70,27 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
             </span>
             {group.count <= FACES && group.people.length === group.count ? (
               <span aria-hidden className="flex -space-x-1">
-                {group.people.map((name, index) => (
-                  <Face
-                    key={index}
-                    name={name}
-                    palette={
-                      reader && index === mine
-                        ? avatarPalette(reader.id, reader.avatar_color)
-                        : avatarPalette(name)
-                    }
-                  />
-                ))}
+                {group.people.map((name, index) => {
+                  // A name two people share says neither of them.
+                  const [person, namesake] = people.filter((one) => one.name === name);
+                  return person && !namesake ? (
+                    <PersonFace
+                      key={index}
+                      person={person}
+                      className="ring-background size-4 text-[7px] ring-1"
+                    />
+                  ) : (
+                    <Face
+                      key={index}
+                      name={name}
+                      palette={
+                        reader && index === mine
+                          ? avatarPalette(reader.id, reader.avatar_color)
+                          : avatarPalette(name)
+                      }
+                    />
+                  );
+                })}
               </span>
             ) : (
               <span aria-hidden className="font-medium tabular-nums">

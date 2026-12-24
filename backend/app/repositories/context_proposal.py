@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models.context import ContextFile
 from app.db.models.context_proposal import ContextProposal
 from app.db.models.skill_proposal import ProposalStatus
+from app.repositories.conversation_member import sources_visible
 
 
 async def get(
@@ -63,9 +64,16 @@ async def has_library_revision(
 
 
 async def list_for_organization(
-    db: AsyncSession, *, organization_id: UUID, status: str | None = None
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    reader_id: UUID | None = None,
+    status: str | None = None,
 ) -> list[ContextProposal]:
-    statement = select(ContextProposal).where(ContextProposal.organization_id == organization_id)
+    statement = select(ContextProposal).where(
+        ContextProposal.organization_id == organization_id,
+        sources_visible(ContextProposal.source_room_ids, organization_id, reader_id),
+    )
     if status is not None:
         statement = statement.where(ContextProposal.status == status)
     result = await db.execute(statement.order_by(ContextProposal.created_at.desc()))
@@ -73,7 +81,7 @@ async def list_for_organization(
 
 
 async def files_with_pending(
-    db: AsyncSession, *, organization_id: UUID
+    db: AsyncSession, *, organization_id: UUID, reader_id: UUID | None = None
 ) -> list[tuple[ContextFile, int]]:
     """Every context file with proposed changes nobody has decided, and how many."""
     result = await db.execute(
@@ -81,6 +89,7 @@ async def files_with_pending(
         .join(ContextProposal, ContextProposal.context_id == ContextFile.id)
         .where(
             ContextProposal.organization_id == organization_id,
+            sources_visible(ContextProposal.source_room_ids, organization_id, reader_id),
             ContextProposal.status == ProposalStatus.PENDING.value,
         )
         .group_by(ContextFile.id)

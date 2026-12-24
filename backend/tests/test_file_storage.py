@@ -4,6 +4,7 @@ import ast
 import inspect
 import os
 import textwrap
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -160,6 +161,18 @@ class TestDeletingAPrefix:
             await storage.delete_prefix("generated_org")
 
         assert (storage.base_dir / "generated_org" / "a_image.png").exists()
+
+    async def test_what_was_stored_since_is_spared(self, storage: LocalFileStorage) -> None:
+        """An emptied room is written to again under the same prefix."""
+        await storage.save_at("media/room/old.png", b"old")
+        await storage.save_at("media/room/visuals/new.png", b"new")
+        emptied = datetime.now(UTC)
+        os.utime(storage.base_dir / "media/room/old.png", (0, 0))
+        later = emptied.timestamp() + 60
+        os.utime(storage.base_dir / "media/room/visuals/new.png", (later, later))
+
+        assert await storage.delete_prefix("media/room", before=emptied) == 1
+        assert await storage.load("media/room/visuals/new.png") == b"new"
 
     async def test_a_removed_tree_answers_how_many_files_went(
         self, storage: LocalFileStorage
