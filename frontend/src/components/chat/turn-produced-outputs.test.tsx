@@ -314,6 +314,7 @@ it("routes registered renamed Computer screenshots to Desktop without guessing f
     "/api/generated/ordinary_screenshot.png",
   );
   await userEvent.click(screen.getByRole("img", { name: "Ordinary illustration" }));
+  await userEvent.keyboard("{Escape}");
   expect(screen.getByLabelText("Produced workspace")).not.toHaveTextContent("desktop");
   await userEvent.click(screen.getByRole("button", { name: "Desktop proof" }));
   expect(screen.getByLabelText("Produced workspace")).toHaveTextContent("desktop:desktop");

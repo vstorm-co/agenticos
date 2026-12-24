@@ -301,7 +301,7 @@ export const TABLE_SCOPES: readonly TableScope[] = [
 
 /** What a table belongs to, as the Tables home names it. Mirrors `TableBelonging`. */
 export interface TableBelonging {
-  kind: "me" | "person" | "organization" | "group" | "agent" | "project";
+  kind: "me" | "person" | "organization" | "group" | "agent" | "project" | "room";
   id: string | null;
   name: string | null;
 }

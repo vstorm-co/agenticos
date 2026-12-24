@@ -1,4 +1,4 @@
-<!-- source_sha: 81a61c63230a -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Seguridad
 
@@ -41,12 +41,14 @@ componentes que envían las imágenes y sus licencias, en
 - [ ] Pon `DEBUG=false` y `ENVIRONMENT=production`.
 - [ ] Restringe `CORS_ORIGINS` a tu dominio o dominios.
 - [ ] Ajusta `RATE_LIMIT_RUN_PER_MINUTE` / `RATE_LIMIT_EMBED_PER_MINUTE` en `.env`.
-- [ ] Revisa los límites de frecuencia de cada superficie pública — el límite de
-      mensajes por visitante del widget embed y el `rate_limit_rpm` por
-      remitente de cada bot de canal. Las rutas de la propia consola no se
-      miden, salvo las escrituras en Virtual Tables, que cuentan contra
-      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`, y los comentarios de registros y las
-      afirmaciones y notas de la memoria, limitados a 20 y 30 por minuto por miembro.
+- [ ] Revisa el límite de mensajes por visitante del widget y `rate_limit_rpm` de cada bot.
+      En la consola, comprueba `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` y ten en cuenta
+      los 20 comentarios de registros y las 30 escrituras en memoria por miembro y minuto.
+- [ ] Revisa `ROOMS_MAX_PER_MEMBER` y `ROOMS_MAX_PER_ORGANIZATION`. Ambos límites incluyen las salas archivadas.
+- [ ] Revisa `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` y los límites del chat.
+      Cada persona puede abrir ocho conexiones y enviar diez mensajes en salas
+      cada diez segundos. La organización dispone de 256 conexiones y 100 mensajes
+      cada diez segundos. Los procesos necesitan Redis para compartir los contadores.
 - [ ] Revisa los límites de Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) y la retención de sus
       receipts, outbox e history (`TABLES_RECEIPT_TTL_HOURS`,

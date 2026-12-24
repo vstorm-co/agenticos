@@ -19,8 +19,17 @@ import { createSourcesPanelStore } from "./sources-panel-store";
  * overwriting the other. Its conversation is addressed to `agentId` from the
  * first render; keyed by whoever renders it to start a clean one.
  */
-export function ChatScope({ agentId, children }: { agentId: string | null; children: ReactNode }) {
+export function ChatScope({
+  agentId,
+  children,
+  roomPage = false,
+}: {
+  agentId: string | null;
+  children: ReactNode;
+  roomPage?: boolean;
+}) {
   const [stores] = useState<ChatScopeStores>(() => ({
+    roomPage,
     chat: createChatStore(),
     conversation: createConversationStore(),
     agentSelection: createAgentSelectionStore(agentId),

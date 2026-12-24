@@ -116,9 +116,13 @@ async def test_timestamp_save_preserves_binary_content_creation_date_encoding_an
         "created_at": "2025-01-01T00:00:00+00:00",
         "modified_at": "2025-02-01T00:00:00+00:00",
     }
-    row = AgentWorkspace(id=uuid4(), files={"/binary": binary, "/text": text}, version=7)
+    digests: dict[str, str | None] = {"/binary": "stored", "/text": "stored"}
+    row = AgentWorkspace(
+        id=uuid4(), files={"/binary": binary, "/text": text}, file_digests=digests, version=7
+    )
     timestamp = datetime(2026, 11, 26, 12, 34, 56, tzinfo=UTC)
     await repo.save_file_timestamp(db, row, "/binary", timestamp)
+    assert row.file_digests == digests
     assert row.files == {"/binary": {**binary, "modified_at": timestamp.isoformat()}, "/text": text}
     assert row.files["/binary"]["content"] == ["AP8="]
     assert row.files["/binary"]["created_at"] == binary["created_at"]

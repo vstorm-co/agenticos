@@ -172,6 +172,21 @@ describe("PendingApproval - a request a person reads", () => {
     expect(screen.getByText("approved with the plan")).toBeVisible();
   });
 
+  it("names the approval reviewer that decided a call, with no person", () => {
+    inIntl(
+      <DecidedApproval
+        approval={approval({
+          status: "approved",
+          decided_via: "reviewer",
+          decided_by_reviewer: "low-risk",
+          decided_by_email: null,
+        })}
+        onOpenRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("approved by the reviewer low-risk")).toBeVisible();
+  });
+
   it("says who wants to do what, and opens the run it belongs to", async () => {
     const onOpenRun = vi.fn();
     inIntl(

@@ -333,6 +333,11 @@ const chatState: StateCreator<ChatState> = (set) => ({
       // Runs with a saved answer this client has not drawn yet. A dropped bubble
       // of one has landed under those rows - including a continuation streamed
       // after a question card, which has no prompt beside it to be matched through.
+      // More came than one page holds, so nothing here is in it: what the server has of
+      // the old rows is paged back to, and drawn after the new ones would be out of place.
+      const oldest = history[0]!.timestamp.getTime();
+      const pagedOut = (message: ChatMessage) =>
+        anchor === -1 && !message.isTemporaryId && message.timestamp.getTime() < oldest;
       const drawn = new Set(state.messages.map(savedId));
       const landedRuns = new Set(
         history
@@ -394,7 +399,7 @@ const chatState: StateCreator<ChatState> = (set) => ({
         } else if (
           message.isStreaming ||
           (message.role === "assistant" && message.isTemporaryId) ||
-          index > anchor
+          (index > anchor && !pagedOut(message))
         ) {
           const group = before.get(nextPersisted) ?? [];
           // A worker can die before saving a reply. Keep the local partial

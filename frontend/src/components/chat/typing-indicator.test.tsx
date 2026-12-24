@@ -34,4 +34,15 @@ describe("TypingIndicator", () => {
     rerender(<TypingIndicator people={[person("a", "Anna"), person("o", "Ola")]} />);
     expect(screen.getByRole("status")).toHaveTextContent("Anna, Ola are typing");
   });
+
+  it("says which agent is answering, beside who is typing or alone (#3902)", () => {
+    const { rerender } = render(
+      <TypingIndicator people={[person("a", "Anna")]} answering={["AgenticOS"]} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Anna is typingAgenticOS is answering");
+
+    rerender(<TypingIndicator people={[]} answering={["AgenticOS", "Scout"]} />);
+    expect(screen.getByRole("status")).toHaveTextContent("AgenticOS, Scout are answering");
+    expect(screen.getByRole("status")).not.toHaveTextContent("typing");
+  });
 });
