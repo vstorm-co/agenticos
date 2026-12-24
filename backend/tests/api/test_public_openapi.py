@@ -4,7 +4,7 @@ import asyncio
 import json
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from unittest.mock import patch
 
 import pytest
@@ -19,6 +19,7 @@ from app.api.public_api import (
     public_openapi,
     public_operations,
 )
+from app.api.routes.v1 import public_openapi as public_openapi_route
 from app.core.config import settings
 from app.main import app
 
@@ -255,14 +256,30 @@ def test_a_document_stored_under_another_api_prefix_is_not_served(
 
 async def test_concurrent_first_requests_render_once_and_off_the_event_loop() -> None:
     threads: list[int] = []
+    arrived = 0
+    all_arrived = threading.Event()
+
+    class Lock(asyncio.Lock):
+        async def acquire(self) -> Literal[True]:
+            nonlocal arrived
+            arrived += 1
+            if arrived == 3:
+                all_arrived.set()
+            return await super().acquire()
 
     def render(_app: FastAPI) -> bytes:
+        # Held until every request is past the first check, so the later two
+        # always find the document already rendered once they get the lock.
+        assert all_arrived.wait(timeout=10)
         threads.append(threading.get_ident())
         return b"{}"
 
     app.state.public_openapi = None
     try:
-        with patch.object(public_document, "render", render):
+        with (
+            patch.object(public_document, "render", render),
+            patch.object(public_openapi_route, "_rendering", Lock()),
+        ):
             async with AsyncClient(
                 transport=ASGITransport(app=app), base_url="http://test"
             ) as http:
