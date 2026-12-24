@@ -49,6 +49,7 @@ from app.agents.capabilities.approval import (
     approval_required_tools,
     approval_tool_ids,
     refuse_ungateable_approvals,
+    released_checks,
 )
 from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.artifacts import ARTIFACTS_CAPABILITY_ID
@@ -648,6 +649,7 @@ def build_agent(
         required_tool_names=approval_required,
         always_asking_tool_names=always_asking_tools(spec) | room_reads,
         always_asking_checks=always_asking_checks(spec),
+        released_checks=released_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
